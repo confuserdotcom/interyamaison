@@ -1,0 +1,7 @@
+# Private business documents — never in the code repo (repo is handed to client)
+legal/
+.env
+.env.*
+node_modules/
+.DS_Store
+.claude/
