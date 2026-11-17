@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { Configurator } from "@/components/Configurator";
 import { Hero } from "@/components/Hero";
 import { Journey } from "@/components/Journey";
-import { Book, Footer, Nav, Rooms, Ways } from "@/components/Sections";
+import { RoomsRail } from "@/components/RoomsRail";
+import { Book, Footer, Nav, Ways } from "@/components/Sections";
+import { SmoothScroll } from "@/components/SmoothScroll";
 import { Thread } from "@/components/Thread";
 import { type Locale, dicts, locales } from "@/lib/site";
 
@@ -14,16 +16,17 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
 
   return (
     <>
+      <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Nav t={t} lang={l} />
       <main id="main">
         <Hero lang={l} />
         <Journey lang={l} />
         <div className="threaded">
-          <Thread group="page" start="top 70%" end="bottom 85%" />
+          <Thread group="page" start="top 70%" end="bottom bottom" />
           <Ways t={t} />
           <Configurator lang={l} />
-          <Rooms t={t} />
+          <RoomsRail rooms={t.rooms} />
           <Book t={t} />
         </div>
       </main>

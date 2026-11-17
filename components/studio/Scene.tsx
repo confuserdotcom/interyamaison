@@ -1,144 +1,177 @@
 "use client";
 
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import type { ReactNode } from "react";
-import type { MirrorSpec } from "@/lib/mirror";
-import { MirrorModel, placement } from "./MirrorModel";
+import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { type MirrorSpec, centres } from "@/lib/mirror";
+import { WALLS } from "@/lib/rooms";
+import { type Kick, MirrorModel, placement } from "./MirrorModel";
+import { Box, Room, moodOf } from "./rooms";
 
-// The room, in metres. The mirror hangs on the wall at z = 0 and reflects
-// everything behind the camera, so the back of the room is furnished too.
-const ROOM = { w: 6, h: 3, d: 5.4 };
-const C = { wall: "#efe9df", floor: "#d9c4a4", blush: "#f1c4b8", sage: "#c3d4b5", sky: "#bcd6e6", butter: "#f3dc94", walnut: "#6f4a33" };
+export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
+type Place = (x: number, y: number) => void;
 
-function Box({ at, size, color, rough = 0.85 }: { at: [number, number, number]; size: [number, number, number]; color: string; rough?: number }) {
+/** The mirrors, and the hand that moves them: drag to place, tap to swing. */
+function MirrorRow({ spec, view, onPlace }: { spec: MirrorSpec; view: View; onPlace: Place }) {
+  const get = useThree((s) => s.get);
+  // while a mirror is being moved, the room must not turn with it
+  const orbit = (on: boolean) => {
+    const c = get().controls as { enabled: boolean } | null;
+    if (c) c.enabled = on;
+  };
+  const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
+  const wall = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), []);
+  /** where the pointer meets the wall, in metres */
+  const onWall = (e: ThreeEvent<PointerEvent>) => e.ray.intersectPlane(wall, new THREE.Vector3());
+  const drag = useRef<{ x0: number; y0: number; hx: number; hy: number; moved: boolean; dir: number } | null>(null);
+  const xs = centres(spec).map((c) => c / 100);
+
+  const down = (e: ThreeEvent<PointerEvent>) => {
+    const hit = onWall(e);
+    if (!hit) return;
+    e.stopPropagation();
+    (e.target as unknown as Element).setPointerCapture(e.pointerId);
+    orbit(false);
+    drag.current = { x0: spec.x, y0: spec.y, hx: hit.x, hy: hit.y, moved: false, dir: 0 };
+  };
+
+  const move = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    const hit = d && onWall(e);
+    if (!d || !hit) return;
+    const dx = hit.x - d.hx, dy = hit.y - d.hy;
+    if (!d.moved && Math.hypot(dx, dy) < 0.02) return;
+    d.moved = true;
+    d.dir = Math.sign(dx) || d.dir;
+    onPlace(d.x0 + dx * 100, d.y0 + dy * 100);
+  };
+
+  const up = (e: ThreeEvent<PointerEvent>) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    (e.target as unknown as Element).releasePointerCapture(e.pointerId);
+    orbit(true);
+    // let go after a slide and it keeps a little of the movement; a tap pushes the side you touched
+    const push = d.moved ? d.dir * 0.22 : (d.hx >= spec.x / 100 ? -1 : 1) * 0.3;
+    setKick((k) => ({ id: k.id + 1, push }));
+  };
+
   return (
-    <mesh position={at} castShadow receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={rough} />
+    <group onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {xs.map((x, i) => (
+        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={xs.length > 1 ? 512 : 1024} />
+      ))}
+    </group>
+  );
+}
+
+/** A small paper tag painted on the wall. */
+function Label({ at, text, soft = false }: { at: [number, number, number]; text: string; soft?: boolean }) {
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 128;
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#fafaf7"; g.strokeStyle = "#7a5c33"; g.lineWidth = 5;
+    if (soft) g.setLineDash([14, 10]);
+    g.beginPath(); g.roundRect(6, 6, 500, 116, 58); g.fill(); g.stroke();
+    g.fillStyle = "#2b2420"; g.font = "700 64px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, 256, 68);
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }, [text, soft]);
+  useEffect(() => () => map.dispose(), [map]);
+  return (
+    <mesh position={at}>
+      <planeGeometry args={[0.44, 0.11]} />
+      <meshBasicMaterial map={map} transparent toneMapped={false} />
     </mesh>
   );
 }
 
-function Room({ consoleTable }: { consoleTable: boolean }) {
-  const { w, h, d } = ROOM;
+/** Width, height and distance from the floor, drawn on the wall like on a plan. */
+function Dimensions({ spec }: { spec: MirrorSpec }) {
+  const w = spec.width / 100, h = spec.height / 100;
+  const { base } = placement(spec);
+  const x = centres(spec)[0] / 100;
+  const left = x - w / 2 - 0.12, under = base - 0.1;
+  const line = "#7a5c33";
   return (
-    <group>
-      <mesh position={[0, h / 2, 0]} receiveShadow>
-        <planeGeometry args={[w, h]} />
-        <meshStandardMaterial color={C.wall} roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 0, d / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color={C.floor} roughness={0.8} />
-      </mesh>
-      <mesh position={[0, h, d / 2]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[w, d]} />
-        <meshBasicMaterial color="#f3efe8" />
-      </mesh>
-      <mesh position={[-w / 2, h / 2, d / 2]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[d, h]} />
-        <meshStandardMaterial color={C.wall} roughness={0.95} />
-      </mesh>
-      <mesh position={[w / 2, h / 2, d / 2]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[d, h]} />
-        <meshStandardMaterial color={C.wall} roughness={0.95} />
-      </mesh>
-      <mesh position={[0, h / 2, d]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[w, h]} />
-        <meshStandardMaterial color={C.sky} roughness={0.95} />
-      </mesh>
-
-      {/* the window on the far wall: what the mirror catches first */}
-      <mesh position={[-1.1, 1.65, d - 0.01]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[1.5, 1.7]} />
-        <meshBasicMaterial color="#fffaf0" toneMapped={false} />
-      </mesh>
-      <Box at={[-1.1, 1.65, d - 0.03]} size={[0.05, 1.7, 0.04]} color="#ffffff" />
-      <Box at={[-1.1, 1.65, d - 0.03]} size={[1.5, 0.05, 0.04]} color="#ffffff" />
-
-      {/* sofa, behind the camera */}
-      <Box at={[0.9, 0.24, 4.5]} size={[2.1, 0.3, 0.85]} color={C.blush} />
-      <Box at={[0.9, 0.62, 4.86]} size={[2.1, 0.55, 0.2]} color={C.blush} />
-      <Box at={[-0.08, 0.42, 4.5]} size={[0.2, 0.5, 0.85]} color={C.blush} />
-      <Box at={[1.88, 0.42, 4.5]} size={[0.2, 0.5, 0.85]} color={C.blush} />
-      <Box at={[0.45, 0.52, 4.58]} size={[0.42, 0.4, 0.14]} color={C.butter} />
-
-      {/* rug */}
-      <mesh position={[0.4, 0.006, 3]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[1.25, 48]} />
-        <meshStandardMaterial color={C.sage} roughness={1} />
-      </mesh>
-
-      {/* floor lamp */}
-      <mesh position={[2.35, 0.75, 4.4]}>
-        <cylinderGeometry args={[0.015, 0.015, 1.5, 8]} />
-        <meshStandardMaterial color={C.walnut} />
-      </mesh>
-      <mesh position={[2.35, 1.6, 4.4]}>
-        <sphereGeometry args={[0.19, 24, 16]} />
-        <meshBasicMaterial color="#ffe7b3" toneMapped={false} />
-      </mesh>
-
-      {/* plant */}
-      <mesh position={[-2.3, 0.22, 3.9]} castShadow>
-        <cylinderGeometry args={[0.2, 0.15, 0.44, 20]} />
-        <meshStandardMaterial color={C.butter} roughness={0.8} />
-      </mesh>
-      {[[-2.3, 0.8, 3.9, 0.34], [-2.12, 1.12, 3.98, 0.24], [-2.44, 1.18, 3.82, 0.27]].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} castShadow>
-          <sphereGeometry args={[r, 20, 14]} />
-          <meshStandardMaterial color={C.sage} roughness={0.9} />
-        </mesh>
-      ))}
-
-      {consoleTable && (
-        <group>
-          <Box at={[0, 0.8, 0.19]} size={[1.3, 0.035, 0.34]} color={C.walnut} rough={0.6} />
-          <Box at={[-0.6, 0.39, 0.06]} size={[0.035, 0.78, 0.035]} color={C.walnut} rough={0.6} />
-          <Box at={[0.6, 0.39, 0.06]} size={[0.035, 0.78, 0.035]} color={C.walnut} rough={0.6} />
-          <Box at={[-0.6, 0.39, 0.32]} size={[0.035, 0.78, 0.035]} color={C.walnut} rough={0.6} />
-          <Box at={[0.6, 0.39, 0.32]} size={[0.035, 0.78, 0.035]} color={C.walnut} rough={0.6} />
-        </group>
+    <group position={[0, 0, 0.012]}>
+      <Box at={[left, base + h / 2, 0]} size={[0.006, h, 0.002]} color={line} />
+      <Box at={[left, base, 0]} size={[0.06, 0.006, 0.002]} color={line} />
+      <Box at={[left, base + h, 0]} size={[0.06, 0.006, 0.002]} color={line} />
+      <Label at={[left - 0.26, base + h / 2, 0.001]} text={`${spec.height} cm`} />
+      {spec.mount === "wall" && (
+        <>
+          <Box at={[x, under, 0]} size={[w, 0.006, 0.002]} color={line} />
+          <Box at={[x - w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
+          <Box at={[x + w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
+          <Label at={[x, under - 0.08, 0.001]} text={`${spec.width} cm`} />
+          <Label at={[left - 0.26, base / 2, 0.03]} text={`↕ ${spec.y} cm`} soft />
+        </>
       )}
     </group>
   );
 }
 
-export default function Scene({ spec, steam, fallback }: { spec: MirrorSpec; steam: boolean; fallback: ReactNode }) {
-  const { base } = placement(spec);
-  const centre = base + spec.height / 200;
-  const consoleTable = spec.mount === "wall" && base >= 0.95 && spec.width <= 125;
+/** Someone 1.70 m tall, to judge the size. */
+function Figure({ x }: { x: number }) {
+  return (
+    <group position={[x, 0, 0.75]}>
+      <mesh position={[0, 0.76, 0]} castShadow>
+        <capsuleGeometry args={[0.17, 1.18, 8, 20]} />
+        <meshStandardMaterial color="#b9aea2" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.585, 0]} castShadow>
+        <sphereGeometry args={[0.115, 24, 16]} />
+        <meshStandardMaterial color="#b9aea2" roughness={1} />
+      </mesh>
+    </group>
+  );
+}
+
+type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode };
+
+export default function Scene({ spec, view, onPlace, fallback }: Props) {
+  const mood = moodOf(spec.room);
+  const dusk = view.evening ? 0.32 : 1;
+  const xs = centres(spec).map((c) => c / 100);
+  const edge = xs[xs.length - 1] + spec.width / 200;
 
   return (
-    <Canvas
-      shadows dpr={[1, 2]} fallback={fallback}
-      camera={{ position: [1.3, 1.45, 3.55], fov: 48, near: 0.05, far: 30 }}
-    >
-      <color attach="background" args={[C.wall]} />
-      <ambientLight intensity={0.6} />
+    <Canvas shadows dpr={[1, 2]} fallback={fallback} camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}>
+      <color attach="background" args={[WALLS[spec.wall]]} />
+      <ambientLight intensity={mood.ambient * (view.evening ? 0.45 : 1)} color={view.evening ? "#ffe6c4" : mood.tint} />
       <directionalLight
-        position={[-1.4, 2.6, 4.4]} intensity={1.8} castShadow
+        position={[-1.4, 2.6, 4.4]} intensity={mood.sun * dusk} color={view.evening ? "#ffd9a8" : mood.tint} castShadow
         shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}
-        shadow-camera-left={-3} shadow-camera-right={3} shadow-camera-top={3} shadow-camera-bottom={-1}
+        shadow-camera-left={-3.2} shadow-camera-right={3.2} shadow-camera-top={3} shadow-camera-bottom={-1}
       />
-      <pointLight position={[2.35, 1.6, 4.4]} color="#ffe2b0" intensity={2} distance={5} />
 
-      {/* studio lights that only exist in reflections: they make the brass read as metal */}
-      <Environment resolution={256} frames={1}>
+      {/* a fill from the mirror's side: it lights what the glass looks at */}
+      <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * dusk + 0.25} color={view.evening ? "#ffd9a8" : "#ffffff"} />
+
+      {/* studio lights that only exist in reflections: they make brass read as metal */}
+      <Environment resolution={256} frames={1} environmentIntensity={view.evening ? 0.4 : 1}>
         <color attach="background" args={["#7d776f"]} />
         <Lightformer form="rect" intensity={2} position={[0, 4, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} />
         <Lightformer form="rect" intensity={1.2} color="#fff1dc" position={[-4, 1.6, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room consoleTable={consoleTable} />
-      <MirrorModel spec={spec} steam={steam} />
+      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={xs} />
+      <MirrorRow spec={spec} view={view} onPlace={onPlace} />
+      {view.dims && <Dimensions spec={spec} />}
+      {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
 
       <OrbitControls
         makeDefault enablePan={false} enableDamping dampingFactor={0.08}
-        target={[0, centre, 0]}
-        minDistance={1.5} maxDistance={3.7}
+        target={[0, 1.35, 0]}
+        minDistance={1.6} maxDistance={3.95}
         minAzimuthAngle={-0.95} maxAzimuthAngle={0.95}
         minPolarAngle={1.05} maxPolarAngle={1.62}
       />
