@@ -88,7 +88,7 @@ export function Configurator({ lang }: { lang: Locale }) {
           </MirrorSketch>
           <p className="hand config-summary" aria-live="polite">{summary}</p>
           <div className="actions">
-            <a className="btn" href={`/${lang}/configurateur?${toQuery(normalize({ ...DEFAULT_SPEC, shape, frame, glass, led, antifog: fog }))}`}>{t.open3d}</a>
+            <a className="btn" href={`/${lang}/configurateur?${toQuery(normalize({ ...DEFAULT_SPEC, shape, frame, glass, led: led ? "back" : "none", antifog: fog }))}`}>{t.open3d}</a>
             <a className="btn btn-line" href={mail}>{t.cta}</a>
           </div>
         </DrawOnView>

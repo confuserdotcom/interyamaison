@@ -1,45 +1,106 @@
-// The real mirror: its outline in metres, its surface, its weight, and how a
-// configuration travels in a link. No rendering here, so all of it is tested.
+// The real mirror: its outline in metres, where it can go, its surface, its
+// weight, and how a configuration travels in a link. No rendering here, so
+// all of it is tested.
 
+import { ROOMS, ROOM_SIZE, type RoomId, type WallId, roomIds, wallIds } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
 
 export const mountIds = ["wall", "floor"] as const;
 export type MountId = (typeof mountIds)[number];
+export const studioFrameIds = [...frameIds, "none"] as const;
+export type StudioFrameId = FrameId | "none";
+export const thicknessIds = ["thin", "regular", "wide"] as const;
+export type ThicknessId = (typeof thicknessIds)[number];
+export const ledIds = ["none", "back", "front"] as const;
+export type LedId = (typeof ledIds)[number];
+export const toneIds = ["warm", "neutral", "cool"] as const;
+export type ToneId = (typeof toneIds)[number];
 
 export type MirrorSpec = {
+  room: RoomId;
+  wall: WallId;
   shape: ShapeId;
   /** centimetres */
   width: number;
   /** centimetres */
   height: number;
-  frame: FrameId;
+  frame: StudioFrameId;
+  thickness: ThicknessId;
   glass: GlassId;
-  led: boolean;
+  bevel: boolean;
+  led: LedId;
+  tone: ToneId;
   antifog: boolean;
   mount: MountId;
+  /** centre of the mirror (or of the row), in cm from the middle of the wall */
+  x: number;
+  /** bottom edge, in cm from the floor */
+  y: number;
+  /** how many identical mirrors in a row */
+  qty: number;
 };
 
-export const LIMITS = { width: [30, 140], height: [30, 200], step: 5 } as const;
+export const LIMITS = { width: [30, 140], height: [30, 200], step: 5, qty: [1, 4] } as const;
+/** cm between two mirrors of a row */
+export const ROW_GAP = 40;
+/** cm kept free at the ceiling and at each end of the wall */
+const MARGIN = 10;
 
 export const DEFAULT_SPEC: MirrorSpec = {
-  shape: "arch", width: 80, height: 160, frame: "brass", glass: "clear", led: false, antifog: false, mount: "wall",
+  room: "living", wall: "cream", shape: "arch", width: 80, height: 160, frame: "brass", thickness: "regular",
+  glass: "clear", bevel: false, led: "none", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1,
 };
 
 /** Shapes drawn from a single radius: their height always follows their width. */
 export const isRound = (shape: ShapeId) => shape === "round" || shape === "sun";
 
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const clampStep = (n: number, [min, max]: readonly [number, number]) =>
-  Math.min(max, Math.max(min, Math.round(n / LIMITS.step) * LIMITS.step));
+  clamp(Math.round(n / LIMITS.step) * LIMITS.step, min, max);
 
-/** Brings any spec back inside what the workshop can make. */
+export const rowWidth = (spec: Pick<MirrorSpec, "width" | "qty">) => spec.qty * spec.width + (spec.qty - 1) * ROW_GAP;
+
+/** How far the bottom edge of a hung mirror can go, in cm from the floor. */
+export function heightRange(spec: Pick<MirrorSpec, "room" | "height">): [number, number] {
+  const top = ROOM_SIZE.height - MARGIN - spec.height;
+  const low = ROOMS[spec.room].surface + 5;
+  // a mirror too tall for the space above the furniture comes down in front of it
+  return [Math.max(5, Math.min(low, top)), Math.max(5, top)];
+}
+
+/** How far the centre can slide left or right, in cm. */
+export const slideRange = (spec: Pick<MirrorSpec, "width" | "qty">) =>
+  Math.max(0, Math.floor(ROOM_SIZE.width / 2 - MARGIN - rowWidth(spec) / 2));
+
+/** Brings any spec back inside what fits the workshop and the wall. */
 export function normalize(spec: MirrorSpec): MirrorSpec {
   const width = clampStep(spec.width, LIMITS.width);
   let height = clampStep(spec.height, LIMITS.height);
   if (isRound(spec.shape)) height = width;
   // an arch is a half circle on top of a rectangle: it cannot be flatter than that half circle
   if (spec.shape === "arch") height = Math.max(height, clampStep(width / 2 + LIMITS.step, LIMITS.height));
-  return { ...spec, width, height };
+
+  let qty = clamp(Math.round(spec.qty), LIMITS.qty[0], LIMITS.qty[1]);
+  while (qty > 1 && rowWidth({ width, qty }) > ROOM_SIZE.width - 2 * MARGIN) qty--;
+
+  const [low, high] = heightRange({ room: spec.room, height });
+  const y = spec.mount === "floor" ? 0 : clamp(Math.round(spec.y), low, high);
+  const reach = slideRange({ width, qty });
+  const x = clamp(Math.round(spec.x), -reach, reach);
+  return { ...spec, width, height, qty, x, y };
+}
+
+/** Moves the mirror into a room: that room's wall colour, and its usual spot. */
+export function enterRoom(spec: MirrorSpec, room: RoomId): MirrorSpec {
+  const r = ROOMS[room];
+  return normalize({ ...spec, room, wall: r.wall, mount: r.mount, x: 0, y: r.y });
+}
+
+/** Centre of each mirror of the row, in cm from the middle of the wall. */
+export function centres(spec: Pick<MirrorSpec, "x" | "width" | "qty">): number[] {
+  const pitch = spec.width + ROW_GAP;
+  return Array.from({ length: spec.qty }, (_, i) => spec.x + (i - (spec.qty - 1) / 2) * pitch);
 }
 
 const N = 96;
@@ -96,8 +157,9 @@ export function offset(pts: Pt[], d: number): Pt[] {
 
 export const GLASS_THICKNESS = 0.005; // m
 export const GLASS_DENSITY = 2500; // kg/m³, soda-lime glass
-export const FRAME_WIDTH = 0.025; // m, seen from the front
 export const FRAME_DEPTH = 0.032; // m, from the wall
+/** m, seen from the front */
+export const FRAME_WIDTH: Record<ThicknessId, number> = { thin: 0.014, regular: 0.025, wide: 0.045 };
 
 /** kg/m³, and how much of the section is material (metal frames are hollow profiles). */
 const FRAME_MATERIAL: Record<FrameId, { density: number; fill: number }> = {
@@ -110,20 +172,25 @@ const FRAME_MATERIAL: Record<FrameId, { density: number; fill: number }> = {
 export function measure(spec: MirrorSpec) {
   const pts = outline(spec.shape, spec.width, spec.height);
   const glassArea = area(pts);
-  const frameLength = perimeter(pts);
-  const m = FRAME_MATERIAL[spec.frame];
   const glassKg = glassArea * GLASS_THICKNESS * GLASS_DENSITY;
-  const frameKg = frameLength * FRAME_WIDTH * FRAME_DEPTH * m.density * m.fill;
-  return { glassArea, frameLength, weightKg: glassKg + frameKg };
+  let frameKg = 0;
+  if (spec.frame !== "none") {
+    const m = FRAME_MATERIAL[spec.frame];
+    frameKg = perimeter(pts) * FRAME_WIDTH[spec.thickness] * FRAME_DEPTH * m.density * m.fill;
+  }
+  const weightKg = glassKg + frameKg;
+  return { glassArea, weightKg, totalKg: weightKg * spec.qty };
 }
 
 // ── a configuration in a link ───────────────────────────────
 
 export function toQuery(spec: MirrorSpec): string {
   const q = new URLSearchParams({
-    s: spec.shape, w: String(spec.width), h: String(spec.height), f: spec.frame, g: spec.glass, m: spec.mount,
+    r: spec.room, c: spec.wall, s: spec.shape, w: String(spec.width), h: String(spec.height),
+    f: spec.frame, t: spec.thickness, g: spec.glass, l: spec.led, k: spec.tone, m: spec.mount,
+    x: String(spec.x), y: String(spec.y), q: String(spec.qty),
   });
-  if (spec.led) q.set("led", "1");
+  if (spec.bevel) q.set("b", "1");
   if (spec.antifog) q.set("fog", "1");
   return q.toString();
 }
@@ -133,20 +200,30 @@ const pick = <T extends string>(value: string | null, allowed: readonly T[], fal
 
 const num = (value: string | null, fallback: number) => {
   const n = Number(value);
-  return value !== null && Number.isFinite(n) ? n : fallback;
+  return value !== null && value !== "" && Number.isFinite(n) ? n : fallback;
 };
 
-/** Reads a link. Anything missing or invalid falls back to the default. */
+/** Reads a link. Anything missing or invalid falls back to a safe value. */
 export function fromQuery(q: URLSearchParams): MirrorSpec {
   const d = DEFAULT_SPEC;
+  const room = pick(q.get("r"), roomIds, d.room);
+  const place = ROOMS[room];
   return normalize({
+    room,
+    wall: pick(q.get("c"), wallIds, place.wall),
     shape: pick(q.get("s"), shapeIds, d.shape),
     width: num(q.get("w"), d.width),
     height: num(q.get("h"), d.height),
-    frame: pick(q.get("f"), frameIds, d.frame),
+    frame: pick(q.get("f"), studioFrameIds, d.frame),
+    thickness: pick(q.get("t"), thicknessIds, d.thickness),
     glass: pick(q.get("g"), glassIds, d.glass),
-    mount: pick(q.get("m"), mountIds, d.mount),
-    led: q.get("led") === "1",
+    bevel: q.get("b") === "1",
+    led: pick(q.get("l"), ledIds, d.led),
+    tone: pick(q.get("k"), toneIds, d.tone),
     antifog: q.get("fog") === "1",
+    mount: pick(q.get("m"), mountIds, place.mount),
+    x: num(q.get("x"), 0),
+    y: num(q.get("y"), place.y),
+    qty: num(q.get("q"), 1),
   });
 }

@@ -2,143 +2,216 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { LIMITS, type MirrorSpec, fromQuery, isRound, measure, mountIds, normalize, toQuery } from "@/lib/mirror";
-import { CONTACT_EMAIL, type Locale, dicts, frameIds, glassIds, shapeIds } from "@/lib/site";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  LIMITS, type MirrorSpec, enterRoom, fromQuery, heightRange, isRound, ledIds, measure, mountIds, normalize,
+  slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
+} from "@/lib/mirror";
+import { WALLS, roomIds, wallIds } from "@/lib/rooms";
+import { CONTACT_EMAIL, type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
+import type { View } from "./Scene";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
 const SWATCH: Record<string, string> = {
-  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)",
+  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
   clear: "var(--sky)", bronze: "#E6CBAA", smoked: "#BDB7B2",
+  warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff",
 };
+
+function Choice<T extends string>({ name, ids, value, label, swatch, onPick }: {
+  name: string; ids: readonly T[]; value: T; label: (id: T) => string; swatch?: (id: T) => string; onPick: (id: T) => void;
+}) {
+  return (
+    <div className="chips">
+      {ids.map((id) => (
+        <label key={id} className="chip">
+          <input type="radio" name={name} checked={value === id} onChange={() => onPick(id)} />
+          <span>{swatch && <b style={{ background: swatch(id) }} />}{label(id)}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <label className="chip">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+function Slider({ label, value, min, max, step = 1, unit = "cm", onChange }: {
+  label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (n: number) => void;
+}) {
+  return (
+    <label className="slider">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} disabled={min >= max} onChange={(e) => onChange(+e.target.value)} />
+      <output>{value}{unit && ` ${unit}`}</output>
+    </label>
+  );
+}
+
+function Group({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="group" open={open}>
+      <summary>{title}</summary>
+      <div className="group-body">{children}</div>
+    </details>
+  );
+}
 
 export function Studio({ lang }: { lang: Locale }) {
   const t = dicts[lang];
   const s = t.studio;
   const params = useSearchParams();
   const [spec, setSpec] = useState<MirrorSpec>(() => fromQuery(new URLSearchParams(params.toString())));
-  const [steam, setSteam] = useState(false);
+  const [view, setView] = useState<View>({ steam: false, evening: false, figure: false, dims: true });
 
   const set = (patch: Partial<MirrorSpec>) => setSpec((cur) => normalize({ ...cur, ...patch }));
+  const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
 
   // the link always describes what is on screen, so it can be shared as is
   useEffect(() => {
     window.history.replaceState(null, "", `?${toQuery(spec)}`);
   }, [spec]);
 
-  const { glassArea, weightKg } = measure(spec);
+  const round = isRound(spec.shape);
+  const wall = spec.mount === "wall";
+  const [low, high] = heightRange(spec);
+  const reach = slideRange(spec);
+  const { glassArea, weightKg, totalKg } = measure(spec);
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
-  const size = isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height);
-  const summary = [
-    t.config.summary(t.config.shapes[spec.shape], t.config.frames[spec.frame], t.config.glasses[spec.glass], spec.led, spec.antifog),
-    size + ".",
-    s.mounts[spec.mount] + ".",
-  ].join(" ");
+
+  const rows: [string, string][] = [
+    [s.room, s.rooms[spec.room]],
+    [t.config.shape, t.config.shapes[spec.shape]],
+    [s.dimensions, round ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
+    [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`],
+    [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
+    [t.config.led, spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
+    [s.mount, wall ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts.floor],
+    [s.qty, String(spec.qty)],
+  ];
 
   const mail = () => {
-    const body = `${summary}\n\n${window.location.href}`;
+    const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}`;
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
   };
 
   return (
     <div className="studio">
       <div className="studio-view">
-        <Scene spec={spec} steam={steam} fallback={<p className="studio-fallback">{s.noWebgl}</p>} />
-        <p className="hand studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>
+        <Scene
+          spec={spec} view={view}
+          onPlace={(x, y) => set({ x, y })}
+          fallback={<p className="studio-fallback">{s.noWebgl}</p>}
+        />
+        <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>
+        <div className="studio-quick">
+          <Toggle on={view.evening} label={s.evening} onChange={(evening) => show({ evening })} />
+          <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />
+          <Toggle on={view.figure} label={s.figure} onChange={(figure) => show({ figure })} />
+        </div>
       </div>
 
       <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); mail(); }}>
         <h1>{s.h1}</h1>
 
-        <fieldset>
-          <legend>{t.config.shape}</legend>
-          <div className="chips">
-            {shapeIds.map((id) => (
-              <label key={id} className="chip">
-                <input type="radio" name="shape" checked={spec.shape === id} onChange={() => set({ shape: id })} />
-                <span>{t.config.shapes[id]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <Group title={s.groups.place} open>
+          <fieldset>
+            <legend>{s.room}</legend>
+            <Choice name="room" ids={roomIds} value={spec.room} label={(id) => s.rooms[id]} onPick={(room) => setSpec((cur) => enterRoom(cur, room))} />
+          </fieldset>
+          <fieldset>
+            <legend>{s.wall}</legend>
+            <Choice name="wall" ids={wallIds} value={spec.wall} label={(id) => s.walls[id]} swatch={(id) => WALLS[id]} onPick={(c) => set({ wall: c })} />
+          </fieldset>
+        </Group>
 
-        <fieldset>
-          <legend>{s.dimensions}</legend>
-          <label className="slider">
-            <span>{isRound(spec.shape) ? s.diameterLabel : s.width}</span>
-            <input type="range" min={LIMITS.width[0]} max={LIMITS.width[1]} step={LIMITS.step} value={spec.width} onChange={(e) => set({ width: +e.target.value })} />
-            <output>{spec.width} cm</output>
-          </label>
-          {!isRound(spec.shape) && (
-            <label className="slider">
-              <span>{s.height}</span>
-              <input type="range" min={LIMITS.height[0]} max={LIMITS.height[1]} step={LIMITS.step} value={spec.height} onChange={(e) => set({ height: +e.target.value })} />
-              <output>{spec.height} cm</output>
-            </label>
+        <Group title={s.groups.shape} open>
+          <fieldset>
+            <legend>{t.config.shape}</legend>
+            <Choice name="shape" ids={shapeIds} value={spec.shape} label={(id) => t.config.shapes[id]} onPick={(shape) => set({ shape })} />
+          </fieldset>
+          <fieldset>
+            <legend>{s.dimensions}</legend>
+            <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
+            {!round && <Slider label={s.height} value={spec.height} min={LIMITS.height[0]} max={LIMITS.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
+            {!round && (
+              <button type="button" className="text-btn" onClick={() => set({ width: spec.height, height: spec.width })}>{s.rotate}</button>
+            )}
+          </fieldset>
+          <fieldset>
+            <legend>{s.qty}</legend>
+            <Slider label={s.qtyLabel} value={spec.qty} min={LIMITS.qty[0]} max={LIMITS.qty[1]} unit="" onChange={(qty) => set({ qty })} />
+          </fieldset>
+        </Group>
+
+        <Group title={s.groups.finish}>
+          <fieldset>
+            <legend>{t.config.frame}</legend>
+            <Choice
+              name="frame" ids={studioFrameIds} value={spec.frame} swatch={(id) => SWATCH[id]}
+              label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame })}
+            />
+          </fieldset>
+          {spec.frame !== "none" && (
+            <fieldset>
+              <legend>{s.thickness}</legend>
+              <Choice name="thickness" ids={thicknessIds} value={spec.thickness} label={(id) => s.thicknesses[id]} onPick={(thickness) => set({ thickness })} />
+            </fieldset>
           )}
-        </fieldset>
+          <fieldset>
+            <legend>{t.config.glass}</legend>
+            <Choice name="glass" ids={glassIds} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
+            <div className="chips gap-top">
+              <Toggle on={spec.bevel} label={s.bevel} onChange={(bevel) => set({ bevel })} />
+              <Toggle on={spec.antifog} label={t.config.fog} onChange={(antifog) => set({ antifog })} />
+              <Toggle on={view.steam} label={s.steam} onChange={(steam) => show({ steam })} />
+            </div>
+          </fieldset>
+        </Group>
 
-        <fieldset>
-          <legend>{t.config.frame}</legend>
-          <div className="chips">
-            {frameIds.map((id) => (
-              <label key={id} className="chip">
-                <input type="radio" name="frame" checked={spec.frame === id} onChange={() => set({ frame: id })} />
-                <span><b style={{ background: SWATCH[id] }} />{t.config.frames[id]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <Group title={s.groups.light}>
+          <fieldset>
+            <legend>{t.config.led}</legend>
+            <Choice name="led" ids={ledIds} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
+          </fieldset>
+          {spec.led !== "none" && (
+            <fieldset>
+              <legend>{s.tone}</legend>
+              <Choice name="tone" ids={toneIds} value={spec.tone} label={(id) => s.tones[id]} swatch={(id) => SWATCH[id]} onPick={(tone) => set({ tone })} />
+            </fieldset>
+          )}
+        </Group>
 
-        <fieldset>
-          <legend>{t.config.glass}</legend>
-          <div className="chips">
-            {glassIds.map((id) => (
-              <label key={id} className="chip">
-                <input type="radio" name="glass" checked={spec.glass === id} onChange={() => set({ glass: id })} />
-                <span><b style={{ background: SWATCH[id] }} />{t.config.glasses[id]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>{s.mount}</legend>
-          <div className="chips">
-            {mountIds.map((id) => (
-              <label key={id} className="chip">
-                <input type="radio" name="mount" checked={spec.mount === id} onChange={() => set({ mount: id })} />
-                <span>{s.mounts[id]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>{t.config.options}</legend>
-          <div className="chips">
-            <label className="chip">
-              <input type="checkbox" checked={spec.led} onChange={(e) => set({ led: e.target.checked })} />
-              <span>{t.config.led}</span>
-            </label>
-            <label className="chip">
-              <input type="checkbox" checked={spec.antifog} onChange={(e) => set({ antifog: e.target.checked })} />
-              <span>{t.config.fog}</span>
-            </label>
-          </div>
-          <label className="chip studio-steam">
-            <input type="checkbox" checked={steam} onChange={(e) => setSteam(e.target.checked)} />
-            <span>{s.steam}</span>
-          </label>
-        </fieldset>
+        <Group title={s.groups.position}>
+          <fieldset>
+            <legend>{s.mount}</legend>
+            <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
+          </fieldset>
+          <fieldset>
+            <legend>{s.where}</legend>
+            <Slider label={s.posX} value={spec.x} min={-reach} max={reach} onChange={(x) => set({ x })} />
+            {wall && <Slider label={s.posY} value={spec.y} min={low} max={high} onChange={(y) => set({ y })} />}
+          </fieldset>
+        </Group>
 
         <div className="studio-sheet" aria-live="polite">
-          <p className="hand">{summary}</p>
-          <dl>
+          <dl className="sheet-rows">
+            {rows.map(([k, v]) => (
+              <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            ))}
+          </dl>
+          <dl className="sheet-figures">
             <div><dt>{s.area}</dt><dd>{nf.format(glassArea)} m²</dd></div>
-            <div><dt>{s.weight}</dt><dd>≈ {nf.format(weightKg)} kg</dd></div>
+            <div><dt>{spec.qty > 1 ? s.weightEach : s.weight}</dt><dd>≈ {nf.format(weightKg)} kg</dd></div>
+            {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
           </dl>
           <p className="studio-note">{s.weightNote}</p>
         </div>

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SPEC, LIMITS, area, fromQuery, measure, normalize, offset, outline, perimeter, toQuery } from "./mirror";
+import {
+  DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, fromQuery, heightRange, measure,
+  normalize, offset, outline, perimeter, rowWidth, slideRange, toQuery,
+} from "./mirror";
+import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
 import { shapeIds } from "./site";
+
+const spec = (patch: Partial<MirrorSpec> = {}): MirrorSpec => ({ ...DEFAULT_SPEC, ...patch });
 
 describe("outline", () => {
   it("fills exactly the requested box, in metres", () => {
@@ -34,8 +40,7 @@ describe("area and perimeter", () => {
 
 describe("offset", () => {
   it("grows a circle by the distance asked", () => {
-    const grown = offset(outline("round", 100, 100), 0.1);
-    for (const [x, y] of grown) expect(Math.hypot(x, y)).toBeCloseTo(0.6, 3);
+    for (const [x, y] of offset(outline("round", 100, 100), 0.1)) expect(Math.hypot(x, y)).toBeCloseTo(0.6, 3);
   });
   it("shrinks with a negative distance", () => {
     expect(area(offset(outline("oval", 80, 120), -0.02))).toBeLessThan(area(outline("oval", 80, 120)));
@@ -44,40 +49,101 @@ describe("offset", () => {
 
 describe("measure", () => {
   it("weighs a 1 m² sheet of 5 mm glass at 12.5 kg, plus its frame", () => {
-    const { glassArea, weightKg } = measure({ ...DEFAULT_SPEC, shape: "rect", width: 100, height: 100, frame: "oak" });
+    const { glassArea, weightKg } = measure(spec({ shape: "rect", width: 100, height: 100, frame: "oak" }));
     expect(glassArea).toBeCloseTo(1, 2);
     expect(weightKg).toBeGreaterThan(12.4);
     expect(weightKg).toBeLessThan(16);
   });
-  it("is heavier in brass than in oak, and heavier when larger", () => {
-    const oak = measure({ ...DEFAULT_SPEC, frame: "oak" }).weightKg;
-    expect(measure({ ...DEFAULT_SPEC, frame: "brass" }).weightKg).toBeGreaterThan(oak);
-    expect(measure({ ...DEFAULT_SPEC, frame: "oak", width: 120, height: 200 }).weightKg).toBeGreaterThan(oak);
+  it("is heavier in brass than in oak, with a wider frame, and when larger", () => {
+    const oak = measure(spec({ frame: "oak" })).weightKg;
+    expect(measure(spec({ frame: "brass" })).weightKg).toBeGreaterThan(oak);
+    expect(measure(spec({ frame: "oak", thickness: "wide" })).weightKg).toBeGreaterThan(oak);
+    expect(measure(spec({ frame: "oak", width: 120, height: 200 })).weightKg).toBeGreaterThan(oak);
+  });
+  it("counts glass only when there is no frame", () => {
+    const { glassArea, weightKg } = measure(spec({ frame: "none" }));
+    expect(weightKg).toBeCloseTo(glassArea * 12.5, 6);
+  });
+  it("multiplies by the number of mirrors", () => {
+    const m = measure(spec({ qty: 3 }));
+    expect(m.totalKg).toBeCloseTo(m.weightKg * 3, 6);
   });
 });
 
 describe("normalize", () => {
   it("keeps sizes inside the limits and on the 5 cm step", () => {
-    const s = normalize({ ...DEFAULT_SPEC, shape: "rect", width: 999, height: 3 });
+    const s = normalize(spec({ shape: "rect", width: 999, height: 3 }));
     expect(s.width).toBe(LIMITS.width[1]);
     expect(s.height).toBe(LIMITS.height[0]);
-    expect(normalize({ ...DEFAULT_SPEC, shape: "rect", width: 83 }).width).toBe(85);
+    expect(normalize(spec({ shape: "rect", width: 83 })).width).toBe(85);
   });
   it("makes round shapes as tall as they are wide", () => {
-    expect(normalize({ ...DEFAULT_SPEC, shape: "round", width: 90, height: 40 }).height).toBe(90);
+    expect(normalize(spec({ shape: "round", width: 90, height: 40 })).height).toBe(90);
   });
   it("never lets an arch be flatter than its half circle", () => {
-    expect(normalize({ ...DEFAULT_SPEC, shape: "arch", width: 120, height: 30 }).height).toBeGreaterThan(60);
+    expect(normalize(spec({ shape: "arch", width: 120, height: 30 })).height).toBeGreaterThan(60);
+  });
+  it("puts a floor mirror on the floor", () => {
+    expect(normalize(spec({ mount: "floor", y: 120 })).y).toBe(0);
+  });
+});
+
+describe("placement on the wall", () => {
+  it("keeps a hung mirror above the furniture and under the ceiling, in every room", () => {
+    for (const room of roomIds) {
+      for (const y of [-500, 0, 150, 900]) {
+        const s = normalize(spec({ room, shape: "rect", width: 60, height: 100, y }));
+        expect(s.y, room).toBeGreaterThanOrEqual(ROOMS[room].surface + 5);
+        expect(s.y + s.height, room).toBeLessThan(ROOM_SIZE.height);
+      }
+    }
+  });
+  it("lets a mirror too tall for the gap come down, but never through the ceiling or the floor", () => {
+    const s = normalize(spec({ room: "bath", shape: "rect", width: 60, height: 200, y: 150 }));
+    expect(s.y + s.height).toBeLessThan(ROOM_SIZE.height);
+    expect(s.y).toBeGreaterThan(0);
+    const [low, high] = heightRange(s);
+    expect(low).toBeLessThanOrEqual(high);
+  });
+  it("keeps the whole row on the wall", () => {
+    for (const x of [-9999, 9999]) {
+      const s = normalize(spec({ shape: "rect", width: 100, height: 100, qty: 3, x }));
+      const xs = centres(s);
+      expect(Math.min(...xs) - s.width / 2).toBeGreaterThan(-ROOM_SIZE.width / 2);
+      expect(Math.max(...xs) + s.width / 2).toBeLessThan(ROOM_SIZE.width / 2);
+    }
+  });
+  it("drops mirrors from a row that cannot fit", () => {
+    const s = normalize(spec({ shape: "rect", width: 140, height: 100, qty: 4 }));
+    expect(s.qty).toBeLessThan(4);
+    expect(rowWidth(s)).toBeLessThan(ROOM_SIZE.width);
+    expect(slideRange(s)).toBeGreaterThanOrEqual(0);
+  });
+  it("spaces a row evenly around its centre", () => {
+    expect(centres({ x: 10, width: 60, qty: 3 })).toEqual([10 - 60 - ROW_GAP, 10, 10 + 60 + ROW_GAP]);
+    expect(centres({ x: -20, width: 60, qty: 1 })).toEqual([-20]);
+  });
+  it("moves into a room with that room's wall, mounting and usual height", () => {
+    const s = enterRoom(spec({ x: 120, wall: "charcoal" }), "bath");
+    expect(s).toMatchObject({ room: "bath", wall: "mist", mount: "wall", x: 0, y: ROOMS.bath.y });
+    expect(enterRoom(spec(), "shop")).toMatchObject({ mount: "floor", y: 0 });
   });
 });
 
 describe("links", () => {
   it("round-trip a configuration", () => {
-    const spec = normalize({ shape: "oval", width: 70, height: 120, frame: "walnut", glass: "bronze", led: true, antifog: true, mount: "floor" });
-    expect(fromQuery(new URLSearchParams(toQuery(spec)))).toEqual(spec);
+    const s = normalize({
+      room: "salon", wall: "sage", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
+      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
+    });
+    expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
   });
-  it("fall back to the default on anything invalid", () => {
-    expect(fromQuery(new URLSearchParams("s=<script>&w=abc&f=gold&m=ceiling&led=yes"))).toEqual(DEFAULT_SPEC);
+  it("fall back to safe values on anything invalid", () => {
+    const junk = "r=moon&c=pink&s=<script>&w=abc&h=&f=gold&t=huge&l=laser&k=green&m=ceiling&x=NaN&y=Infinity&q=99&b=yes";
+    expect(fromQuery(new URLSearchParams(junk))).toEqual({ ...DEFAULT_SPEC, qty: LIMITS.qty[1] });
     expect(fromQuery(new URLSearchParams(""))).toEqual(DEFAULT_SPEC);
+  });
+  it("use the room's own defaults when the link only names a room", () => {
+    expect(fromQuery(new URLSearchParams("r=bath"))).toMatchObject({ wall: "mist", y: ROOMS.bath.y });
   });
 });
