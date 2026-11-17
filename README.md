@@ -18,11 +18,16 @@ Statut : phase de conception.
 npm install
 npm run dev      # http://localhost:3000 → redirige vers /fr
 npm run build    # version de production
+npm run check    # lint + types + tests, à lancer avant chaque commit
 ```
 
 ## Structure
 
 - `app/[lang]/` : la page d'accueil, en `/fr` et `/en`.
+- `app/[lang]/configurateur/` : le configurateur 3D.
 - `lib/site.ts` : tous les textes (FR / EN) et l'adresse de contact.
 - `lib/sketch.ts` : le moteur de dessin à la main (lignes tremblées, formes, métamorphose).
+- `lib/mirror.ts` : le vrai miroir (contour en mètres, surface, poids estimé, lien partageable).
+- `lib/pendulum.ts` : la physique du miroir accroché (pendule amorti).
+- `components/studio/` : la scène 3D (pièce, miroir, reflets, LED, buée).
 - `components/` : Hero, Journey (le récit au défilement), Configurator, Thread (la ligne laiton), Sections.
