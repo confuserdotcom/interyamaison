@@ -226,3 +226,35 @@ html.js .draw:not(.in) .sk-fill { opacity: 0; transform: scale(0.82) rotate(-4de
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0ms !important; animation: none !important; }
 }
+
+/* ── 3D configurator ────────────────────────────────────── */
+.studio-page { padding-top: 84px; }
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 440px); min-height: calc(100svh - 84px); }
+.studio-view { position: sticky; top: 0; height: 100svh; margin-top: -84px; background: #efe9df; touch-action: none; }
+.studio-view canvas { cursor: grab; }
+.studio-view canvas:active { cursor: grabbing; }
+.studio-hint { position: absolute; left: 20px; bottom: 20px; max-width: 24em; padding: 8px 16px; background: var(--paper); border-radius: var(--wobble); font-size: 1rem; pointer-events: none; }
+.studio-fallback { display: grid; place-items: center; height: 100%; padding: var(--gutter); text-align: center; }
+.studio-panel { display: grid; gap: 26px; align-content: start; padding: 28px clamp(20px, 2.4vw, 36px) 56px; background: var(--paper); border-left: 1.5px solid var(--ink); position: relative; z-index: 1; }
+.studio-panel h1 { font-size: clamp(2rem, 2.6vw, 2.75rem); line-height: 1.05; }
+.studio-panel legend { font-weight: 600; font-size: 0.9375rem; color: var(--ink); margin-bottom: 12px; }
+.studio-steam { margin-top: 10px; display: inline-block; }
+.slider { display: grid; grid-template-columns: 5.5em 1fr 4.5em; align-items: center; gap: 12px; min-height: 44px; font-size: 0.9375rem; color: var(--ink); }
+.slider input { width: 100%; accent-color: var(--brass-ink); }
+.slider output { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.studio-sheet { display: grid; gap: 12px; padding: 20px 22px; background: var(--cream); border-radius: var(--wobble); }
+.studio-sheet .hand { font-size: 1.125rem; line-height: 1.45; }
+.studio-sheet dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.studio-sheet dt { font-size: 0.8125rem; color: var(--muted); }
+.studio-sheet dd { margin: 0; font: 500 1.625rem/1.2 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.studio-note { font-size: 0.8125rem; color: var(--muted); }
+.studio-panel .btn { cursor: pointer; width: 100%; }
+.config-art .actions { justify-content: center; }
+
+@media (max-width: 900px) {
+  .studio-page { padding-top: 0; }
+  .studio { grid-template-columns: 1fr; }
+  .studio-view { height: 52svh; margin-top: 0; z-index: 2; touch-action: pan-y; }
+  .studio-panel { border-left: 0; border-top: 1.5px solid var(--ink); }
+  .studio-hint { left: 10px; bottom: 10px; padding: 4px 12px; font-size: 0.8125rem; }
+}

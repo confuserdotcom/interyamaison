@@ -3,7 +3,8 @@ import { CONTACT_EMAIL, type Dict, type Locale, locales } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
 import { Sk } from "./Sk";
 
-export function Nav({ t, lang }: { t: Dict; lang: Locale }) {
+export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
+  const home = `/${lang}`;
   return (
     <header className="nav">
       <div className="wrap nav-row">
@@ -14,24 +15,24 @@ export function Nav({ t, lang }: { t: Dict; lang: Locale }) {
           Interya Maison
         </a>
         <nav aria-label="Principal">
-          <a href="#commander">{t.nav.ways}</a>
-          <a href="#sur-mesure">{t.nav.custom}</a>
-          <a href="#pieces">{t.nav.rooms}</a>
+          <a href={`${home}#commander`}>{t.nav.ways}</a>
+          <a href={`${home}/configurateur`}>{t.nav.custom}</a>
+          <a href={`${home}#pieces`}>{t.nav.rooms}</a>
         </nav>
         <div className="nav-end">
-          <LangSwitch lang={lang} label={t.footer.lang} />
-          <a className="btn btn-small" href="#rendez-vous">{t.nav.book}</a>
+          <LangSwitch lang={lang} label={t.footer.lang} path={path} />
+          <a className="btn btn-small" href={`${home}#rendez-vous`}>{t.nav.book}</a>
         </div>
       </div>
     </header>
   );
 }
 
-function LangSwitch({ lang, label }: { lang: Locale; label: string }) {
+function LangSwitch({ lang, label, path = "" }: { lang: Locale; label: string; path?: string }) {
   return (
     <p className="lang" aria-label={label}>
       {locales.map((l) => (
-        <a key={l} href={`/${l}`} hrefLang={l} aria-current={l === lang ? "true" : undefined}>
+        <a key={l} href={`/${l}${path}`} hrefLang={l} aria-current={l === lang ? "true" : undefined}>
           {l.toUpperCase()}
         </a>
       ))}
@@ -195,13 +196,13 @@ export function Book({ t }: { t: Dict }) {
   );
 }
 
-export function Footer({ t, lang }: { t: Dict; lang: Locale }) {
+export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
   return (
     <footer className="footer">
       <div className="wrap footer-row">
         <p className="brand">Interya Maison</p>
         <p>{t.footer.place}</p>
-        <LangSwitch lang={lang} label={t.footer.lang} />
+        <LangSwitch lang={lang} label={t.footer.lang} path={path} />
         <p>© 2026 Interya Maison. {t.footer.rights}</p>
       </div>
     </footer>

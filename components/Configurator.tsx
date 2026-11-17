@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { blob } from "@/lib/sketch";
+import { DEFAULT_SPEC, normalize, toQuery } from "@/lib/mirror";
 import { CONTACT_EMAIL, type FrameId, type GlassId, type Locale, type ShapeId, dicts, frameIds, glassIds, shapeIds } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
 import { MirrorSketch } from "./MirrorSketch";
@@ -86,7 +87,10 @@ export function Configurator({ lang }: { lang: Locale }) {
             <Sk pts={blob(280, 322, 214, 238, 72, 9)} fill="var(--sage)" w={0} i={3} />
           </MirrorSketch>
           <p className="hand config-summary" aria-live="polite">{summary}</p>
-          <a className="btn" href={mail}>{t.cta}</a>
+          <div className="actions">
+            <a className="btn" href={`/${lang}/configurateur?${toQuery(normalize({ ...DEFAULT_SPEC, shape, frame, glass, led, antifog: fog }))}`}>{t.open3d}</a>
+            <a className="btn btn-line" href={mail}>{t.cta}</a>
+          </div>
         </DrawOnView>
       </div>
     </section>
