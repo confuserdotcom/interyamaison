@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Manrope, Shantell_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { fontVars } from "@/lib/fonts";
 import { type Locale, dicts, locales } from "@/lib/site";
 import "../globals.css";
 
-const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-display" });
-const text = Manrope({ subsets: ["latin"], variable: "--font-text" });
-const hand = Shantell_Sans({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-hand" });
 
 export const dynamicParams = false;
 export const generateStaticParams = () => locales.map((lang) => ({ lang }));
@@ -24,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   return (
-    <html lang={lang} className={`${display.variable} ${text.variable} ${hand.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={fontVars} suppressHydrationWarning>
       <head>
         {/* sketches only start hidden when scripts can draw them */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
