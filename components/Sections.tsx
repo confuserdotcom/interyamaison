@@ -1,4 +1,6 @@
 import { arch, ellipse, line, poly, rect, rotate } from "@/lib/sketch";
+import { BUSINESS, mailto } from "@/lib/business";
+import { pages } from "@/lib/pages";
 import { CONTACT_EMAIL, type Dict, type Locale, locales } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
 import { Rise } from "./Rise";
@@ -6,23 +8,42 @@ import { Sk } from "./Sk";
 
 export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
   const home = `/${lang}`;
+  const p = pages[lang];
+  const links: [string, string][] = [
+    [`${home}/configurateur`, p.nav.configure],
+    [`${home}/sur-mesure`, p.nav.custom],
+    [`${home}/atelier`, p.nav.atelier],
+    [`${home}/professionnels`, p.nav.pros],
+    [`${home}/showroom`, p.nav.showroom],
+  ];
+  const here = (href: string) => (href === `${home}${path}` ? "page" : undefined);
   return (
     <header className="nav">
       <div className="wrap nav-row">
-        <a className="brand" href={`/${lang}`} aria-label="Interya Maison">
+        <a className="brand" href={home} aria-label="Interya Maison">
           <svg viewBox="0 0 26 34" aria-hidden="true">
             <Sk pts={arch(13, 17, 20, 28, 28)} closed seed={5} amp={0.5} w={1.8} c="var(--brass-ink)" />
           </svg>
           Interya Maison
         </a>
         <nav aria-label="Principal">
-          <a href={`${home}#commander`}>{t.nav.ways}</a>
-          <a href={`${home}/configurateur`}>{t.nav.custom}</a>
-          <a href={`${home}#pieces`}>{t.nav.rooms}</a>
+          {links.map(([href, label]) => (
+            <a key={href} href={href} aria-current={here(href)}>{label}</a>
+          ))}
         </nav>
         <div className="nav-end">
           <LangSwitch lang={lang} label={t.footer.lang} path={path} />
-          <a className="btn btn-small" href={`${home}#rendez-vous`}>{t.nav.book}</a>
+          <a className="btn btn-small" href={`${home}/showroom`}>{t.nav.book}</a>
+          <details className="menu">
+            <summary>{p.nav.menu}</summary>
+            <div className="menu-panel">
+              {links.map(([href, label]) => (
+                <a key={href} href={href} aria-current={here(href)}>{label}</a>
+              ))}
+              <a href={`${home}/faq`}>{p.pages.faq.title}</a>
+              <a className="btn" href={`${home}/showroom`}>{t.nav.book}</a>
+            </div>
+          </details>
         </div>
       </div>
     </header>
@@ -114,11 +135,31 @@ export function Book({ t }: { t: Dict }) {
 }
 
 export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
+  const p = pages[lang];
+  const home = `/${lang}`;
   return (
     <footer className="footer">
+      <div className="wrap footer-grid">
+        <div className="footer-brand">
+          <p className="brand">Interya Maison</p>
+          <p>{t.footer.place}</p>
+          <a className="footer-write" href={mailto(p.cta.subject)}>{p.footer.write}</a>
+          {BUSINESS.phones.map((n) => (
+            <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>
+          ))}
+          <a href={BUSINESS.facebook} rel="noopener" target="_blank">Facebook</a>
+        </div>
+        {p.footer.cols.map((col) => (
+          <nav key={col.h} aria-label={col.h} className="footer-col">
+            <p className="footer-h">{col.h}</p>
+            {col.h === p.footer.cols[1].h && <a href={`${home}/configurateur`}>{p.footer.configure}</a>}
+            {col.links.map((id) => (
+              <a key={id} href={`${home}/${id}`}>{p.pages[id].title}</a>
+            ))}
+          </nav>
+        ))}
+      </div>
       <div className="wrap footer-row">
-        <p className="brand">Interya Maison</p>
-        <p>{t.footer.place}</p>
         <LangSwitch lang={lang} label={t.footer.lang} path={path} />
         <p>© 2026 Interya Maison. {t.footer.rights}</p>
       </div>
