@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-// @ts-expect-error plain JS helper shared with the browser test
+// plain JS helper shared with the browser test
 import { totp } from "../../scripts/e2e/totp.mjs";
 
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };

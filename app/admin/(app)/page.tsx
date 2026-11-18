@@ -1,12 +1,15 @@
 import { Inbox, LogOut, Truck } from "lucide-react";
+import { TZ } from "@/lib/admin/time";
 import { requireStaff } from "@/lib/auth/session";
 import { Alert } from "../Alert";
 import { signOut } from "./signout/actions";
 
 export const metadata = { title: "Aujourd'hui" };
 
-const today = () =>
-  new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Casablanca", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+const today = () => {
+  const s = new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  return s[0].toUpperCase() + s.slice(1);
+};
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ refuse?: string }> }) {
   const me = await requireStaff();

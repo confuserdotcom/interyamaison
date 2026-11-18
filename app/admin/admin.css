@@ -401,3 +401,9 @@
 @media (prefers-reduced-motion: reduce) {
   .adm *, .adm *::before, .adm *::after { transition: none !important; animation: none !important; }
 }
+
+/* Hours preview: what the public site will print */
+.adm .preview { margin: 0; padding: 12px 14px; list-style: none; display: grid; gap: 2px; background: var(--ground); border-radius: var(--r); color: var(--ink-2); }
+.adm details.card > summary { margin: -4px 0; }
+.adm details.card[open] > summary { margin-bottom: 4px; }
+.adm .details-body { padding-top: 8px; }

@@ -57,6 +57,30 @@ export async function open(w, h, { reduce = false } = {}) {
     type: (text) => send("Input.insertText", { text }),
     go: async (url) => { await send("Page.navigate", { url: "about:blank" }); await sleep(200); await send("Page.navigate", { url }); await sleep(3000); },
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),
+    /** path and query of the page now open */
+    url: () => ev("location.pathname + location.search"),
+    /** a real mouse click in the middle of the element (scrolled into view first) */
+    click: async (selector) => {
+      const box = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      if (!box) throw new Error(`no element ${selector}`);
+      for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
+      await sleep(600);
+    },
+    /** focus a field, clear it the way a person would, and type text into it */
+    fill: async (selector, text, { clear = true } = {}) => {
+      const found = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
+      if (!found) throw new Error(`no field ${selector}`);
+      if (clear) for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
+      await send("Input.insertText", { text });
+    },
+    /** wait until a page expression is truthy */
+    wait: async (js, ms = 8000) => { for (let t = 0; t < ms; t += 200) { if (await ev(js)) return true; await sleep(200); } return false; },
+    /** PNG screenshot of the viewport, or the whole page */
+    shot: async (file, { full = false } = {}) => {
+      const { writeFileSync } = await import("node:fs");
+      const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: full });
+      writeFileSync(file, Buffer.from(r.data, "base64"));
+    },
     close: () => chrome.kill(),
   };
 }

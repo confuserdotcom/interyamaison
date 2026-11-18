@@ -10,7 +10,6 @@ export function CodeField({ label, autoFocus }: { label: string; autoFocus?: boo
         autoComplete="one-time-code"
         pattern="[0-9]{6}"
         maxLength={6}
-        placeholder="000000"
         required
         autoFocus={autoFocus}
       />
