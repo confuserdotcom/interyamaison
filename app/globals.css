@@ -536,27 +536,27 @@ html.lenis, html.lenis body { height: auto; }
 .cnc-bit { fill: var(--ink); }
 .cnc-tip { fill: var(--brass); stroke: var(--ink); stroke-width: 1.4; }
 .cnc-dust circle { fill: var(--brass); opacity: calc(var(--p) * (1 - var(--p)) * 4); }
-.cnc-meta { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.cnc-count { display: flex; gap: 8px; }
-.cnc-count li { width: 28px; height: 6px; border-radius: 3px; border: 1.5px solid var(--ink); background: transparent; transition: background 0.3s; }
-.cnc-count li.done { background: var(--ink); }
-.cnc-count li.on { background: var(--brass); }
 .cnc-steps { display: flex; gap: 10px; flex-wrap: wrap; }
 .cnc-steps li { padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--muted); transition: background 0.3s, color 0.3s; }
 .cnc-steps li.on { background: var(--butter); color: var(--ink); }
 .cnc-section .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
-/* pinned: the section is four screens of scroll, the content stays put while the machine cuts */
-.cnc-section { height: 420vh; padding-block: 0; }
-.cnc-section .wrap { position: sticky; top: 0; height: 100vh; height: 100svh; align-content: center; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.5fr); }
-.cnc-section .cnc { justify-items: center; }
-.cnc-section .cnc-svg { width: min(100%, 74svh * 4 / 3); height: auto; }
-.cnc-section .cnc-meta { width: 100%; }
-@media (max-width: 900px) {
-  .cnc-section .wrap { grid-template-columns: 1fr; gap: 20px; }
-  .cnc-section .lede { display: none; }
-  .cnc-section .cnc-svg { width: min(100%, 52svh * 4 / 3); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cnc-section { height: auto; padding-block: clamp(64px, 9vw, 120px); }
-  .cnc-section .wrap { position: static; height: auto; }
-}
+@media (max-width: 900px) { .cnc-section .wrap { grid-template-columns: 1fr; } }
+
+/* Lights on: the bathroom drawing switches on with the scroll */
+.lights { --on: 0; --glow: rgb(255, 196, 120); }
+.lights .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.lights-copy { display: grid; gap: 20px; justify-items: start; }
+.lights-copy h2 { margin-bottom: 0; }
+.lights-tones { display: flex; gap: 10px; flex-wrap: wrap; }
+.lights-tones li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--muted); transition: background 0.3s, color 0.3s; }
+.lights-tones li.on { background: var(--butter); color: var(--ink); }
+.lights-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.2px solid var(--ink); }
+.lights-dot.t0 { background: rgb(198, 222, 255); } .lights-dot.t1 { background: rgb(255, 241, 214); } .lights-dot.t2 { background: rgb(255, 196, 120); }
+.lights-svg { width: 100%; height: auto; display: block; border-radius: 18px; }
+.lights-wall { fill: #efe6d8; stroke: var(--ink); stroke-width: 2; }
+.lights-tile { stroke: #ddd0bc; stroke-width: 1.2; }
+.lights-night { fill: #1d1916; opacity: calc((1 - var(--on)) * 0.78); pointer-events: none; }
+.lights-glow { fill: var(--glow); opacity: calc(var(--on) * 0.95); }
+.lights-sheen { fill: var(--glow); opacity: calc(var(--on) * 0.28); mix-blend-mode: screen; }
+.lights-glint { stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; opacity: calc(0.25 + var(--on) * 0.75); }
+@media (max-width: 900px) { .lights .wrap { grid-template-columns: 1fr; } .lights-svg { order: -1; } }

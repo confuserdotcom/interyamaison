@@ -16,6 +16,8 @@ node brand/png.mjs     # writes brand/png/*.png (2048 px wide, needs Google Chro
 | `interya-wordmark-*` | the name alone, where the mark is already present |
 | `interya-avatar-*` | square, on a background: Instagram, Facebook, WhatsApp, favicon |
 | `interya-logo-animated.svg` | the "cut on the CNC" animation, 3.7 s, plays once; still under reduced motion |
+| `video/interya-logo-reel-1080x1920.mp4` | the same animation for Reels, Stories and TikTok: 4.7 s, 30 fps, on cream, ends on the full logo |
+| `video/interya-logo-square-1080x1080.mp4` | the same, square, for feed posts |
 
 ## Colours
 | name | hex | for |

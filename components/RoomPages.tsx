@@ -13,6 +13,8 @@ import { pageArt } from "./pageArt";
 import { roomsArt } from "./roomsArt";
 import { PhotoStrip } from "./PhotoStrip";
 import { roomPhotos } from "@/lib/photos";
+import { toneIds } from "@/lib/mirror";
+import { LightsOn } from "./LightsOn";
 
 /** a standing wavy mirror beside a bedside table, in the 240 × 200 box */
 const bedroom = (
@@ -95,6 +97,13 @@ export function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale }) {
           </ol>
         </div>
       </section>
+
+      {slug === "salle-de-bain" && (
+        <LightsOn
+          h2={r.ui.lightsH} sub={r.ui.lightsSub} tones={r.ui.lightsTones.split("|")} cta={r.ui.lightsCta} label={r.ui.lightsAlt}
+          hrefs={toneIds.map((tone) => configLink(lang, slug, { t: "", d: "", spec: { led: "back", tone } }))}
+        />
+      )}
 
       <section className="page-block">
         <div className="wrap">
