@@ -15,6 +15,7 @@ const fr = {
     pros: "Professionnels",
     showroom: "Showroom",
     menu: "Menu",
+    book: "Rendez-vous",
   },
   footer: {
     cols: [
@@ -273,6 +274,7 @@ const en: PagesDict = {
     pros: "For business",
     showroom: "Showroom",
     menu: "Menu",
+    book: "Book a visit",
   },
   footer: {
     cols: [
