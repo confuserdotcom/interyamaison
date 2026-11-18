@@ -5,7 +5,7 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef
 import { exportName } from "@/lib/exportSize";
 import {
   LIMITS, type MirrorSpec, enterRoom, fromQuery, heightRange, isRound, ledIds, measure, mountIds, normalize,
-  slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
+  sizeLimits, slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
 } from "@/lib/mirror";
 import { WALLS, roomIds, wallIds } from "@/lib/rooms";
 import { requestCopy } from "@/lib/requestCopy";
@@ -67,6 +67,38 @@ function Slider({ label, value, min, max, step = 1, unit = "cm", onChange }: {
         aria-valuetext={unit ? `${value} ${unit}` : undefined} onChange={(e) => onChange(+e.target.value)}
       />
       <output aria-hidden="true">{value}{unit && ` ${unit}`}</output>
+    </label>
+  );
+}
+
+/**
+ * A size typed in, in cm. What is typed stays as typed until the field is
+ * left or Enter is pressed, so "1" on the way to "150" is not pulled up to
+ * the least at once; then it is held within its range and shown as kept.
+ */
+function Measure({ label, value, min, max, onCommit }: {
+  label: string; value: number; min: number; max: number; onCommit: (n: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Number(draft.replace(",", "."));
+    if (draft.trim() !== "" && Number.isFinite(n)) onCommit(n);
+    setDraft(null);
+  };
+  return (
+    <label className="measure">
+      <span>{label}</span>
+      <span className="measure-field">
+        <input
+          type="number" inputMode="numeric" min={min} max={max} step={5}
+          value={draft ?? String(value)}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }}
+        />
+        <span aria-hidden="true">cm</span>
+      </span>
     </label>
   );
 }
@@ -166,6 +198,8 @@ export function Studio({ lang }: { lang: Locale }) {
   const wall = spec.mount === "wall";
   const [low, high] = heightRange(spec);
   const reach = slideRange(spec);
+  // a mirror no wider or taller than this wall leaves room for
+  const fit = sizeLimits(spec);
   const { glassArea, weightKg, totalKg } = measure(spec);
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
   const metres = (cm: number) => `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cm / 100)} m`;
@@ -268,6 +302,12 @@ export function Studio({ lang }: { lang: Locale }) {
             <legend>{s.wall}</legend>
             <Choice name="wall" ids={wallIds} value={spec.wall} label={(id) => s.walls[id]} swatch={(id) => WALLS[id]} onPick={(c) => set({ wall: c })} />
           </fieldset>
+          <fieldset className="measures">
+            <legend>{s.wallSize}</legend>
+            <Measure label={s.wallW} value={spec.wallW} min={LIMITS.wallW[0]} max={LIMITS.wallW[1]} onCommit={(wallW) => set({ wallW })} />
+            <Measure label={s.wallH} value={spec.wallH} min={LIMITS.wallH[0]} max={LIMITS.wallH[1]} onCommit={(wallH) => set({ wallH })} />
+            <p className="studio-note">{s.wallNote([metres(LIMITS.wallW[0]), metres(LIMITS.wallW[1])], [metres(LIMITS.wallH[0]), metres(LIMITS.wallH[1])])}</p>
+          </fieldset>
         </Group>
 
         <Group title={s.groups.shape} open onZoom={setClose}>
@@ -277,8 +317,8 @@ export function Studio({ lang }: { lang: Locale }) {
           </fieldset>
           <fieldset>
             <legend>{s.dimensions}</legend>
-            <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
-            {!round && <Slider label={s.height} value={spec.height} min={LIMITS.height[0]} max={LIMITS.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
+            <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={fit.width[0]} max={fit.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
+            {!round && <Slider label={s.height} value={spec.height} min={fit.height[0]} max={fit.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
             {!round && (
               <button type="button" className="text-btn" onClick={() => set({ width: spec.height, height: spec.width })}>{s.rotate}</button>
             )}

@@ -130,11 +130,76 @@ describe("placement on the wall", () => {
   });
 });
 
+describe("your wall size", () => {
+  const WALLS_TO_TRY = [
+    { wallW: 150, wallH: 220, name: "narrow 150 x 220" },
+    { wallW: 800, wallH: 400, name: "wide 800 x 400" },
+    { wallW: 150, wallH: 200, name: "smallest 150 x 200" },
+  ];
+  it("re-checks every limit on a narrow wall and a wide one", () => {
+    for (const { wallW, wallH, name } of WALLS_TO_TRY)
+      for (const room of roomIds)
+        for (const shape of shapeIds)
+          for (const mount of ["wall", "floor"] as const)
+            for (const [width, height] of [[30, 30], [80, 160], [140, 200]])
+              for (const qty of [1, 4])
+                for (const x of [-9999, 0, 9999])
+                  for (const y of [-500, 900]) {
+                    const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, wallW, wallH }));
+                    const at = `${name} ${room} ${shape} ${mount} ${width}x${height} q${qty} x${x} y${y}`;
+                    expect([s.wallW, s.wallH], at).toEqual([wallW, wallH]);
+                    // under the ceiling, with its margin, and off the floor
+                    expect(s.y + s.height, at).toBeLessThanOrEqual(wallH - 10);
+                    expect(s.y, at).toBeGreaterThanOrEqual(0);
+                    // the whole row on the wall, clear of both ends
+                    const xs = centres(s);
+                    expect(Math.min(...xs) - s.width / 2, at).toBeGreaterThanOrEqual(-wallW / 2 + 10);
+                    expect(Math.max(...xs) + s.width / 2, at).toBeLessThanOrEqual(wallW / 2 - 10);
+                    expect(rowWidth(s), at).toBeLessThanOrEqual(wallW - 20);
+                    expect(slideRange(s), at).toBeGreaterThanOrEqual(0);
+                    const [low, high] = heightRange(s);
+                    expect(low, at).toBeLessThanOrEqual(high);
+                    // still the shape it says
+                    if (shape === "round" || shape === "sun") expect(s.height, at).toBe(s.width);
+                    if (shape === "arch") expect(s.height, at).toBeGreaterThan(s.width / 2);
+                    // normalizing again changes nothing
+                    expect(normalize(s), at).toEqual(s);
+                  }
+  });
+  it("keeps any mirror valid when the wall shrinks under it", () => {
+    const big = normalize(spec({ shape: "rect", width: 140, height: 200, qty: 3, x: 200, y: 90 }));
+    const s = normalize({ ...big, wallW: 150, wallH: 200 });
+    expect(s.width).toBeLessThanOrEqual(130);
+    expect(s.height).toBeLessThanOrEqual(185);
+    expect(s.qty).toBe(1);
+    expect(s.x).toBe(slideRange(s));
+    expect(s.y + s.height).toBeLessThanOrEqual(190);
+  });
+  it("lets a long wall take a longer row", () => {
+    const row = { shape: "rect" as const, width: 140, height: 100, qty: 4 };
+    expect(normalize(spec(row)).qty).toBeLessThan(4);
+    expect(normalize(spec({ ...row, wallW: 800 })).qty).toBe(4);
+  });
+  it("keeps the wall size in bounds and on 5 cm steps", () => {
+    expect(normalize(spec({ wallW: 20, wallH: 9000 }))).toMatchObject({ wallW: 150, wallH: 400 });
+    expect(normalize(spec({ wallW: 433, wallH: 251 }))).toMatchObject({ wallW: 435, wallH: 250 });
+    expect(normalize(spec({ wallW: NaN, wallH: Infinity }))).toMatchObject({ wallW: 600, wallH: 300 });
+  });
+  it("travels in the link only when it is not the usual wall", () => {
+    expect(toQuery(DEFAULT_SPEC)).not.toMatch(/ww=|wh=/);
+    const s = normalize(spec({ wallW: 250, wallH: 240 }));
+    expect(toQuery(s)).toMatch(/ww=250/);
+    expect(toQuery(s)).toMatch(/wh=240/);
+    expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
+    expect(fromQuery(new URLSearchParams("ww=abc&wh=-3"))).toMatchObject({ wallW: 600, wallH: 200 });
+  });
+});
+
 describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
       room: "salon", wall: "sage", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
-      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
+      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3, wallW: 420, wallH: 260,
     });
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
   });

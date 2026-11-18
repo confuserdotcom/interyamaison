@@ -172,17 +172,36 @@ shape and can't use their own wall.
 - **Tests:** fixtures for each validation error and round-trip tests for
   the link.
 
-## D. Your wall size (typed in, no photos)
+## D. Your wall size (typed in, no photos) (shipped)
 
-- **Input:** wall width (150–800 cm) and height (200–400 cm) fields in
-  "The place". The defaults are today's 600 × 300.
-- **`ROOM_SIZE` becomes part of the spec** (`ww`, `wh` in the link). Every
-  limit (`heightRange`, `slideRange`, row width, qty) reads from it, and
-  the room geometry scales the wall and moves the furniture so nothing
-  clips.
-- **Tests:** every limit is re-checked on a narrow 150 × 220 wall and a
-  wide 800 × 400 one; `normalize` keeps any spec valid after a wall
-  change.
+- **Input:** "Your wall" in "The place": width (150–800 cm) and floor to
+  ceiling (200–400 cm), typed in. What is typed stays as typed until the
+  field is left or Enter is pressed, then it is held in range on 5 cm
+  steps. The defaults are today's 600 × 300.
+- **In the spec:** `wallW`, `wallH`, as `ww`, `wh` in the link, written
+  only when they differ from 600 × 300 so older links stay the same.
+  `sizeLimits`, `heightRange`, `slideRange`, the row width and the
+  quantity all read them; the size sliders stop at what the wall takes.
+  `normalize` keeps any spec valid after a wall change.
+- **The room** (`components/studio/rooms.tsx`) is as wide and tall as the
+  wall. Furniture laid out for 6 × 3 m goes through `Fit`:
+  - pieces slide in from a side wall that came closer, by at most 60 cm
+    near the mirror;
+  - pieces against a side wall move with it, and are left out under 3 m,
+    where the camera stands;
+  - ceiling lights follow the ceiling;
+  - anything still too wide or too tall is left out.
+
+  The window and the curtains shrink to the wall. The orbit turns only as
+  far as keeps the camera inside, and the close-up and the people beside
+  the mirror stay inside too.
+- **Tests:**
+  - Unit: every limit on a narrow 150 × 220, a wide 800 × 400 and a
+    150 × 200 wall, for every room, shape, mount, size, quantity and spot,
+    plus the close-up on the three walls.
+  - Browser: `scripts/e2e/wall-size.mjs` types into both fields with the
+    keyboard at 1440 × 900 and 390 × 844, and draws every room on both
+    walls.
 
 ## Out of scope
 

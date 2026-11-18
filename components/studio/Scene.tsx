@@ -10,7 +10,7 @@ import { type V3, closeup } from "@/lib/closeup";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, centres, placement } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
-import { ROOM_SIZE, WALLS } from "@/lib/rooms";
+import { WALLS, roomSize } from "@/lib/rooms";
 import { CameraRig } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
@@ -158,15 +158,15 @@ function Vase({ at }: { at: V3 }) {
 /** Where the camera is held: the finish close-up (with the vase it brings into the reflection), or a person's own eyes. */
 function Shots({ spec, close, eye }: { spec: MirrorSpec; close: boolean; eye: Eye | null }) {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
-  const { shape, width, height, x, qty, mount, y, frame } = spec;
+  const { shape, width, height, x, qty, mount, y, frame, wallW, wallH } = spec;
   const near = useMemo(
-    () => closeup({ shape, width, height, x, qty, mount, y, frame }, aspect),
-    [shape, width, height, x, qty, mount, y, frame, aspect],
+    () => closeup({ shape, width, height, x, qty, mount, y, frame, wallW, wallH }, aspect),
+    [shape, width, height, x, qty, mount, y, frame, wallW, wallH, aspect],
   );
   const ex = eye?.x, ez = eye?.z, eh = eye?.height;
   const eyes = useMemo(
-    () => (ex === undefined || ez === undefined || eh === undefined ? null : eyeShot({ shape, width, height, x, qty, mount, y, frame }, eh, { x: ex, z: ez })),
-    [shape, width, height, x, qty, mount, y, frame, ex, ez, eh],
+    () => (ex === undefined || ez === undefined || eh === undefined ? null : eyeShot({ shape, width, height, x, qty, mount, y, frame, wallW }, eh, { x: ex, z: ez })),
+    [shape, width, height, x, qty, mount, y, frame, wallW, ex, ez, eh],
   );
   const on = close || !!eyes;
   return (
@@ -220,13 +220,18 @@ export default function Scene({ spec, view, people, onPlace, fallback, close, on
   const xsCount = spec.qty;
   // up close, or through someone's eyes, the glass fills the view: it gets the sharp reflection
   const resolution = high ? q.reflector : close || eye ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
-  const depth = ROOM_SIZE.depth / 100, width = ROOM_SIZE.width / 100;
+  const { wallW, wallH } = spec;
+  const size = useMemo(() => roomSize({ wallW, wallH }), [wallW, wallH]);
+  const depth = size.depth / 100, width = size.width / 100;
+  // the orbit turns only as far as keeps the camera inside the side walls, at its furthest
+  const turn = Math.min(0.95, Math.asin(Math.min(1, Math.max(0, width / 2 - 0.15) / 3.95)));
+  const half = Math.max(3.2, width / 2 + 0.2);
 
   return (
     <Canvas
       shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
-      camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}
+      camera={{ position: [Math.min(1.2, width / 2 - 0.3), 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}
     >
       {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
       <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
@@ -236,7 +241,7 @@ export default function Scene({ spec, view, people, onPlace, fallback, close, on
         key={q.shadow}
         position={[-1.4, 2.6, 4.4]} intensity={mood.sun * dusk} color={view.evening ? "#ffd9a8" : mood.tint} castShadow
         shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0004} shadow-normalBias={0.004} shadow-radius={6}
-        shadow-camera-left={-3.2} shadow-camera-right={3.2} shadow-camera-top={3} shadow-camera-bottom={-1}
+        shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={Math.max(3, size.height / 100)} shadow-camera-bottom={-1}
       />
 
       {/* a fill from the mirror's side: it lights what the glass looks at */}
@@ -250,10 +255,10 @@ export default function Scene({ spec, view, people, onPlace, fallback, close, on
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={xs} />
+      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={xs} size={size} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
-        key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}`}
+        key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.wallW}-${spec.wallH}`}
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
@@ -269,7 +274,7 @@ export default function Scene({ spec, view, people, onPlace, fallback, close, on
         makeDefault enablePan={false} enableDamping dampingFactor={0.08}
         target={[0, 1.35, 0]}
         minDistance={1.6} maxDistance={3.95}
-        minAzimuthAngle={-0.95} maxAzimuthAngle={0.95}
+        minAzimuthAngle={-turn} maxAzimuthAngle={turn}
         minPolarAngle={1.05} maxPolarAngle={1.62}
       />
 
