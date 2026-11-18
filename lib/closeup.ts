@@ -6,7 +6,7 @@
  */
 
 import { FRAME_DEPTH, type MirrorSpec, centres, glassDepth, outline, placement } from "./mirror";
-import { ROOM_SIZE } from "./rooms";
+import { ROOM_SIZE, type RoomSize, roomSize } from "./rooms";
 
 export type V3 = [number, number, number];
 
@@ -25,8 +25,9 @@ export type Shot = {
 
 /** vertical field of view, degrees: the room camera's */
 export const FOV = 52;
-/** degrees round from straight on, best first: a row against both side walls leaves less room */
-const AZIMUTHS = [50, 35, 20].map((d) => (d * Math.PI) / 180);
+/** degrees round from straight on, best first: a row against both side walls leaves less room,
+ *  and a narrow wall may only leave room to look almost straight on */
+const AZIMUTHS = [50, 35, 20, 8].map((d) => (d * Math.PI) / 180);
 const ELEVATION = (12 * Math.PI) / 180;
 /** m, how far in from the corner the camera aims */
 const INSET = 0.05;
@@ -45,7 +46,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3) => scale(a, 1 / Math.hypot(...a));
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame" | "wallW" | "wallH">;
 
 /** Turns a direction in the mirror's own frame (it may lean) into the room's. */
 function tilt(spec: Spec, [x, y, z]: V3): V3 {
@@ -87,8 +88,8 @@ function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: numbe
 }
 
 /** Is a point inside the room, clear of its surfaces? */
-export function inRoom([x, y, z]: V3, clear = CLEAR) {
-  const w = ROOM_SIZE.width / 200, h = ROOM_SIZE.height / 100, d = ROOM_SIZE.depth / 100;
+export function inRoom([x, y, z]: V3, clear = CLEAR, room: RoomSize = ROOM_SIZE) {
+  const w = room.width / 200, h = room.height / 100, d = room.depth / 100;
   return Math.abs(x) <= w - clear && y >= clear && y <= h - clear && z >= clear && z <= d - clear;
 }
 
@@ -97,19 +98,20 @@ export function inRoom([x, y, z]: V3, clear = CLEAR) {
  * on a narrow screen the camera stands further back so the corner still fits.
  */
 export function closeup(spec: Spec, aspect: number): Shot {
+  const room = roomSize(spec);
   let shot = attempt(spec, 1, aspect, 1, AZIMUTHS[0]);
   search: for (const az of AZIMUTHS)
     for (const up of [1, -1] as const)
       for (const side of [1, -1] as const) {
         const s = attempt(spec, side, aspect, up, az);
-        if (inRoom(s.position)) { shot = s; break search; }
+        if (inRoom(s.position, CLEAR, room)) { shot = s; break search; }
       }
-  return { ...shot, vase: clampToRoom(shot.vase) };
+  return { ...shot, position: clampToRoom(shot.position, room, CLEAR), vase: clampToRoom(shot.vase, room) };
 }
 
-function clampToRoom([x, y, z]: V3): V3 {
-  const w = ROOM_SIZE.width / 200 - 0.3, d = ROOM_SIZE.depth / 100 - 0.3;
-  return [Math.max(-w, Math.min(w, x)), Math.max(0.2, Math.min(ROOM_SIZE.height / 100 - 0.3, y)), Math.max(0.4, Math.min(d, z))];
+function clampToRoom([x, y, z]: V3, room: RoomSize, clear = 0.3): V3 {
+  const w = room.width / 200 - clear, d = room.depth / 100 - clear;
+  return [Math.max(-w, Math.min(w, x)), Math.max(0.2, Math.min(room.height / 100 - clear, y)), Math.max(0.4, Math.min(d, z))];
 }
 
 /** Smooth start and stop over 0..1. */

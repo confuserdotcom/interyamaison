@@ -152,4 +152,12 @@ group("standings and the eye view", () => {
     expect(shot.target[1]).toBeLessThan(1.1);
     expect(shot.target[1]).toBeGreaterThan(0.5);
   });
+  it("keeps everyone inside a narrow room", () => {
+    const narrow = normalize({ ...DEFAULT_SPEC, wallW: 150, wallH: 220 });
+    for (const at of standings(narrow, 3, 0, 1)) {
+      expect(Math.abs(at.x)).toBeLessThanOrEqual(0.75 - 0.3 + 1e-9);
+    }
+    // on today's wall the others still stand 75 cm to each side
+    expect(standings(DEFAULT_SPEC, 3, 0, 1).map((a) => a.x)).toEqual([0, 0.75, -0.75]);
+  });
 });

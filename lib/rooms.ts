@@ -11,8 +11,13 @@ export const WALLS: Record<WallId, string> = {
   cream: "#efe9df", linen: "#e2d6c2", sage: "#c9d3bf", clay: "#d9a98f", mist: "#c3ced6", charcoal: "#4a4643",
 };
 
-/** Every room is the same box, in centimetres. */
+/** The room as it opens, in centimetres: the visitor can type in their own wall's width and height. */
 export const ROOM_SIZE = { width: 600, height: 300, depth: 540 } as const;
+
+export type RoomSize = { width: number; height: number; depth: number };
+
+/** The room for a wall of the given size, in centimetres. The depth never changes. */
+export const roomSize = (s: { wallW: number; wallH: number }): RoomSize => ({ width: s.wallW, height: s.wallH, depth: ROOM_SIZE.depth });
 
 export type RoomDef = {
   wall: WallId;

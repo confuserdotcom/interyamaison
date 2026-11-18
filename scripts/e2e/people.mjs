@@ -143,8 +143,11 @@ check(!(await b.ev(`!!document.querySelector('input[name=front]')`)), "with one 
 
 // a third person is the most
 await clickEl(`[...document.querySelectorAll('.studio-panel .text-btn')].find(x=>x.textContent==='Ajouter une personne')`);
+// the button moves down once the second person shows: wait for it before the next click
+await b.wait(`document.querySelectorAll('fieldset.person').length === 2`, 3000);
+await sleep(300);
 await clickEl(`[...document.querySelectorAll('.studio-panel .text-btn')].find(x=>x.textContent==='Ajouter une personne')`);
-await sleep(400);
+await b.wait(`document.querySelectorAll('fieldset.person').length === 3`, 3000);
 check((await lines()).length === 3, "three people");
 check(!(await b.ev(`[...document.querySelectorAll('.studio-panel .text-btn')].some(x=>x.textContent==='Ajouter une personne')`)), "no fourth person can be added");
 
