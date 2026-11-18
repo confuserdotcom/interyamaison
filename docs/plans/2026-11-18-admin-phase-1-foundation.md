@@ -1014,12 +1014,13 @@ export default function AdminRoot({ children }: { children: ReactNode }) {
   );
 }
 ```
-`app/admin/admin.css` — the tokens below are the starting point; Task 7's design pass may change values but keeps these names:
+`app/admin/admin.css` — token values from `docs/specs/2026-11-18-admin-design.md`:
 ```css
 .adm {
-  --ink: #2B211C; --ink-2: #5E534C; --line: #E6E1DC; --ground: #FAFAF8; --surface: #FFFFFF;
-  --brass: #9C7340; --brass-ink: #FFFFFF; --ok: #2F6B4F; --warn: #9A5B12; --bad: #A33A2B; --focus: #1F5FBF;
-  --r: 10px; --pad: 16px;
+  --ink: #2B211C; --ink-2: #5E534C; --ink-3: #80766F; --line: #E4E0DC; --ground: #F6F6F4; --surface: #FFFFFF;
+  --brass: #9C7340; --brass-ink: #7A5A2E; --ok: #276B3F; --warn: #92400E; --bad: #A33A2B; --focus: #7A5A2E;
+  --r: 8px; --r-card: 12px; --pad: 16px;
+  font-variant-numeric: tabular-nums;
   margin: 0; min-height: 100dvh; background: var(--ground); color: var(--ink);
   font: 16px/1.5 var(--font-text), system-ui, sans-serif;
 }
@@ -1030,7 +1031,11 @@ export default function AdminRoot({ children }: { children: ReactNode }) {
 .adm label { display: grid; gap: 4px; font-weight: 500; }
 .adm input, .adm select, .adm textarea { font: inherit; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); width: 100%; }
 .adm .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r); background: var(--ink); color: #fff; font: 600 1rem var(--font-text); cursor: pointer; text-decoration: none; }
+.adm .btn { transition: background-color .15s, transform .15s; }
+.adm .btn:hover { background: #3D302A; }
+.adm .btn-quiet:hover { background: var(--ground); }
 .adm .btn:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .adm * { transition: none !important; } }
 .adm .btn[disabled] { opacity: .5; cursor: progress; }
 .adm .btn-quiet { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .adm .msg-error { color: var(--bad); }
@@ -1361,7 +1366,7 @@ git -c user.name=Aladdin -c user.email=105548006+confuserdotcom@users.noreply.gi
 
 ### Task 7: Admin shell and the Today page
 
-Before writing the shell, run the admin design pass (design-taste-frontend, ui-ux-pro-max) and record the result in `docs/specs/2026-11-18-admin-design.md`; update the token values in `app/admin/admin.css` from it, keeping the token names. The structure below is fixed.
+Follow `docs/specs/2026-11-18-admin-design.md` (tokens, layout, words). Phase 1 has only two destinations, so the phone bar shows them; the five-item bar arrives with phase 2.
 
 **Files:**
 - Create: `app/admin/(app)/layout.tsx`, `app/admin/(app)/Nav.tsx`, `app/admin/(app)/page.tsx`
@@ -1462,7 +1467,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 .adm .nav-brand { display: none; font: 600 1.125rem var(--font-display); }
 .adm .nav-me { display: none; }
 .adm .page { order: 1; padding: var(--pad); max-width: 960px; width: 100%; }
-.adm .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: var(--pad); margin-top: 16px; }
+.adm .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--pad); margin-top: 16px; }
+.adm .nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--brass); }
+.adm .nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 @media (min-width: 900px) {
   .adm .shell { grid-template-columns: 240px 1fr; }
   .adm .nav { order: 0; position: sticky; top: 0; height: 100dvh; flex-direction: column; align-items: stretch; border-top: 0; border-right: 1px solid var(--line); padding: 20px 12px; }
@@ -1487,7 +1494,7 @@ with `import { signOut } from "./signout/actions";` at the top and in `admin.css
 
 `npm run check` → pass.
 ```bash
-git add app/admin docs/specs/2026-11-18-admin-design.md
+git add app/admin
 git -c user.name=Aladdin -c user.email=105548006+confuserdotcom@users.noreply.github.com commit -m "Admin shell and Today page"
 ```
 
@@ -1747,7 +1754,7 @@ export default async function Settings() {
   return (
     <>
       <h1>Réglages</h1>
-      <p><Link href="/admin/settings/users">Équipe</Link> · <Link href="/admin/settings/services">Services externes</Link></p>
+      <ul className="row" aria-label="Autres réglages"><li><Link className="btn btn-quiet" href="/admin/settings/users">Équipe</Link></li><li><Link className="btn btn-quiet" href="/admin/settings/services">Services externes</Link></li></ul>
       <h2>L&apos;atelier</h2>
       <FactsForm row={data!} />
     </>
@@ -1964,7 +1971,8 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
         {people.map((p) => (
           <li key={p.id} className="card" data-person={p.email}>
             <strong>{p.full_name}</strong> <span>{p.email}</span>
-            <span>{p.role === "manager" ? "Gérant" : "Équipe"}{p.active ? "" : " · désactivé"}</span>
+            <span>{p.role === "manager" ? "Gérant" : "Équipe"}</span>
+            {!p.active && <span className="msg-error">Accès coupé</span>}
             {p.id !== me && (
               <span className="row">
                 <button className="btn btn-quiet" disabled={busy} onClick={() => run(setRole(p.id, p.role === "manager" ? "staff" : "manager", p.version))}>
@@ -2004,7 +2012,7 @@ Add to `admin.css`:
 ```css
 .adm .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .adm .people li { display: grid; gap: 4px; margin: 0; }
-.adm .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adm .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; list-style: none; margin: 0; padding: 0; }
 ```
 
 - [ ] **Step 3: First live manager** `scripts/db/create-manager.mjs`
@@ -2231,7 +2239,11 @@ export default async function Services() {
       {events?.length ? (
         <ul className="people">
           {events.map((e, i) => (
-            <li key={i} className={e.ok ? "" : "msg-error"}>{formatDateTime(e.at)} · {e.service} · {e.kind} · {e.ok ? "ok" : JSON.stringify(e.detail)}</li>
+            <li key={i} className={`card ${e.ok ? "" : "msg-error"}`}>
+              <strong>{e.service}, {e.kind}</strong>
+              <span>{formatDateTime(e.at)}</span>
+              <span>{e.ok ? "Réussi" : `Échec : ${JSON.stringify(e.detail)}`}</span>
+            </li>
           ))}
         </ul>
       ) : <p>Aucun échange pour l&apos;instant.</p>}
