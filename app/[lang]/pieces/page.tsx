@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!locales.includes(lang as Locale)) return {};
   const c = roomPages[lang as Locale].index;
   return {
-    title: `${c.title} — Interya Maison`,
+    title: `${c.title} — Interya`,
     description: c.description,
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/pieces`])) },
   };

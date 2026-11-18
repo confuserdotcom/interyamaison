@@ -38,7 +38,7 @@ export function ArticleBody({ a, lang }: { a: Article; lang: Locale }) {
   const c = journalCopy[lang];
   const ld = {
     "@context": "https://schema.org", "@type": "Article", headline: a.title[lang], description: a.description[lang],
-    datePublished: a.date, inLanguage: lang, author: { "@type": "Organization", name: "Interya Maison" },
+    datePublished: a.date, inLanguage: lang, author: { "@type": "Organization", name: "Interya" },
   };
   return (
     <>

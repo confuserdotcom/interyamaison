@@ -2,8 +2,8 @@ import type { RoomSlug } from "./roomPages";
 
 /**
  * The atelier's own pictures, taken from its public Facebook page
- * (facebook.com/interya.ma). The bathroom ones are the visuals the atelier
- * publishes for its LED range; the others are photographs of the showroom.
+ * (facebook.com/interya.ma). All are real installations or the showroom
+ * (confirmed by the client on 2026-11-18).
  */
 export type Photo = { src: string; w: number; h: number; alt: { fr: string; en: string } };
 

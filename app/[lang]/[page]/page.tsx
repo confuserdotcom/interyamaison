@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!known(lang, page)) return {};
   const c = pages[lang as Locale].pages[page as PageId];
   return {
-    title: `${c.title} — Interya Maison`,
+    title: `${c.title} — Interya`,
     description: c.description,
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/${page}`])) },
   };

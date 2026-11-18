@@ -271,7 +271,7 @@ function Care({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-function Contact({ p }: { p: PagesDict; lang: Locale }) {
+function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.contact;
   const wa = whatsappLink(c.subject);
   const socials = [["Instagram", BUSINESS.instagram], ["Facebook", BUSINESS.facebook], ["TikTok", BUSINESS.tiktok]]
@@ -296,6 +296,20 @@ function Contact({ p }: { p: PagesDict; lang: Locale }) {
                 <dt>{c.write}</dt>
                 <dd><a href={mailto(c.subject)}>{BUSINESS.email}</a></dd>
               </div>
+              {BUSINESS.street && (
+                <div>
+                  <dt>{p.pages.showroom.address}</dt>
+                  <dd>
+                    {BUSINESS.mapsUrl ? <a href={BUSINESS.mapsUrl} rel="noopener" target="_blank">{`${BUSINESS.street}, ${BUSINESS.city}`}</a> : `${BUSINESS.street}, ${BUSINESS.city}`}
+                  </dd>
+                </div>
+              )}
+              {BUSINESS.hours[lang] && (
+                <div>
+                  <dt>{p.pages.showroom.hours}</dt>
+                  <dd>{BUSINESS.hours[lang]!.map((h) => <span key={h} className="contact-hours">{h}</span>)}</dd>
+                </div>
+              )}
               <div>
                 <dt>{c.follow}</dt>
                 <dd>{socials.map(([name, href]) => <a key={name} href={href} rel="noopener" target="_blank">{name}</a>)}</dd>

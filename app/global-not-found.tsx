@@ -7,7 +7,7 @@ import { dicts } from "@/lib/site";
 import "./globals.css";
 
 // an address that matches nothing has no language: French, the site's first
-export const metadata: Metadata = { title: `${pages.fr.notFound.title} — Interya Maison`, robots: { index: false } };
+export const metadata: Metadata = { title: `${pages.fr.notFound.title} — Interya`, robots: { index: false } };
 
 export default function GlobalNotFound() {
   const t = dicts.fr;

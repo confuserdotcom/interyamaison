@@ -2,25 +2,32 @@ import { CONTACT_EMAIL } from "./site";
 
 /**
  * Everything the site says about the business itself, in one place.
- * A null value is not known yet: the pages then say so politely
- * instead of inventing it.
- *
- * TODO(client): fill these in before launch.
+ * Confirmed by the client on 2026-11-18 unless marked otherwise.
  */
 export const BUSINESS = {
-  name: "Interya Maison",
+  name: "Interya",
   email: CONTACT_EMAIL,
-  /** international format, digits only, e.g. "2125xxxxxxxx" */
-  whatsapp: null as string | null,
-  /** from the public Facebook page; which one is on WhatsApp is still to confirm */
+  /** international format, digits only: 07 13 52 06 15 */
+  whatsapp: "212713520615" as string | null,
+  /** the first one is also the WhatsApp number; the second is from the Facebook page */
   phones: ["+212 713-520615", "+212 620-855555"],
-  /** the Facebook page says "Oujda City 48"; the exact street is still to confirm */
   city: "Oujda",
   /** street and district, no house number */
-  street: null as string | null,
-  /** one line per day group, e.g. ["Lun–Sam : 10h–19h"] */
-  hours: { fr: null as string[] | null, en: null as string[] | null },
-  mapsUrl: null as string | null,
+  street: "Bd Mbarek Bekkay" as string | null,
+  /** Google plus code of the shop, M3J8+3CM Oujda */
+  plusCode: "8C6WM3J8+3CM",
+  geo: { lat: 34.6802, lng: -1.9339 },
+  /** one line per day group */
+  hours: {
+    fr: ["Samedi – jeudi : 10h30 – 13h et 16h – 20h", "Vendredi : fermé"] as string[] | null,
+    en: ["Saturday – Thursday: 10:30 – 13:00 and 16:00 – 20:00", "Friday: closed"] as string[] | null,
+  },
+  /** schema.org openingHoursSpecification, same hours as above */
+  openingHours: [
+    { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "10:30", closes: "13:00" },
+    { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "16:00", closes: "20:00" },
+  ],
+  mapsUrl: "https://www.google.com/maps/search/?api=1&query=8C6WM3J8%2B3CM" as string | null,
   facebook: "https://www.facebook.com/profile.php?id=100079946632211",
   instagram: "https://www.instagram.com/interya.ma/",
   tiktok: "https://www.tiktok.com/@interya.ma",
