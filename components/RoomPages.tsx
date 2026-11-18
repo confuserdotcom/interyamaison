@@ -15,6 +15,7 @@ import { PhotoStrip } from "./PhotoStrip";
 import { roomPhotos } from "@/lib/photos";
 import { LIGHT_TONES } from "@/lib/lightsOn";
 import { LightsOn } from "./LightsOn";
+import { WallFill } from "./WallFill";
 
 /** a standing wavy mirror beside a bedside table, in the 240 × 200 box */
 const bedroom = (
@@ -102,6 +103,13 @@ export function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale }) {
         <LightsOn
           h2={r.ui.lightsH} sub={r.ui.lightsSub} tones={r.ui.lightsTones.split("|")} cta={r.ui.lightsCta} label={r.ui.lightsAlt}
           hrefs={LIGHT_TONES.map((tone) => configLink(lang, slug, { t: "", d: "", spec: { led: "back", tone } }))}
+        />
+      )}
+
+      {slug === "salon" && (
+        <WallFill
+          h2={r.ui.wallH} sub={r.ui.wallSub} cta={r.ui.wallCta} label={r.ui.wallAlt} sofa={r.ui.wallSofa} height={r.ui.wallHeight}
+          href={configLink(lang, slug, c.ideas[0])}
         />
       )}
 

@@ -42,11 +42,19 @@ describe("scrollTargets", () => {
 });
 
 describe("approach", () => {
-  it("takes many frames to go from dark to lit, then settles exactly", () => {
-    let v = 0, frames = 0;
-    while (v !== 1 && frames < 1000) { v = approach(v, 1); frames++; }
+  const run = (fps: number) => {
+    let v = 0, t = 0;
+    while (v < 0.95) { v = approach(v, 1, 1 / fps); t += 1 / fps; }
+    return t;
+  };
+  it("takes about a second to light up, then settles exactly", () => {
+    expect(run(60)).toBeGreaterThan(0.8);
+    expect(run(60)).toBeLessThan(1.3);
+    let v = 0; for (let i = 0; i < 600; i++) v = approach(v, 1, 1 / 60);
     expect(v).toBe(1);
-    expect(frames).toBeGreaterThan(55); // about a second at 60 fps
+  });
+  it("takes the same time at 30 fps, 60 fps and 120 Hz", () => {
+    expect(Math.abs(run(30) - run(120))).toBeLessThan(0.05);
   });
 });
 

@@ -4,6 +4,9 @@
  */
 
 import type { ToneId } from "./mirror";
+import { approach, clamp, scrollProgress, smooth } from "./scrollScene";
+
+export { approach, scrollProgress };
 
 export type Rgb = [number, number, number];
 
@@ -16,22 +19,6 @@ export const LIGHT_TONES: readonly ToneId[] = ["cool", "neutral", "warm"];
 
 /** glow colour for each of LIGHT_TONES */
 export const TONE_RGB: Rgb[] = [[198, 222, 255], [255, 241, 214], [255, 196, 120]];
-
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const smooth = (x: number) => x * x * (3 - 2 * x);
-
-/**
- * How far the reader has scrolled past the drawing, 0 to 1: 0 when its top
- * enters at the bottom of the screen, 1 when its bottom reaches 45% of the
- * screen. Measured on the drawing, not the section, so every step happens
- * while the drawing is on screen.
- */
-export function scrollProgress(top: number, height: number, viewport: number): number {
-  const start = viewport; // top at the bottom edge
-  const end = viewport * 0.45 - height; // bottom at 45% of the screen
-  if (start <= end) return 1;
-  return clamp((start - top) / (start - end));
-}
 
 /**
  * What the scroll asks for: the light fades in over the first 70% of the
@@ -50,13 +37,3 @@ export function toneColor(t: number): Rgb {
 
 /** the tone index (0 cool, 1 neutral, 2 warm) closest to a position */
 export const toneIndex = (t: number) => Math.round(clamp(t) * 2);
-
-/**
- * One animation frame: the shown value moves a share of the way to its
- * target, so a fast flick of the thumb still shows the light coming up over
- * about a second instead of jumping.
- */
-export function approach(shown: number, target: number, rate = 0.05): number {
-  const next = shown + (target - shown) * rate;
-  return Math.abs(target - next) < 0.002 ? target : next;
-}

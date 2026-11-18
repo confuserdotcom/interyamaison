@@ -563,3 +563,18 @@ html.lenis, html.lenis body { height: auto; }
 .lights-sheen { fill: var(--glow); opacity: calc(var(--on) * 0.28); mix-blend-mode: screen; }
 .lights-glint { stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; opacity: calc(0.25 + var(--on) * 0.75); }
 @media (max-width: 900px) { .lights .wrap { grid-template-columns: 1fr; } .lights-svg { order: -1; } }
+
+/* Wall fills up: the living-room pieces go up one by one with the scroll */
+.wallfill { --k0: 0; --k1: 0; --k2: 0; --k3: 0; }
+.wallfill .wrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.wallfill-svg { order: -1; width: 100%; height: auto; display: block; border-radius: 18px; }
+.wallfill-copy { display: grid; gap: 20px; justify-items: start; }
+.wallfill-copy h2 { margin-bottom: 0; }
+.wallfill-wall { fill: var(--cream); stroke: var(--ink); stroke-width: 2; }
+.wallfill-piece { opacity: var(--k); transform: translateY(calc((1 - var(--k)) * -28px)); }
+.wallfill-glint { stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; }
+.wallfill-guide { fill: none; stroke: var(--brass-ink); stroke-width: 1.6; stroke-linecap: round; }
+.wallfill-dash { stroke-dasharray: 4 5; }
+.wallfill-label { font-family: var(--hand); font-size: 16px; fill: var(--brass-ink); }
+@media (max-width: 600px) { .wallfill-label { font-size: 22px; } .wallfill-guide { stroke-width: 2.2; } }
+@media (max-width: 900px) { .wallfill .wrap { grid-template-columns: 1fr; } }
