@@ -63,9 +63,12 @@ describe("a day at the atelier", () => {
 });
 
 describe("through the arch", () => {
-  it("opens from entering the screen to the top 10%", () => {
+  it("starts once the photo is a fifth of the way up and is open at 15% from the top", () => {
     expect(archProgress(900, 900)).toBe(0);
-    expect(archProgress(90, 900)).toBeCloseTo(1, 5);
+    expect(archProgress(720, 900)).toBe(0);
+    expect(archProgress(427.5, 900)).toBeCloseTo(0.5, 5);
+    expect(archProgress(136, 900)).toBeLessThan(1);
+    expect(archProgress(135, 900)).toBeCloseTo(1, 5);
     expect(archProgress(0, 900)).toBe(1);
   });
   it("starts as a narrow arch with a half-circle top", () => {
