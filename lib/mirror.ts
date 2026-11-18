@@ -105,17 +105,17 @@ export function centres(spec: Pick<MirrorSpec, "x" | "width" | "qty">): number[]
 
 const N = 96;
 
-/** Outline in metres, centred on the origin, y pointing up. */
-export function outline(shape: ShapeId, widthCm: number, heightCm: number): Pt[] {
+/** Outline in metres, centred on the origin, y pointing up, in `n` points. */
+export function outline(shape: ShapeId, widthCm: number, heightCm: number, n = N): Pt[] {
   const w = widthCm / 100, h = heightCm / 100;
   let pts: Pt[];
   switch (shape) {
-    case "arch": pts = arch(0, 0, w, h, N); break;
-    case "rect": pts = rect(0, 0, w, h, Math.min(w, h) * 0.04, N); break;
+    case "arch": pts = arch(0, 0, w, h, n); break;
+    case "rect": pts = rect(0, 0, w, h, Math.min(w, h) * 0.04, n); break;
     case "round":
-    case "oval": pts = ellipse(0, 0, w / 2, h / 2, N); break;
-    case "sun": pts = fit(sun(0, 0, 1, N), w, h); break;
-    case "organic": pts = fit(blob(0, 0, 1, 1, N), w, h); break;
+    case "oval": pts = ellipse(0, 0, w / 2, h / 2, n); break;
+    case "sun": pts = fit(sun(0, 0, 1, n), w, h); break;
+    case "organic": pts = fit(blob(0, 0, 1, 1, n), w, h); break;
   }
   return pts.map(([x, y]) => [x, -y]);
 }

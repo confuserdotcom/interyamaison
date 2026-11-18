@@ -49,8 +49,10 @@ async function shot(name, crop) {
   if (!res?.data || !at || at.h < 100) throw new Error(`could not capture ${name}: ${JSON.stringify(at)}`);
   const png = Buffer.from(res.data, "base64");
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), png);
-  return spread(png, at, crop);
+  return { ...spread(png, at, crop), png, at };
 }
+/** the same screenshot, measured on another part of the view */
+const part = (s, crop) => spread(s.png, s.at, crop);
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
 
 for (const room of rooms) {
@@ -83,19 +85,24 @@ async function clickChip(label) {
 // (a strip of wall just right of an 80 x 160 arch, measured on the screenshot)
 // on a phone the camera frames the mirror differently, so the strip moves
 const besideMirror = w < 600 ? [0.635, 0.3, 0.03, 0.15] : [0.605, 0.32, 0.03, 0.12];
+// plain wall well away from the mirror, at the same height: the light the room gives anyway.
+// The glow is measured against it in the same screenshot, so exposure drifting between two
+// page loads (the studio light arriving, a frame not yet settled) cannot fake or hide it.
+const farWall = w < 600 ? [0.92, 0.3, 0.03, 0.15] : [0.9, 0.32, 0.03, 0.12];
+const glow = (s) => s.mean - part(s, farWall).mean;
 const spec = "r=living&s=arch&w=80&h=160";
 await load(`${spec}&l=none`);
 const dark = await shot("led-none", besideMirror);
 await load(`${spec}&l=back&k=warm`);
 const lit = await shot("led-back", besideMirror);
 // in daylight a back light is faint, as in a real room: it only has to show
-check(lit.mean > dark.mean + 1, `back LED brightens the wall beside the mirror, faintly by day (${dark.mean.toFixed(0)} to ${lit.mean.toFixed(0)})`);
+check(glow(lit) > glow(dark) + 1, `back LED brightens the wall beside the mirror, faintly by day (${glow(dark).toFixed(1)} to ${glow(lit).toFixed(1)} above the far wall)`);
 check(await clickChip("soir"), "the evening chip is there and clickable");
 const eveningLit = await shot("led-back-evening", besideMirror);
 await load(`${spec}&l=none`);
 await clickChip("soir");
 const eveningDark = await shot("led-none-evening", besideMirror);
-check(eveningLit.mean > eveningDark.mean + 8, `in the evening the LED glow stands out more (${eveningDark.mean.toFixed(0)} to ${eveningLit.mean.toFixed(0)})`);
+check(glow(eveningLit) > glow(eveningDark) + 8, `in the evening the LED glow stands out more (${glow(eveningDark).toFixed(1)} to ${glow(eveningLit).toFixed(1)} above the far wall)`);
 await load(`${spec}&l=front&k=cool`);
 await shot("led-front");
 await load(`r=bath&s=rect&w=80&h=100&b=1&f=none`);
@@ -185,6 +192,12 @@ await clickEl(summary("Emplacement"));
 await sleep(1500);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
+
+// the real finishes arrive in the background, every file of them, and nothing fails
+const files = ["oak-color", "oak-rough", "oak-normal", "walnut-color", "walnut-rough", "walnut-normal", "brushed-rough", "brushed-normal"].map((f) => `${f}.webp`).concat("studio.hdr");
+const got = await b.ev(`performance.getEntriesByType('resource').filter(e=>e.name.includes('/materials/')&&(e.responseStatus??200)===200).map(e=>e.name.split('/').pop())`);
+const missing = files.filter((f) => !got.includes(f));
+check(missing.length === 0, `the real finishes load (${missing.length ? `missing ${missing.join(", ")}` : `${files.length} files`})`);
 
 check(b.errors.length === 0, `no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
 b.close();
