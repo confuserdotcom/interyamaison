@@ -191,7 +191,7 @@ html.js .draw:not(.in) .sk-fill { opacity: 0; transform: scale(0.82) rotate(-4de
 .room { display: grid; gap: 8px; align-content: start; }
 .room svg { width: 100%; height: auto; margin-bottom: 12px; transition: transform 0.5s var(--spring); }
 .room:hover svg { scale: 1.02; }
-.room-n { color: var(--brass); font-size: 0.95rem; }
+.room-n { color: var(--brass-ink); font-size: 0.95rem; }
 .rooms.is-pinned { height: 340vh; padding-block: 0; }
 .rooms.is-pinned .rooms-stage { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
 .rooms.is-pinned .rooms-track { display: flex; width: max-content; max-width: none; margin: 0; gap: clamp(64px, 8vw, 140px); padding-inline: max(var(--gutter), calc((100vw - 1280px) / 2 + var(--gutter))) 12vw; }
