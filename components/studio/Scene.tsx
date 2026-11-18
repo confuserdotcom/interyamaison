@@ -7,15 +7,20 @@ import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type V3, closeup } from "@/lib/closeup";
+import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, centres, placement } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { ROOM_SIZE, WALLS } from "@/lib/rooms";
 import { CameraRig } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
+import { Person } from "./Person";
 import { Box, Room, moodOf } from "./rooms";
 
 export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
+/** The people in front of the mirror: their heights in cm, who stands in front, and whether we look through their eyes. */
+export type People = { heights: number[]; active: number; eye: boolean };
+type Eye = { x: number; z: number; height: number };
 type Place = (x: number, y: number) => void;
 
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
@@ -150,34 +155,24 @@ function Vase({ at }: { at: V3 }) {
   );
 }
 
-/** Someone 1.70 m tall, to judge the size. */
-function Figure({ x }: { x: number }) {
-  return (
-    <group position={[x, 0, 0.75]}>
-      <mesh position={[0, 0.76, 0]} castShadow>
-        <capsuleGeometry args={[0.17, 1.18, 8, 20]} />
-        <meshStandardMaterial color="#b9aea2" roughness={1} />
-      </mesh>
-      <mesh position={[0, 1.585, 0]} castShadow>
-        <sphereGeometry args={[0.115, 24, 16]} />
-        <meshStandardMaterial color="#b9aea2" roughness={1} />
-      </mesh>
-    </group>
-  );
-}
-
-/** The finish close-up: the camera move and the vase it brings into the reflection. */
-function Closeup({ spec, on }: { spec: MirrorSpec; on: boolean }) {
+/** Where the camera is held: the finish close-up (with the vase it brings into the reflection), or a person's own eyes. */
+function Shots({ spec, close, eye }: { spec: MirrorSpec; close: boolean; eye: Eye | null }) {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   const { shape, width, height, x, qty, mount, y, frame } = spec;
-  const shot = useMemo(
+  const near = useMemo(
     () => closeup({ shape, width, height, x, qty, mount, y, frame }, aspect),
     [shape, width, height, x, qty, mount, y, frame, aspect],
   );
+  const ex = eye?.x, ez = eye?.z, eh = eye?.height;
+  const eyes = useMemo(
+    () => (ex === undefined || ez === undefined || eh === undefined ? null : eyeShot({ shape, width, height, x, qty, mount, y, frame }, eh, { x: ex, z: ez })),
+    [shape, width, height, x, qty, mount, y, frame, ex, ez, eh],
+  );
+  const on = close || !!eyes;
   return (
     <>
-      <CameraRig on={on} shot={shot} />
-      {on && <Vase at={shot.vase} />}
+      <CameraRig on={on} shot={!close && eyes ? eyes : near} />
+      {close && <Vase at={near.vase} />}
     </>
   );
 }
@@ -192,19 +187,22 @@ function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; 
   return null;
 }
 
-type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void };
+type Props = { spec: MirrorSpec; view: View; people: People; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture }: Props) {
+export default function Scene({ spec, view, people, onPlace, fallback, close, onCapture }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
-  const edge = xs[xs.length - 1] + spec.width / 200;
+  const stand = standings(spec, people.heights.length, people.active, standDistance(spec.room));
+  const showPeople = view.figure || people.eye;
+  const eye: Eye | null = people.eye ? { ...stand[people.active], height: people.heights[people.active] } : null;
   const [tier, setTier] = useState(START_TIER);
   // while the image is being made the view runs at export quality
   const [high, setHigh] = useState(false);
   const q = high ? EXPORT_QUALITY : QUALITY[tier];
   const xsCount = spec.qty;
-  const resolution = high ? q.reflector : close ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
+  // up close, or through someone's eyes, the glass fills the view: it gets the sharp reflection
+  const resolution = high ? q.reflector : close || eye ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
   const depth = ROOM_SIZE.depth / 100, width = ROOM_SIZE.width / 100;
 
   return (
@@ -243,11 +241,11 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture 
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
       <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
-      <Closeup spec={spec} on={close} />
+      <Shots spec={spec} close={close} eye={eye} />
       <Exporter onReady={onCapture} setHigh={setHigh} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
-      {view.dims && !close && <Dimensions spec={spec} />}
-      {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
+      {view.dims && !close && !eye && <Dimensions spec={spec} />}
+      {showPeople && stand.map((at, i) => <Person key={i} height={people.heights[i]} x={at.x} z={at.z} />)}
 
       <OrbitControls
         makeDefault enablePan={false} enableDamping dampingFactor={0.08}

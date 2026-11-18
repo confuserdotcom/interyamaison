@@ -9,9 +9,10 @@ import {
   slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
 } from "@/lib/mirror";
 import { WALLS, roomIds, wallIds } from "@/lib/rooms";
+import { MAX_PEOPLE, PERSON, PRESETS, describe, presetIds, standDistance, visibleRange } from "@/lib/visibility";
 import { CONTACT_EMAIL, type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
 import type { Capture } from "./exportImage";
-import type { View } from "./Scene";
+import type { People, View } from "./Scene";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -63,8 +64,8 @@ function Slider({ label, value, min, max, step = 1, unit = "cm", onChange }: {
  * close-up when it opens or when something in it is picked; it is let go
  * when no zoom group is left open. Opening any other group asks for the room.
  */
-function Group({ title, open = false, zoom = false, onZoom, children }: {
-  title: string; open?: boolean; zoom?: boolean; onZoom?: (on: boolean) => void; children: ReactNode;
+function Group({ title, open = false, zoom = false, onZoom, onOpen, children }: {
+  title: string; open?: boolean; zoom?: boolean; onZoom?: (on: boolean) => void; onOpen?: () => void; children: ReactNode;
 }) {
   return (
     <details
@@ -74,6 +75,7 @@ function Group({ title, open = false, zoom = false, onZoom, children }: {
         const d = e.currentTarget as HTMLDetailsElement;
         if (zoom) onZoom?.(!!d.parentElement?.querySelector("details[data-zoom][open]"));
         else if (d.open) onZoom?.(false);
+        if (d.open) onOpen?.();
       }}
     >
       <summary>{title}</summary>
@@ -91,7 +93,29 @@ export function Studio({ lang }: { lang: Locale }) {
 
   // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
   // any other group, moving the mirror, or the button brings the room back
-  const [close, setClose] = useState(false);
+  const [close, setCloseRaw] = useState(false);
+  // "Me in front of it": up to three people, one standing in front of the mirror
+  const [people, setPeople] = useState<People>({ heights: [PRESETS.adult], active: 0, eye: false });
+  const setClose = useCallback((on: boolean) => {
+    setCloseRaw(on);
+    // the close-up and the eye view are two places for the one camera
+    if (on) setPeople((p) => (p.eye ? { ...p, eye: false } : p));
+  }, []);
+  const lookThrough = (eye: boolean) => {
+    setPeople((p) => ({ ...p, eye }));
+    if (eye) { setCloseRaw(false); setView((v) => ({ ...v, figure: true })); }
+  };
+  const setHeight = (i: number, cm: number) =>
+    setPeople((p) => ({ ...p, heights: p.heights.map((h, j) => (j === i ? Math.max(PERSON.min, Math.min(PERSON.max, Math.round(cm))) : h)) }));
+  const addPerson = () =>
+    setPeople((p) => (p.heights.length >= MAX_PEOPLE ? p : { ...p, heights: [...p.heights, PRESETS.child] }));
+  const removePerson = (i: number) =>
+    setPeople((p) => {
+      if (p.heights.length <= 1) return p;
+      const heights = p.heights.filter((_, j) => j !== i);
+      const active = p.active === i ? 0 : p.active > i ? p.active - 1 : p.active;
+      return { ...p, heights, active };
+    });
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
@@ -112,6 +136,10 @@ export function Studio({ lang }: { lang: Locale }) {
   const reach = slideRange(spec);
   const { glassArea, weightKg, totalKg } = measure(spec);
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  const metres = (cm: number) => `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cm / 100)} m`;
+  const distance = standDistance(spec.room);
+  const seen = people.heights.map((h) => s.people.seen(metres(h), describe(visibleRange(spec, h, distance), h)));
+  const away = close || people.eye;
 
   const rows: [string, string][] = [
     [s.room, s.rooms[spec.room]],
@@ -155,20 +183,19 @@ export function Studio({ lang }: { lang: Locale }) {
     <div className="studio">
       <div className="studio-view">
         <Scene
-          spec={spec} view={view}
+          spec={spec} view={view} people={people}
           onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close} onCapture={onCapture}
           fallback={<p className="studio-fallback">{s.noWebgl}</p>}
         />
-        {!close && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
-        {close && (
-          <button type="button" className="chip studio-back" onClick={() => setClose(false)}>
+        {!away && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
+        {away && (
+          <button type="button" className="chip studio-back" onClick={() => { setClose(false); lookThrough(false); }}>
             <span>{s.backToRoom}</span>
           </button>
         )}
         <div className="studio-quick">
           <Toggle on={view.evening} label={s.evening} onChange={(evening) => show({ evening })} />
           <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />
-          <Toggle on={view.figure} label={s.figure} onChange={(figure) => show({ figure })} />
         </div>
       </div>
 
@@ -253,6 +280,41 @@ export function Studio({ lang }: { lang: Locale }) {
             <Slider label={s.posX} value={spec.x} min={-reach} max={reach} onChange={(x) => set({ x })} />
             {wall && <Slider label={s.posY} value={spec.y} min={low} max={high} onChange={(y) => set({ y })} />}
           </fieldset>
+        </Group>
+
+        <Group title={s.groups.people} onZoom={setClose} onOpen={() => show({ figure: true })}>
+          {people.heights.map((h, i) => (
+            <fieldset key={i} className="person">
+              <legend>{s.people.person(i + 1)}</legend>
+              {people.heights.length > 1 && (
+                <label className="chip">
+                  <input type="radio" name="front" checked={people.active === i} onChange={() => setPeople((p) => ({ ...p, active: i }))} />
+                  <span>{s.people.front}</span>
+                </label>
+              )}
+              <Slider label={s.people.height} value={h} min={PERSON.min} max={PERSON.max} step={PERSON.step} onChange={(cm) => setHeight(i, cm)} />
+              <div className="chips">
+                {presetIds.map((id) => (
+                  <label key={id} className="chip">
+                    <input type="radio" name={`preset-${i}`} checked={h === PRESETS[id]} onChange={() => setHeight(i, PRESETS[id])} />
+                    <span>{s.people.presets[id]} · {PRESETS[id]}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="person-seen" aria-live="polite">{seen[i]}</p>
+              {people.heights.length > 1 && (
+                <button type="button" className="text-btn" onClick={() => removePerson(i)}>{s.people.remove}</button>
+              )}
+            </fieldset>
+          ))}
+          {people.heights.length < MAX_PEOPLE && (
+            <button type="button" className="text-btn" onClick={addPerson}>{s.people.add}</button>
+          )}
+          <div className="chips gap-top">
+            <Toggle on={view.figure} label={s.people.show} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />
+            <Toggle on={people.eye} label={s.people.eye} onChange={lookThrough} />
+          </div>
+          <p className="studio-note">{s.people.stand(`${nf.format(distance)} m`)}</p>
         </Group>
 
         <div className="studio-sheet" aria-live="polite">
