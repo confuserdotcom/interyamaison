@@ -32,19 +32,29 @@ export const LEGAL_ID = {
 /** when the text of these pages last changed, shown on each page */
 export const LEGAL_UPDATED = "2026-11-18";
 
-/** the outside services that handle personal data today */
-const PROCESSORS = {
-  fr: [
-    "Vercel Inc. (États-Unis) héberge le site et mesure sa fréquentation de façon anonyme.",
-    "Google (Gmail) reçoit les e-mails que vous nous envoyez.",
-    "Meta (WhatsApp) transmet les messages que vous nous écrivez sur WhatsApp.",
-  ],
-  en: [
-    "Vercel Inc. (United States) hosts the site and counts visits anonymously.",
-    "Google (Gmail) receives the emails you send us.",
-    "Meta (WhatsApp) carries the messages you send us on WhatsApp.",
-  ],
-} satisfies Record<Locale, string[]>;
+/**
+ * The outside services that handle personal data today. Error reporting is listed only
+ * when it is switched on (its key is set at build time), since only then does it receive anything.
+ */
+export function processorsFor(env: Record<string, string | undefined>): Record<Locale, string[]> {
+  const errors = Boolean(env.NEXT_PUBLIC_SENTRY_DSN);
+  return {
+    fr: [
+      "Vercel Inc. (États-Unis) héberge le site et mesure sa fréquentation de façon anonyme.",
+      ...(errors ? ["Functional Software Inc., Sentry (États-Unis), reçoit les rapports d’erreur techniques du site (page, navigateur, adresse IP) pour que nous puissions les corriger. Aucun cookie."] : []),
+      "Google (Gmail) reçoit les e-mails que vous nous envoyez.",
+      "Meta (WhatsApp) transmet les messages que vous nous écrivez sur WhatsApp.",
+    ],
+    en: [
+      "Vercel Inc. (United States) hosts the site and counts visits anonymously.",
+      ...(errors ? ["Functional Software Inc., Sentry (United States), receives the site’s technical error reports (page, browser, IP address) so we can fix them. No cookies."] : []),
+      "Google (Gmail) receives the emails you send us.",
+      "Meta (WhatsApp) carries the messages you send us on WhatsApp.",
+    ],
+  };
+}
+
+const PROCESSORS = processorsFor({ NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN });
 
 export type LegalSection = { h: string; p: string[] };
 export type LegalDoc = { title: string; description: string; h1: string; lede: string; sections: LegalSection[] };
