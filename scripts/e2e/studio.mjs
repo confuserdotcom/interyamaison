@@ -96,7 +96,7 @@ const dark = await shot("led-none", besideMirror);
 await load(`${spec}&l=back&k=warm`);
 const lit = await shot("led-back", besideMirror);
 // in daylight a back light is faint, as in a real room: it only has to show
-check(glow(lit) > glow(dark) + 1, `back LED brightens the wall beside the mirror, faintly by day (${glow(dark).toFixed(1)} to ${glow(lit).toFixed(1)} above the far wall)`);
+check(glow(lit) > glow(dark) + 0.6 && glow(lit) < glow(dark) + 6, `back LED tints the wall beside the mirror, only faintly by day (${glow(dark).toFixed(1)} to ${glow(lit).toFixed(1)} above the far wall)`);
 check(await clickChip("soir"), "the evening chip is there and clickable");
 const eveningLit = await shot("led-back-evening", besideMirror);
 await load(`${spec}&l=none`);
