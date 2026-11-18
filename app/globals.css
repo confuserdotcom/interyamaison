@@ -541,3 +541,22 @@ html.lenis, html.lenis body { height: auto; }
 .cnc-steps li.on { background: var(--butter); color: var(--ink); }
 .cnc-section .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
 @media (max-width: 900px) { .cnc-section .wrap { grid-template-columns: 1fr; } }
+
+/* Lights on: the bathroom drawing switches on with the scroll */
+.lights { --on: 0; --glow: rgb(255, 196, 120); }
+.lights .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.lights-copy { display: grid; gap: 20px; justify-items: start; }
+.lights-copy h2 { margin-bottom: 0; }
+.lights-tones { display: flex; gap: 10px; flex-wrap: wrap; }
+.lights-tones li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--muted); transition: background 0.3s, color 0.3s; }
+.lights-tones li.on { background: var(--butter); color: var(--ink); }
+.lights-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.2px solid var(--ink); }
+.lights-dot.t0 { background: rgb(198, 222, 255); } .lights-dot.t1 { background: rgb(255, 241, 214); } .lights-dot.t2 { background: rgb(255, 196, 120); }
+.lights-svg { width: 100%; height: auto; display: block; border-radius: 18px; }
+.lights-wall { fill: #efe6d8; stroke: var(--ink); stroke-width: 2; }
+.lights-tile { stroke: #ddd0bc; stroke-width: 1.2; }
+.lights-night { fill: #1d1916; opacity: calc((1 - var(--on)) * 0.78); pointer-events: none; }
+.lights-glow { fill: var(--glow); opacity: calc(var(--on) * 0.95); }
+.lights-sheen { fill: var(--glow); opacity: calc(var(--on) * 0.28); mix-blend-mode: screen; }
+.lights-glint { stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; opacity: calc(0.25 + var(--on) * 0.75); }
+@media (max-width: 900px) { .lights .wrap { grid-template-columns: 1fr; } .lights-svg { order: -1; } }

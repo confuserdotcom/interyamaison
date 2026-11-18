@@ -48,6 +48,11 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
   },
   ui: {
     tipsH: "Ce qu’on regarde avant de choisir",
+    lightsH: "Allumez la salle de bain",
+    lightsSub: "Faites défiler : le miroir s’allume, puis passez d’une lumière froide à une lumière chaude. Les trois teintes se choisissent dans le configurateur.",
+    lightsTones: "Froide|Neutre|Chaude",
+    lightsCta: "Composer avec cette lumière",
+    lightsAlt: "Dessin d’une salle de bain sombre où un miroir rétroéclairé s’allume au-dessus de la vasque",
     ideasH: "Trois idées pour commencer",
     ideasSub: "Chaque idée s’ouvre dans le configurateur 3D, déjà réglée. Changez ce que vous voulez.",
     open3d: "Ouvrir en 3D",
@@ -182,6 +187,11 @@ const en: typeof fr = {
   },
   ui: {
     tipsH: "What we look at before choosing",
+    lightsH: "Switch the bathroom on",
+    lightsSub: "Scroll: the mirror lights up, then the light goes from cool to warm. All three tones can be picked in the configurator.",
+    lightsTones: "Cool|Neutral|Warm",
+    lightsCta: "Design with this light",
+    lightsAlt: "Drawing of a dark bathroom where a backlit mirror lights up above the basin",
     ideasH: "Three ideas to start from",
     ideasSub: "Each idea opens in the 3D configurator, already set up. Change whatever you like.",
     open3d: "Open in 3D",
