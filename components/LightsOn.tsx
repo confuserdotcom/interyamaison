@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { blob, ellipse, line, rect } from "@/lib/sketch";
-import { approach, scrollProgress, scrollTargets, toneColor, toneIndex } from "@/lib/lightsOn";
+import { scrollProgress, scrollTargets, toneColor, toneIndex } from "@/lib/lightsOn";
+import { approach, frameDt } from "@/lib/scrollScene";
 import { Sk } from "./Sk";
 
 /**
@@ -28,7 +29,7 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
     if (!el || !svg) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const shown = { on: reduce ? 1 : 0, tone: reduce ? 1 : 0 };
-    let raf = 0, lastIdx = -1;
+    let raf = 0, lastIdx = -1, last = 0;
     const paint = () => {
       el.style.setProperty("--on", shown.on.toFixed(3));
       el.style.setProperty("--glow", `rgb(${toneColor(shown.tone).join(",")})`);
@@ -41,13 +42,15 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
       if (picked.current !== null) return { on: 1, tone: picked.current / 2 };
       return t;
     };
-    const frame = () => {
+    const frame = (now: number) => {
       raf = 0;
+      const dt = last ? frameDt(now, last) : 1 / 60;
+      last = now;
       const t = target();
       if (reduce) { shown.on = t.on; shown.tone = t.tone; }
-      else { shown.on = approach(shown.on, t.on); shown.tone = approach(shown.tone, t.tone); }
+      else { shown.on = approach(shown.on, t.on, dt); shown.tone = approach(shown.tone, t.tone, dt); }
       paint();
-      if (shown.on !== t.on || shown.tone !== t.tone) raf = requestAnimationFrame(frame);
+      if (shown.on !== t.on || shown.tone !== t.tone) raf = requestAnimationFrame(frame); else last = 0;
     };
     const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
     kick.current = wake;
