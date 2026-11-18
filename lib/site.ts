@@ -1,3 +1,5 @@
+import type { Seen } from "./visibility";
+
 export const locales = ["fr", "en"] as const;
 export type Locale = (typeof locales)[number];
 
@@ -71,7 +73,7 @@ const fr = {
     title: "Configurateur 3D — Interya",
     description: "Composez votre miroir en 3D et placez-le dans une salle de bain, un salon, un bureau ou un salon de coiffure. Forme, dimensions, cadre, verre, LED.",
     h1: "Votre miroir, à vos mesures",
-    groups: { place: "Le lieu", shape: "Forme et taille", finish: "Cadre et verre", light: "Éclairage", position: "Emplacement" },
+    groups: { place: "Le lieu", shape: "Forme et taille", finish: "Cadre et verre", light: "Éclairage", position: "Emplacement", people: "Moi devant" },
     room: "Pièce",
     rooms: { living: "Salon", hall: "Entrée", bath: "Salle de bain", bedroom: "Chambre", office: "Bureau", salon: "Salon de coiffure", shop: "Boutique" },
     wall: "Couleur du mur",
@@ -103,7 +105,28 @@ const fr = {
     imageOnly: "Image seule",
     downloadNote: "En haute définition, avec la fiche et le lien de ce miroir.",
     exportFailed: "L’image n’a pas pu être préparée sur cet appareil. Réessayez, ou envoyez-nous le lien.",
-    figure: "Silhouette de 1,70 m",
+    people: {
+      person: (n: number) => `Personne ${n}`,
+      height: "Taille",
+      presets: { child: "Enfant", adult: "Adulte", tall: "Grand" },
+      add: "Ajouter une personne",
+      remove: "Retirer",
+      front: "Devant le miroir",
+      show: "Les voir dans la pièce",
+      eye: "Voir avec ses yeux",
+      stand: (d: string) => `Debout à ${d} du mur, face au milieu du miroir.`,
+      seen: (m: string, s: Seen) => {
+        const from = { head: "de la tête", eyes: "des yeux", chin: "du menton", shoulders: "des épaules", chest: "de la poitrine", waist: "de la taille", hips: "des hanches", knees: "des genoux", feet: "des pieds" };
+        const to = { head: "à la tête", eyes: "aux yeux", chin: "au menton", shoulders: "aux épaules", chest: "à la poitrine", waist: "à la taille", hips: "aux hanches", knees: "aux genoux", feet: "aux pieds" };
+        switch (s.kind) {
+          case "none": return `À ${m}, vous ne vous voyez pas dans ce miroir.`;
+          case "whole": return `À ${m}, vous vous voyez en entier, de la tête aux pieds.`;
+          case "top": return `À ${m}, vous ne voyez que le haut de votre tête.`;
+          case "span": return `À ${m}, vous vous voyez ${from[s.from]} ${to[s.to]}.`;
+          case "noFace": return `À ${m}, votre visage reste hors du miroir : vous voyez ${from[s.from]} ${to[s.to]}.`;
+        }
+      },
+    },
     dims: "Cotes",
     area: "Surface de verre",
     weight: "Poids estimé",
@@ -194,7 +217,7 @@ const en: typeof fr = {
     title: "3D configurator — Interya",
     description: "Compose your mirror in 3D and place it in a bathroom, a living room, an office or a hair salon. Shape, size, frame, glass, LED.",
     h1: "Your mirror, to your measurements",
-    groups: { place: "The place", shape: "Shape and size", finish: "Frame and glass", light: "Lighting", position: "Position" },
+    groups: { place: "The place", shape: "Shape and size", finish: "Frame and glass", light: "Lighting", position: "Position", people: "Me in front of it" },
     room: "Room",
     rooms: { living: "Living room", hall: "Hallway", bath: "Bathroom", bedroom: "Bedroom", office: "Office", salon: "Hair salon", shop: "Shop" },
     wall: "Wall colour",
@@ -226,7 +249,26 @@ const en: typeof fr = {
     imageOnly: "Image only",
     downloadNote: "In high definition, with this mirror’s details and link.",
     exportFailed: "The image could not be prepared on this device. Try again, or send us the link.",
-    figure: "1.70 m figure",
+    people: {
+      person: (n: number) => `Person ${n}`,
+      height: "Height",
+      presets: { child: "Child", adult: "Adult", tall: "Tall" },
+      add: "Add a person",
+      remove: "Remove",
+      front: "In front of the mirror",
+      show: "Show them in the room",
+      eye: "See through their eyes",
+      stand: (d: string) => `Standing ${d} from the wall, facing the middle of the mirror.`,
+      seen: (m: string, s: Seen) => {
+        switch (s.kind) {
+          case "none": return `At ${m} you don’t see yourself in this mirror.`;
+          case "whole": return `At ${m} you see yourself in full, head to toe.`;
+          case "top": return `At ${m} you see only the top of your head.`;
+          case "span": return `At ${m} you see yourself from ${s.from} to ${s.to}.`;
+          case "noFace": return `At ${m} your face is out of the glass: you see from your ${s.from} to your ${s.to}.`;
+        }
+      },
+    },
     dims: "Measurements",
     area: "Glass surface",
     weight: "Estimated weight",
