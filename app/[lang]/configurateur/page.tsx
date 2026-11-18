@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Footer, Nav } from "@/components/Sections";
 import { Studio } from "@/components/studio/Studio";
 import { seoMeta } from "@/lib/seo";
@@ -26,10 +25,7 @@ export default async function Page({ params }: Props) {
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Nav t={t} lang={l} path="/configurateur" />
       <main id="main" className="studio-page">
-        {/* the configuration is read from the link, which only the browser knows */}
-        <Suspense fallback={<div className="studio" />}>
-          <Studio lang={l} />
-        </Suspense>
+        <Studio lang={l} />
       </main>
       <Footer t={t} lang={l} path="/configurateur" />
     </>

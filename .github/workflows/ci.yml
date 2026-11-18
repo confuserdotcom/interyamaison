@@ -33,3 +33,5 @@ jobs:
           node scripts/e2e/pages.mjs http://localhost:3112 390 844
           node scripts/e2e/keyboard.mjs http://localhost:3112 390 844
           node scripts/e2e/keyboard.mjs http://localhost:3112 1440 900
+          node scripts/e2e/studio-link.mjs http://localhost:3112 390 844
+          node scripts/e2e/studio-link.mjs http://localhost:3112 1440 900
