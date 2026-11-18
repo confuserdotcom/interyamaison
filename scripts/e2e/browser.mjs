@@ -16,10 +16,18 @@ const CHROME = process.env.CHROME ?? [
 
 export async function open(w, h, { reduce = false } = {}) {
   const port = 9300 + Math.floor(Math.random() * 400);
-  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "e2e-"))}`, `--window-size=${w},${h}`, "about:blank"], { stdio: "ignore" });
-  let targets;
-  for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(250); } }
-  const ws = new WebSocket(targets.find((x) => x.type === "page").webSocketDebuggerUrl);
+  if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
+  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "e2e-"))}`, `--window-size=${w},${h}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "";
+  chrome.stderr.on("data", (d) => { stderr = (stderr + d).slice(-2000); });
+  // a cold start on a CI runner can take well over 10 s; wait for a page target, not just the port
+  let page;
+  for (let i = 0; i < 120 && !page; i++) {
+    try { page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === "page"); } catch { /* not up yet */ }
+    if (!page) await sleep(250);
+  }
+  if (!page) { chrome.kill(); throw new Error(`Chrome did not open a page within 30 s.\n${stderr}`); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   let id = 0; const pending = new Map(); const errors = []; const listeners = [];
   ws.onmessage = (m) => {
