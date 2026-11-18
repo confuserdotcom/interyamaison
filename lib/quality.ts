@@ -24,6 +24,9 @@ export const QUALITY: readonly Quality[] = [
 
 export const START_TIER = 1;
 
+/** For the downloaded image only: drawn once, so it can afford the most. */
+export const EXPORT_QUALITY: Quality = { dpr: 2, shadow: 4096, reflector: 2048, post: true };
+
 export const stepDown = (tier: number) => Math.max(0, tier - 1);
 export const stepUp = (tier: number) => Math.min(QUALITY.length - 1, tier + 1);
 

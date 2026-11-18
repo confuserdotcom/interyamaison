@@ -102,25 +102,31 @@ shape and can't use their own wall.
 - **Tint comparison:** a glazed vase on a stand placed where the close-up's
   glass reflects it, out of the camera's direct view (tested).
 
-## B3. HD export
+## B3. HD export (shipped)
 
-- **Button:** "Download the image" in the quick bar.
-- **Rendering:** an offscreen render at about 2.5 times the CSS size,
-  capped at 3000 px on the long side. The shadow map goes to 4096,
-  reflector resolution to 2048, and the bloom stays. Above the GPU's
-  `maxRenderbufferSize` it renders in tiles (a camera view offset per
-  tile), then stitches the tiles in a canvas.
-- **Antialiasing:** 8 sub-pixel-jittered frames are averaged.
-- **The image:** the render plus a cream strip at the bottom with the
-  logo, the summary lines already shown in the panel (shape, size, frame,
-  glass, LED) and the shareable link. A switch gives "Image only".
-- **Output:** a JPEG at quality 0.92, named
-  `interya-<shape>-<w>x<h>.jpg`. The view on screen doesn't flicker
-  while exporting.
-- **Tests:**
-  - the tile maths in `lib/exportTiles.ts` has unit tests;
-  - an e2e test clicks the button and checks that the downloaded file
-    has the expected size and is not blank.
+- **Button:** "Download the image" in the panel, under the summary, with an
+  "Image only" switch beside it. (The quick bar already wraps on phones,
+  and the summary is what the image carries.)
+- **Size** (`lib/exportSize.ts`, tested): 2.5 times the view on the page,
+  at most 3000 px on the long side, never more than the graphics card can
+  draw in one piece; after running out of memory it retries at 70 %, twice.
+  Tiling was dropped: the LED glow is computed per picture, so tiles would
+  show seams around every light.
+- **Quality:** while the image is made, the view switches to export
+  quality (shadow map 4096, reflection 2048, glow on), then back.
+- **Antialiasing:** 8 frames, each nudged by a fraction of a pixel (Halton
+  2, 3, centred), averaged, on top of 4x multisampling.
+- **No flicker:** the canvas is resized without touching its CSS size,
+  drawn, read and put back within one task, then the normal view is drawn
+  before the browser shows anything (`components/studio/exportImage.ts`).
+- **The image:** the render plus a cream strip with the logo, the summary
+  (shape, size, frame, glass, LED) and the link. The link wraps after "?"
+  or "&" instead of shrinking; text is never under 18 px; on narrow
+  pictures the logo sits above the text.
+- **Output:** JPEG at quality 0.92, named `interya-<shape>-<w>x<h>.jpg`.
+- **Tests:** `scripts/e2e/export.mjs` clicks with the mouse at 1440 x 900
+  and 390 x 844 and checks the name, the size, a real picture, the strip
+  only when asked, and that the view on screen is unchanged after.
 
 ## A. Me in front of it
 

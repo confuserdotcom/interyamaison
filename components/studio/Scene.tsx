@@ -8,9 +8,10 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type V3, closeup } from "@/lib/closeup";
 import { type MirrorSpec, centres, placement } from "@/lib/mirror";
-import { QUALITY, START_TIER, type Quality, reflectorSize, stepDown, stepUp } from "@/lib/quality";
+import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { ROOM_SIZE, WALLS } from "@/lib/rooms";
 import { CameraRig } from "./CameraRig";
+import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
 
@@ -18,7 +19,7 @@ export type View = { steam: boolean; evening: boolean; figure: boolean; dims: bo
 type Place = (x: number, y: number) => void;
 
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, quality, close }: { spec: MirrorSpec; view: View; onPlace: Place; quality: Quality; close: boolean }) {
+function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
   const get = useThree((s) => s.get);
   // while a mirror is being moved, the room must not turn with it
   const orbit = (on: boolean) => {
@@ -68,7 +69,7 @@ function MirrorRow({ spec, view, onPlace, quality, close }: { spec: MirrorSpec; 
   return (
     <group onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {xs.map((x, i) => (
-        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={close ? Math.min(2048, 2 * reflectorSize(quality, 1)) : reflectorSize(quality, xs.length)} />
+        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={resolution} />
       ))}
     </group>
   );
@@ -181,15 +182,29 @@ function Closeup({ spec, on }: { spec: MirrorSpec; on: boolean }) {
   );
 }
 
-type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean };
+/** Hands the page a way to make the downloadable image, once the scene is there. */
+function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; setHigh: (on: boolean) => void }) {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    onReady(({ strip }) => capture(get, setHigh, strip));
+    return () => onReady(null);
+  }, [get, onReady, setHigh]);
+  return null;
+}
 
-export default function Scene({ spec, view, onPlace, fallback, close }: Props) {
+type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void };
+
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
   const edge = xs[xs.length - 1] + spec.width / 200;
   const [tier, setTier] = useState(START_TIER);
-  const q = QUALITY[tier];
+  // while the image is being made the view runs at export quality
+  const [high, setHigh] = useState(false);
+  const q = high ? EXPORT_QUALITY : QUALITY[tier];
+  const xsCount = spec.qty;
+  const resolution = high ? q.reflector : close ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
   const depth = ROOM_SIZE.depth / 100, width = ROOM_SIZE.width / 100;
 
   return (
@@ -199,7 +214,7 @@ export default function Scene({ spec, view, onPlace, fallback, close }: Props) {
       camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}
     >
       {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
-      <PerformanceMonitor onDecline={() => setTier(stepDown)} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
+      <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
       <color attach="background" args={[WALLS[spec.wall]]} />
       <ambientLight intensity={mood.ambient * (view.evening ? 0.45 : 1)} color={view.evening ? "#ffe6c4" : mood.tint} />
       <directionalLight
@@ -227,8 +242,9 @@ export default function Scene({ spec, view, onPlace, fallback, close }: Props) {
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
-      <MirrorRow spec={spec} view={view} onPlace={onPlace} quality={q} close={close} />
+      <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
       <Closeup spec={spec} on={close} />
+      <Exporter onReady={onCapture} setHigh={setHigh} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && <Dimensions spec={spec} />}
       {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}

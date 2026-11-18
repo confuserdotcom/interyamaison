@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "./quality";
+import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "./quality";
 
 describe("quality tiers", () => {
   it("each step up costs more on every axis", () => {
@@ -19,6 +19,12 @@ describe("quality tiers", () => {
   });
   it("only the lowest step loses the glow", () => {
     expect(QUALITY.map((q) => q.post)).toEqual([false, ...QUALITY.slice(1).map(() => true)]);
+  });
+  it("the downloaded image outdoes the best live step", () => {
+    const top = QUALITY[QUALITY.length - 1];
+    expect(EXPORT_QUALITY.shadow).toBeGreaterThan(top.shadow);
+    expect(EXPORT_QUALITY.reflector).toBeGreaterThan(top.reflector);
+    expect(EXPORT_QUALITY.post).toBe(true);
   });
   it("a row of mirrors shares the reflection budget", () => {
     expect(reflectorSize(QUALITY[2], 1)).toBe(1024);
