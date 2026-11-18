@@ -77,6 +77,33 @@ const fr = {
     room: "Pièce",
     rooms: { living: "Salon", hall: "Entrée", bath: "Salle de bain", bedroom: "Chambre", office: "Bureau", salon: "Salon de coiffure", shop: "Boutique" },
     wall: "Couleur du mur",
+    custom: {
+      name: "Votre dessin",
+      legend: "Votre propre forme",
+      intro: "Importez un fichier SVG ou DXF, ou dessinez le contour au doigt ou à la souris. Le fichier reste sur votre appareil.",
+      file: "Importer un SVG ou un DXF",
+      draw: "Dessiner la forme",
+      drawPad: "Zone de dessin : tracez le contour d’un seul geste",
+      drawHint: "Tracez le contour d’un seul geste : il sera lissé et fermé.",
+      use: "Utiliser ce dessin",
+      clear: "Effacer",
+      cancel: "Annuler",
+      ready: (w: number, h: number) => `Votre forme est prête : ${w} × ${h} cm.`,
+      widened: {
+        size: (w: number) => `Mise à ${w} cm de large pour rester dans les tailles possibles.`,
+        bit: (w: number) => `Agrandie à ${w} cm de large : plus petite, la fraise de 3 mm n’entrerait pas dans les creux.`,
+      },
+      problems: {
+        empty: "Aucun contour trouvé.",
+        unreadable: "Ce fichier n’est ni un SVG ni un DXF lisible.",
+        big: "Ce fichier est trop lourd : 2 Mo au plus.",
+        open: "Le contour n’est pas fermé : son dernier point doit rejoindre le premier.",
+        pieces: (n: number) => `Le dessin a ${n} morceaux séparés : un miroir se découpe d’une seule pièce.`,
+        crossing: "Le contour se croise lui-même : un miroir ne peut pas être découpé ainsi.",
+        radius: "Certains creux sont trop serrés pour la fraise de 3 mm, même à la plus grande taille.",
+        size: "Ces proportions ne tiennent dans aucune taille possible sur ce mur.",
+      },
+    },
     wallSize: "Votre mur",
     wallW: "Largeur",
     wallH: "Hauteur sous plafond",
@@ -225,6 +252,33 @@ const en: typeof fr = {
     room: "Room",
     rooms: { living: "Living room", hall: "Hallway", bath: "Bathroom", bedroom: "Bedroom", office: "Office", salon: "Hair salon", shop: "Shop" },
     wall: "Wall colour",
+    custom: {
+      name: "Your design",
+      legend: "Your own shape",
+      intro: "Upload an SVG or DXF file, or draw the outline with a finger or the mouse. The file stays on your device.",
+      file: "Upload an SVG or DXF",
+      draw: "Draw the shape",
+      drawPad: "Drawing area: trace the outline in one stroke",
+      drawHint: "Trace the outline in one stroke: it is smoothed and closed for you.",
+      use: "Use this drawing",
+      clear: "Clear",
+      cancel: "Cancel",
+      ready: (w: number, h: number) => `Your shape is ready: ${w} × ${h} cm.`,
+      widened: {
+        size: (w: number) => `Set to ${w} cm wide to stay within the sizes we make.`,
+        bit: (w: number) => `Made ${w} cm wide: any smaller and the 3 mm bit could not reach into the inside curves.`,
+      },
+      problems: {
+        empty: "No outline found.",
+        unreadable: "This file is not a readable SVG or DXF.",
+        big: "This file is too large: 2 MB at most.",
+        open: "The outline is not closed: its last point must meet the first.",
+        pieces: (n: number) => `The drawing has ${n} separate pieces: a mirror is cut in one piece.`,
+        crossing: "The outline crosses itself: a mirror cannot be cut that way.",
+        radius: "Some inside curves are too tight for the 3 mm bit, even at the largest size.",
+        size: "These proportions fit no size we can make on this wall.",
+      },
+    },
     wallSize: "Your wall",
     wallW: "Width",
     wallH: "Floor to ceiling",
@@ -312,3 +366,6 @@ const en: typeof fr = {
 
 export type Dict = typeof fr;
 export const dicts: Record<Locale, Dict> = { fr, en };
+
+/** A shape's name, the visitor's own design included. */
+export const shapeName = (t: Dict, shape: ShapeId | "custom") => (shape === "custom" ? t.studio.custom.name : t.config.shapes[shape]);

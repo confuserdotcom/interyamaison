@@ -1,6 +1,7 @@
 import { type MirrorSpec, isRound, measure } from "@/lib/mirror";
 import { type Pt, arch, blob, ellipse, rect, spline, sun } from "@/lib/sketch";
-import { SITE_URL, dicts } from "@/lib/site";
+import { customPoints } from "@/lib/customOutline";
+import { SITE_URL, dicts, shapeName } from "@/lib/site";
 
 /** the design's lines, in the words the client saw in the configurator (French in the admin) */
 export function designRows(spec: MirrorSpec): [string, string][] {
@@ -9,7 +10,7 @@ export function designRows(spec: MirrorSpec): [string, string][] {
   const nf = new Intl.NumberFormat("fr", { maximumFractionDigits: 2 });
   const { glassArea, totalKg } = measure(spec);
   return [
-    [t.config.shape, t.config.shapes[spec.shape]],
+    [t.config.shape, shapeName(t, spec.shape)],
     [s.dimensions, round ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
     [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`],
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
@@ -45,6 +46,7 @@ export function designPicture(spec: MirrorSpec, box = { w: 220, h: 280 }) {
       case "oval": return ellipse(cx, cy, W / 2, H / 2);
       case "organic": return blob(cx, cy, W / 2, H / 2);
       case "sun": return sun(cx, cy, Math.min(W, H) / 2);
+      case "custom": return spec.custom ? customPoints(spec.custom, W, H, 96).map(([x, y]) => [cx + x, cy + y] as Pt) : rect(cx, cy, W, H, 10);
       default: return rect(cx, cy, W, H, 10);
     }
   };

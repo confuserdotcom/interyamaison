@@ -13,7 +13,7 @@
  * components/studio.
  */
 
-import { type MirrorSpec, centres, glassDepth, outline, placement } from "./mirror";
+import { type MirrorSpec, centres, glassDepth, placement, shapeOutline } from "./mirror";
 import type { RoomId } from "./rooms";
 
 /** Eye height as a share of a person's height. */
@@ -33,7 +33,7 @@ export function standDistance(room: RoomId): number {
   return room === "salon" ? 1.7 : 1;
 }
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "mount" | "y" | "frame" | "x" | "qty" | "wallW">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "mount" | "y" | "frame" | "x" | "qty" | "wallW" | "custom">;
 
 /** A point seen from the side: height above the floor and distance from the wall, both in m. */
 export type Side = { y: number; z: number };
@@ -44,7 +44,7 @@ export type Side = { y: number; z: number };
  * in front of the middle of the mirror sees themselves in.
  */
 export function glassLine(spec: Spec): { bottom: Side; top: Side } {
-  const pts = outline(spec.shape, spec.width, spec.height);
+  const pts = shapeOutline(spec);
   // where the outline crosses x = 0
   const ys: number[] = [];
   for (let i = 0; i < pts.length; i++) {

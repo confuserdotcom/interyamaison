@@ -126,7 +126,7 @@ export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale })
                 <li key={idea.t} className={`card tint-${i % 3}`}>
                   <DrawOnView className="room-idea-art">
                     <MirrorSketch
-                      shape={s.shape} frame={s.frame} glass={s.glass} led={s.led !== "none"} alive={false}
+                      shape={s.shape === "custom" ? "rect" : s.shape} frame={s.frame} glass={s.glass} led={s.led !== "none"} alive={false}
                       label={`${idea.t}. ${idea.d}`}
                     />
                     {s.qty > 1 && <span className="hand room-qty">× {s.qty}</span>}
