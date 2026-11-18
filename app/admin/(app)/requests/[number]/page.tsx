@@ -1,0 +1,190 @@
+import { ChevronLeft, ExternalLink, Flag, Mail, MessageCircle, Phone, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { formatPhone, waDigits } from "@/lib/admin/phone";
+import { formatDateTime, utcToLocal } from "@/lib/admin/time";
+import { requireTeam } from "@/lib/auth/session";
+import { getBusiness } from "@/lib/businessFacts";
+import { emailSender } from "@/lib/integrations/email";
+import type { MirrorSpec } from "@/lib/mirror";
+import { designLink, designPicture, designRows } from "@/lib/requests/design";
+import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, isLate, waitedFor } from "@/lib/requests/labels";
+import { fill } from "@/lib/requests/templates";
+import { supabaseServer } from "@/lib/supabase/server";
+import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
+
+export const metadata = { title: "Demande" };
+
+const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck } as const;
+
+export default async function RequestPage({ params }: { params: Promise<{ number: string }> }) {
+  const me = await requireTeam();
+  const { number } = await params;
+  if (!/^D-\d{4}-\d{4,}$/.test(number)) notFound();
+  const sb = await supabaseServer();
+  const { data: r } = await sb.from("requests").select("*, clients(*)").eq("number", number).maybeSingle();
+  if (!r || !r.clients) notFound();
+  const c = r.clients;
+
+  const [{ data: events }, { data: team }, { data: others }, dup, b] = await Promise.all([
+    sb.from("request_events").select("id, at, actor, kind, outcome, body, remind_at, meta").eq("request_id", r.id).order("at").order("id"),
+    sb.from("profiles").select("id, full_name, active").order("full_name"),
+    sb.from("requests").select("number, created_at, status").eq("client_id", c.id).neq("id", r.id).order("created_at", { ascending: false }).limit(5),
+    r.duplicate_of ? sb.from("requests").select("number, created_at").eq("id", r.duplicate_of).maybeSingle() : Promise.resolve({ data: null }),
+    getBusiness(),
+  ]);
+  const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
+  const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
+
+  const now = new Date();
+  const unanswered = !r.first_reply_at;
+  const vars = { name: c.name, number: r.number, atelier: b.name };
+  const design = r.design as { v: number; query: string; spec: MirrorSpec } | null;
+  const pic = design ? designPicture(design.spec) : null;
+  const firstReply = events?.find((e) => e.kind === "whatsapp" || e.kind === "call" || e.kind === "email");
+
+  return (
+    <>
+      <Link href="/admin/requests" className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />Demandes</Link>
+      <header className="page-head">
+        <div>
+          <h1>{c.name}</h1>
+          <p className="meta">
+            {r.number}, reçue le {formatDateTime(r.created_at)}
+          </p>
+        </div>
+        <p className="row">
+          <span className={r.status === "new" ? "pill pill-brass" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{STATUS[r.status]}</span>
+          <span className="pill">{SOURCE[r.source as Source]}</span>
+        </p>
+      </header>
+
+      {dup.data && (
+        <p className="alert alert-bad" role="note">
+          <span>Ce client a déjà envoyé <Link className="link" href={`/admin/requests/${dup.data.number}`}>{dup.data.number}</Link> le {formatDateTime(dup.data.created_at)}. Répondez aux deux d&apos;un coup, puis classez celle-ci « Perdue ».</span>
+        </p>
+      )}
+
+      <section className="card reply" aria-labelledby="h-reply">
+        <div className="card-head">
+          <h2 id="h-reply">Répondre</h2>
+          <p className={unanswered && isLate(r.created_at, now) ? "meta late" : "meta"} data-reply-state={unanswered ? "none" : "done"}>
+            {unanswered
+              ? `Sans réponse depuis ${waitedFor(r.created_at, now)}`
+              : `Première réponse ${firstReply ? `par ${firstReply.kind === "whatsapp" ? "WhatsApp" : firstReply.kind === "call" ? "téléphone" : "e-mail"}, ` : ""}${waitedFor(r.created_at, new Date(r.first_reply_at!))} après la demande`}
+          </p>
+        </div>
+        {r.reply_by && <p className="muted">Le client préfère une réponse par {r.reply_by === "email" ? "e-mail" : "téléphone"}.</p>}
+        <ReplyBar
+          id={r.id}
+          whatsapp={c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(fill("whatsapp", r.lang, vars))}` : null}
+          tel={c.phone ? `tel:${c.phone}` : null}
+          email={c.email}
+          emailOn={!!emailSender()}
+          subject={fill("emailSubject", r.lang, vars)}
+          body={fill("emailBody", r.lang, vars)}
+          callBack={`${utcToLocal(new Date(now.getTime() + 86_400_000).toISOString()).slice(0, 10)}T10:00`}
+        />
+      </section>
+
+      <div className="detail-grid">
+        <div className="stack">
+          {design && pic && (
+            <section className="card" aria-labelledby="h-design">
+              <div className="card-head">
+                <h2 id="h-design">Le miroir demandé</h2>
+                <a className="link" href={designLink(design.query)} target="_blank" rel="noopener">Ouvrir en 3D<ExternalLink aria-hidden="true" className="inline-icon" /></a>
+              </div>
+              <div className="design">
+                <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label="Dessin du miroir demandé, à ses proportions">
+                  {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
+                  <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
+                  <path d={pic.glass} fill={pic.fill} stroke="rgb(43 33 28 / 0.25)" strokeWidth={1} />
+                </svg>
+                <dl className="facts">
+                  {designRows(design.spec).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                </dl>
+              </div>
+            </section>
+          )}
+
+          {(r.message || r.topic) && (
+            <section className="card" aria-labelledby="h-msg">
+              <h2 id="h-msg">{r.topic ?? "Message"}</h2>
+              {r.message && <p className="message">{r.message}</p>}
+            </section>
+          )}
+
+          <section className="card" aria-labelledby="h-time">
+            <h2 id="h-time">Historique</h2>
+            <ol className="timeline">
+              <li>
+                <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
+                <span className="t-body"><strong>Demande reçue</strong> depuis {r.source === "configurator" ? "le configurateur" : "la page contact"}</span>
+                <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
+              </li>
+              {(events ?? []).map((e) => {
+                const Icon = KIND_ICON[e.kind as keyof typeof KIND_ICON] ?? StickyNote;
+                const meta = (e.meta ?? {}) as { from?: string; to?: string | null };
+                const what =
+                  e.kind === "whatsapp" ? "a répondu sur WhatsApp"
+                  : e.kind === "call" ? `a appelé : ${OUTCOME[e.outcome as Outcome]}`
+                  : e.kind === "email" ? "a envoyé un e-mail"
+                  : e.kind === "note" ? "a ajouté une note"
+                  : e.kind === "auto_reply" ? "a envoyé la confirmation automatique"
+                  : e.kind === "status" ? `a classé la demande « ${STATUS[meta.to as keyof typeof STATUS] ?? meta.to} »`
+                  : e.kind === "assign" ? (meta.to ? `l'a confiée à ${by(meta.to)}` : "l'a retirée de la personne qui s'en occupait") : e.kind;
+                return (
+                  <li key={e.id} data-event={e.kind}>
+                    <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
+                    <span className="t-body">
+                      <strong>{by(e.actor)}</strong> {what}
+                      {e.remind_at && <span className="pill pill-brass">Rappeler le {formatDateTime(e.remind_at)}</span>}
+                      {e.body && e.kind !== "auto_reply" && <span className="message">{e.body}</span>}
+                    </span>
+                    <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
+                  </li>
+                );
+              })}
+            </ol>
+            <NoteForm id={r.id} />
+          </section>
+        </div>
+
+        <div className="stack">
+          <section className="card stack" aria-labelledby="h-client">
+            <div className="card-head">
+              <h2 id="h-client">Client</h2>
+              <Link className="link" href={`/admin/clients/${c.id}`}>Fiche</Link>
+            </div>
+            <dl className="facts facts-side">
+              {c.phone && <div><dt>Téléphone</dt><dd><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></dd></div>}
+              {c.email && <div><dt>E-mail</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
+              {(r.city || c.city) && <div><dt>Ville</dt><dd>{r.city ?? c.city}</dd></div>}
+              <div><dt>Type</dt><dd>{c.kind === "pro" ? "Professionnel" : "Particulier"}{c.blocked && <span className="pill pill-bad">Bloqué</span>}</dd></div>
+            </dl>
+            {c.notes && <p className="message muted">{c.notes}</p>}
+            {others && others.length > 0 && (
+              <div className="stack-s">
+                <h3>Autres demandes</h3>
+                <ul className="mini-list">
+                  {others.map((o) => (
+                    <li key={o.number}><Link className="link" href={`/admin/requests/${o.number}`}>{o.number}</Link> <span className="meta">{formatDateTime(o.created_at)}, {STATUS[o.status]}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          <section className="card" aria-labelledby="h-status">
+            <h2 id="h-status">Suivi</h2>
+            <StatusForm
+              id={r.id} status={r.status} assigned={r.assigned_to ?? ""} me={me.id}
+              team={(team ?? []).filter((p) => p.active || p.id === r.assigned_to).map((p) => ({ id: p.id, name: p.full_name }))}
+            />
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

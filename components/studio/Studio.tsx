@@ -1,15 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { exportName } from "@/lib/exportSize";
 import {
   LIMITS, type MirrorSpec, enterRoom, fromQuery, heightRange, isRound, ledIds, measure, mountIds, normalize,
   slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
 } from "@/lib/mirror";
 import { WALLS, roomIds, wallIds } from "@/lib/rooms";
+import { requestCopy } from "@/lib/requestCopy";
 import { MAX_PEOPLE, PERSON, PRESETS, describe, presetIds, standDistance, visibleRange } from "@/lib/visibility";
 import { CONTACT_EMAIL, type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
+import { Consent, ContactFields, SentHeading, readContact } from "../request/RequestFields";
+import { useRequest } from "../request/useRequest";
 import type { Capture } from "./exportImage";
 import type { People, View } from "./Scene";
 
@@ -203,9 +206,31 @@ export function Studio({ lang }: { lang: Locale }) {
     }
   };
 
-  const mail = () => {
-    const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}`;
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
+  // the request: the first tap on the button opens the fields under the summary
+  const r = requestCopy[lang];
+  const formRef = useRef<HTMLFormElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const req = useRequest(formRef);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    sheetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    sheetRef.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
+  }, [asking]);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!asking) { setAsking(true); return; }
+    const f = new FormData(e.currentTarget);
+    const who = readContact(f);
+    const message = String(f.get("message") ?? "").trim();
+    // no database on this site yet, or sending failed: write the e-mail as before
+    const mail = () => {
+      const contact = [`${r.name} : ${who.name}`, who.phone && `${r.phone} : ${who.phone}`, who.email && `${r.email} : ${who.email}`, who.city && `${r.city} : ${who.city}`].filter(Boolean);
+      const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}\n\n${contact.join("\n")}${message ? `\n\n${message}` : ""}`;
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
+    };
+    req.send({ source: "configurator", lang, ...who, message, design: toQuery(spec) }, mail);
   };
 
   return (
@@ -231,7 +256,7 @@ export function Studio({ lang }: { lang: Locale }) {
         </div>
       </div>
 
-      <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); mail(); }}>
+      <form ref={formRef} className="studio-panel" onSubmit={submit} noValidate>
         <h1>{s.h1}</h1>
 
         <Group title={s.groups.place} open onZoom={setClose}>
@@ -372,7 +397,31 @@ export function Studio({ lang }: { lang: Locale }) {
           <p className="studio-note" aria-live="polite">{exporting === "failed" ? s.exportFailed : s.downloadNote}</p>
         </div>
 
-        <button className="btn btn-big" type="submit">{t.config.cta}</button>
+        {req.state.phase === "sent" ? (
+          <div className="studio-request request-sent" role="status" data-request-sent={req.state.number ?? ""}>
+            <SentHeading>{r.sentH}</SentHeading>
+            <p>{r.sent(req.state.number)}</p>
+            <button type="button" className="btn btn-line" onClick={() => { req.reset(); setAsking(false); }}>{r.back}</button>
+          </div>
+        ) : asking ? (
+          <div className="studio-request" ref={sheetRef}>
+            <h2>{r.studioH}</h2>
+            <p className="studio-note">{r.studioLede}</p>
+            <ContactFields c={r} bad={req.bad} />
+            <label>
+              <span>{r.studioMessage} <em className="field-optional">({r.optional})</em></span>
+              <textarea name="message" rows={3} placeholder={r.studioMessageHint} />
+            </label>
+            <Consent c={r} lang={lang} bad={req.bad} />
+            {req.state.phase === "error" && <p className="form-error" role="alert">{req.state.kind === "rate" ? r.rate : r.failed}</p>}
+            <button className="btn btn-big" type="submit" disabled={req.state.phase === "sending"}>
+              {req.state.phase === "sending" ? r.sending : r.send}
+            </button>
+            <p className="studio-note">{r.note}</p>
+          </div>
+        ) : (
+          <button className="btn btn-big" type="submit">{t.config.cta}</button>
+        )}
       </form>
     </div>
   );

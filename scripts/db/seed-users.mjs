@@ -33,5 +33,7 @@ const { data: en } = await c.auth.mfa.enroll({ factorType: "totp", friendlyName:
 const { error } = await c.auth.mfa.challengeAndVerify({ factorId: en.id, code: totp(en.totp.secret) });
 if (error) throw error;
 state.manager.totpSecret = en.totp.secret;
+// the public form allows 5 requests an hour per address, and locally every test comes from 127.0.0.1
+await svc.from("rate_limits").delete().neq("key", "");
 writeFileSync(new URL("./.seed-state.json", import.meta.url), JSON.stringify(state, null, 2));
 console.log("seeded: manager and staff (local only)");
