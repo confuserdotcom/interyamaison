@@ -64,40 +64,43 @@ shape and can't use their own wall.
   - no console errors;
   - 1440 and 390.
 
-## B2. Finish close-up with real materials
+## B2. Finish close-up with real materials (shipped)
 
-- **Trigger:** opening the "Frame and glass" or "Lighting" group, or
-  picking any option inside them, moves the camera to the close-up. While
-  zoomed, changing options crossfades in place and does not re-fly.
+- **Trigger:** opening "Frame and glass" or "Lighting", or picking anything
+  inside them, flies the camera to the close-up. While zoomed, changing an
+  option updates in place; the camera follows smoothly and does not fly again.
 - **Return:** opening "Place", "Shape and size" or "Position", dragging the
-  mirror, or the "Back to the room" button returns to the room view. The
-  user's previous orbit is restored.
-- **The shot:** a three-quarter side view of the mirror's top-right corner,
-  close enough to show the frame profile (thin, regular and wide are
-  visibly different), the 5 mm glass edge with its slight green tint, and
-  the bevel catching light. Studio lighting comes from a small HDRI used
-  only by the mirror's materials. Shot maths lives in `lib/closeup.ts`
-  (position and target from the outline, size and thickness), with tests:
-  the corner is always in frame and the camera is never inside the wall.
-- **Camera move:** about 0.9 s with time-based easing (`approach`). Orbit
-  is disabled while zoomed; a small swipe limit lets the visitor turn a
-  little.
-- **Real materials** (CC0, 1k, KTX2 compressed, about 1–2 MB total):
-  - brushed brass (anisotropic)
-  - oak and walnut veneer
-  - black powder coat
-  - glass edge
-  - one small HDRI
-  Each file and its licence is listed in `public/materials/LICENSES.md`.
-- **Loading:** materials prefetch in the background once the room has
-  rendered (`requestIdleCallback`). Until they arrive, the code materials
-  are used and swapped in place when the files land. Nothing ever blocks
-  on them.
-- **After the close-up,** the mirror keeps the real materials in the room
-  view too.
-- **Tint comparison:** a fixed small object (a vase) sits in the
-  reflection of the close-up, so clear, bronze and smoked read against the
-  same thing.
+  mirror, or the "Back to the room" button. The visitor's own orbit is
+  restored exactly. Closing the last open zoom group also returns.
+- **The shot** (`lib/closeup.ts`, tested): a three-quarter view of the top
+  corner from the side, 50° round and 12° above, at least 0.55 m away and
+  further on narrow screens. Against a side wall it takes the other corner,
+  then a shallower angle (35°, 20°), then from below. Tests: the corner is
+  in frame and the camera inside the room, for every shape, size, mount,
+  position and row, at desktop and phone aspects.
+- **Camera move:** 0.9 s eased (`CameraRig`); reduced motion jumps. The
+  orbit is held off while zoomed (the camera carries `userData.held`, which
+  the mirror drag also reads, so a tap on the glass cannot release it). The
+  small swipe in the close-up was dropped: the shot is the point.
+- **While zoomed:** measurement tags and the hint are hidden; the reflection
+  renders at twice the room's resolution.
+- **Real materials** (CC0, `public/materials/LICENSES.md`, rebuilt with
+  `scripts/materials.sh`), 964 KB in all:
+  - oak and walnut veneer scans (Poly Haven): colour, roughness, normal
+  - brushed metal (ambientCG Metal009): roughness and normal under the
+    brass colour from code
+  - a photo-studio light (Poly Haven, 512 × 256 .hdr), used only by the
+    frame and glass edge
+  WebP instead of KTX2: no ~0.5 MB transcoder to ship, and the maps are
+  small. Black powder coat and the green glass edge stay in code.
+- **Frame UVs** (`lib/frameUV.ts`, tested): u runs along the moulding and v
+  across it, so grain and brushing turn the corners with the frame. The
+  frame outline uses 240 points so curves do not break into facets.
+- **Loading:** fetched once a visit when the page is idle after the room
+  has drawn; until then the plain colours show, and nothing waits.
+- **After the close-up** the mirror keeps the real materials in the room.
+- **Tint comparison:** a glazed vase on a stand placed where the close-up's
+  glass reflects it, out of the camera's direct view (tested).
 
 ## B3. HD export
 

@@ -2,6 +2,7 @@
 
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { bevelStrip } from "@/lib/bevel";
+import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
 import { glowBand } from "@/lib/glow";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -10,21 +11,55 @@ import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, off
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
+import { type Real, useReal } from "./materials";
 
 const FRAME: Record<FrameId, { color: string; metalness: number; roughness: number }> = {
   brass: { color: "#b8935a", metalness: 1, roughness: 0.32 },
   oak: { color: "#c9a77c", metalness: 0, roughness: 0.7 },
   walnut: { color: "#6f4a33", metalness: 0, roughness: 0.62 },
-  black: { color: "#1f1c1a", metalness: 0.7, roughness: 0.45 },
+  // powder coat: a satin paint on metal, not a polished metal
+  black: { color: "#1f1c1a", metalness: 0.15, roughness: 0.62 },
 };
 const TINT: Record<GlassId, string> = { clear: "#ffffff", bronze: "#e0b98c", smoked: "#8f8a86" };
 export const TONE: Record<ToneId, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff" };
 
+/** points round a drawn outline */
+const SMOOTH = 240;
 /** m: the frame opening is 2 mm inside the outline; the pane stops a little further in */
 const PANE_INSET = 0.003;
 
 /** A colour brighter than white, so the glow pass treats it as a light. */
 const hot = (color: string, k: number) => new THREE.Color(color).multiplyScalar(k);
+
+/** How each frame wears its real finish once it has arrived; black stays a plain powder coat. */
+function frameMaterial(frame: FrameId, real: Real | null) {
+  const base = FRAME[frame];
+  if (!real) return base;
+  if (frame === "brass") return { ...base, ...real.brushed, roughness: 0.75, normalScale: new THREE.Vector2(0.35, 0.35), envMap: real.studio, envMapIntensity: 1.1 };
+  // the scan carries the wood's colour; walnut is darkened a touch to read as walnut next to oak
+  if (frame === "oak") return { ...base, ...real.oak, color: "#ffffff", roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6), envMap: real.studio, envMapIntensity: 0.6 };
+  if (frame === "walnut") return { ...base, ...real.walnut, color: "#9c7c66", roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6), envMap: real.studio, envMapIntensity: 0.4 };
+  return { ...base, envMap: real.studio, envMapIntensity: 0.7 };
+}
+
+/** Texture coordinates that run along the moulding, so grain and brushing turn the corners with it. */
+function mouldingUV(o: Pt[]): THREE.UVGenerator {
+  const { at, length } = along(o);
+  const k = 1 / TEXTURE_SPAN;
+  const uv = (u: number, v: number) => new THREE.Vector2(u * k, v * k);
+  return {
+    generateTopUV(_g, v, a, b, c) {
+      const pts = [a, b, c].map((i) => at(v[i * 3], v[i * 3 + 1]));
+      const us = unwrap(pts.map((p) => p[0]), length);
+      return pts.map((p, i) => uv(us[i], p[1]));
+    },
+    generateSideWallUV(_g, v, a, b, c, d) {
+      const pts = [a, b, c, d].map((i) => [at(v[i * 3], v[i * 3 + 1])[0], v[i * 3 + 2]]);
+      const us = unwrap(pts.map((p) => p[0]), length);
+      return pts.map((p, i) => uv(us[i], p[1]));
+    },
+  };
+}
 
 const v2 = (pts: Pt[]) => pts.map(([x, y]) => new THREE.Vector2(x, y));
 const toShape = (pts: Pt[]) => new THREE.Shape(v2(pts));
@@ -55,7 +90,8 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
   const framed = spec.frame !== "none";
 
   const geo = useMemo(() => {
-    const o = outline(spec.shape, spec.width, spec.height);
+    // finer than the maths needs: the close-up is near enough to see a curve break into facets
+    const o = outline(spec.shape, spec.width, spec.height, SMOOTH);
     const ring = toShape(offset(o, FRAME_WIDTH[spec.thickness]));
     ring.holes.push(new THREE.Path(v2(offset(o, -0.002))));
     const extrude = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 };
@@ -78,7 +114,7 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
       // with a bevel, the flat face stops where the chamfer starts
       face: new THREE.ShapeGeometry(toShape(strip.inner)),
       chamfer,
-      frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH }),
+      frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH, UVGenerator: mouldingUV(o) }),
       // a frameless mirror still has a body: the glass on its backing
       slab: new THREE.ExtrudeGeometry(toShape(o), { ...extrude, bevelSize: 0.0015, bevelThickness: 0.0015, depth: 0.012 }),
       ledGlow: band(offset(o, -0.018), offset(o, -0.064)),
@@ -96,6 +132,7 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
   useEffect(() => { if (kick.id > 0) swing.current = nudge(swing.current, kick.push); }, [kick]);
 
   const misty = steam && !spec.antifog;
+  const real = useReal();
 
   useFrame((_, dt) => {
     const t = Math.min(dt, 0.05);
@@ -135,11 +172,13 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
 
           {framed ? (
             <mesh geometry={geo.frame} castShadow>
-              <meshStandardMaterial {...FRAME[spec.frame as FrameId]} />
+              {/* keyed so the material is rebuilt when maps arrive or go: three compiles a shader per map set */}
+              <meshStandardMaterial key={`${spec.frame}-${!!real}`} {...frameMaterial(spec.frame as FrameId, real)} />
             </mesh>
           ) : (
             <mesh geometry={geo.slab} castShadow>
-              <meshStandardMaterial color="#b9c4c6" metalness={0.4} roughness={0.25} />
+              {/* the edge of float glass is green: you see it most on a frameless mirror */}
+              <meshStandardMaterial color="#9ec2b4" metalness={0.3} roughness={0.12} envMap={real?.studio ?? null} />
             </mesh>
           )}
 

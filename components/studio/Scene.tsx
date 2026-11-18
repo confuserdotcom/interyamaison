@@ -18,7 +18,7 @@ export type View = { steam: boolean; evening: boolean; figure: boolean; dims: bo
 type Place = (x: number, y: number) => void;
 
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, quality }: { spec: MirrorSpec; view: View; onPlace: Place; quality: Quality }) {
+function MirrorRow({ spec, view, onPlace, quality, close }: { spec: MirrorSpec; view: View; onPlace: Place; quality: Quality; close: boolean }) {
   const get = useThree((s) => s.get);
   // while a mirror is being moved, the room must not turn with it
   const orbit = (on: boolean) => {
@@ -68,7 +68,7 @@ function MirrorRow({ spec, view, onPlace, quality }: { spec: MirrorSpec; view: V
   return (
     <group onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {xs.map((x, i) => (
-        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={reflectorSize(quality, xs.length)} />
+        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={close ? Math.min(2048, 2 * reflectorSize(quality, 1)) : reflectorSize(quality, xs.length)} />
       ))}
     </group>
   );
@@ -227,7 +227,7 @@ export default function Scene({ spec, view, onPlace, fallback, close }: Props) {
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
-      <MirrorRow spec={spec} view={view} onPlace={onPlace} quality={q} />
+      <MirrorRow spec={spec} view={view} onPlace={onPlace} quality={q} close={close} />
       <Closeup spec={spec} on={close} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && <Dimensions spec={spec} />}
