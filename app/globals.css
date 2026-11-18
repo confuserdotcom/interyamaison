@@ -548,8 +548,11 @@ html.lenis, html.lenis body { height: auto; }
 .lights-copy { display: grid; gap: 20px; justify-items: start; }
 .lights-copy h2 { margin-bottom: 0; }
 .lights-tones { display: flex; gap: 10px; flex-wrap: wrap; }
-.lights-tones li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--muted); transition: background 0.3s, color 0.3s; }
-.lights-tones li.on { background: var(--butter); color: var(--ink); }
+.lights-tone { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; min-height: 44px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--muted); font: inherit; cursor: pointer; transition: background 0.3s, color 0.3s, transform 0.2s; }
+.lights-tone:hover { color: var(--ink); transform: translateY(-2px); }
+.lights-tone:active { transform: translateY(1px); }
+.lights-tone:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.lights-tone.on { background: var(--butter); color: var(--ink); }
 .lights-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.2px solid var(--ink); }
 .lights-dot.t0 { background: rgb(198, 222, 255); } .lights-dot.t1 { background: rgb(255, 241, 214); } .lights-dot.t2 { background: rgb(255, 196, 120); }
 .lights-svg { width: 100%; height: auto; display: block; border-radius: 18px; }

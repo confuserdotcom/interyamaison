@@ -13,7 +13,7 @@ import { pageArt } from "./pageArt";
 import { roomsArt } from "./roomsArt";
 import { PhotoStrip } from "./PhotoStrip";
 import { roomPhotos } from "@/lib/photos";
-import { toneIds } from "@/lib/mirror";
+import { LIGHT_TONES } from "@/lib/lightsOn";
 import { LightsOn } from "./LightsOn";
 
 /** a standing wavy mirror beside a bedside table, in the 240 × 200 box */
@@ -101,7 +101,7 @@ export function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale }) {
       {slug === "salle-de-bain" && (
         <LightsOn
           h2={r.ui.lightsH} sub={r.ui.lightsSub} tones={r.ui.lightsTones.split("|")} cta={r.ui.lightsCta} label={r.ui.lightsAlt}
-          hrefs={toneIds.map((tone) => configLink(lang, slug, { t: "", d: "", spec: { led: "back", tone } }))}
+          hrefs={LIGHT_TONES.map((tone) => configLink(lang, slug, { t: "", d: "", spec: { led: "back", tone } }))}
         />
       )}
 
