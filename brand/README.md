@@ -18,6 +18,9 @@ node brand/png.mjs     # writes brand/png/*.png (2048 px wide, needs Google Chro
 | `interya-logo-animated.svg` | the "cut on the CNC" animation, 3.7 s, plays once; still under reduced motion |
 | `video/interya-logo-reel-1080x1920.mp4` | the same animation for Reels, Stories and TikTok: 4.7 s, 30 fps, on cream, ends on the full logo |
 | `video/interya-logo-square-1080x1080.mp4` | the same, square, for feed posts |
+| `video/cnc/interya-cnc-<shape>-1080x1920.mp4` | one 8 s reel per shape (arch, pebble, sun, oval): the file, the cut, the piece, with the logo; French captions |
+| `video/cnc/interya-cnc-all-shapes-1080x1920.mp4` | the four back to back, 32 s |
+| `reels/` | the template and renderer the CNC reels are made from |
 
 ## Colours
 | name | hex | for |
