@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!a) return {};
   const l = lang as Locale;
   return {
-    title: `${a.title[l]} — Interya Maison`,
+    title: `${a.title[l]} — Interya`,
     description: a.description[l],
     alternates: { languages: Object.fromEntries(locales.map((x) => [x, `/${x}/journal/${slug}`])) },
     // kept out of search engines until the atelier has read it

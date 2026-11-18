@@ -26,11 +26,9 @@ export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: stri
   return (
     <header className="nav">
       <div className="wrap nav-row">
-        <a className="brand" href={home} aria-label="Interya Maison">
-          <svg viewBox="0 0 26 34" aria-hidden="true">
-            <Sk pts={arch(13, 17, 20, 28, 28)} closed seed={5} amp={0.5} w={1.8} c="var(--brass-ink)" />
-          </svg>
-          Interya Maison
+        <a className="brand brand-logo" href={home} aria-label="Interya">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/interya-horizontal-gold.svg" alt="" width={166} height={40} />
         </a>
         <nav aria-label="Principal">
           {links.map(([href, label]) => (
@@ -151,7 +149,8 @@ export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: s
     <footer className="footer">
       <div className="wrap footer-grid">
         <div className="footer-brand">
-          <p className="brand">Interya Maison</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="footer-logo" src="/brand/interya-horizontal-white.svg" alt="Interya" width={190} height={45} />
           <p>{t.footer.place}</p>
           <a className="footer-write" href={mailto(p.cta.subject)}>{p.footer.write}</a>
           {BUSINESS.phones.map((n) => (
@@ -182,7 +181,7 @@ export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: s
       </div>
       <div className="wrap footer-row">
         <LangSwitch lang={lang} label={t.footer.lang} path={path} />
-        <p>© 2026 Interya Maison. {t.footer.rights}</p>
+        <p>© 2026 Interya. {t.footer.rights}</p>
       </div>
     </footer>
   );

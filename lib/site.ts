@@ -2,6 +2,9 @@ export const locales = ["fr", "en"] as const;
 export type Locale = (typeof locales)[number];
 
 /** the address printed on the atelier's own flyers and Facebook page */
+/** the public address of the site; set NEXT_PUBLIC_SITE_URL once the real domain is chosen */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://interyamaison.vercel.app").replace(/\/$/, "");
+
 export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
 export const shapeIds = ["arch", "round", "rect", "oval", "organic", "sun"] as const;
@@ -13,7 +16,7 @@ export type GlassId = (typeof glassIds)[number];
 
 const fr = {
   meta: {
-    title: "Interya Maison — miroirs et tableaux sur mesure à Oujda",
+    title: "Interya — miroirs et tableaux sur mesure à Oujda",
     description:
       "Atelier de décoration à Oujda : miroirs, supports et tableaux prêts à poser ou sur mesure. Composez votre pièce et prenez rendez-vous au showroom.",
   },
@@ -65,7 +68,7 @@ const fr = {
     open3d: "Voir ce miroir en 3D",
   },
   studio: {
-    title: "Configurateur 3D — Interya Maison",
+    title: "Configurateur 3D — Interya",
     description: "Composez votre miroir en 3D et placez-le dans une salle de bain, un salon, un bureau ou un salon de coiffure. Forme, dimensions, cadre, verre, LED.",
     h1: "Votre miroir, à vos mesures",
     groups: { place: "Le lieu", shape: "Forme et taille", finish: "Cadre et verre", light: "Éclairage", position: "Emplacement" },
@@ -129,7 +132,7 @@ const fr = {
 
 const en: typeof fr = {
   meta: {
-    title: "Interya Maison — made-to-measure mirrors and wall art in Oujda",
+    title: "Interya — made-to-measure mirrors and wall art in Oujda",
     description:
       "A decoration workshop in Oujda: mirrors, stands and framed art, ready to hang or made to measure. Compose your piece and book a showroom visit.",
   },
@@ -181,7 +184,7 @@ const en: typeof fr = {
     open3d: "See this mirror in 3D",
   },
   studio: {
-    title: "3D configurator — Interya Maison",
+    title: "3D configurator — Interya",
     description: "Compose your mirror in 3D and place it in a bathroom, a living room, an office or a hair salon. Shape, size, frame, glass, LED.",
     h1: "Your mirror, to your measurements",
     groups: { place: "The place", shape: "Shape and size", finish: "Frame and glass", light: "Lighting", position: "Position" },

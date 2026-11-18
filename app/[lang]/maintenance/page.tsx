@@ -14,7 +14,7 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   const m = pages[(locales.includes(lang as Locale) ? lang : "fr") as Locale].maintenance;
-  return { title: `${m.title} — Interya Maison`, robots: { index: false } };
+  return { title: `${m.title} — Interya`, robots: { index: false } };
 }
 
 /** Shown on every address while MAINTENANCE_MODE=1. No navigation: it all leads here. */
@@ -25,7 +25,7 @@ export default async function Page({ params }: Props) {
   return (
     <main id="main" className="page-head not-found maintenance">
       <div className="wrap not-found-inner">
-        <p className="brand">Interya Maison</p>
+        <p className="brand">Interya</p>
         <DrawOnView className="not-found-art">
           <svg viewBox="0 0 240 200" aria-hidden="true">{pageArt.bench}</svg>
         </DrawOnView>

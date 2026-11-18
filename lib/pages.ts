@@ -74,7 +74,7 @@ const fr = {
   pages: {
     atelier: {
       title: "L’atelier",
-      description: "L’atelier Interya Maison à Oujda : comment nous mesurons, découpons, finissons et posons chaque miroir.",
+      description: "L’atelier Interya à Oujda : comment nous mesurons, découpons, finissons et posons chaque miroir.",
       h1: "L’atelier, à Oujda",
       lede: "Ici, on dessine, on découpe et on monte des miroirs, des supports et des tableaux. Pas de catalogue d’usine : chaque pièce est pensée pour un mur.",
       dayH: "Une journée à l’atelier",
@@ -153,7 +153,7 @@ const fr = {
     },
     showroom: {
       title: "Showroom",
-      description: "Le showroom Interya Maison à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet avec l’atelier.",
+      description: "Le showroom Interya à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet avec l’atelier.",
       h1: "Venez voir et toucher",
       lede: "Un écran ne rend ni le grain du noyer, ni la chaleur du laiton, ni la teinte d’un verre bronze. Au showroom, on choisit en vrai.",
       whatH: "Ce que vous y trouverez",
@@ -339,7 +339,7 @@ const en: PagesDict = {
   pages: {
     atelier: {
       title: "The workshop",
-      description: "The Interya Maison workshop in Oujda: how we measure, cut, finish and hang every mirror.",
+      description: "The Interya workshop in Oujda: how we measure, cut, finish and hang every mirror.",
       h1: "The workshop, in Oujda",
       lede: "Here we draw, cut and assemble mirrors, stands and framed art. No factory catalogue: every piece is designed for a wall.",
       dayH: "A day at the workshop",
@@ -418,7 +418,7 @@ const en: PagesDict = {
     },
     showroom: {
       title: "Showroom",
-      description: "The Interya Maison showroom in Oujda: see frames, glass and light in person and plan your project with the workshop.",
+      description: "The Interya showroom in Oujda: see frames, glass and light in person and plan your project with the workshop.",
       h1: "Come and see, come and touch",
       lede: "A screen shows neither the grain of walnut, nor the warmth of brass, nor the tint of bronze glass. At the showroom you choose in person.",
       whatH: "What you will find",
