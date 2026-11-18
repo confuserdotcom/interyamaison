@@ -1,7 +1,10 @@
 # Admin panel: from request to delivery
 
-Status: draft for review, 2026-11-18. Covers #17, #20, #21, #22, #24 and part
-of #26. Built in phases, one PR (or a few) per phase, each shippable on its own.
+Status: draft for review, 2026-11-18. Covers #17, #20, #21, #22, #24, #25,
+#26 and #31. Built in phases, one PR (or a few) per phase, each shippable on
+its own. Features that wait on an outside account or on legal details are
+built now and stay behind a switch until that arrives (see "Built now,
+switched on later").
 
 ## Why
 
@@ -24,8 +27,8 @@ it all on a private link, like an order page on Taobao.
   other cities by courier (Amana, CTM or similar).
 - **Users:** the manager plus one or two staff.
 - **Every outside service behind one module** in `lib/integrations/`
-  (supabase, email, whatsapp, ai, analytics, vercel). Keys only in Vercel
-  env, never in the database or the admin.
+  (see "Outside services and their APIs"). Keys only in Vercel env, never in
+  the database or the admin.
 - **Outside the admin on purpose:** API keys, billing of each service, the
   database structure, the site's design and new features.
 
@@ -116,11 +119,15 @@ For made-to-measure work the atelier often has to see the wall first.
 - Agreed price frozen at acceptance; only the manager can change it, with a
   reason that goes in the history.
 - Deposit and balance: amount, method (transfer, cash, card terminal at
-  installation, cheque, courier cash on delivery, later CMI online), date,
-  who recorded it. Optional photo of the transfer receipt or cheque.
+  installation, cheque, courier cash on delivery, card online through CMI),
+  date, who recorded it. Optional photo of the transfer receipt or cheque.
 - **Courier cash on delivery (proposed):** the courier collects, then pays
   the atelier later. The admin tracks "held by courier" until it arrives.
 - Balance reminders: a ready-written WhatsApp message and an optional email.
+- **Pay online (CMI):** a "pay the deposit" or "pay the balance" button on
+  the client's link and in the quote email. CMI calls our server back when the
+  payment succeeds; the payment is recorded and the order moves on by itself.
+  Built now, switched on when the atelier's CMI merchant account exists.
 - Cancel an order: reason, and what happens to the deposit (kept, refunded,
   credit), manager only.
 
@@ -140,8 +147,8 @@ For made-to-measure work the atelier often has to see the wall first.
   "delivered" with the time. Optional client signature on the phone screen
   (proposed).
 - **Other cities (courier):** courier name, tracking number, date handed
-  over, fee, cash-on-delivery amount. The client gets the courier's own
-  tracking page. Staff mark "received by client".
+  over, fee, cash-on-delivery amount. The client gets a button to the
+  courier's own tracking page. Staff mark "received by client".
 - **Delivery note PDF (proposed):** a bon de livraison to print and tape to
   the package: order number, client, phone, city, contents, amount to
   collect.
@@ -173,8 +180,10 @@ For made-to-measure work the atelier often has to see the wall first.
   admin is installed on the home screen as a web app), request unanswered
   for 24 h, order late, balance due.
 - To the client: email at each stage they'd care about, if they gave an
-  email; for WhatsApp, staff get the written message ready to send in one
-  tap. Fully automatic WhatsApp needs Meta's paid Cloud API: later, if asked.
+  email; on WhatsApp, either staff send the ready-written message in one tap
+  (free), or, once the WhatsApp Cloud API is switched on, the message goes out
+  by itself from approved templates and client replies show up in the
+  request's history.
 - Each user chooses which alerts they get.
 
 ### 12. Automations (part of #26)
@@ -206,6 +215,10 @@ Each one has an on/off switch and its timing in Settings.
 - Business facts: hours, closures and holidays (shown on the site and used
   for lead times), address, phone numbers, WhatsApp number, email.
 - Payment terms, delivery prices by zone or city, lead times.
+- Legal details for invoices (company name, ICE, IF, RC, patente), VAT
+  rates, invoice numbering prefix.
+- Outside services: which are on or off, their last error, a "send test"
+  button for each (keys themselves stay in Vercel).
 - Templates: WhatsApp messages and emails, editable, with placeholders
   ({name}, {order}, {link}).
 - Automations on/off and timing.
@@ -219,7 +232,83 @@ Each one has an on/off switch and its timing in Settings.
 - Most requested shapes, sizes and options.
 - CSV export for the accountant.
 
-### 16. Security, privacy and safety
+### 16. Invoices
+
+- An invoice is made from an order: from the full order, or one per payment
+  (deposit invoice, balance invoice), as Moroccan practice allows.
+- Numbering: one continuous sequence per year (`F-2027-0001`), never reused,
+  never skipped; an issued invoice can't be edited, only cancelled by a credit
+  note (`AV-2027-0001`) that refers to it.
+- Content: seller's legal details (company name, address, ICE, IF, RC,
+  patente, from Settings), buyer's name and address and, for a professional,
+  their ICE; date; lines with quantity, unit price before tax; VAT rate per
+  line (20 % by default, set in Settings); totals before tax, VAT and with
+  tax; amount in words; payment method and what's already paid.
+- PDF in the atelier's look, sent by email or WhatsApp, and kept as a file
+  that never changes once issued.
+- Export of invoices and credit notes per month (CSV and a ZIP of PDFs) for
+  the accountant.
+- Built now; the "issue invoice" button stays off until the legal details
+  are filled in Settings. The rules for numbering and mandatory fields are
+  checked with the accountant before going live.
+
+### 17. Stock of materials
+
+- **Materials list:** glass (by type and thickness, counted in m² or sheets),
+  frame profiles (by finish, in metres), LED strips (m), drivers and
+  switches, anti-fog pads, mounts and fixings, packaging. Each with unit,
+  cost price, supplier, and a minimum level.
+- **Bill of materials per design:** from the order's shape, size and options
+  the admin works out what it uses: glass area with cutting waste, frame
+  length, LED length, one driver, one anti-fog pad, the mount. The rules are
+  pure maths in `lib/` and reuse the configurator's outline (`lib/mirror.ts`).
+- **Reserve and use:** confirming an order reserves its materials; the
+  "cutting" step marks them used. Cancelling releases them.
+- **Before quoting:** the quote shows whether there's enough stock and the
+  lead time if not.
+- **Alerts:** below the minimum level, the manager gets an alert and the item
+  appears on the dashboard.
+- **Suppliers and purchases:** suppliers list; a purchase order (PDF to send
+  by WhatsApp or email); receiving goods adds them to stock with the cost.
+- **Stock count:** a count screen for the phone; differences are recorded
+  with a reason (breakage, error).
+- **Cost and margin:** from cost prices, each order shows its material cost
+  and margin (manager only).
+
+### 18. Dashboard (manager)
+
+One page, phone and desk, period picker (week, month, year, custom).
+- **Money:** quoted, confirmed, received, still to collect (including cash
+  held by couriers), by payment method.
+- **Funnel:** site visitors, configurator opened, design finished, request
+  sent, quoted, ordered, delivered, with the rate between each step
+  (visits come from site analytics, the rest from our own data).
+- **Speed:** average time to first reply, request to quote, order to
+  delivery; late orders now.
+- **What sells:** top shapes, sizes, finishes, options; private vs
+  professional; Oujda vs other cities.
+- **Where clients come from:** site sources (Google, Instagram, Facebook,
+  direct, WhatsApp link), and the source on each request.
+- **Staff:** requests handled and reply time per person.
+- **Stock:** items below minimum, material cost and margin over the period.
+- **Reviews:** average rating and the latest ones.
+- Every chart can be exported as CSV.
+
+### 19. Site analytics
+
+- **PostHog** (EU servers) on the public site: visits, pages, sources and
+  campaigns, devices, and the configurator's own events (opened, shape
+  chosen, size set, finish chosen, export, request sent). Without cookies
+  until the visitor accepts, as Moroccan law 09-08 and the consent banner
+  require.
+- The dashboard reads PostHog through its API, so the manager never needs to
+  open PostHog.
+- Error monitoring with **Sentry** on the site and the admin, so broken pages
+  and failed payments are seen before a client complains.
+- Admin usage (which screens staff use) is tracked too, only to improve the
+  admin, never shown per person outside the staff section of the dashboard.
+
+### 20. Security, privacy and safety
 
 - Login by email link or password, two-step login for the manager.
 - Row-level security in Supabase: visitors read only published content;
@@ -232,32 +321,84 @@ Each one has an on/off switch and its timing in Settings.
 - Daily database backups (Supabase Pro includes them).
 - Spam protection on public forms; rate limits on the private link.
 
+## Outside services and their APIs
+
+Each service has one module in `lib/integrations/<name>.ts` with the same
+shape: a small typed set of functions, a "configured?" check that reads the
+env keys, and a fake used in tests. The admin talks only to our server; our
+server holds the keys. A service that isn't configured is shown as "off" in
+Settings and the features that need it hide themselves.
+
+| Service | What for | What the admin controls through it |
+|---|---|---|
+| Supabase | Database, files, logins | Everything stored; users and roles |
+| Resend | Emails | Send, templates, delivered / bounced / opened per email |
+| WhatsApp Cloud API (Meta) | Automatic WhatsApp | Send from approved templates, see client replies; until then, one-tap links |
+| CMI | Card payment online | Payment links, payment status, refunds (manager) |
+| PostHog | Site analytics | Dashboard figures, funnel, sources |
+| Sentry | Errors | Error count on the dashboard, link to the error |
+| Anthropic (Claude) | AI drafts | Quote reply drafts, weekly summary text; prompts editable |
+| Image model | AI photo studio (#25) | Clean product shots; the atelier approves each image |
+| Vercel | Hosting | Deploy status, "refresh site" button |
+| Google Business Profile | Reviews, hours | Read reviews into the admin; push hours and closures |
+| Meta (Instagram / Facebook) | Social | Later: post a finished piece from the gallery |
+
+Online appointments are built into the admin (calendar, slots, reminders),
+so no separate booking service is needed.
+
+## Built now, switched on later
+
+| Feature | Waiting on |
+|---|---|
+| Invoices | Company legal details (ICE, IF, RC, patente), VAT rate, accountant's check |
+| Card payment online | CMI merchant account and keys |
+| Automatic WhatsApp | Meta business verification, WhatsApp Cloud API number, approved templates |
+| Google reviews and hours | Access to their Google Business Profile |
+| AI drafts and photo studio | Anthropic and image model keys |
+
+Each one is fully built and tested with its fake service, and appears the
+day its keys or details are added.
+
 ## Data (first sketch)
 
 `profiles` (users and roles), `clients`, `requests`, `files`, `activity`
 (every reply, call note, status change, edit), `quotes`, `quote_lines`,
 `orders`, `payments`, `production_steps`, `deliveries`, `appointments`
-(measure visits and showroom), `after_sales`, `products`, `categories`,
-`articles`, `reviews`, `settings`, `templates`, `tracking_links`.
+(measure visits and showroom), `after_sales`, `invoices`, `invoice_lines`,
+`credit_notes`, `invoice_counters`, `materials`, `stock_moves` (received,
+reserved, used, released, counted), `suppliers`, `purchase_orders`,
+`purchase_lines`, `material_rules` (bill of materials), `products`,
+`categories`, `articles`, `reviews`, `settings`, `templates`,
+`tracking_links`, `integration_events` (every call in and out, for
+debugging).
 
 ## Build order
 
 1. **Foundation (#17):** Supabase project, schema and row-level security,
-   login, roles, history, settings with business facts.
+   login, roles, history, settings with business facts, the integration
+   module pattern with fakes, Sentry.
 2. **Requests (#20):** public forms write real requests; inbox, request page,
    three reply buttons, clients; new-request alert; automatic reply.
 3. **Quotes, orders, payments:** quote builder and PDF, accept, order,
-   payments, cancellations.
-4. **Client link (#21):** timeline page, stage emails, accept button.
+   payments, cancellations, CMI payment links (switched off).
+4. **Client link (#21):** timeline page, stage emails, accept and pay
+   buttons.
 5. **Production and deliveries:** steps, board, deliveries page, courier
-   tracking, delivery note, photos, calendar.
-6. **Automations and notifications (#26 part):** 24 h alert, quote
-   follow-up, review request, weekly summary, web-app phone notifications.
-7. **Pro form and cutting files (#22, #23)** feeding the same inbox.
-8. **Catalogue and content (#18, #24):** products, configurator options,
-   gallery, journal, reviews.
-9. **Later:** measure visits, after-sales, reports, suggested prices, AI
-   (#25), Arabic admin.
+   numbers, delivery note, photos, signature, calendar, measure visits.
+6. **Stock of materials:** materials, bill of materials rules, reserve and
+   use, alerts, suppliers, purchase orders, counts, cost and margin.
+7. **Invoices:** numbering, credit notes, PDF, monthly export (switched off
+   until legal details are in).
+8. **Dashboard and analytics (#31):** PostHog on the site with consent,
+   configurator events, dashboard pages, CSV export.
+9. **Automations and notifications (#26):** 24 h alert, quote follow-up,
+   review request, weekly summary, web-app phone notifications, WhatsApp
+   Cloud API (switched off).
+10. **Pro form and cutting files (#22, #23)** feeding the same inbox.
+11. **Catalogue and content (#18, #24):** products, configurator options,
+    gallery, journal, reviews, Google Business Profile.
+12. **AI (#25) and after-sales:** quote drafts, photo studio, after-sales
+    cases, Arabic admin.
 
 ## Testing
 
@@ -269,12 +410,9 @@ Each one has an on/off switch and its timing in Settings.
   request, reply, quote, accept, tick steps, deliver, and watch the client's
   link change. Run locally and on the live site.
 
-## Out of scope for now
+## Out of scope
 
-Online card payment (CMI), automatic WhatsApp sending, automatic courier
-status (no open API from Amana or CTM as far as we know; revisit if they
-move to a courier with an API), a live map of the van, stock of materials,
-invoices (need the company's ICE and legal details), a client account area.
+A client account area (the private link replaces it).
 
 ## Needed before building
 
@@ -282,4 +420,6 @@ invoices (need the company's ICE and legal details), a client account area.
 - The atelier's WhatsApp number and sending email address.
 - Delivery prices by city, lead times, payment terms.
 - Names and emails of the manager and staff.
-- For phase 8: their real product list.
+- Phase 6: their materials, suppliers, cost prices and current stock.
+- Phase 7: company legal details and their accountant's rules.
+- Phase 11: their real product list.
