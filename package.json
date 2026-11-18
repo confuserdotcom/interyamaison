@@ -11,7 +11,8 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "e2e:lights": "node scripts/e2e/lights-on.mjs http://localhost:3112/fr/pieces/salle-de-bain 1440 900 && node scripts/e2e/lights-on.mjs http://localhost:3112/en/pieces/salle-de-bain 390 844",
     "e2e:wall": "node scripts/e2e/wall-fill.mjs http://localhost:3112/fr/pieces/salon 1440 900 && node scripts/e2e/wall-fill.mjs http://localhost:3112/en/pieces/salon 390 844",
-    "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112"
+    "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
+    "e2e:studio": "node scripts/e2e/studio.mjs http://localhost:3112 1440 900 && node scripts/e2e/studio.mjs http://localhost:3112 390 844"
   },
   "repository": {
     "type": "git",
@@ -24,11 +25,13 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.0",
     "gsap": "^3.15.1",
     "lenis": "^1.3.27",
     "next": "^16.4.6",
+    "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

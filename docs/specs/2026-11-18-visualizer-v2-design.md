@@ -25,30 +25,44 @@ shape and can't use their own wall.
 - **Every step gets a real-input browser test** (wheel, drag, clicks,
   keyboard; 1440 and 390; reduced motion) run locally and on the live site.
 
-## B1. Room realism, in code
+## B1. Room realism, in code (shipped)
 
-- **Renderer:** AgX tone mapping, sRGB output, physically correct light
-  units, soft shadows (PCSS via drei `SoftShadows`), and `ContactShadows`
-  under the furniture and under a floor mirror.
-- **Procedural textures** (canvas, generated once and cached per kind): oak
-  and walnut grain, plaster wall with subtle noise and a normal map,
-  zellige and plain tiles for the bath, terrazzo and wood floors. Each
-  texture comes with a roughness map where it matters.
-- **Furniture:** `RoundedBox` instead of `Box` for soft goods (sofa,
-  cushions, bed, ottoman); real seat and back cushions on the sofa; the
-  sink gets a basin and a tap; the plant gets leaf clusters instead of three
-  balls. The silhouettes and placements stay the same, so reflections and
-  scale don't change.
-- **LED:** back light becomes a `RectAreaLight` aimed at the wall, so the
-  glow falls on the plaster with real falloff, plus a selective bloom on the
-  LED strip only (`@react-three/postprocessing`). The painted halos go.
-- **Bevel:** a real chamfer on the glass edge (an extruded inset ring with
-  angled normals) instead of white bands.
-- **Performance tiers:** `PerformanceMonitor` lowers dpr, shadow map size
-  and reflector resolution when the frame rate drops, and restores them
-  when it recovers. Postprocessing turns off on the lowest tier.
-- **Budget:** the configurator's JavaScript grows by at most about 150 KB
-  gzipped (postprocessing), with no new asset files.
+- **Renderer:** Khronos PBR Neutral tone mapping, chosen over AgX because
+  AgX greyed the cream and pastel walls and Neutral keeps base colours true.
+  Soft shadow maps, a smaller normal bias, and `ContactShadows` drawn once
+  per arrangement.
+- **Procedural textures** (`lib/procTex.ts`, tested: seamless, deterministic):
+  - lime plaster, tinted by the wall paint;
+  - wood floor planks;
+  - oak and walnut grain on furniture;
+  - glazed bath tiles;
+  - a polished checkerboard;
+  - concrete.
+  Each gets roughness and normal maps generated once and shared.
+- **Furniture:**
+  - `RoundedBox` soft goods: a cushioned sofa, bedding, benches, salon chairs;
+  - a lathe-turned basin;
+  - leafy plants;
+  - silhouettes and placements unchanged.
+- **Back LED:** a gradient band that follows the mirror's own outline
+  (`lib/glow.ts`), additive on the wall. A `RectAreaLight` was tried and
+  rejected: it lit a sharp rectangle that peeked out at an arch's corners.
+  Strips and lamps are brighter than white, so the bloom pass (threshold
+  1.6) only catches lights.
+- **Bevel:** real chamfer geometry (`lib/bevel.ts`).
+- **Backing and pane:** a backing board behind every mirror. A framed pane
+  stops 3 mm inside the outline, so the frame's inner wall no longer cuts
+  through it.
+- **Quality tiers** (`lib/quality.ts`): `PerformanceMonitor` steps dpr,
+  shadow map, reflector size and bloom down and up.
+- **Budget:** about +60 KB gzip on the configurator only (postprocessing);
+  no asset files.
+- **Test:** `npm run e2e:studio`:
+  - every room draws;
+  - the LED brightens the wall, much more in the evening;
+  - dragging moves the mirror, orbiting doesn't;
+  - no console errors;
+  - 1440 and 390.
 
 ## B2. Finish close-up with real materials
 
