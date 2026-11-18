@@ -52,7 +52,14 @@ const linked = new Set();
 const crossAnchors = new Set();
 for (const p of paths) {
   b.errors.length = 0;
-  await b.go(root + p);
+  // wait for the load event instead of a fixed pause: 78 page loads add up in CI
+  await b.send("Page.navigate", { url: root + p });
+  for (let i = 0; i < 100; i++) {
+    await sleep(100);
+    const st = (await b.send("Runtime.evaluate", { expression: "location.href + ' ' + document.readyState", returnByValue: true }))?.result?.value ?? "";
+    if (st.startsWith(root + p) && st.endsWith("complete")) break;
+  }
+  await sleep(400);
   // walk down the page once so anything that appears on scroll is in the DOM
   const walked = await b.send("Runtime.evaluate", { expression: "(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); return true; })()", returnByValue: true, awaitPromise: true });
   if (!walked?.result) console.log(`  (could not scroll ${p}: ${JSON.stringify(walked).slice(0, 200)})`);
