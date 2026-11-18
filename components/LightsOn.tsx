@@ -2,47 +2,68 @@
 
 import { useEffect, useRef, useState } from "react";
 import { blob, ellipse, line, rect } from "@/lib/sketch";
+import { approach, scrollProgress, scrollTargets, toneColor, toneIndex } from "@/lib/lightsOn";
 import { Sk } from "./Sk";
 
-/** glow colour for cool, neutral and warm light */
-const TONES: [number, number, number][] = [[198, 222, 255], [255, 241, 214], [255, 196, 120]];
-const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-
 /**
- * A bathroom drawing that starts in the dark. As the section scrolls through
- * the screen the backlit mirror switches on, then its light moves from cool
- * to warm. Not pinned: it plays during the normal scroll past the section.
+ * A bathroom drawing that starts in the dark. While the drawing scrolls
+ * through the screen the backlit mirror switches on, then its light moves
+ * from cool to warm. Not pinned. The three tones are buttons: picking one
+ * lights the mirror in that tone and keeps it, whatever the scroll does, and
+ * the main button opens the configurator in the tone shown.
  */
 export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
   h2: string; sub: string; tones: string[]; hrefs: string[]; cta: string; label: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [tone, setTone] = useState(2);
+  const svgRef = useRef<SVGSVGElement>(null);
+  /** a tone the reader picked; null while the scroll decides */
+  const picked = useRef<number | null>(null);
+  const kick = useRef<() => void>(() => {});
+  const [tone, setTone] = useState(0);
+  const [chosen, setChosen] = useState<number | null>(null);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const apply = (on: number, t: number) => {
-      const c = t < 0.5 ? mix(TONES[0], TONES[1], t * 2) : mix(TONES[1], TONES[2], (t - 0.5) * 2);
-      el.style.setProperty("--on", on.toFixed(3));
-      el.style.setProperty("--glow", `rgb(${c.join(",")})`);
-      setTone(Math.round(t * 2));
+    const el = ref.current, svg = svgRef.current;
+    if (!el || !svg) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shown = { on: reduce ? 1 : 0, tone: reduce ? 1 : 0 };
+    let raf = 0, lastIdx = -1;
+    const paint = () => {
+      el.style.setProperty("--on", shown.on.toFixed(3));
+      el.style.setProperty("--glow", `rgb(${toneColor(shown.tone).join(",")})`);
+      const idx = picked.current ?? toneIndex(shown.tone);
+      if (idx !== lastIdx) { lastIdx = idx; setTone(idx); }
     };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { apply(1, 1); return; }
-    let raf = 0;
-    const draw = () => {
+    const target = () => {
+      const r = svg.getBoundingClientRect();
+      const t = reduce ? { on: 1, tone: 1 } : scrollTargets(scrollProgress(r.top, r.height, innerHeight));
+      if (picked.current !== null) return { on: 1, tone: picked.current / 2 };
+      return t;
+    };
+    const frame = () => {
       raf = 0;
-      const r = el.getBoundingClientRect();
-      const p = clamp((innerHeight * 0.9 - r.top) / (r.height * 0.95));
-      apply(clamp(p / 0.35), clamp((p - 0.42) / 0.45));
+      const t = target();
+      if (reduce) { shown.on = t.on; shown.tone = t.tone; }
+      else { shown.on = approach(shown.on, t.on); shown.tone = approach(shown.tone, t.tone); }
+      paint();
+      if (shown.on !== t.on || shown.tone !== t.tone) raf = requestAnimationFrame(frame);
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(draw); };
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    draw();
-    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); cancelAnimationFrame(raf); };
+    const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    kick.current = wake;
+    addEventListener("scroll", wake, { passive: true });
+    addEventListener("resize", wake);
+    paint();
+    wake();
+    return () => { removeEventListener("scroll", wake); removeEventListener("resize", wake); cancelAnimationFrame(raf); };
   }, []);
+
+  const pick = (i: number) => {
+    picked.current = i;
+    setChosen(i);
+    setTone(i);
+    kick.current();
+  };
 
   return (
     <section ref={ref} className="page-block lights">
@@ -50,12 +71,19 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
         <div className="lights-copy">
           <h2>{h2}</h2>
           <p className="lede">{sub}</p>
-          <ol className="lights-tones" aria-hidden="true">
-            {tones.map((t, i) => <li key={t} className={i === tone ? "on" : undefined}><span className={`lights-dot t${i}`} />{t}</li>)}
-          </ol>
+          <div className="lights-tones" role="group" aria-label={h2}>
+            {tones.map((t, i) => (
+              <button
+                key={t} type="button" onClick={() => pick(i)} aria-pressed={chosen === i}
+                className={`lights-tone${i === tone ? " on" : ""}`}
+              >
+                <span className={`lights-dot t${i}`} aria-hidden="true" />{t}
+              </button>
+            ))}
+          </div>
           <a className="btn" href={hrefs[tone]}>{cta} · {tones[tone]}</a>
         </div>
-        <svg viewBox="0 0 480 360" className="lights-svg" role="img" aria-label={label}>
+        <svg ref={svgRef} viewBox="0 0 480 360" className="lights-svg" role="img" aria-label={label}>
           <defs>
             <filter id="lights-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22" /></filter>
           </defs>
