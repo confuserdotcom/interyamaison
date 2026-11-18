@@ -187,9 +187,26 @@ function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; 
   return null;
 }
 
-type Props = { spec: MirrorSpec; view: View; people: People; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void };
+/**
+ * Names the picture for screen readers, once it is really drawing. Set on the canvas itself (not its
+ * wrapper), so that without WebGL the fallback message inside the canvas is still read as text.
+ */
+function Described({ label }: { label: string }) {
+  const el = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", label);
+  }, [el, label]);
+  return null;
+}
 
-export default function Scene({ spec, view, people, onPlace, fallback, close, onCapture }: Props) {
+type Props = {
+  spec: MirrorSpec; view: View; people: People; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
+  /** what the picture shows, for someone who cannot see it */
+  label: string;
+};
+
+export default function Scene({ spec, view, people, onPlace, fallback, close, onCapture, label }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
@@ -243,6 +260,7 @@ export default function Scene({ spec, view, people, onPlace, fallback, close, on
       <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
       <Shots spec={spec} close={close} eye={eye} />
       <Exporter onReady={onCapture} setHigh={setHigh} />
+      <Described label={label} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && !eye && <Dimensions spec={spec} />}
       {showPeople && stand.map((at, i) => <Person key={i} height={people.heights[i]} x={at.x} z={at.z} />)}

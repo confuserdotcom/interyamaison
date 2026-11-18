@@ -56,9 +56,14 @@ function Slider({ label, value, min, max, step = 1, unit = "cm", onChange }: {
 }) {
   return (
     <label className="slider">
-      <span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} disabled={min >= max} onChange={(e) => onChange(+e.target.value)} />
-      <output>{value}{unit && ` ${unit}`}</output>
+      {/* the unit is part of the name too: Chrome ignores aria-valuetext on a native slider, Safari reads it */}
+      <span>{label}{unit && <span className="sr-only"> ({unit})</span>}</span>
+      {/* a screen reader hears the value from the slider itself; the printed one would repeat it */}
+      <input
+        type="range" min={min} max={max} step={step} value={value} disabled={min >= max}
+        aria-valuetext={unit ? `${value} ${unit}` : undefined} onChange={(e) => onChange(+e.target.value)}
+      />
+      <output aria-hidden="true">{value}{unit && ` ${unit}`}</output>
     </label>
   );
 }
@@ -209,6 +214,7 @@ export function Studio({ lang }: { lang: Locale }) {
         {awake && (
           <Scene
             spec={spec} view={view} people={people}
+            label={s.view3d(s.rooms[spec.room], t.config.shapes[spec.shape], round ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
             onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close} onCapture={onCapture}
             fallback={<p className="studio-fallback">{s.noWebgl}</p>}
           />
@@ -343,7 +349,8 @@ export function Studio({ lang }: { lang: Locale }) {
           <p className="studio-note">{s.people.stand(`${nf.format(distance)} m`)}</p>
         </Group>
 
-        <div className="studio-sheet" aria-live="polite">
+        {/* not a live region: each control already says what it changed, and reading the whole sheet on every step would drown it */}
+        <div className="studio-sheet">
           <dl className="sheet-rows">
             {rows.map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
