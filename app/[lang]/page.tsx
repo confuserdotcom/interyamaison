@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Configurator } from "@/components/Configurator";
 import { Hero } from "@/components/Hero";
 import { CncTeaser, FaqPreview, ProsStrip, WorkStrip } from "@/components/HomeSections";
+import { LogoAssembly } from "@/components/LogoAssembly";
 import { Journey } from "@/components/Journey";
 import { Process } from "@/components/Process";
 import { RoomsRail } from "@/components/RoomsRail";
@@ -25,6 +26,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
       <Nav t={t} lang={l} />
       <main id="main">
         <Hero lang={l} />
+        <LogoAssembly h2={p.home.assembleH} sub={p.home.assembleSub} label={p.home.assembleAlt} />
         <Journey lang={l} />
         <div className="threaded">
           <Thread group="page" start="top 70%" end="bottom bottom" />

@@ -57,6 +57,9 @@ const fr = {
     prosCta: "L’offre professionnels",
     faqH: "Les questions qu’on nous pose",
     faqAll: "Toutes les questions",
+    assembleH: "Chaque pièce à sa place",
+    assembleSub: "Notre marque se monte comme nos miroirs : six pièces découpées à l’atelier, ajustées au millimètre, assemblées à la main.",
+    assembleAlt: "Animation : les six pièces du logo Interya quittent la plaque de découpe et s’assemblent",
   },
   photos: { showroom: "Dans le showroom", atelier: "Sorti de l’atelier", cnc: "Découpé à la CNC" },
   maintenance: {
@@ -156,6 +159,8 @@ const fr = {
       description: "Le showroom Interya à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet avec l’atelier.",
       h1: "Venez voir et toucher",
       lede: "Un écran ne rend ni le grain du noyer, ni la chaleur du laiton, ni la teinte d’un verre bronze. Au showroom, on choisit en vrai.",
+      archH: "Passez sous l’arche",
+      archSub: "Le showroom d’Oujda tel qu’il est : les miroirs allumés, les tableaux aux murs, les cadres à toucher.",
       whatH: "Ce que vous y trouverez",
       what: [
         { t: "Les échantillons", d: "Cadres, verres, chanfreins et tons de LED, côte à côte." },
@@ -322,6 +327,9 @@ const en: PagesDict = {
     prosCta: "For business",
     faqH: "What people ask us",
     faqAll: "All the questions",
+    assembleH: "Every piece in its place",
+    assembleSub: "Our mark goes together like our mirrors: six pieces cut at the workshop, fitted to the millimetre, assembled by hand.",
+    assembleAlt: "Animation: the six pieces of the Interya logo leave the cutting sheet and fit together",
   },
   photos: { showroom: "In the showroom", atelier: "Out of the workshop", cnc: "Cut on the CNC" },
   maintenance: {
@@ -421,6 +429,8 @@ const en: PagesDict = {
       description: "The Interya showroom in Oujda: see frames, glass and light in person and plan your project with the workshop.",
       h1: "Come and see, come and touch",
       lede: "A screen shows neither the grain of walnut, nor the warmth of brass, nor the tint of bronze glass. At the showroom you choose in person.",
+      archH: "Step through the arch",
+      archSub: "The Oujda showroom as it is: mirrors lit, paintings on the walls, frames to touch.",
       whatH: "What you will find",
       what: [
         { t: "Samples", d: "Frames, glass, bevels and LED tones, side by side." },

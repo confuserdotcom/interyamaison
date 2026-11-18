@@ -516,12 +516,51 @@ html.lenis, html.lenis body { height: auto; }
 .home-cnc-copy h2 { margin-bottom: 0; }
 
 /* ── the atelier, drawn ─────────────────────────────────── */
-.day { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 3.4vw, 56px) clamp(24px, 3vw, 44px); }
-.day li { display: grid; gap: 8px; align-content: start; }
 .day-art svg { width: 100%; height: auto; display: block; }
-.day h3 { font: 500 1.6rem/1.2 var(--display); color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
-@media (max-width: 1040px) { .day { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 600px) { .day { grid-template-columns: 1fr; } }
+
+/* A day at the atelier: a film strip that slides sideways with the scroll */
+.daystrip-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.daystrip-head h2 { margin-bottom: 0; }
+.daystrip-clock { display: flex; align-items: center; gap: 12px; flex: none; }
+.daystrip-clock svg { width: clamp(56px, 6vw, 80px); height: auto; }
+.daystrip-face { fill: var(--paper); stroke: var(--ink); stroke-width: 2.4; }
+.daystrip-tick { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.daystrip-hour { stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; }
+.daystrip-minute { stroke: var(--brass); stroke-width: 3; stroke-linecap: round; }
+.daystrip-pin { fill: var(--ink); }
+.daystrip-time { font-size: clamp(1.6rem, 2.4vw, 2.2rem); color: var(--brass-ink); min-width: 3.2em; }
+.daystrip-view { margin-top: clamp(24px, 3vw, 40px); overflow-x: auto; scrollbar-width: none; padding-block: 22px; position: relative;
+  background:
+    radial-gradient(circle, var(--cream) 3.2px, transparent 3.6px) 0 7px / 22px 22px repeat-x,
+    radial-gradient(circle, var(--cream) 3.2px, transparent 3.6px) 0 calc(100% - 7px) / 22px 22px repeat-x,
+    var(--ink); }
+.daystrip-view::-webkit-scrollbar { display: none; }
+.daystrip[data-driven="1"] { height: calc(100svh + var(--hold, 0px)); padding-block: 0; }
+.daystrip[data-driven="1"] .daystrip-stage { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.daystrip[data-driven="1"] .daystrip-view { overflow: hidden; }
+.daystrip-stage > .wrap { width: 100%; }
+.daystrip-track { display: flex; gap: 14px; width: max-content; padding-inline: max(var(--gutter), calc((100vw - 1280px) / 2 + var(--gutter))); will-change: transform; }
+.daystrip-frame { width: clamp(280px, 30vw, 400px); display: grid; gap: 8px; align-content: start; background: var(--paper); border-radius: 10px; padding: 14px 16px 20px; }
+.daystrip-frame h3 { font: 500 1.45rem/1.2 var(--display); color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
+.daystrip-frame p { margin: 0; }
+@media (max-width: 600px) { .daystrip-frame { width: 78vw; } .daystrip-head { align-items: center; } }
+
+/* Through the arch: the showroom photo opens out to the whole screen */
+.arch-reveal { padding-bottom: 0; }
+.arch-reveal-copy { margin-bottom: clamp(24px, 3vw, 40px); }
+.arch-reveal-copy h2 { margin-bottom: 12px; }
+.arch-reveal-photo { margin: 0; height: 100svh; overflow: hidden; position: relative; background: var(--cream); }
+.arch-reveal-img { position: absolute; inset: 0; transform-origin: 50% 40%; will-change: transform; }
+.arch-reveal-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; display: block; }
+
+/* The logo assembling: six pieces slide off the cutting sheet into place */
+.assemble { --k0: 1; --k1: 1; --k2: 1; --k3: 1; --k4: 1; --k5: 1; }
+.assemble-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.assemble-copy h2 { margin-bottom: 12px; }
+.assemble-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.assemble-piece { transform-box: fill-box; transform: translate(calc((1 - var(--k)) * var(--dx) * 1px), calc((1 - var(--k)) * var(--dy) * 1px)) rotate(calc((1 - var(--k)) * var(--turn) * 1deg)); transform-origin: center; }
+.assemble-sheet { fill: none; stroke: var(--brass-ink); stroke-width: 3; stroke-dasharray: 14 12; opacity: calc(1 - var(--k5)); }
+@media (max-width: 900px) { .assemble-grid { grid-template-columns: 1fr; } }
 
 /* ── the CNC machine ────────────────────────────────────── */
 .cnc { margin: 0; display: grid; gap: 18px; }
