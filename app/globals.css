@@ -509,3 +509,35 @@ html.lenis, html.lenis body { height: auto; }
 .article .btn { margin-top: 18px; }
 @media (max-width: 900px) { .journal-list { grid-template-columns: 1fr; } }
 .home-cnc-copy h2 { margin-bottom: 0; }
+
+/* ── the atelier, drawn ─────────────────────────────────── */
+.day { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(28px, 3.4vw, 56px) clamp(24px, 3vw, 44px); }
+.day li { display: grid; gap: 8px; align-content: start; }
+.day-art svg { width: 100%; height: auto; display: block; }
+.day h3 { font: 500 1.6rem/1.2 var(--display); color: var(--ink); display: flex; gap: 10px; align-items: baseline; }
+@media (max-width: 1040px) { .day { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .day { grid-template-columns: 1fr; } }
+
+/* ── the CNC machine ────────────────────────────────────── */
+.cnc { margin: 0; display: grid; gap: 18px; }
+.cnc-svg { width: 100%; height: auto; display: block; --p: 0; --lift: 0; --file: 0; --fade: 1; }
+.cnc-bed { fill: var(--linen); stroke: var(--ink); stroke-width: 2; }
+.cnc-sheet { fill: #e9cf9e; stroke: var(--brass-ink); stroke-width: 1.6; }
+.cnc-grain { stroke: #d8b77c; stroke-width: 1.4; stroke-linecap: round; }
+.cnc-file { fill: none; stroke: #4f7fa8; stroke-width: 1.6; stroke-dasharray: 7 6; opacity: var(--file); }
+.cnc-cut { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-dasharray: var(--p) 1; opacity: var(--fade); }
+.cnc-hole { fill: #6b4f2c; opacity: calc(var(--lift) * 0.55); }
+.cnc-piece { opacity: var(--lift); transform: translate(calc(var(--lift) * -6px), calc(var(--lift) * -16px)); }
+.cnc-piece-shadow { fill: rgba(43, 36, 32, 0.18); transform: translate(10px, 14px); }
+.cnc-piece-glass { fill: var(--sky); stroke: var(--ink); stroke-width: 2.4; }
+.cnc-glint { stroke: #fff; stroke-width: 3; stroke-linecap: round; fill: none; }
+.cnc-gantry rect { fill: var(--ink); opacity: 0.85; }
+.cnc-motor { fill: var(--blush); stroke: var(--ink); stroke-width: 2; }
+.cnc-bit { fill: var(--ink); }
+.cnc-tip { fill: var(--brass); stroke: var(--ink); stroke-width: 1.4; }
+.cnc-dust circle { fill: var(--brass); opacity: calc(var(--p) * (1 - var(--p)) * 4); }
+.cnc-steps { display: flex; gap: 10px; flex-wrap: wrap; }
+.cnc-steps li { padding: 6px 14px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--muted); transition: background 0.3s, color 0.3s; }
+.cnc-steps li.on { background: var(--butter); color: var(--ink); }
+.cnc-section .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+@media (max-width: 900px) { .cnc-section .wrap { grid-template-columns: 1fr; } }
