@@ -140,15 +140,86 @@ export const perimeter = (pts: Pt[]) =>
     return sum + Math.hypot(nx - x, ny - y);
   }, 0);
 
-/** Pushes every point outwards by d metres (inwards if negative). */
+/** the outward normal of the edge from a to b, for an outline turning `sign` */
+function edgeNormal(a: Pt, b: Pt, sign: number): Pt | null {
+  const tx = b[0] - a[0], ty = b[1] - a[1], len = Math.hypot(tx, ty);
+  return len < 1e-9 ? null : [(sign * ty) / len, (-sign * tx) / len];
+}
+
+/**
+ * Pushes every point outwards by d metres (inwards if negative), keeping the
+ * same number of points in the same order (bands are built ring to ring).
+ * - Corners are mitred: each edge stays exactly d from its offset, so a
+ *   square corner stays square instead of being cut across (limited to
+ *   twice d on a spike).
+ * - Going inwards past a tight curve, the offset line would loop back over
+ *   itself; those points are gathered onto one point instead, so a band
+ *   never folds into bright triangles at a corner.
+ */
 export function offset(pts: Pt[], d: number): Pt[] {
   const sign = Math.sign(signedArea(pts)) || 1;
   const n = pts.length;
-  return pts.map(([x, y], i) => {
-    const [ax, ay] = pts[(i - 1 + n) % n], [bx, by] = pts[(i + 1) % n];
-    const tx = bx - ax, ty = by - ay, len = Math.hypot(tx, ty) || 1;
-    return [x + (sign * ty * d) / len, y - (sign * tx * d) / len];
+  const out: Pt[] = pts.map(([x, y], i) => {
+    const prev = pts[(i - 1 + n) % n], next = pts[(i + 1) % n];
+    const n1 = edgeNormal(prev, pts[i], sign) ?? edgeNormal(prev, next, sign);
+    const n2 = edgeNormal(pts[i], next, sign) ?? n1;
+    if (!n1 || !n2) return [x, y];
+    let mx = n1[0] + n2[0], my = n1[1] + n2[1];
+    const ml = Math.hypot(mx, my);
+    if (ml < 1e-9) { mx = n1[0]; my = n1[1]; } else { mx /= ml; my /= ml; }
+    // the miter: the bisector, lengthened so both edges end up d away
+    const k = 1 / Math.max(0.5, mx * n1[0] + my * n1[1]);
+    return [x + mx * d * k, y + my * d * k];
   });
+  if (d < 0) unfold(pts, out, d);
+  return out;
+}
+
+/** distance from a point to the closest edge of a closed outline */
+function distanceTo(pts: Pt[], [x, y]: Pt): number {
+  let best = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
+    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / l2)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - t * vx, y - ay - t * vy));
+  }
+  return best;
+}
+
+/**
+ * Going inwards past a curve tighter than the offset, the offset line loops
+ * back over itself, and the points on that loop end up closer to the
+ * outline than the offset distance. Each run of such points is moved onto
+ * the point where the good offset lines either side of it cross, so the
+ * line turns one clean corner there instead of folding.
+ */
+function unfold(src: Pt[], out: Pt[], d: number) {
+  const n = src.length;
+  const bad = out.map((p) => distanceTo(src, p) < Math.abs(d) - 1e-5);
+  if (!bad.includes(true) || !bad.includes(false)) return;
+  const at = (i: number) => out[((i % n) + n) % n];
+  const isBad = (i: number) => bad[((i % n) + n) % n];
+  const fixed = out.slice();
+  for (let i = 0; i < n; i++) {
+    if (!isBad(i) || isBad(i - 1)) continue;
+    let end = i;
+    while (isBad(end + 1)) end++;
+    // q and r are the good points either side; p and t carry the lines on
+    const q = at(i - 1), r = at(end + 1);
+    const p = isBad(i - 2) ? q : at(i - 2), t = isBad(end + 2) ? r : at(end + 2);
+    const d1x = q[0] - p[0], d1y = q[1] - p[1], d2x = t[0] - r[0], d2y = t[1] - r[1];
+    const den = d1x * d2y - d1y * d2x;
+    let c: Pt = [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2];
+    if (Math.abs(den) > 1e-14) {
+      const u = ((r[0] - q[0]) * d2y - (r[1] - q[1]) * d2x) / den;
+      const x: Pt = [q[0] + u * d1x, q[1] + u * d1y];
+      // only trust the crossing if it lies near the gap it closes
+      if (Math.hypot(x[0] - c[0], x[1] - c[1]) < Math.max(Math.abs(d), Math.hypot(q[0] - r[0], q[1] - r[1]))) c = x;
+    }
+    for (let k = i; k <= end; k++) fixed[((k % n) + n) % n] = c;
+  }
+  fixed.forEach((p, i) => { out[i] = p; });
 }
 
 // ── weight ──────────────────────────────────────────────────

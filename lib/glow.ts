@@ -33,14 +33,7 @@ export function glowBand(outline: Pt[], rings = 10, reach = GLOW_REACH) {
     offset(outline, d).forEach(([x, y], i) => positions.set([x, y, 0], (r * n + i) * 3));
     strength.fill(glowAt(d, reach), r * n, (r + 1) * n);
   });
-  const index: number[] = [];
-  for (let r = 0; r < rings - 1; r++) {
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, a = r * n + i, b = r * n + j, c = (r + 1) * n + j, d = (r + 1) * n + i;
-      index.push(a, b, c, a, c, d);
-    }
-  }
-  return { positions, strength, index, ds };
+  return { positions, strength, index: ringIndex(positions, n, rings), ds };
 }
 
 /**
@@ -72,14 +65,7 @@ export function ringBand(outline: Pt[], rings: [d: number, k: number][]) {
     offset(outline, d).forEach(([x, y], i) => positions.set([x, y, 0], (r * n + i) * 3));
     strength.fill(k, r * n, (r + 1) * n);
   });
-  const index: number[] = [];
-  for (let r = 0; r < rings.length - 1; r++) {
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, a = r * n + i, b = r * n + j, c = (r + 1) * n + j, d = (r + 1) * n + i;
-      index.push(a, b, c, a, c, d);
-    }
-  }
-  return { positions, strength, index };
+  return { positions, strength, index: ringIndex(positions, n, rings.length) };
 }
 
 /**
@@ -90,3 +76,28 @@ export function ringBand(outline: Pt[], rings: [d: number, k: number][]) {
 export const FRONT_BAND: [number, number] = [-0.035, -0.06];
 /** the soft light the band spreads into the glass on each side */
 export const FRONT_GLOW: [number, number][] = [[-0.018, 0], [FRONT_BAND[0], 1], [FRONT_BAND[1], 1], [-0.08, 0]];
+
+/**
+ * The triangles joining each ring to the next, wound to face +z (towards
+ * the room). Wound the other way they face the wall: the camera skips them
+ * as back faces, and only the mirror's reflection (which flips the winding)
+ * drew them, as a blocky copy.
+ */
+function ringIndex(positions: Float32Array, n: number, rings: number): number[] {
+  const index: number[] = [];
+  let area = 0;
+  for (let r = 0; r < rings - 1; r++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = r * n + i, b = r * n + j, c = (r + 1) * n + j, d = (r + 1) * n + i;
+      index.push(a, b, c, a, c, d);
+    }
+  }
+  for (let t = 0; t < index.length; t += 3) area += triArea(positions, index[t], index[t + 1], index[t + 2]);
+  if (area < 0) for (let t = 0; t < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
+  return index;
+}
+
+/** the signed area of a triangle seen from +z: positive when wound anticlockwise */
+export function triArea(p: Float32Array, a: number, b: number, c: number): number {
+  return ((p[b * 3] - p[a * 3]) * (p[c * 3 + 1] - p[a * 3 + 1]) - (p[b * 3 + 1] - p[a * 3 + 1]) * (p[c * 3] - p[a * 3])) / 2;
+}

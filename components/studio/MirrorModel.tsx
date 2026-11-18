@@ -76,6 +76,15 @@ const band = (o: Pt[], rings: [number, number][]) => {
 
 export type Kick = { id: number; push: number };
 
+/**
+ * The layer for light that sits in the glass itself (the front LED band).
+ * The view's camera sees it; the mirror's reflection camera only sees layer
+ * 0, so the glass never reflects its own band (that showed as a second,
+ * blocky copy of the line just inside it).
+ */
+export const IN_GLASS_LAYER = 1;
+const inGlass = (m: THREE.Mesh | null) => { m?.layers.set(IN_GLASS_LAYER); };
+
 type Props = {
   spec: MirrorSpec;
   /** centre, in metres from the middle of the wall */
@@ -92,6 +101,8 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
   const mist = useRef<THREE.MeshBasicMaterial>(null);
   const swing = useRef(REST);
   const framed = spec.frame !== "none";
+  // the view's camera must see the band; checked every frame, as the camera can be swapped
+  useFrame(({ camera }) => { if (!camera.layers.isEnabled(IN_GLASS_LAYER)) camera.layers.enable(IN_GLASS_LAYER); });
 
   const geo = useMemo(() => {
     // finer than the maths needs: the close-up is near enough to see a curve break into facets
@@ -202,10 +213,10 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
 
           {spec.led === "front" && (
             <group position={[0, 0, glassZ + 0.001]}>
-              <mesh geometry={geo.ledGlow}>
+              <mesh geometry={geo.ledGlow} ref={inGlass}>
                 <meshBasicMaterial color={hot(tone, 1.2)} vertexColors transparent opacity={led.stripGlow} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
               </mesh>
-              <mesh geometry={geo.ledStrip}>
+              <mesh geometry={geo.ledStrip} ref={inGlass}>
                 <meshBasicMaterial color={hot(tone, led.strip)} toneMapped={false} />
               </mesh>
             </group>
