@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { articles } from "./journal";
+import { legalDocIds } from "./legal";
 import { pageIds } from "./pages";
 import { roomSlugs } from "./roomPages";
 import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries } from "./seo";
@@ -52,6 +53,7 @@ describe("indexablePaths", () => {
     expect(paths).toContain("/configurateur");
     for (const s of roomSlugs) expect(paths).toContain(`/pieces/${s}`);
     for (const p of pageIds) expect(paths).toContain(`/${p}`);
+    for (const d of legalDocIds) expect(paths).toContain(`/legal/${d}`);
     expect(new Set(paths).size).toBe(paths.length);
   });
 

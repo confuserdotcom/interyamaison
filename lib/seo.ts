@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { articles } from "./journal";
+import { legalDocIds } from "./legal";
 import { pageIds } from "./pages";
 import { type Photo, PHOTOS, roomPhotos } from "./photos";
 import { type RoomSlug, roomSlugs } from "./roomPages";
@@ -73,6 +74,7 @@ export function indexablePaths(): string[] {
     "/pieces",
     ...roomSlugs.map((s) => `/pieces/${s}`),
     ...pageIds.map((p) => `/${p}`),
+    ...legalDocIds.map((d) => `/legal/${d}`),
     ...(articles.some((a) => a.reviewed) ? ["/journal"] : []),
     ...articles.filter((a) => a.reviewed).map((a) => `/journal/${a.slug}`),
   ];

@@ -5,6 +5,7 @@ import { journalCopy } from "@/lib/journal";
 import { roomPages, roomSlugs } from "@/lib/roomPages";
 import { type Dict, type Locale, locales } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
+import { LegalLinks } from "./Legal";
 import { Menu } from "./Menu";
 import { Rise } from "./Rise";
 import { Sk } from "./Sk";
@@ -179,6 +180,7 @@ export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: s
       </div>
       <div className="wrap footer-row">
         <LangSwitch lang={lang} label={t.footer.lang} path={path} />
+        <LegalLinks lang={lang} />
         <p>© 2026 Interya. {t.footer.rights}</p>
       </div>
     </footer>
