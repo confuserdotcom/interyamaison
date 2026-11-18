@@ -217,7 +217,7 @@ html.lenis, html.lenis body { height: auto; }
 .footer { background: var(--ink); color: var(--linen); padding-block: 64px 36px; font-size: 0.9375rem; }
 .footer a { color: var(--linen); text-decoration: none; }
 .footer a:hover { color: var(--butter); }
-.footer-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; padding-bottom: 40px; margin-bottom: 28px; border-bottom: 1px solid color-mix(in srgb, var(--linen) 22%, transparent); }
+.footer-grid { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 32px; padding-bottom: 40px; margin-bottom: 28px; border-bottom: 1px solid color-mix(in srgb, var(--linen) 22%, transparent); }
 .footer-brand, .footer-col { display: grid; gap: 10px; align-content: start; }
 .footer-brand .brand { margin-bottom: 4px; }
 .footer-write { color: var(--butter) !important; font-weight: 600; }
@@ -400,3 +400,114 @@ html.lenis, html.lenis body { height: auto; }
   .studio-quick { left: 10px; right: 10px; bottom: 10px; max-width: none; justify-content: flex-start; }
   .studio-quick .chip span { min-height: 36px; padding: 4px 12px; font-size: 0.8125rem; }
 }
+
+/* ── room pages ─────────────────────────────────────────── */
+.room-index { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 44px); }
+.room-index .card { padding: 0; }
+.room-index a { display: grid; gap: 10px; padding: 26px 28px 30px; color: inherit; text-decoration: none; height: 100%; }
+.room-index h2 { font: 500 1.7rem/1.15 var(--display); color: var(--ink); margin: 0; max-width: none; }
+.room-index p { font-size: 0.975rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.room-index .card svg, .page-head-art svg { width: 100%; height: auto; }
+.room-index .page-card-art svg { max-height: 190px; }
+.link-more { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+.room-tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 48px); margin-top: 36px; }
+.room-tips li { display: grid; gap: 8px; align-content: start; padding-top: 18px; border-top: 1.5px solid var(--ink); }
+.room-tips h3 { font: 500 1.6rem/1.2 var(--display); color: var(--ink); }
+
+.room-ideas { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 44px); margin-top: 36px; }
+.room-ideas .card h3 { font-size: 1.6rem; }
+.room-ideas .card .btn { justify-self: start; margin-top: 6px; }
+.room-idea-art { position: relative; display: grid; place-items: center; }
+.room-idea-art svg.mirror { width: 100%; max-width: 220px; height: auto; margin: 0 auto; }
+.room-qty { position: absolute; right: 8px; bottom: 6px; font-size: 1.6rem; }
+.room-others { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.room-others a { display: inline-block; padding: 10px 18px; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; transition: background 0.2s; }
+.room-others a:hover { background: var(--butter); }
+
+/* ── photographs ────────────────────────────────────────── */
+.photo-strip { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: clamp(12px, 1.6vw, 22px); margin-top: 32px; }
+.photo-strip figure { margin: 0; overflow: hidden; border-radius: var(--wobble); border: 1.5px solid var(--ink); aspect-ratio: 4 / 5; background: var(--cream); }
+.photo-strip figure:nth-child(even) { border-radius: 34px 26px 36px 28px / 26px 36px 28px 34px; }
+.photo-strip img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s ease; }
+.photo-strip figure:hover img { transform: scale(1.03); }
+
+/* ── contact ────────────────────────────────────────────── */
+.contact-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.contact-form { gap: 18px; padding: clamp(24px, 3vw, 40px); }
+.contact-form h2 { font: 500 2rem/1.1 var(--display); color: var(--ink); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.contact-form label { display: grid; gap: 6px; font-weight: 600; color: var(--ink); font-size: 0.95rem; }
+.contact-form input:not([type="radio"]), .contact-form select, .contact-form textarea {
+  font: inherit; font-weight: 400; color: var(--ink); background: var(--paper); width: 100%;
+  min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 14px 18px 15px 17px;
+}
+.contact-form textarea { resize: vertical; min-height: 140px; }
+.contact-form :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.field-choice { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+.field-choice legend { font-weight: 600; color: var(--ink); font-size: 0.95rem; margin-bottom: 6px; width: 100%; }
+.field-choice label { display: inline-flex; gap: 8px; align-items: center; font-weight: 400; min-height: 44px; }
+.field-choice input { width: 20px; height: 20px; accent-color: var(--brass-ink); }
+.contact-form .btn { justify-self: start; }
+.form-error { color: #9b2c1f; font-weight: 600; }
+.form-note { font-size: 0.9rem; color: var(--muted); }
+.contact-direct { display: grid; gap: 18px; }
+.contact-direct h2 { font: 500 2rem/1.1 var(--display); color: var(--ink); }
+.contact-direct dl { display: grid; gap: 18px; margin: 0; }
+.contact-direct dl > div { padding-top: 14px; border-top: 1.5px solid var(--ink); }
+.contact-direct dt { font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.contact-direct dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.contact-direct a { color: var(--ink); text-underline-offset: 4px; }
+.contact-dm { font-size: 1.05rem; }
+.footer-social { display: flex; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 1040px) {
+  .room-index { grid-template-columns: repeat(2, 1fr); }
+  .photo-strip { grid-template-columns: repeat(2, 1fr); }
+  .contact-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .room-tips, .room-ideas { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .room-index { grid-template-columns: 1fr; }
+  .field-row { grid-template-columns: 1fr; }
+}
+
+/* ── home: CNC teaser, work strip, professionals, FAQ preview ── */
+.home-cnc-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.home-cnc-copy { display: grid; gap: 22px; justify-items: start; }
+.home-cnc-photo { margin: 0; overflow: hidden; border: 1.5px solid var(--ink); border-radius: var(--wobble); aspect-ratio: 4 / 5; box-shadow: 12px 14px 0 var(--butter); }
+.home-cnc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.6s ease; }
+.home-cnc-photo:hover img { transform: scale(1.03); }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chips li { padding: 6px 14px; border: 1.5px dashed var(--brass-ink); border-radius: 999px; font-family: var(--hand); color: var(--brass-ink); }
+.home-work-more { margin-top: -40px; padding-bottom: var(--rhythm); }
+.home-pros { background: var(--ink); color: var(--cream); padding: clamp(40px, 6vw, 72px) 0; }
+.home-pros-inner { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: clamp(20px, 4vw, 56px); align-items: center; }
+.home-pros h2 { font: 500 clamp(2rem, 3.4vw, 2.8rem)/1.1 var(--display); color: var(--paper); margin-bottom: 8px; }
+.home-pros p { max-width: 38em; }
+.home-pros .btn-line { color: var(--paper); border-color: var(--paper); }
+.home-pros-art svg { width: 100%; height: auto; }
+@media (max-width: 900px) {
+  .home-cnc-grid { grid-template-columns: 1fr; }
+  .home-pros-inner { grid-template-columns: 1fr; justify-items: start; }
+  .home-pros-art { width: 120px; }
+}
+.maintenance { min-height: 100svh; display: grid; align-items: center; }
+.maintenance .brand { font: 500 1.5rem var(--display); color: var(--ink); }
+
+/* ── journal ────────────────────────────────────────────── */
+.journal-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(24px, 3vw, 44px); }
+.journal-list .card { padding: 0; }
+.journal-list a { display: grid; gap: 10px; padding: 28px 30px 32px; color: inherit; text-decoration: none; height: 100%; }
+.journal-list h2 { font: 500 1.9rem/1.15 var(--display); color: var(--ink); margin: 0; max-width: none; }
+.article-inner { max-width: 720px; display: grid; gap: 18px; justify-items: start; }
+.article h1 { font: 500 clamp(2.4rem, 5vw, 3.6rem)/1.05 var(--display); color: var(--ink); margin-bottom: 12px; }
+.article section { display: grid; gap: 12px; }
+.article h2 { font: 500 1.9rem/1.2 var(--display); color: var(--ink); margin: 18px 0 0; }
+.article p { font-size: 1.125rem; line-height: 1.75; max-width: 36em; }
+.article-back { color: var(--ink); font-weight: 600; text-underline-offset: 4px; }
+.article .btn { margin-top: 18px; }
+@media (max-width: 900px) { .journal-list { grid-template-columns: 1fr; } }
+.home-cnc-copy h2 { margin-bottom: 0; }

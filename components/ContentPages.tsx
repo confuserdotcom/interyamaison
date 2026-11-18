@@ -2,15 +2,18 @@ import type { ReactNode } from "react";
 import { BUSINESS, mailto, whatsappLink } from "@/lib/business";
 import { type PageId, type PagesDict, pages } from "@/lib/pages";
 import type { Locale } from "@/lib/site";
+import { ContactForm } from "./ContactForm";
 import { DrawOnView } from "./DrawOnView";
 import { Process } from "./Process";
 import { Rise } from "./Rise";
 import { pageArt } from "./pageArt";
+import { PhotoStrip } from "./PhotoStrip";
+import { PHOTOS } from "@/lib/photos";
 
 type Item = { t: string; d: string };
 
 /** The top of every content page: the title rises, the drawing draws itself. */
-function Head({ h1, lede, art, children }: { h1: string; lede: string; art: ReactNode; children?: ReactNode }) {
+export function Head({ h1, lede, art, children, viewBox = "0 0 240 200" }: { h1: string; lede: string; art: ReactNode; children?: ReactNode; viewBox?: string }) {
   return (
     <header className="page-head">
       <div className="wrap page-head-grid">
@@ -20,7 +23,7 @@ function Head({ h1, lede, art, children }: { h1: string; lede: string; art: Reac
           {children}
         </div>
         <DrawOnView className="page-head-art">
-          <svg viewBox="0 0 240 200" aria-hidden="true">{art}</svg>
+          <svg viewBox={viewBox} aria-hidden="true">{art}</svg>
         </DrawOnView>
       </div>
     </header>
@@ -28,7 +31,7 @@ function Head({ h1, lede, art, children }: { h1: string; lede: string; art: Reac
 }
 
 /** A titled group of cards, each with an optional drawing. */
-function Cards({ h2, items, art, numbered = false, tone = "paper" }: {
+export function Cards({ h2, items, art, numbered = false, tone = "paper" }: {
   h2: string; items: Item[]; art?: ReactNode[]; numbered?: boolean; tone?: "paper" | "cream";
 }) {
   return (
@@ -55,7 +58,7 @@ function Cards({ h2, items, art, numbered = false, tone = "paper" }: {
 }
 
 /** The closing invitation, the same everywhere. */
-function Cta({ p, lang, subject, body, primary }: { p: PagesDict; lang: Locale; subject?: string; body?: string; primary?: string }) {
+export function Cta({ p, lang, subject, body, primary }: { p: PagesDict; lang: Locale; subject?: string; body?: string; primary?: string }) {
   const wa = whatsappLink(subject ?? p.cta.subject);
   return (
     <section className="page-cta">
@@ -79,6 +82,7 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
       <Head h1={c.h1} lede={c.lede} art={pageArt.bench} />
       <Cards h2={c.valuesH} items={c.values} />
       <Process h2={p.process.h2} sub={p.process.sub} steps={p.process.steps} />
+      <PhotoStrip h2={p.photos.atelier} lang={lang} photos={[PHOTOS.showroom, PHOTOS.prayerCorner, PHOTOS.artGoldFlowers, PHOTOS.bathRound]} />
       <Cards h2={c.toolsH} items={c.tools} art={[pageArt.machine, pageArt.bench, pageArt.storefront]} tone="cream" />
       <Cta p={p} lang={lang} />
     </>
@@ -96,6 +100,7 @@ function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
         </div>
       </Head>
       <Cards h2={c.makeH} items={c.make} art={pageArt.makeArt} />
+      <PhotoStrip h2={p.photos.cnc} lang={lang} photos={[PHOTOS.prayerCorner, PHOTOS.organicBrass, PHOTOS.wavyStanding]} tone="cream" />
       <Cards h2={c.howH} items={c.how} art={pageArt.howArt} numbered tone="cream" />
       <section className="page-block">
         <div className="wrap files">
@@ -141,6 +146,7 @@ function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
         </div>
       </Head>
       <Cards h2={c.whatH} items={c.what} />
+      <PhotoStrip h2={p.photos.showroom} lang={lang} photos={[PHOTOS.showroom, PHOTOS.showroomLadder, PHOTOS.artPeony, PHOTOS.artBlue]} />
       <section className="page-block tone-cream">
         <div className="wrap visit">
           <Rise text={c.whereH} />
@@ -238,6 +244,44 @@ function Care({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
+function Contact({ p }: { p: PagesDict; lang: Locale }) {
+  const c = p.pages.contact;
+  const wa = whatsappLink(c.subject);
+  const socials = [["Instagram", BUSINESS.instagram], ["Facebook", BUSINESS.facebook], ["TikTok", BUSINESS.tiktok]]
+    .filter((x): x is [string, string] => Boolean(x[1]));
+  return (
+    <>
+      <Head h1={c.h1} lede={c.lede} art={pageArt.question} />
+      <section className="page-block">
+        <div className="wrap contact-grid">
+          <ContactForm c={c} email={BUSINESS.email} />
+          <aside className="contact-direct">
+            <h2>{c.directH}</h2>
+            <dl>
+              <div>
+                <dt>{c.call}</dt>
+                <dd>{BUSINESS.phones.map((n) => <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>)}</dd>
+              </div>
+              {wa && (
+                <div><dt>WhatsApp</dt><dd><a href={wa}>{p.cta.whatsapp}</a></dd></div>
+              )}
+              <div>
+                <dt>{c.write}</dt>
+                <dd><a href={mailto(c.subject)}>{BUSINESS.email}</a></dd>
+              </div>
+              <div>
+                <dt>{c.follow}</dt>
+                <dd>{socials.map(([name, href]) => <a key={name} href={href} rel="noopener" target="_blank">{name}</a>)}</dd>
+              </div>
+            </dl>
+            <p className="hand contact-dm">{c.dm}</p>
+          </aside>
+        </div>
+      </section>
+    </>
+  );
+}
+
 const bodies: Record<PageId, (props: { p: PagesDict; lang: Locale }) => ReactNode> = {
   atelier: Atelier,
   "sur-mesure": Custom,
@@ -246,6 +290,7 @@ const bodies: Record<PageId, (props: { p: PagesDict; lang: Locale }) => ReactNod
   faq: Faq,
   livraison: Delivery,
   entretien: Care,
+  contact: Contact,
 };
 
 export function ContentPage({ id, lang }: { id: PageId; lang: Locale }) {

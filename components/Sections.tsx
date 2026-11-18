@@ -1,7 +1,9 @@
 import { arch, ellipse, line, poly, rect, rotate } from "@/lib/sketch";
 import { BUSINESS, mailto } from "@/lib/business";
 import { pages } from "@/lib/pages";
-import { CONTACT_EMAIL, type Dict, type Locale, locales } from "@/lib/site";
+import { journalCopy } from "@/lib/journal";
+import { roomPages, roomSlugs } from "@/lib/roomPages";
+import { type Dict, type Locale, locales } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
 import { Rise } from "./Rise";
 import { Sk } from "./Sk";
@@ -11,12 +13,16 @@ export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: stri
   const p = pages[lang];
   const links: [string, string][] = [
     [`${home}/configurateur`, p.nav.configure],
+    [`${home}/pieces`, t.nav.rooms],
     [`${home}/sur-mesure`, p.nav.custom],
     [`${home}/atelier`, p.nav.atelier],
     [`${home}/professionnels`, p.nav.pros],
-    [`${home}/showroom`, p.nav.showroom],
   ];
-  const here = (href: string) => (href === `${home}${path}` ? "page" : undefined);
+  // a room page counts as being in the rooms section
+  const here = (href: string) => {
+    const at = `${home}${path}`;
+    return at === href || ((href.endsWith("/pieces") || href.endsWith("/journal")) && at.startsWith(`${href}/`)) ? "page" : undefined;
+  };
   return (
     <header className="nav">
       <div className="wrap nav-row">
@@ -40,7 +46,10 @@ export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: stri
               {links.map(([href, label]) => (
                 <a key={href} href={href} aria-current={here(href)}>{label}</a>
               ))}
-              <a href={`${home}/faq`}>{p.pages.faq.title}</a>
+              <a href={`${home}/showroom`} aria-current={here(`${home}/showroom`)}>{p.nav.showroom}</a>
+              <a href={`${home}/journal`} aria-current={here(`${home}/journal`)}>{journalCopy[lang].title}</a>
+              <a href={`${home}/faq`} aria-current={here(`${home}/faq`)}>{p.pages.faq.title}</a>
+              <a href={`${home}/contact`} aria-current={here(`${home}/contact`)}>{p.pages.contact.title}</a>
               <a className="btn" href={`${home}/showroom`}>{t.nav.book}</a>
             </div>
           </details>
@@ -111,7 +120,7 @@ export function Ways({ t }: { t: Dict }) {
 }
 
 export function Book({ t }: { t: Dict }) {
-  const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.book.subject)}`;
+  const mail = mailto(t.book.subject);
   return (
     <section className="book" id="rendez-vous">
       <i className="mark" data-thread="page" style={{ left: "50%", top: "0%" }} />
@@ -136,6 +145,7 @@ export function Book({ t }: { t: Dict }) {
 
 export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
   const p = pages[lang];
+  const r = roomPages[lang];
   const home = `/${lang}`;
   return (
     <footer className="footer">
@@ -147,8 +157,19 @@ export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: s
           {BUSINESS.phones.map((n) => (
             <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>
           ))}
-          <a href={BUSINESS.facebook} rel="noopener" target="_blank">Facebook</a>
+          <p className="footer-social">
+            {([["Instagram", BUSINESS.instagram], ["Facebook", BUSINESS.facebook], ["TikTok", BUSINESS.tiktok]] as const)
+              .filter(([, href]) => href)
+              .map(([name, href]) => <a key={name} href={href!} rel="noopener" target="_blank">{name}</a>)}
+          </p>
         </div>
+        <nav aria-label={r.index.title} className="footer-col">
+          <p className="footer-h">{t.nav.rooms}</p>
+          {roomSlugs.map((slug) => (
+            <a key={slug} href={`${home}/pieces/${slug}`}>{r.rooms[slug].h1}</a>
+          ))}
+          <a href={`${home}/journal`}>{journalCopy[lang].title}</a>
+        </nav>
         {p.footer.cols.map((col) => (
           <nav key={col.h} aria-label={col.h} className="footer-col">
             <p className="footer-h">{col.h}</p>

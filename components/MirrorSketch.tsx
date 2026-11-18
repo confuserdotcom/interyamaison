@@ -17,8 +17,8 @@ const SHAPES: Record<ShapeId, Pt[]> = {
   sun: sun(CX, CY, 152),
 };
 
-const FRAME: Record<FrameId, string> = {
-  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)",
+const FRAME: Record<FrameId | "none", string> = {
+  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
 };
 const GLASS: Record<GlassId, string> = {
   clear: "var(--sky)", bronze: "#E6CBAA", smoked: "#BDB7B2",
@@ -35,7 +35,7 @@ const paths = (pts: Pt[], boil: number) => ({
 
 type Props = {
   shape: ShapeId;
-  frame?: FrameId;
+  frame?: FrameId | "none";
   glass?: GlassId;
   led?: boolean;
   /** keeps the lines alive: redraws them a few times a second */
