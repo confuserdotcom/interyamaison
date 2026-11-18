@@ -1,6 +1,6 @@
 # Admin panel: from request to delivery
 
-Status: draft for review, 2026-11-18. Covers #17, #20, #21, #22, #24, #25,
+Status: approved 2026-11-18 (design and the 16 review choices); engineering rules added after review. Covers #17, #20, #21, #22, #24, #25,
 #26 and #31. Built in phases, one PR (or a few) per phase, each shippable on
 its own. Features that wait on an outside account or on legal details are
 built now and stay behind a switch until that arrives (see "Built now,
@@ -133,8 +133,9 @@ For made-to-measure work the atelier often has to see the wall first.
 
 ### 7. Production
 
-- Steps per order: cutting, frame, glass, LED, anti-fog, check, packing.
-  Steps depend on the options ordered (no LED step without LED).
+- Steps per item (an order can hold several mirrors): cutting, frame,
+  glass, LED, anti-fog, check, packing. Steps depend on the options ordered
+  (no LED step without LED).
 - Staff tick steps on their phone; each tick updates the client's link.
 - Optional workshop photo at any step, shown to the client.
 - Board view: one column per stage, cards move along; red past the promised
@@ -166,7 +167,9 @@ For made-to-measure work the atelier often has to see the wall first.
 - WhatsApp and call buttons to the atelier.
 - Shows only what that client needs: no staff names, no internal notes, the
   address shown only as the city and street.
-- Same data as the admin, so it changes the moment staff tap a step.
+- Same data as the admin. The page reloads its data when the client comes
+  back to it and every 60 seconds while open, so a step staff tap shows up
+  within a minute.
 
 ### 10. After-sales (proposed)
 
@@ -359,11 +362,110 @@ so no separate booking service is needed.
 Each one is fully built and tested with its fake service, and appears the
 day its keys or details are added.
 
+## Choices made in review
+
+1. **Showroom sales:** a "quick sale" screen creates an order with no request.
+2. **Several mirrors per order:** an order has items; production steps,
+   materials and delivery are per item; partial deliveries allowed.
+3. **Email needs the domain (#8):** Resend sends only from a verified domain,
+   so the domain moves before phase 2 goes live. Until then emails go only to
+   test addresses.
+4. **Time and money:** times stored in UTC, shown in `Africa/Casablanca`
+   (Morocco changes its clock around Ramadan); dates that are days (delivery
+   date) stored as dates; amounts in MAD as whole centimes.
+5. **Numbers:** requests `D-2027-0001`, orders `C-2027-0001`, invoices
+   `F-2027-0001`, credit notes `AV-2027-0001`, made by the database.
+6. **Two people editing at once:** every editable row has a version; a stale
+   save is refused with "changed by {name}, reload".
+7. **Duplicates:** same phone within 7 days is flagged, with a merge button.
+8. **Deleting:** a 30-day bin; invoices never deleted (kept 10 years); a
+   client's deletion request anonymises everything except what invoices need.
+9. **Weak connection:** photos compressed on the phone, failed actions retry,
+   the admin installs on the home screen as a web app.
+10. **Spam and fake calls:** Cloudflare Turnstile on public forms; incoming
+    calls from CMI, Resend and WhatsApp checked by signature.
+11. **Import:** existing clients and current stock from CSV.
+12. **Two Supabase projects:** testing and live; migrations and sample data
+    in the repo.
+13. **Admin language:** French now, Arabic later. The client link follows the
+    client's language (fr or en, later ar).
+14. **Search:** one box for everything, with a keyboard shortcut on desk.
+15. **Discounts:** a professional price list, and a discount per quote line,
+    manager only.
+16. **New private link:** the manager can replace a leaked link; the old one
+    stops working.
+
+## Engineering rules
+
+Mistakes this design avoids on purpose. Each one is a rule for every phase and
+gets a test.
+
+**Data and money**
+- **Anything that changes several rows at once is one database function**
+  (accept a quote, record a payment, reserve stock, issue an invoice, merge
+  clients). The Supabase client can't wrap separate calls in one transaction,
+  so doing it from Next.js would leave half-done records when a call fails.
+- **Invoice numbers have no gaps.** Postgres sequences skip numbers when a
+  transaction rolls back, so invoices take their number from a counter row
+  locked (`SELECT … FOR UPDATE`) inside the issuing function, in the same
+  transaction as the invoice. Request and order numbers may use sequences.
+- **Money is integer centimes** (`bigint`), never floating point. VAT is
+  rounded per line to the centime, then summed; the rule is tested against
+  hand-worked examples.
+- **Stock changes lock their rows** so two orders confirmed at the same
+  moment can't both take the last sheet. Stock may go below zero (the atelier
+  may hold unrecorded stock) but the screen warns.
+- **History is written by database triggers,** not by app code, so nothing
+  that changes data can skip it.
+- **Foreign keys refuse deletes** that would orphan an invoice or a payment.
+
+**Security**
+- **Row-level security on every table, deny by default.** A test logs in as
+  a visitor, as staff and as the manager and checks every table.
+- **Every server action and API route checks the login and role itself.**
+  Server actions are public endpoints, and route-level guards (Next's
+  `proxy.ts`) are only a first filter, never the only check.
+- **The service key never reaches the browser:** used only in files marked
+  `server-only`, and a build check fails if it appears in the client bundle.
+- **Private link tokens:** 32 random bytes; only their hash is stored; the
+  page sends `Referrer-Policy: no-referrer` so the token never leaks to the
+  courier's tracking site, plus `noindex` and no caching. Rate-limited per IP.
+- **Incoming calls (CMI, Resend, WhatsApp):** signature checked, each event
+  stored once by its id so a repeated call does nothing, and for payments the
+  amount is checked against the order, never trusted.
+- **Preview deployments use the testing Supabase project,** never the live
+  one; Vercel env vars are set per environment.
+- **Admin pages are never cached** and send strict security headers.
+
+**Platform limits**
+- **Uploads go straight from the phone to Supabase Storage** through signed
+  upload links: Vercel functions refuse request bodies over 4.5 MB, which a
+  phone photo can exceed.
+- **PDFs are made with `@react-pdf/renderer`** (plain JavaScript, fonts
+  embedded), not a headless browser, which is too big for Vercel functions.
+- **Scheduled jobs (alerts, follow-ups, summaries) run hourly** with Supabase
+  `pg_cron`; Vercel's free plan runs crons only once a day. Each job marks
+  what it sent, so running twice sends nothing twice.
+- **Supabase is reached over HTTP** (supabase-js), so serverless functions
+  never run out of database connections.
+- **Supabase Pro before launch:** free projects pause after a week idle and
+  have no daily backups.
+
+**Data that must last**
+- **A configurator design is saved with its format version and a picture**
+  taken when it was sent, so later changes to the configurator never change
+  what a client asked for.
+- **Phone numbers are stored in international form** (`+2126…`), so WhatsApp
+  links, duplicate checks and client matching all agree whatever way they
+  were typed.
+- **The admin never loads three.js;** it shows the saved picture, keeping the
+  admin fast on phones and the public site's bundle unchanged.
+
 ## Data (first sketch)
 
-`profiles` (users and roles), `clients`, `requests`, `files`, `activity`
+`profiles` (users and roles), `bin` (deleted rows for 30 days), `rate_limits`, `job_runs`, `clients`, `requests`, `files`, `activity`
 (every reply, call note, status change, edit), `quotes`, `quote_lines`,
-`orders`, `payments`, `production_steps`, `deliveries`, `appointments`
+`orders`, `order_items`, `payments`, `production_steps`, `deliveries`, `appointments`
 (measure visits and showroom), `after_sales`, `invoices`, `invoice_lines`,
 `credit_notes`, `invoice_counters`, `materials`, `stock_moves` (received,
 reserved, used, released, counted), `suppliers`, `purchase_orders`,
