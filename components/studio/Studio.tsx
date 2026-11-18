@@ -2,13 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { exportName } from "@/lib/exportSize";
 import {
   LIMITS, type MirrorSpec, enterRoom, fromQuery, heightRange, isRound, ledIds, measure, mountIds, normalize,
   slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
 } from "@/lib/mirror";
 import { WALLS, roomIds, wallIds } from "@/lib/rooms";
 import { CONTACT_EMAIL, type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
+import type { Capture } from "./exportImage";
 import type { View } from "./Scene";
 
 // three.js only loads here, when someone opens the configurator
@@ -90,6 +92,11 @@ export function Studio({ lang }: { lang: Locale }) {
   // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
   // any other group, moving the mirror, or the button brings the room back
   const [close, setClose] = useState(false);
+  // the downloadable picture: the scene hands over how to make it once it is ready
+  const [shoot, setShoot] = useState<Capture | null>(null);
+  const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
+  const [imageOnly, setImageOnly] = useState(false);
+  const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
 
   const set = (patch: Partial<MirrorSpec>) => setSpec((cur) => normalize({ ...cur, ...patch }));
   const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
@@ -117,6 +124,28 @@ export function Studio({ lang }: { lang: Locale }) {
     [s.qty, String(spec.qty)],
   ];
 
+  const download = async () => {
+    if (!shoot || exporting === "busy") return;
+    setExporting("busy");
+    try {
+      // the picture carries what the summary says, and the link to open this mirror again
+      const pick = [t.config.shape, s.dimensions, t.config.frame, t.config.glass, t.config.led];
+      const lines = rows.filter(([k]) => pick.includes(k)).map(([, v]) => v);
+      const blob = await shoot({ strip: imageOnly ? null : { lines, link: window.location.href } });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = exportName(spec.shape, spec.width, spec.height);
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setExporting("idle");
+    } catch {
+      setExporting("failed");
+    }
+  };
+
   const mail = () => {
     const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}`;
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
@@ -127,7 +156,7 @@ export function Studio({ lang }: { lang: Locale }) {
       <div className="studio-view">
         <Scene
           spec={spec} view={view}
-          onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close}
+          onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close} onCapture={onCapture}
           fallback={<p className="studio-fallback">{s.noWebgl}</p>}
         />
         {!close && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
@@ -238,6 +267,14 @@ export function Studio({ lang }: { lang: Locale }) {
             {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
           </dl>
           <p className="studio-note">{s.weightNote}</p>
+        </div>
+
+        <div className="studio-export">
+          <button type="button" className="btn btn-line btn-small" disabled={!shoot || exporting === "busy"} onClick={download}>
+            {exporting === "busy" ? s.exporting : s.download}
+          </button>
+          <Toggle on={imageOnly} label={s.imageOnly} onChange={setImageOnly} />
+          <p className="studio-note" aria-live="polite">{exporting === "failed" ? s.exportFailed : s.downloadNote}</p>
         </div>
 
         <button className="btn btn-big" type="submit">{t.config.cta}</button>
