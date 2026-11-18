@@ -1,8 +1,8 @@
 export const locales = ["fr", "en"] as const;
 export type Locale = (typeof locales)[number];
 
-// TODO(client): replace with the real address before launch.
-export const CONTACT_EMAIL = "bonjour@interyamaison.example";
+/** the address printed on the atelier's own flyers and Facebook page */
+export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
 export const shapeIds = ["arch", "round", "rect", "oval", "organic", "sun"] as const;
 export type ShapeId = (typeof shapeIds)[number];

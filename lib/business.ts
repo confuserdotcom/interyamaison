@@ -14,6 +14,7 @@ export const BUSINESS = {
   whatsapp: null as string | null,
   /** from the public Facebook page; which one is on WhatsApp is still to confirm */
   phones: ["+212 713-520615", "+212 620-855555"],
+  /** the Facebook page says "Oujda City 48"; the exact street is still to confirm */
   city: "Oujda",
   /** street and district, no house number */
   street: null as string | null,
@@ -21,7 +22,8 @@ export const BUSINESS = {
   hours: { fr: null as string[] | null, en: null as string[] | null },
   mapsUrl: null as string | null,
   facebook: "https://www.facebook.com/profile.php?id=100079946632211",
-  instagram: null as string | null,
+  instagram: "https://www.instagram.com/interya.ma/",
+  tiktok: "https://www.tiktok.com/@interya.ma",
 };
 
 export const mailto = (subject: string, body = "") =>

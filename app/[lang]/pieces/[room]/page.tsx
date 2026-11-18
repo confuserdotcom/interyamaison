@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { RoomBody } from "@/components/RoomPages";
+import { Footer, Nav } from "@/components/Sections";
+import { SmoothScroll } from "@/components/SmoothScroll";
+import { type RoomSlug, roomPages, roomSlugs } from "@/lib/roomPages";
+import { type Locale, dicts, locales } from "@/lib/site";
+
+type Props = { params: Promise<{ lang: string; room: string }> };
+
+export const dynamicParams = false;
+export const generateStaticParams = () => locales.flatMap((lang) => roomSlugs.map((room) => ({ lang, room })));
+
+const known = (lang: string, room: string) =>
+  locales.includes(lang as Locale) && roomSlugs.includes(room as RoomSlug);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang, room } = await params;
+  if (!known(lang, room)) return {};
+  const c = roomPages[lang as Locale].rooms[room as RoomSlug];
+  return {
+    title: `${c.title} — Interya Maison`,
+    description: c.description,
+    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/pieces/${room}`])) },
+  };
+}
+
+export default async function Page({ params }: Props) {
+  const { lang, room } = await params;
+  if (!known(lang, room)) notFound();
+  const l = lang as Locale;
+  const t = dicts[l];
+  const path = `/pieces/${room}`;
+  return (
+    <>
+      <SmoothScroll />
+      <a className="skip" href="#main">{t.nav.skip}</a>
+      <Nav t={t} lang={l} path={path} />
+      <main id="main" className="content-page">
+        <RoomBody slug={room as RoomSlug} lang={l} />
+      </main>
+      <Footer t={t} lang={l} path={path} />
+    </>
+  );
+}
