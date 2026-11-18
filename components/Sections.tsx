@@ -5,6 +5,7 @@ import { journalCopy } from "@/lib/journal";
 import { roomPages, roomSlugs } from "@/lib/roomPages";
 import { type Dict, type Locale, locales } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
+import { Menu } from "./Menu";
 import { Rise } from "./Rise";
 import { Sk } from "./Sk";
 
@@ -30,7 +31,7 @@ export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: stri
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/interya-horizontal-gold.svg" alt="" width={166} height={40} />
         </a>
-        <nav aria-label="Principal">
+        <nav aria-label={lang === "fr" ? "Principal" : "Main"}>
           {links.map(([href, label]) => (
             <a key={href} href={href} aria-current={here(href)}>{label}</a>
           ))}
@@ -38,19 +39,16 @@ export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: stri
         <div className="nav-end">
           <LangSwitch lang={lang} label={t.footer.lang} path={path} />
           <a className="btn btn-small nav-cta" href={`${home}/showroom`}>{p.nav.book}</a>
-          <details className="menu">
-            <summary>{p.nav.menu}</summary>
-            <div className="menu-panel">
-              {links.map(([href, label]) => (
-                <a key={href} href={href} aria-current={here(href)}>{label}</a>
-              ))}
-              <a href={`${home}/showroom`} aria-current={here(`${home}/showroom`)}>{p.nav.showroom}</a>
-              <a href={`${home}/journal`} aria-current={here(`${home}/journal`)}>{journalCopy[lang].title}</a>
-              <a href={`${home}/faq`} aria-current={here(`${home}/faq`)}>{p.pages.faq.title}</a>
-              <a href={`${home}/contact`} aria-current={here(`${home}/contact`)}>{p.pages.contact.title}</a>
-              <a className="btn" href={`${home}/showroom`}>{t.nav.book}</a>
-            </div>
-          </details>
+          <Menu label={p.nav.menu}>
+            {links.map(([href, label]) => (
+              <a key={href} href={href} aria-current={here(href)}>{label}</a>
+            ))}
+            <a href={`${home}/showroom`} aria-current={here(`${home}/showroom`)}>{p.nav.showroom}</a>
+            <a href={`${home}/journal`} aria-current={here(`${home}/journal`)}>{journalCopy[lang].title}</a>
+            <a href={`${home}/faq`} aria-current={here(`${home}/faq`)}>{p.pages.faq.title}</a>
+            <a href={`${home}/contact`} aria-current={here(`${home}/contact`)}>{p.pages.contact.title}</a>
+            <a className="btn" href={`${home}/showroom`}>{t.nav.book}</a>
+          </Menu>
         </div>
       </div>
     </header>
