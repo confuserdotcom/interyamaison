@@ -1,5 +1,5 @@
 "use client";
-import { House, LogOut, Settings, type LucideIcon } from "lucide-react";
+import { House, Inbox, LogOut, Settings, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/auth/access";
@@ -7,15 +7,17 @@ import { signOut } from "./signout/actions";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; manager?: boolean };
 
-/** phase 1 has two places; later phases add theirs here (five at most on the phone bar) */
+/** every place in the admin; five at most, so the phone bar stays readable */
 export const NAV: NavItem[] = [
   { href: "/admin", label: "Aujourd'hui", icon: House },
+  { href: "/admin/requests", label: "Demandes", icon: Inbox },
+  { href: "/admin/clients", label: "Clients", icon: Users },
   { href: "/admin/settings", label: "Réglages", icon: Settings, manager: true },
 ];
 
 const ROLE: Record<Role, string> = { manager: "Gérant", staff: "Atelier" };
 
-export function Nav({ name, role }: { name: string; role: Role }) {
+export function Nav({ name, role, unanswered = 0 }: { name: string; role: Role; unanswered?: number }) {
   const path = usePathname();
   const items = NAV.filter((i) => !i.manager || role === "manager");
   return (
@@ -27,8 +29,11 @@ export function Nav({ name, role }: { name: string; role: Role }) {
           return (
             <li key={href}>
               <Link href={href} aria-current={here ? "page" : undefined}>
-                <Icon aria-hidden="true" strokeWidth={1.75} />
-                <span>{label}</span>
+                <span className="nav-icon">
+                  <Icon aria-hidden="true" strokeWidth={1.75} />
+                  {href === "/admin/requests" && unanswered > 0 && <span className="badge" data-unanswered={unanswered}>{unanswered > 99 ? "99+" : unanswered}</span>}
+                </span>
+                <span>{label}{href === "/admin/requests" && unanswered > 0 && <span className="sr-only">, {unanswered} sans réponse</span>}</span>
               </Link>
             </li>
           );

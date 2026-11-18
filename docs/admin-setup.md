@@ -6,12 +6,13 @@
 3. `npm run db:reset && npm run db:seed-users`. Local logins are in `scripts/db/seed-users.mjs`; the manager's authenticator secret is in `scripts/db/.seed-state.json` (git-ignored).
 4. `npm run dev`, open http://localhost:3000/admin.
 
-Phase 1 runs only Postgres, Auth and the REST API locally (`supabase/config.toml` turns the rest off). Later phases switch storage back on.
+Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/config.toml` turns the rest off). Later phases switch storage back on.
 
 ### Tests
 - `npm run check`: lint, types, unit tests.
 - `npm run test:db`: row-level security and triggers against the local database.
 - `npx next build && npx next start -p 3112`, then `npm run db:seed-users && npm run e2e:admin`: the admin in real Chrome at 1440 and 390 px.
+- `npm run e2e:requests`: phase 2, from the public forms to the inbox and the replies. `db:seed-users` also clears the request rate limit, which every local test shares (they all come from 127.0.0.1).
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)
@@ -34,6 +35,11 @@ Keys go in Vercel only: never in the repository, the database, or a chat.
 On your own machine, with the live project's keys in your shell:
 `NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… SITE_URL=https://… node scripts/db/create-manager.mjs <email> "<name>"`
 Open the printed link within 24 h, choose a password, then set up the authenticator app. After that, invite the team from Réglages, Équipe.
+
+## Requests (phase 2)
+- With the database keys set, the contact form and the 3D configurator store real requests; without them the forms still write an e-mail, as before.
+- With `RESEND_API_KEY` and `EMAIL_FROM` set, each request e-mails the atelier (the address in Réglages) and confirms to the client. Until the domain is verified in Resend, only the Resend account's own address receives mail: the inbox works without it.
+- The admin never stores visitors' IP addresses, only a keyed hash for the limit of 5 requests an hour.
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

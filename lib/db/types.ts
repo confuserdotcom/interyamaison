@@ -51,6 +51,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"clients": {
+                  Row: {
+                    "blocked": boolean,"city": string | null,"created_at": string,"email": string | null,"id": string,"kind": Database["public"]['Enums']["client_kind"],"lang": string,"name": string,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name": string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name"?: string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"integration_events": {
                   Row: {
                     "at": string,"detail": NonNullable<Json>,"direction": string,"external_id": string | null,"id": number,"kind": string,"ok": boolean,"service": string
@@ -79,10 +93,128 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"request_counters": {
+                  Row: {
+                    "last": number,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "last": number,"year": number
+                  }
+                  Update: {
+                    "last"?: number,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"request_events": {
+                  Row: {
+                    "actor": string | null,"at": string,"body": string | null,"id": number,"kind": Database["public"]['Enums']["event_kind"],"meta": Json | null,"outcome": Database["public"]['Enums']["call_outcome"] | null,"remind_at": string | null,"request_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["event_kind"],"meta"?: Json | null,"outcome"?: Database["public"]['Enums']["call_outcome"] | null,"remind_at"?: string | null,"request_id": string
+                  }
+                  Update: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["event_kind"],"meta"?: Json | null,"outcome"?: Database["public"]['Enums']["call_outcome"] | null,"remind_at"?: string | null,"request_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_events_actor_fkey"
+      columns: ["actor"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_events_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_events_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"requests": {
+                  Row: {
+                    "assigned_to": string | null,"city": string | null,"client_id": string,"created_at": string,"design": Json | null,"duplicate_of": string | null,"first_reply_at": string | null,"id": string,"lang": string,"message": string | null,"number": string,"reply_by": string | null,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number": string,"reply_by"?: string | null,"source": Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number"?: string,"reply_by"?: string | null,"source"?: Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "requests_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "requests_duplicate_of_fkey"
+      columns: ["duplicate_of"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_duplicate_of_fkey"
+      columns: ["duplicate_of"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
-            [_ in never]: never
+            "request_list": {
+                  Row: {
+                    "assigned_to": string | null,"city": string | null,"client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"duplicate": boolean | null,"first_reply_at": string | null,"id": string,"number": string,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "requests_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "auth_role":
@@ -90,10 +222,21 @@ export type Database = {
                            },
 "is_manager":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_team":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"submit_request":
+{ Args: { "p": Json }; Returns: {
+              "duplicate_of": string,"id": string,"number": string,"spam": boolean
+            }[]
+                           },
+"take_rate_limit":
+{ Args: { "p_key": string,"p_max": number,"p_window": string }; Returns: boolean
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff"
+            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"lost"|"spam"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -213,7 +356,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"]
+            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "lost", "spam"]
           }
         }
 } as const

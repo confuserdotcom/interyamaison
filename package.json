@@ -22,7 +22,8 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:seed-users": "node scripts/db/seed-users.mjs",
     "check:secrets": "node scripts/check-client-secrets.mjs",
-    "e2e:admin": "node scripts/e2e/admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/admin.mjs http://localhost:3112 390 844"
+    "e2e:admin": "node scripts/e2e/admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/admin.mjs http://localhost:3112 390 844",
+    "e2e:requests": "npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844"
   },
   "repository": {
     "type": "git",
