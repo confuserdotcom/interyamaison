@@ -1,5 +1,6 @@
 import { arch, ellipse, line, poly, rect, rotate } from "@/lib/sketch";
-import { BUSINESS, mailto } from "@/lib/business";
+import { mailto } from "@/lib/business";
+import { getBusiness } from "@/lib/businessFacts";
 import { pages } from "@/lib/pages";
 import { journalCopy } from "@/lib/journal";
 import { roomPages, roomSlugs } from "@/lib/roomPages";
@@ -116,8 +117,9 @@ export function Ways({ t }: { t: Dict }) {
   );
 }
 
-export function Book({ t }: { t: Dict }) {
-  const mail = mailto(t.book.subject);
+export async function Book({ t }: { t: Dict }) {
+  const b = await getBusiness();
+  const mail = mailto(b, t.book.subject);
   return (
     <section className="book" id="rendez-vous">
       <i className="mark" data-thread="page" style={{ left: "50%", top: "0%" }} />
@@ -140,7 +142,8 @@ export function Book({ t }: { t: Dict }) {
   );
 }
 
-export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
+export async function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: string }) {
+  const b = await getBusiness();
   const p = pages[lang];
   const r = roomPages[lang];
   const home = `/${lang}`;
@@ -151,12 +154,12 @@ export function Footer({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: s
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="footer-logo" src="/brand/interya-horizontal-white.svg" alt="Interya" width={190} height={45} />
           <p>{t.footer.place}</p>
-          <a className="footer-write" href={mailto(p.cta.subject)}>{p.footer.write}</a>
-          {BUSINESS.phones.map((n) => (
+          <a className="footer-write" href={mailto(b, p.cta.subject)}>{p.footer.write}</a>
+          {b.phones.map((n) => (
             <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>
           ))}
           <p className="footer-social">
-            {([["Instagram", BUSINESS.instagram], ["Facebook", BUSINESS.facebook], ["TikTok", BUSINESS.tiktok]] as const)
+            {([["Instagram", b.instagram], ["Facebook", b.facebook], ["TikTok", b.tiktok]] as const)
               .filter(([, href]) => href)
               .map(([name, href]) => <a key={name} href={href!} rel="noopener" target="_blank">{name}</a>)}
           </p>

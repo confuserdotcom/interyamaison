@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DrawOnView } from "@/components/DrawOnView";
 import { pageArt } from "@/components/pageArt";
-import { BUSINESS, mailto } from "@/lib/business";
+import { mailto } from "@/lib/business";
+import { getBusiness } from "@/lib/businessFacts";
 import { pages } from "@/lib/pages";
 import { type Locale, locales } from "@/lib/site";
 
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Shown on every address while MAINTENANCE_MODE=1. No navigation: it all leads here. */
 export default async function Page({ params }: Props) {
+  const b = await getBusiness();
   const { lang } = await params;
   if (!locales.includes(lang as Locale)) notFound();
   const m = pages[lang as Locale].maintenance;
@@ -32,8 +34,8 @@ export default async function Page({ params }: Props) {
         <h1>{m.h1}</h1>
         <p className="lede">{m.sub}</p>
         <div className="actions">
-          <a className="btn btn-big" href={mailto(m.title)}>{m.write}</a>
-          {BUSINESS.phones.map((n) => (
+          <a className="btn btn-big" href={mailto(b, m.title)}>{m.write}</a>
+          {b.phones.map((n) => (
             <a key={n} className="btn btn-big btn-line" href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>
           ))}
         </div>

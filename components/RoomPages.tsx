@@ -4,6 +4,7 @@ import { pages } from "@/lib/pages";
 import { type RoomSlug, configLink, ideaSpec, roomPages, roomSlugs } from "@/lib/roomPages";
 import type { Locale } from "@/lib/site";
 import { mailto } from "@/lib/business";
+import { getBusiness } from "@/lib/businessFacts";
 import { Cta, Head } from "./ContentPages";
 import { DrawOnView } from "./DrawOnView";
 import { MirrorSketch } from "./MirrorSketch";
@@ -71,7 +72,8 @@ export function RoomIndex({ lang }: { lang: Locale }) {
   );
 }
 
-export function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale }) {
+export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale }) {
+  const b = await getBusiness();
   const r = roomPages[lang];
   const c = r.rooms[slug];
   const photos = roomPhotos[slug];
@@ -80,7 +82,7 @@ export function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale }) {
       <Head h1={c.h1} lede={c.lede} art={ART[slug][0]} viewBox={ART[slug][1]}>
         <div className="actions">
           <a className="btn" href={configLink(lang, slug)}>{r.ui.compose}</a>
-          <a className="btn btn-line" href={mailto(`${r.ui.subject} : ${c.h1}`)}>{pages[lang].cta.write}</a>
+          <a className="btn btn-line" href={mailto(b, `${r.ui.subject} : ${c.h1}`)}>{pages[lang].cta.write}</a>
         </div>
       </Head>
 

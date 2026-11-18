@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { BUSINESS, mailto, whatsappLink } from "@/lib/business";
+import { mailto, whatsappLink } from "@/lib/business";
+import { getBusiness } from "@/lib/businessFacts";
 import { type PageId, type PagesDict, pages } from "@/lib/pages";
 import type { Locale } from "@/lib/site";
 import { ArchReveal } from "./ArchReveal";
@@ -61,15 +62,16 @@ export function Cards({ h2, items, art, numbered = false, tone = "paper" }: {
 }
 
 /** The closing invitation, the same everywhere. */
-export function Cta({ p, lang, subject, body, primary }: { p: PagesDict; lang: Locale; subject?: string; body?: string; primary?: string }) {
-  const wa = whatsappLink(subject ?? p.cta.subject);
+export async function Cta({ p, lang, subject, body, primary }: { p: PagesDict; lang: Locale; subject?: string; body?: string; primary?: string }) {
+  const b = await getBusiness();
+  const wa = whatsappLink(b, subject ?? p.cta.subject);
   return (
     <section className="page-cta">
       <div className="wrap page-cta-inner">
         <Rise text={p.cta.h2} />
         <p className="lede">{p.cta.sub}</p>
         <div className="actions">
-          <a className="btn btn-big" href={mailto(subject ?? p.cta.subject, body)}>{primary ?? p.cta.write}</a>
+          <a className="btn btn-big" href={mailto(b, subject ?? p.cta.subject, body)}>{primary ?? p.cta.write}</a>
           {wa && <a className="btn btn-big btn-line" href={wa}>{p.cta.whatsapp}</a>}
           <a className="btn btn-big btn-line" href={`/${lang}/configurateur`}>{p.cta.configure}</a>
         </div>
@@ -93,13 +95,14 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
+async function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const b = await getBusiness();
   const c = p.pages["sur-mesure"];
   return (
     <>
       <Head h1={c.h1} lede={c.lede} art={pageArt.shapes}>
         <div className="actions">
-          <a className="btn" href={mailto(c.subject)}>{c.send}</a>
+          <a className="btn" href={mailto(b, c.subject)}>{c.send}</a>
           <a className="btn btn-line" href={`/${lang}/configurateur`}>{p.cta.configure}</a>
         </div>
       </Head>
@@ -124,7 +127,7 @@ function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
             ))}
           </dl>
           <p className="files-note">{c.filesNote}</p>
-          <a className="btn" href={mailto(c.subject)}>{c.send}</a>
+          <a className="btn" href={mailto(b, c.subject)}>{c.send}</a>
         </div>
       </section>
       <Cta p={p} lang={lang} subject={c.subject} primary={c.send} />
@@ -132,13 +135,14 @@ function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
+async function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const b = await getBusiness();
   const c = p.pages.professionnels;
   return (
     <>
       <Head h1={c.h1} lede={c.lede} art={pageArt.series}>
         <div className="actions">
-          <a className="btn" href={mailto(c.subject, c.body)}>{c.ask}</a>
+          <a className="btn" href={mailto(b, c.subject, c.body)}>{c.ask}</a>
         </div>
       </Head>
       <Cards h2={c.forH} items={c.for} art={pageArt.forArt} />
@@ -148,14 +152,15 @@ function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
+async function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const b = await getBusiness();
   const c = p.pages.showroom;
-  const hours = BUSINESS.hours[lang];
+  const hours = b.hours[lang];
   return (
     <>
       <Head h1={c.h1} lede={c.lede} art={pageArt.storefront}>
         <div className="actions">
-          <a className="btn" href={mailto(c.subject)}>{c.book}</a>
+          <a className="btn" href={mailto(b, c.subject)}>{c.book}</a>
         </div>
       </Head>
       <ArchReveal h2={c.archH} sub={c.archSub} src={PHOTOS.showroom.src} alt={PHOTOS.showroom.alt[lang]} w={PHOTOS.showroom.w} h={PHOTOS.showroom.h} />
@@ -167,7 +172,7 @@ function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
           <dl className="visit-list">
             <div>
               <dt>{c.address}</dt>
-              <dd>{BUSINESS.street ? `${BUSINESS.street}, ${BUSINESS.city}` : `${BUSINESS.city}. ${c.soon}`}</dd>
+              <dd>{b.street ? `${b.street}, ${b.city}` : `${b.city}. ${c.soon}`}</dd>
             </div>
             <div>
               <dt>{c.hours}</dt>
@@ -176,8 +181,8 @@ function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
           </dl>
           <p className="hand visit-bring">{c.bring}</p>
           <div className="actions">
-            <a className="btn" href={mailto(c.subject)}>{c.book}</a>
-            {BUSINESS.mapsUrl && <a className="btn btn-line" href={BUSINESS.mapsUrl} rel="noopener" target="_blank">{c.directions}</a>}
+            <a className="btn" href={mailto(b, c.subject)}>{c.book}</a>
+            {b.mapsUrl && <a className="btn btn-line" href={b.mapsUrl} rel="noopener" target="_blank">{c.directions}</a>}
           </div>
         </div>
       </section>
@@ -258,43 +263,44 @@ function Care({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
+async function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const b = await getBusiness();
   const c = p.pages.contact;
-  const wa = whatsappLink(c.subject);
-  const socials = [["Instagram", BUSINESS.instagram], ["Facebook", BUSINESS.facebook], ["TikTok", BUSINESS.tiktok]]
+  const wa = whatsappLink(b, c.subject);
+  const socials = [["Instagram", b.instagram], ["Facebook", b.facebook], ["TikTok", b.tiktok]]
     .filter((x): x is [string, string] => Boolean(x[1]));
   return (
     <>
       <Head h1={c.h1} lede={c.lede} art={pageArt.question} />
       <section className="page-block">
         <div className="wrap contact-grid">
-          <ContactForm c={c} email={BUSINESS.email} />
+          <ContactForm c={c} email={b.email} />
           <aside className="contact-direct">
             <h2>{c.directH}</h2>
             <dl>
               <div>
                 <dt>{c.call}</dt>
-                <dd>{BUSINESS.phones.map((n) => <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>)}</dd>
+                <dd>{b.phones.map((n) => <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>)}</dd>
               </div>
               {wa && (
                 <div><dt>WhatsApp</dt><dd><a href={wa}>{p.cta.whatsapp}</a></dd></div>
               )}
               <div>
                 <dt>{c.write}</dt>
-                <dd><a href={mailto(c.subject)}>{BUSINESS.email}</a></dd>
+                <dd><a href={mailto(b, c.subject)}>{b.email}</a></dd>
               </div>
-              {BUSINESS.street && (
+              {b.street && (
                 <div>
                   <dt>{p.pages.showroom.address}</dt>
                   <dd>
-                    {BUSINESS.mapsUrl ? <a href={BUSINESS.mapsUrl} rel="noopener" target="_blank">{`${BUSINESS.street}, ${BUSINESS.city}`}</a> : `${BUSINESS.street}, ${BUSINESS.city}`}
+                    {b.mapsUrl ? <a href={b.mapsUrl} rel="noopener" target="_blank">{`${b.street}, ${b.city}`}</a> : `${b.street}, ${b.city}`}
                   </dd>
                 </div>
               )}
-              {BUSINESS.hours[lang] && (
+              {b.hours[lang] && (
                 <div>
                   <dt>{p.pages.showroom.hours}</dt>
-                  <dd>{BUSINESS.hours[lang]!.map((h) => <span key={h} className="contact-hours">{h}</span>)}</dd>
+                  <dd>{b.hours[lang]!.map((h) => <span key={h} className="contact-hours">{h}</span>)}</dd>
                 </div>
               )}
               <div>
@@ -310,7 +316,7 @@ function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-const bodies: Record<PageId, (props: { p: PagesDict; lang: Locale }) => ReactNode> = {
+const bodies: Record<PageId, (props: { p: PagesDict; lang: Locale }) => ReactNode | Promise<ReactNode>> = {
   atelier: Atelier,
   "sur-mesure": Custom,
   professionnels: Pros,

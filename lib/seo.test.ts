@@ -92,4 +92,9 @@ describe("robots", () => {
     expect(r).toMatchObject({ sitemap: "https://interya.ma/sitemap.xml" });
     expect(r.rules[0]).toMatchObject({ userAgent: "*", allow: "/" });
   });
+
+  it("keeps the admin out of search engines on the real domain", () => {
+    const r = robotsRules({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "production" }, "https://interya.ma");
+    expect([r.rules[0].disallow].flat()).toContain("/admin");
+  });
 });
