@@ -23,3 +23,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      # open every page in headless Chrome, as a visitor would, on desktop and phone
+      - name: Browser checks
+        run: |
+          npx next start -p 3112 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
+          node scripts/e2e/seo.mjs http://localhost:3112
+          node scripts/e2e/pages.mjs http://localhost:3112 1440 900
+          node scripts/e2e/pages.mjs http://localhost:3112 390 844
