@@ -13,3 +13,7 @@ shots/
 AGENTS.md
 CLAUDE.md
 .vercel
+!.env.example
+supabase/.temp/
+supabase/.branches/
+scripts/db/.seed-state.json
