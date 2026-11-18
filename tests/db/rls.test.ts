@@ -1,0 +1,108 @@
+import { beforeAll, describe, expect, test } from "vitest";
+import { anon, makeUser, service, signedIn } from "./clients";
+
+let manager: Awaited<ReturnType<typeof makeUser>>, staff: Awaited<ReturnType<typeof makeUser>>;
+const facts = async () => (await service().from("business_facts").select("*").eq("id", 1).single()).data!;
+
+beforeAll(async () => {
+  manager = await makeUser("manager", "Gérant Test");
+  staff = await makeUser("staff", "Staff Test");
+});
+
+describe("business facts", () => {
+  test("anyone can read them", async () => {
+    const { data } = await anon().from("business_facts").select("name, city").eq("id", 1).single();
+    expect(data).toEqual({ name: "Interya", city: "Oujda" });
+  });
+
+  test("visitors and staff cannot change them", async () => {
+    const before = await facts();
+    await anon().from("business_facts").update({ city: "Rabat" }).eq("id", 1);
+    const s = await signedIn(staff.email, staff.password);
+    await s.from("business_facts").update({ city: "Rabat" }).eq("id", 1);
+    expect((await facts()).city).toBe(before.city);
+  });
+
+  test("the manager can, and version, author and history follow", async () => {
+    const before = await facts();
+    const m = await signedIn(manager.email, manager.password);
+    const { data } = await m.from("business_facts").update({ street: "Test street" })
+      .eq("id", 1).eq("version", before.version).select("version, updated_by, street").single();
+    expect(data).toEqual({ version: before.version + 1, updated_by: manager.id, street: "Test street" });
+    const { data: log } = await m.from("activity").select("actor, action, before, after")
+      .eq("table_name", "business_facts").order("id", { ascending: false }).limit(1).single();
+    expect(log!.actor).toBe(manager.id);
+    expect(log!.action).toBe("update");
+    expect((log!.before as { street: string }).street).toBe(before.street);
+    expect((log!.after as { street: string }).street).toBe("Test street");
+    await m.from("business_facts").update({ street: before.street }).eq("id", 1);
+  });
+
+  test("nobody but the trigger sets version, author or id", async () => {
+    const m = await signedIn(manager.email, manager.password);
+    for (const patch of [{ version: 999 }, { updated_by: staff.id }, { updated_at: "2000-01-01T00:00:00Z" }, { id: 2 }]) {
+      const { error } = await m.from("business_facts").update(patch).eq("id", 1);
+      expect(error?.code).toBe("42501");
+    }
+    const s = await signedIn(manager.email, manager.password);
+    const { error } = await s.from("profiles").update({ id: staff.id, version: 5 }).eq("id", manager.id);
+    expect(error?.code).toBe("42501");
+  });
+
+  test("nobody signed in can add or delete the facts row", async () => {
+    const m = await signedIn(manager.email, manager.password);
+    expect((await m.from("business_facts").insert({ name: "X", email: "x@x.test", city: "X", week: {} })).error).not.toBeNull();
+    await m.from("business_facts").delete().eq("id", 1);
+    expect((await facts()).name).toBe("Interya");
+  });
+
+  test("a stale save changes nothing", async () => {
+    const before = await facts();
+    const m = await signedIn(manager.email, manager.password);
+    const { data } = await m.from("business_facts").update({ city: "Rabat" })
+      .eq("id", 1).eq("version", before.version - 1).select("id");
+    expect(data).toEqual([]);
+    expect((await facts()).city).toBe(before.city);
+  });
+});
+
+describe("profiles", () => {
+  test("visitors are refused", async () => {
+    const { data, error } = await anon().from("profiles").select("id");
+    expect(data).toBeNull();
+    expect(error?.code).toBe("42501");
+  });
+
+  test("staff see names but cannot promote themselves", async () => {
+    const s = await signedIn(staff.email, staff.password);
+    const { data } = await s.from("profiles").select("id").eq("id", manager.id);
+    expect(data).toHaveLength(1);
+    await s.from("profiles").update({ role: "manager" }).eq("id", staff.id);
+    const { data: me } = await service().from("profiles").select("role").eq("id", staff.id).single();
+    expect(me!.role).toBe("staff");
+  });
+
+  test("a deactivated person loses access at once", async () => {
+    const extra = await makeUser("staff", "Ex Staff");
+    const s = await signedIn(extra.email, extra.password);
+    await service().from("profiles").update({ active: false }).eq("id", extra.id);
+    const { data } = await s.from("profiles").select("id");
+    expect(data).toEqual([]);
+  });
+
+  test("the last active manager can't be demoted or deactivated", async () => {
+    const a = await makeUser("manager", "A"), b = await makeUser("manager", "B");
+    const svc = service();
+    await svc.from("profiles").update({ active: false }).eq("role", "manager").not("id", "in", `(${a.id},${b.id})`);
+    expect((await svc.from("profiles").update({ role: "staff" }).eq("id", b.id)).error).toBeNull();
+    const { error } = await svc.from("profiles").update({ active: false }).eq("id", a.id);
+    expect(error?.message).toMatch(/at least one active manager/);
+    await svc.from("profiles").update({ active: true }).eq("role", "manager");
+  });
+});
+
+test("staff cannot read the history", async () => {
+  const s = await signedIn(staff.email, staff.password);
+  const { data } = await s.from("activity").select("id");
+  expect(data).toEqual([]);
+});
