@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@vercel/analytics";
 import { type FormEvent, useState } from "react";
 
 type Copy = {
@@ -29,6 +30,7 @@ export function ContactForm({ c, email }: { c: Copy; email: string }) {
       `${c.reply} : ${v("reply")}`,
     ].filter(Boolean);
     const body = `${head.join("\n")}\n\n${v("message")}`;
+    track("request_sent", { topic: v("topic") });
     window.location.href = `mailto:${email}?subject=${encodeURIComponent(`${c.subject} : ${v("topic")}`)}&body=${encodeURIComponent(body)}`;
   };
 

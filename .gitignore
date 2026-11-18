@@ -1,5 +1,5 @@
 # Private business documents — never in the code repo (repo is handed to client)
-legal/
+/legal/
 .env
 .env.*
 node_modules/

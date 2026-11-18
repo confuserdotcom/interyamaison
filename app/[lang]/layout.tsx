@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
 import { BusinessLd } from "@/components/BusinessLd";
+import { TrackClicks } from "@/components/TrackClicks";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import "../globals.css";
@@ -34,6 +35,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       <body>
         {children}
         <Analytics />
+        <TrackClicks />
         <SpeedInsights />
       </body>
     </html>
