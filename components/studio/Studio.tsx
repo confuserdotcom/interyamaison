@@ -56,9 +56,24 @@ function Slider({ label, value, min, max, step = 1, unit = "cm", onChange }: {
   );
 }
 
-function Group({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
+/**
+ * A panel group. A `zoom` group (frame and glass, lighting) asks for the
+ * close-up when it opens or when something in it is picked; it is let go
+ * when no zoom group is left open. Opening any other group asks for the room.
+ */
+function Group({ title, open = false, zoom = false, onZoom, children }: {
+  title: string; open?: boolean; zoom?: boolean; onZoom?: (on: boolean) => void; children: ReactNode;
+}) {
   return (
-    <details className="group" open={open}>
+    <details
+      className="group" open={open} data-zoom={zoom || undefined}
+      onChangeCapture={zoom ? () => onZoom?.(true) : undefined}
+      onToggle={(e) => {
+        const d = e.currentTarget as HTMLDetailsElement;
+        if (zoom) onZoom?.(!!d.parentElement?.querySelector("details[data-zoom][open]"));
+        else if (d.open) onZoom?.(false);
+      }}
+    >
       <summary>{title}</summary>
       <div className="group-body">{children}</div>
     </details>
@@ -71,6 +86,10 @@ export function Studio({ lang }: { lang: Locale }) {
   const params = useSearchParams();
   const [spec, setSpec] = useState<MirrorSpec>(() => fromQuery(new URLSearchParams(params.toString())));
   const [view, setView] = useState<View>({ steam: false, evening: false, figure: false, dims: true });
+
+  // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
+  // any other group, moving the mirror, or the button brings the room back
+  const [close, setClose] = useState(false);
 
   const set = (patch: Partial<MirrorSpec>) => setSpec((cur) => normalize({ ...cur, ...patch }));
   const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
@@ -108,10 +127,15 @@ export function Studio({ lang }: { lang: Locale }) {
       <div className="studio-view">
         <Scene
           spec={spec} view={view}
-          onPlace={(x, y) => set({ x, y })}
+          onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close}
           fallback={<p className="studio-fallback">{s.noWebgl}</p>}
         />
-        <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>
+        {!close && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
+        {close && (
+          <button type="button" className="chip studio-back" onClick={() => setClose(false)}>
+            <span>{s.backToRoom}</span>
+          </button>
+        )}
         <div className="studio-quick">
           <Toggle on={view.evening} label={s.evening} onChange={(evening) => show({ evening })} />
           <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />
@@ -122,7 +146,7 @@ export function Studio({ lang }: { lang: Locale }) {
       <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); mail(); }}>
         <h1>{s.h1}</h1>
 
-        <Group title={s.groups.place} open>
+        <Group title={s.groups.place} open onZoom={setClose}>
           <fieldset>
             <legend>{s.room}</legend>
             <Choice name="room" ids={roomIds} value={spec.room} label={(id) => s.rooms[id]} onPick={(room) => setSpec((cur) => enterRoom(cur, room))} />
@@ -133,7 +157,7 @@ export function Studio({ lang }: { lang: Locale }) {
           </fieldset>
         </Group>
 
-        <Group title={s.groups.shape} open>
+        <Group title={s.groups.shape} open onZoom={setClose}>
           <fieldset>
             <legend>{t.config.shape}</legend>
             <Choice name="shape" ids={shapeIds} value={spec.shape} label={(id) => t.config.shapes[id]} onPick={(shape) => set({ shape })} />
@@ -152,7 +176,7 @@ export function Studio({ lang }: { lang: Locale }) {
           </fieldset>
         </Group>
 
-        <Group title={s.groups.finish}>
+        <Group title={s.groups.finish} zoom onZoom={setClose}>
           <fieldset>
             <legend>{t.config.frame}</legend>
             <Choice
@@ -177,7 +201,7 @@ export function Studio({ lang }: { lang: Locale }) {
           </fieldset>
         </Group>
 
-        <Group title={s.groups.light}>
+        <Group title={s.groups.light} zoom onZoom={setClose}>
           <fieldset>
             <legend>{t.config.led}</legend>
             <Choice name="led" ids={ledIds} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
@@ -190,7 +214,7 @@ export function Studio({ lang }: { lang: Locale }) {
           )}
         </Group>
 
-        <Group title={s.groups.position}>
+        <Group title={s.groups.position} onZoom={setClose}>
           <fieldset>
             <legend>{s.mount}</legend>
             <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />

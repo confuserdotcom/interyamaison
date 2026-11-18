@@ -6,7 +6,7 @@ import { glowBand } from "@/lib/glow";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, offset, outline } from "@/lib/mirror";
+import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, offset, outline, placement } from "@/lib/mirror";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
@@ -20,7 +20,6 @@ const FRAME: Record<FrameId, { color: string; metalness: number; roughness: numb
 const TINT: Record<GlassId, string> = { clear: "#ffffff", bronze: "#e0b98c", smoked: "#8f8a86" };
 export const TONE: Record<ToneId, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff" };
 
-const LEAN = (7 * Math.PI) / 180;
 /** m: the frame opening is 2 mm inside the outline; the pane stops a little further in */
 const PANE_INSET = 0.003;
 
@@ -35,13 +34,6 @@ const band = (outer: Pt[], inner: Pt[]) => {
   s.holes.push(new THREE.Path(v2(inner)));
   return new THREE.ShapeGeometry(s);
 };
-
-/** Where a mirror sits: its bottom edge height, its distance from the wall, its lean. */
-export function placement(spec: MirrorSpec) {
-  const h = spec.height / 100;
-  if (spec.mount === "floor") return { base: 0.012, z: h * Math.sin(LEAN) + 0.03, lean: -LEAN };
-  return { base: spec.y / 100, z: 0.02, lean: 0 };
-}
 
 export type Kick = { id: number; push: number };
 
@@ -118,7 +110,7 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
   });
 
   const { base, z, lean } = placement(spec);
-  const glassZ = framed ? FRAME_DEPTH * 0.55 : 0.0145;
+  const glassZ = glassDepth(framed);
   const tone = TONE[spec.tone];
   const glow = evening ? 1 : 0.8;
 

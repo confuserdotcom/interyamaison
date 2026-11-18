@@ -360,6 +360,7 @@ html.lenis, html.lenis body { height: auto; }
 .studio-view canvas { cursor: grab; }
 .studio-view canvas:active { cursor: grabbing; }
 .studio-hint { position: absolute; left: 20px; bottom: 20px; max-width: 26em; padding: 8px 16px; background: var(--paper); border-radius: var(--wobble); font-size: 0.9375rem; line-height: 1.4; pointer-events: none; }
+.studio-back { position: absolute; left: 20px; top: 104px; z-index: 1; padding: 0; background: none; border: 0; font: inherit; }
 .studio-quick { position: absolute; right: 20px; bottom: 20px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 50%; }
 .studio-fallback { display: grid; place-items: center; height: 100%; padding: var(--gutter); text-align: center; }
 .studio-panel { display: grid; gap: 18px; align-content: start; padding: 28px clamp(20px, 2.4vw, 36px) 56px; background: var(--paper); border-left: 1.5px solid var(--ink); position: relative; z-index: 1; }
@@ -395,6 +396,7 @@ html.lenis, html.lenis body { height: auto; }
   .studio-view { height: 54svh; margin-top: 0; z-index: 2; }
   .studio-panel { border-left: 0; border-top: 1.5px solid var(--ink); }
   .studio-hint { display: none; }
+  .studio-back { left: 10px; top: 10px; }
   .studio-quick { left: 10px; right: 10px; bottom: 10px; max-width: none; justify-content: flex-start; }
   .studio-quick .chip span { min-height: 36px; padding: 4px 12px; font-size: 0.8125rem; }
 }
