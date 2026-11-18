@@ -58,7 +58,7 @@ await sleep(1500); check((await state()).on === 1, "it settles fully lit");
 
 // 4. pick each tone with a real click
 for (const [i, k] of [[0, "cool"], [1, "neutral"], [2, "warm"]]) {
-  const box = await ev(`(()=>{const b=document.querySelectorAll('.lights-tone')[${i}];b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await ev(`(()=>{const b=document.querySelectorAll('.lights-tone')[${i}];b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   await sleep(400);
   const box2 = await ev(`(()=>{const r=document.querySelectorAll('.lights-tone')[${i}].getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box2.x, y: box2.y, button: "left", clickCount: 1 });
