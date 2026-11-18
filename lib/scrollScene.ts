@@ -30,5 +30,13 @@ export function approach(shown: number, target: number, dt: number, tau = 0.32):
   return Math.abs(target - next) < 0.002 ? target : next;
 }
 
+/**
+ * Steps that start one after the other: step i rises from 0 to 1 between
+ * `first + i * gap` and that plus `len`, eased.
+ */
+export function stagger(p: number, n: number, first: number, gap: number, len: number): number[] {
+  return Array.from({ length: n }, (_, i) => smooth(clamp((p - (first + i * gap)) / len)));
+}
+
 /** seconds between two animation frames, capped so a hidden tab coming back does not jump */
 export const frameDt = (now: number, last: number) => Math.min(0.1, Math.max(0, (now - last) / 1000));

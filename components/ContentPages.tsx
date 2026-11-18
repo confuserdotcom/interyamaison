@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import { BUSINESS, mailto, whatsappLink } from "@/lib/business";
 import { type PageId, type PagesDict, pages } from "@/lib/pages";
 import type { Locale } from "@/lib/site";
+import { ArchReveal } from "./ArchReveal";
 import { CncCut } from "./CncCut";
+import { DayStrip } from "./DayStrip";
 import { ContactForm } from "./ContactForm";
 import { DrawOnView } from "./DrawOnView";
 import { Process } from "./Process";
 import { Rise } from "./Rise";
 import { pageArt } from "./pageArt";
-import { atelierArt } from "./atelierArt";
 import { PhotoStrip } from "./PhotoStrip";
 import { PHOTOS } from "@/lib/photos";
 
@@ -83,22 +84,7 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
     <>
       <Head h1={c.h1} lede={c.lede} art={pageArt.bench} />
       <Cards h2={c.valuesH} items={c.values} />
-      <section className="page-block tone-cream">
-        <div className="wrap">
-          <Rise text={c.dayH} />
-          <ol className="day">
-            {c.day.map((it, i) => (
-              <li key={it.t}>
-                <DrawOnView className="day-art">
-                  <svg viewBox="0 0 480 340" aria-hidden="true">{atelierArt[i]}</svg>
-                </DrawOnView>
-                <h3><span className="hand page-n">{i + 1}</span> {it.t}</h3>
-                <p>{it.d}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <DayStrip h2={c.dayH} items={c.day} lang={lang} />
       <Process h2={p.process.h2} sub={p.process.sub} steps={p.process.steps} />
       <PhotoStrip h2={p.photos.atelier} lang={lang} photos={[PHOTOS.showroom, PHOTOS.prayerCorner, PHOTOS.artGoldFlowers, PHOTOS.bathRound]} />
       <Cards h2={c.toolsH} items={c.tools} art={[pageArt.machine, pageArt.bench, pageArt.storefront]} tone="cream" />
@@ -172,8 +158,9 @@ function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
           <a className="btn" href={mailto(c.subject)}>{c.book}</a>
         </div>
       </Head>
+      <ArchReveal h2={c.archH} sub={c.archSub} src={PHOTOS.showroom.src} alt={PHOTOS.showroom.alt[lang]} w={PHOTOS.showroom.w} h={PHOTOS.showroom.h} />
       <Cards h2={c.whatH} items={c.what} />
-      <PhotoStrip h2={p.photos.showroom} lang={lang} photos={[PHOTOS.showroom, PHOTOS.showroomLadder, PHOTOS.artPeony, PHOTOS.artBlue]} />
+      <PhotoStrip h2={p.photos.showroom} lang={lang} photos={[PHOTOS.showroomLadder, PHOTOS.organicBrass, PHOTOS.artPeony, PHOTOS.artBlue]} />
       <section className="page-block tone-cream">
         <div className="wrap visit">
           <Rise text={c.whereH} />

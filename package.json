@@ -13,6 +13,7 @@
     "e2e:wall": "node scripts/e2e/wall-fill.mjs http://localhost:3112/fr/pieces/salon 1440 900 && node scripts/e2e/wall-fill.mjs http://localhost:3112/en/pieces/salon 390 844",
     "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
     "e2e:studio": "node scripts/e2e/studio.mjs http://localhost:3112 1440 900 && node scripts/e2e/studio.mjs http://localhost:3112 390 844",
+    "e2e:moments": "node scripts/e2e/moments.mjs http://localhost:3112 1440 900 && node scripts/e2e/moments.mjs http://localhost:3112 390 844",
     "e2e:export": "node scripts/e2e/export.mjs http://localhost:3112 1440 900 && node scripts/e2e/export.mjs http://localhost:3112 390 844"
   },
   "repository": {
