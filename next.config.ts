@@ -14,7 +14,7 @@ const config: NextConfig = {
       return [
         { source: "/en", destination: "/en/maintenance", permanent: false },
         { source: "/en/:path((?!maintenance).*)", destination: "/en/maintenance", permanent: false },
-        { source: "/:path((?!en/|fr/maintenance|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
+        { source: "/:path((?!en/|fr/maintenance|admin|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
       ];
     return [{ source: "/", destination: "/fr", permanent: false }];
   },
