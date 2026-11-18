@@ -102,7 +102,7 @@ check((await b.ev(`document.querySelector('input[name=email]').getAttribute('ari
 
 // hours: the preview follows the editor
 await b.go(`${base}/admin/settings`);
-await b.click('[data-add-range="fri"]');
+for (let i = 0; i < 5 && !(await b.ev("!!document.querySelector('[data-day=fri] .range')")); i++) await b.click('[data-add-range="fri"]');
 check(await b.wait("document.querySelector('[data-preview]')?.textContent.includes('Vendredi : 10h30 – 13h')"), `${tag}: opening Friday shows in the preview`);
 
 // team: invite, the link works, cut access, restore
@@ -132,7 +132,8 @@ const link = await b.ev("document.querySelector('[data-invite-link]').value");
   used.close();
 
   await b.go(`${base}/admin/settings/users`);
-  await b.click(`[data-cut="${newcomer.email}"]`);
+  // the confirm step is client-side: retry the first click until the page has hydrated
+  for (let i = 0; i < 5 && !(await b.ev(`!!document.querySelector('[data-cut-confirm="${newcomer.email}"]')`)); i++) await b.click(`[data-cut="${newcomer.email}"]`);
   await b.click(`[data-cut-confirm="${newcomer.email}"]`);
   check(await b.wait(`document.body.innerText.includes('Accès coupé pour ${newcomer.name}')`), `${tag}: access cut after confirming`);
   await n.go(`${base}/admin`);
