@@ -1,8 +1,11 @@
 "use client";
 
+import { RoundedBox } from "@react-three/drei";
 import { type ReactNode, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
+import { rng } from "@/lib/procTex";
+import { type SurfaceId, repeated, surface } from "./surfaces";
 
 // Every room is the same box, in metres. The mirror hangs on the wall at
 // z = 0 and reflects what is behind the camera, so each room is furnished at
@@ -16,12 +19,25 @@ export const C = {
 
 type V3 = [number, number, number];
 
+/** Furniture in oak or walnut gets the wood grain, not a flat colour. */
+const GRAIN: Record<string, SurfaceId> = { [C.oak]: "oak", [C.walnut]: "walnut" };
+
 export function Box({ at, size, color, rough = 0.85, rot }: { at: V3; size: V3; color: string; rough?: number; rot?: V3 }) {
+  const grain = GRAIN[color];
   return (
     <mesh position={at} rotation={rot} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={rough} />
+      {grain ? <meshStandardMaterial {...surface(grain)} roughness={rough + 0.15} /> : <meshStandardMaterial color={color} roughness={rough} />}
     </mesh>
+  );
+}
+
+/** Upholstery and bedding: a box with soft, rounded edges. */
+export function Soft({ at, size, color, r = 0.05, rot }: { at: V3; size: V3; color: string; r?: number; rot?: V3 }) {
+  return (
+    <RoundedBox args={size} radius={Math.min(r, ...size.map((n) => n / 2 - 0.001))} smoothness={4} position={at} rotation={rot} castShadow receiveShadow>
+      <meshStandardMaterial color={color} roughness={1} />
+    </RoundedBox>
   );
 }
 
@@ -35,23 +51,43 @@ export function Cyl({ at, r, h, color, rough = 0.8, metal = 0, rot }: { at: V3; 
   );
 }
 
+/** A colour brighter than white, so the glow pass picks it up as a light. */
+export const hot = (color: string, k: number) => new THREE.Color(color).multiplyScalar(k);
+
 export function Ball({ at, r, color, glow = false }: { at: V3; r: number; color: string; glow?: boolean }) {
   return (
     <mesh position={at} castShadow={!glow}>
       <sphereGeometry args={[r, 24, 16]} />
-      {glow ? <meshBasicMaterial color={color} toneMapped={false} /> : <meshStandardMaterial color={color} roughness={0.9} />}
+      {glow ? <meshBasicMaterial color={hot(color, 3)} toneMapped={false} /> : <meshStandardMaterial color={color} roughness={0.9} />}
     </mesh>
   );
 }
 
+/** shared by every leaf of every plant */
+const LEAF = new THREE.SphereGeometry(1, 10, 6);
+
+/** A potted plant: a tapered pot and a crown of leaves, the same each time for a given spot. */
 function Plant({ at, s = 1 }: { at: V3; s?: number }) {
   const [x, y, z] = at;
+  const leaves = useMemo(() => {
+    const r = rng(Math.round((x * 31 + z * 17) * 100) >>> 0);
+    return Array.from({ length: 22 }, (_, i) => {
+      const turn = i * 2.4 + r() * 0.5, rise = 0.45 + r() * 0.75, out = 0.08 + r() * 0.26 * (1.1 - rise / 1.3);
+      return { p: [Math.cos(turn) * out, rise, Math.sin(turn) * out] as V3, turn, tilt: 0.5 + r() * 0.7, k: 0.85 + r() * 0.3, shade: r() };
+    });
+  }, [x, z]);
   return (
-    <group>
-      <Cyl at={[x, y + 0.2 * s, z]} r={0.17 * s} h={0.4 * s} color={C.butter} />
-      <Ball at={[x, y + 0.74 * s, z]} r={0.32 * s} color={C.sage} />
-      <Ball at={[x + 0.17 * s, y + 1.04 * s, z + 0.06]} r={0.23 * s} color={C.sage} />
-      <Ball at={[x - 0.13 * s, y + 1.1 * s, z - 0.06]} r={0.25 * s} color={C.sage} />
+    <group position={[x, y, z]} scale={s}>
+      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.19, 0.14, 0.4, 28]} />
+        <meshStandardMaterial color={C.butter} roughness={0.8} />
+      </mesh>
+      <Cyl at={[0, 0.41, 0]} r={0.17} h={0.02} color="#6b513b" rough={1} />
+      {leaves.map((l, i) => (
+        <mesh key={i} geometry={LEAF} position={l.p} rotation={[l.tilt, -l.turn, 0]} scale={[0.07 * l.k, 0.012, 0.16 * l.k]} castShadow>
+          <meshStandardMaterial color={l.shade > 0.5 ? C.sage : "#9fb98d"} roughness={0.75} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -81,55 +117,24 @@ function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; 
   );
 }
 
-// ── floors ──────────────────────────────────────────────────
+// ── surfaces ────────────────────────────────────────────────
 
 type FloorKind = "wood" | "tile" | "checker" | "concrete";
 
-function floorTexture(kind: FloorKind): THREE.CanvasTexture {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const g = canvas.getContext("2d")!;
-  if (kind === "wood") {
-    g.fillStyle = "#d6bf9d"; g.fillRect(0, 0, size, size);
-    for (let row = 0; row < 8; row++) {
-      const y = row * 64;
-      g.fillStyle = row % 2 ? "rgba(255,255,255,0.05)" : "rgba(90,60,30,0.05)"; g.fillRect(0, y, size, 64);
-      g.fillStyle = "rgba(90,60,30,0.28)"; g.fillRect(0, y, size, 2);
-      g.fillRect((row * 197) % size, y, 2, 64);
-    }
-  } else if (kind === "tile") {
-    g.fillStyle = "#e8e6e1"; g.fillRect(0, 0, size, size);
-    g.fillStyle = "rgba(120,125,130,0.35)";
-    for (let i = 0; i < 4; i++) { g.fillRect(i * 128, 0, 3, size); g.fillRect(0, i * 128, size, 3); }
-  } else if (kind === "checker") {
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-      g.fillStyle = (i + j) % 2 ? "#3a3532" : "#efe9df"; g.fillRect(i * 128, j * 128, 128, 128);
-    }
-  } else {
-    g.fillStyle = "#cfcbc4"; g.fillRect(0, 0, size, size);
-  }
-  const t = new THREE.CanvasTexture(canvas);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+/** A surface repeated across a plane of w × h metres, `tile` metres per repeat. */
+function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
+  const maps = useMemo(() => repeated(id, w / tile, h / tile), [id, w, h, tile]);
+  useEffect(() => () => Object.values(maps).forEach((t) => t.dispose()), [maps]);
+  return maps;
 }
 
-function useFloor(kind: FloorKind, repeat: number) {
-  const texture = useMemo(() => {
-    const t = floorTexture(kind);
-    t.repeat.set(repeat, repeat * (D / W));
-    return t;
-  }, [kind, repeat]);
-  useEffect(() => () => texture.dispose(), [texture]);
-  return texture;
-}
+/** metres covered by one repeat of each floor */
+const FLOOR_TILE: Record<FloorKind, number> = { wood: 1.1, tile: 1.2, checker: 1.6, concrete: 2.4 };
 
 // ── the shell: walls, floor, ceiling, window ────────────────
 
 type WindowKind = "single" | "wide" | "small";
-type ShellProps = { wall: string; floor: FloorKind; repeat?: number; window: WindowKind; evening: boolean; children?: ReactNode };
+type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; evening: boolean; children?: ReactNode };
 
 const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
   single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
@@ -137,24 +142,27 @@ const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]
   small: { at: [1.6, 2.05], size: [0.9, 0.7], bars: 1 },
 };
 
-function Shell({ wall, floor, repeat = 3, window: kind, evening, children }: ShellProps) {
-  const map = useFloor(floor, repeat);
-  const win = WINDOWS[kind];
-  const side = (x: number, ry: number) => (
-    <mesh position={[x, H / 2, D / 2]} rotation={[0, ry, 0]} receiveShadow>
-      <planeGeometry args={[D, H]} />
-      <meshStandardMaterial color={wall} roughness={0.95} />
+/** A painted plaster wall: the paint is the material colour, the plaster its texture. */
+function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
+  const maps = useSurface("plaster", w, h, 1.6);
+  return (
+    <mesh position={at} rotation={[0, ry, 0]} receiveShadow={shadow}>
+      <planeGeometry args={[w, h]} />
+      <meshStandardMaterial color={color} {...maps} roughness={1} normalScale={new THREE.Vector2(0.18, 0.18)} />
     </mesh>
   );
+}
+
+function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
+  const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
+  const win = WINDOWS[kind];
+  const side = (x: number, ry: number) => <Plaster w={D} h={H} color={wall} at={[x, H / 2, D / 2]} ry={ry} />;
   return (
     <group>
-      <mesh position={[0, H / 2, 0]} receiveShadow>
-        <planeGeometry args={[W, H]} />
-        <meshStandardMaterial color={wall} roughness={0.95} />
-      </mesh>
+      <Plaster w={W} h={H} color={wall} at={[0, H / 2, 0]} />
       <mesh position={[0, 0, D / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <meshStandardMaterial map={map} roughness={floor === "wood" ? 0.7 : 0.45} />
+        <meshStandardMaterial {...floorMaps} roughness={1} normalScale={new THREE.Vector2(0.5, 0.5)} />
       </mesh>
       <mesh position={[0, H, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[W, D]} />
@@ -162,10 +170,7 @@ function Shell({ wall, floor, repeat = 3, window: kind, evening, children }: She
       </mesh>
       {side(-W / 2, Math.PI / 2)}
       {side(W / 2, -Math.PI / 2)}
-      <mesh position={[0, H / 2, D]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[W, H]} />
-        <meshStandardMaterial color={wall} roughness={0.95} />
-      </mesh>
+      <Plaster w={W} h={H} color={wall} at={[0, H / 2, D]} ry={Math.PI} shadow={false} />
       {/* skirting board on the mirror wall */}
       <Box at={[0, 0.04, 0.008]} size={[W, 0.08, 0.016]} color={C.white} />
 
@@ -189,11 +194,16 @@ function Sofa({ at, color = C.blush }: { at: V3; color?: string }) {
   const [x, , z] = at;
   return (
     <group>
-      <Box at={[x, 0.24, z]} size={[2.1, 0.3, 0.85]} color={color} />
-      <Box at={[x, 0.62, z + 0.36]} size={[2.1, 0.55, 0.2]} color={color} />
-      <Box at={[x - 0.98, 0.42, z]} size={[0.2, 0.5, 0.85]} color={color} />
-      <Box at={[x + 0.98, 0.42, z]} size={[0.2, 0.5, 0.85]} color={color} />
-      <Box at={[x - 0.45, 0.52, z + 0.08]} size={[0.42, 0.4, 0.14]} color={C.butter} />
+      <Soft at={[x, 0.2, z]} size={[2.1, 0.24, 0.85]} color={color} r={0.04} />
+      {/* two seat cushions and two back cushions */}
+      {[-0.45, 0.45].map((dx) => <Soft key={dx} at={[x + dx, 0.39, z - 0.04]} size={[0.86, 0.15, 0.7]} color={color} r={0.06} />)}
+      <Soft at={[x, 0.55, z + 0.36]} size={[2.1, 0.62, 0.18]} color={color} r={0.07} />
+      {[-0.45, 0.45].map((dx) => <Soft key={dx} at={[x + dx, 0.66, z + 0.22]} size={[0.84, 0.42, 0.16]} color={color} r={0.08} rot={[-0.12, 0, 0]} />)}
+      <Soft at={[x - 0.98, 0.4, z]} size={[0.2, 0.5, 0.85]} color={color} r={0.08} />
+      <Soft at={[x + 0.98, 0.4, z]} size={[0.2, 0.5, 0.85]} color={color} r={0.08} />
+      <Soft at={[x - 0.5, 0.6, z + 0.08]} size={[0.42, 0.4, 0.14]} color={C.butter} r={0.07} rot={[-0.2, 0.15, 0]} />
+      {/* short wooden feet */}
+      {[[-1, -0.36], [1, -0.36], [-1, 0.36], [1, 0.36]].map(([dx, dz], i) => <Cyl key={i} at={[x + dx, 0.04, z + dz]} r={0.022} h={0.08} color={C.walnut} />)}
     </group>
   );
 }
@@ -231,7 +241,7 @@ function Hall() {
       {/* coat pegs, and a coat */}
       <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
       {[1.7, 2.1, 2.5].map((x) => <Cyl key={x} at={[x, 1.75, 0.07]} r={0.02} h={0.1} color={C.brass} rot={[Math.PI / 2, 0, 0]} metal={0.8} rough={0.4} />)}
-      <Box at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} />
+      <Soft at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} r={0.05} />
       <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
       {/* the front door, on the far wall */}
       <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
@@ -243,24 +253,50 @@ function Hall() {
   );
 }
 
+/** Glazed tiles half-way up the mirror wall, 30 cm each, with a capping strip. */
+function WallTiles() {
+  const maps = useSurface("zellige", W, 1.2, 2.4);
+  return (
+    <group>
+      <mesh position={[0, 0.6, 0.008]} receiveShadow>
+        <boxGeometry args={[W, 1.2, 0.016]} />
+        <meshStandardMaterial {...maps} roughness={1} normalScale={new THREE.Vector2(0.8, 0.8)} />
+      </mesh>
+      <Box at={[0, 1.205, 0.012]} size={[W, 0.018, 0.024]} color={C.white} rough={0.3} />
+    </group>
+  );
+}
+
+/** A countertop basin: a thin-walled bowl turned on a lathe. */
+const BASIN = new THREE.LatheGeometry(
+  [[0, 0.004], [0.15, 0.012], [0.19, 0.05], [0.205, 0.12], [0.215, 0.122], [0.212, 0.1], [0.2, 0.04], [0.16, 0], [0, 0]].map(([r, y]) => new THREE.Vector2(r, y)),
+  48,
+);
+
+function Basin({ at }: { at: V3 }) {
+  return (
+    <mesh geometry={BASIN} position={at} castShadow receiveShadow>
+      <meshStandardMaterial color={C.white} roughness={0.12} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
 function Bath() {
   return (
     <>
       {/* tiles half-way up the mirror wall */}
-      <Box at={[0, 0.6, 0.006]} size={[W, 1.2, 0.012]} color={C.white} rough={0.25} />
-      {Array.from({ length: 19 }, (_, i) => <Box key={i} at={[-W / 2 + (i + 1) * 0.3, 0.6, 0.0125]} size={[0.006, 1.2, 0.002]} color={C.stone} />)}
-      {[0.3, 0.6, 0.9].map((y) => <Box key={y} at={[0, y, 0.0125]} size={[W, 0.006, 0.002]} color={C.stone} />)}
+      <WallTiles />
       {/* vanity, basin and tap */}
       <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
       <Box at={[0, 0.83, 0.27]} size={[1.3, 0.04, 0.54]} color={C.white} rough={0.3} />
       <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
-      <Cyl at={[0, 0.91, 0.3]} r={0.21} h={0.12} color={C.white} rough={0.2} />
+      <Basin at={[0, 0.85, 0.3]} />
       <Cyl at={[0, 0.965, 0.06]} r={0.014} h={0.23} color={C.brass} metal={1} rough={0.3} />
       <Box at={[0, 1.07, 0.12]} size={[0.024, 0.02, 0.14]} color={C.brass} rough={0.3} />
       <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
       {/* towel on its rail */}
       <Box at={[1.35, 1.2, 0.05]} size={[0.5, 0.02, 0.02]} color={C.brass} rough={0.4} />
-      <Box at={[1.35, 0.95, 0.06]} size={[0.4, 0.5, 0.03]} color={C.blush} />
+      <Soft at={[1.35, 0.95, 0.065]} size={[0.4, 0.5, 0.035]} color={C.blush} r={0.015} />
       {/* bathtub and shower screen, at the back */}
       <Box at={[-1.4, 0.3, 4.75]} size={[1.9, 0.6, 0.85]} color={C.white} rough={0.25} />
       <Box at={[-1.4, 0.61, 4.75]} size={[1.7, 0.02, 0.66]} color={C.sky} rough={0.1} />
@@ -286,11 +322,11 @@ function Bedroom() {
       <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
       {/* bed, at the back */}
       <Box at={[0.2, 0.2, 4.2]} size={[1.7, 0.3, 2.1]} color={C.oak} />
-      <Box at={[0.2, 0.42, 4.15]} size={[1.64, 0.2, 2.0]} color={C.white} />
-      <Box at={[0.2, 0.5, 3.75]} size={[1.68, 0.1, 1.2]} color={C.blush} />
-      <Box at={[0.2, 0.75, D - 0.08]} size={[1.8, 1.0, 0.1]} color={C.sage} />
-      <Box at={[-0.2, 0.58, 4.85]} size={[0.6, 0.14, 0.36]} color={C.white} />
-      <Box at={[0.6, 0.58, 4.85]} size={[0.6, 0.14, 0.36]} color={C.white} />
+      <Soft at={[0.2, 0.42, 4.15]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
+      <Soft at={[0.2, 0.5, 3.75]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
+      <Soft at={[0.2, 0.75, D - 0.08]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
+      <Soft at={[-0.2, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+      <Soft at={[0.6, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
       <Box at={[-1.05, 0.25, 4.95]} size={[0.42, 0.5, 0.38]} color={C.oak} />
       <Ball at={[-1.05, 0.66, 4.95]} r={0.12} color={C.glow} glow />
       {/* curtains */}
@@ -316,8 +352,8 @@ function Office() {
       <Box at={[0.3, 1.02, 4.42]} size={[0.62, 0.38, 0.03]} color={C.ink} rough={0.4} />
       <Cyl at={[0.3, 0.8, 4.42]} r={0.02} h={0.12} color={C.ink} />
       <Cyl at={[0.3, 0.22, 3.5]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
-      <Box at={[0.3, 0.47, 3.5]} size={[0.5, 0.07, 0.5]} color={C.sage} />
-      <Box at={[0.3, 0.8, 3.27]} size={[0.48, 0.52, 0.06]} color={C.sage} />
+      <Soft at={[0.3, 0.47, 3.5]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
+      <Soft at={[0.3, 0.8, 3.27]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
       {/* bookshelf on the side wall */}
       <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
       {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
@@ -341,8 +377,8 @@ function Salon({ xs }: { xs: number[] }) {
           {/* the chair */}
           <Cyl at={[x, 0.02, 1.05]} r={0.28} h={0.04} color={C.ink} metal={0.7} rough={0.4} />
           <Cyl at={[x, 0.24, 1.05]} r={0.04} h={0.42} color={C.brass} metal={1} rough={0.35} />
-          <Box at={[x, 0.5, 1.05]} size={[0.52, 0.12, 0.5]} color={C.ink} rough={0.5} />
-          <Box at={[x, 0.8, 1.29]} size={[0.5, 0.5, 0.08]} color={C.ink} rough={0.5} />
+          <Soft at={[x, 0.5, 1.05]} size={[0.52, 0.12, 0.5]} color={C.ink} r={0.05} />
+          <Soft at={[x, 0.8, 1.29]} size={[0.5, 0.5, 0.08]} color={C.ink} r={0.035} />
           <Box at={[x - 0.28, 0.66, 1.05]} size={[0.05, 0.05, 0.42]} color={C.brass} rough={0.4} />
           <Box at={[x + 0.28, 0.66, 1.05]} size={[0.05, 0.05, 0.42]} color={C.brass} rough={0.4} />
         </group>
@@ -351,8 +387,8 @@ function Salon({ xs }: { xs: number[] }) {
       {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
       <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
       {/* waiting bench and reception, at the back */}
-      <Box at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} />
-      <Box at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} />
+      <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
+      <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
       <Box at={[1.9, 0.52, 4.5]} size={[1.2, 1.04, 0.5]} color={C.walnut} rough={0.6} />
       <Box at={[1.9, 1.06, 4.5]} size={[1.3, 0.04, 0.58]} color={C.white} rough={0.3} />
       <Plant at={[2.7, 0, 3.4]} s={0.8} />
@@ -387,13 +423,13 @@ function Shop() {
 // ── one entry per room ──────────────────────────────────────
 
 type Mood = { ambient: number; sun: number; tint: string };
-const LOOK: Record<RoomId, { floor: FloorKind; repeat?: number; window: WindowKind; mood: Mood }> = {
+const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }> = {
   living: { floor: "wood", window: "single", mood: { ambient: 0.6, sun: 1.8, tint: "#fff4e2" } },
   hall: { floor: "wood", window: "small", mood: { ambient: 0.65, sun: 1.5, tint: "#fff1dc" } },
-  bath: { floor: "tile", repeat: 5, window: "small", mood: { ambient: 0.7, sun: 1.6, tint: "#f1f6fb" } },
+  bath: { floor: "tile", window: "small", mood: { ambient: 0.7, sun: 1.6, tint: "#f1f6fb" } },
   bedroom: { floor: "wood", window: "single", mood: { ambient: 0.55, sun: 1.5, tint: "#ffeeda" } },
   office: { floor: "wood", window: "single", mood: { ambient: 0.65, sun: 1.8, tint: "#fbf7ef" } },
-  salon: { floor: "checker", repeat: 3, window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#ffffff" } },
+  salon: { floor: "checker", window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#ffffff" } },
   shop: { floor: "concrete", window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#fffaf2" } },
 };
 
@@ -403,7 +439,7 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
 export function Room({ room, wall, evening, xs }: { room: RoomId; wall: string; evening: boolean; xs: number[] }) {
   const look = LOOK[room];
   return (
-    <Shell wall={wall} floor={look.floor} repeat={look.repeat} window={look.window} evening={evening}>
+    <Shell wall={wall} floor={look.floor} window={look.window} evening={evening}>
       {room === "living" && <Living />}
       {room === "hall" && <Hall />}
       {room === "bath" && <Bath />}

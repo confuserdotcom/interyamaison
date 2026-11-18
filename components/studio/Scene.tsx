@@ -1,11 +1,14 @@
 "use client";
 
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
+import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type MirrorSpec, centres } from "@/lib/mirror";
-import { WALLS } from "@/lib/rooms";
+import { QUALITY, START_TIER, type Quality, reflectorSize, stepDown, stepUp } from "@/lib/quality";
+import { ROOM_SIZE, WALLS } from "@/lib/rooms";
 import { type Kick, MirrorModel, placement } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
 
@@ -13,7 +16,7 @@ export type View = { steam: boolean; evening: boolean; figure: boolean; dims: bo
 type Place = (x: number, y: number) => void;
 
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace }: { spec: MirrorSpec; view: View; onPlace: Place }) {
+function MirrorRow({ spec, view, onPlace, quality }: { spec: MirrorSpec; view: View; onPlace: Place; quality: Quality }) {
   const get = useThree((s) => s.get);
   // while a mirror is being moved, the room must not turn with it
   const orbit = (on: boolean) => {
@@ -61,7 +64,7 @@ function MirrorRow({ spec, view, onPlace }: { spec: MirrorSpec; view: View; onPl
   return (
     <group onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {xs.map((x, i) => (
-        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={xs.length > 1 ? 512 : 1024} />
+        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={reflectorSize(quality, xs.length)} />
       ))}
     </group>
   );
@@ -141,14 +144,24 @@ export default function Scene({ spec, view, onPlace, fallback }: Props) {
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
   const edge = xs[xs.length - 1] + spec.width / 200;
+  const [tier, setTier] = useState(START_TIER);
+  const q = QUALITY[tier];
+  const depth = ROOM_SIZE.depth / 100, width = ROOM_SIZE.width / 100;
 
   return (
-    <Canvas shadows dpr={[1, 2]} fallback={fallback} camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}>
+    <Canvas
+      shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
+      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
+      camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}
+    >
+      {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
+      <PerformanceMonitor onDecline={() => setTier(stepDown)} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
       <color attach="background" args={[WALLS[spec.wall]]} />
       <ambientLight intensity={mood.ambient * (view.evening ? 0.45 : 1)} color={view.evening ? "#ffe6c4" : mood.tint} />
       <directionalLight
+        key={q.shadow}
         position={[-1.4, 2.6, 4.4]} intensity={mood.sun * dusk} color={view.evening ? "#ffd9a8" : mood.tint} castShadow
-        shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004}
+        shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0004} shadow-normalBias={0.004} shadow-radius={6}
         shadow-camera-left={-3.2} shadow-camera-right={3.2} shadow-camera-top={3} shadow-camera-bottom={-1}
       />
 
@@ -164,7 +177,13 @@ export default function Scene({ spec, view, onPlace, fallback }: Props) {
       </Environment>
 
       <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={xs} />
-      <MirrorRow spec={spec} view={view} onPlace={onPlace} />
+      {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
+      <ContactShadows
+        key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}`}
+        position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
+        blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
+      />
+      <MirrorRow spec={spec} view={view} onPlace={onPlace} quality={q} />
       {view.dims && <Dimensions spec={spec} />}
       {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
 
@@ -175,6 +194,14 @@ export default function Scene({ spec, view, onPlace, fallback }: Props) {
         minAzimuthAngle={-0.95} maxAzimuthAngle={0.95}
         minPolarAngle={1.05} maxPolarAngle={1.62}
       />
+
+      {/* only colours brighter than white glow: lamps and LEDs, never the walls */}
+      {q.post && (
+        <EffectComposer multisampling={4}>
+          <Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={0.3} intensity={0.7} radius={0.7} />
+          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }
