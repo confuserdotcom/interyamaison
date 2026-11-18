@@ -102,7 +102,7 @@
 .adm .btn-danger { background: var(--surface); color: var(--bad); border-color: var(--line-2); }
 .adm .btn-danger:hover { background: var(--bad-tint); border-color: var(--bad); }
 .adm .btn-block { width: 100%; }
-.adm .btn-small { min-height: 36px; padding: 0 12px; font-size: 0.875rem; }
+.adm .btn-small { min-height: 44px; padding: 0 14px; font-size: 0.875rem; }
 
 /* Fields: label above, help under the label, error under the field */
 .adm .field { display: grid; gap: 6px; min-width: 0; }
@@ -394,7 +394,7 @@
 
 /* Settings sub navigation */
 .adm .subnav { display: flex; gap: 4px; margin: 0; padding: 4px; list-style: none; background: #eeece9; border-radius: 10px; width: fit-content; max-width: 100%; overflow-x: auto; }
-.adm .subnav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--r); font-weight: 500; font-size: 0.9375rem; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
+.adm .subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--r); font-weight: 500; font-size: 0.9375rem; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
 .adm .subnav a:hover { color: var(--ink); }
 .adm .subnav a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(43 33 28 / 0.08); }
 

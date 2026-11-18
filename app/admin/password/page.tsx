@@ -8,7 +8,7 @@ export default function Password() {
   const [state, action, pending] = useActionState(setPassword, {});
   return (
     <AuthFrame title="Choisir un mot de passe" lead="Au moins 12 caractères. Une phrase courte que vous retenez facilement fait un bon mot de passe.">
-      <form action={action} className="stack">
+      <form action={action} className="stack" noValidate>
         <label>
           Nouveau mot de passe
           <input name="password" type="password" autoComplete="new-password" minLength={12} required />
