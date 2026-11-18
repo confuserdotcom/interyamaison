@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, GLOW_INSIDE, GLOW_REACH, glowAt, glowBand, ledLevels, ringBand } from "./glow";
-import { area, offset, outline } from "./mirror";
+import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, GLOW_INSIDE, GLOW_REACH, glowAt, glowBand, ledLevels, ringBand, triArea } from "./glow";
+import { DEFAULT_SPEC, area, normalize, offset, outline } from "./mirror";
+import { type ShapeId, shapeIds } from "./site";
 
 describe("glowAt", () => {
   it("is full behind the mirror and at its edge, gone at the reach", () => {
@@ -84,4 +85,46 @@ describe("front light band", () => {
       expect(FRONT_GLOW.at(-1)![1]).toBe(0);
     });
   }
+});
+
+describe("front light band at the corners", () => {
+  // the folded area of a band: triangles wound the other way from the rest
+  // the area wound the wrong way: a fold over itself, or the whole band facing the wall
+  const backwards = (b: ReturnType<typeof ringBand>) => {
+    let neg = 0;
+    for (let t = 0; t < b.index.length; t += 3) neg += Math.max(0, -triArea(b.positions, b.index[t], b.index[t + 1], b.index[t + 2]));
+    return neg;
+  };
+  const sizes = (shape: ShapeId) => {
+    const all = [[30, 30], [40, 60], [50, 70], [80, 160], [120, 60], [60, 200], [140, 200], [100, 100]];
+    return all.map(([w, h]) => normalize({ ...DEFAULT_SPEC, shape, width: w, height: h })).map((s) => [s.width, s.height]);
+  };
+  it("faces the room and never folds over itself (folds lit up as bright triangles in the corners)", () => {
+    for (const shape of shapeIds) for (const [w, h] of sizes(shape)) {
+      const o = outline(shape, w, h, 240);
+      for (const rings of [FRONT_GLOW, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]] as [number, number][]]) {
+        // under a square millimetre in all, too small to see
+        expect(backwards(ringBand(o, rings)), `${shape} ${w}x${h}`).toBeLessThan(1e-6);
+      }
+    }
+  });
+  it("faces the room on the wall wash too", () => {
+    for (const shape of shapeIds) {
+      const g = glowBand(outline(shape, 80, 80, 240));
+      let sum = 0;
+      for (let t = 0; t < g.index.length; t += 3) sum += triArea(g.positions, g.index[t], g.index[t + 1], g.index[t + 2]);
+      expect(sum, shape).toBeGreaterThan(0);
+    }
+  });
+  it("turns the arch's square bottom corners square, the same distance from both edges", () => {
+    const o = outline("arch", 80, 160, 240);
+    for (const d of [FRONT_BAND[0], FRONT_BAND[1]]) {
+      const ring = offset(o, d);
+      const right = Math.max(...ring.map((p) => p[0])), bottom = Math.min(...ring.map((p) => p[1]));
+      expect(right).toBeCloseTo(0.4 + d, 4);
+      expect(bottom).toBeCloseTo(-0.8 - d, 4);
+      // the corner point itself is there, not cut across
+      expect(ring.some(([x, y]) => Math.abs(x - right) < 1e-4 && Math.abs(y - bottom) < 1e-4)).toBe(true);
+    }
+  });
 });
