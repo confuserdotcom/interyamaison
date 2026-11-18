@@ -9,9 +9,10 @@ const phone = () => `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, 
 const year = Number(new Intl.DateTimeFormat("en", { timeZone: "Africa/Casablanca", year: "numeric" }).format(new Date()));
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());
 
-const ok = <T>(r: { data: T; error: unknown }) => {
+/** the data, or the error thrown (functions that return nothing give null) */
+const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   if (r.error) throw r.error;
-  return r.data;
+  return r.data as NonNullable<T>;
 };
 const request = async () => {
   const { data, error } = await service().rpc("submit_request", { p: { source: "configurator", name: "Client Devis", phone: phone(), lang: "fr" } });

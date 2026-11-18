@@ -1,23 +1,29 @@
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
+import { formatMAD } from "@/lib/money";
+import { ORDER_STATUS, QUOTE_STATUS, type OrderStatus, type QuoteStatus, orderPill, quotePill } from "@/lib/quotes/labels";
 import { SOURCE, STATUS, type Source } from "@/lib/requests/labels";
+import { newQuote } from "../../quotes/actions";
 import { supabaseServer } from "@/lib/supabase/server";
 import { BlockButton, ClientForm } from "./ClientForm";
 
 export const metadata = { title: "Client" };
 
-export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erreur?: string }> }) {
   await requireTeam();
   const { id } = await params;
+  const { erreur } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const sb = await supabaseServer();
-  const [{ data: c }, { data: reqs }] = await Promise.all([
+  const [{ data: c }, { data: reqs }, { data: quotes }, { data: orders }] = await Promise.all([
     sb.from("clients").select("*").eq("id", id).maybeSingle(),
     sb.from("requests").select("number, created_at, status, source, topic").eq("client_id", id).order("created_at", { ascending: false }),
+    sb.from("quotes").select("number, created_at, status, total_c").eq("client_id", id).order("created_at", { ascending: false }),
+    sb.from("order_list").select("number, created_at, status, agreed_c, left_c").eq("client_id", id).order("created_at", { ascending: false }),
   ]);
   if (!c) notFound();
 
@@ -35,8 +41,39 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         </p>
       </header>
 
+      {erreur === "devis" && <p className="alert alert-bad" role="alert">Le devis n&apos;a pas été créé. Réessayez.</p>}
+
       <div className="detail-grid">
         <div className="stack">
+          <section className="card stack" aria-labelledby="h-sales" data-client-sales>
+            <h2 id="h-sales">Devis et commandes</h2>
+            {orders?.length ? (
+              <ul className="mini-list">
+                {orders.map((o) => (
+                  <li key={o.number}>
+                    <Link className="link" href={`/admin/orders/${o.number}`}>{o.number}</Link>{" "}
+                    <span className={orderPill(o.status as OrderStatus)}>{ORDER_STATUS[o.status as OrderStatus]}</span>{" "}
+                    <span className="meta">{formatMAD(o.agreed_c!)}{o.status !== "cancelled" && o.left_c! > 0 ? `, reste ${formatMAD(o.left_c!)}` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {quotes?.length ? (
+              <ul className="mini-list">
+                {quotes.map((q) => (
+                  <li key={q.number}>
+                    <Link className="link" href={`/admin/quotes/${q.number}`}>{q.number}</Link>{" "}
+                    <span className={quotePill(q.status as QuoteStatus)}>{QUOTE_STATUS[q.status as QuoteStatus]}</span>{" "}
+                    <span className="meta">{formatMAD(q.total_c)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted">Pas encore de devis. Pour une vente au showroom, faites le devis ici.</p>}
+            <form action={newQuote}>
+              <input type="hidden" name="client" value={c.id} />
+              <button className="btn btn-quiet" data-new-quote><Plus aria-hidden="true" strokeWidth={1.75} />Nouveau devis</button>
+            </form>
+          </section>
           <section className="card" aria-labelledby="h-reqs">
             <h2 id="h-reqs">Demandes</h2>
             {reqs?.length ? (

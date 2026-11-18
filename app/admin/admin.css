@@ -531,3 +531,46 @@
 @media (max-width: 639px) {
   .adm .reply-bar .btn { flex-direction: column; gap: 4px; min-height: 64px; padding: 0 6px; font-size: 0.875rem; }
 }
+
+/* Quotes: the line editor. One block per line; on a desk the numbers sit in a row */
+.adm .qedit { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: qline; }
+.adm .qedit > li { padding: 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--ground); }
+.adm .qedit fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.adm .qedit-top { display: grid; gap: 12px; }
+.adm .qedit-nums { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; }
+.adm .qedit-nums .field:nth-child(3) { grid-column: 1 / -1; }
+.adm .qedit-remove { justify-self: start; color: var(--bad); }
+.adm .qedit [aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+@media (min-width: 640px) {
+  .adm .qedit-top { grid-template-columns: minmax(0, 1fr) 11em; }
+  .adm .qedit-nums { grid-template-columns: 6em minmax(0, 12em) minmax(0, 12em); }
+  .adm .qedit-nums .field:nth-child(3) { grid-column: auto; }
+}
+
+/* Quotes and orders: lines as the client reads them, and the totals */
+.adm .qlines { display: grid; margin: 0; padding: 0; list-style: none; }
+.adm .qlines > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.adm .qlines > li:first-child { border-top: 0; padding-top: 0; }
+.adm .qline-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.adm .qline-main strong { font-weight: 600; }
+.adm .qline-detail { flex-basis: 100%; white-space: pre-line; color: var(--ink-2); font-size: 0.875rem; }
+.adm .qline-money { display: grid; justify-items: end; align-content: start; text-align: right; font-variant-numeric: tabular-nums; }
+.adm .qline-money strong { font-weight: 600; white-space: nowrap; }
+.adm .qtotals, .adm .money { display: grid; margin: 0; font-variant-numeric: tabular-nums; }
+.adm .qtotals > div, .adm .money > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+.adm .qtotals dt, .adm .money dt { color: var(--ink-2); }
+.adm .qtotals dd, .adm .money dd { margin: 0; font-weight: 500; white-space: nowrap; }
+.adm .qtotals > .qtotal { border-top: 1px solid var(--line-2); padding-top: 10px; font-size: 1.125rem; }
+.adm .qtotal dt { color: var(--ink); font-weight: 600; }
+.adm .qtotal dd { font-weight: 700; }
+
+/* An order's money: what is left to pay stands out until it is zero */
+.adm .money { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.adm .money > div { display: grid; gap: 2px; justify-content: start; padding: 10px 12px; border-radius: var(--r); background: var(--ground); }
+.adm .money dt { font-size: 0.875rem; }
+.adm .money dd { font-size: 1.125rem; font-weight: 600; }
+.adm .money > .money-left { background: var(--brass-tint); }
+.adm .money-left dd { color: var(--brass-ink); }
+.adm .money > .money-done { background: var(--ok-tint); }
+.adm .money-done dd { color: var(--ok); }
+.adm .pays > li.voided .who strong { text-decoration: line-through; color: var(--ink-3); }
