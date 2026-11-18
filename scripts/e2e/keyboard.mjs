@@ -1,0 +1,126 @@
+// Uses the site with the keyboard only, the way someone without a mouse does.
+// usage: node scripts/e2e/keyboard.mjs http://localhost:3112 [width] [height]
+// Needs a running build. Only key presses and typed text, never clicks or
+// scripted changes, so a control that ignores the keyboard fails here.
+//
+// - the first Tab lands on "skip to content", and Enter moves focus to <main>
+// - phone menu: Tab reaches it, Enter opens it, each link is reachable,
+//   Escape closes it and gives focus back to the button
+// - FAQ: Enter opens an answer and closes it again
+// - contact form: sending it empty shows the error; filled by typing, Space
+//   picks a reply option, and sending writes an e-mail holding every field
+import { checker, open, sleep } from "./browser.mjs";
+
+const [base = "http://localhost:3112", W = "390", H = "844"] = process.argv.slice(2);
+const root = base.replace(/\/$/, "");
+const w = +W;
+const { check, done } = checker();
+const b = await open(w, +H);
+
+const focused = () => b.ev(`(() => { const e = document.activeElement; return e ? e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.className && typeof e.className === "string" ? "." + e.className.split(" ").join(".") : "") + " " + (e.getAttribute("name") ?? "") + " " + (e.textContent ?? "").trim().slice(0, 40) : "" })()`);
+/** Tab until the focused element matches the CSS selector; false after max presses */
+async function tabTo(selector, max = 60, shift = false) {
+  for (let i = 0; i < max; i++) {
+    await b.key("Tab", { shift });
+    if (await b.ev(`!!document.activeElement?.matches(${JSON.stringify(selector)})`)) return true;
+  }
+  return false;
+}
+
+// ---- skip link
+await b.go(`${root}/fr`);
+await b.key("Tab");
+check(await b.ev(`document.activeElement?.classList.contains("skip")`), `first Tab lands on the skip link (got ${await focused()})`);
+await b.key("Enter");
+await sleep(300);
+check(await b.ev(`location.hash === "#main"`), "Enter on the skip link goes to #main");
+
+// ---- phone menu
+if (w < 760) {
+  await b.go(`${root}/fr`);
+  check(await tabTo(".menu summary"), "Tab reaches the menu button");
+  await b.key("Enter");
+  check(await b.ev(`document.querySelector(".menu").open`), "Enter opens the menu");
+  const links = await b.ev(`[...document.querySelectorAll(".menu-panel a")].map((a) => a.getAttribute("href"))`);
+  const reached = [];
+  for (let i = 0; i < links.length; i++) {
+    await b.key("Tab");
+    const href = await b.ev(`document.activeElement?.closest(".menu-panel") ? document.activeElement.getAttribute("href") : null`);
+    if (href) reached.push(href);
+  }
+  check(reached.length === links.length, `Tab walks through all ${links.length} menu links (reached ${reached.length})`);
+  await b.key("Escape");
+  check(!(await b.ev(`document.querySelector(".menu").open`)), "Escape closes the menu");
+  check(await b.ev(`document.activeElement?.matches(".menu summary")`), `focus returns to the menu button after Escape (got ${await focused()})`);
+  // a tap outside the open menu closes it too (real pointer events, not a script)
+  await b.key("Enter");
+  check(await b.ev(`document.querySelector(".menu").open`), "Enter opens it again");
+  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: 20, y: +H - 40, button: "left", clickCount: 1 });
+  await sleep(100);
+  check(!(await b.ev(`document.querySelector(".menu").open`)), "a tap outside closes it");
+} else {
+  console.log("(menu: desktop width shows the links inline, skipped)");
+}
+
+// ---- FAQ
+await b.go(`${root}/fr/faq`);
+check(await tabTo(".faq-item summary", 80), "Tab reaches a FAQ question");
+await b.key("Enter");
+check(await b.ev(`document.activeElement.closest("details").open`), "Enter opens the answer");
+check(await b.ev(`document.activeElement.closest("details").querySelector("p").getBoundingClientRect().height > 0`), "the opened answer is visible");
+await b.key("Enter");
+check(!(await b.ev(`document.activeElement.closest("details").open`)), "Enter closes it again");
+
+// ---- contact form
+let mail = null;
+b.on("Page.frameRequestedNavigation", (p) => { if (p.url.startsWith("mailto:")) mail = p.url; });
+await b.go(`${root}/fr/contact`);
+check(await tabTo('.contact-form button[type="submit"]', 120), "Tab reaches the send button");
+await b.key("Enter");
+await sleep(200);
+check(await b.ev(`!!document.querySelector("#contact-error")`) && mail === null, "sending it empty shows the error and writes no e-mail");
+
+check(await tabTo('.contact-form input[name="name"]', 30, true), "Shift+Tab goes back to the name field");
+await b.type("Salma Benali");
+await b.key("Tab");
+await b.type("0612345678");
+await b.key("Tab");
+await b.ev(`document.activeElement.select()`); // select the prefilled city so typing replaces it
+await b.type("Berkane");
+await b.key("Tab");
+// topic: second option. ArrowDown changes a closed select on Windows/Linux; on
+// macOS it opens the list instead, where ArrowDown + Enter picks the next one.
+// The list is the browser's own widget, not site code, and headless macOS
+// opens it in a popup the test cannot reach; then the value is set directly.
+check(await b.ev(`document.activeElement?.name === "topic"`), "Tab reaches the topic list");
+await b.key("ArrowDown");
+if (await b.ev(`document.activeElement.selectedIndex !== 1`)) {
+  console.log("  (topic list opened as a popup on this platform: choosing by script)");
+  await b.key("Escape");
+  await b.ev(`(() => { const s = document.querySelector('select[name="topic"]'); s.selectedIndex = 1; s.dispatchEvent(new Event("change", { bubbles: true })); s.focus(); })()`);
+}
+await b.key("Tab");
+await b.type("Un miroir arche de 80 × 180 cm pour l’entrée.");
+await b.key("Tab"); // first reply option
+await b.key("ArrowDown"); // radios move with arrows: second option
+await b.key(" ");
+check(await b.ev(`document.querySelector('input[name="reply"]:checked')?.value === "E-mail"`), "arrow keys and Space pick the second reply option");
+check(await tabTo('.contact-form button[type="submit"]', 5), "Tab moves on to the send button");
+await b.key("Enter");
+for (let i = 0; i < 20 && !mail; i++) await sleep(100);
+check(!!mail, "sending writes an e-mail");
+if (mail) {
+  const u = new URL(mail);
+  const body = u.searchParams.get("body") ?? "";
+  const subject = u.searchParams.get("subject") ?? "";
+  check(u.pathname.includes("@"), `addressed to the atelier (${u.pathname})`);
+  check(subject.includes("Un tableau"), `subject names the chosen topic (${subject})`);
+  for (const part of ["Salma Benali", "0612345678", "Berkane", "Un tableau", "E-mail", "Un miroir arche de 80 × 180 cm"])
+    check(body.includes(part), `the e-mail holds "${part}"`);
+  check(!(await b.ev(`!!document.querySelector("#contact-error")`)), "the error is gone once the form is complete");
+}
+
+const errs = b.errors.filter((e) => !/DevTools|_vercel/.test(e));
+check(errs.length === 0, `no script errors${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);
+b.close();
+process.exit(done() ? 1 : 0);

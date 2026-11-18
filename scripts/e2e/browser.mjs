@@ -21,10 +21,11 @@ export async function open(w, h, { reduce = false } = {}) {
   for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(250); } }
   const ws = new WebSocket(targets.find((x) => x.type === "page").webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
-  let id = 0; const pending = new Map(); const errors = [];
+  let id = 0; const pending = new Map(); const errors = []; const listeners = [];
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id) pending.get(d.id)?.(d.result);
+    if (d.method) for (const [method, cb] of listeners) if (method === d.method) cb(d.params);
     if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.text);
     if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errors.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
   };
@@ -35,6 +36,17 @@ export async function open(w, h, { reduce = false } = {}) {
   const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result.value;
   return {
     send, ev, errors,
+    /** call cb with the params of every DevTools event named method */
+    on: (method, cb) => listeners.push([method, cb]),
+    /** press one key the way a keyboard does (keyDown, then keyUp) */
+    key: async (key, { shift = false } = {}) => {
+      const codes = { Tab: 9, Enter: 13, Escape: 27, " ": 32, ArrowDown: 40, ArrowUp: 38 };
+      const base = { key, code: key === " " ? "Space" : key, windowsVirtualKeyCode: codes[key], modifiers: shift ? 8 : 0 };
+      await send("Input.dispatchKeyEvent", { type: "keyDown", ...base, ...(key === "Enter" ? { text: "\r" } : key === " " ? { text: " " } : {}) });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+      await sleep(60);
+    },
+    type: (text) => send("Input.insertText", { text }),
     go: async (url) => { await send("Page.navigate", { url: "about:blank" }); await sleep(200); await send("Page.navigate", { url }); await sleep(3000); },
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),
     close: () => chrome.kill(),
