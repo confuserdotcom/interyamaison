@@ -4,6 +4,7 @@ import { RoomIndex } from "@/components/RoomPages";
 import { Footer, Nav } from "@/components/Sections";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { roomPages } from "@/lib/roomPages";
+import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -15,11 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!locales.includes(lang as Locale)) return {};
   const c = roomPages[lang as Locale].index;
-  return {
-    title: `${c.title} — Interya`,
-    description: c.description,
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/pieces`])) },
-  };
+  return seoMeta({ lang: lang as Locale, path: "/pieces", title: `${c.title} — Interya`, description: c.description });
 }
 
 export default async function Page({ params }: Props) {

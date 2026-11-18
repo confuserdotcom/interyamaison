@@ -3,18 +3,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Footer, Nav } from "@/components/Sections";
 import { Studio } from "@/components/studio/Studio";
+import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  const t = dicts[(locales.includes(lang as Locale) ? lang : "fr") as Locale];
-  return {
-    title: t.studio.title,
-    description: t.studio.description,
-    alternates: { languages: { fr: "/fr/configurateur", en: "/en/configurateur" } },
-  };
+  const l = (locales.includes(lang as Locale) ? lang : "fr") as Locale;
+  const t = dicts[l];
+  return seoMeta({ lang: l, path: "/configurateur", title: t.studio.title, description: t.studio.description });
 }
 
 export default async function Page({ params }: Props) {

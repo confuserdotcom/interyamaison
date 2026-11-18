@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { articles } from "./journal";
+import { pageIds } from "./pages";
+import { roomSlugs } from "./roomPages";
+import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries } from "./seo";
+import { locales } from "./site";
+
+describe("alternatesFor", () => {
+  it("points the canonical at the page itself and lists every language plus x-default", () => {
+    expect(alternatesFor("en", "/pieces/salon")).toEqual({
+      canonical: "/en/pieces/salon",
+      languages: { fr: "/fr/pieces/salon", en: "/en/pieces/salon", "x-default": "/fr/pieces/salon" },
+    });
+  });
+
+  it("handles the home page without a trailing slash", () => {
+    expect(alternatesFor("fr", "").canonical).toBe("/fr");
+  });
+});
+
+describe("seoMeta", () => {
+  it("shares the same title, description and url it is given", () => {
+    const m = seoMeta({ lang: "en", path: "/faq", title: "FAQ — Interya", description: "Answers" });
+    expect(m.openGraph).toMatchObject({ title: "FAQ — Interya", description: "Answers", url: "/en/faq", locale: "en_GB" });
+    expect(m.twitter).toMatchObject({ card: "summary_large_image", title: "FAQ — Interya" });
+    expect(m.robots).toBeUndefined();
+  });
+
+  it("uses the alt text in the page's language for the share picture", () => {
+    const fr = seoMeta({ lang: "fr", path: "", title: "t", description: "d" });
+    const images = (fr.openGraph as { images: { alt: string; url: string }[] }).images;
+    expect(images[0].url).toMatch(/^\/photos\/.+\.jpg$/);
+    expect(images[0].alt).toMatch(/showroom/i);
+  });
+
+  it("keeps a draft out of search results but lets crawlers follow its links", () => {
+    expect(seoMeta({ lang: "fr", path: "/x", title: "t", description: "d", noindex: true }).robots).toEqual({ index: false, follow: true });
+  });
+});
+
+describe("roomSharePhoto", () => {
+  it("gives every room page a real photo", () => {
+    for (const s of roomSlugs) expect(roomSharePhoto(s).src).toMatch(/^\/photos\//);
+  });
+});
+
+describe("indexablePaths", () => {
+  const paths = indexablePaths();
+
+  it("lists the home, configurator, every room and every content page once", () => {
+    expect(paths).toContain("");
+    expect(paths).toContain("/configurateur");
+    for (const s of roomSlugs) expect(paths).toContain(`/pieces/${s}`);
+    for (const p of pageIds) expect(paths).toContain(`/${p}`);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("leaves out unreviewed articles and the maintenance page", () => {
+    for (const a of articles.filter((x) => !x.reviewed)) expect(paths).not.toContain(`/journal/${a.slug}`);
+    expect(paths.some((p) => p.includes("maintenance"))).toBe(false);
+  });
+});
+
+describe("sitemapEntries", () => {
+  const entries = sitemapEntries("https://example.ma");
+
+  it("has one absolute url per page and language, each with its translations", () => {
+    expect(entries).toHaveLength(indexablePaths().length * locales.length);
+    for (const e of entries) {
+      expect(e.url).toMatch(/^https:\/\/example\.ma\/(fr|en)(\/|$)/);
+      expect(Object.keys(e.alternates.languages).sort()).toEqual([...locales].sort());
+      expect(Object.values(e.alternates.languages)).toContain(e.url);
+    }
+  });
+});
+
+describe("robots", () => {
+  it("blocks everything until the real domain is set", () => {
+    expect(shouldIndex({})).toBe(false);
+    expect(robotsRules({}).rules).toEqual([{ userAgent: "*", disallow: "/" }]);
+  });
+
+  it("blocks preview builds and the maintenance period even with a domain", () => {
+    expect(shouldIndex({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "preview" })).toBe(false);
+    expect(shouldIndex({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", MAINTENANCE_MODE: "1" })).toBe(false);
+  });
+
+  it("opens the real domain and points at its sitemap", () => {
+    const r = robotsRules({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "production" }, "https://interya.ma");
+    expect(r).toMatchObject({ sitemap: "https://interya.ma/sitemap.xml" });
+    expect(r.rules[0]).toMatchObject({ userAgent: "*", allow: "/" });
+  });
+});
