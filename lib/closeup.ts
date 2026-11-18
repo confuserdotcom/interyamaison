@@ -5,7 +5,7 @@
  * camera move lives in components/studio/CameraRig.tsx.
  */
 
-import { FRAME_DEPTH, type MirrorSpec, centres, glassDepth, outline, placement } from "./mirror";
+import { FRAME_DEPTH, type MirrorSpec, centres, glassDepth, placement, shapeOutline } from "./mirror";
 import { ROOM_SIZE, type RoomSize, roomSize } from "./rooms";
 
 export type V3 = [number, number, number];
@@ -46,7 +46,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3) => scale(a, 1 / Math.hypot(...a));
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame" | "wallW" | "wallH">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame" | "wallW" | "wallH" | "custom">;
 
 /** Turns a direction in the mirror's own frame (it may lean) into the room's. */
 function tilt(spec: Spec, [x, y, z]: V3): V3 {
@@ -65,7 +65,7 @@ function toRoom(spec: Spec, cx: number, [x, y, z]: V3): V3 {
 function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: number) {
   const xs = centres(spec).map((c) => c / 100);
   const cx = side === 1 ? xs[xs.length - 1] : xs[0];
-  const o = outline(spec.shape, spec.width, spec.height);
+  const o = shapeOutline(spec);
   // the corner: the point furthest out towards the top and the chosen side
   let best = o[0];
   for (const p of o) if (side * p[0] + 0.8 * p[1] > side * best[0] + 0.8 * best[1]) best = p;

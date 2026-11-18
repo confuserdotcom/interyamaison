@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { FLY, FOV, type V3, closeup, ease, inRoom } from "./closeup";
 import { DEFAULT_SPEC, type MirrorSpec, normalize, slideRange } from "./mirror";
+import { makeShape, parseSvg } from "./customOutline";
 import { roomSize } from "./rooms";
 import { shapeIds } from "./site";
 
@@ -28,6 +29,14 @@ for (const shape of shapeIds)
           cases.push({ name: `wall ${wallW}x${wallH} ${shape} ${width}x${height} ${mount} ${frame} x${x} q${qty}`, spec: normalize({ ...spec, x: Math.sign(x) * slideRange(spec) }) });
         }
       }
+
+// a design of the visitor's own, with a pointed bottom and two lobes at the top
+{
+  const made = makeShape(parseSvg(`<svg><path d="M100 180 C 40 130 0 100 0 60 C 0 25 25 0 55 0 C 75 0 92 12 100 30 C 108 12 125 0 145 0 C 175 0 200 25 200 60 C 200 100 160 130 100 180 Z"/></svg>`), 80, { width: [30, 140], height: [30, 200] });
+  if (made.ok)
+    for (const mount of ["wall", "floor"] as const)
+      cases.push({ name: `custom heart ${mount}`, spec: normalize({ ...DEFAULT_SPEC, shape: "custom", custom: made.shape, width: made.width, mount }) });
+}
 
 describe("closeup", () => {
   for (const aspect of [1440 / 900, 390 / 470]) {

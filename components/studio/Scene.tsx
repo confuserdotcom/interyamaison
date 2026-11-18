@@ -158,15 +158,15 @@ function Vase({ at }: { at: V3 }) {
 /** Where the camera is held: the finish close-up (with the vase it brings into the reflection), or a person's own eyes. */
 function Shots({ spec, close, eye }: { spec: MirrorSpec; close: boolean; eye: Eye | null }) {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
-  const { shape, width, height, x, qty, mount, y, frame, wallW, wallH } = spec;
+  const { shape, width, height, x, qty, mount, y, frame, wallW, wallH, custom } = spec;
   const near = useMemo(
-    () => closeup({ shape, width, height, x, qty, mount, y, frame, wallW, wallH }, aspect),
-    [shape, width, height, x, qty, mount, y, frame, wallW, wallH, aspect],
+    () => closeup({ shape, width, height, x, qty, mount, y, frame, wallW, wallH, custom }, aspect),
+    [shape, width, height, x, qty, mount, y, frame, wallW, wallH, custom, aspect],
   );
   const ex = eye?.x, ez = eye?.z, eh = eye?.height;
   const eyes = useMemo(
-    () => (ex === undefined || ez === undefined || eh === undefined ? null : eyeShot({ shape, width, height, x, qty, mount, y, frame, wallW }, eh, { x: ex, z: ez })),
-    [shape, width, height, x, qty, mount, y, frame, wallW, ex, ez, eh],
+    () => (ex === undefined || ez === undefined || eh === undefined ? null : eyeShot({ shape, width, height, x, qty, mount, y, frame, wallW, custom }, eh, { x: ex, z: ez })),
+    [shape, width, height, x, qty, mount, y, frame, wallW, custom, ex, ez, eh],
   );
   const on = close || !!eyes;
   return (
@@ -258,7 +258,7 @@ export default function Scene({ spec, view, people, onPlace, fallback, close, on
       <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={xs} size={size} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
-        key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.wallW}-${spec.wallH}`}
+        key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.wallW}-${spec.wallH}-${spec.custom?.mm.join(" ") ?? ""}`}
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />

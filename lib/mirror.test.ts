@@ -5,6 +5,7 @@ import {
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
 import { shapeIds } from "./site";
+import { makeShape, parseSvg } from "./customOutline";
 
 const spec = (patch: Partial<MirrorSpec> = {}): MirrorSpec => ({ ...DEFAULT_SPEC, ...patch });
 
@@ -195,11 +196,59 @@ describe("your wall size", () => {
   });
 });
 
+describe("your own design", () => {
+  const svg = `<svg viewBox="0 0 200 200"><path d="M100 180 C 40 130 0 100 0 60 C 0 25 25 0 55 0 C 75 0 92 12 100 30 C 108 12 125 0 145 0 C 175 0 200 25 200 60 C 200 100 160 130 100 180 Z"/></svg>`;
+  const made = makeShape(parseSvg(svg), 80, { width: LIMITS.width, height: LIMITS.height });
+  if (!made.ok) throw new Error("the heart should be made");
+  const heart = normalize(spec({ shape: "custom", custom: made.shape, width: made.width }));
+  it("keeps the design's proportions: the height follows the width", () => {
+    expect(heart.width).toBe(80);
+    expect(heart.height).toBe(72);
+    const wider = normalize({ ...heart, width: 120, height: 10 });
+    expect(wider.height).toBe(108);
+  });
+  it("travels in the link as p and comes back the same", () => {
+    const q = toQuery(heart);
+    expect(q).toMatch(/[?&]?p=[A-Za-z0-9_-]+/);
+    expect(fromQuery(new URLSearchParams(q))).toEqual(heart);
+  });
+  it("falls back to the usual shape when the link's design is missing or broken", () => {
+    expect(fromQuery(new URLSearchParams("s=custom")).shape).toBe(DEFAULT_SPEC.shape);
+    expect(fromQuery(new URLSearchParams("s=custom&p=@@@")).shape).toBe(DEFAULT_SPEC.shape);
+  });
+  it("is measured and weighed like any mirror, from its own outline", () => {
+    const m = measure(heart);
+    // a heart covers less than its box
+    expect(m.glassArea).toBeGreaterThan(0.25 * 0.8 * 0.72);
+    expect(m.glassArea).toBeLessThan(0.8 * 0.72);
+    expect(m.weightKg).toBeGreaterThan(0);
+  });
+  it("draws its own outline, at the size asked, not a rectangle", () => {
+    const pts = outline("custom", heart.width, heart.height, 96, heart.custom);
+    expect(pts).toHaveLength(96);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.8, 2);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.72, 2);
+    expect(area(pts)).toBeCloseTo(measure(heart).glassArea, 1);
+  });
+  it("stays on the wall and within its size on a small wall", () => {
+    const small = normalize({ ...heart, width: 140, wallW: 150, wallH: 200 });
+    expect(small.width).toBeLessThanOrEqual(130);
+    expect(small.height).toBeLessThanOrEqual(185);
+    expect(small.y + small.height).toBeLessThanOrEqual(190);
+  });
+  it("is kept when another shape is picked, so it can be picked again", () => {
+    const arch = normalize({ ...heart, shape: "arch" });
+    expect(arch.custom).toEqual(heart.custom);
+    expect(toQuery(arch)).not.toMatch(/p=/);
+  });
+});
+
 describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
       room: "salon", wall: "sage", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
-      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3, wallW: 420, wallH: 260,
+      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3, wallW: 420, wallH: 260, custom: null,
     });
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
   });
