@@ -59,6 +59,16 @@ $$;
 revoke execute on function public.auth_role() from public;
 grant execute on function public.auth_role() to anon, authenticated;
 
+-- a manager who has finished the two-step login in this session (aal2).
+-- Manager rights hang on this, so a stolen password alone opens nothing,
+-- even when the database API is called directly.
+create function public.is_manager() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(public.auth_role() = 'manager' and (auth.jwt() ->> 'aal') = 'aal2', false)
+$$;
+revoke execute on function public.is_manager() from public;
+grant execute on function public.is_manager() to anon, authenticated;
+
 -- never leave the atelier without an active manager
 create function public.keep_one_manager() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -120,15 +130,15 @@ alter table public.activity enable row level security;
 create policy "team reads profiles" on public.profiles
   for select to authenticated using (public.auth_role() is not null);
 create policy "manager edits profiles" on public.profiles
-  for update to authenticated using (public.auth_role() = 'manager') with check (public.auth_role() = 'manager');
+  for update to authenticated using (public.is_manager()) with check (public.is_manager());
 
 create policy "everyone reads facts" on public.business_facts
   for select to anon, authenticated using (true);
 create policy "manager edits facts" on public.business_facts
-  for update to authenticated using (public.auth_role() = 'manager') with check (public.auth_role() = 'manager');
+  for update to authenticated using (public.is_manager()) with check (public.is_manager());
 
 create policy "manager reads history" on public.activity
-  for select to authenticated using (public.auth_role() = 'manager');
+  for select to authenticated using (public.is_manager());
 
 -- Table rights: the API roles get exactly what the policies need, nothing more.
 -- RLS filters rows; these grants fix which columns can ever be written, so

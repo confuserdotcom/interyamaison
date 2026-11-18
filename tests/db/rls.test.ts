@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { anon, makeUser, service, signedIn } from "./clients";
+import { type TestUser, anon, makeUser, service, signedIn } from "./clients";
 
-let manager: Awaited<ReturnType<typeof makeUser>>, staff: Awaited<ReturnType<typeof makeUser>>;
+let manager: TestUser, staff: TestUser;
 const facts = async () => (await service().from("business_facts").select("*").eq("id", 1).single()).data!;
 
 beforeAll(async () => {
@@ -18,14 +18,14 @@ describe("business facts", () => {
   test("visitors and staff cannot change them", async () => {
     const before = await facts();
     await anon().from("business_facts").update({ city: "Rabat" }).eq("id", 1);
-    const s = await signedIn(staff.email, staff.password);
+    const s = await signedIn(staff);
     await s.from("business_facts").update({ city: "Rabat" }).eq("id", 1);
     expect((await facts()).city).toBe(before.city);
   });
 
   test("the manager can, and version, author and history follow", async () => {
     const before = await facts();
-    const m = await signedIn(manager.email, manager.password);
+    const m = await signedIn(manager);
     const { data } = await m.from("business_facts").update({ street: "Test street" })
       .eq("id", 1).eq("version", before.version).select("version, updated_by, street").single();
     expect(data).toEqual({ version: before.version + 1, updated_by: manager.id, street: "Test street" });
@@ -39,26 +39,37 @@ describe("business facts", () => {
   });
 
   test("nobody but the trigger sets version, author or id", async () => {
-    const m = await signedIn(manager.email, manager.password);
+    const m = await signedIn(manager);
     for (const patch of [{ version: 999 }, { updated_by: staff.id }, { updated_at: "2000-01-01T00:00:00Z" }, { id: 2 }]) {
       const { error } = await m.from("business_facts").update(patch).eq("id", 1);
       expect(error?.code).toBe("42501");
     }
-    const s = await signedIn(manager.email, manager.password);
+    const s = await signedIn(manager);
     const { error } = await s.from("profiles").update({ id: staff.id, version: 5 }).eq("id", manager.id);
     expect(error?.code).toBe("42501");
   });
 
   test("nobody signed in can add or delete the facts row", async () => {
-    const m = await signedIn(manager.email, manager.password);
+    const m = await signedIn(manager);
     expect((await m.from("business_facts").insert({ name: "X", email: "x@x.test", city: "X", week: {} })).error).not.toBeNull();
     await m.from("business_facts").delete().eq("id", 1);
     expect((await facts()).name).toBe("Interya");
   });
 
+  test("the manager's password alone is not enough", async () => {
+    const before = await facts();
+    const half = await signedIn(manager, { secondStep: false });
+    const { data } = await half.from("business_facts").update({ city: "Rabat" }).eq("id", 1).select("id");
+    expect(data).toEqual([]);
+    expect((await facts()).city).toBe(before.city);
+    expect((await half.from("activity").select("id")).data).toEqual([]);
+    await half.from("profiles").update({ role: "manager" }).eq("id", staff.id);
+    expect((await service().from("profiles").select("role").eq("id", staff.id).single()).data!.role).toBe("staff");
+  });
+
   test("a stale save changes nothing", async () => {
     const before = await facts();
-    const m = await signedIn(manager.email, manager.password);
+    const m = await signedIn(manager);
     const { data } = await m.from("business_facts").update({ city: "Rabat" })
       .eq("id", 1).eq("version", before.version - 1).select("id");
     expect(data).toEqual([]);
@@ -74,7 +85,7 @@ describe("profiles", () => {
   });
 
   test("staff see names but cannot promote themselves", async () => {
-    const s = await signedIn(staff.email, staff.password);
+    const s = await signedIn(staff);
     const { data } = await s.from("profiles").select("id").eq("id", manager.id);
     expect(data).toHaveLength(1);
     await s.from("profiles").update({ role: "manager" }).eq("id", staff.id);
@@ -84,7 +95,7 @@ describe("profiles", () => {
 
   test("a deactivated person loses access at once", async () => {
     const extra = await makeUser("staff", "Ex Staff");
-    const s = await signedIn(extra.email, extra.password);
+    const s = await signedIn(extra);
     await service().from("profiles").update({ active: false }).eq("id", extra.id);
     const { data } = await s.from("profiles").select("id");
     expect(data).toEqual([]);
@@ -102,7 +113,7 @@ describe("profiles", () => {
 });
 
 test("staff cannot read the history", async () => {
-  const s = await signedIn(staff.email, staff.password);
+  const s = await signedIn(staff);
   const { data } = await s.from("activity").select("id");
   expect(data).toEqual([]);
 });
