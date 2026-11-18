@@ -51,6 +51,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"integration_events": {
+                  Row: {
+                    "at": string,"detail": NonNullable<Json>,"direction": string,"external_id": string | null,"id": number,"kind": string,"ok": boolean,"service": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"detail"?: NonNullable<Json>,"direction": string,"external_id"?: string | null,"id"?: never,"kind": string,"ok": boolean,"service": string
+                  }
+                  Update: {
+                    "at"?: string,"detail"?: NonNullable<Json>,"direction"?: string,"external_id"?: string | null,"id"?: never,"kind"?: string,"ok"?: boolean,"service"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "active": boolean,"created_at": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string,"updated_by": string | null,"version": number
@@ -73,6 +87,9 @@ export type Database = {
           Functions: {
             "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"is_manager":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {

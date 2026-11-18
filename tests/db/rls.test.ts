@@ -117,3 +117,22 @@ test("staff cannot read the history", async () => {
   const { data } = await s.from("activity").select("id");
   expect(data).toEqual([]);
 });
+
+describe("outside-service events", () => {
+  test("only the manager reads them, nobody signed in writes them", async () => {
+    await service().from("integration_events").insert({ service: "email", direction: "out", kind: "test", ok: true, external_id: `t-${Date.now()}` });
+    const m = await signedIn(manager);
+    expect((await m.from("integration_events").select("id")).data!.length).toBeGreaterThan(0);
+    const s = await signedIn(staff);
+    expect((await s.from("integration_events").select("id")).data).toEqual([]);
+    const { error } = await m.from("integration_events").insert({ service: "x", direction: "out", kind: "x", ok: true });
+    expect(error?.code).toBe("42501");
+  });
+
+  test("the same outside event is recorded once", async () => {
+    const id = `dup-${Date.now()}`;
+    const row = { service: "cmi", direction: "in", kind: "callback", ok: true, external_id: id };
+    expect((await service().from("integration_events").insert(row)).error).toBeNull();
+    expect((await service().from("integration_events").insert(row)).error?.code).toBe("23505");
+  });
+});
