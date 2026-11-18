@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Configurator } from "@/components/Configurator";
 import { Hero } from "@/components/Hero";
-import { CncTeaser, FaqPreview, ProsStrip, WorkStrip } from "@/components/HomeSections";
+import { CncTeaser, FaqPreview, ProsStrip, Reviews, WorkStrip } from "@/components/HomeSections";
 import { LogoAssembly } from "@/components/LogoAssembly";
 import { Journey } from "@/components/Journey";
 import { Process } from "@/components/Process";
@@ -35,6 +35,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
           <Process h2={p.process.h2} sub={p.process.sub} steps={p.process.steps} thread="page" />
           <CncTeaser p={p} lang={l} />
           <WorkStrip p={p} lang={l} />
+          <Reviews p={p} lang={l} />
           <RoomsRail rooms={t.rooms} />
           <Book t={t} />
         </div>

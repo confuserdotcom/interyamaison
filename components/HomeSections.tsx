@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { type PagesDict } from "@/lib/pages";
 import { PHOTOS } from "@/lib/photos";
+import { GOOGLE, REVIEWS } from "@/lib/reviews";
 import type { Locale } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
 import { PhotoStrip } from "./PhotoStrip";
@@ -36,6 +37,41 @@ export function WorkStrip({ p, lang }: { p: PagesDict; lang: Locale }) {
       <PhotoStrip h2={p.home.workH} lang={lang} photos={[PHOTOS.bathOrganic, PHOTOS.artPeony, PHOTOS.showroom, PHOTOS.artBoat]} />
       <div className="wrap home-work-more"><a className="link-more" href={`/${lang}/pieces`}>{p.home.workCta}</a></div>
     </>
+  );
+}
+
+/** Real reviews only, copied from the Google listing, with the score it shows. */
+export function Reviews({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const h = p.home;
+  const score = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(GOOGLE.rating);
+  return (
+    <section className="page-block home-reviews" aria-labelledby="reviews-h">
+      <div className="wrap">
+        <h2 id="reviews-h">{h.reviewsH}</h2>
+        <p className="home-reviews-score">
+          <span className="stars" aria-hidden="true">{"★".repeat(Math.round(GOOGLE.rating))}</span>
+          {h.reviewsScore(score, GOOGLE.count)}
+        </p>
+        <ul className="home-reviews-list">
+          {REVIEWS.map((r) => (
+            <li key={r.text}>
+              <blockquote>
+                <p lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined} className="review-own">{r.text}</p>
+                {r.lang !== lang && <p className="review-tr">{lang === "fr" ? `« ${r.fr} »` : `“${r.en}”`}<span>{h.reviewsTranslated}</span></p>}
+              </blockquote>
+              <p className="review-by">
+                <span className="stars" aria-label={`${r.stars}/5`}>{"★".repeat(r.stars)}</span>
+                <span><bdi lang={r.lang}>{r.author}</bdi>, {h.reviewsOn}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="home-reviews-links">
+          <a className="link-more" href={GOOGLE.url} target="_blank" rel="noopener noreferrer">{h.reviewsAll}</a>
+          <span>{h.reviewsWrite}</span>
+        </p>
+      </div>
+    </section>
   );
 }
 

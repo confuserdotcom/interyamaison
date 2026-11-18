@@ -490,6 +490,17 @@ html.lenis, html.lenis body { height: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .chips li { padding: 6px 14px; border: 1.5px dashed var(--brass-ink); border-radius: 999px; font-family: var(--hand); color: var(--brass-ink); }
 .home-work-more { margin-top: -40px; padding-bottom: var(--rhythm); }
+.home-reviews h2 { margin-bottom: 12px; }
+.home-reviews-score { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); margin-bottom: clamp(24px, 3vw, 40px); }
+.stars { color: var(--brass-ink); letter-spacing: 0.08em; }
+.home-reviews-list { list-style: none; padding: 0; display: grid; gap: 24px; max-width: 40em; }
+.home-reviews-list blockquote { margin: 0; display: grid; gap: 8px; }
+.review-own { justify-self: start; font: 500 clamp(1.5rem, 2.6vw, 2.1rem)/1.4 var(--display); color: var(--ink); }
+.review-tr { font-size: 1.0625rem; color: var(--ink); }
+.review-tr span { display: block; font-size: 0.8125rem; color: var(--muted); margin-top: 4px; }
+.review-by { margin-top: 10px; font-size: 0.9375rem; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.home-reviews-links { margin-top: clamp(24px, 3vw, 40px); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline; }
+.home-reviews-links span { color: var(--muted); }
 .home-pros { background: var(--ink); color: var(--cream); padding: clamp(40px, 6vw, 72px) 0; }
 .home-pros-inner { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: clamp(20px, 4vw, 56px); align-items: center; }
 .home-pros h2 { font: 500 clamp(2rem, 3.4vw, 2.8rem)/1.1 var(--display); color: var(--paper); margin-bottom: 8px; }
