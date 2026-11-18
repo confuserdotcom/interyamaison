@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
 import { BusinessLd } from "@/components/BusinessLd";
+import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import "../globals.css";
 
@@ -13,12 +14,11 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  const t = dicts[(locales.includes(lang as Locale) ? lang : "fr") as Locale];
+  const l = (locales.includes(lang as Locale) ? lang : "fr") as Locale;
+  const t = dicts[l];
   return {
     metadataBase: new URL(SITE_URL),
-    title: t.meta.title,
-    description: t.meta.description,
-    alternates: { languages: { fr: "/fr", en: "/en" } },
+    ...seoMeta({ lang: l, path: "", title: t.meta.title, description: t.meta.description }),
   };
 }
 

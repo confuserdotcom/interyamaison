@@ -4,6 +4,7 @@ import { ContentPage } from "@/components/ContentPages";
 import { Footer, Nav } from "@/components/Sections";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { type PageId, pageIds, pages } from "@/lib/pages";
+import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; page: string }> };
@@ -18,11 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, page } = await params;
   if (!known(lang, page)) return {};
   const c = pages[lang as Locale].pages[page as PageId];
-  return {
-    title: `${c.title} — Interya`,
-    description: c.description,
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/${page}`])) },
-  };
+  return seoMeta({ lang: lang as Locale, path: `/${page}`, title: `${c.title} — Interya`, description: c.description });
 }
 
 export default async function Page({ params }: Props) {

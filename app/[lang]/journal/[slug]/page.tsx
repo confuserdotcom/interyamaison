@@ -4,6 +4,7 @@ import { ArticleBody } from "@/components/Journal";
 import { Footer, Nav } from "@/components/Sections";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { articles } from "@/lib/journal";
+import { roomSharePhoto, seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -19,13 +20,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = find(lang, slug);
   if (!a) return {};
   const l = lang as Locale;
-  return {
+  return seoMeta({
+    lang: l,
+    path: `/journal/${slug}`,
     title: `${a.title[l]} — Interya`,
     description: a.description[l],
-    alternates: { languages: Object.fromEntries(locales.map((x) => [x, `/${x}/journal/${slug}`])) },
+    photo: a.room ? roomSharePhoto(a.room) : undefined,
+    type: "article",
     // kept out of search engines until the atelier has read it
-    robots: a.reviewed ? undefined : { index: false, follow: true },
-  };
+    noindex: !a.reviewed,
+  });
 }
 
 export default async function Page({ params }: Props) {

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { JournalIndex } from "@/components/Journal";
 import { Footer, Nav } from "@/components/Sections";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { journalCopy } from "@/lib/journal";
+import { articles, journalCopy } from "@/lib/journal";
+import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -15,11 +16,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!locales.includes(lang as Locale)) return {};
   const c = journalCopy[lang as Locale];
-  return {
+  return seoMeta({
+    lang: lang as Locale,
+    path: "/journal",
     title: `${c.title} — Interya`,
     description: c.description,
-    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `/${l}/journal`])) },
-  };
+    // an index of drafts only stays out of search engines too
+    noindex: !articles.some((a) => a.reviewed),
+  });
 }
 
 export default async function Page({ params }: Props) {
