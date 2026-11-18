@@ -5,8 +5,15 @@ import { clamp, smooth } from "./scrollScene";
  * with the scroll until it fills the screen. Pure maths.
  */
 
-/** 0 when the photo's top enters at the bottom of the screen, 1 when its top reaches 10% from the top */
-export const archProgress = (top: number, viewport: number) => clamp((viewport - top) / (viewport * 0.9));
+/**
+ * 0 until the photo's top has come a fifth of the way up the screen (so the
+ * reader sees the narrow arch before it moves), 1 when its top reaches 10%
+ * from the top, which leaves the easing room to settle while the photo
+ * still fills the screen.
+ */
+export const ARCH_FROM = 0.8, ARCH_TO = 0.15;
+export const archProgress = (top: number, viewport: number) =>
+  clamp((viewport * ARCH_FROM - top) / (viewport * (ARCH_FROM - ARCH_TO)));
 
 /** the arch's width at the start, as a share of the photo's width: wider on a narrow phone screen */
 export const startWidth = (w: number) => (w < 600 ? 0.62 : 0.34);

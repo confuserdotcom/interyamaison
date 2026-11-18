@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scrollProgress } from "./scrollScene";
-import { WALL_DONE, WALL_STEPS, wallTargets } from "./wallFill";
+import { WALL_DONE, WALL_STEPS, wallDone, wallTargets } from "./wallFill";
 import { configLink, roomPages } from "./roomPages";
 import { fromQuery } from "./mirror";
 
@@ -26,6 +26,17 @@ describe("wallTargets", () => {
       k.forEach((v, i) => expect(v).toBeGreaterThanOrEqual(last[i]));
       last = k;
     }
+  });
+  it("on a phone, keeps the steps far enough apart that easing cannot merge them", () => {
+    // a 210px drawing on a 844px phone screen: the scroll range is about 670px
+    const range = 844 - (844 * 0.45 - 210);
+    const pxAt = (p: number) => p * range;
+    const sunUp = pxAt(0.03 + 0.12), guidesStart = pxAt(0.03 + 3 * 0.2);
+    expect(guidesStart - sunUp).toBeGreaterThanOrEqual(300);
+    expect(wallTargets(0.2, true)[0]).toBe(1);
+    expect(wallTargets(0.6, true)[3]).toBe(0);
+    expect(wallDone(true)).toBeLessThan(0.8); // done with the drawing still on screen
+    expect(wallTargets(1, true).every((k) => k === 1)).toBe(true);
   });
   it("spreads the wall over at least 450px of scroll, and finishes with the drawing on screen", () => {
     // a 480px drawing on a 900px screen

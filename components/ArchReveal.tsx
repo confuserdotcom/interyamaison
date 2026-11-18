@@ -26,7 +26,7 @@ export function ArchReveal({ h2, sub, src, alt, w, h }: { h2: string; sub: strin
     Object.assign(f.dataset, { p: p.toFixed(3), side: c.side.toFixed(1), top: c.top.toFixed(1), radius: c.radius.toFixed(1) });
   }, []);
 
-  useScrollScene(fig, target, paint, 0.2);
+  useScrollScene(fig, target, paint, 0.16);
 
   return (
     <section className="page-block arch-reveal">

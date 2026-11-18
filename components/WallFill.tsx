@@ -32,7 +32,7 @@ export function WallFill({ h2, sub, cta, href, label, sofa, height }: {
       const dt = last ? frameDt(now, last) : 1 / 60;
       last = now;
       const r = svg.getBoundingClientRect();
-      const t = wallTargets(scrollProgress(r.top, r.height, innerHeight));
+      const t = wallTargets(scrollProgress(r.top, r.height, innerHeight), innerWidth < 600);
       let moving = false;
       t.forEach((v, i) => { shown[i] = approach(shown[i], v, dt, 0.22); if (shown[i] !== v) moving = true; });
       paint();
