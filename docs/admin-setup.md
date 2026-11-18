@@ -1,0 +1,41 @@
+# Admin setup
+
+## Local
+1. Start Docker Desktop. Keep about 10 GB free on the disk: the database images need it.
+2. `npm run db:start`, then `npx supabase status -o env` and copy the URL, anon key and service role key into `.env.local` (see `.env.example`). These local keys are public demo keys; never put real keys there.
+3. `npm run db:reset && npm run db:seed-users`. Local logins are in `scripts/db/seed-users.mjs`; the manager's authenticator secret is in `scripts/db/.seed-state.json` (git-ignored).
+4. `npm run dev`, open http://localhost:3000/admin.
+
+Phase 1 runs only Postgres, Auth and the REST API locally (`supabase/config.toml` turns the rest off). Later phases switch storage back on.
+
+### Tests
+- `npm run check`: lint, types, unit tests.
+- `npm run test:db`: row-level security and triggers against the local database.
+- `npx next build && npx next start -p 3112`, then `npm run db:seed-users && npm run e2e:admin`: the admin in real Chrome at 1440 and 390 px.
+- `npm run check:secrets` after a build: fails if a server key reached the browser files.
+
+## Supabase projects (owner)
+Create two projects in the EU region: `interya-test` and `interya-live`. In each:
+- Authentication, Sign In / Providers: turn off "Allow new users to sign up".
+- Authentication, Multi-factor: enable TOTP.
+- Authentication, Policies: minimum password length 10.
+- Authentication, URL configuration: Site URL = the site's address for that project (the preview address for test, the live domain for live). Add `<site>/admin/auth/confirm` to the redirect URLs.
+- Authentication, Emails, Templates: paste `supabase/templates/invite.html` and `recovery.html`.
+- Authentication, Emails, SMTP: use Resend's SMTP once the domain is verified. Until then invites work through the copy-the-link button; Supabase's own sender only reaches the project's team.
+- Apply migrations: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+- Upgrade the live project to Pro before launch (no pausing, daily backups).
+
+## Vercel environment variables
+Set per environment (Production uses the live project; Preview and Development use the test project):
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and when ready `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SENTRY_DSN`.
+Keys go in Vercel only: never in the repository, the database, or a chat.
+
+## First manager
+On your own machine, with the live project's keys in your shell:
+`NEXT_PUBLIC_SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… SITE_URL=https://… node scripts/db/create-manager.mjs <email> "<name>"`
+Open the printed link within 24 h, choose a password, then set up the authenticator app. After that, invite the team from Réglages, Équipe.
+
+## How access works
+- Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.
+- Cutting someone's access in Équipe takes effect on their next page and blocks their login.
+- Every change to the business facts and the team is recorded in the `activity` table by the database.

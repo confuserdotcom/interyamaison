@@ -33,8 +33,10 @@ export const BUSINESS = {
   tiktok: "https://www.tiktok.com/@interya.ma",
 };
 
-export const mailto = (subject: string, body = "") =>
-  `mailto:${BUSINESS.email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ""}`;
+export type Business = typeof BUSINESS;
 
-export const whatsappLink = (text: string) =>
-  BUSINESS.whatsapp ? `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}` : null;
+export const mailto = (b: Business, subject: string, body = "") =>
+  `mailto:${b.email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ""}`;
+
+export const whatsappLink = (b: Business, text: string) =>
+  b.whatsapp ? `https://wa.me/${b.whatsapp}?text=${encodeURIComponent(text)}` : null;

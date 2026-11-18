@@ -1,0 +1,87 @@
+// The configurator's panel: built ahead of time, filled from a shared link, used by keyboard.
+// usage: node scripts/e2e/studio-link.mjs http://localhost:3112 [width] [height]
+// Needs a running build; does not need WebGL, so it runs in CI.
+//
+// - the page's HTML already holds the heading and every control (nothing waits for three.js)
+// - a shared link fills the panel, and the address keeps that mirror (not the default one)
+// - keyboard only: arrow keys change the shape, Space flips a toggle, an arrow moves a slider,
+//   Enter opens a closed group; each change shows in the summary and in the address
+// - reloading the address brings back the same mirror
+// - no console errors (a mismatch between the built page and the browser would show here)
+import { checker, open, sleep } from "./browser.mjs";
+
+const [base = "http://localhost:3112", W = "390", H = "844"] = process.argv.slice(2);
+const root = base.replace(/\/$/, "");
+const { check, done } = checker();
+
+// 1. the built HTML, before any script runs
+const html = await (await fetch(`${root}/en/configurateur`)).text();
+const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+check(/<h1>[^<]+<\/h1>/.test(main), "the heading is in the page's HTML");
+check(/class="studio-panel"/.test(main) && (main.match(/type="radio"/g) ?? []).length > 10, "the panel and its choices are in the page's HTML");
+check(!main.includes("<!--$!-->"), "no part of the page is left for the browser to build");
+
+const b = await open(+W, +H);
+const q = (s) => b.ev(s);
+const param = (k) => q(`new URLSearchParams(location.search).get(${JSON.stringify(k)})`);
+const checked = (name) => q(`document.querySelector('input[name=${name}]:checked')?.parentElement.textContent.trim()`);
+const row = (i) => q(`document.querySelectorAll('.sheet-rows dd')[${i}]?.textContent`);
+
+// 2. a shared link
+await b.go(`${root}/en/configurateur?r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1`);
+await sleep(500);
+check((await checked("room")) === "Hair salon", `the link's room is picked (${await checked("room")})`);
+check((await checked("shape")) === "Round", `the link's shape is picked (${await checked("shape")})`);
+check((await param("s")) === "round" && (await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("b")) === "1" && (await param("q")) === "2",
+  `the address keeps the shared mirror (${await q("location.search")})`);
+check(await q(`document.querySelector('input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
+
+// 3. keyboard only
+async function tabTo(selector, max = 80) {
+  for (let i = 0; i < max; i++) {
+    await b.key("Tab");
+    if (await q(`!!document.activeElement?.matches(${JSON.stringify(selector)})`)) return true;
+  }
+  return false;
+}
+check(await tabTo("input[name=shape]:checked"), "Tab reaches the picked shape");
+const before = await param("s");
+await b.key("ArrowDown");
+await sleep(150);
+const after = await param("s");
+check(after && after !== before, `an arrow key picks the next shape (${before} → ${after})`);
+const shapeLabel = await checked("shape");
+check((await row(1)) === shapeLabel, `the summary says so (${await row(1)})`);
+
+check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
+const w0 = +(await q("document.activeElement.value"));
+await b.key("ArrowUp");
+await sleep(150);
+const w1 = +(await q("document.activeElement.value"));
+check(w1 > w0 && +(await param("w")) === w1, `an arrow key moves the slider and the address follows (${w0} → ${w1})`);
+
+// the finish group starts closed: Enter on its title opens it
+const closed = await q(`[...document.querySelectorAll('details.group')].findIndex(d=>!d.open)`);
+check(closed >= 0, "a group starts closed");
+check(await tabTo(`details.group:nth-of-type(${closed + 1}) > summary`), "Tab reaches the closed group's title");
+await b.key("Enter");
+await sleep(150);
+check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "Enter opens it");
+
+check(await tabTo("input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
+await b.key(" ");
+await sleep(150);
+check((await param("b")) === null, "Space unticks it and the address drops it");
+
+// 4. the address brings the same mirror back
+const saved = await q("location.search");
+await b.go(`${root}/en/configurateur${saved}`);
+await sleep(500);
+check((await q("location.search")) === saved, "reloading keeps the address as it was");
+check((await checked("shape")) === shapeLabel, `reloading brings back the shape (${await checked("shape")})`);
+check(+(await q(`document.querySelector('.slider input[type=range]').value`)) === w1, "and the size");
+
+const errs = b.errors.filter((e) => !/DevTools|_vercel|WebGL|THREE/.test(e));
+check(errs.length === 0, `no script errors${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);
+b.close();
+process.exit(done() ? 1 : 0);

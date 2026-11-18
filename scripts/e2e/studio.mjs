@@ -136,7 +136,8 @@ await sleep(900);
 const s2 = await shot("orbit-after");
 const still = await query();
 check(still.x === after.x && still.y === after.y, "turning the room does not move the mirror");
-check(Math.abs(s1.mean - s2.mean) > 0.3 || Math.abs(s1.sd - s2.sd) > 0.3, "turning the room changes the view");
+// compare pixel by pixel: a turned room can keep the same overall brightness
+check(differ(s1, s2) > 2, `turning the room changes the view (differs by ${differ(s1, s2).toFixed(1)})`);
 
 // the finish close-up: opening "Cadre et verre" flies to the mirror's corner,
 // options change in place, and the room comes back where it was

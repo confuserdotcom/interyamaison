@@ -1,8 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { exportName } from "@/lib/exportSize";
 import {
   LIMITS, type MirrorSpec, enterRoom, fromQuery, heightRange, isRound, ledIds, measure, mountIds, normalize,
@@ -16,6 +15,11 @@ import type { People, View } from "./Scene";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
+
+// the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
+const noSubscribe = () => () => {};
+const readSearch = () => window.location.search;
+const serverSearch = () => null;
 
 const SWATCH: Record<string, string> = {
   brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
@@ -87,8 +91,27 @@ function Group({ title, open = false, zoom = false, onZoom, onOpen, children }: 
 export function Studio({ lang }: { lang: Locale }) {
   const t = dicts[lang];
   const s = t.studio;
-  const params = useSearchParams();
-  const [spec, setSpec] = useState<MirrorSpec>(() => fromQuery(new URLSearchParams(params.toString())));
+  // the page is built ahead of time with the default mirror, so the panel shows at once;
+  // the mirror in the link (only the browser knows it) is read as soon as the page wakes up
+  const search = useSyncExternalStore(noSubscribe, readSearch, serverSearch);
+  const linkRead = search !== null;
+  const fromLink = useMemo(() => fromQuery(new URLSearchParams(search ?? "")), [search]);
+  // what the visitor changed; until then the mirror is the one in the link
+  const [own, setOwn] = useState<MirrorSpec | null>(null);
+  const spec = own ?? fromLink;
+  const setSpec = (next: (cur: MirrorSpec) => MirrorSpec) => setOwn((cur) => next(cur ?? fromLink));
+  // three.js waits until the page is ready to use, so loading it never holds up the first taps
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    if (!linkRead) return;
+    const ric = window.requestIdleCallback;
+    if (!ric) {
+      const id = setTimeout(() => setAwake(true), 200);
+      return () => clearTimeout(id);
+    }
+    const id = ric(() => setAwake(true), { timeout: 1500 });
+    return () => window.cancelIdleCallback(id);
+  }, [linkRead]);
   const [view, setView] = useState<View>({ steam: false, evening: false, figure: false, dims: true });
 
   // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
@@ -126,9 +149,10 @@ export function Studio({ lang }: { lang: Locale }) {
   const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
 
   // the link always describes what is on screen, so it can be shared as is
+  // (not before the link has been read: the default mirror would overwrite it)
   useEffect(() => {
-    window.history.replaceState(null, "", `?${toQuery(spec)}`);
-  }, [spec]);
+    if (linkRead) window.history.replaceState(null, "", `?${toQuery(spec)}`);
+  }, [spec, linkRead]);
 
   const round = isRound(spec.shape);
   const wall = spec.mount === "wall";
@@ -182,11 +206,13 @@ export function Studio({ lang }: { lang: Locale }) {
   return (
     <div className="studio">
       <div className="studio-view">
-        <Scene
-          spec={spec} view={view} people={people}
-          onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close} onCapture={onCapture}
-          fallback={<p className="studio-fallback">{s.noWebgl}</p>}
-        />
+        {awake && (
+          <Scene
+            spec={spec} view={view} people={people}
+            onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close} onCapture={onCapture}
+            fallback={<p className="studio-fallback">{s.noWebgl}</p>}
+          />
+        )}
         {!away && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
         {away && (
           <button type="button" className="chip studio-back" onClick={() => { setClose(false); lookThrough(false); }}>

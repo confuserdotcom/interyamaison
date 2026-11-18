@@ -11,7 +11,7 @@ describe("business facts", () => {
   it("WhatsApp is the client's 07 13 52 06 15, and also the first phone", () => {
     expect(BUSINESS.whatsapp).toBe("212713520615");
     expect(BUSINESS.phones[0].replace(/\D/g, "")).toBe(BUSINESS.whatsapp);
-    const link = whatsappLink("Bonjour");
+    const link = whatsappLink(BUSINESS, "Bonjour");
     expect(link).toBe("https://wa.me/212713520615?text=Bonjour");
   });
   it("hours read the same in both languages and Friday is closed", () => {
@@ -32,7 +32,7 @@ describe("business facts", () => {
 });
 
 describe("schema.org data", () => {
-  const ld = businessLd("fr");
+  const ld = businessLd(BUSINESS, "fr");
   it("names the shop, its phone, address and hours", () => {
     expect(ld.name).toBe("Interya");
     expect(ld.telephone).toBe("+212713520615");

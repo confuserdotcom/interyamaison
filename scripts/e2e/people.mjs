@@ -132,7 +132,10 @@ check(!(await checked(chipIn(".group-body", "Voir avec ses yeux"))), "opening th
 await clickEl(backBtn, false);
 await sleep(reduce ? 400 : 1600);
 
-// removing a person
+// removing a person: the frame group opened above, so wait for the panel to settle
+// and make sure the people group is still open before reaching for its button
+if (!(await b.ev(`${summary("Moi devant")}.parentElement.open`))) await clickEl(summary("Moi devant"));
+await sleep(reduce ? 300 : 800);
 check(await clickEl(`[...${second}.querySelectorAll('.text-btn')].find(x=>x.textContent==='Retirer')`), "a person can be removed");
 await sleep(400);
 check((await lines()).length === 1, "one person left");

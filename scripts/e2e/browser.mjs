@@ -1,6 +1,6 @@
 // Tiny headless-Chrome driver for the browser tests in this folder.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -17,7 +17,15 @@ const CHROME = process.env.CHROME ?? [
 export async function open(w, h, { reduce = false } = {}) {
   const port = 9300 + Math.floor(Math.random() * 400);
   if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
-  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "e2e-"))}`, `--window-size=${w},${h}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  // a throwaway profile per browser, removed again when Chrome exits (they are ~100 MB each)
+  const profile = mkdtempSync(join(tmpdir(), "e2e-"));
+  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
+  // cleanup must never fail a test: Chrome may still be writing for a moment after the kill
+  const clean = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* left for the OS */ } };
+  // Chrome runs in its own process group: killing the group also stops its helper processes
+  const kill = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* already gone */ } };
+  chrome.on("exit", () => { kill(); clean(); });
+  process.on("exit", () => { kill(); clean(); });
   let stderr = "";
   chrome.stderr.on("data", (d) => { stderr = (stderr + d).slice(-2000); });
   // a cold start on a CI runner can take well over 10 s; wait for a page target, not just the port
@@ -57,7 +65,31 @@ export async function open(w, h, { reduce = false } = {}) {
     type: (text) => send("Input.insertText", { text }),
     go: async (url) => { await send("Page.navigate", { url: "about:blank" }); await sleep(200); await send("Page.navigate", { url }); await sleep(3000); },
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),
-    close: () => chrome.kill(),
+    /** path and query of the page now open */
+    url: () => ev("location.pathname + location.search"),
+    /** a real mouse click in the middle of the element (scrolled into view first) */
+    click: async (selector) => {
+      const box = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      if (!box) throw new Error(`no element ${selector}`);
+      for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
+      await sleep(600);
+    },
+    /** focus a field, clear it the way a person would, and type text into it */
+    fill: async (selector, text, { clear = true } = {}) => {
+      const found = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
+      if (!found) throw new Error(`no field ${selector}`);
+      if (clear) for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
+      await send("Input.insertText", { text });
+    },
+    /** wait until a page expression is truthy */
+    wait: async (js, ms = 8000) => { for (let t = 0; t < ms; t += 200) { if (await ev(js)) return true; await sleep(200); } return false; },
+    /** PNG screenshot of the viewport, or the whole page */
+    shot: async (file, { full = false } = {}) => {
+      const { writeFileSync } = await import("node:fs");
+      const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: full });
+      writeFileSync(file, Buffer.from(r.data, "base64"));
+    },
+    close: () => { kill(); clean(); },
   };
 }
 
