@@ -18,31 +18,38 @@ const { check, done } = checker();
 const b = await open(w, h);
 if (shots) mkdirSync(shots, { recursive: true });
 
-/** grey-level spread of a PNG, through ffmpeg: 0 means one flat colour */
-function spread(png, crop) {
-  const vf = crop ? `crop=iw*${crop[2]}:ih*${crop[3]}:iw*${crop[0]}:ih*${crop[1]},scale=32:-1` : "scale=160:-1";
+/**
+ * grey-level spread of the part `at` (px) of a PNG, then of the fraction
+ * `crop` of that, through ffmpeg: 0 means one flat colour
+ */
+function spread(png, at, crop) {
+  const pick = `crop=${at.w}:${at.h}:${at.x}:${at.y}`;
+  const vf = crop ? `${pick},crop=iw*${crop[2]}:ih*${crop[3]}:iw*${crop[0]}:ih*${crop[1]},scale=32:-1` : `${pick},scale=160:100`;
   const raw = execFileSync("ffmpeg", ["-v", "error", "-i", "pipe:0", "-vf", vf, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"], { input: png });
   let sum = 0, sq = 0;
   for (const v of raw) { sum += v; sq += v * v; }
   const n = raw.length, mean = sum / n;
-  return { sd: Math.sqrt(sq / n - mean * mean), mean };
+  return { sd: Math.sqrt(sq / n - mean * mean), mean, raw };
 }
+/** mean grey difference between two shots of the same size: 0 means the same picture */
+const differ = (a, b) => a.raw.reduce((t, v, i) => t + Math.abs(v - b.raw[i]), 0) / a.raw.length;
 
 const box = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();return {x:r.left,y:r.top+scrollY,w:r.width,h:r.height}})()`);
+/** the view as it is on screen now: it is sticky, so it stays in sight wherever the panel is scrolled */
+const onScreen = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 async function shot(name, crop) {
-  const r = await box();
-  await b.ev(`window.scrollTo(0, ${Math.max(0, r.y - 10)})`); await sleep(400);
-  const vis = await box();
+  await sleep(300);
   let res;
   // headless Chrome sometimes refuses a capture while the GPU is busy: try again
   for (let i = 0; i < 4 && !res?.data; i++) {
     if (i) await sleep(800);
-    res = await b.send("Page.captureScreenshot", { format: "png", clip: { x: vis.x, y: vis.y - (await b.ev("scrollY")), width: vis.w, height: Math.min(vis.h, h), scale: 1 } });
+    res = await b.send("Page.captureScreenshot", { format: "png" });
   }
-  if (!res?.data) throw new Error(`could not capture ${name}: ${JSON.stringify({ vis, sy: await b.ev("scrollY") })}`);
+  const at = await onScreen();
+  if (!res?.data || !at || at.h < 100) throw new Error(`could not capture ${name}: ${JSON.stringify(at)}`);
   const png = Buffer.from(res.data, "base64");
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), png);
-  return spread(png, crop);
+  return spread(png, at, crop);
 }
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
 
@@ -123,6 +130,61 @@ const s2 = await shot("orbit-after");
 const still = await query();
 check(still.x === after.x && still.y === after.y, "turning the room does not move the mirror");
 check(Math.abs(s1.mean - s2.mean) > 0.3 || Math.abs(s1.sd - s2.sd) > 0.3, "turning the room changes the view");
+
+// the finish close-up: opening "Cadre et verre" flies to the mirror's corner,
+// options change in place, and the room comes back where it was
+/** clicks, with the mouse, the element an expression finds, once scrolled into view */
+async function clickEl(expr, scroll = true) {
+  // the page scrolls smoothly: bring the element in, let the scroll settle, then aim
+  // (a thumb brings a panel row up into the free half below the 3D view on a phone)
+  if (scroll) {
+    await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'end'})})()`);
+    await sleep(900);
+  }
+  const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
+  if (!at) return false;
+  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
+  return true;
+}
+const summary = (t) => `[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
+const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
+const backBtn = `document.querySelector('.studio-back')`;
+await load("r=living&s=arch&w=80&h=160&f=brass");
+const room = await shot("closeup-room");
+check(!(await b.ev(`!!${backBtn}`)), "no back button in the room view");
+check(await clickEl(summary("Cadre et verre")), "the frame and glass group opens with the mouse");
+await sleep(1500);
+const near = await shot("closeup-brass");
+check(differ(room, near) > 12, `opening frame and glass flies to the close-up (picture changes by ${differ(room, near).toFixed(1)})`);
+check(await b.ev(`!!${backBtn}`), "the back button shows in the close-up");
+check(await clickEl(option("Chêne clair")), "the oak frame can be picked");
+await sleep(1000);
+const oak = await shot("closeup-oak");
+check(differ(near, oak) > 1.5, `picking oak changes the frame in the close-up (${differ(near, oak).toFixed(1)})`);
+check(differ(room, oak) > 12, `and the view stays close (${differ(room, oak).toFixed(1)} from the room)`);
+// a tap on the glass swings the mirror but must not throw the camera back to the room's orbit
+const v = await box();
+await b.ev(`window.scrollTo(0, ${Math.max(0, v.y - 10)})`); await sleep(300);
+const vt = v.y - (await b.ev("scrollY"));
+for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: v.x + v.w / 2, y: vt + Math.min(v.h, h) / 2, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
+await sleep(1500);
+const tapped = await shot("closeup-tapped");
+check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${differ(room, tapped).toFixed(1)} from the room)`);
+// the button sits on the view, which is always on screen: no scrolling to reach it
+check(await clickEl(backBtn, false), "the back button can be clicked");
+await sleep(1500);
+const home = await shot("closeup-home");
+check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
+check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
+// lighting zooms too; opening "Emplacement" brings the room back
+await clickEl(summary("Éclairage"));
+await sleep(1500);
+const lightNear = await shot("closeup-light");
+check(differ(home, lightNear) > 12, `opening lighting flies to the close-up (${differ(home, lightNear).toFixed(1)})`);
+await clickEl(summary("Emplacement"));
+await sleep(1500);
+const home2 = await shot("closeup-home2");
+check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
 
 check(b.errors.length === 0, `no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
 b.close();

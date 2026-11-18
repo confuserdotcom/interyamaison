@@ -6,10 +6,12 @@ import { ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { type MirrorSpec, centres } from "@/lib/mirror";
+import { type V3, closeup } from "@/lib/closeup";
+import { type MirrorSpec, centres, placement } from "@/lib/mirror";
 import { QUALITY, START_TIER, type Quality, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { ROOM_SIZE, WALLS } from "@/lib/rooms";
-import { type Kick, MirrorModel, placement } from "./MirrorModel";
+import { CameraRig } from "./CameraRig";
+import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
 
 export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
@@ -20,8 +22,10 @@ function MirrorRow({ spec, view, onPlace, quality }: { spec: MirrorSpec; view: V
   const get = useThree((s) => s.get);
   // while a mirror is being moved, the room must not turn with it
   const orbit = (on: boolean) => {
-    const c = get().controls as { enabled: boolean } | null;
-    if (c) c.enabled = on;
+    const { controls, camera } = get();
+    const c = controls as { enabled: boolean } | null;
+    // during the close-up the camera rig holds the view: the orbit stays off
+    if (c) c.enabled = on && !camera.userData.held;
   };
   const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
   const wall = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), []);
@@ -121,6 +125,30 @@ function Dimensions({ spec }: { spec: MirrorSpec }) {
   );
 }
 
+/** A glazed vase on a stand, placed where the close-up's glass reflects it: clear, bronze and smoked show against the same thing. */
+function Vase({ at }: { at: V3 }) {
+  const body = useMemo(() => {
+    const pts = [[0, 0], [0.05, 0], [0.075, 0.05], [0.08, 0.12], [0.06, 0.2], [0.035, 0.25], [0.04, 0.28], [0.043, 0.285]]
+      .map(([r, y]) => new THREE.Vector2(r, y));
+    return new THREE.LatheGeometry(pts, 40);
+  }, []);
+  useEffect(() => () => body.dispose(), [body]);
+  const [x, y, z] = at;
+  const foot = Math.max(0.05, y - 0.14);
+  return (
+    <group position={[x, 0, z]}>
+      <Box at={[0, foot / 2, 0]} size={[0.24, foot, 0.24]} color="#e9e2d6" />
+      <mesh geometry={body} position={[0, foot, 0]} castShadow>
+        <meshStandardMaterial color="#2f6f73" roughness={0.25} />
+      </mesh>
+      <mesh position={[0, foot + 0.4, 0]} rotation={[0, 0, 0.12]}>
+        <cylinderGeometry args={[0.004, 0.006, 0.36, 6]} />
+        <meshStandardMaterial color="#6b5a3c" roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
 /** Someone 1.70 m tall, to judge the size. */
 function Figure({ x }: { x: number }) {
   return (
@@ -137,9 +165,25 @@ function Figure({ x }: { x: number }) {
   );
 }
 
-type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode };
+/** The finish close-up: the camera move and the vase it brings into the reflection. */
+function Closeup({ spec, on }: { spec: MirrorSpec; on: boolean }) {
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  const { shape, width, height, x, qty, mount, y, frame } = spec;
+  const shot = useMemo(
+    () => closeup({ shape, width, height, x, qty, mount, y, frame }, aspect),
+    [shape, width, height, x, qty, mount, y, frame, aspect],
+  );
+  return (
+    <>
+      <CameraRig on={on} shot={shot} />
+      {on && <Vase at={shot.vase} />}
+    </>
+  );
+}
 
-export default function Scene({ spec, view, onPlace, fallback }: Props) {
+type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean };
+
+export default function Scene({ spec, view, onPlace, fallback, close }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
@@ -184,7 +228,9 @@ export default function Scene({ spec, view, onPlace, fallback }: Props) {
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
       <MirrorRow spec={spec} view={view} onPlace={onPlace} quality={q} />
-      {view.dims && <Dimensions spec={spec} />}
+      <Closeup spec={spec} on={close} />
+      {/* the close-up is about the finish: the plan marks would only cut across it */}
+      {view.dims && !close && <Dimensions spec={spec} />}
       {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
 
       <OrbitControls

@@ -155,6 +155,19 @@ export function offset(pts: Pt[], d: number): Pt[] {
 // An estimate to plan the fixing, not a quote. Assumptions are spelled out
 // so the workshop can correct them in one place.
 
+/** A floor mirror leans this far back against the wall, in radians. */
+export const LEAN = (7 * Math.PI) / 180;
+
+/** Where a mirror sits: its bottom edge height, its distance from the wall, its lean (all m, rad). */
+export function placement(spec: Pick<MirrorSpec, "mount" | "height" | "y">) {
+  const h = spec.height / 100;
+  if (spec.mount === "floor") return { base: 0.012, z: h * Math.sin(LEAN) + 0.03, lean: -LEAN };
+  return { base: spec.y / 100, z: 0.02, lean: 0 };
+}
+
+/** How far the glass face stands in front of the mirror's back, in m. */
+export const glassDepth = (framed: boolean) => (framed ? FRAME_DEPTH * 0.55 : 0.0145);
+
 export const GLASS_THICKNESS = 0.005; // m
 export const GLASS_DENSITY = 2500; // kg/m³, soda-lime glass
 export const FRAME_DEPTH = 0.032; // m, from the wall
