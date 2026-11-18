@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUSINESS } from "./business";
-import { LEGAL_UPDATED, legalDocIds, legalDocs } from "./legal";
+import { LEGAL_UPDATED, legalDocIds, legalDocs, processorsFor } from "./legal";
 import { locales } from "./site";
 
 describe("legal pages", () => {
@@ -35,5 +35,17 @@ describe("legal pages", () => {
 
   it("carry a valid update date", () => {
     expect(Number.isNaN(Date.parse(LEGAL_UPDATED))).toBe(false);
+  });
+});
+
+describe("services named in the privacy policy", () => {
+  it("name the error reporting service only when it is switched on, in both languages", () => {
+    const off = processorsFor({});
+    const on = processorsFor({ NEXT_PUBLIC_SENTRY_DSN: "https://key@o1.ingest.sentry.io/1" });
+    for (const l of locales) {
+      expect(off[l].some((p) => p.includes("Sentry"))).toBe(false);
+      expect(on[l].filter((p) => p.includes("Sentry"))).toHaveLength(1);
+      expect(on[l]).toHaveLength(off[l].length + 1);
+    }
   });
 });
