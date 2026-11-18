@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Manrope:wght@500;600&display=swap">
+<style>
+html,body{margin:0;width:1080px;height:1920px;background:#F4E6CF;color:#2B2420;overflow:hidden}
+body{display:grid;grid-template-rows:auto auto auto auto 1fr;justify-items:center;align-content:start;font-family:"Manrope",sans-serif}
+h1{font:500 76px/1 "Cormorant Garamond",serif;margin:250px 0 0}
+.name{font:italic 500 112px/1 "Cormorant Garamond",serif;height:130px;margin-top:22px;opacity:var(--name);transform:translateY(calc((1 - var(--name)) * 18px))}
+svg.cnc{width:960px;height:720px;margin-top:40px;overflow:visible}
+.steps{display:flex;gap:18px;margin-top:36px;align-items:center;align-self:start}
+.steps span{padding:12px 30px;border:3px solid #2B2420;border-radius:999px;font-size:34px;color:#6f6358}
+.steps span.on{background:#f6e2a0;color:#2B2420}
+.foot{align-self:start;margin-top:70px;display:grid;justify-items:center;gap:14px}
+.foot img{width:470px}
+.foot p{margin:0;font-size:32px;color:#6f6358}
+.bed{fill:#e4d9c6;stroke:#2B2420;stroke-width:2}.sheet{fill:#e9cf9e;stroke:#7a5c33;stroke-width:1.6}.grain{stroke:#d8b77c;stroke-width:1.4;stroke-linecap:round}
+.file{fill:none;stroke:#4f7fa8;stroke-width:1.8;stroke-dasharray:7 6}.cut{fill:none;stroke:#2B2420;stroke-width:3;stroke-linecap:round}
+.hole{fill:#6b4f2c}.shadow{fill:rgba(43,36,32,.18)}.glass{fill:#c5dcea;stroke:#2B2420;stroke-width:2.4}.glint{stroke:#fff;stroke-width:3;stroke-linecap:round;fill:none}
+.gantry{fill:#2B2420;opacity:.85}.motor{fill:#f5cfc5;stroke:#2B2420;stroke-width:2}.bit{fill:#2B2420}.tip{fill:#a8865a;stroke:#2B2420;stroke-width:1.4}.dust{fill:#a8865a}
+</style>
+<h1>Découpé à l’atelier</h1>
+<div class="name" id="name"></div>
+<svg class="cnc" viewBox="0 0 480 360">
+  <rect x="40" y="40" width="400" height="300" rx="14" class="bed"/>
+  <rect x="70" y="60" width="340" height="260" rx="6" class="sheet"/>
+  <g id="grain"></g>
+  <path id="file" class="file"/><path id="cut" class="cut"/><path id="hole" class="hole"/>
+  <g id="piece"><path id="shadow" class="shadow" transform="translate(10,14)"/><path id="glass" class="glass"/><path d="M210,150 L236,124 M218,170 L256,132" class="glint"/></g>
+  <rect id="gantry" x="24" y="-9" width="432" height="18" rx="9" class="gantry"/>
+  <g id="spindle"><rect x="-15" y="-60" width="30" height="44" rx="7" class="motor"/><rect x="-4" y="-18" width="8" height="18" class="bit"/><circle r="5" class="tip"/>
+    <g id="dust"><circle cx="10" cy="4" r="2" class="dust"/><circle cx="-9" cy="7" r="1.6" class="dust"/><circle cx="4" cy="11" r="1.4" class="dust"/></g></g>
+</svg>
+<div class="steps"><span id="s0">1  Le fichier</span><span id="s1">2  La découpe</span><span id="s2">3  La pièce</span></div>
+<div class="foot"><img src="{{LOGO}}" alt=""><p>Miroirs et découpe CNC sur mesure · Oujda</p></div>
+<script>
+const D = {{PATH}}, NAME = {{NAME}};
+const $ = (id) => document.getElementById(id);
+$("grain").innerHTML = Array.from({length:7},(_,k)=>`<line x1="80" x2="400" y1="${84+k*36}" y2="${84+k*36+6}" class="grain"/>`).join("");
+for (const id of ["file","cut","hole","shadow","glass"]) $(id).setAttribute("d", D);
+$("name").textContent = NAME;
+const cut = $("cut"), len = cut.getTotalLength();
+cut.style.strokeDasharray = len + " " + len;
+const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => x * x * (3 - 2 * x);
+const HOME = { x: 410, y: 70 };
+window.render = (t) => {
+  const file = clamp(t / 0.8), p = ease(clamp((t - 0.8) / 4.4)), lift = ease(clamp((t - 5.2) / 0.8)), name = ease(clamp((t - 5.6) / 0.6));
+  $("file").style.opacity = file * (1 - lift);
+  cut.style.strokeDashoffset = len * (1 - p);
+  cut.style.opacity = 1 - lift * 0.6;
+  $("hole").style.opacity = lift * 0.55;
+  $("piece").style.opacity = lift;
+  $("piece").setAttribute("transform", `translate(${-6 * lift},${-16 * lift})`);
+  const pt = cut.getPointAtLength(len * Math.max(p, 0.0001));
+  const at = t < 0.8 ? HOME : p < 1 ? pt : { x: pt.x + (HOME.x - pt.x) * lift, y: pt.y + (HOME.y - pt.y) * lift };
+  $("spindle").setAttribute("transform", `translate(${at.x},${at.y})`);
+  $("gantry").setAttribute("transform", `translate(0,${at.y})`);
+  $("dust").style.opacity = p > 0 && p < 1 ? 1 : 0;
+  $("dust").setAttribute("transform", `rotate(${t * 720})`);
+  document.body.style.setProperty("--name", name);
+  const step = t < 0.8 ? 0 : t < 5.2 ? 1 : 2;
+  [0,1,2].forEach((i) => $("s" + i).classList.toggle("on", i === step));
+};
+render(0);
+</script>
