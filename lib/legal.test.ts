@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUSINESS } from "./business";
-import { LEGAL_UPDATED, legalDocIds, legalDocs, processorsFor } from "./legal";
+import { LEGAL_UPDATED, formFor, legalDocIds, legalDocs, processorsFor } from "./legal";
 import { locales } from "./site";
 
 describe("legal pages", () => {
@@ -47,5 +47,18 @@ describe("services named in the privacy policy", () => {
       expect(on[l].filter((p) => p.includes("Sentry"))).toHaveLength(1);
       expect(on[l]).toHaveLength(off[l].length + 1);
     }
+  });
+  it("says the site keeps requests, and names the database and the mail service, once they are connected", () => {
+    const off = { fr: processorsFor({}).fr.join(" "), form: formFor({}).fr };
+    expect(off.fr).not.toMatch(/Supabase|Resend/);
+    expect(off.form).toMatch(/n’enregistre rien/);
+    const env = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "k", RESEND_API_KEY: "re_x", EMAIL_FROM: "a@b.ma" };
+    const on = processorsFor(env), form = formFor(env);
+    expect(on.fr.join(" ")).toMatch(/Supabase Inc\./);
+    expect(on.fr.join(" ")).toMatch(/Resend Inc\./);
+    expect(on.en.join(" ")).toMatch(/Supabase Inc\..*Resend Inc\./);
+    expect(form.fr).toMatch(/enregistrée dans notre base/);
+    expect(form.fr).not.toMatch(/n’enregistre rien/);
+    expect(form.en).toMatch(/IP address is not kept/);
   });
 });
