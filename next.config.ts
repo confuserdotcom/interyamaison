@@ -9,6 +9,22 @@ const maintenance = process.env.MAINTENANCE_MODE === "1";
 const config: NextConfig = {
   // one drawn 404 for every address that matches nothing (the root layout sits under [lang])
   experimental: { globalNotFound: true },
+  async headers() {
+    return [
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     if (maintenance)
       return [

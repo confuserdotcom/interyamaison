@@ -89,7 +89,7 @@ export function shouldIndex(env: Record<string, string | undefined>): boolean {
 
 export function robotsRules(env: Record<string, string | undefined>, base: string = SITE_URL) {
   return shouldIndex(env)
-    ? { rules: [{ userAgent: "*", allow: "/", disallow: ["/fr/maintenance", "/en/maintenance"] }], sitemap: `${base}/sitemap.xml`, host: base }
+    ? { rules: [{ userAgent: "*", allow: "/", disallow: ["/fr/maintenance", "/en/maintenance", "/admin"] }], sitemap: `${base}/sitemap.xml`, host: base }
     : { rules: [{ userAgent: "*", disallow: "/" }] };
 }
 
