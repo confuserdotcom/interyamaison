@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GLOW_INSIDE, GLOW_REACH, glowAt, glowBand } from "./glow";
+import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, GLOW_INSIDE, GLOW_REACH, glowAt, glowBand, ledLevels, ringBand } from "./glow";
 import { area, offset, outline } from "./mirror";
 
 describe("glowAt", () => {
@@ -46,4 +46,42 @@ describe("glowBand", () => {
     expect(g.strength[0]).toBe(1);
     expect(g.strength[9 * n]).toBe(0);
   });
+});
+
+describe("LED brightness", () => {
+  const TONES = ["#ffd49a", "#fff0dc", "#dfeeff"];
+  const peak = (hex: string, k: number) => Math.max(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)) * k;
+  it("never blooms the wall wash, day or evening, in any tone", () => {
+    for (const ev of [false, true]) for (const t of TONES) expect(peak(t, ledLevels(ev).halo)).toBeLessThan(BLOOM_FROM);
+  });
+  it("is a faint tint by day, a third or less of the evening wash", () => {
+    expect(ledLevels(false).halo).toBeLessThanOrEqual(ledLevels(true).halo / 3);
+  });
+  it("only blooms the front strip in the evening", () => {
+    for (const t of TONES) {
+      expect(peak(t, ledLevels(false).strip)).toBeLessThan(BLOOM_FROM);
+      expect(peak(t, ledLevels(true).strip)).toBeGreaterThan(BLOOM_FROM);
+    }
+  });
+});
+
+describe("front light band", () => {
+  const inside = (p: number[], a: number[], b: number[], c: number[]) => {
+    const s = (u: number[], v: number[], w: number[]) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
+    const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a);
+    return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+  };
+  for (const shape of ["arch", "round", "rect", "oval", "organic"] as const) {
+    it(`${shape}: lights only a band set in from the edge, never the middle of the glass`, () => {
+      const o = outline(shape, 80, 160);
+      const b = ringBand(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]);
+      const P = (i: number) => [b.positions[i * 3], b.positions[i * 3 + 1]];
+      for (const probe of [[0, 0], [0, 0.4], [0, -0.5], [0.2, 0]]) {
+        for (let t = 0; t < b.index.length; t += 3) expect(inside(probe, P(b.index[t]), P(b.index[t + 1]), P(b.index[t + 2]))).toBe(false);
+      }
+      expect(FRONT_BAND[0] - FRONT_BAND[1]).toBeCloseTo(0.025);
+      expect(FRONT_GLOW[0][1]).toBe(0);
+      expect(FRONT_GLOW.at(-1)![1]).toBe(0);
+    });
+  }
 });

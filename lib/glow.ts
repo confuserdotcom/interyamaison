@@ -11,7 +11,7 @@ import type { Pt } from "./sketch";
 
 /** m: the band starts hidden behind the mirror and reaches this far past the edge */
 export const GLOW_INSIDE = 0.03;
-export const GLOW_REACH = 0.32;
+export const GLOW_REACH = 0.26;
 
 /** strength at distance d from the edge (negative = behind the mirror), 1 at the edge, 0 at the reach */
 export function glowAt(d: number, reach = GLOW_REACH): number {
@@ -42,3 +42,51 @@ export function glowBand(outline: Pt[], rings = 10, reach = GLOW_REACH) {
   }
   return { positions, strength, index, ds };
 }
+
+/**
+ * How bright the LEDs read, as multiples of their colour. The view's glow
+ * pass only blooms what is brighter than 1.6, so:
+ * - the wall wash behind the mirror never blooms: it is light on a wall, not
+ *   a lamp, and in daylight it is a faint warm tint at the edge, as a real
+ *   back-lit mirror looks with the room lit;
+ * - the front strip blooms only in the evening, softly.
+ */
+export const BLOOM_FROM = 1.6;
+export function ledLevels(evening: boolean) {
+  return evening
+    ? { halo: 1.05, strip: 2.1, stripGlow: 0.26 }
+    : { halo: 0.35, strip: 1.25, stripGlow: 0.1 };
+}
+
+/**
+ * A band between rings of the outline at distances `ds` from its edge
+ * (negative = inside), each ring with its own strength. Built as a strip of
+ * quads ring to ring, so it never fills the middle the way a shape with a
+ * hole can when the triangulation fails.
+ */
+export function ringBand(outline: Pt[], rings: [d: number, k: number][]) {
+  const n = outline.length;
+  const positions = new Float32Array(rings.length * n * 3);
+  const strength = new Float32Array(rings.length * n);
+  rings.forEach(([d, k], r) => {
+    offset(outline, d).forEach(([x, y], i) => positions.set([x, y, 0], (r * n + i) * 3));
+    strength.fill(k, r * n, (r + 1) * n);
+  });
+  const index: number[] = [];
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = r * n + i, b = r * n + j, c = (r + 1) * n + j, d = (r + 1) * n + i;
+      index.push(a, b, c, a, c, d);
+    }
+  }
+  return { positions, strength, index };
+}
+
+/**
+ * The front light: a frosted band set in from the edge, the way front-lit
+ * mirrors are made (the silvering is sanded off along a line and the LEDs
+ * shine through it). Distances in metres from the mirror's edge.
+ */
+export const FRONT_BAND: [number, number] = [-0.035, -0.06];
+/** the soft light the band spreads into the glass on each side */
+export const FRONT_GLOW: [number, number][] = [[-0.018, 0], [FRONT_BAND[0], 1], [FRONT_BAND[1], 1], [-0.08, 0]];

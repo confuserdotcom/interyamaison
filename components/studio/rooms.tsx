@@ -4,7 +4,7 @@ import { RoundedBox } from "@react-three/drei";
 import { type ReactNode, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
-import { rng } from "@/lib/procTex";
+import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
 // Every room is the same box, in metres. The mirror hangs on the wall at
@@ -63,31 +63,37 @@ export function Ball({ at, r, color, glow = false }: { at: V3; r: number; color:
   );
 }
 
-/** shared by every leaf of every plant */
-const LEAF = new THREE.SphereGeometry(1, 10, 6);
+const POT_R = 0.19, POT_H = 0.42;
+const POT = new THREE.LatheGeometry(potProfile(POT_R, POT_H), 40);
 
-/** A potted plant: a tapered pot and a crown of leaves, the same each time for a given spot. */
-function Plant({ at, s = 1 }: { at: V3; s?: number }) {
+/**
+ * A potted plant (lib/plant.ts): real leaf blades on arching stems, or a
+ * snake plant's upright swords, in a lathe-turned pot with soil. The same
+ * plant each time for a given spot.
+ */
+function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: number; kind?: PlantKind; pot?: string }) {
   const [x, y, z] = at;
-  const leaves = useMemo(() => {
-    const r = rng(Math.round((x * 31 + z * 17) * 100) >>> 0);
-    return Array.from({ length: 22 }, (_, i) => {
-      const turn = i * 2.4 + r() * 0.5, rise = 0.45 + r() * 0.75, out = 0.08 + r() * 0.26 * (1.1 - rise / 1.3);
-      return { p: [Math.cos(turn) * out, rise, Math.sin(turn) * out] as V3, turn, tilt: 0.5 + r() * 0.7, k: 0.85 + r() * 0.3, shade: r() };
-    });
-  }, [x, z]);
+  const seed = Math.round((x * 31 + z * 17) * 100) >>> 0;
+  const plant = useMemo(() => buildPlant(kind, seed, soilHeight(POT_H)), [kind, seed]);
+  useEffect(() => () => { plant.leaves.dispose(); plant.stems?.dispose(); }, [plant]);
   return (
     <group position={[x, y, z]} scale={s}>
-      <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.19, 0.14, 0.4, 28]} />
-        <meshStandardMaterial color={C.butter} roughness={0.8} />
+      <mesh geometry={POT} castShadow receiveShadow>
+        <meshStandardMaterial color={pot} roughness={0.55} side={THREE.DoubleSide} />
       </mesh>
-      <Cyl at={[0, 0.41, 0]} r={0.17} h={0.02} color="#6b513b" rough={1} />
-      {leaves.map((l, i) => (
-        <mesh key={i} geometry={LEAF} position={l.p} rotation={[l.tilt, -l.turn, 0]} scale={[0.07 * l.k, 0.012, 0.16 * l.k]} castShadow>
-          <meshStandardMaterial color={l.shade > 0.5 ? C.sage : "#9fb98d"} roughness={0.75} />
+      <mesh position={[0, soilHeight(POT_H) - 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[POT_R * 0.9, 32]} />
+        <meshStandardMaterial color="#3d2c20" roughness={1} />
+      </mesh>
+      <mesh geometry={plant.leaves} castShadow receiveShadow>
+        {/* waxy leaves: a soft sheen, lit from both sides */}
+        <meshStandardMaterial vertexColors roughness={0.5} side={THREE.DoubleSide} />
+      </mesh>
+      {plant.stems && (
+        <mesh geometry={plant.stems} castShadow>
+          <meshStandardMaterial color="#5d7340" roughness={0.7} />
         </mesh>
-      ))}
+      )}
     </group>
   );
 }
@@ -346,7 +352,7 @@ function Office() {
       <Box at={[0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
       <Box at={[0.55, 0.75, 0.23]} size={[0.3, 0.07, 0.22]} color={C.sky} />
       <Box at={[0.55, 0.81, 0.23]} size={[0.26, 0.05, 0.2]} color={C.butter} />
-      <Plant at={[-0.6, 0.71, 0.23]} s={0.36} />
+      <Plant at={[-0.6, 0.71, 0.23]} s={0.36} kind="snake" pot={C.white} />
       {/* desk, chair and screen at the back */}
       <Table at={[0.3, 0, 4.2]} size={[1.7, 0.74, 0.8]} color={C.oak} />
       <Box at={[0.3, 1.02, 4.42]} size={[0.62, 0.38, 0.03]} color={C.ink} rough={0.4} />

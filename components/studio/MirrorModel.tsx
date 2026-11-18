@@ -3,7 +3,7 @@
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { bevelStrip } from "@/lib/bevel";
 import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
-import { glowBand } from "@/lib/glow";
+import { FRONT_BAND, FRONT_GLOW, glowBand, ledLevels, ringBand } from "@/lib/glow";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -64,10 +64,14 @@ function mouldingUV(o: Pt[]): THREE.UVGenerator {
 const v2 = (pts: Pt[]) => pts.map(([x, y]) => new THREE.Vector2(x, y));
 const toShape = (pts: Pt[]) => new THREE.Shape(v2(pts));
 /** The band between two outlines. */
-const band = (outer: Pt[], inner: Pt[]) => {
-  const s = toShape(outer);
-  s.holes.push(new THREE.Path(v2(inner)));
-  return new THREE.ShapeGeometry(s);
+/** a band of rings round an outline, its strength as vertex colours */
+const band = (o: Pt[], rings: [number, number][]) => {
+  const b = ringBand(o, rings);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(b.positions, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(Array.from(b.strength).flatMap((k) => [k, k, k])), 3));
+  g.setIndex(b.index);
+  return g;
 };
 
 export type Kick = { id: number; push: number };
@@ -117,8 +121,8 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
       frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH, UVGenerator: mouldingUV(o) }),
       // a frameless mirror still has a body: the glass on its backing
       slab: new THREE.ExtrudeGeometry(toShape(o), { ...extrude, bevelSize: 0.0015, bevelThickness: 0.0015, depth: 0.012 }),
-      ledGlow: band(offset(o, -0.018), offset(o, -0.064)),
-      ledStrip: band(offset(o, -0.032), offset(o, -0.05)),
+      ledGlow: band(o, FRONT_GLOW),
+      ledStrip: band(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]),
       halo,
     };
   }, [spec.shape, spec.width, spec.height, spec.thickness, framed]);
@@ -149,7 +153,7 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
   const { base, z, lean } = placement(spec);
   const glassZ = glassDepth(framed);
   const tone = TONE[spec.tone];
-  const glow = evening ? 1 : 0.8;
+  const led = ledLevels(evening);
 
   return (
     <group position={[x, base, z]} rotation={[lean, 0, 0]}>
@@ -159,7 +163,7 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
           {spec.led === "back" && (
             <mesh geometry={geo.halo} position={[0, 0, -0.012]} renderOrder={-1}>
               <meshBasicMaterial
-                color={hot(tone, evening ? 2 : 0.9)} vertexColors transparent blending={THREE.AdditiveBlending}
+                color={hot(tone, led.halo)} vertexColors transparent blending={THREE.AdditiveBlending}
                 depthWrite={false} toneMapped={false}
               />
             </mesh>
@@ -199,10 +203,10 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
           {spec.led === "front" && (
             <group position={[0, 0, glassZ + 0.001]}>
               <mesh geometry={geo.ledGlow}>
-                <meshBasicMaterial color={hot(tone, 1.2)} transparent opacity={0.35 * glow} depthWrite={false} toneMapped={false} />
+                <meshBasicMaterial color={hot(tone, 1.2)} vertexColors transparent opacity={led.stripGlow} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
               </mesh>
               <mesh geometry={geo.ledStrip}>
-                <meshBasicMaterial color={hot(tone, 3.4 * glow)} toneMapped={false} />
+                <meshBasicMaterial color={hot(tone, led.strip)} toneMapped={false} />
               </mesh>
             </group>
           )}
