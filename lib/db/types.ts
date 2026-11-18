@@ -65,6 +65,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"doc_counters": {
+                  Row: {
+                    "kind": string,"last": number,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"last": number,"year": number
+                  }
+                  Update: {
+                    "kind"?: string,"last"?: number,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"integration_events": {
                   Row: {
                     "at": string,"detail": NonNullable<Json>,"direction": string,"external_id": string | null,"id": number,"kind": string,"ok": boolean,"service": string
@@ -79,6 +93,164 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"order_events": {
+                  Row: {
+                    "actor": string | null,"at": string,"body": string | null,"id": number,"kind": Database["public"]['Enums']["order_event_kind"],"meta": Json | null,"order_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["order_event_kind"],"meta"?: Json | null,"order_id": string
+                  }
+                  Update: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["order_event_kind"],"meta"?: Json | null,"order_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_events_actor_fkey"
+      columns: ["actor"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_items": {
+                  Row: {
+                    "design": Json | null,"detail": string | null,"discount_c": number,"id": string,"kind": Database["public"]['Enums']["line_kind"],"label": string,"order_id": string,"position": number,"qty": number,"unit_c": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind": Database["public"]['Enums']["line_kind"],"label": string,"order_id": string,"position": number,"qty": number,"unit_c": number
+                  }
+                  Update: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["line_kind"],"label"?: string,"order_id"?: string,"position"?: number,"qty"?: number,"unit_c"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "orders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_c": number,"created_at": string,"created_by": string | null,"external_id": string | null,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note": string | null,"order_id": string,"passed_on": string | null,"received_on": string,"state": Database["public"]['Enums']["pay_state"],"void_reason": string | null,"voided_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_c": number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id": string,"passed_on"?: string | null,"received_on": string,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
+                  }
+                  Update: {
+                    "amount_c"?: number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["pay_kind"],"method"?: Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id"?: string,"passed_on"?: string | null,"received_on"?: string,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "active": boolean,"created_at": string,"full_name": string,"id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string,"updated_by": string | null,"version": number
@@ -92,6 +264,100 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"quote_lines": {
+                  Row: {
+                    "design": Json | null,"detail": string | null,"discount_c": number,"id": string,"kind": Database["public"]['Enums']["line_kind"],"label": string,"position": number,"qty": number,"quote_id": string,"unit_c": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["line_kind"],"label": string,"position": number,"qty"?: number,"quote_id": string,"unit_c": number
+                  }
+                  Update: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["line_kind"],"label"?: string,"position"?: number,"qty"?: number,"quote_id"?: string,"unit_c"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quote_lines_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quote_lines_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: false
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quotes": {
+                  Row: {
+                    "client_id": string,"created_at": string,"created_by": string | null,"decided_at": string | null,"decline_reason": string | null,"deposit_pct": number,"id": string,"lang": string,"lead_time": string | null,"note": string | null,"number": string,"replaces": string | null,"request_id": string | null,"sent_at": string | null,"sent_by": string | null,"status": Database["public"]['Enums']["quote_status"],"total_c": number,"updated_at": string,"updated_by": string | null,"valid_until": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decline_reason"?: string | null,"deposit_pct"?: number,"id"?: string,"lang"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"replaces"?: string | null,"request_id"?: string | null,"sent_at"?: string | null,"sent_by"?: string | null,"status"?: Database["public"]['Enums']["quote_status"],"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"valid_until"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decline_reason"?: string | null,"deposit_pct"?: number,"id"?: string,"lang"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"replaces"?: string | null,"request_id"?: string | null,"sent_at"?: string | null,"sent_by"?: string | null,"status"?: Database["public"]['Enums']["quote_status"],"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"valid_until"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "quotes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_replaces_fkey"
+      columns: ["replaces"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_replaces_fkey"
+      columns: ["replaces"]
+isOneToOne: false
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"rate_limits": {
                   Row: {
@@ -181,6 +447,18 @@ isOneToOne: false
       foreignKeyName: "requests_client_id_fkey"
       columns: ["client_id"]
 isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
       referencedRelation: "request_list"
       referencedColumns: ["client_id"]
     },{
@@ -200,7 +478,47 @@ isOneToOne: false
                 }
           }
           Views: {
-            "request_list": {
+            "order_list": {
+                  Row: {
+                    "agreed_c": number,"client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"deposit_c": number,"due_on": string | null,"held_c": number | null,"id": string,"left_c": number | null,"number": string,"paid_c": number | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"]
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quote_list": {
+                  Row: {
+                    "client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"id": string,"number": string,"request_id": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["quote_status"],"total_c": number,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"request_list": {
                   Row: {
                     "assigned_to": string | null,"city": string | null,"client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"duplicate": boolean | null,"first_reply_at": string | null,"id": string,"number": string,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null
                   }
@@ -217,14 +535,56 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "auth_role":
+            "accept_quote":
+{ Args: { "p_id": string,"p_version": number }; Returns: string
+                           },
+"auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"cancel_order":
+{ Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
+                           },
+"change_price":
+{ Args: { "p_amount": number,"p_order": string,"p_reason": string,"p_version": number }; Returns: undefined
+                           },
+"check_team":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"courier_paid":
+{ Args: { "p_on": string,"p_payment": string }; Returns: undefined
+                           },
+"create_quote":
+{ Args: { "p_client": string,"p_lines": Json,"p_request": string }; Returns: string
+                           },
+"decline_quote":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
 "is_manager":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_team":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"next_number":
+{ Args: { "p_kind": string }; Returns: string
+                           },
+"order_money":
+{ Args: { "p_order": string }; Returns: Record<string, unknown>
+                           },
+"put_quote_lines":
+{ Args: { "p_lines": Json,"p_quote": string }; Returns: number
+                           },
+"record_payment":
+{ Args: { "p_amount": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_order": string }; Returns: string
+                           },
+"revise_quote":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"save_quote":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: number
+                           },
+"send_quote":
+{ Args: { "p_channel": string,"p_id": string,"p_version": number }; Returns: undefined
                            },
 "submit_request":
 { Args: { "p": Json }; Returns: {
@@ -233,10 +593,16 @@ isOneToOne: false
                            },
 "take_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window": string }; Returns: boolean
+                           },
+"today_local":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"void_payment":
+{ Args: { "p_payment": string,"p_reason": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"lost"|"spam"
+            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -356,7 +722,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "lost", "spam"]
+            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"]
           }
         }
 } as const
