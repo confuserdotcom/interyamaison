@@ -39,7 +39,7 @@ export function Nav({ t, lang, path = "" }: { t: Dict; lang: Locale; path?: stri
         </nav>
         <div className="nav-end">
           <LangSwitch lang={lang} label={t.footer.lang} path={path} />
-          <a className="btn btn-small" href={`${home}/showroom`}>{t.nav.book}</a>
+          <a className="btn btn-small nav-cta" href={`${home}/showroom`}>{p.nav.book}</a>
           <details className="menu">
             <summary>{p.nav.menu}</summary>
             <div className="menu-panel">
