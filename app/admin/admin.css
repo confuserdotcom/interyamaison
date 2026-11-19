@@ -393,6 +393,8 @@
 }
 
 /* Settings sub navigation */
+/* a sub-nav scrolls inside itself; it must never widen the page on a phone */
+.adm nav:has(> .subnav) { min-width: 0; max-width: 100%; }
 .adm .subnav { display: flex; gap: 4px; margin: 0; padding: 4px; list-style: none; background: #eeece9; border-radius: 10px; width: fit-content; max-width: 100%; overflow-x: auto; }
 .adm .subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--r); font-weight: 500; font-size: 0.9375rem; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
 .adm .subnav a:hover { color: var(--ink); }
@@ -698,4 +700,24 @@
   .adm .cal-day { padding: 10px 8px; }
   .adm .cal-day h2 { font-size: 0.9375rem; }
   .adm .cal-item { padding: 6px 8px 6px 10px; font-size: 0.875rem; }
+}
+
+/* Stock (phase 6a) */
+.adm .stock-nums { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.adm .stock-nums strong { font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.adm .stock > li[data-low] { box-shadow: inset 3px 0 0 var(--bad, #b42318); }
+.adm .stock .list-main { align-items: flex-start; }
+.adm [data-materials] .mini-list li,
+.adm [data-moves] li,
+.adm [data-held] li { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); }
+.adm [data-materials] .mini-list li:first-child,
+.adm [data-moves] li:first-child,
+.adm [data-held] li:first-child { border-top: 0; }
+.adm [data-materials] .link-btn { justify-self: start; min-height: 32px; padding: 0; color: var(--ink-2); text-decoration: underline; }
+.adm [data-suppliers] summary { cursor: pointer; list-style: none; min-height: 44px; }
+.adm [data-suppliers] summary::-webkit-details-marker { display: none; }
+.adm [data-suppliers] details[open] summary { margin-bottom: 12px; }
+@media (max-width: 520px) {
+  .adm .stock .list-main { display: grid; }
+  .adm .stock-nums { justify-items: start; text-align: left; }
 }

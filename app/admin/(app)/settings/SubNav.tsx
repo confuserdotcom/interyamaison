@@ -6,6 +6,7 @@ const ITEMS = [
   { href: "/admin/settings", label: "L'atelier" },
   { href: "/admin/settings/users", label: "Équipe" },
   { href: "/admin/settings/services", label: "Services externes" },
+  { href: "/admin/settings/demo", label: "Démo" },
 ];
 
 export function SubNav() {

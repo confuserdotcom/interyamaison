@@ -16,6 +16,7 @@ import { type Measure, measureLines } from "@/lib/visits/plan";
 import { supabaseService } from "@/lib/supabase/service";
 import { sendStageEmail } from "@/lib/track/send";
 import { quoteFile } from "./pdf";
+import { reserveByNumber } from "@/lib/stock/reserve";
 
 export type ActState = { seq: number; ok?: string; error?: string; line?: number };
 
@@ -171,6 +172,7 @@ export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
   refresh(x.q);
   revalidatePath("/admin/orders");
   after(() => sendStageEmail(number, "confirmed"));
+  after(() => reserveByNumber(number));
   redirect(`/admin/orders/${number}`);
 }
 

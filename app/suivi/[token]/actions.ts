@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { supabasePublic } from "@/lib/supabase/public";
+import { reserveByNumber } from "@/lib/stock/reserve";
 import { sendAcceptedNotice, sendStageEmail } from "@/lib/track/send";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
 
@@ -32,6 +33,7 @@ export async function acceptOnLink(prev: TrackState, f: FormData): Promise<Track
   after(async () => {
     await sendAcceptedNotice({ quote: view?.quote?.number ?? "", order, client: view?.name || "Le client" });
     await sendStageEmail(order, "confirmed");
+    await reserveByNumber(order);
   });
   redirect(`/suivi/${token}?ok=accepte`);
 }
