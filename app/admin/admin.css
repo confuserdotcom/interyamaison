@@ -824,7 +824,9 @@
 }
 
 /* automations (phase 9a) */
-.adm .auto-list > li { display: grid; gap: 8px; }
+.adm .auto-list > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+.adm .auto-list .list-main { justify-content: flex-start; }
+.adm .auto-list .meta { max-width: 68ch; }
 .adm .auto-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; }
 .adm .auto-wait-input { display: inline-flex; align-items: center; gap: 8px; }
 .adm .auto-wait-input input { width: 6.5rem; }
