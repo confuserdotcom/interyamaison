@@ -14,6 +14,8 @@ import { paymentReminder } from "@/lib/quotes/message";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
+import { linkMessage, trackUrl } from "@/lib/track/messages";
+import { ClientLink } from "../../ClientLink";
 import { QuoteDoc } from "../../quotes/QuoteDoc";
 import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, VoidPayment } from "./OrderActions";
 import { PayLinks } from "./PayLinks";
@@ -35,7 +37,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   if (!o || !o.clients) notFound();
   const c = o.clients;
 
-  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }] = await Promise.all([
+  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }] = await Promise.all([
     sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c").eq("order_id", o.id).order("position"),
     sb.from("payments").select("*").eq("order_id", o.id).order("created_at"),
     sb.from("order_events").select("id, at, actor, kind, body, meta").eq("order_id", o.id).order("at").order("id"),
@@ -43,6 +45,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     sb.from("profiles").select("id, full_name"),
     getBusiness(),
     sb.from("payment_links").select("id, token, kind, amount_c, expires_at").eq("order_id", o.id).eq("status", "open").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
+    sb.rpc("client_link_for", { p_quote: null as unknown as string, p_order: o.id }),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
@@ -52,6 +55,9 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const today = todayLocal();
   const status = o.status as OrderStatus;
   const cancelled = status === "cancelled";
+  const tl = track?.[0];
+  const trackLink = tl ? { id: tl.id, url: trackUrl(tl.token), expires_at: tl.expires_at, expired: !!tl.expires_at && tl.expires_at <= new Date().toISOString() } : null;
+  const trackText = trackLink ? linkMessage({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, status, url: trackLink.url }) : null;
   const reminder = c.phone
     ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(paymentReminder({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, left, depositLeft }))}`
     : null;
@@ -148,8 +154,13 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                 const Icon = ICON[e.kind as keyof typeof ICON] ?? StickyNote;
                 const m = (e.meta ?? {}) as Record<string, string | number | null>;
                 const amount = typeof m.amount_c === "number" ? formatMAD(m.amount_c) : "";
+                const client = m.by === "client";
+                const auto = m.auto === true as unknown;
                 const what =
-                  e.kind === "created" ? `a créé la commande${m.quote ? ` depuis le devis ${m.quote}` : ""}`
+                  e.kind === "created" && client ? `a accepté le devis ${m.quote} sur son lien de suivi`
+                  : e.kind === "created" ? `a créé la commande${m.quote ? ` depuis le devis ${m.quote}` : ""}`
+                  : e.kind === "email" && auto ? `a prévenu le client par e-mail : « ${ORDER_STATUS[m.stage as OrderStatus] ?? m.stage} »`
+                  : e.kind === "pay_link" && client ? `a demandé à payer par carte : lien de ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()})`
                   : e.kind === "status" ? `l'a passée à « ${ORDER_STATUS[m.to as OrderStatus] ?? m.to} »`
                   : e.kind === "due" ? (m.to ? `a promis la date du ${formatDay(String(m.to))}` : "a retiré la date promise")
                   : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? `a noté un remboursement de ${amount}` : `a noté ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()}, ${PAY_METHOD[m.method as PayMethod]?.toLowerCase()})`)
@@ -168,8 +179,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                   <li key={e.id} data-event={e.kind}>
                     <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
                     <span className="t-body">
-                      <strong>{by(e.actor)}</strong> {what}
-                      {e.body && <span className="message">{e.body}</span>}
+                      <strong>{client ? "Le client" : by(e.actor)}</strong> {what}
+                      {e.body && !auto && <span className="message">{e.body}</span>}
                     </span>
                     <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
                   </li>
@@ -192,6 +203,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
               {c.city && <div><dt>Ville</dt><dd>{c.city}</dd></div>}
             </dl>
           </section>
+          {trackLink && !cancelled && (
+            <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={me.role === "manager"} orderId={o.id}
+              whatsapp={c.phone && trackText ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null} />
+          )}
           {!cancelled && (
             <section className="card" aria-labelledby="h-step">
               <h2 id="h-step">Suivi</h2>

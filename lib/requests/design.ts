@@ -4,10 +4,10 @@ import { customPoints } from "@/lib/customOutline";
 import { SITE_URL, dicts, shapeName } from "@/lib/site";
 
 /** the design's lines, in the words the client saw in the configurator (French in the admin) */
-export function designRows(spec: MirrorSpec): [string, string][] {
-  const t = dicts.fr, s = t.studio;
+export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
+  const t = dicts[lang], s = t.studio;
   const round = isRound(spec.shape);
-  const nf = new Intl.NumberFormat("fr", { maximumFractionDigits: 2 });
+  const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
   const { glassArea, totalKg } = measure(spec);
   return [
     [t.config.shape, shapeName(t, spec.shape)],

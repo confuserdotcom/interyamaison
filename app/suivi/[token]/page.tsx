@@ -1,0 +1,192 @@
+import { notFound } from "next/navigation";
+import { TZ } from "@/lib/admin/time";
+import { whatsappLink } from "@/lib/business";
+import { getBusiness } from "@/lib/businessFacts";
+import type { MirrorSpec } from "@/lib/mirror";
+import { formatMAD } from "@/lib/money";
+import { cmiConfig } from "@/lib/payments/cmi";
+import { type Line, lineTotal, totals } from "@/lib/quotes/lines";
+import { designPicture, designRows } from "@/lib/requests/design";
+import { supabasePublic } from "@/lib/supabase/public";
+import { clientMoney, clientStages } from "@/lib/track/stages";
+import { TRACK_WORDS, trackLang } from "@/lib/track/words";
+import { AcceptQuote, PayButton, Refresh } from "./TrackButtons";
+
+type View = {
+  state: "open" | "expired";
+  lang: string;
+  number?: string;
+  name: string;
+  request: { number: string; at: string; design: { v: number; spec?: MirrorSpec } | null } | null;
+  quote: {
+    id: string; number: string; status: string; total_c: number; deposit_pct: number; valid_until: string | null; expired: boolean;
+    lead_time: string | null; note: string | null; sent_at: string | null; decided_at: string | null; lines: Line[];
+  } | null;
+  order: {
+    number: string; status: string; agreed_c: number; deposit_c: number; paid_c: number; due_on: string | null; lead_time: string | null; at: string;
+    steps: { to: string; at: string }[]; payments: { kind: string; method: string; amount_c: number; on: string }[]; pay_link: string | null;
+  } | null;
+};
+
+const day = (lang: string, iso: string) =>
+  new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year: "numeric", timeZone: TZ }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
+const short = (lang: string, iso: string) =>
+  new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso));
+
+/** the client's private page: where their mirror stands, the quote, what is paid */
+export default async function TrackPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const { token } = await params;
+  const { ok } = await searchParams;
+  if (!/^[0-9a-f]{64}$/.test(token)) notFound();
+  const sb = supabasePublic();
+  if (!sb) notFound();
+  const { data } = await sb.rpc("client_view", { p_token: token });
+  const v = data as View | null;
+  if (!v) notFound();
+  const lang = trackLang(v.lang);
+  const w = TRACK_WORDS[lang];
+  const b = await getBusiness();
+  const ref = v.order?.number ?? v.number ?? v.request?.number ?? v.quote?.number ?? "";
+  const wa = whatsappLink(b, w.waText(ref));
+  const tel = b.phones[0]?.replace(/[^\d+]/g, "");
+
+  const contact = (
+    <section className="track-card" aria-labelledby="h-contact">
+      <h2 id="h-contact">{w.contact}</h2>
+      <div className="track-actions">
+        {wa && <a className="btn btn-line" href={wa} data-track-wa>{w.whatsapp}</a>}
+        {tel && <a className="btn btn-line" href={`tel:${tel}`}>{w.call}</a>}
+      </div>
+    </section>
+  );
+
+  if (v.state === "expired") {
+    return (
+      <main id="main" className="track" lang={lang} data-track-state="expired">
+        <header className="track-head"><p className="brand">{b.name}</p><h1>{w.number(ref)}</h1></header>
+        <p className="track-status track-status-bad" role="status">{w.closed}</p>
+        {contact}
+      </main>
+    );
+  }
+
+  const st = clientStages(v);
+  const q = v.quote, o = v.order;
+  const t = q ? totals(q.lines, q.deposit_pct) : null;
+  const money = o ? clientMoney(o) : null;
+  const cmi = !!cmiConfig();
+  const spec = v.request?.design?.spec ?? (q?.lines.find((l) => (l.design as { spec?: MirrorSpec } | null)?.spec)?.design as { spec?: MirrorSpec } | undefined)?.spec;
+  const pic = spec ? designPicture(spec) : null;
+  const canAccept = q?.status === "sent" && !q.expired && !o;
+
+  return (
+    <main id="main" className="track" lang={lang} data-track-state="open" data-track-stage={st.current}>
+      <Refresh />
+      <header className="track-head">
+        <p className="brand">{b.name}</p>
+        <h1>{w.hello(v.name)}</h1>
+        <p className="track-ref">{w.number(ref)}</p>
+      </header>
+
+      {ok === "accepte" && o && <p className="track-status" role="status" data-track-ok>{w.accepted(day(lang, q?.decided_at ?? o.at))}</p>}
+
+      <section className="track-card track-now" aria-labelledby="h-now">
+        <h2 id="h-now">{w.now}</h2>
+        <p className="track-stage" data-track-current>{w.stages[st.current]}</p>
+        {st.onHold && <p className="track-status track-status-wait" role="status">{w.onHold}</p>}
+        {st.cancelled && <p className="track-status track-status-bad" role="status" data-track-cancelled>{w.cancelled}</p>}
+        {o?.due_on && !st.cancelled && st.current !== "delivered" && <p className="track-meta">{w.due} : <strong>{day(lang, o.due_on)}</strong></p>}
+        <ol className="track-steps" aria-label={w.steps}>
+          {st.rows.map((r) => (
+            <li key={r.stage} className={r.current ? "is-now" : r.done ? "is-done" : undefined} aria-current={r.current ? "step" : undefined} data-step={r.stage}>
+              <span className="track-dot" aria-hidden="true" />
+              <span className="track-step-name">{w.stages[r.stage]}</span>
+              {r.at && <time dateTime={r.at}>{short(lang, r.at)}</time>}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {q && t ? (
+        <section className="track-card" aria-labelledby="h-quote" data-track-quote={q.status}>
+          <h2 id="h-quote">{w.quote(q.number)}</h2>
+          <ul className="track-lines">
+            {q.lines.map((l, i) => (
+              <li key={i}>
+                <div className="track-line-head">
+                  <span>{l.label}{l.qty > 1 ? ` × ${l.qty}` : ""}</span>
+                  <span className="track-num">{formatMAD(lineTotal(l))}</span>
+                </div>
+                {l.discount_c > 0 && <p className="track-meta">{w.discount} {formatMAD(l.discount_c)}</p>}
+                {l.detail && <p className="track-meta track-detail">{l.detail}</p>}
+              </li>
+            ))}
+          </ul>
+          <dl className="track-facts">
+            <div className="track-total"><dt>{w.total}</dt><dd className="track-num" data-track-total={t.total}>{formatMAD(t.total)}</dd></div>
+            {q.deposit_pct > 0 && <div><dt>{w.deposit(q.deposit_pct)}</dt><dd className="track-num">{formatMAD(t.deposit)}</dd></div>}
+            {q.lead_time && <div><dt>{w.lead}</dt><dd>{q.lead_time}</dd></div>}
+            {q.valid_until && q.status === "sent" && <div><dt>{w.valid}</dt><dd>{day(lang, q.valid_until)}</dd></div>}
+          </dl>
+          {q.note && <p className="track-note">{q.note}</p>}
+          <a className="link" href={`/suivi/${token}/devis`} data-track-pdf>{w.pdf}</a>
+          {canAccept && (
+            <AcceptQuote token={token} quote={q.id} lang={lang}
+              labels={{ accept: w.accept, confirm: w.confirm(formatMAD(t.total)), cancel: w.cancel, note: w.confirmNote }} />
+          )}
+          {q.status === "sent" && q.expired && !o && <p className="track-status track-status-wait" role="status">{w.expired}</p>}
+          {q.status === "declined" && <p className="track-status track-status-wait" role="status">{w.declined}</p>}
+          {q.status === "accepted" && q.decided_at && ok !== "accepte" && <p className="track-meta">{w.accepted(day(lang, q.decided_at))}</p>}
+        </section>
+      ) : (
+        <section className="track-card"><p className="track-meta" data-track-wait>{w.waitQuote}</p></section>
+      )}
+
+      {o && money && !st.cancelled && (
+        <section className="track-card" aria-labelledby="h-money" data-track-money>
+          <h2 id="h-money">{w.money}</h2>
+          <dl className="track-facts">
+            <div><dt>{w.agreed}</dt><dd className="track-num">{formatMAD(o.agreed_c)}</dd></div>
+            <div><dt>{w.paid}</dt><dd className="track-num" data-track-paid={o.paid_c}>{formatMAD(o.paid_c)}</dd></div>
+            <div className="track-total"><dt>{w.left}</dt><dd className="track-num" data-track-left={money.left}>{formatMAD(money.left)}</dd></div>
+          </dl>
+          {o.payments.length > 0 && (
+            <ul className="track-pays">
+              {o.payments.map((p, i) => (
+                <li key={i}>
+                  <span>{w.kinds[p.kind] ?? p.kind}, {w.methods[p.method] ?? p.method}, {short(lang, p.on)}</span>
+                  <span className="track-num">{p.kind === "refund" ? "−" : ""}{formatMAD(p.amount_c)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {money.left === 0 ? <p className="track-status" role="status">{w.allPaid}</p> : cmi && (
+            <>
+              <PayButton token={token} lang={lang} label={money.kind === "deposit" ? w.payDeposit(formatMAD(money.due)) : w.payBalance(formatMAD(money.due))} />
+              <p className="track-meta">{w.paySecure}</p>
+            </>
+          )}
+        </section>
+      )}
+
+      {spec && pic && (
+        <section className="track-card" aria-labelledby="h-design">
+          <h2 id="h-design">{w.design}</h2>
+          <div className="track-design">
+            <svg viewBox={pic.viewBox} className="track-pic" role="img" aria-label={w.design}>
+              {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
+              <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
+              <path d={pic.glass} fill={pic.fill} stroke="rgb(43 33 28 / 0.25)" strokeWidth={1} />
+            </svg>
+            <dl className="track-facts">
+              {designRows(spec, lang).slice(0, 7).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}
+            </dl>
+          </div>
+        </section>
+      )}
+
+      {contact}
+      <p className="track-meta track-foot">{w.refresh}</p>
+    </main>
+  );
+}

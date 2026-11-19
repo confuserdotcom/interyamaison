@@ -15,6 +15,7 @@ Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/confi
 - `npm run e2e:requests`: phase 2, from the public forms to the inbox and the replies. `db:seed-users` also clears the request rate limit, which every local test shares (they all come from 127.0.0.1).
 - `npm run e2e:quotes`: phase 3, from a configurator request to a quote, a new version, the order, the deposit, cash on delivery, a stale save from a second person and a manager's discount.
 - `npm run e2e:paylinks`: the quote PDF and card payment links. Build and serve with test values, never real keys: `CMI_CLIENT_ID=600000001 CMI_STORE_KEY=e2e-store-key CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate`. CMI is never called: the test signs CMI's callback itself.
+- `npm run e2e:clientlink`: the client's page, accepting a quote on it, a step showing up within a minute, the card button, and an expired link. Same build as for e2e:paylinks.
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)
@@ -43,6 +44,13 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - With the database keys set, the contact form and the 3D configurator store real requests; without them the forms still write an e-mail, as before.
 - With `RESEND_API_KEY` and `EMAIL_FROM` set, each request e-mails the atelier (the address in Réglages) and confirms to the client. Until the domain is verified in Resend, only the Resend account's own address receives mail: the inbox works without it.
 - The admin never stores visitors' IP addresses, only a keyed hash for the limit of 5 requests an hour.
+
+## Client link (phase 4)
+- Every quote's thread (a request and its quotes and order) gets a private page at `/suivi/<64 characters>`. The quote message carries it; the quote and order pages show it, with a WhatsApp button on the order.
+- The client sees the steps with their dates, the quote with a button to accept it, what is paid and what is left, the mirror's drawing, and WhatsApp and call buttons. No staff names, no internal notes, no cancel reasons, first name only. It reloads every minute while open.
+- Accepting on the page makes the order at once and e-mails the atelier. With CMI on, a "pay by card" button opens a payment link for the deposit still due, then the balance.
+- With e-mail on, the client gets an e-mail at each stage they wait for (confirmed, in production, ready, on its way, delivered), if they gave an address.
+- The page stops 90 days after delivery. The manager can extend it by 90 days, or replace the link (the old one stops at once).
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

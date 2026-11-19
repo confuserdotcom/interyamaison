@@ -1,11 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireTeam } from "@/lib/auth/session";
 import { formatMAD, parseMAD } from "@/lib/money";
 import { DEPOSIT_OUTCOME, PAY_KIND, PAY_METHOD, type PayKind, type PayMethod, isOrderStep, refusal } from "@/lib/quotes/labels";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
+import { sendStageEmail } from "@/lib/track/send";
 
 export type ActState = { seq: number; ok?: string; error?: string };
 export type LinkState = ActState & { url?: string };
@@ -120,6 +122,10 @@ export async function setOrderStep(_: ActState, f: FormData): Promise<ActState> 
     return { seq, error: await why(x.sb, { message: "stale" }, x.o.id) };
   }
   refresh(x.o);
+  // the client hears of a new stage by e-mail, after the answer
+  // (delivered then done is one stage for the client: one e-mail)
+  const stage = (s: string) => (s === "done" ? "delivered" : s);
+  if (stage(status) !== stage(x.o.status)) after(() => sendStageEmail(x.o.number, stage(status)));
   return { seq, ok: "Enregistré." };
 }
 
