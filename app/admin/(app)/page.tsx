@@ -8,6 +8,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/lib/visits/plan";
 import { Alert } from "../Alert";
 import { signOut } from "./signout/actions";
+import { type Unit, qtyLabel } from "@/lib/stock/bom";
 
 export const metadata = { title: "Aujourd'hui" };
 
@@ -28,7 +29,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   const day = todayLocal(now);
   const dayStart = localToUtc(`${day}T00:00`) ?? now, dayEnd = localToUtc(`${addDays(day, 1)}T00:00`) ?? now;
-  const [{ data: waiting, count }, { data: reminders }, { data: trips }, { data: visits }, { data: team }] = await Promise.all([
+  const [{ data: waiting, count }, { data: reminders }, { data: trips }, { data: visits }, { data: team }, { data: low }] = await Promise.all([
     sb.from("request_list").select("number, client_name, source, created_at, city", { count: "exact" })
       .eq("status", "new").is("first_reply_at", null).order("created_at").limit(SHOWN),
     sb.from("request_events").select("id, at, remind_at, body, request_id, requests(number, status, clients(name))")
@@ -38,6 +39,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     sb.from("appointment_list").select("id, kind, status, starts_at, address, city, staff_id, client_id, client_name, request_number")
       .neq("status", "cancelled").gte("starts_at", dayStart.toISOString()).lt("starts_at", dayEnd.toISOString()).order("starts_at"),
     sb.from("profiles").select("id, full_name"),
+    sb.from("material_list").select("id, name, unit, available, min_qty").eq("low", true).order("name").limit(20),
   ]);
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const hour = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).replace(":", " h ");
@@ -183,6 +185,27 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </p>
         )}
       </section>
+      {(low ?? []).length > 0 && (
+        <section className="card" aria-labelledby="t-stock" data-low-stock={low!.length}>
+          <div className="card-head">
+            <h2 id="t-stock">Stock bas<span className="count">{low!.length}</span></h2>
+            <Link className="link" href="/admin/stock">Voir le stock</Link>
+          </div>
+          <ul className="today-list">
+            {low!.map((m) => (
+              <li key={m.id}>
+                <Link href={`/admin/stock/${m.id}`} className="today-row" data-low-item>
+                  <span className="who">
+                    <strong>{m.name}</strong>
+                    <span className="meta">{qtyLabel(Number(m.available), m.unit as Unit)} libre, minimum {qtyLabel(Number(m.min_qty), m.unit as Unit)}</span>
+                  </span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form action={signOut} className="only-phone">
         <button className="btn btn-quiet btn-block">

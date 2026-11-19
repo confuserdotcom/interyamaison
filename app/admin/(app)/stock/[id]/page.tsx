@@ -1,0 +1,99 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { formatDateTime } from "@/lib/admin/time";
+import { requireTeam } from "@/lib/auth/session";
+import { toInput } from "@/lib/money";
+import { KIND_LABEL, type MaterialKind, type Unit, qtyLabel } from "@/lib/stock/bom";
+import { MOVE_LABEL, variantLabel } from "@/lib/stock/form";
+import { supabaseServer } from "@/lib/supabase/server";
+import { Alert } from "../../../Alert";
+import { BackLink } from "../BackLink";
+import { MaterialForm } from "../MaterialForm";
+import { MoveForm } from "../MoveForm";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const metadata = { title: "Matériau" };
+
+/** one material: its numbers, the orders holding it, every move; the manager edits it here */
+export default async function Material({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const me = await requireTeam();
+  const { id } = await params;
+  const { ok } = await searchParams;
+  if (!UUID.test(id)) notFound();
+  const sb = await supabaseServer();
+  const { data: m } = await sb.from("material_list").select("*").eq("id", id).maybeSingle();
+  if (!m) notFound();
+  const unit = m.unit as Unit, kind = m.kind as MaterialKind;
+  const [{ data: moves }, { data: held }, { data: suppliers }, costs] = await Promise.all([
+    sb.from("move_list").select("id, kind, qty, reason, created_at, by_name, number").eq("material_id", id).order("created_at", { ascending: false }).limit(60),
+    sb.from("reservation_list").select("id, qty, number, item_label").eq("material_id", id).eq("state", "reserved").order("created_at"),
+    me.role === "manager" ? sb.from("suppliers").select("id, name").eq("active", true).order("name") : Promise.resolve({ data: [] }),
+    me.role === "manager" ? sb.rpc("material_costs") : Promise.resolve({ data: null }),
+  ]);
+  const cost = ((costs.data ?? []) as { id: string; cost_c: number }[]).find((c) => c.id === id)?.cost_c ?? 0;
+
+  return (
+    <>
+      <BackLink />
+      <header className="page-head">
+        <div>
+          <h1>{m.name}</h1>
+          <p className="meta">{KIND_LABEL[kind]}{m.variant ? `, ${variantLabel(kind, m.variant)}` : ""}{m.supplier_name ? `, ${m.supplier_name}` : ""}{!m.active ? ", archivé" : ""}</p>
+        </div>
+      </header>
+      {ok && <Alert kind="ok">{ok === "ajoute" ? "Matériau ajouté." : "Matériau modifié."}</Alert>}
+
+      <section className="card stack" aria-labelledby="h-now">
+        <h2 id="h-now">En stock</h2>
+        <dl className="facts">
+          <div><dt>Libre</dt><dd data-available>{qtyLabel(Number(m.available), unit)}</dd></div>
+          <div><dt>Réservé par des commandes</dt><dd data-reserved>{qtyLabel(Number(m.reserved), unit)}</dd></div>
+          <div><dt>Sur l&apos;étagère</dt><dd data-on-hand>{qtyLabel(Number(m.on_hand), unit)}</dd></div>
+          <div><dt>Minimum</dt><dd>{qtyLabel(Number(m.min_qty), unit)}</dd></div>
+          {m.lead_days != null && <div><dt>Délai fournisseur</dt><dd>{m.lead_days} jours</dd></div>}
+        </dl>
+        {m.low && <p className="pill pill-bad" data-low-pill>Sous le minimum : à commander</p>}
+        {m.active && <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} />}
+      </section>
+
+      {(held ?? []).length > 0 && (
+        <section className="card stack" aria-labelledby="h-held">
+          <h2 id="h-held">Réservé pour</h2>
+          <ul className="mini-list" data-held>
+            {held!.map((r) => (
+              <li key={r.id}><Link className="link" href={`/admin/orders/${r.number}#materiaux`}>{r.number}</Link>{r.item_label ? `, ${r.item_label}` : ""} : {qtyLabel(Number(r.qty), unit)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="card stack" aria-labelledby="h-moves">
+        <h2 id="h-moves">Mouvements</h2>
+        {(moves ?? []).length === 0 ? <p className="meta">Aucun mouvement.</p> : (
+          <ul className="mini-list" data-moves>
+            {moves!.map((v) => (
+              <li key={v.id} data-move-row={v.kind}>
+                <strong>{MOVE_LABEL[v.kind!] ?? v.kind} {Number(v.qty) > 0 ? "+" : ""}{qtyLabel(Number(v.qty), unit)}</strong>
+                <span className="meta">
+                  {formatDateTime(v.created_at!)}{v.by_name ? `, ${v.by_name}` : ""}{v.number ? `, ${v.number}` : ""}{v.reason ? `, ${v.reason}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {me.role === "manager" && (
+        <section className="stack" aria-labelledby="h-edit">
+          <h2 id="h-edit">Modifier</h2>
+          <MaterialForm suppliers={suppliers ?? []} v={{
+            id: m.id!, version: m.version!, name: m.name!, kind, variant: m.variant ?? "", unit, cost: cost ? toInput(cost) : "",
+            min: Number(m.min_qty) ? String(m.min_qty).replace(".", ",") : "", supplier: m.supplier_id ?? "", note: m.note ?? "",
+            active: !!m.active, locked: (moves ?? []).length > 0,
+          }} />
+        </section>
+      )}
+    </>
+  );
+}

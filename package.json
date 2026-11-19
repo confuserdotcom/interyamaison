@@ -33,7 +33,8 @@
     "e2e:quotes": "npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 390 844",
     "e2e:reviews": "node scripts/e2e/reviews.mjs http://localhost:3112",
     "e2e:wall-size": "node scripts/e2e/wall-size.mjs http://localhost:3112 1440 900 && node scripts/e2e/wall-size.mjs http://localhost:3112 390 844",
-    "e2e:custom": "node scripts/e2e/custom.mjs http://localhost:3112 1440 900 && node scripts/e2e/custom.mjs http://localhost:3112 390 844"
+    "e2e:custom": "node scripts/e2e/custom.mjs http://localhost:3112 1440 900 && node scripts/e2e/custom.mjs http://localhost:3112 390 844",
+    "e2e:stock": "npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 390 844"
   },
   "repository": {
     "type": "git",

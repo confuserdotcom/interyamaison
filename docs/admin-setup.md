@@ -19,6 +19,7 @@ Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/confi
 - `npm run e2e:production`: ticking workshop steps on the order page, the order moving by itself, a photo uploaded, shown and hidden on the client's page, and the board (late in red, moving a card). Needs local Storage on (`supabase/config.toml`).
 - `npm run e2e:deliveries`: a ready order planned in two trips, a courier trip cancelled and planned again, the deliveries and home pages, "En route", an arrival photo, a finger signature, the delivery note PDF, the courier's cash held, and the client's page following (no address, no driver, no signature).
 - `npm run e2e:visits`: a measure visit booked from a request, refused when the same person is already booked, moved, done with two sizes (one refused until complete) and a photo of the wall; the quote starting from those sizes; a missed showroom appointment; one booked from the client's card and cancelled; the calendar (today, tomorrow, by person, other weeks) and the home page.
+- `npm run e2e:stock`: a supplier and two materials added by the manager (a duplicate match refused, the glass flagged under its minimum on the home page); staff receiving and counting from the phone without seeing cost prices; a quote accepted that reserves the mirror's glass and frame; screws added by hand; the cut step using them; cost and margin for the manager.
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)
@@ -78,6 +79,13 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - "Faire un devis" on a request with no configurator design starts from the last visit's sizes: one line per wall, price to set.
 - Every booking, new time, visit done, absence and cancellation shows in the request's history.
 - "Agenda" (from the home page or Livraisons) shows the week day by day: deliveries, fittings, courier hand-overs, measure visits and showroom appointments, filtered by person. The home page lists today's visits and appointments.
+
+## Stock (phase 6a)
+- Commandes, Stock: the manager adds each material with its type, unit, purchase price, minimum and what is on the shelf today. Glass, frame profiles and mounts also get a variant (clear, brass, wall…): that is how a mirror from the configurator finds its material, so only one material in use can have each type and variant.
+- Accepting a quote (by the team or on the client's link) reserves what the order's mirrors use: glass with cutting waste, frame profile, LED strip and driver, anti-fog pad, mount, box. Items measured on site are added by hand from the order's "Matériaux" card.
+- Ticking "Découpe" takes the reserved materials off the shelf; unticking puts them back. Cancelling an order releases what it still held.
+- Anyone in the team can receive goods, correct with a reason, or count. Purchase prices, material cost and margin are for the manager only.
+- Below its minimum, a material shows on the home page under "Stock bas".
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

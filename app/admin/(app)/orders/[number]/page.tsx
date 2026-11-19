@@ -22,6 +22,7 @@ import { PayLinks } from "./PayLinks";
 import { type WorkItem, WorkCard } from "./WorkCard";
 import { type Photo, PhotoCard } from "./PhotoCard";
 import { type Delivery, DeliveryCard } from "./DeliveryCard";
+import { MaterialsCard } from "./MaterialsCard";
 import { MODE_LABEL } from "@/lib/deliveries/plan";
 import { viewLinks } from "@/lib/production/photos";
 import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
@@ -169,6 +170,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
       <div className="detail-grid">
         <div className="stack">
           {!cancelled && workItems.length > 0 && <WorkCard number={o.number} items={workItems} locked={status === "delivered" || status === "done"} />}
+          {!cancelled && <MaterialsCard orderId={o.id} number={o.number} agreed={o.agreed_c} manager={me.role === "manager"} locked={status === "delivered" || status === "done"} />}
           {(!cancelled || deliveries.length > 0) && (
             <DeliveryCard orderId={o.id} number={o.number} deliveries={deliveries} locked={cancelled} today={today}
               mirrors={(items ?? []).filter((i) => i.kind === "item").map((i) => ({ id: i.id, label: i.label, qty: i.qty }))}
