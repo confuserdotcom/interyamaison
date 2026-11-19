@@ -1,6 +1,6 @@
 // Browser test for the reviews on the home page: the real Google score, the
 // review in its own words (Arabic, right to left) with a translation, and the
-// link to the Google listing. Needs a running build, then:
+// link to the Google listing, then the clients' messages shared on Instagram. Needs a running build, then:
 //   node scripts/e2e/reviews.mjs http://localhost:3112 [shots-dir]
 import { mkdirSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
@@ -50,6 +50,36 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(r.ownStart < 2, `${at}: the quote lines up with the column, not floating mid-way (${r.ownStart.toFixed(0)}px off)`);
     check(!r.overflow, `${at}: no sideways scroll`);
     check(+r.opacity > 0.9, `${at}: the review is visible (opacity ${r.opacity})`);
+
+    // the clients' messages shared on Instagram, under the Google review
+    await b.ev(`document.querySelector('.home-messages').scrollIntoView({block:'center',behavior:'instant'})`);
+    await sleep(600);
+    if (shots) await b.shot(`${shots}/messages-${lang}-${w}.png`);
+    const m = await b.ev(`(()=>{
+      const s=document.querySelector('.home-reviews'), list=s.querySelector('.home-messages');
+      const lis=[...list.querySelectorAll('li')], sec=s.getBoundingClientRect();
+      const tops=new Set(lis.map(li=>Math.round(li.getBoundingClientRect().top)));
+      const frMsg=lis.find(li=>li.querySelector('.message-own').lang==='fr');
+      const ig=[...s.querySelectorAll('a.link-more')].find(a=>a.href.includes('instagram.com'));
+      return {h:s.querySelector('.home-messages-h')?.textContent, n:lis.length,
+        first:lis[0].querySelector('.message-own').textContent, firstLang:lis[0].querySelector('.message-own').lang,
+        firstTr:lis[0].querySelector('.review-tr')?.textContent, by:lis[0].querySelector('.review-by').textContent,
+        frTr:frMsg?.querySelector('.review-tr')?.textContent ?? null,
+        inside:lis.every(li=>{const r=li.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1}),
+        rows:tops.size, cols:lis.length/tops.size,
+        lines:getComputedStyle(lis[3].querySelector('.message-own')).whiteSpace,
+        ig:ig?.href, igTarget:ig?.target, igRel:ig?.rel,
+        overflow:document.documentElement.scrollWidth>innerWidth}})()`);
+    check(m.h === (lang === "fr" ? "Et dans nos messages" : "And in our messages"), `${at}: messages have their own heading (${m.h})`);
+    check(m.n === 5, `${at}: five client messages (${m.n})`);
+    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
+    check(lang === "fr" ? m.firstTr.includes("« Oui, bien reçu") && m.firstTr.includes("Traduit de la darija") : m.firstTr.includes("“Yes, received") && m.firstTr.includes("Translated from Darija"), `${at}: Darija is translated and says so`);
+    check(lang === "fr" ? m.frTr === null : m.frTr.includes("Translated from French"), `${at}: the French message is translated only on the English page`);
+    check(m.by === (lang === "fr" ? "Une cliente, message partagé sur Instagram" : "A client, message shared on Instagram"), `${at}: no name, says where it was shared`);
+    check(m.lines === "pre-line", `${at}: two messages sent one after the other stay on two lines`);
+    check(m.inside && !m.overflow, `${at}: cards stay inside the section, no sideways scroll`);
+    check(w < 600 ? m.cols === 1 : m.cols >= 2, `${at}: ${m.cols.toFixed(1)} cards per row`);
+    check(m.ig === "https://www.instagram.com/stories/highlights/18486345814057826/" && m.igTarget === "_blank" && m.igRel.includes("noopener"), `${at}: links to the Instagram highlight in a new tab`);
 
     // the link is reachable with the keyboard alone
     await b.ev(`document.querySelector('.home-reviews h2').setAttribute('tabindex','-1'),document.querySelector('.home-reviews h2').focus()`);
