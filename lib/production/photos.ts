@@ -9,6 +9,8 @@ const TTL = 3600;
 
 /** where a new photo of this order goes; the name is random, so it can't be guessed */
 export const photoPath = (orderId: string) => `orders/${orderId}/${randomUUID()}.jpg`;
+/** a client's signature on delivery: a PNG, drawn on the phone */
+export const signaturePath = (orderId: string) => `orders/${orderId}/${randomUUID()}.png`;
 
 /** a one-time link the phone uploads straight to (Vercel functions refuse bodies over 4.5 MB) */
 export async function uploadLink(path: string): Promise<{ url: string } | null> {

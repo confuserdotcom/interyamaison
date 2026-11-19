@@ -28,6 +28,7 @@
     "e2e:paylinks": "npm run db:seed-users && node scripts/e2e/paylinks.mjs http://localhost:3112 1440 900 && node scripts/e2e/paylinks.mjs http://localhost:3112 390 844",
     "e2e:clientlink": "npm run db:seed-users && node scripts/e2e/clientlink.mjs http://localhost:3112 1440 900 && node scripts/e2e/clientlink.mjs http://localhost:3112 390 844",
     "e2e:production": "npm run db:seed-users && node scripts/e2e/production.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/production.mjs http://localhost:3112 390 844",
+    "e2e:deliveries": "npm run db:seed-users && node scripts/e2e/deliveries.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/deliveries.mjs http://localhost:3112 390 844",
     "e2e:quotes": "npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 390 844",
     "e2e:reviews": "node scripts/e2e/reviews.mjs http://localhost:3112",
     "e2e:wall-size": "node scripts/e2e/wall-size.mjs http://localhost:3112 1440 900 && node scripts/e2e/wall-size.mjs http://localhost:3112 390 844",

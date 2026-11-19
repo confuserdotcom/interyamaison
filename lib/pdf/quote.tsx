@@ -1,7 +1,7 @@
 import "server-only";
-import path from "node:path";
-import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { formatMAD } from "@/lib/money";
+import { fonts } from "./register";
 import { type Line, lineTotal, totals } from "@/lib/quotes/lines";
 
 /** everything the quote PDF shows; the caller reads it from the database */
@@ -18,22 +18,6 @@ export type QuotePdfData = {
   atelier: { name: string; street: string | null; city: string; phones: string[]; email: string };
 };
 
-const dir = path.join(process.cwd(), "lib/pdf/fonts");
-let registered = false;
-function fonts() {
-  if (registered) return;
-  Font.register({ family: "Cormorant", fonts: [
-    { src: path.join(dir, "CormorantGaramond-500.ttf"), fontWeight: 500 },
-    { src: path.join(dir, "CormorantGaramond-600.ttf"), fontWeight: 600 },
-  ] });
-  Font.register({ family: "Manrope", fonts: [
-    { src: path.join(dir, "Manrope-400.ttf"), fontWeight: 400 },
-    { src: path.join(dir, "Manrope-600.ttf"), fontWeight: 600 },
-  ] });
-  // words are never cut with a hyphen in a quote
-  Font.registerHyphenationCallback((w) => [w]);
-  registered = true;
-}
 
 const WORDS = {
   fr: {

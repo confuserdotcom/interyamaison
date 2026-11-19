@@ -27,7 +27,11 @@ type View = {
     number: string; status: string; agreed_c: number; deposit_c: number; paid_c: number; due_on: string | null; lead_time: string | null; at: string;
     steps: { to: string; at: string }[]; payments: { kind: string; method: string; amount_c: number; on: string }[]; pay_link: string | null;
     work?: { label: string; qty: number; steps: { step: string; done_at: string | null }[] }[];
-    photos?: { path: string; step: string | null; at: string }[];
+    photos?: { path: string; step: string | null; delivery?: boolean; at: string }[];
+    deliveries?: {
+      mode: "van" | "courier"; status: "planned" | "out" | "delivered"; planned_on: string | null; slot: string | null; city: string | null;
+      install: boolean; courier: string | null; tracking: string | null; tracking_url: string | null; out_at: string | null; delivered_at: string | null;
+    }[];
   } | null;
 };
 
@@ -83,6 +87,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   const canAccept = q?.status === "sent" && !q.expired && !o;
   const shots = o && !(o.status === "cancelled") ? o.photos ?? [] : [];
   const urls = await viewLinks(shots.map((p) => p.path));
+  const trips = o && !st.cancelled ? o.deliveries ?? [] : [];
 
   return (
     <main id="main" className="track" lang={lang} data-track-state="open" data-track-stage={st.current}>
@@ -135,6 +140,37 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
         </section>
       )}
 
+      {trips.length > 0 && (
+        <section className="track-card" aria-labelledby="h-delivery" data-track-delivery={trips.length}>
+          <h2 id="h-delivery">{w.delivery}</h2>
+          <ul className="track-trips">
+            {trips.map((d, i) => {
+              const when = d.delivered_at ?? d.planned_on;
+              return (
+                <li key={i} data-trip={d.status}>
+                  <p className="track-line-head">
+                    <span>
+                      {d.mode === "van" ? w.byVan : w.byCourier(d.courier ?? "")}
+                      {d.mode === "van" && d.install ? `, ${w.withInstall}` : ""}
+                    </span>
+                    <span className="track-meta">{w.deliveryState[d.status]}</span>
+                  </p>
+                  {(when || d.slot || d.city) && (
+                    <p className="track-meta">
+                      {[when && w.deliveryOn(day(lang, when)), d.status !== "delivered" && d.slot && w.slots[d.slot], d.city].filter(Boolean).join(", ")}
+                    </p>
+                  )}
+                  {d.tracking && <p className="track-meta">{w.tracking(d.tracking)}</p>}
+                  {d.tracking_url && d.status !== "delivered" && (
+                    <a className="btn btn-line" href={d.tracking_url} target="_blank" rel="noopener noreferrer" data-track-parcel>{w.trackParcel}</a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {shots.some((p) => urls.has(p.path)) && (
         <section className="track-card" aria-labelledby="h-photos" data-track-photos={shots.length}>
           <h2 id="h-photos">{w.photos}</h2>
@@ -142,7 +178,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
             {shots.filter((p) => urls.has(p.path)).map((p) => (
               <li key={p.path}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link */}
-                <img src={urls.get(p.path)} alt={w.photoAlt(p.step ? w.workSteps[p.step] ?? "" : "")} width={480} height={480} loading="lazy" />
+                <img src={urls.get(p.path)} alt={p.delivery ? w.deliveryPhotoAlt : w.photoAlt(p.step ? w.workSteps[p.step] ?? "" : "")} width={480} height={480} loading="lazy" />
                 <time dateTime={p.at}>{short(lang, p.at)}</time>
               </li>
             ))}

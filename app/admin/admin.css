@@ -629,3 +629,23 @@
 .adm .photo-frame { display: block; aspect-ratio: 1; border-radius: var(--r); overflow: hidden; background: var(--line); }
 .adm .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .adm .photo-missing { display: grid; place-items: center; font-size: 0.8125rem; color: var(--ink-3); }
+
+/* Deliveries (phase 5b) */
+.adm .deliveries .delivery .who strong { display: inline-flex; align-items: center; gap: 6px; }
+.adm .deliveries .delivery .who strong svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
+.adm .deliveries .delivery[data-delivery="cancelled"] .who { opacity: 0.6; }
+.adm .deliveries .btn, .adm .board-card .btn { cursor: pointer; position: relative; }
+.adm .deliveries label.btn.is-busy { opacity: 0.55; cursor: progress; }
+.adm .deliveries label.btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adm .delivery-how { display: flex; align-items: center; gap: 6px; }
+.adm .delivery-how svg { width: 16px; height: 16px; flex: none; }
+.adm .signature { width: 100%; max-width: 300px; height: auto; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+.adm .sign-box { position: relative; }
+.adm .sign-pad { display: block; width: 100%; height: 180px; border: 1px dashed var(--line-2); border-radius: var(--r); background: #fff; touch-action: none; cursor: crosshair; }
+.adm .sign-hint { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); pointer-events: none; }
+.adm .chips { gap: 6px; }
+.adm .chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 99px; background: var(--surface); color: var(--ink-2); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.adm .chip:hover { color: var(--ink); border-color: var(--ink-3); }
+.adm .chip[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.adm .board-col, .adm .board-card { min-width: 0; }
+.adm .board-card .btn { width: 100%; white-space: normal; text-align: center; }

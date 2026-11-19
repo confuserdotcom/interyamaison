@@ -1,6 +1,7 @@
 import { ChevronRight, Inbox, LogOut, PhoneCall, Truck } from "lucide-react";
 import Link from "next/link";
-import { TZ, formatDateTime } from "@/lib/admin/time";
+import { TZ, formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
+import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { requireTeam } from "@/lib/auth/session";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -24,12 +25,18 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const soon = new Date(now.getTime() + 36 * 3_600_000).toISOString();
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
-  const [{ data: waiting, count }, { data: reminders }] = await Promise.all([
+  const day = todayLocal(now);
+  const [{ data: waiting, count }, { data: reminders }, { data: trips }] = await Promise.all([
     sb.from("request_list").select("number, client_name, source, created_at, city", { count: "exact" })
       .eq("status", "new").is("first_reply_at", null).order("created_at").limit(SHOWN),
     sb.from("request_events").select("id, at, remind_at, body, request_id, requests(number, status, clients(name))")
       .not("remind_at", "is", null).gte("remind_at", weekAgo).lte("remind_at", soon).order("remind_at").limit(40),
+    sb.from("delivery_list").select("id, number, client_name, mode, status, planned_on, slot, city, client_city, courier, install")
+      .in("status", ["planned", "out"]).order("planned_on").order("created_at").limit(100),
   ]);
+  type Trip = { id: string; number: string; client_name: string; mode: Mode; status: DeliveryStatus; planned_on: string | null; slot: string | null; city: string | null; client_city: string | null; courier: string | null; install: boolean };
+  const g = groupDeliveries((trips ?? []) as Trip[], day);
+  const soonTrips = [...g.late, ...g.today, ...g.tomorrow];
   // a call back is done once someone answered the client again after it was set
   const ids = [...new Set((reminders ?? []).map((r) => r.request_id))];
   const { data: later } = ids.length
@@ -99,12 +106,41 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         </section>
       )}
 
-      <section className="card" aria-labelledby="t-del">
-        <h2 id="t-del">Livraisons d&apos;aujourd&apos;hui et de demain</h2>
-        <p className="empty">
-          <Truck aria-hidden="true" strokeWidth={1.75} />
-          <span>Aucune livraison prévue.</span>
-        </p>
+      <section className="card" aria-labelledby="t-del" data-today-deliveries={soonTrips.length}>
+        <div className="card-head">
+          <h2 id="t-del">Livraisons d&apos;aujourd&apos;hui et de demain{soonTrips.length ? <span className="count">{soonTrips.length}</span> : null}</h2>
+          <Link className="link" href="/admin/deliveries">Tout voir</Link>
+        </div>
+        {soonTrips.length ? (
+          <ul className="today-list">
+            {soonTrips.map((d) => {
+              const late = !!d.planned_on && d.planned_on < day;
+              return (
+                <li key={d.id}>
+                  <Link href={`/admin/orders/${d.number}#livraison`} className="today-row" data-today-delivery={d.number}>
+                    <span className="who">
+                      <strong>{d.client_name}</strong>
+                      <span className="meta">
+                        {d.mode === "courier" ? d.courier : "Camionnette"}{d.install ? ", avec pose" : ""}{(d.city ?? d.client_city) ? `, ${d.city ?? d.client_city}` : ""}
+                      </span>
+                    </span>
+                    <span className={late ? "age late" : "age"}>
+                      {late ? `Prévue le ${formatDay(d.planned_on!)}`
+                        : d.status === "out" ? deliveryLabel(d.status, d.mode)
+                        : `${d.planned_on === day ? "Aujourd'hui" : "Demain"}${isSlot(d.slot) ? `, ${SLOT_LABEL[d.slot].toLowerCase()}` : ""}`}
+                    </span>
+                    <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="empty">
+            <Truck aria-hidden="true" strokeWidth={1.75} />
+            <span>Aucune livraison prévue aujourd&apos;hui ni demain.</span>
+          </p>
+        )}
       </section>
       <form action={signOut} className="only-phone">
         <button className="btn btn-quiet btn-block">
