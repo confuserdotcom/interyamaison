@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronRight, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
 import Link from "next/link";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
@@ -63,6 +63,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <h1>Bonjour {me.name.split(" ")[0]}</h1>
           <p className="meta" data-today>{today()}</p>
         </div>
+        {me.role === "manager" && (
+          <Link className="btn btn-quiet btn-small" href="/admin/dashboard" data-dashboard-link>
+            <BarChart3 aria-hidden="true" strokeWidth={1.75} />Tableau de bord
+          </Link>
+        )}
       </header>
 
       <section className="card" aria-labelledby="t-req" data-unanswered-card={count ?? 0}>

@@ -61,7 +61,7 @@ describe("production", () => {
     // ticking again changes nothing
     expect(ok(await s.rpc("tick_step", { p_step: all.at(-1)!.id, p_done: true }))).toMatchObject({ from: "ready", to: "ready" });
     expect(ok(await s.rpc("tick_step", { p_step: all[1].id, p_done: false }))).toMatchObject({ from: "ready", to: "in_production" });
-    const ev = ok(await s.from("order_events").select("kind, meta").eq("order_id", o.id).eq("kind", "step"));
+    const ev = ok(await s.from("order_events").select("kind, meta").eq("order_id", o.id).eq("kind", "step").order("id"));
     expect(ev).toHaveLength(all.length + 1);
     expect(ev[0].meta).toMatchObject({ step: "cut", item: "Rond", done: true });
     expect((await steps(o.id)).find((x) => x.step === "cut")!.done_at).not.toBeNull();
