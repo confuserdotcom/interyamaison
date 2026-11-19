@@ -18,6 +18,7 @@ Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/confi
 - `npm run e2e:clientlink`: the client's page, accepting a quote on it, a step showing up within a minute, the card button, and an expired link. Same build as for e2e:paylinks.
 - `npm run e2e:production`: ticking workshop steps on the order page, the order moving by itself, a photo uploaded, shown and hidden on the client's page, and the board (late in red, moving a card). Needs local Storage on (`supabase/config.toml`).
 - `npm run e2e:deliveries`: a ready order planned in two trips, a courier trip cancelled and planned again, the deliveries and home pages, "En route", an arrival photo, a finger signature, the delivery note PDF, the courier's cash held, and the client's page following (no address, no driver, no signature).
+- `npm run e2e:visits`: a measure visit booked from a request, refused when the same person is already booked, moved, done with two sizes (one refused until complete) and a photo of the wall; the quote starting from those sizes; a missed showroom appointment; one booked from the client's card and cancelled; the calendar (today, tomorrow, by person, other weeks) and the home page.
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)
@@ -68,6 +69,15 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - A courier's cash on delivery is recorded as "held by the courier" when the parcel arrives, until "Le coursier a payé".
 - Each trip has a delivery note PDF (bon de livraison) to print and tape to the parcel: client, phone, address, contents, amount to collect, and a box to sign.
 - "Livraisons" (next to Atelier) lists ready orders with no trip, then late, today, tomorrow, this week, later, undated and with a courier, filtered by van, courier, driver or courier name. The home page shows today's and tomorrow's trips. The client's page shows each trip with the city only and a button to the courier's tracking page.
+
+## Visits and the calendar (phase 5c)
+- A request's page has "Rendez-vous": a measure visit at the client's (date, hour, length, address, who goes) or a showroom appointment. A client's card books showroom appointments only: a measure visit belongs to a request.
+- The same person can't be booked twice at the same time; the refusal says when they are busy.
+- Each booking has "Confirmer sur WhatsApp" with the message already written (day, hour, address or the showroom). When the client gave an e-mail and e-mails are on, the confirmation and any new time also go by e-mail.
+- Once the visit has begun (or is less than 12 hours away): "Mesures prises" takes each wall's width and height in centimetres, plus what to know for the quote; "Photo du mur" adds photos (private, never on the client's page); "Client absent" notes a missed visit. A done visit's sizes can still be completed.
+- "Faire un devis" on a request with no configurator design starts from the last visit's sizes: one line per wall, price to set.
+- Every booking, new time, visit done, absence and cancellation shows in the request's history.
+- "Agenda" (from the home page or Livraisons) shows the week day by day: deliveries, fittings, courier hand-overs, measure visits and showroom appointments, filtered by person. The home page lists today's visits and appointments.
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

@@ -37,6 +37,100 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"appointment_photos": {
+                  Row: {
+                    "appointment_id": string,"created_at": string,"created_by": string | null,"id": string,"path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"path": string
+                  }
+                  Update: {
+                    "appointment_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointment_photos_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointment_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointment_photos_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointment_photos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"appointments": {
+                  Row: {
+                    "address": string | null,"cancelled_at": string | null,"city": string | null,"client_id": string,"created_at": string,"created_by": string | null,"done_at": string | null,"id": string,"kind": Database["public"]['Enums']["appointment_kind"],"measures": Json | null,"minutes": number,"note": string | null,"report": string | null,"request_id": string | null,"staff_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["appointment_status"],"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["appointment_kind"],"measures"?: Json | null,"minutes"?: number,"note"?: string | null,"report"?: string | null,"request_id"?: string | null,"staff_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["appointment_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["appointment_kind"],"measures"?: Json | null,"minutes"?: number,"note"?: string | null,"report"?: string | null,"request_id"?: string | null,"staff_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["appointment_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"business_facts": {
                   Row: {
                     "city": string,"email": string,"facebook": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
@@ -760,7 +854,57 @@ isOneToOne: false
                 }
           }
           Views: {
-            "delivery_list": {
+            "appointment_list": {
+                  Row: {
+                    "address": string | null,"city": string | null,"client_city": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"done_at": string | null,"id": string,"kind": Database["public"]['Enums']["appointment_kind"],"measures": Json | null,"minutes": number,"note": string | null,"photos_n": number | null,"report": string | null,"request_id": string | null,"request_number": string | null,"staff_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["appointment_status"],"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"delivery_list": {
                   Row: {
                     "address": string | null,"city": string | null,"client_city": string | null,"client_name": string,"client_phone": string | null,"cod_c": number,"courier": string | null,"created_at": string,"delivered_at": string | null,"driver_id": string | null,"due_on": string | null,"fee_c": number,"id": string,"install": boolean,"items_n": number | null,"mode": Database["public"]['Enums']["delivery_mode"],"number": string,"order_id": string,"order_status": Database["public"]['Enums']["order_status"],"out_at": string | null,"planned_on": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"version": number
                   }
@@ -863,11 +1007,17 @@ isOneToOne: false
 "accept_quote_core":
 { Args: { "p_by": string,"p_id": string }; Returns: string
                            },
+"add_appointment_photo":
+{ Args: { "p_appointment": string,"p_path": string }; Returns: string
+                           },
 "add_delivery_photo":
 { Args: { "p_delivery": string,"p_path": string }; Returns: string
                            },
 "add_order_photo":
 { Args: { "p_item": string,"p_order": string,"p_path": string,"p_step": Database["public"]['Enums']["step_kind"] }; Returns: string
+                           },
+"appointment_step":
+{ Args: { "p": Json,"p_id": string,"p_to": Database["public"]['Enums']["appointment_status"],"p_version": number }; Returns: Json
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
@@ -883,6 +1033,9 @@ isOneToOne: false
                            },
 "check_team":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"clean_measures":
+{ Args: { "p": Json }; Returns: Json
                            },
 "client_accept":
 { Args: { "p_quote": string,"p_token": string }; Returns: string
@@ -977,6 +1130,9 @@ isOneToOne: false
 "link_quotes":
 { Args: { "p_link": string }; Returns: string[]
                            },
+"log_visit":
+{ Args: { "a": Omit<Database["public"]['Tables']["appointments"]['Row'], Database["public"]['Tables']["appointments"]['ComputedFields']>,"p_action": string }; Returns: undefined
+                           },
 "new_token":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1030,6 +1186,9 @@ isOneToOne: false
 "revise_quote":
 { Args: { "p_id": string }; Returns: string
                            },
+"save_appointment":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: string
+                           },
 "save_delivery":
 { Args: { "p": Json,"p_id": string,"p_order": string,"p_version": number }; Returns: string
                            },
@@ -1067,7 +1226,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack"
+            "app_role": "manager"|"staff","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1187,7 +1346,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"]
+            "app_role": ["manager", "staff"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"]
           }
         }
 } as const

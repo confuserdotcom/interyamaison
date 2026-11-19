@@ -1,10 +1,11 @@
-import { ChevronRight, Inbox, LogOut, PhoneCall, Truck } from "lucide-react";
+import { CalendarDays, ChevronRight, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
 import Link from "next/link";
-import { TZ, formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
+import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { requireTeam } from "@/lib/auth/session";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
+import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/lib/visits/plan";
 import { Alert } from "../Alert";
 import { signOut } from "./signout/actions";
 
@@ -26,14 +27,20 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
   const day = todayLocal(now);
-  const [{ data: waiting, count }, { data: reminders }, { data: trips }] = await Promise.all([
+  const dayStart = localToUtc(`${day}T00:00`) ?? now, dayEnd = localToUtc(`${addDays(day, 1)}T00:00`) ?? now;
+  const [{ data: waiting, count }, { data: reminders }, { data: trips }, { data: visits }, { data: team }] = await Promise.all([
     sb.from("request_list").select("number, client_name, source, created_at, city", { count: "exact" })
       .eq("status", "new").is("first_reply_at", null).order("created_at").limit(SHOWN),
     sb.from("request_events").select("id, at, remind_at, body, request_id, requests(number, status, clients(name))")
       .not("remind_at", "is", null).gte("remind_at", weekAgo).lte("remind_at", soon).order("remind_at").limit(40),
     sb.from("delivery_list").select("id, number, client_name, mode, status, planned_on, slot, city, client_city, courier, install")
       .in("status", ["planned", "out"]).order("planned_on").order("created_at").limit(100),
+    sb.from("appointment_list").select("id, kind, status, starts_at, address, city, staff_id, client_id, client_name, request_number")
+      .neq("status", "cancelled").gte("starts_at", dayStart.toISOString()).lt("starts_at", dayEnd.toISOString()).order("starts_at"),
+    sb.from("profiles").select("id, full_name"),
   ]);
+  const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
+  const hour = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).replace(":", " h ");
   type Trip = { id: string; number: string; client_name: string; mode: Mode; status: DeliveryStatus; planned_on: string | null; slot: string | null; city: string | null; client_city: string | null; courier: string | null; install: boolean };
   const g = groupDeliveries((trips ?? []) as Trip[], day);
   const soonTrips = [...g.late, ...g.today, ...g.tomorrow];
@@ -142,6 +149,41 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </p>
         )}
       </section>
+      <section className="card" aria-labelledby="t-visits" data-today-visits={visits?.length ?? 0}>
+        <div className="card-head">
+          <h2 id="t-visits">Rendez-vous d&apos;aujourd&apos;hui{visits?.length ? <span className="count">{visits.length}</span> : null}</h2>
+          <Link className="link" href="/admin/calendar" data-to-calendar>Agenda de la semaine</Link>
+        </div>
+        {visits?.length ? (
+          <ul className="today-list">
+            {visits.map((a) => {
+              const Icon = a.kind === "measure" ? Ruler : Store;
+              return (
+                <li key={a.id}>
+                  <Link href={a.request_number ? `/admin/requests/${a.request_number}#visite` : `/admin/clients/${a.client_id}#visite`} className="today-row" data-today-visit={a.kind}>
+                    <span className="who">
+                      <strong>{a.client_name}</strong>
+                      <span className="meta">
+                        {KIND_LABEL[a.kind as Kind]}{a.kind === "measure" && (a.address || a.city) ? `, ${[a.address, a.city].filter(Boolean).join(", ")}` : ""}{a.staff_id ? `, ${names.get(a.staff_id) ?? "ancien membre"}` : ""}
+                      </span>
+                    </span>
+                    <span className="age">
+                      <Icon aria-hidden="true" className="inline-icon" />{a.status === "planned" ? hour(a.starts_at!) : visitLabel(a.status as VisitStatus, a.kind as Kind)}
+                    </span>
+                    <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="empty">
+            <CalendarDays aria-hidden="true" strokeWidth={1.75} />
+            <span>Aucune prise de mesures ni rendez-vous au showroom aujourd&apos;hui.</span>
+          </p>
+        )}
+      </section>
+
       <form action={signOut} className="only-phone">
         <button className="btn btn-quiet btn-block">
           <LogOut aria-hidden="true" strokeWidth={1.75} />
