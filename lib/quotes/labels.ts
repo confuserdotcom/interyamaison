@@ -92,6 +92,7 @@ export function refusal(e: { message?: string; code?: string } | null | undefine
     case "reason_needed": return "Écrivez la raison : elle reste dans l'historique.";
     case "outcome_needed": return "Le client a déjà payé : dites ce que devient cet argent.";
     case "too_many_lines": return "50 lignes au plus par devis.";
+    case "no_steps": return "Gardez au moins une étape pour ce miroir.";
     case "not_found": return "Cette fiche n'existe plus.";
     case "forbidden": return "Vous n'avez pas accès à cette action.";
   }

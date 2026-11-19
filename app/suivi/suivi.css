@@ -49,3 +49,20 @@ html:has(.track), body:has(.track) { background: var(--cream); }
 
 .track-design { display: grid; gap: 16px; }
 .track-pic { width: 100%; max-width: 160px; height: auto; justify-self: center; }
+
+/* the workshop: each mirror's steps as small chips, done in sage */
+.track-work { display: grid; gap: 10px; }
+.track-work + .track-work { padding-top: 12px; border-top: 1px solid var(--linen); }
+.track-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.track-chips li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--linen); color: var(--muted); font-size: 0.9375rem; }
+.track-chips li.is-done { background: var(--sage); border-color: var(--sage); color: var(--ink); }
+.track-chips time { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track-chips li.is-done time { color: var(--body); }
+.track-chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--linen); }
+.track-chips li.is-done .track-chip-dot { background: var(--brass-ink); }
+
+/* workshop photos: square, two to a row on a phone */
+.track-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.track-photos li { display: grid; gap: 4px; }
+.track-photos img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--linen); }
+.track-photos time { font-size: 0.8125rem; color: var(--muted); }

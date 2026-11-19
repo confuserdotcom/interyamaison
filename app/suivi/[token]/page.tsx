@@ -5,6 +5,7 @@ import { getBusiness } from "@/lib/businessFacts";
 import type { MirrorSpec } from "@/lib/mirror";
 import { formatMAD } from "@/lib/money";
 import { cmiConfig } from "@/lib/payments/cmi";
+import { viewLinks } from "@/lib/production/photos";
 import { type Line, lineTotal, totals } from "@/lib/quotes/lines";
 import { designPicture, designRows } from "@/lib/requests/design";
 import { supabasePublic } from "@/lib/supabase/public";
@@ -25,6 +26,8 @@ type View = {
   order: {
     number: string; status: string; agreed_c: number; deposit_c: number; paid_c: number; due_on: string | null; lead_time: string | null; at: string;
     steps: { to: string; at: string }[]; payments: { kind: string; method: string; amount_c: number; on: string }[]; pay_link: string | null;
+    work?: { label: string; qty: number; steps: { step: string; done_at: string | null }[] }[];
+    photos?: { path: string; step: string | null; at: string }[];
   } | null;
 };
 
@@ -78,6 +81,8 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
   const spec = v.request?.design?.spec ?? (q?.lines.find((l) => (l.design as { spec?: MirrorSpec } | null)?.spec)?.design as { spec?: MirrorSpec } | undefined)?.spec;
   const pic = spec ? designPicture(spec) : null;
   const canAccept = q?.status === "sent" && !q.expired && !o;
+  const shots = o && !(o.status === "cancelled") ? o.photos ?? [] : [];
+  const urls = await viewLinks(shots.map((p) => p.path));
 
   return (
     <main id="main" className="track" lang={lang} data-track-state="open" data-track-stage={st.current}>
@@ -106,6 +111,44 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           ))}
         </ol>
       </section>
+
+      {o && !st.cancelled && (o.work ?? []).some((i) => i.steps.length > 0) && (
+        <section className="track-card" aria-labelledby="h-work" data-track-work>
+          <h2 id="h-work">{w.work}</h2>
+          {o.work!.filter((i) => i.steps.length > 0).map((i, n) => {
+            const done = i.steps.filter((s) => s.done_at).length;
+            return (
+              <div key={n} className="track-work">
+                <p className="track-line-head"><span>{i.label}{i.qty > 1 ? ` × ${i.qty}` : ""}</span><span className="track-meta">{w.workDone(done, i.steps.length)}</span></p>
+                <ul className="track-chips">
+                  {i.steps.map((s) => (
+                    <li key={s.step} className={s.done_at ? "is-done" : undefined} data-work-step={s.step} data-done={s.done_at ? "1" : "0"}>
+                      <span className="track-chip-dot" aria-hidden="true" />
+                      {w.workSteps[s.step] ?? s.step}
+                      {s.done_at && <time dateTime={s.done_at}>{short(lang, s.done_at)}</time>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {shots.some((p) => urls.has(p.path)) && (
+        <section className="track-card" aria-labelledby="h-photos" data-track-photos={shots.length}>
+          <h2 id="h-photos">{w.photos}</h2>
+          <ul className="track-photos">
+            {shots.filter((p) => urls.has(p.path)).map((p) => (
+              <li key={p.path}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link */}
+                <img src={urls.get(p.path)} alt={w.photoAlt(p.step ? w.workSteps[p.step] ?? "" : "")} width={480} height={480} loading="lazy" />
+                <time dateTime={p.at}>{short(lang, p.at)}</time>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {q && t ? (
         <section className="track-card" aria-labelledby="h-quote" data-track-quote={q.status}>
