@@ -1,8 +1,10 @@
-import { BarChart3, CalendarDays, ChevronRight, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
 import Link from "next/link";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { requireTeam } from "@/lib/auth/session";
+import { emailSender } from "@/lib/integrations/email";
+import { formatMAD } from "@/lib/money";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/lib/visits/plan";
@@ -41,6 +43,24 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     sb.from("profiles").select("id, full_name"),
     sb.from("material_list").select("id, name, unit, available, min_qty").eq("low", true).order("name").limit(20),
   ]);
+  // quotes to follow up by hand: the client has no e-mail, or e-mails are not on yet
+  const monthAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  const [{ data: follow }, { data: sentQuotes }] = await Promise.all([
+    sb.from("automations").select("enabled, wait").eq("id", "quote_followup").maybeSingle(),
+    sb.from("quotes").select("number, sent_at, valid_until, request_id, total_c, clients(name, email, demo)")
+      .eq("status", "sent").gte("sent_at", monthAgo).order("sent_at").limit(60),
+  ]);
+  const mailOn = !!emailSender();
+  const cutoff = new Date(now.getTime() - (follow?.wait ?? 3) * 86_400_000).toISOString();
+  const quoteReqs = [...new Set((sentQuotes ?? []).map((q) => q.request_id).filter((x): x is string => !!x))];
+  const { data: contacts } = quoteReqs.length
+    ? await sb.from("request_events").select("request_id, at").in("request_id", quoteReqs).in("kind", ["whatsapp", "call", "email"])
+    : { data: [] };
+  const toFollow = !follow?.enabled ? [] : (sentQuotes ?? []).filter((q) =>
+    q.sent_at && q.sent_at <= cutoff && !q.clients?.demo && (!q.valid_until || q.valid_until >= day) &&
+    (!mailOn || !q.clients?.email) &&
+    // someone already wrote or called after the quote went out
+    !(contacts ?? []).some((c) => c.request_id === q.request_id && new Date(c.at).getTime() > new Date(q.sent_at!).getTime() + 3_600_000));
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const hour = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).replace(":", " h ");
   type Trip = { id: string; number: string; client_name: string; mode: Mode; status: DeliveryStatus; planned_on: string | null; slot: string | null; city: string | null; client_city: string | null; courier: string | null; install: boolean };
@@ -97,6 +117,27 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </p>
         )}
       </section>
+
+      {toFollow.length > 0 && (
+        <section className="card" aria-labelledby="t-follow" data-follow-card={toFollow.length}>
+          <h2 id="t-follow">Devis à relancer<span className="count">{toFollow.length}</span></h2>
+          <p className="meta">Sans réponse depuis {follow?.wait ?? 3} jours ou plus. Un message WhatsApp tout prêt est sur la page du devis.</p>
+          <ul className="today-list">
+            {toFollow.slice(0, SHOWN).map((q) => (
+              <li key={q.number}>
+                <Link href={`/admin/quotes/${q.number}`} className="today-row" data-follow-quote={q.number}>
+                  <span className="who">
+                    <strong>{q.clients?.name}</strong>
+                    <span className="meta">{q.number}, {formatMAD(q.total_c)}</span>
+                  </span>
+                  <span className="age"><FileText aria-hidden="true" className="inline-icon" />{formatDay(todayLocal(new Date(q.sent_at!)))}</span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {due.length > 0 && (
         <section className="card" aria-labelledby="t-calls">

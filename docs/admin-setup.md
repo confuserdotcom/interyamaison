@@ -38,6 +38,7 @@ Set per environment (Production uses the live project; Preview and Development u
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and when ready `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SENTRY_DSN`.
 Card payment (CMI), once the bank opens the merchant account: `CMI_CLIENT_ID`, `CMI_STORE_KEY`, and `CMI_GATEWAY_URL` (CMI's test gateway on Preview, its live gateway on Production; only `*.cmi.co.ma` addresses are accepted). In CMI's merchant back office, the callback address is `https://<site>/api/cmi/callback`.
 Site analytics (PostHog, EU), when wanted: `NEXT_PUBLIC_POSTHOG_KEY` (the project key, starts with `phc_`) switches on counting on the public site; `POSTHOG_PERSONAL_KEY` (a personal key with query read access, `phx_`) and `POSTHOG_PROJECT_ID` let the dashboard read it. `NEXT_PUBLIC_POSTHOG_HOST` and `POSTHOG_API_HOST` default to PostHog's EU addresses.
+Automations (alerts, quote follow-ups, weekly summary): `CRON_SECRET`, a random string of 32 characters or more (`openssl rand -hex 32`). Without it `/api/cron` answers 503 and nothing runs. In GitHub, Settings, Secrets and variables, Actions, add the repository secrets `CRON_URL` (`https://<site>/api/cron`) and `CRON_SECRET` (the same value): the hourly workflow then calls the site. Vercel's daily cron is a backup.
 Keys go in Vercel only: never in the repository, the database, or a chat.
 
 ## First manager
@@ -91,6 +92,12 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 ## Dashboard and analytics (phase 8)
 - Managers only: Accueil, Tableau de bord. Money, the path from request to delivery, reply and delivery times, what sells, where clients come from, the team's replies, stock and margin, for this week, month, year or chosen dates, compared with the period before. Each part exports to CSV for Excel.
 - With the three PostHog keys set, the site counts visits, sources, pages and configurator use without cookies or stored ids, and the privacy page names PostHog. The client link, payment pages and the admin send nothing. The dashboard then shows the site's own funnel and sources above the atelier's.
+
+## Automations (phase 9a)
+- Managers: Réglages, Automatisations. Each job has a switch and a timing: requests unanswered after N hours, quote follow-up after N days, late orders each morning, balance due N days after delivery, the Monday summary of last week, and the confirmation e-mail to new clients. "Lancer maintenant" runs it at once.
+- Needs `CRON_SECRET` (and the two GitHub secrets) plus `RESEND_API_KEY` and `EMAIL_FROM`. Alerts go to the atelier's address in Réglages; follow-ups go to the client, in their language, with their link, and show in the request's history.
+- Each thing is sent once: a ledger records it before sending, and a failed send is retried the next hour. Requests older than 7 days and quotes older than 30 days are never chased, so switching mail on late sends no flood.
+- Quotes due a follow-up whose client has no e-mail (or while mail is off) show on the home page under "Devis à relancer", for WhatsApp.
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

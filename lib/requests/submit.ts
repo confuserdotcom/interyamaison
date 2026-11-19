@@ -30,7 +30,7 @@ type Event = (row: { request_id: string; kind: "auto_reply"; body: string; meta:
  * reaches the visitor, whose request is already safe in the database.
  */
 export async function notifyNewRequest(
-  r: Saved, v: CleanRequest, deps: { sender: EmailSender | null; atelier: { name: string; email: string }; log: Log; event: Event },
+  r: Saved, v: CleanRequest, deps: { sender: EmailSender | null; atelier: { name: string; email: string }; log: Log; event: Event; autoReply?: boolean },
 ) {
   if (r.spam || !deps.sender) return;
   const { sender, atelier, log } = deps;
@@ -54,7 +54,7 @@ export async function notifyNewRequest(
       (e) => void log({ kind: "alert", ok: false, detail: { message: String(e).slice(0, 500), request: r.number } }),
     ),
   ];
-  if (v.email) {
+  if (v.email && deps.autoReply !== false) {
     const subject = fill("autoSubject", v.lang, vars), text = fill("autoBody", v.lang, vars);
     jobs.push(sender.send({ to: v.email, subject, text, html: textToHtml(text), replyTo: atelier.email }).then(
       async ({ id }) => { await log({ kind: "auto_reply", ok: true, external_id: id }); await deps.event({ request_id: r.id, kind: "auto_reply", body: subject, meta: { email_id: id } }); },
