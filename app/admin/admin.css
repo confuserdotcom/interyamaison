@@ -721,3 +721,37 @@
   .adm .stock .list-main { display: grid; }
   .adm .stock-nums { justify-items: start; text-align: left; }
 }
+
+/* Purchases and count (phase 6b) */
+.adm .purchase-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.adm .purchase-line { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
+.adm .purchase-line:first-child { border-top: 0; padding-top: 0; }
+.adm .purchase-line .pl-what { grid-column: 1 / -1; }
+.adm .purchase-line[data-bad] { box-shadow: inset 3px 0 0 var(--bad); padding-left: 10px; }
+.adm .pl-drop { min-width: 44px; min-height: 44px; }
+@media (min-width: 760px) {
+  .adm .purchase-line { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .adm .purchase-line .pl-what { grid-column: auto; }
+}
+.adm .po-lines { list-style: none; margin: 0; padding: 0; }
+.adm .po-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.adm .po-lines li:first-child { border-top: 0; }
+.adm .po-lines .num { text-align: right; font-variant-numeric: tabular-nums; }
+.adm .receive-line { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px 12px; align-items: end; padding: 10px 0; border-top: 1px solid var(--line); }
+.adm .receive-line:first-of-type { border-top: 0; }
+.adm .count-group { display: grid; gap: 0; }
+.adm .count-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.adm .count-row:first-of-type { border-top: 0; }
+.adm .count-row input { text-align: right; font-variant-numeric: tabular-nums; }
+.adm .count-row[data-changed] { box-shadow: inset 3px 0 0 var(--brass); padding-left: 10px; }
+/* above the phone's bottom nav, like .savebar */
+.adm .count-bar {
+  position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5;
+  padding: 12px var(--pad); margin: 0 calc(-1 * var(--pad));
+  background: rgb(246 246 244 / 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 900px) {
+  .adm .count-bar { bottom: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
+}
+.adm [data-send-panel] .reply-bar { grid-template-columns: minmax(0, 1fr); }

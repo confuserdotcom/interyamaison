@@ -12,7 +12,7 @@ export const metadata = { title: "Stock" };
 
 type Row = {
   id: string; name: string; kind: MaterialKind; variant: string | null; unit: Unit; min_qty: number; on_hand: number;
-  reserved: number; available: number; low: boolean; active: boolean; version: number; supplier_name: string | null;
+  reserved: number; available: number; low: boolean; active: boolean; version: number; supplier_name: string | null; supplier_id: string | null;
 };
 
 /** every material: what is free, what orders hold, what is under its minimum (first) */
@@ -20,7 +20,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
   const me = await requireTeam();
   const { type = "", q = "", archives = "" } = await searchParams;
   const sb = await supabaseServer();
-  let query = sb.from("material_list").select("id, name, kind, variant, unit, min_qty, on_hand, reserved, available, low, active, version, supplier_name")
+  let query = sb.from("material_list").select("id, name, kind, variant, unit, min_qty, on_hand, reserved, available, low, active, version, supplier_name, supplier_id")
     .eq("active", archives !== "1").order("low", { ascending: false }).order("kind").order("name");
   if (isKind(type)) query = query.eq("kind", type);
   const term = q.trim().slice(0, 60).replace(/[%_,()]/g, " ");
@@ -90,6 +90,9 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                     {Number(r.min_qty) > 0 ? `, minimum ${qtyLabel(Number(r.min_qty), r.unit)}` : ""}
                   </span>
                   {r.low && <span className="pill pill-bad" data-low-pill>Sous le minimum</span>}
+                  {r.low && me.role === "manager" && r.supplier_id && (
+                    <Link className="link" href={`/admin/stock/commandes/new?fournisseur=${r.supplier_id}`} data-order-low>Commander</Link>
+                  )}
                 </span>
               </div>
               {r.active && <MoveForm id={r.id} version={r.version} unit={r.unit} name={r.name} />}

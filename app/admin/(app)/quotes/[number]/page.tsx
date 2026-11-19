@@ -19,6 +19,7 @@ import { PdfButtons } from "../PdfButtons";
 import { QuoteDoc } from "../QuoteDoc";
 import { SentActions } from "./QuoteActions";
 import { QuoteEditor, type SendInfo } from "./QuoteEditor";
+import { StockCheck } from "./StockCheck";
 
 export const metadata = { title: "Devis" };
 
@@ -93,11 +94,14 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       )}
 
       {status === "draft" ? (
+        <>
         <QuoteEditor
           id={q.id} version={q.version} manager={me.role === "manager"} lines={lines}
           conditions={{ valid_until: q.valid_until ?? "", lead_time: q.lead_time ?? "", deposit_pct: q.deposit_pct, note: q.note ?? "" }}
           send={send}
         />
+        <StockCheck lines={lines} />
+        </>
       ) : (
         <div className="detail-grid">
           <section className="card stack" aria-labelledby="h-doc">
@@ -111,6 +115,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             <PdfButtons href={send.pdf.href} name={send.pdf.name} />
           </section>
           <div className="stack">
+            {status === "sent" && <StockCheck lines={lines} />}
             {status === "sent" && <SentActions id={q.id} version={q.version} total={t.total} deposit={t.deposit} send={send} />}
             {status === "declined" && !newer && <SentActionsDeclined id={q.id} />}
             {trackLink && !order && (status === "sent" || status === "declined") && (

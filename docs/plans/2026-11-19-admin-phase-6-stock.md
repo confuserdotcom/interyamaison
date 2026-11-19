@@ -47,7 +47,19 @@ browser `scripts/e2e/stock.mjs` at 1440 and 390.
 
 ## 6b: purchases, counts, quote check
 
-- Purchase orders: supplier, lines, PDF to send by WhatsApp or email, receive (all or part)
-  adds stock with cost.
-- Count screen for the phone: type what is on the shelf, differences saved with a reason.
-- Quote builder: "Stock suffisant" or what is missing, and the supplier lead time.
+- Purchase orders (`20261128000001_purchases.sql`): `purchase_orders` (BC-2026-0001, draft, sent,
+  partial, received, cancelled) and `purchase_lines` (material, qty, unit cost, received).
+  `save_purchase`, `send_purchase`, `cancel_purchase` are the manager's; `receive_purchase`
+  is the team's and writes `receive` moves at the line's cost ("Bon BC-…"). Unit costs are
+  hidden from staff (column grant; `purchase_costs` for the manager). `purge_demo` also
+  removes purchase orders to demo suppliers or for demo materials, and resets BC numbering.
+- Screens: `/admin/stock/commandes` (in progress first), new (prefilled from a supplier's
+  materials under their minimum: back to twice the minimum), detail (edit while draft;
+  PDF, WhatsApp and e-mail to the supplier; mark sent; receive line by line; cancel).
+  "Commander" on a low material and "Préparer un bon" on a supplier lead there.
+- Count screen for the phone (`/admin/stock/inventaire`): one box per material, expected
+  quantity hidden; `count_stock` saves each difference with one reason.
+- Quote page: "Stock suffisant", or what is missing and the longest supplier delay
+  (`checkStock` in `lib/stock/purchase.ts`).
+- Tests: DB `purchases.test.ts`, unit `purchase.test.ts` and the PDF, browser
+  `scripts/e2e/purchases.mjs` at 390 and 1440.

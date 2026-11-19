@@ -1,4 +1,5 @@
 import { Phone } from "lucide-react";
+import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
 import { requireTeam } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -40,6 +41,7 @@ export default async function Suppliers() {
                   <span className="who"><strong>{s.name}</strong><span className="meta">{s.lead_days != null ? `${s.lead_days} jours de délai` : ""}</span></span>
                 </div>
               )}
+              {me.role === "manager" && s.active && <Link className="link" href={`/admin/stock/commandes/new?fournisseur=${s.id}`} data-supplier-order>Préparer un bon</Link>}
               {s.phone && <a className="link" href={`tel:${s.phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" className="inline-icon" />{formatPhone(s.phone)}</a>}
             </li>
           ))}
