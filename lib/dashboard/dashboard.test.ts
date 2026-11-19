@@ -100,4 +100,13 @@ describe("report", () => {
     expect(p.speed.rows).toContainEqual(["En retard : C-2026-0001, Amal", "2026-11-10"]);
     expect(p.stock.rows).toContainEqual(["Marge (%)", 76]);
   });
+  test("with PostHog on, the site part leads, with its own steps and sources", () => {
+    const site = { visits: 200, pageviews: 600, configurator: 80, designing: 40, finished: 10, requests: 4,
+      sources: [{ source: "instagram" as const, visits: 120 }], pages: [{ page: "/configurateur", views: 90 }] };
+    const p = csvParts(D, site);
+    expect(Object.keys(p)[0]).toBe("site");
+    expect(p.site.rows).toContainEqual(["Configurateur ouvert", 80, 40]);
+    expect(p.site.rows).toContainEqual(["Visites : Instagram", 120, null]);
+    expect(p.site.rows).toContainEqual(["Page /configurateur", 90, null]);
+  });
 });

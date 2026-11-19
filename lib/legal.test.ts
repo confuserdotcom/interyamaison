@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUSINESS } from "./business";
-import { LEGAL_UPDATED, formFor, legalDocIds, legalDocs, processorsFor } from "./legal";
+import { LEGAL_UPDATED, audienceFor, formFor, legalDocIds, legalDocs, processorsFor } from "./legal";
 import { locales } from "./site";
 
 describe("legal pages", () => {
@@ -47,6 +47,16 @@ describe("services named in the privacy policy", () => {
       expect(on[l].filter((p) => p.includes("Sentry"))).toHaveLength(1);
       expect(on[l]).toHaveLength(off[l].length + 1);
     }
+  });
+  it("names PostHog, and says how it counts without cookies, only once its key is set", () => {
+    const env = { NEXT_PUBLIC_POSTHOG_KEY: "phc_x" };
+    for (const l of locales) {
+      expect(processorsFor({})[l].some((p) => p.includes("PostHog"))).toBe(false);
+      expect(processorsFor(env)[l].filter((p) => p.includes("PostHog"))).toHaveLength(1);
+      expect(audienceFor({})[l]).toEqual([]);
+    }
+    expect(audienceFor(env).fr.join(" ")).toMatch(/Aucun cookie/);
+    expect(audienceFor(env).en.join(" ")).toMatch(/No cookie/);
   });
   it("says the site keeps requests, and names the database and the mail service, once they are connected", () => {
     const off = { fr: processorsFor({}).fr.join(" "), form: formFor({}).fr };

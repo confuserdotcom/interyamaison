@@ -9,6 +9,8 @@ import {
 } from "@/lib/mirror";
 import { widthRange } from "@/lib/customOutline";
 import { WALLS, roomIds, wallIds } from "@/lib/rooms";
+import { sizeBand, specEvents } from "@/lib/analytics/events";
+import { capture } from "@/lib/analytics/send";
 import { requestCopy } from "@/lib/requestCopy";
 import { MAX_PEOPLE, PERSON, PRESETS, describe, presetIds, standDistance, visibleRange } from "@/lib/visibility";
 import { CONTACT_EMAIL, type Locale, dicts, glassIds, shapeName } from "@/lib/site";
@@ -190,6 +192,18 @@ export function Studio({ lang }: { lang: Locale }) {
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
 
   const set = (patch: Partial<MirrorSpec>) => setSpec((cur) => normalize({ ...cur, ...patch }));
+
+  // what the visitor changes, for the dashboard (PostHog, no cookie): shape and finishes at
+  // once, the size once the sliders have rested for a second and a half
+  const reported = useRef(spec);
+  useEffect(() => {
+    const before = reported.current;
+    reported.current = spec;
+    for (const e of specEvents(before, spec)) capture(e);
+    if (before.width === spec.width && before.height === spec.height) return;
+    const t = setTimeout(() => capture({ name: "configurator_size", props: { band: sizeBand(spec.width, spec.height), width: spec.width, height: spec.height } }), 1500);
+    return () => clearTimeout(t);
+  }, [spec]);
   const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
 
   // the link always describes what is on screen, so it can be shared as is
@@ -241,6 +255,7 @@ export function Studio({ lang }: { lang: Locale }) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setExporting("idle");
+      capture({ name: "configurator_export", props: { shape: spec.shape } });
     } catch {
       setExporting("failed");
     }
@@ -254,6 +269,7 @@ export function Studio({ lang }: { lang: Locale }) {
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!asking) return;
+    capture({ name: "configurator_quote_open", props: { shape: reported.current.shape } });
     sheetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     sheetRef.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
   }, [asking]);

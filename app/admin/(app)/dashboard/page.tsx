@@ -3,11 +3,11 @@ import Link from "next/link";
 import { formatDay } from "@/lib/admin/time";
 import { requireManager } from "@/lib/auth/session";
 import { PERIODS, type PeriodKind, bucketLabel, change, periodLabel, previous, rate } from "@/lib/dashboard/period";
-import { CITY_LABEL, CLIENT_LABEL, DIM, type Dim, SOURCE_LABEL, days, funnelSteps, hours, margin, methodLabel, valueLabel } from "@/lib/dashboard/report";
+import { CITY_LABEL, CLIENT_LABEL, DIM, type Dim, SOURCE_LABEL, VISIT_SOURCE, days, funnelSteps, hours, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
 import { formatMAD } from "@/lib/money";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
 import { Bars, Columns, Csv, Stat } from "./Charts";
-import { type Query, keep, load } from "./data";
+import { type Query, keep, load, loadSite } from "./data";
 
 export const metadata = { title: "Tableau de bord" };
 
@@ -19,7 +19,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const q = await searchParams;
   const { period, data: d, error } = await load(q);
   const before = previous(period);
-  const prev = d ? (await load(q, before.from, before.to)).data : null;
+  const [prev, site] = d ? await Promise.all([load(q, before.from, before.to).then((r) => r.data), loadSite(period.from, period.to)]) : [null, null];
+  const stats = site && site !== "failed" ? site : null;
   const k = keep(period);
   const csv = (part?: string) => `/admin/dashboard/export?${part ? `part=${part}&` : ""}${k}`;
   const chip = (v: PeriodKind) => (
@@ -81,7 +82,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <section className="card stack" aria-labelledby="d-funnel" data-section="funnel">
             <div className="card-head"><h2 id="d-funnel">Des demandes aux livraisons</h2><Csv href={csv("funnel")} label="parcours" /></div>
-            <p className="meta">Les demandes arrivées sur la période, et jusqu&apos;où chacune est allée. Les visites du site s&apos;ajouteront quand les statistiques du site seront branchées.</p>
+            {stats ? (
+              <div className="stack-s" data-site-funnel>
+                <div className="card-head"><h3 className="label">Sur le site</h3><Csv href={csv("site")} label="site" /></div>
+                <Bars max={stats.visits} rows={siteSteps(stats).map((x) => ({ key: x.key, label: x.label, value: x.n, note: x.rate != null ? `${x.rate} %` : undefined }))} />
+                <h3 className="label">Dans l&apos;atelier</h3>
+              </div>
+            ) : (
+              <p className="meta" data-site-off>{site === "failed" ? "Les statistiques du site n'ont pas répondu : rechargez la page dans un moment." : "Les visites du site s'ajouteront ici quand les statistiques du site seront branchées (Réglages, Services)."}</p>
+            )}
+            <p className="meta">Les demandes arrivées sur la période, et jusqu&apos;où chacune est allée.</p>
             <Bars max={d.funnel.requests} rows={funnelSteps(d.funnel).map((s) => ({ key: s.key, label: s.label, value: s.n, note: s.rate != null ? `${s.rate} %` : undefined }))} />
           </section>
 
@@ -144,6 +154,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 return { key: x.source, label: SOURCE_LABEL[x.source] ?? x.source, value: x.requests, note: `· ${x.ordered} commande${x.ordered > 1 ? "s" : ""}${r != null ? ` (${r} %)` : ""}` };
               })} />
             ) : <p className="meta">Aucune demande sur la période.</p>}
+            {stats && (
+              <div className="sells" data-site-sources>
+                <div>
+                  <h3 className="label">Visites du site</h3>
+                  {stats.sources.length ? <Bars rows={stats.sources.map((x) => ({ key: x.source, label: VISIT_SOURCE[x.source] ?? x.source, value: x.visits }))} /> : <p className="meta">Aucune visite.</p>}
+                </div>
+                <div>
+                  <h3 className="label">Pages les plus vues</h3>
+                  {stats.pages.length ? <Bars rows={stats.pages.map((x) => ({ key: x.page, label: x.page, value: x.views }))} /> : <p className="meta">Aucune page vue.</p>}
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="card stack" aria-labelledby="d-staff" data-section="staff">

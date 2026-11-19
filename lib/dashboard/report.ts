@@ -2,6 +2,7 @@
 // so the page and the export never disagree.
 import { PAY_METHOD } from "@/lib/quotes/labels";
 import { dicts } from "@/lib/site";
+import type { SiteStats } from "@/lib/integrations/posthog";
 import { type Cell, dirhams } from "./csv";
 import { bucketLabel, rate } from "./period";
 
@@ -59,6 +60,20 @@ export function funnelSteps(f: Dashboard["funnel"]) {
   return steps.map((s, i) => ({ ...s, rate: i ? rate(s.n, steps[i - 1].n) : null }));
 }
 
+export const VISIT_SOURCE: Record<string, string> = { google: "Google", instagram: "Instagram", facebook: "Facebook", whatsapp: "Lien WhatsApp", direct: "Accès direct", other: "Autres sites" };
+
+/** the site's own steps, before a request: visits, configurator, a design taken to the end */
+export function siteSteps(s: SiteStats) {
+  const steps = [
+    { key: "visits", label: "Visites du site", n: s.visits },
+    { key: "configurator", label: "Configurateur ouvert", n: s.configurator },
+    { key: "designing", label: "Miroir composé", n: s.designing },
+    { key: "finished", label: "Dessin terminé (image ou devis)", n: s.finished },
+    { key: "sent", label: "Demande envoyée du site", n: s.requests },
+  ];
+  return steps.map((x, i) => ({ ...x, rate: i ? rate(x.n, steps[i - 1].n) : null }));
+}
+
 /** margin over the orders taken: sales less material cost, null without any costed order */
 export function margin(s: Dashboard["stock"]) {
   if (!s.costed) return null;
@@ -66,10 +81,20 @@ export function margin(s: Dashboard["stock"]) {
 }
 
 /** every table of the page, for the CSV export (one part, or all of them) */
-export function csvParts(d: Dashboard): Record<string, { title: string; head: string[]; rows: Cell[][] }> {
+export function csvParts(d: Dashboard, site?: SiteStats | null): Record<string, { title: string; head: string[]; rows: Cell[][] }> {
   const m = d.money;
   const mg = margin(d.stock);
   return {
+    ...(site ? { site: {
+      title: "Site (PostHog)",
+      head: ["Ligne", "Nombre", "Taux depuis l'étape d'avant (%)"],
+      rows: [
+        ...siteSteps(site).map((x): Cell[] => [x.label, x.n, x.rate]),
+        ["Pages vues", site.pageviews, null],
+        ...site.sources.map((x): Cell[] => [`Visites : ${VISIT_SOURCE[x.source] ?? x.source}`, x.visits, null]),
+        ...site.pages.map((x): Cell[] => [`Page ${x.page}`, x.views, null]),
+      ],
+    } } : {}),
     money: {
       title: `Argent du ${d.from} au ${d.to} (MAD)`,
       head: ["Ligne", "Montant MAD", "Nombre"],
@@ -138,6 +163,6 @@ export function csvParts(d: Dashboard): Record<string, { title: string; head: st
   };
 }
 
-export const PARTS = ["money", "series", "funnel", "speed", "sells", "sources", "staff", "stock"] as const;
+export const PARTS = ["site", "money", "series", "funnel", "speed", "sells", "sources", "staff", "stock"] as const;
 export type Part = (typeof PARTS)[number];
 export const isPart = (s: unknown): s is Part => typeof s === "string" && (PARTS as readonly string[]).includes(s);

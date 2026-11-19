@@ -40,7 +40,7 @@ week is loaded, since its figures count.
 cancelled orders leave the money, buckets), `lib/dashboard/dashboard.test.ts`,
 `scripts/e2e/dashboard.mjs` at 390 and 1440.
 
-## 8b: site analytics (PostHog), switched off until its keys are in Vercel
+## 8b: site analytics (PostHog), switched off until its keys are in Vercel (built)
 
 - PostHog (EU) on the public site **without cookies** (memory persistence, no stored id), so
   the privacy page's "no tracking cookies, no consent banner" stays true; the consent banner

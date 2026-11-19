@@ -37,6 +37,7 @@ Create two projects in the EU region: `interya-test` and `interya-live`. In each
 Set per environment (Production uses the live project; Preview and Development use the test project):
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and when ready `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SENTRY_DSN`.
 Card payment (CMI), once the bank opens the merchant account: `CMI_CLIENT_ID`, `CMI_STORE_KEY`, and `CMI_GATEWAY_URL` (CMI's test gateway on Preview, its live gateway on Production; only `*.cmi.co.ma` addresses are accepted). In CMI's merchant back office, the callback address is `https://<site>/api/cmi/callback`.
+Site analytics (PostHog, EU), when wanted: `NEXT_PUBLIC_POSTHOG_KEY` (the project key, starts with `phc_`) switches on counting on the public site; `POSTHOG_PERSONAL_KEY` (a personal key with query read access, `phx_`) and `POSTHOG_PROJECT_ID` let the dashboard read it. `NEXT_PUBLIC_POSTHOG_HOST` and `POSTHOG_API_HOST` default to PostHog's EU addresses.
 Keys go in Vercel only: never in the repository, the database, or a chat.
 
 ## First manager
@@ -86,6 +87,10 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - Ticking "Découpe" takes the reserved materials off the shelf; unticking puts them back. Cancelling an order releases what it still held.
 - Anyone in the team can receive goods, correct with a reason, or count. Purchase prices, material cost and margin are for the manager only.
 - Below its minimum, a material shows on the home page under "Stock bas".
+
+## Dashboard and analytics (phase 8)
+- Managers only: Accueil, Tableau de bord. Money, the path from request to delivery, reply and delivery times, what sells, where clients come from, the team's replies, stock and margin, for this week, month, year or chosen dates, compared with the period before. Each part exports to CSV for Excel.
+- With the three PostHog keys set, the site counts visits, sources, pages and configurator use without cookies or stored ids, and the privacy page names PostHog. The client link, payment pages and the admin send nothing. The dashboard then shows the site's own funnel and sources above the atelier's.
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.
