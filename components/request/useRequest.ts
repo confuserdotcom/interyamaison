@@ -1,5 +1,6 @@
 "use client";
 import { track } from "@vercel/analytics";
+import { capture } from "@/lib/analytics/send";
 import { useEffect, useRef, useState } from "react";
 import { sendRequest } from "@/app/actions/request";
 import type { RequestInput } from "@/lib/requests/parse";
@@ -33,6 +34,7 @@ export function useRequest(form: React.RefObject<HTMLFormElement | null>) {
     }
     if (r.ok) {
       track("request_sent", { source: String(input.source) });
+      capture({ name: "request_sent", props: { source: String(input.source) } });
       setState({ phase: "sent", number: r.number });
       return;
     }

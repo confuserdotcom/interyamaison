@@ -40,12 +40,14 @@ export function processorsFor(env: Record<string, string | undefined>): Record<L
   const errors = Boolean(env.NEXT_PUBLIC_SENTRY_DSN);
   const stores = storesRequests(env);
   const mails = Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
+  const stats = countsSteps(env);
   return {
     fr: [
       "Vercel Inc. (États-Unis) héberge le site et mesure sa fréquentation de façon anonyme.",
       ...(stores ? ["Supabase Inc. (États-Unis) héberge la base de données où sont enregistrées les demandes envoyées depuis le site."] : []),
       ...(mails ? ["Resend Inc. (États-Unis) envoie les e-mails du site : l’avis de votre demande à l’atelier, et sa confirmation à votre adresse si vous l’avez donnée."] : []),
       ...(errors ? ["Functional Software Inc., Sentry (États-Unis), reçoit les rapports d’erreur techniques du site (page, navigateur, adresse IP) pour que nous puissions les corriger. Aucun cookie."] : []),
+      ...(stats ? ["PostHog Inc. (États-Unis), sur ses serveurs de l’Union européenne, compte les pages vues et les étapes du configurateur, sans cookie et sans profil."] : []),
       "Google (Gmail) reçoit les e-mails que vous nous envoyez.",
       "Meta (WhatsApp) transmet les messages que vous nous écrivez sur WhatsApp.",
     ],
@@ -54,10 +56,24 @@ export function processorsFor(env: Record<string, string | undefined>): Record<L
       ...(stores ? ["Supabase Inc. (United States) hosts the database where requests sent from the site are kept."] : []),
       ...(mails ? ["Resend Inc. (United States) sends the site’s emails: the notice of your request to the workshop, and its confirmation to your address if you gave one."] : []),
       ...(errors ? ["Functional Software Inc., Sentry (United States), receives the site’s technical error reports (page, browser, IP address) so we can fix them. No cookies."] : []),
+      ...(stats ? ["PostHog Inc. (United States), on its European Union servers, counts page views and the configurator’s steps, with no cookie and no profile."] : []),
       "Google (Gmail) receives the emails you send us.",
       "Meta (WhatsApp) carries the messages you send us on WhatsApp.",
     ],
   };
+}
+
+/** Site analytics (PostHog) is on once its public key is set at build time. */
+export const countsSteps = (env: Record<string, string | undefined>) => Boolean(env.NEXT_PUBLIC_POSTHOG_KEY);
+
+/** what the visit counting says about PostHog, in this deployment */
+export function audienceFor(env: Record<string, string | undefined>): Record<Locale, string[]> {
+  return countsSteps(env)
+    ? {
+        fr: ["Il compte aussi, avec PostHog, les pages vues et les étapes du configurateur (forme, taille, finitions choisies). Aucun cookie n’est déposé et rien n’est gardé dans votre navigateur : chaque page reçoit un numéro tiré au hasard, oublié dès qu’elle se ferme. Nous voyons des totaux, jamais une personne."],
+        en: ["With PostHog it also counts page views and the configurator’s steps (shape, size, finishes chosen). No cookie is set and nothing is kept in your browser: each page gets a random number, forgotten as soon as it closes. We see totals, never a person."],
+      }
+    : { fr: [], en: [] };
 }
 
 /** Requests from the site are kept in the database once it is connected; before that the form writes an e-mail. */
@@ -82,7 +98,9 @@ const ENV = {
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
+  NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
 };
+const AUDIENCE = audienceFor(ENV);
 const PROCESSORS = processorsFor(ENV);
 const FORM = formFor(ENV);
 
@@ -187,6 +205,7 @@ const fr: Record<LegalDocId, LegalDoc> = {
         h: "Mesure d’audience et cookies",
         p: [
           "Le site compte ses visites avec Vercel Web Analytics et mesure sa vitesse avec Vercel Speed Insights. Ces outils ne déposent aucun cookie et ne nous permettent pas de savoir qui vous êtes : nous voyons des totaux (pages vues, pays, type d’appareil), jamais une personne.",
+          ...AUDIENCE.fr,
           "Le site ne dépose aucun cookie publicitaire ni de suivi. C’est pourquoi il ne vous demande pas votre accord à l’arrivée.",
         ],
       },
@@ -355,6 +374,7 @@ const en: Record<LegalDocId, LegalDoc> = {
         h: "Visit counting and cookies",
         p: [
           "The site counts visits with Vercel Web Analytics and measures its speed with Vercel Speed Insights. Neither sets a cookie or tells us who you are: we see totals (pages viewed, country, type of device), never a person.",
+          ...AUDIENCE.en,
           "The site sets no advertising or tracking cookies. That is why it does not ask for your consent when you arrive.",
         ],
       },

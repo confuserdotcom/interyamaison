@@ -5,7 +5,7 @@ export const SERVICES = [
   { id: "sentry", label: "Erreurs (Sentry)", envs: ["NEXT_PUBLIC_SENTRY_DSN"], phase: 1 },
   { id: "whatsapp", label: "WhatsApp automatique (Meta)", envs: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID"], phase: 9 },
   { id: "cmi", label: "Paiement par carte (CMI)", envs: ["CMI_CLIENT_ID", "CMI_STORE_KEY", "CMI_GATEWAY_URL"], phase: 3 },
-  { id: "posthog", label: "Statistiques du site (PostHog)", envs: ["NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_PERSONAL_KEY"], phase: 8 },
+  { id: "posthog", label: "Statistiques du site (PostHog)", envs: ["NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_PERSONAL_KEY", "POSTHOG_PROJECT_ID"], phase: 8 },
   { id: "ai", label: "IA (Anthropic)", envs: ["ANTHROPIC_API_KEY"], phase: 12 },
 ] as const;
 
