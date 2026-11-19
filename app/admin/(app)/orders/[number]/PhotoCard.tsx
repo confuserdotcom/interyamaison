@@ -6,10 +6,10 @@ import { STEP_LABEL, type Step } from "@/lib/production/steps";
 import { Alert } from "../../../Alert";
 import { savePhoto, showPhoto, startPhoto } from "../photoActions";
 
-export type Photo = { id: string; url: string | null; step: Step | null; shown: boolean; at: string; who: string };
+export type Photo = { id: string; url: string | null; step: Step | null; delivery: boolean; shown: boolean; at: string; who: string };
 
 /** phone photos are big: make them 1600 px on the long side, JPEG, before they leave the phone */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File): Promise<Blob> {
   const img = await createImageBitmap(file, { imageOrientation: "from-image" });
   const k = Math.min(1, 1600 / Math.max(img.width, img.height));
   const c = document.createElement("canvas");
@@ -81,7 +81,7 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
       {error && <Alert kind="bad">{error}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
       {photos.length === 0 ? (
-        <p className="meta">Aucune photo. Une photo prise à l&apos;atelier apparaît aussi sur le lien du client.</p>
+        <p className="meta">Aucune photo. Une photo prise à l&apos;atelier ou à la livraison apparaît aussi sur le lien du client.</p>
       ) : (
         <ul className="photo-grid">
           {photos.map((p) => (
@@ -89,10 +89,10 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className="photo-frame">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link, not a site image */}
-                  <img src={p.url} alt={`Photo de l'atelier${p.step ? `, ${STEP_LABEL[p.step]}` : ""}`} width={300} height={300} loading="lazy" />
+                  <img src={p.url} alt={p.delivery ? "Photo de la livraison" : `Photo de l'atelier${p.step ? `, ${STEP_LABEL[p.step]}` : ""}`} width={300} height={300} loading="lazy" />
                 </a>
               ) : <span className="photo-frame photo-missing">Photo introuvable</span>}
-              <span className="meta">{p.step ? `${STEP_LABEL[p.step]}, ` : ""}{p.who}, {p.at}</span>
+              <span className="meta">{p.delivery ? "Livraison, " : p.step ? `${STEP_LABEL[p.step]}, ` : ""}{p.who}, {p.at}</span>
               {!locked && (
                 <button type="button" className="btn btn-quiet btn-small" aria-pressed={!p.shown} data-photo-toggle
                   onClick={() => run(async () => { const r = await showPhoto(p.id, !p.shown, number); setError(r.error); })}>

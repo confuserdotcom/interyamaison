@@ -21,6 +21,8 @@ import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, V
 import { PayLinks } from "./PayLinks";
 import { type WorkItem, WorkCard } from "./WorkCard";
 import { type Photo, PhotoCard } from "./PhotoCard";
+import { type Delivery, DeliveryCard } from "./DeliveryCard";
+import { MODE_LABEL } from "@/lib/deliveries/plan";
 import { viewLinks } from "@/lib/production/photos";
 import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
 
@@ -29,7 +31,7 @@ export const metadata = { title: "Commande" };
 const ICON = {
   created: PackageCheck, note: StickyNote, whatsapp: MessageCircle, call: Phone, email: Mail, status: Flag, due: CalendarDays,
   payment: Banknote, payment_void: Undo2, courier_paid: Truck, price: CircleDollarSign, cancel: Ban,
-  pay_link: CreditCard, pay_link_cancel: CreditCard, step: Hammer, photo: Camera,
+  pay_link: CreditCard, pay_link_cancel: CreditCard, step: Hammer, photo: Camera, delivery: Truck,
 } as const;
 
 export default async function OrderPage({ params }: { params: Promise<{ number: string }> }) {
@@ -41,7 +43,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   if (!o || !o.clients) notFound();
   const c = o.clients;
 
-  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }, { data: work }, { data: shots }] = await Promise.all([
+  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }, { data: work }, { data: shots }, { data: dels }] = await Promise.all([
     sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c").eq("order_id", o.id).order("position"),
     sb.from("payments").select("*").eq("order_id", o.id).order("created_at"),
     sb.from("order_events").select("id, at, actor, kind, body, meta").eq("order_id", o.id).order("at").order("id"),
@@ -51,14 +53,22 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     sb.from("payment_links").select("id, token, kind, amount_c, expires_at").eq("order_id", o.id).eq("status", "open").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
     sb.rpc("client_link_for", { p_quote: null as unknown as string, p_order: o.id }),
     sb.from("production_steps").select("id, item_id, step, done_at, done_by").eq("order_id", o.id).order("step"),
-    sb.from("order_photos").select("id, path, step, shown, created_at, created_by").eq("order_id", o.id).order("created_at"),
+    sb.from("order_photos").select("id, path, step, delivery_id, shown, created_at, created_by").eq("order_id", o.id).order("created_at"),
+    sb.from("deliveries").select("*, delivery_items(item_id)").eq("order_id", o.id).order("created_at"),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
-  const urls = await viewLinks((shots ?? []).map((p) => p.path));
+  const urls = await viewLinks([...(shots ?? []).map((p) => p.path), ...(dels ?? []).flatMap((d) => (d.signature_path ? [d.signature_path] : []))]);
   const photos: Photo[] = (shots ?? []).map((p) => ({
-    id: p.id, url: urls.get(p.path) ?? null, step: p.step as Step | null, shown: p.shown, at: formatDateTime(p.created_at), who: by(p.created_by),
+    id: p.id, url: urls.get(p.path) ?? null, step: p.step as Step | null, delivery: !!p.delivery_id, shown: p.shown, at: formatDateTime(p.created_at), who: by(p.created_by),
+  }));
+  const deliveries: Delivery[] = (dels ?? []).map((d) => ({
+    id: d.id, version: d.version, mode: d.mode, status: d.status, planned_on: d.planned_on, slot: d.slot as Delivery["slot"],
+    address: d.address, city: d.city, driver_id: d.driver_id, driver: d.driver_id ? by(d.driver_id) : null, install: d.install,
+    courier: d.courier, tracking: d.tracking, tracking_url: d.tracking_url, fee_c: d.fee_c, cod_c: d.cod_c, note: d.note,
+    out_at: d.out_at, delivered_at: d.delivered_at, signed_by: d.signed_by,
+    signature: d.signature_path ? urls.get(d.signature_path) ?? null : null, items: d.delivery_items.map((x) => x.item_id),
   }));
   const photoSteps = STEPS.filter((s) => (work ?? []).some((x) => x.step === s));
   const workItems: WorkItem[] = (items ?? []).filter((i) => i.kind === "item").map((i) => ({
@@ -159,6 +169,11 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
       <div className="detail-grid">
         <div className="stack">
           {!cancelled && workItems.length > 0 && <WorkCard number={o.number} items={workItems} locked={status === "delivered" || status === "done"} />}
+          {(!cancelled || deliveries.length > 0) && (
+            <DeliveryCard orderId={o.id} number={o.number} deliveries={deliveries} locked={cancelled} today={today}
+              mirrors={(items ?? []).filter((i) => i.kind === "item").map((i) => ({ id: i.id, label: i.label, qty: i.qty }))}
+              team={(team ?? []).map((t) => ({ id: t.id, name: t.full_name }))} city={c.city} left={Math.max(0, left)} />
+          )}
           {!cancelled && <PhotoCard orderId={o.id} number={o.number} photos={photos} steps={photoSteps} locked={false} />}
           <section className="card stack" aria-labelledby="h-items">
             <h2 id="h-items">Ce qui est commandé</h2>
@@ -181,7 +196,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                   : e.kind === "email" && auto ? `a prévenu le client par e-mail : « ${ORDER_STATUS[m.stage as OrderStatus] ?? m.stage} »`
                   : e.kind === "pay_link" && client ? `a demandé à payer par carte : lien de ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()})`
                   : e.kind === "step" ? (m.done ? `a fini « ${STEP_LABEL[m.step as Step] ?? m.step} » (${m.item})` : `a rouvert « ${STEP_LABEL[m.step as Step] ?? m.step} » (${m.item})`)
-                  : e.kind === "photo" ? "a ajouté une photo de l'atelier"
+                  : e.kind === "photo" ? (m.delivery ? "a ajouté une photo de la livraison" : "a ajouté une photo de l'atelier")
+                  : e.kind === "delivery" ? deliveryText(m)
                   : e.kind === "status" ? `l'a passée à « ${ORDER_STATUS[m.to as OrderStatus] ?? m.to} »`
                   : e.kind === "due" ? (m.to ? `a promis la date du ${formatDay(String(m.to))}` : "a retiré la date promise")
                   : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? `a noté un remboursement de ${amount}` : `a noté ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()}, ${PAY_METHOD[m.method as PayMethod]?.toLowerCase()})`)
@@ -244,4 +260,16 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
       </div>
     </>
   );
+}
+
+/** a delivery's step in the order's history */
+function deliveryText(m: Record<string, string | number | null>): string {
+  const how = m.mode === "courier" ? `par ${m.courier ?? "coursier"}` : `en ${MODE_LABEL.van.toLowerCase()}`;
+  switch (m.to) {
+    case "planned": return `a prévu une livraison ${how}${typeof m.on === "string" ? ` le ${formatDay(m.on)}` : ""}`;
+    case "out": return m.mode === "courier" ? `a remis le colis à ${m.courier ?? "un coursier"}` : "est parti livrer";
+    case "delivered": return m.mode === "courier" ? "a noté la réception par le client" : `a livré${m.signed ? ", signature du client prise" : ""}`;
+    case "cancelled": return `a annulé une livraison ${how}`;
+    default: return "a changé une livraison";
+  }
 }

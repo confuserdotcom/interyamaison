@@ -93,6 +93,15 @@ export function refusal(e: { message?: string; code?: string } | null | undefine
     case "outcome_needed": return "Le client a déjà payé : dites ce que devient cet argent.";
     case "too_many_lines": return "50 lignes au plus par devis.";
     case "no_steps": return "Gardez au moins une étape pour ce miroir.";
+    case "no_courier": return "Écrivez le nom du coursier (Amana, CTM…).";
+    case "item_taken": return "Un de ces miroirs part déjà dans une autre livraison.";
+    case "nothing_to_deliver": return "Tous les miroirs de cette commande ont déjà une livraison.";
+    case "delivery_closed": return "Cette livraison est terminée ou annulée : elle ne change plus.";
+    case "bad_move": return "Cette livraison a déjà changé d'étape. Rechargez la page.";
+    case "order_on_hold": return "La commande est en attente : remettez-la en route avant de livrer.";
+    case "bad_signature": return "La signature n'est pas arrivée. Faites-la signer à nouveau.";
+    case "bad_date": return "Cette date n'est pas valable.";
+    case "bad_delivery": return "Un champ de la livraison n'est pas valable.";
     case "not_found": return "Cette fiche n'existe plus.";
     case "forbidden": return "Vous n'avez pas accès à cette action.";
   }

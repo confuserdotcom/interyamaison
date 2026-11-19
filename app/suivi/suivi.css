@@ -52,6 +52,10 @@ html:has(.track), body:has(.track) { background: var(--cream); }
 
 /* the workshop: each mirror's steps as small chips, done in sage */
 .track-work { display: grid; gap: 10px; }
+.track-trips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.track-trips > li { display: grid; gap: 6px; justify-items: start; }
+.track-trips > li + li { padding-top: 12px; border-top: 1px solid var(--linen); }
+.track-trips .track-line-head { width: 100%; }
 .track-work + .track-work { padding-top: 12px; border-top: 1px solid var(--linen); }
 .track-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .track-chips li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--linen); color: var(--muted); font-size: 0.9375rem; }

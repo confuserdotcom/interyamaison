@@ -103,6 +103,88 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"deliveries": {
+                  Row: {
+                    "address": string | null,"cancelled_at": string | null,"city": string | null,"cod_c": number,"cod_payment": string | null,"courier": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"driver_id": string | null,"fee_c": number,"id": string,"install": boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note": string | null,"order_id": string,"out_at": string | null,"planned_on": string | null,"signature_path": string | null,"signed_by": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"cod_c"?: number,"cod_payment"?: string | null,"courier"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"driver_id"?: string | null,"fee_c"?: number,"id"?: string,"install"?: boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note"?: string | null,"order_id": string,"out_at"?: string | null,"planned_on"?: string | null,"signature_path"?: string | null,"signed_by"?: string | null,"slot"?: string | null,"status"?: Database["public"]['Enums']["delivery_status"],"tracking"?: string | null,"tracking_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"cod_c"?: number,"cod_payment"?: string | null,"courier"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"driver_id"?: string | null,"fee_c"?: number,"id"?: string,"install"?: boolean,"mode"?: Database["public"]['Enums']["delivery_mode"],"note"?: string | null,"order_id"?: string,"out_at"?: string | null,"planned_on"?: string | null,"signature_path"?: string | null,"signed_by"?: string | null,"slot"?: string | null,"status"?: Database["public"]['Enums']["delivery_status"],"tracking"?: string | null,"tracking_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deliveries_cod_payment_fkey"
+      columns: ["cod_payment"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"delivery_items": {
+                  Row: {
+                    "delivery_id": string,"item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivery_id": string,"item_id": string
+                  }
+                  Update: {
+                    "delivery_id"?: string,"item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "delivery_items_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_items_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_items_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"doc_counters": {
                   Row: {
                     "kind": string,"last": number,"year": number
@@ -203,14 +285,14 @@ isOneToOne: false
                   ]
                 },"order_photos": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"item_id": string | null,"order_id": string,"path": string,"shown": boolean,"step": Database["public"]['Enums']["step_kind"] | null
+                    "created_at": string,"created_by": string | null,"delivery_id": string | null,"id": string,"item_id": string | null,"order_id": string,"path": string,"shown": boolean,"step": Database["public"]['Enums']["step_kind"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"item_id"?: string | null,"order_id": string,"path": string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
+                    "created_at"?: string,"created_by"?: string | null,"delivery_id"?: string | null,"id"?: string,"item_id"?: string | null,"order_id": string,"path": string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"item_id"?: string | null,"order_id"?: string,"path"?: string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
+                    "created_at"?: string,"created_by"?: string | null,"delivery_id"?: string | null,"id"?: string,"item_id"?: string | null,"order_id"?: string,"path"?: string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
                   }
                   Relationships: [
                     {
@@ -218,6 +300,18 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_list"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "order_photos_item_id_fkey"
@@ -666,7 +760,39 @@ isOneToOne: false
                 }
           }
           Views: {
-            "order_list": {
+            "delivery_list": {
+                  Row: {
+                    "address": string | null,"city": string | null,"client_city": string | null,"client_name": string,"client_phone": string | null,"cod_c": number,"courier": string | null,"created_at": string,"delivered_at": string | null,"driver_id": string | null,"due_on": string | null,"fee_c": number,"id": string,"install": boolean,"items_n": number | null,"mode": Database["public"]['Enums']["delivery_mode"],"number": string,"order_id": string,"order_status": Database["public"]['Enums']["order_status"],"out_at": string | null,"planned_on": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "deliveries_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_list": {
                   Row: {
                     "agreed_c": number,"client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"deposit_c": number,"due_on": string | null,"held_c": number | null,"id": string,"left_c": number | null,"number": string,"paid_c": number | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"]
                   }
@@ -737,6 +863,9 @@ isOneToOne: false
 "accept_quote_core":
 { Args: { "p_by": string,"p_id": string }; Returns: string
                            },
+"add_delivery_photo":
+{ Args: { "p_delivery": string,"p_path": string }; Returns: string
+                           },
 "add_order_photo":
 { Args: { "p_item": string,"p_order": string,"p_path": string,"p_step": Database["public"]['Enums']["step_kind"] }; Returns: string
                            },
@@ -784,6 +913,9 @@ isOneToOne: false
 "decline_quote":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
+"delivery_step":
+{ Args: { "p_id": string,"p_signature"?: string,"p_signed_by"?: string,"p_to": Database["public"]['Enums']["delivery_status"] }; Returns: Json
+                           },
 "extend_client_link":
 { Args: { "p_days": number,"p_link": string }; Returns: string
                            },
@@ -792,6 +924,9 @@ isOneToOne: false
                            },
 "is_team":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"items_free":
+{ Args: { "p_order": string,"p_skip": string }; Returns: (string)[]
                            },
 "link_of_quote":
 { Args: { "p_quote": string }; Returns: {
@@ -895,6 +1030,9 @@ isOneToOne: false
 "revise_quote":
 { Args: { "p_id": string }; Returns: string
                            },
+"save_delivery":
+{ Args: { "p": Json,"p_id": string,"p_order": string,"p_version": number }; Returns: string
+                           },
 "save_quote":
 { Args: { "p": Json,"p_id": string,"p_version": number }; Returns: number
                            },
@@ -929,7 +1067,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack"
+            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1049,7 +1187,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"]
+            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"]
           }
         }
 } as const
