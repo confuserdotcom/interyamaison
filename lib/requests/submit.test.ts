@@ -37,6 +37,13 @@ describe("notifyNewRequest", () => {
     expect(sender.sent.map((m) => m.to)).toEqual(["atelier@example.com"]);
   });
 
+  test("the automatic confirmation switched off: only the atelier hears of it", async () => {
+    const sender = fakeSender(), s = setup();
+    await notifyNewRequest(saved, v, { sender, atelier, autoReply: false, ...s });
+    expect(sender.sent.map((m) => m.to)).toEqual(["atelier@example.com"]);
+    expect(s.events).toEqual([]);
+  });
+
   test("spam, or e-mail not set up: nothing is sent", async () => {
     const sender = fakeSender(), s = setup();
     await notifyNewRequest({ ...saved, spam: true }, v, { sender, atelier, ...s });

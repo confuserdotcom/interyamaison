@@ -822,3 +822,9 @@
   .adm .stat-value { grid-column: 2; grid-row: 1; font-size: 1.125rem; text-align: right; }
   .adm .stat .meta { grid-column: 1 / -1; }
 }
+
+/* automations (phase 9a) */
+.adm .auto-list > li { display: grid; gap: 8px; }
+.adm .auto-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; }
+.adm .auto-wait-input { display: inline-flex; align-items: center; gap: 8px; }
+.adm .auto-wait-input input { width: 6.5rem; }

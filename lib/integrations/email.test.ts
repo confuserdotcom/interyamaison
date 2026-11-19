@@ -1,6 +1,6 @@
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { IntegrationError } from "./types";
-import { fakeSender, resendSender } from "./email";
+import { fakeSender, localApi, resendSender } from "./email";
 
 const msg = { to: "a@b.test", subject: "Sujet", html: "<p>x</p>", text: "x", replyTo: "atelier@b.test" };
 
@@ -31,4 +31,14 @@ test("resend: sends attachments as base64", async () => {
   await resendSender("k", "f@b.test", f as unknown as typeof fetch).send({ ...msg, attachments: [{ filename: "Devis-DV-2026-0001.pdf", content: Buffer.from("%PDF-1") }] });
   const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
   expect(JSON.parse(init.body as string).attachments).toEqual([{ filename: "Devis-DV-2026-0001.pdf", content: Buffer.from("%PDF-1").toString("base64") }]);
+});
+
+describe("localApi", () => {
+  test("only a local address replaces Resend's", () => {
+    expect(localApi("http://localhost:3198")).toBe("http://localhost:3198");
+    expect(localApi("http://127.0.0.1:3198")).toBe("http://127.0.0.1:3198");
+    expect(localApi("https://evil.example.com")).toBe("https://api.resend.com");
+    expect(localApi("http://localhost.evil.com:80")).toBe("https://api.resend.com");
+    expect(localApi(undefined)).toBe("https://api.resend.com");
+  });
 });

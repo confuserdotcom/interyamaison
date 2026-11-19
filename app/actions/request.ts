@@ -38,8 +38,11 @@ export async function sendRequest(input: RequestInput): Promise<SendResult> {
 
   after(async () => {
     const b = await getBusiness();
+    // the confirmation to the client has a switch in Réglages, Automatisations
+    const { data: auto } = await sb.from("automations").select("enabled").eq("id", "auto_reply").maybeSingle();
     await notifyNewRequest(saved, v, {
       sender: emailSender(),
+      autoReply: auto?.enabled ?? true,
       atelier: { name: b.name, email: b.email },
       log: async (row) => sb.from("integration_events").insert({ service: "email", direction: "out", ...row }),
       event: async (row) => sb.from("request_events").insert(row),

@@ -1,0 +1,125 @@
+import { describe, expect, test } from "vitest";
+import { fakeSender } from "@/lib/integrations/email";
+import type { Due } from "./messages";
+import { type AutomationDb, type Key, type Settings, authorized, runAutomations } from "./run";
+
+const SETTINGS: Settings = { unanswered: { on: true, wait: 24 }, quote_followup: { on: true, wait: 3 } };
+const DUE = (): Due & { automations: Settings } => ({
+  now: "2026-11-23T09:30:00Z", today: "2026-11-23", automations: SETTINGS,
+  unanswered: [
+    { subject: "r1", number: "D-2026-0010", client: "Amal Idrissi", source: "contact", created_at: "2026-11-21T08:00:00Z" },
+    { subject: "r2", number: "D-2026-0011", client: "Karim B.", source: "configurator", created_at: "2026-11-21T09:00:00Z" },
+  ],
+  quote_followup: [
+    { subject: "q1", number: "V-2026-0004", client: "Sara Lamrani", email: "sara@example.com", lang: "en", total_c: 300000, sent_at: "2026-11-19T10:00:00Z", valid_until: null },
+    { subject: "q2", number: "V-2026-0005", client: "Omar", email: null, lang: "fr", total_c: 100000, sent_at: "2026-11-19T10:00:00Z", valid_until: null },
+  ],
+  late_orders: [{ number: "C-2026-0002", client: "Nadia", due_on: "2026-11-20", status: "in_production" }],
+  late_subject: "2026-11-23",
+  balance_due: [{ subject: "o9", number: "C-2026-0009", client: "Youssef", owed_c: 250000, held_c: 50000, delivered_at: "2026-11-18T15:00:00Z" }],
+  weekly_summary: { subject: "2026-W48", from: "2026-11-16", to: "2026-11-22", requests: 12, quotes: 5, quoted_c: 1250000, orders: 2, ordered_c: 640000, received_c: 320000, unanswered: 2, late: 1, shapes: [{ key: "arch", n: 4 }, { key: "round", n: 2 }] },
+});
+
+/** a ledger in memory, like the database's: a subject is taken once */
+function memoryDb(due = DUE()) {
+  const ledger = new Map<string, boolean | null>(), notes: string[] = [], logs: { kind: string; ok: boolean }[] = [];
+  const db: AutomationDb & { ledger: typeof ledger; notes: string[]; logs: typeof logs } = {
+    ledger, notes, logs,
+    async due() { return due; },
+    async claim(key: Key, subjects: string[]) {
+      return subjects.filter((s) => { const k = `${key}:${s}`; if (ledger.has(k)) return false; ledger.set(k, null); return true; });
+    },
+    async done(key, subjects, ok) {
+      for (const s of subjects) { const k = `${key}:${s}`; if (ledger.get(k) !== null) continue; if (ok) ledger.set(k, true); else ledger.delete(k); }
+    },
+    async token(q) { return q === "q1" ? "a".repeat(64) : null; },
+    async note(q) { notes.push(q); },
+    async log(r) { logs.push(r); },
+  };
+  return db;
+}
+const deps = (db: AutomationDb, sender = fakeSender()) => ({
+  db, sender, now: new Date("2026-11-23T09:30:00Z"), atelier: { name: "Interya", email: "atelier@example.com" },
+  admin: "https://interya.ma", track: (t: string) => `https://interya.ma/suivi/${t}`,
+});
+
+describe("runAutomations", () => {
+  test("one digest per alert to the atelier, one e-mail per quote to clients with an address", async () => {
+    const db = memoryDb(), sender = fakeSender();
+    const r = await runAutomations(deps(db, sender));
+    expect(r).toEqual({
+      unanswered: { due: 2, sent: 2, failed: 0 }, late_orders: { due: 1, sent: 1, failed: 0 }, balance_due: { due: 1, sent: 1, failed: 0 },
+      weekly_summary: { due: 1, sent: 1, failed: 0 }, quote_followup: { due: 1, sent: 1, failed: 0 },
+    });
+    const [un, late, bal, week, fu] = sender.sent;
+    expect(un).toMatchObject({ to: "atelier@example.com", subject: "2 demandes sans réponse depuis 24 h" });
+    expect(un.text).toContain("https://interya.ma/admin/requests/D-2026-0010");
+    expect(un.text).toContain("Amal Idrissi (Contact)");
+    expect(late.subject).toBe("Commande C-2026-0002 en retard");
+    expect(late.text).toContain("prévue le 20 novembre, en fabrication");
+    expect(bal.subject).toBe("Solde à encaisser : C-2026-0009");
+    expect(bal.text.replace(/[\u202f\u00a0]/g, " ")).toContain("reste 2 500 MAD (et 500 MAD chez le livreur)");
+    expect(week.subject).toBe("La semaine du 16 novembre au 22 novembre");
+    expect(week.text).toContain("- 12 demandes reçues");
+    expect(week.text).toContain("Les formes les plus demandées : arche (4), ronde (2).");
+    expect(week.text).toContain("À voir aujourd'hui : 2 demandes sans réponse, 1 commande en retard.");
+    expect(week.text).toContain("/admin/dashboard?p=custom&from=2026-11-16&to=2026-11-22");
+    expect(fu).toMatchObject({ to: "sara@example.com", subject: "Your quote V-2026-0004", replyTo: "atelier@example.com" });
+    expect(fu.text).toContain(`https://interya.ma/suivi/${"a".repeat(64)}`);
+    expect(fu.text).toContain("Hello Sara,");
+    expect(db.notes).toEqual(["q1"]);
+    // the quote with no e-mail is left for the home page's list
+    expect(db.ledger.has("quote_followup:q2")).toBe(false);
+    expect([...db.ledger.values()].every((v) => v === true)).toBe(true);
+  });
+
+  test("a second run at once sends nothing again", async () => {
+    const db = memoryDb(), sender = fakeSender();
+    await Promise.all([runAutomations(deps(db, sender)), runAutomations(deps(db, sender))]);
+    expect(sender.sent).toHaveLength(5);
+    await runAutomations(deps(db, sender));
+    expect(sender.sent).toHaveLength(5);
+  });
+
+  test("a failed e-mail is given back for the next hour and logged", async () => {
+    const db = memoryDb();
+    const broken = { async send() { throw new Error("503 Resend down"); } };
+    const r = await runAutomations({ ...deps(db), sender: broken });
+    expect(r.unanswered).toEqual({ due: 2, sent: 0, failed: 2 });
+    expect(r.quote_followup).toEqual({ due: 1, sent: 0, failed: 1 });
+    expect(db.ledger.size).toBe(0);
+    expect(db.logs.every((l) => !l.ok)).toBe(true);
+    const sender = fakeSender();
+    await runAutomations(deps(db, sender));
+    expect(sender.sent).toHaveLength(5);
+  });
+
+  test("without e-mail nothing is claimed; a broken database is reported, never thrown", async () => {
+    const db = memoryDb();
+    expect(await runAutomations({ ...deps(db), sender: null })).toEqual({ off: true });
+    expect(db.ledger.size).toBe(0);
+    const bad = { ...memoryDb(), async due(): Promise<never> { throw new Error("timeout"); } };
+    expect(await runAutomations(deps(bad))).toEqual({ error: "Error: timeout" });
+  });
+
+  test("a quote whose link is missing is not sent and stays due", async () => {
+    const due = DUE();
+    due.quote_followup = [{ ...due.quote_followup[0], subject: "q3" }];
+    const db = memoryDb(due), sender = fakeSender();
+    const r = await runAutomations(deps(db, sender));
+    expect(r.quote_followup).toEqual({ due: 1, sent: 0, failed: 1 });
+    expect(db.ledger.has("quote_followup:q3")).toBe(false);
+  });
+});
+
+describe("authorized", () => {
+  const secret = "s".repeat(32);
+  test("only the exact bearer secret, and never when none is set or it is short", () => {
+    expect(authorized(`Bearer ${secret}`, secret)).toBe(true);
+    expect(authorized(`Bearer ${secret}x`, secret)).toBe(false);
+    expect(authorized(secret, secret)).toBe(false);
+    expect(authorized(null, secret)).toBe(false);
+    expect(authorized("Bearer ", "")).toBe(false);
+    expect(authorized("Bearer short", "short")).toBe(false);
+  });
+});

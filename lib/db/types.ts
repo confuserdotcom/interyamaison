@@ -131,6 +131,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"automation_sends": {
+                  Row: {
+                    "at": string,"detail": Json | null,"id": number,"key": string,"ok": boolean | null,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"detail"?: Json | null,"id"?: never,"key": string,"ok"?: boolean | null,"subject": string
+                  }
+                  Update: {
+                    "at"?: string,"detail"?: Json | null,"id"?: never,"key"?: string,"ok"?: boolean | null,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_sends_key_fkey"
+      columns: ["key"]
+isOneToOne: false
+      referencedRelation: "automations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automations": {
+                  Row: {
+                    "enabled": boolean,"id": string,"updated_at": string,"updated_by": string | null,"version": number,"wait": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"id": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"wait"?: number
+                  }
+                  Update: {
+                    "enabled"?: boolean,"id"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"wait"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"business_facts": {
                   Row: {
                     "city": string,"email": string,"facebook": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
@@ -1370,6 +1404,15 @@ isOneToOne: false
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"automation_claim":
+{ Args: { "p_key": string,"p_subjects": (string)[] }; Returns: (string)[]
+                           },
+"automation_done":
+{ Args: { "p_detail"?: Json,"p_key": string,"p_ok": boolean,"p_subjects": (string)[] }; Returns: undefined
+                           },
+"automation_due":
+{ Args: { "p_now"?: string }; Returns: Json
                            },
 "cancel_order":
 { Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
