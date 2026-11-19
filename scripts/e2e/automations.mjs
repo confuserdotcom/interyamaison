@@ -113,6 +113,12 @@ await m.click("[data-run-now]");
 await m.wait("/Rien à envoyer|envoyé/.test(document.querySelector('[data-run-now]')?.closest('.stack-s')?.textContent ?? '')");
 check(/Rien à envoyer|envoyé/.test(await m.ev("document.querySelector('[data-run-now]').closest('.stack-s').textContent")), `${tag} settings: "send now" answers`);
 check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} settings: no sideways scroll`);
+// each row reads top to bottom: title, text, timing; nothing sits on top of anything else
+const clash = await m.ev(`[...document.querySelectorAll('[data-automation-row]')].flatMap((li)=>{
+  const parts=[...li.children].map((e)=>e.getBoundingClientRect()).filter((r)=>r.height>0);
+  return parts.slice(1).filter((r,i)=>r.top < parts[i].bottom - 1).map(()=>li.dataset.automationRow);
+})`);
+check(clash.length === 0, `${tag} settings: each row's title, text and form stack without overlap (${clash.join(", ")})`);
 await m.close();
 
 // staff can't open the settings
