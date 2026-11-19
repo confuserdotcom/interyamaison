@@ -1,0 +1,13 @@
+.pay { min-height: 100svh; display: grid; place-items: center; padding: 48px var(--gutter); background: var(--cream); }
+.pay-card { width: min(100%, 480px); display: grid; gap: 20px; padding: clamp(28px, 6vw, 44px); background: var(--paper); border: 1.5px solid var(--linen); border-radius: var(--wobble); }
+.pay-card .brand { font: 600 1.75rem/1 var(--display); color: var(--brass-ink); letter-spacing: 0.02em; }
+.pay-card h1 { font-size: clamp(1.75rem, 6vw, 2.25rem); line-height: 1.1; }
+.pay-amount { font: 600 clamp(2rem, 9vw, 2.75rem)/1 var(--text); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pay-facts { display: grid; gap: 6px; margin: 0; color: var(--body); }
+.pay-facts div { display: flex; justify-content: space-between; gap: 16px; }
+.pay-facts dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
+.pay-card form .btn, .pay-card .btn { width: 100%; }
+.pay-note { color: var(--muted); font-size: 0.9375rem; }
+.pay-status { padding: 14px 16px; border-radius: 14px; background: var(--sage); color: var(--ink); }
+.pay-status-bad { background: var(--blush); }
+.pay-status-wait { background: var(--butter); }

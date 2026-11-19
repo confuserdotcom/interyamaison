@@ -25,3 +25,10 @@ test("fake: keeps what it sent", async () => {
   await s.send(msg);
   expect(s.sent).toEqual([msg]);
 });
+
+test("resend: sends attachments as base64", async () => {
+  const f = vi.fn(async () => new Response(JSON.stringify({ id: "em_2" }), { status: 200 }));
+  await resendSender("k", "f@b.test", f as unknown as typeof fetch).send({ ...msg, attachments: [{ filename: "Devis-DV-2026-0001.pdf", content: Buffer.from("%PDF-1") }] });
+  const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+  expect(JSON.parse(init.body as string).attachments).toEqual([{ filename: "Devis-DV-2026-0001.pdf", content: Buffer.from("%PDF-1").toString("base64") }]);
+});

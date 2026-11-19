@@ -9,9 +9,11 @@ import { emailSender } from "@/lib/integrations/email";
 import { formatMAD } from "@/lib/money";
 import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus, quotePill as pillClass } from "@/lib/quotes/labels";
 import { type Line, totals } from "@/lib/quotes/lines";
+import { quotePdfName } from "@/lib/pdf/names";
 import { quoteMessage } from "@/lib/quotes/message";
 import { supabaseServer } from "@/lib/supabase/server";
 import { reviseQuote } from "../actions";
+import { PdfButtons } from "../PdfButtons";
 import { QuoteDoc } from "../QuoteDoc";
 import { SentActions } from "./QuoteActions";
 import { QuoteEditor, type SendInfo } from "./QuoteEditor";
@@ -45,6 +47,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const send: SendInfo = {
     whatsapp: c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(msg.text)}` : null,
     email: c.email, emailOn: !!emailSender(), subject: msg.subject, body: msg.text,
+    pdf: { href: `/admin/quotes/${q.number}/pdf`, name: quotePdfName(q.number, q.lang) },
     blocked: !lines.length || t.total === 0 ? "Ajoutez au moins une ligne avec un prix, puis enregistrez." : expired ? "La date de validité est passée : changez-la, puis enregistrez." : null,
   };
   const status = q.status as QuoteStatus;
@@ -99,6 +102,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
               {q.valid_until && <div><dt>Valable jusqu&apos;au</dt><dd>{formatDay(q.valid_until)}</dd></div>}
               {q.note && <div><dt>Mot pour le client</dt><dd className="message">{q.note}</dd></div>}
             </dl>
+            <PdfButtons href={send.pdf.href} name={send.pdf.name} />
           </section>
           <div className="stack">
             {status === "sent" && <SentActions id={q.id} version={q.version} total={t.total} deposit={t.deposit} send={send} />}

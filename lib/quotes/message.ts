@@ -77,3 +77,14 @@ export function paymentReminder(p: { lang: string; client: string; atelier: stri
     ? `Bonjour ${name}, ici l'atelier ${p.atelier}. Pour lancer la fabrication de votre commande ${p.number}, l'acompte est de ${formatMAD(p.depositLeft)}. Merci !`
     : `Bonjour ${name}, ici l'atelier ${p.atelier}. Pour votre commande ${p.number}, il reste ${formatMAD(p.left)} à régler. Merci !`;
 }
+
+/** the card payment link, sent on WhatsApp: what it pays, how much, and the link */
+export function payLinkMessage(p: { lang: string; client: string; atelier: string; number: string; amount: number; kind: string; url: string }): string {
+  const name = firstName(p.client);
+  if (p.lang === "en") {
+    const what = p.kind === "deposit" ? "the deposit" : p.kind === "balance" ? "the balance" : "a payment";
+    return `Hello ${name}, this is the ${p.atelier} workshop. Here is the link to pay ${what} for your order ${p.number} by card (${formatMAD(p.amount)}), on CMI's secure page:\n${p.url}`;
+  }
+  const what = p.kind === "deposit" ? "l'acompte" : p.kind === "balance" ? "le solde" : "un paiement";
+  return `Bonjour ${name}, ici l'atelier ${p.atelier}. Voici le lien pour payer ${what} de votre commande ${p.number} par carte (${formatMAD(p.amount)}), sur la page sécurisée du CMI :\n${p.url}`;
+}
