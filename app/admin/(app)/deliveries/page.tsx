@@ -1,4 +1,4 @@
-import { PackageCheck, Truck } from "lucide-react";
+import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { formatDay, todayLocal } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
@@ -100,6 +100,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
           <h1>Livraisons</h1>
           <p className="meta">{summary || "Aucune livraison en cours"}</p>
         </div>
+        <Link className="btn btn-quiet btn-small" href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" strokeWidth={1.75} />Agenda</Link>
       </header>
       <SalesNav here="deliveries" />
       {all.length > 0 ? (

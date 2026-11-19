@@ -12,6 +12,7 @@ import { textToHtml } from "@/lib/requests/templates";
 import { type Channel, CHANNEL, refusal } from "@/lib/quotes/labels";
 import { designLine, parseLines } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
+import { type Measure, measureLines } from "@/lib/visits/plan";
 import { supabaseService } from "@/lib/supabase/service";
 import { sendStageEmail } from "@/lib/track/send";
 import { quoteFile } from "./pdf";
@@ -64,6 +65,12 @@ export async function newQuote(f: FormData): Promise<void> {
     back = `/admin/requests/${r.number}`;
     const d = r.design as { v: number; spec?: MirrorSpec } | null;
     if (d?.spec) lines = [designLine(designRows(d.spec), d, d.spec.qty)];
+    else {
+      // no design: the sizes taken on the wall at the last measure visit, each with its price to set
+      const { data: v } = await sb.from("appointments").select("measures").eq("request_id", request).eq("kind", "measure").eq("status", "done")
+        .not("measures", "is", null).order("done_at", { ascending: false }).limit(1).maybeSingle();
+      if (Array.isArray(v?.measures)) lines = measureLines(v.measures as Measure[]);
+    }
   } else if (!UUID.test(client)) redirect("/admin/clients");
   const { data: number, error } = await sb.rpc("create_quote", {
     p_client: UUID.test(client) ? client : null as unknown as string,

@@ -1,8 +1,8 @@
-import { ChevronLeft, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
-import { formatDateTime, utcToLocal } from "@/lib/admin/time";
+import { formatDateTime, todayLocal, utcToLocal } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
@@ -14,13 +14,19 @@ import { formatMAD } from "@/lib/money";
 import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus, quotePill } from "@/lib/quotes/labels";
 import { newQuote } from "../../quotes/actions";
 import { supabaseServer } from "@/lib/supabase/server";
+import { whenText } from "@/lib/visits/messages";
+import { KIND_LABEL, type Kind, addDays } from "@/lib/visits/plan";
+import { loadVisits } from "../../visits/load";
+import { VisitCard } from "../../visits/VisitCard";
 import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
 
 export const metadata = { title: "Demande" };
 
 type QuoteMeta = { action?: string; number?: string; channel?: string; order?: string; by?: string };
 
-const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText } as const;
+const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText, visit: CalendarCheck } as const;
+const VISIT_DID = { planned: "a pris rendez-vous", moved: "a changé l'heure du rendez-vous", done: "a noté le rendez-vous fait", missed: "a noté que le client n'était pas là", cancelled: "a annulé le rendez-vous" } as const;
+type VisitMeta = { action?: string; kind?: string; starts_at?: string };
 const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
 
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
@@ -46,6 +52,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
 
   const now = new Date();
+  const visits = await loadVisits({ request: r.id }, c, b, names, now);
   const unanswered = !r.first_reply_at;
   const vars = { name: c.name, number: r.number, atelier: b.name };
   const design = r.design as { v: number; query: string; spec: MirrorSpec } | null;
@@ -115,7 +122,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                   </li>
                 ))}
               </ul>
-            ) : <p className="muted">{design ? "Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix." : "Pas encore de devis."}</p>}
+            ) : <p className="muted">{design ? "Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix."
+              : visits.some((v) => v.measures?.length) ? "Le devis part des mesures prises chez le client : il ne reste qu'à mettre les prix."
+              : "Pas encore de devis."}</p>}
             {!orders?.length && !quotes?.some((q) => q.status === "draft" || q.status === "sent") && (
               <form action={newQuote}>
                 <input type="hidden" name="request" value={r.id} />
@@ -123,6 +132,12 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
               </form>
             )}
           </section>
+
+          <VisitCard
+            requestId={r.id} clientId={c.id} visits={visits} address={null} city={r.city ?? c.city}
+            team={(team ?? []).filter((p) => p.active).map((p) => ({ id: p.id, name: p.full_name }))}
+            tomorrow={addDays(todayLocal(now), 1)} locked={r.status === "lost" || r.status === "spam"}
+          />
 
           {design && pic && (
             <section className="card" aria-labelledby="h-design">
@@ -169,6 +184,12 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                     {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>commande {m.order}</Link></> : null}
                   </>
                 );
+                const visitDid = (m: VisitMeta) => (
+                  <>
+                    {VISIT_DID[m.action as keyof typeof VISIT_DID] ?? "a changé le rendez-vous"}
+                    {m.kind ? ` (${KIND_LABEL[m.kind as Kind].toLowerCase()}${m.starts_at && (m.action === "planned" || m.action === "moved") ? `, ${whenText(m.starts_at, "fr")}` : ""})` : ""}
+                  </>
+                );
                 const what =
                   e.kind === "whatsapp" ? "a répondu sur WhatsApp"
                   : e.kind === "call" ? `a appelé : ${OUTCOME[e.outcome as Outcome]}`
@@ -178,6 +199,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                   : e.kind === "status" ? `a classé la demande « ${STATUS[meta.to as keyof typeof STATUS] ?? meta.to} »`
                   : e.kind === "assign" ? (meta.to ? `l'a confiée à ${by(meta.to)}` : "l'a retirée de la personne qui s'en occupait")
                   : e.kind === "quote" ? quoteDid(e.meta as QuoteMeta)
+                  : e.kind === "visit" ? visitDid(e.meta as VisitMeta)
                   : e.kind;
                 return (
                   <li key={e.id} data-event={e.kind}>

@@ -2,13 +2,17 @@ import { ChevronLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
-import { formatDateTime } from "@/lib/admin/time";
+import { formatDateTime, todayLocal } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
+import { getBusiness } from "@/lib/businessFacts";
 import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, QUOTE_STATUS, type OrderStatus, type QuoteStatus, orderPill, quotePill } from "@/lib/quotes/labels";
 import { SOURCE, STATUS, type Source } from "@/lib/requests/labels";
 import { newQuote } from "../../quotes/actions";
 import { supabaseServer } from "@/lib/supabase/server";
+import { addDays } from "@/lib/visits/plan";
+import { loadVisits } from "../../visits/load";
+import { VisitCard } from "../../visits/VisitCard";
 import { BlockButton, ClientForm } from "./ClientForm";
 
 export const metadata = { title: "Client" };
@@ -19,13 +23,17 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const { erreur } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const sb = await supabaseServer();
-  const [{ data: c }, { data: reqs }, { data: quotes }, { data: orders }] = await Promise.all([
+  const [{ data: c }, { data: reqs }, { data: quotes }, { data: orders }, { data: team }, b] = await Promise.all([
     sb.from("clients").select("*").eq("id", id).maybeSingle(),
     sb.from("requests").select("number, created_at, status, source, topic").eq("client_id", id).order("created_at", { ascending: false }),
     sb.from("quotes").select("number, created_at, status, total_c").eq("client_id", id).order("created_at", { ascending: false }),
     sb.from("order_list").select("number, created_at, status, agreed_c, left_c").eq("client_id", id).order("created_at", { ascending: false }),
+    sb.from("profiles").select("id, full_name, active").order("full_name"),
+    getBusiness(),
   ]);
   if (!c) notFound();
+  const now = new Date();
+  const visits = await loadVisits({ client: c.id }, c, b, new Map((team ?? []).map((p) => [p.id, p.full_name])), now);
 
   return (
     <>
@@ -87,6 +95,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               </ul>
             ) : <p className="muted">Aucune demande.</p>}
           </section>
+          <VisitCard
+            requestId={null} clientId={c.id} visits={visits} address={null} city={c.city}
+            team={(team ?? []).filter((p) => p.active).map((p) => ({ id: p.id, name: p.full_name }))}
+            tomorrow={addDays(todayLocal(now), 1)} locked={c.blocked}
+          />
           <ClientForm
             id={c.id} version={c.version}
             values={{ name: c.name, email: c.email ?? "", city: c.city ?? "", kind: c.kind, lang: c.lang === "en" ? "en" : "fr", notes: c.notes ?? "" }}

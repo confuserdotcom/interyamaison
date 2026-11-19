@@ -9,7 +9,7 @@ export type NavItem = { href: string; label: string; icon: LucideIcon; manager?:
 
 /** every place in the admin; five at most, so the phone bar stays readable */
 export const NAV: NavItem[] = [
-  { href: "/admin", label: "Aujourd'hui", icon: House },
+  { href: "/admin", label: "Aujourd'hui", icon: House, also: ["/admin/calendar"] },
   { href: "/admin/requests", label: "Demandes", icon: Inbox },
   // quotes live under the same entry: they lead to orders
   { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes", "/admin/production", "/admin/deliveries"] },
@@ -27,7 +27,7 @@ export function Nav({ name, role, unanswered = 0 }: { name: string; role: Role; 
       <p className="nav-brand wordmark">Interya</p>
       <ul>
         {items.map(({ href, label, icon: Icon, also = [] }) => {
-          const here = href === "/admin" ? path === "/admin" : [href, ...also].some((h) => path === h || path.startsWith(h + "/"));
+          const here = href === "/admin" ? path === "/admin" || also.some((h) => path.startsWith(h)) : [href, ...also].some((h) => path === h || path.startsWith(h + "/"));
           return (
             <li key={href}>
               <Link href={href} aria-current={here ? "page" : undefined}>
