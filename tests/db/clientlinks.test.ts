@@ -23,7 +23,10 @@ async function sentQuote() {
   const link = ok(await s.rpc("client_link_for", { p_quote: q.id, p_order: null }))[0] as { id: string; token: string; expires_at: string | null };
   return { requestId: r.id, quote: { id: q.id, number: qn }, link };
 }
-const view = async (token: string) => ok(await anon().rpc("client_view", { p_token: token })) as Record<string, any>;
+// the view is loose JSON; the tests read into it freely
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type View = Record<string, any>;
+const view = async (token: string) => ok(await anon().rpc("client_view", { p_token: token })) as View;
 
 beforeAll(async () => {
   staff = await makeUser("staff", "Staff Lien");
