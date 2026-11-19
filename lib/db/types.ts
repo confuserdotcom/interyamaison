@@ -161,6 +161,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
     }
                   ]
                 },"order_items": {
@@ -186,6 +192,56 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_photos": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"item_id": string | null,"order_id": string,"path": string,"shown": boolean,"step": Database["public"]['Enums']["step_kind"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"item_id"?: string | null,"order_id": string,"path": string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"item_id"?: string | null,"order_id"?: string,"path"?: string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_photos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
       referencedColumns: ["id"]
     }
                   ]
@@ -288,6 +344,12 @@ isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "payment_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "payment_links_payment_id_fkey"
       columns: ["payment_id"]
 isOneToOne: true
@@ -324,6 +386,56 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"production_steps": {
+                  Row: {
+                    "done_at": string | null,"done_by": string | null,"id": string,"item_id": string,"order_id": string,"step": Database["public"]['Enums']["step_kind"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "done_at"?: string | null,"done_by"?: string | null,"id"?: string,"item_id": string,"order_id": string,"step": Database["public"]['Enums']["step_kind"]
+                  }
+                  Update: {
+                    "done_at"?: string | null,"done_by"?: string | null,"id"?: string,"item_id"?: string,"order_id"?: string,"step"?: Database["public"]['Enums']["step_kind"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "production_steps_done_by_fkey"
+      columns: ["done_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
       referencedColumns: ["id"]
     }
                   ]
@@ -574,6 +686,14 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"production_board": {
+                  Row: {
+                    "client_name": string,"created_at": string,"done_n": number | null,"due_on": string | null,"id": string,"items_n": number | null,"number": string,"status": Database["public"]['Enums']["order_status"],"steps_n": number | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"quote_list": {
                   Row: {
                     "client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"id": string,"number": string,"request_id": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["quote_status"],"total_c": number,"valid_until": string | null
@@ -616,6 +736,9 @@ isOneToOne: false
                            },
 "accept_quote_core":
 { Args: { "p_by": string,"p_id": string }; Returns: string
+                           },
+"add_order_photo":
+{ Args: { "p_item": string,"p_order": string,"p_path": string,"p_step": Database["public"]['Enums']["step_kind"] }; Returns: string
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
@@ -746,6 +869,9 @@ isOneToOne: false
 "order_money":
 { Args: { "p_order": string }; Returns: Record<string, unknown>
                            },
+"order_work":
+{ Args: { "p_client": boolean,"p_order": string }; Returns: Json
+                           },
 "payment_link_view":
 { Args: { "p_token": string }; Returns: {
               "amount_c": number,"client_email": string,"client_name": string,"client_phone": string,"kind": Database["public"]['Enums']["pay_kind"],"lang": string,"oid": string,"order_number": string,"status": string
@@ -775,6 +901,15 @@ isOneToOne: false
 "send_quote":
 { Args: { "p_channel": string,"p_id": string,"p_version": number }; Returns: undefined
                            },
+"set_item_steps":
+{ Args: { "p_item": string,"p_steps": (Database["public"]['Enums']["step_kind"])[] }; Returns: undefined
+                           },
+"show_order_photo":
+{ Args: { "p_photo": string,"p_shown": boolean }; Returns: undefined
+                           },
+"steps_for":
+{ Args: { "p_design": Json }; Returns: (Database["public"]['Enums']["step_kind"])[]
+                           },
 "submit_request":
 { Args: { "p": Json }; Returns: {
               "duplicate_of": string,"id": string,"number": string,"spam": boolean
@@ -782,6 +917,9 @@ isOneToOne: false
                            },
 "take_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window": string }; Returns: boolean
+                           },
+"tick_step":
+{ Args: { "p_done": boolean,"p_step": string }; Returns: Json
                            },
 "today_local":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -791,7 +929,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam"
+            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -911,7 +1049,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"]
+            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"]
           }
         }
 } as const

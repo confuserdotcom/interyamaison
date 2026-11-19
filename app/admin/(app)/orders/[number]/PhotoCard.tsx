@@ -1,0 +1,108 @@
+"use client";
+import { Camera, Eye, EyeOff } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState, useTransition } from "react";
+import { STEP_LABEL, type Step } from "@/lib/production/steps";
+import { Alert } from "../../../Alert";
+import { savePhoto, showPhoto, startPhoto } from "../photoActions";
+
+export type Photo = { id: string; url: string | null; step: Step | null; shown: boolean; at: string; who: string };
+
+/** phone photos are big: make them 1600 px on the long side, JPEG, before they leave the phone */
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k);
+  c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("encode"))), "image/jpeg", 0.82));
+}
+
+/** workshop photos: taken on the phone, sent straight to storage, shown to the client unless hidden */
+export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId: string; number: string; photos: Photo[]; steps: Step[]; locked: boolean }) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [step, setStep] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [ok, setOk] = useState<string>();
+  const [, run] = useTransition();
+  const sel = useId();
+
+  async function send(file: File) {
+    setBusy(true); setError(undefined); setOk(undefined);
+    try {
+      const blob = await shrink(file).catch(() => null);
+      if (!blob) return setError("Cette image n'a pas pu être lue. Prenez la photo en JPEG ou PNG.");
+      const s = await startPhoto(orderId);
+      if (s.error || !s.url || !s.path) return setError(s.error ?? "La photo n'a pas été envoyée. Réessayez.");
+      // up to three tries: workshop Wi-Fi drops
+      let up = false;
+      for (let i = 0; i < 3 && !up; i++) {
+        up = await fetch(s.url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } }).then((r) => r.ok, () => false);
+      }
+      if (!up) return setError("La photo n'est pas partie : la connexion a coupé. Réessayez.");
+      const r = await savePhoto(orderId, s.path, step || null);
+      if (r.error) return setError(r.error);
+      setOk("Photo ajoutée.");
+      router.refresh();
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  return (
+    <section className="card stack" aria-labelledby="h-photos" data-photos={photos.length}>
+      <div className="card-head">
+        <h2 id="h-photos">Photos</h2>
+        <span className="meta">{photos.length ? `${photos.length}` : ""}</span>
+      </div>
+      {!locked && (
+        <div className="photo-add">
+          {steps.length > 0 && (
+            <label className="field" htmlFor={sel}>
+              <span>Étape <small>(facultatif)</small></span>
+              <select id={sel} value={step} onChange={(e) => setStep(e.target.value)} data-photo-step>
+                <option value="">Aucune en particulier</option>
+                {steps.map((s) => <option key={s} value={s}>{STEP_LABEL[s]}</option>)}
+              </select>
+            </label>
+          )}
+          <label className={busy ? "btn btn-quiet is-busy" : "btn btn-quiet"} data-photo-add aria-disabled={busy || undefined}>
+            <Camera aria-hidden="true" strokeWidth={1.75} />{busy ? "Envoi…" : "Ajouter une photo"}
+            <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" className="sr-only" disabled={busy}
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); }} data-photo-input />
+          </label>
+        </div>
+      )}
+      {error && <Alert kind="bad">{error}</Alert>}
+      {ok && <Alert kind="ok">{ok}</Alert>}
+      {photos.length === 0 ? (
+        <p className="meta">Aucune photo. Une photo prise à l&apos;atelier apparaît aussi sur le lien du client.</p>
+      ) : (
+        <ul className="photo-grid">
+          {photos.map((p) => (
+            <li key={p.id} data-photo={p.shown ? "shown" : "hidden"}>
+              {p.url ? (
+                <a href={p.url} target="_blank" rel="noopener noreferrer" className="photo-frame">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link, not a site image */}
+                  <img src={p.url} alt={`Photo de l'atelier${p.step ? `, ${STEP_LABEL[p.step]}` : ""}`} width={300} height={300} loading="lazy" />
+                </a>
+              ) : <span className="photo-frame photo-missing">Photo introuvable</span>}
+              <span className="meta">{p.step ? `${STEP_LABEL[p.step]}, ` : ""}{p.who}, {p.at}</span>
+              {!locked && (
+                <button type="button" className="btn btn-quiet btn-small" aria-pressed={!p.shown} data-photo-toggle
+                  onClick={() => run(async () => { const r = await showPhoto(p.id, !p.shown, number); setError(r.error); })}>
+                  {p.shown ? <><EyeOff aria-hidden="true" strokeWidth={1.75} />Cacher au client</> : <><Eye aria-hidden="true" strokeWidth={1.75} />Montrer au client</>}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

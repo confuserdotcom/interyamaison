@@ -581,3 +581,51 @@
 /* the client link's buttons wrap in the narrow side column instead of running past it */
 .adm .reply-bar.link-bar { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .adm .reply-bar.link-bar .btn { flex-direction: row; min-height: 48px; padding: 0 12px; }
+
+/* Production (phase 5): the workshop checklist and the board */
+.adm .work-bar { width: 100%; height: 8px; appearance: none; border: 0; border-radius: 99px; background: var(--line); overflow: hidden; }
+.adm .work-bar::-webkit-progress-bar { background: var(--line); border-radius: 99px; }
+.adm .work-bar::-webkit-progress-value { background: var(--brass); border-radius: 99px; }
+.adm .work-bar::-moz-progress-bar { background: var(--brass); border-radius: 99px; }
+.adm .work-item { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.adm .work-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.adm .work-step {
+  width: 100%; min-height: 52px; display: grid; grid-template-columns: 24px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 8px 12px; text-align: left; font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line-2); border-radius: var(--r); cursor: pointer; transition: background-color 0.15s, border-color 0.15s;
+}
+.adm .work-step .meta { grid-column: 2; line-height: 1.3; }
+.adm .work-step:hover:not(:disabled) { border-color: var(--brass); }
+.adm .work-step:active:not(:disabled) { transform: translateY(1px); }
+.adm .work-step[aria-pressed="true"] { background: var(--ok-tint); border-color: var(--ok); }
+.adm .work-step:disabled { cursor: default; opacity: 0.7; }
+.adm .work-tick { grid-row: 1 / span 2; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--line-2); border-radius: 6px; background: var(--surface); }
+.adm .work-step[aria-pressed="true"] .work-tick { background: var(--ok); border-color: var(--ok); color: #fff; }
+.adm .work-tick svg { width: 16px; height: 16px; }
+.adm .work-name { font-weight: 600; }
+.adm .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 12px; }
+.adm .checks legend { grid-column: 1 / -1; font-size: 1rem; }
+.adm .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.adm .check input { width: 20px; height: 20px; accent-color: var(--brass); }
+
+.adm .board { display: grid; gap: 16px; }
+@media (min-width: 1000px) { .adm .board { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; } }
+.adm .board-col { display: grid; gap: 8px; align-content: start; padding: 12px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); }
+.adm .board-col h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.adm .board-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm .board-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); }
+.adm .board-card.is-late { border-color: var(--bad); background: var(--bad-tint); }
+.adm .board-card a.board-link { display: grid; gap: 2px; color: inherit; text-decoration: none; min-height: 44px; }
+.adm .board-card a.board-link:hover strong { text-decoration: underline; }
+.adm .board-card form .btn { width: 100%; }
+.adm .photo-add { display: grid; gap: 8px; }
+@media (min-width: 600px) { .adm .photo-add { grid-template-columns: 1fr auto; align-items: end; } }
+.adm .photo-add .btn { cursor: pointer; position: relative; }
+.adm .photo-add .btn.is-busy { opacity: 0.55; cursor: progress; }
+.adm .photo-add .btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adm .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.adm .photo-grid li { display: grid; gap: 6px; align-content: start; }
+.adm .photo-grid li[data-photo="hidden"] .photo-frame { opacity: 0.45; }
+.adm .photo-frame { display: block; aspect-ratio: 1; border-radius: var(--r); overflow: hidden; background: var(--line); }
+.adm .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.adm .photo-missing { display: grid; place-items: center; font-size: 0.8125rem; color: var(--ink-3); }

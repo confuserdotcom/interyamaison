@@ -16,6 +16,7 @@ Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/confi
 - `npm run e2e:quotes`: phase 3, from a configurator request to a quote, a new version, the order, the deposit, cash on delivery, a stale save from a second person and a manager's discount.
 - `npm run e2e:paylinks`: the quote PDF and card payment links. Build and serve with test values, never real keys: `CMI_CLIENT_ID=600000001 CMI_STORE_KEY=e2e-store-key CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate`. CMI is never called: the test signs CMI's callback itself.
 - `npm run e2e:clientlink`: the client's page, accepting a quote on it, a step showing up within a minute, the card button, and an expired link. Same build as for e2e:paylinks.
+- `npm run e2e:production`: ticking workshop steps on the order page, the order moving by itself, a photo uploaded, shown and hidden on the client's page, and the board (late in red, moving a card). Needs local Storage on (`supabase/config.toml`).
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)
@@ -51,6 +52,13 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - Accepting on the page makes the order at once and e-mails the atelier. With CMI on, a "pay by card" button opens a payment link for the deposit still due, then the balance.
 - With e-mail on, the client gets an e-mail at each stage they wait for (confirmed, in production, ready, on its way, delivered), if they gave an address.
 - The page stops 90 days after delivery. The manager can extend it by 90 days, or replace the link (the old one stops at once).
+
+## Workshop (phase 5a)
+- Each mirror of an order gets its workshop steps from its design: cutting, frame (not for a frameless mirror), glass, LED (only with LED), anti-fog (only with it), check, packing. The team can add or drop steps per mirror; a done step stays.
+- Staff tick steps on the order page. The first tick puts the order in production, the last makes it ready, unticking one of a ready order puts it back; each move e-mails the client like a hand-made change.
+- "Atelier" (next to Commandes and Devis) is the board: to start, in production, ready, on hold. Oldest promised date first; a card turns red once its promised date has passed while still in the workshop.
+- Photos are taken on the phone, made 1600 px JPEG on the phone, and sent straight to a private Supabase Storage bucket `work` through a one-time link. They show on the client's page unless hidden. Only our server makes short-lived (1 hour) links to them.
+- On the live project, Storage must be on; the production migration makes the `work` bucket.
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

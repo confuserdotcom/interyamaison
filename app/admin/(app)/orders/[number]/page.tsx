@@ -1,4 +1,4 @@
-import { Ban, Banknote, ChevronLeft, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
+import { Ban, Banknote, Camera, Hammer, ChevronLeft, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
@@ -19,13 +19,17 @@ import { ClientLink } from "../../ClientLink";
 import { QuoteDoc } from "../../quotes/QuoteDoc";
 import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, VoidPayment } from "./OrderActions";
 import { PayLinks } from "./PayLinks";
+import { type WorkItem, WorkCard } from "./WorkCard";
+import { type Photo, PhotoCard } from "./PhotoCard";
+import { viewLinks } from "@/lib/production/photos";
+import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
 
 export const metadata = { title: "Commande" };
 
 const ICON = {
   created: PackageCheck, note: StickyNote, whatsapp: MessageCircle, call: Phone, email: Mail, status: Flag, due: CalendarDays,
   payment: Banknote, payment_void: Undo2, courier_paid: Truck, price: CircleDollarSign, cancel: Ban,
-  pay_link: CreditCard, pay_link_cancel: CreditCard,
+  pay_link: CreditCard, pay_link_cancel: CreditCard, step: Hammer, photo: Camera,
 } as const;
 
 export default async function OrderPage({ params }: { params: Promise<{ number: string }> }) {
@@ -37,7 +41,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   if (!o || !o.clients) notFound();
   const c = o.clients;
 
-  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }] = await Promise.all([
+  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }, { data: work }, { data: shots }] = await Promise.all([
     sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c").eq("order_id", o.id).order("position"),
     sb.from("payments").select("*").eq("order_id", o.id).order("created_at"),
     sb.from("order_events").select("id, at, actor, kind, body, meta").eq("order_id", o.id).order("at").order("id"),
@@ -46,10 +50,23 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     getBusiness(),
     sb.from("payment_links").select("id, token, kind, amount_c, expires_at").eq("order_id", o.id).eq("status", "open").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
     sb.rpc("client_link_for", { p_quote: null as unknown as string, p_order: o.id }),
+    sb.from("production_steps").select("id, item_id, step, done_at, done_by").eq("order_id", o.id).order("step"),
+    sb.from("order_photos").select("id, path, step, shown, created_at, created_by").eq("order_id", o.id).order("created_at"),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
+  const urls = await viewLinks((shots ?? []).map((p) => p.path));
+  const photos: Photo[] = (shots ?? []).map((p) => ({
+    id: p.id, url: urls.get(p.path) ?? null, step: p.step as Step | null, shown: p.shown, at: formatDateTime(p.created_at), who: by(p.created_by),
+  }));
+  const photoSteps = STEPS.filter((s) => (work ?? []).some((x) => x.step === s));
+  const workItems: WorkItem[] = (items ?? []).filter((i) => i.kind === "item").map((i) => ({
+    id: i.id, label: i.label, qty: i.qty,
+    steps: (work ?? []).filter((s) => s.item_id === i.id).map((s) => ({
+      id: s.id, step: s.step as Step, done_at: s.done_at, who: s.done_at ? by(s.done_by) : null, when: s.done_at ? formatDateTime(s.done_at) : null,
+    })),
+  }));
   const paid = money?.paid_c ?? 0, held = money?.held_c ?? 0, left = money?.left_c ?? o.agreed_c;
   const depositLeft = Math.max(0, o.deposit_c - paid - held);
   const today = todayLocal();
@@ -141,6 +158,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
 
       <div className="detail-grid">
         <div className="stack">
+          {!cancelled && workItems.length > 0 && <WorkCard number={o.number} items={workItems} locked={status === "delivered" || status === "done"} />}
+          {!cancelled && <PhotoCard orderId={o.id} number={o.number} photos={photos} steps={photoSteps} locked={false} />}
           <section className="card stack" aria-labelledby="h-items">
             <h2 id="h-items">Ce qui est commandé</h2>
             <QuoteDoc lines={(items ?? []) as Line[]} total={o.agreed_c} deposit={o.deposit_c} />
@@ -161,6 +180,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                   : e.kind === "created" ? `a créé la commande${m.quote ? ` depuis le devis ${m.quote}` : ""}`
                   : e.kind === "email" && auto ? `a prévenu le client par e-mail : « ${ORDER_STATUS[m.stage as OrderStatus] ?? m.stage} »`
                   : e.kind === "pay_link" && client ? `a demandé à payer par carte : lien de ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()})`
+                  : e.kind === "step" ? (m.done ? `a fini « ${STEP_LABEL[m.step as Step] ?? m.step} » (${m.item})` : `a rouvert « ${STEP_LABEL[m.step as Step] ?? m.step} » (${m.item})`)
+                  : e.kind === "photo" ? "a ajouté une photo de l'atelier"
                   : e.kind === "status" ? `l'a passée à « ${ORDER_STATUS[m.to as OrderStatus] ?? m.to} »`
                   : e.kind === "due" ? (m.to ? `a promis la date du ${formatDay(String(m.to))}` : "a retiré la date promise")
                   : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? `a noté un remboursement de ${amount}` : `a noté ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()}, ${PAY_METHOD[m.method as PayMethod]?.toLowerCase()})`)
