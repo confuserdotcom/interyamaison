@@ -9,6 +9,9 @@ const maintenance = process.env.MAINTENANCE_MODE === "1";
 const config: NextConfig = {
   // one drawn 404 for every address that matches nothing (the root layout sits under [lang])
   experimental: { globalNotFound: true },
+  // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
+  serverExternalPackages: ["@react-pdf/renderer"],
+  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"] },
   async headers() {
     return [
       {
@@ -23,6 +26,17 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
         ],
       },
+      {
+        // the client's pay page: its address is a secret, so it never leaves in a Referer header
+        source: "/payer/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
     ];
   },
   async redirects() {
@@ -30,7 +44,7 @@ const config: NextConfig = {
       return [
         { source: "/en", destination: "/en/maintenance", permanent: false },
         { source: "/en/:path((?!maintenance).*)", destination: "/en/maintenance", permanent: false },
-        { source: "/:path((?!en/|fr/maintenance|admin|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
+        { source: "/:path((?!en/|fr/maintenance|admin|payer/|api/cmi/|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
       ];
     return [{ source: "/", destination: "/fr", permanent: false }];
   },

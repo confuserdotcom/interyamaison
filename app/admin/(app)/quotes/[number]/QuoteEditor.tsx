@@ -6,6 +6,7 @@ import { LINE_KIND, type LineKind } from "@/lib/quotes/labels";
 import { type Line, totals } from "@/lib/quotes/lines";
 import { Alert } from "../../../Alert";
 import { type ActState, emailQuote, markSent, saveQuote } from "../actions";
+import { PdfButtons } from "../PdfButtons";
 
 const start: ActState = { seq: 0 };
 
@@ -20,6 +21,8 @@ export type SendInfo = {
   body: string;
   /** why it can't be sent yet (empty, expired), or null */
   blocked: string | null;
+  /** the saved quote as a PDF */
+  pdf: { href: string; name: string };
 };
 
 let n = 0;
@@ -196,6 +199,7 @@ function SendCard({ id, version, send, dirty }: { id: string; version: number; s
           : <a className="btn btn-quiet" href={mailto} data-send="email" onClick={() => mark("email")}><Mail aria-hidden="true" strokeWidth={1.75} />E-mail</a>)}
         <button type="button" className="btn btn-quiet" disabled={!!why || pending} data-send="other" onClick={() => mark("other")}><Send aria-hidden="true" strokeWidth={1.75} />Remis autrement</button>
       </div>
+      <PdfButtons href={send.pdf.href} name={send.pdf.name} disabled={dirty ? why : null} onShared={why ? undefined : () => mark("other")} />
       {error && <Alert kind="bad">{error}</Alert>}
       {open && !why && <EmailQuoteForm id={id} version={version} to={send.email!} subject={send.subject} body={send.body} onDone={() => setOpen(false)} />}
     </section>

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { refusal } from "./labels";
 import { type Line, designLine, parseLines, totals } from "./lines";
-import { paymentReminder, quoteMessage } from "./message";
+import { payLinkMessage, paymentReminder, quoteMessage } from "./message";
 import { formatMAD } from "@/lib/money";
 
 const L = (x: object) => JSON.stringify(x);
@@ -88,6 +88,17 @@ describe("paymentReminder", () => {
     const base = { lang: "fr", client: "Salma Benali", atelier: "Interya", number: "C-2026-0003", left: 235000 };
     expect(paymentReminder({ ...base, depositLeft: 117500 })).toContain(`l'acompte est de ${formatMAD(117500)}`);
     expect(paymentReminder({ ...base, depositLeft: 0 })).toContain(`il reste ${formatMAD(235000)} à régler`);
+  });
+});
+
+describe("payLinkMessage", () => {
+  test("names what is paid, the amount and the link, in the client's language", () => {
+    const base = { client: "Salma Benali", atelier: "Interya", number: "C-2026-0003", amount: 127500, url: "https://x.test/payer/abc" };
+    const fr = payLinkMessage({ ...base, lang: "fr", kind: "deposit" });
+    expect(fr).toContain("Bonjour Salma");
+    expect(fr).toContain(`payer l'acompte de votre commande C-2026-0003 par carte (${formatMAD(127500)})`);
+    expect(fr.endsWith("\nhttps://x.test/payer/abc")).toBe(true);
+    expect(payLinkMessage({ ...base, lang: "en", kind: "balance" })).toContain("pay the balance for your order C-2026-0003");
   });
 });
 

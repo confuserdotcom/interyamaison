@@ -574,3 +574,6 @@
 .adm .money > .money-done { background: var(--ok-tint); }
 .adm .money-done dd { color: var(--ok); }
 .adm .pays > li.voided .who strong { text-decoration: line-through; color: var(--ink-3); }
+
+/* card payment link: the address, selectable in one tap */
+.adm .paylink-url { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: inherit; font: inherit; font-size: 0.875rem; text-overflow: ellipsis; }

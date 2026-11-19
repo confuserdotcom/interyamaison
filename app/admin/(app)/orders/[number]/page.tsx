@@ -1,4 +1,4 @@
-import { Ban, Banknote, ChevronLeft, CircleDollarSign, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
+import { Ban, Banknote, ChevronLeft, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
@@ -11,15 +11,19 @@ import {
 } from "@/lib/quotes/labels";
 import type { Line } from "@/lib/quotes/lines";
 import { paymentReminder } from "@/lib/quotes/message";
+import { cmiConfig } from "@/lib/payments/cmi";
+import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
 import { QuoteDoc } from "../../quotes/QuoteDoc";
 import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, VoidPayment } from "./OrderActions";
+import { PayLinks } from "./PayLinks";
 
 export const metadata = { title: "Commande" };
 
 const ICON = {
   created: PackageCheck, note: StickyNote, whatsapp: MessageCircle, call: Phone, email: Mail, status: Flag, due: CalendarDays,
   payment: Banknote, payment_void: Undo2, courier_paid: Truck, price: CircleDollarSign, cancel: Ban,
+  pay_link: CreditCard, pay_link_cancel: CreditCard,
 } as const;
 
 export default async function OrderPage({ params }: { params: Promise<{ number: string }> }) {
@@ -31,14 +35,16 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   if (!o || !o.clients) notFound();
   const c = o.clients;
 
-  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b] = await Promise.all([
+  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }] = await Promise.all([
     sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c").eq("order_id", o.id).order("position"),
     sb.from("payments").select("*").eq("order_id", o.id).order("created_at"),
     sb.from("order_events").select("id, at, actor, kind, body, meta").eq("order_id", o.id).order("at").order("id"),
     sb.from("order_list").select("paid_c, held_c, left_c").eq("id", o.id).single(),
     sb.from("profiles").select("id, full_name"),
     getBusiness(),
+    sb.from("payment_links").select("id, token, kind, amount_c, expires_at").eq("order_id", o.id).eq("status", "open").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
   ]);
+  const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
   const paid = money?.paid_c ?? 0, held = money?.held_c ?? 0, left = money?.left_c ?? o.agreed_c;
@@ -92,6 +98,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
         {(!cancelled || (me.role === "manager" && paid > 0)) && (
           <PaymentBar id={o.id} left={cancelled ? 0 : left} depositLeft={cancelled ? 0 : depositLeft} today={today} manager={me.role === "manager"} paid={paid} reminder={cancelled ? null : reminder} />
         )}
+        {!cancelled && (
+          <PayLinks id={o.id} on={!!cmiConfig()} left={left} depositLeft={depositLeft} link={openLink}
+            phone={c.phone ? waDigits(c.phone) : null} msg={{ lang: c.lang, client: c.name, atelier: b.name, number: o.number }} />
+        )}
         {pays && pays.length > 0 && (
           <ul className="list pays">
             {pays.map((p) => (
@@ -142,7 +152,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                   e.kind === "created" ? `a créé la commande${m.quote ? ` depuis le devis ${m.quote}` : ""}`
                   : e.kind === "status" ? `l'a passée à « ${ORDER_STATUS[m.to as OrderStatus] ?? m.to} »`
                   : e.kind === "due" ? (m.to ? `a promis la date du ${formatDay(String(m.to))}` : "a retiré la date promise")
-                  : e.kind === "payment" ? (m.kind === "refund" ? `a noté un remboursement de ${amount}` : `a noté ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()}, ${PAY_METHOD[m.method as PayMethod]?.toLowerCase()})`)
+                  : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? `a noté un remboursement de ${amount}` : `a noté ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()}, ${PAY_METHOD[m.method as PayMethod]?.toLowerCase()})`)
+                  : e.kind === "payment" && m.method === "cmi" ? `: paiement par carte de ${amount} reçu (${PAY_KIND[m.kind as PayKind]?.toLowerCase()}, lien ${m.oid})${m.late ? ", sur un lien annulé : à rembourser si besoin" : ""}`
+                  : e.kind === "pay_link" ? `a fait un lien de paiement par carte de ${amount} (${PAY_KIND[m.kind as PayKind]?.toLowerCase()})`
+                  : e.kind === "pay_link_cancel" ? `a annulé le lien de paiement de ${amount}`
                   : e.kind === "payment_void" ? `a barré un paiement de ${amount}`
                   : e.kind === "courier_paid" ? `a noté que le coursier a remis ${amount}`
                   : e.kind === "price" ? `a changé le prix : ${formatMAD(Number(m.from))} devient ${formatMAD(Number(m.to))}`

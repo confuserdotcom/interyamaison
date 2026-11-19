@@ -14,6 +14,7 @@ Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/confi
 - `npx next build && npx next start -p 3112`, then `npm run db:seed-users && npm run e2e:admin`: the admin in real Chrome at 1440 and 390 px.
 - `npm run e2e:requests`: phase 2, from the public forms to the inbox and the replies. `db:seed-users` also clears the request rate limit, which every local test shares (they all come from 127.0.0.1).
 - `npm run e2e:quotes`: phase 3, from a configurator request to a quote, a new version, the order, the deposit, cash on delivery, a stale save from a second person and a manager's discount.
+- `npm run e2e:paylinks`: the quote PDF and card payment links. Build and serve with test values, never real keys: `CMI_CLIENT_ID=600000001 CMI_STORE_KEY=e2e-store-key CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate`. CMI is never called: the test signs CMI's callback itself.
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)
@@ -30,6 +31,7 @@ Create two projects in the EU region: `interya-test` and `interya-live`. In each
 ## Vercel environment variables
 Set per environment (Production uses the live project; Preview and Development use the test project):
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and when ready `RESEND_API_KEY`, `EMAIL_FROM`, `NEXT_PUBLIC_SENTRY_DSN`.
+Card payment (CMI), once the bank opens the merchant account: `CMI_CLIENT_ID`, `CMI_STORE_KEY`, and `CMI_GATEWAY_URL` (CMI's test gateway on Preview, its live gateway on Production; only `*.cmi.co.ma` addresses are accepted). In CMI's merchant back office, the callback address is `https://<site>/api/cmi/callback`.
 Keys go in Vercel only: never in the repository, the database, or a chat.
 
 ## First manager

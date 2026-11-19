@@ -1,6 +1,7 @@
 import { IntegrationError } from "./types";
 
-export type EmailMessage = { to: string; subject: string; html: string; text: string; replyTo?: string };
+export type Attachment = { filename: string; content: Buffer };
+export type EmailMessage = { to: string; subject: string; html: string; text: string; replyTo?: string; attachments?: Attachment[] };
 export interface EmailSender { send(m: EmailMessage): Promise<{ id: string }> }
 
 export function resendSender(key: string, from: string, fetchImpl: typeof fetch = fetch): EmailSender {
@@ -11,7 +12,8 @@ export function resendSender(key: string, from: string, fetchImpl: typeof fetch 
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         signal: AbortSignal.timeout(10_000),
-        body: JSON.stringify({ from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}) }),
+        body: JSON.stringify({ from, to: [m.to], subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+          ...(m.attachments?.length ? { attachments: m.attachments.map((a) => ({ filename: a.filename, content: a.content.toString("base64") })) } : {}) }),
       });
       if (!r.ok) throw new IntegrationError("email", `${r.status} ${(await r.text()).slice(0, 300)}`);
       return { id: (await r.json()).id as string };

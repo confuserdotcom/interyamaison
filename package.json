@@ -25,6 +25,7 @@
     "check:secrets": "node scripts/check-client-secrets.mjs",
     "e2e:admin": "node scripts/e2e/admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/admin.mjs http://localhost:3112 390 844",
     "e2e:requests": "npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844",
+    "e2e:paylinks": "npm run db:seed-users && node scripts/e2e/paylinks.mjs http://localhost:3112 1440 900 && node scripts/e2e/paylinks.mjs http://localhost:3112 390 844",
     "e2e:quotes": "npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 390 844",
     "e2e:reviews": "node scripts/e2e/reviews.mjs http://localhost:3112",
     "e2e:wall-size": "node scripts/e2e/wall-size.mjs http://localhost:3112 1440 900 && node scripts/e2e/wall-size.mjs http://localhost:3112 390 844",
@@ -39,6 +40,7 @@
   },
   "homepage": "https://github.com/confuserdotcom/interyamaison#readme",
   "dependencies": {
+    "@react-pdf/renderer": "4.9.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",

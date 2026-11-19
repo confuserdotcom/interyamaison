@@ -49,12 +49,24 @@ client says yes, and every dirham paid is recorded until nothing is left.
   and makes a showroom quote with no request.
 
 ## Choices that differ from the spec, and why
-- **The PDF quote waits.** The spec names `@react-pdf/renderer`, a new
-  dependency; it needs your yes before it is downloaded. Until then the quote
-  goes out as a written WhatsApp message or e-mail with every line and total.
-- **CMI moves to phase 4.** Its pay buttons live on the client's private link
-  and in the quote e-mail of that phase; the payment table already takes the
-  service's own id so a repeated call records nothing twice.
+- **PDF quote (added after the first merge).** `@react-pdf/renderer` 4.9.0,
+  with Cormorant Garamond and Manrope embedded (OFL, static TTFs from Google
+  Fonts in `lib/pdf/fonts`). Opened, downloaded, shared as a file from the
+  phone's share sheet (marks a draft sent), and attached to quote e-mails.
+  Two renderer quirks are worked around in `lib/pdf/quote.tsx`: the narrow
+  no-break space of amounts becomes a plain one, and the footer is placed from
+  the top (placed from the bottom, a page number with embedded fonts is dropped).
+- **CMI payment links (added after the first merge), switched off.** The team
+  makes a link (deposit, balance, other amount, 3 to 14 days) and sends it on
+  WhatsApp; the client pays on `/payer/<token>` through CMI's 3D Pay Hosting
+  page. CMI's signed call (`/api/cmi/callback`) records the payment once, by
+  CMI's transaction id, and only for the link's own amount; only then is the
+  money taken (PreAuth, then `ACTION=POSTAUTH`). A forged or wrong amount takes
+  nothing. The pay page has its own layout without analytics and sends no
+  Referer, so the link's token never leaves the site. On with
+  `CMI_CLIENT_ID`, `CMI_STORE_KEY` and `CMI_GATEWAY_URL` in Vercel. The
+  signature ("ver3") follows the usual CMI merchant kit; check it against the
+  kit the bank sends, on CMI's test gateway, before going live.
 - **Suggested prices from rules** (proposed in the spec) wait for the
   catalogue (phase 11); prices are typed.
 - **Prices are all taxes included** on quotes; VAT per line comes with
@@ -72,3 +84,12 @@ client says yes, and every dirham paid is recorded until nothing is left.
 - Unit: amounts typed and shown, line parsing with the line named, totals,
   the design line, the quote and reminder messages, refusal wording.
 - Browser (`npm run e2e:quotes`, 1440 and 390): the whole path described above.
+- `tests/db/paylinks.test.ts` (6), `lib/payments/cmi.test.ts` (9), `lib/pdf/quote.test.ts` (3):
+  link tokens and order ids, one open link per order, amounts checked,
+  repeated and forged calls, late payments on a cancelled link, expiry, who
+  calls what; the signature, amounts without floats, the callback reading;
+  the PDF in both languages and every character the fonts must carry.
+- Browser (`npm run e2e:paylinks`, 1440 and 390, with test CMI values): the
+  quote PDF, a deposit link sent, the client's pay page, CMI's signed call
+  (forged, wrong amount, approved, repeated, declined), the return, the order
+  updated, a balance link cancelled.

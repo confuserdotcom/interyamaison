@@ -219,6 +219,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"payment_links": {
+                  Row: {
+                    "amount_c": number,"cancelled_at": string | null,"created_at": string,"created_by": string | null,"expires_at": string,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"oid": string,"order_id": string,"paid_at": string | null,"payment_id": string | null,"status": Database["public"]['Enums']["link_status"],"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_c": number,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"id"?: string,"kind": Database["public"]['Enums']["pay_kind"],"oid": string,"order_id": string,"paid_at"?: string | null,"payment_id"?: string | null,"status"?: Database["public"]['Enums']["link_status"],"token": string
+                  }
+                  Update: {
+                    "amount_c"?: number,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["pay_kind"],"oid"?: string,"order_id"?: string,"paid_at"?: string | null,"payment_id"?: string | null,"status"?: Database["public"]['Enums']["link_status"],"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"payments": {
                   Row: {
                     "amount_c": number,"created_at": string,"created_by": string | null,"external_id": string | null,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note": string | null,"order_id": string,"passed_on": string | null,"received_on": string,"state": Database["public"]['Enums']["pay_state"],"void_reason": string | null,"voided_at": string | null
@@ -544,6 +582,9 @@ isOneToOne: false
 "cancel_order":
 { Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
                            },
+"cancel_payment_link":
+{ Args: { "p_link": string }; Returns: undefined
+                           },
 "change_price":
 { Args: { "p_amount": number,"p_order": string,"p_reason": string,"p_version": number }; Returns: undefined
                            },
@@ -552,6 +593,9 @@ isOneToOne: false
                            },
 "courier_paid":
 { Args: { "p_on": string,"p_payment": string }; Returns: undefined
+                           },
+"create_payment_link":
+{ Args: { "p_amount": number,"p_days"?: number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_order": string }; Returns: string
                            },
 "create_quote":
 { Args: { "p_client": string,"p_lines": Json,"p_request": string }; Returns: string
@@ -571,8 +615,16 @@ isOneToOne: false
 "order_money":
 { Args: { "p_order": string }; Returns: Record<string, unknown>
                            },
+"payment_link_view":
+{ Args: { "p_token": string }; Returns: {
+              "amount_c": number,"client_email": string,"client_name": string,"client_phone": string,"kind": Database["public"]['Enums']["pay_kind"],"lang": string,"oid": string,"order_number": string,"status": string
+            }[]
+                           },
 "put_quote_lines":
 { Args: { "p_lines": Json,"p_quote": string }; Returns: number
+                           },
+"record_cmi_payment":
+{ Args: { "p_amount": number,"p_external_id": string,"p_oid": string }; Returns: string
                            },
 "record_payment":
 { Args: { "p_amount": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_order": string }; Returns: string
@@ -602,7 +654,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam"
+            "app_role": "manager"|"staff","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -722,7 +774,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"]
+            "app_role": ["manager", "staff"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"]
           }
         }
 } as const

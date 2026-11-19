@@ -3,9 +3,12 @@ import { revalidatePath } from "next/cache";
 import { requireTeam } from "@/lib/auth/session";
 import { formatMAD, parseMAD } from "@/lib/money";
 import { DEPOSIT_OUTCOME, PAY_KIND, PAY_METHOD, type PayKind, type PayMethod, isOrderStep, refusal } from "@/lib/quotes/labels";
+import { cmiConfig } from "@/lib/payments/cmi";
+import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type ActState = { seq: number; ok?: string; error?: string };
+export type LinkState = ActState & { url?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -175,4 +178,37 @@ export async function addOrderNote(_: ActState, f: FormData): Promise<ActState> 
   if (error) return { seq, error: "La note n'a pas été ajoutée. Réessayez." };
   refresh(x.o);
   return { seq, ok: "Note ajoutée." };
+}
+
+
+/** a card payment link (CMI) for the deposit, the balance or another amount; an older open link closes */
+export async function createPayLink(_: LinkState, f: FormData): Promise<LinkState> {
+  await requireTeam();
+  const seq = seqOf(f);
+  if (!cmiConfig()) return { seq, error: "Le paiement par carte n'est pas encore branché sur ce site." };
+  const x = await load(f.get("id"));
+  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  const kind = String(f.get("kind") ?? "");
+  if (kind !== "deposit" && kind !== "balance" && kind !== "other") return { seq, error: "Dites si c'est l'acompte, le solde ou un autre montant." };
+  const amount = parseMAD(text(f, "amount", 20));
+  if (!amount) return { seq, error: "Le montant n'est pas valable (par exemple 1 200 ou 1 200,50)." };
+  const days = int(f.get("days")) ?? 7;
+  const { data: token, error } = await x.sb.rpc("create_payment_link", { p_order: x.o.id, p_kind: kind, p_amount: amount, p_days: days });
+  if (error || !token) return { seq, error: error ? refusal(error, formatMAD, error.details) : "Le lien n'a pas été créé. Réessayez." };
+  refresh(x.o);
+  return { seq, ok: `Lien de ${formatMAD(amount)} prêt.`, url: `${SITE_URL}/payer/${token}` };
+}
+
+export async function cancelPayLink(_: ActState, f: FormData): Promise<ActState> {
+  await requireTeam();
+  const seq = seqOf(f);
+  const id = f.get("link");
+  if (typeof id !== "string" || !UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };
+  const sb = await supabaseServer();
+  const { data: l } = await sb.from("payment_links").select("id, orders(number, client_id)").eq("id", id).maybeSingle();
+  if (!l?.orders) return { seq, error: "Ce lien n'existe plus." };
+  const { error } = await sb.rpc("cancel_payment_link", { p_link: l.id });
+  if (error) return { seq, error: refusal(error, formatMAD) };
+  refresh(l.orders);
+  return { seq, ok: "Lien annulé : il ne permet plus de payer." };
 }

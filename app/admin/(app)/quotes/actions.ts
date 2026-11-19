@@ -12,6 +12,7 @@ import { type Channel, CHANNEL, refusal } from "@/lib/quotes/labels";
 import { designLine, parseLines } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
+import { quoteFile } from "./pdf";
 
 export type ActState = { seq: number; ok?: string; error?: string; line?: number };
 
@@ -125,8 +126,9 @@ export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
   const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
     supabaseService().from("integration_events").insert({ service: "email", direction: "out", kind: "quote", ...row });
   try {
-    const { email: replyTo } = await getBusiness();
-    const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo });
+    const [{ email: replyTo }, pdf] = await Promise.all([getBusiness(), quoteFile(x.sb, { id: x.q.id })]);
+    if (!pdf) return { seq, error: "Le PDF du devis n'a pas pu être fait. Réessayez." };
+    const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo, attachments: [{ filename: pdf.name, content: pdf.data }] });
     await log({ ok: true, external_id: id, detail: { quote: x.q.number, by: me.id } });
   } catch (e) {
     await log({ ok: false, detail: { quote: x.q.number, message: String(e).slice(0, 500) } });
