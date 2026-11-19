@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { type PagesDict } from "@/lib/pages";
 import { PHOTOS } from "@/lib/photos";
-import { GOOGLE, REVIEWS } from "@/lib/reviews";
+import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, REVIEWS } from "@/lib/reviews";
 import type { Locale } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
 import { PhotoStrip } from "./PhotoStrip";
@@ -40,7 +40,7 @@ export function WorkStrip({ p, lang }: { p: PagesDict; lang: Locale }) {
   );
 }
 
-/** Real reviews only, copied from the Google listing, with the score it shows. */
+/** Real reviews only: the Google listing with the score it shows, then clients' own messages shared on Instagram. */
 export function Reviews({ p, lang }: { p: PagesDict; lang: Locale }) {
   const h = p.home;
   const score = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(GOOGLE.rating);
@@ -69,6 +69,21 @@ export function Reviews({ p, lang }: { p: PagesDict; lang: Locale }) {
         <p className="home-reviews-links">
           <a className="link-more" href={GOOGLE.url} target="_blank" rel="noopener noreferrer">{h.reviewsAll}</a>
           <span>{h.reviewsWrite}</span>
+        </p>
+        <h3 className="home-messages-h">{h.messagesH}</h3>
+        <ul className="home-messages">
+          {MESSAGES.map((m) => (
+            <li key={m.text}>
+              <blockquote>
+                <p lang={m.lang} className="message-own">{m.text}</p>
+                {m.lang !== lang && <p className="review-tr">{lang === "fr" ? `« ${m.fr} »` : `“${m.en}”`}<span>{h.reviewsFrom[m.lang]}</span></p>}
+              </blockquote>
+              <p className="review-by">{h.messagesBy}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="home-reviews-links">
+          <a className="link-more" href={INSTAGRAM_HIGHLIGHT.url} target="_blank" rel="noopener noreferrer">{h.messagesAll}</a>
         </p>
       </div>
     </section>
