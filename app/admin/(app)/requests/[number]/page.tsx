@@ -1,4 +1,4 @@
-import { ChevronLeft, ExternalLink, Flag, Mail, MessageCircle, Phone, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
+import { ChevronLeft, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
@@ -10,28 +10,37 @@ import type { MirrorSpec } from "@/lib/mirror";
 import { designLink, designPicture, designRows } from "@/lib/requests/design";
 import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, isLate, waitedFor } from "@/lib/requests/labels";
 import { fill } from "@/lib/requests/templates";
+import { formatMAD } from "@/lib/money";
+import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus, quotePill } from "@/lib/quotes/labels";
+import { newQuote } from "../../quotes/actions";
 import { supabaseServer } from "@/lib/supabase/server";
 import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
 
 export const metadata = { title: "Demande" };
 
-const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck } as const;
+type QuoteMeta = { action?: string; number?: string; channel?: string; order?: string };
 
-export default async function RequestPage({ params }: { params: Promise<{ number: string }> }) {
+const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText } as const;
+const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
+
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
   const me = await requireTeam();
   const { number } = await params;
+  const { erreur } = await searchParams;
   if (!/^D-\d{4}-\d{4,}$/.test(number)) notFound();
   const sb = await supabaseServer();
   const { data: r } = await sb.from("requests").select("*, clients(*)").eq("number", number).maybeSingle();
   if (!r || !r.clients) notFound();
   const c = r.clients;
 
-  const [{ data: events }, { data: team }, { data: others }, dup, b] = await Promise.all([
+  const [{ data: events }, { data: team }, { data: others }, dup, b, { data: quotes }, { data: orders }] = await Promise.all([
     sb.from("request_events").select("id, at, actor, kind, outcome, body, remind_at, meta").eq("request_id", r.id).order("at").order("id"),
     sb.from("profiles").select("id, full_name, active").order("full_name"),
     sb.from("requests").select("number, created_at, status").eq("client_id", c.id).neq("id", r.id).order("created_at", { ascending: false }).limit(5),
     r.duplicate_of ? sb.from("requests").select("number, created_at").eq("id", r.duplicate_of).maybeSingle() : Promise.resolve({ data: null }),
     getBusiness(),
+    sb.from("quotes").select("id, number, status, total_c, created_at").eq("request_id", r.id).order("created_at"),
+    sb.from("orders").select("number").eq("request_id", r.id),
   ]);
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
@@ -54,7 +63,7 @@ export default async function RequestPage({ params }: { params: Promise<{ number
           </p>
         </div>
         <p className="row">
-          <span className={r.status === "new" ? "pill pill-brass" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{STATUS[r.status]}</span>
+          <span className={r.status === "new" ? "pill pill-brass" : r.status === "won" ? "pill pill-ok" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{STATUS[r.status]}</span>
           <span className="pill">{SOURCE[r.source as Source]}</span>
         </p>
       </header>
@@ -64,6 +73,8 @@ export default async function RequestPage({ params }: { params: Promise<{ number
           <span>Ce client a déjà envoyé <Link className="link" href={`/admin/requests/${dup.data.number}`}>{dup.data.number}</Link> le {formatDateTime(dup.data.created_at)}. Répondez aux deux d&apos;un coup, puis classez celle-ci « Perdue ».</span>
         </p>
       )}
+
+      {erreur === "devis" && <p className="alert alert-bad" role="alert">Le devis n&apos;a pas été créé. Réessayez.</p>}
 
       <section className="card reply" aria-labelledby="h-reply">
         <div className="card-head">
@@ -89,6 +100,30 @@ export default async function RequestPage({ params }: { params: Promise<{ number
 
       <div className="detail-grid">
         <div className="stack">
+          <section className="card stack" aria-labelledby="h-quotes" data-quotes>
+            <div className="card-head">
+              <h2 id="h-quotes">Devis</h2>
+              {orders?.map((o) => <Link key={o.number} className="link" href={`/admin/orders/${o.number}`}>Commande {o.number}</Link>)}
+            </div>
+            {quotes && quotes.length > 0 ? (
+              <ul className="mini-list">
+                {quotes.map((q) => (
+                  <li key={q.id}>
+                    <Link className="link" href={`/admin/quotes/${q.number}`}>{q.number}</Link>{" "}
+                    <span className={quotePill(q.status as QuoteStatus)}>{QUOTE_STATUS[q.status as QuoteStatus]}</span>{" "}
+                    <span className="meta">{formatMAD(q.total_c)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="muted">{design ? "Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix." : "Pas encore de devis."}</p>}
+            {!orders?.length && !quotes?.some((q) => q.status === "draft" || q.status === "sent") && (
+              <form action={newQuote}>
+                <input type="hidden" name="request" value={r.id} />
+                <button className="btn btn-quiet" data-new-quote><Plus aria-hidden="true" strokeWidth={1.75} />Faire un devis</button>
+              </form>
+            )}
+          </section>
+
           {design && pic && (
             <section className="card" aria-labelledby="h-design">
               <div className="card-head">
@@ -126,6 +161,14 @@ export default async function RequestPage({ params }: { params: Promise<{ number
               {(events ?? []).map((e) => {
                 const Icon = KIND_ICON[e.kind as keyof typeof KIND_ICON] ?? StickyNote;
                 const meta = (e.meta ?? {}) as { from?: string; to?: string | null };
+                const quoteDid = (m: QuoteMeta) => (
+                  <>
+                    {QUOTE_DID[m.action as keyof typeof QUOTE_DID] ?? "a changé le devis"}{" "}
+                    <Link className="link" href={`/admin/quotes/${m.number}`}>{m.number}</Link>
+                    {m.channel ? ` (${CHANNEL[m.channel as Channel]})` : ""}
+                    {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>commande {m.order}</Link></> : null}
+                  </>
+                );
                 const what =
                   e.kind === "whatsapp" ? "a répondu sur WhatsApp"
                   : e.kind === "call" ? `a appelé : ${OUTCOME[e.outcome as Outcome]}`
@@ -133,7 +176,9 @@ export default async function RequestPage({ params }: { params: Promise<{ number
                   : e.kind === "note" ? "a ajouté une note"
                   : e.kind === "auto_reply" ? "a envoyé la confirmation automatique"
                   : e.kind === "status" ? `a classé la demande « ${STATUS[meta.to as keyof typeof STATUS] ?? meta.to} »`
-                  : e.kind === "assign" ? (meta.to ? `l'a confiée à ${by(meta.to)}` : "l'a retirée de la personne qui s'en occupait") : e.kind;
+                  : e.kind === "assign" ? (meta.to ? `l'a confiée à ${by(meta.to)}` : "l'a retirée de la personne qui s'en occupait")
+                  : e.kind === "quote" ? quoteDid(e.meta as QuoteMeta)
+                  : e.kind;
                 return (
                   <li key={e.id} data-event={e.kind}>
                     <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>

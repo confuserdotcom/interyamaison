@@ -1,16 +1,18 @@
 "use client";
-import { House, Inbox, LogOut, Settings, Users, type LucideIcon } from "lucide-react";
+import { House, Inbox, LogOut, Package, Settings, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/auth/access";
 import { signOut } from "./signout/actions";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; manager?: boolean };
+export type NavItem = { href: string; label: string; icon: LucideIcon; manager?: boolean; also?: string[] };
 
 /** every place in the admin; five at most, so the phone bar stays readable */
 export const NAV: NavItem[] = [
   { href: "/admin", label: "Aujourd'hui", icon: House },
   { href: "/admin/requests", label: "Demandes", icon: Inbox },
+  // quotes live under the same entry: they lead to orders
+  { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes"] },
   { href: "/admin/clients", label: "Clients", icon: Users },
   { href: "/admin/settings", label: "Réglages", icon: Settings, manager: true },
 ];
@@ -24,8 +26,8 @@ export function Nav({ name, role, unanswered = 0 }: { name: string; role: Role; 
     <nav className="nav" aria-label="Admin">
       <p className="nav-brand wordmark">Interya</p>
       <ul>
-        {items.map(({ href, label, icon: Icon }) => {
-          const here = href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/");
+        {items.map(({ href, label, icon: Icon, also = [] }) => {
+          const here = href === "/admin" ? path === "/admin" : [href, ...also].some((h) => path === h || path.startsWith(h + "/"));
           return (
             <li key={href}>
               <Link href={href} aria-current={here ? "page" : undefined}>

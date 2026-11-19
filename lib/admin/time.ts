@@ -46,3 +46,12 @@ export function utcToLocal(iso: string): string {
   const p = parts(iso);
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
+
+/** a calendar day as stored (`2026-12-18`) the way people write it: `18/12/2026` */
+export function formatDay(day: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : day;
+}
+
+/** today in Oujda, `2026-11-18`: the default for payment dates */
+export const todayLocal = (now: Date = new Date()) => dayKey(now.toISOString());

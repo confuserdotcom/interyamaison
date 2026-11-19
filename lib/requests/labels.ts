@@ -3,6 +3,7 @@ export const STATUS = {
   new: "Nouvelle",
   waiting: "Attend le client",
   quoted: "Devis envoyé",
+  won: "Commandée",
   lost: "Perdue",
   spam: "Indésirable",
 } as const;
@@ -26,6 +27,7 @@ export const TABS = {
   new: { label: "Nouvelles", statuses: ["new"] },
   waiting: { label: "Attendent le client", statuses: ["waiting"] },
   quoted: { label: "Devis envoyé", statuses: ["quoted"] },
+  won: { label: "Commandées", statuses: ["won"] },
   lost: { label: "Perdues", statuses: ["lost"] },
   spam: { label: "Indésirables", statuses: ["spam"] },
 } as const satisfies Record<string, { label: string; statuses: readonly Status[] }>;

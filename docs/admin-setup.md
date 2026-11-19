@@ -13,6 +13,7 @@ Phases 1 and 2 run only Postgres, Auth and the REST API locally (`supabase/confi
 - `npm run test:db`: row-level security and triggers against the local database.
 - `npx next build && npx next start -p 3112`, then `npm run db:seed-users && npm run e2e:admin`: the admin in real Chrome at 1440 and 390 px.
 - `npm run e2e:requests`: phase 2, from the public forms to the inbox and the replies. `db:seed-users` also clears the request rate limit, which every local test shares (they all come from 127.0.0.1).
+- `npm run e2e:quotes`: phase 3, from a configurator request to a quote, a new version, the order, the deposit, cash on delivery, a stale save from a second person and a manager's discount.
 - `npm run check:secrets` after a build: fails if a server key reached the browser files.
 
 ## Supabase projects (owner)

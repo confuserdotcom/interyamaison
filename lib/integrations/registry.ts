@@ -4,7 +4,7 @@ export const SERVICES = [
   { id: "email", label: "E-mails (Resend)", envs: ["RESEND_API_KEY", "EMAIL_FROM"], phase: 1 },
   { id: "sentry", label: "Erreurs (Sentry)", envs: ["NEXT_PUBLIC_SENTRY_DSN"], phase: 1 },
   { id: "whatsapp", label: "WhatsApp automatique (Meta)", envs: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID"], phase: 9 },
-  { id: "cmi", label: "Paiement par carte (CMI)", envs: ["CMI_CLIENT_ID", "CMI_STORE_KEY"], phase: 3 },
+  { id: "cmi", label: "Paiement par carte (CMI)", envs: ["CMI_CLIENT_ID", "CMI_STORE_KEY"], phase: 4 },
   { id: "posthog", label: "Statistiques du site (PostHog)", envs: ["NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_PERSONAL_KEY"], phase: 8 },
   { id: "ai", label: "IA (Anthropic)", envs: ["ANTHROPIC_API_KEY"], phase: 12 },
 ] as const;
