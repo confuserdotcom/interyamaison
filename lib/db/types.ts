@@ -1418,6 +1418,9 @@ isOneToOne: false
 "create_quote":
 { Args: { "p_client": string,"p_lines": Json,"p_request": string }; Returns: string
                            },
+"dashboard":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "decline_quote":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },

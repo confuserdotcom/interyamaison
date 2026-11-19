@@ -755,3 +755,70 @@
   .adm .count-bar { bottom: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
 }
 .adm [data-send-panel] .reply-bar { grid-template-columns: minmax(0, 1fr); }
+
+/* Dashboard (phase 8): figures first, one hue (brass) for every magnitude, numbers in ink */
+.adm .alert-note { color: var(--brass-ink); background: var(--brass-tint); border-color: #e8d9c3; }
+.adm .period-bar { display: grid; gap: 12px; }
+.adm .period-custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.adm .period-custom .field > span:first-child { font-size: 0.875rem; color: var(--ink-3); font-weight: 500; }
+.adm .period-custom input { min-width: 0; }
+.adm .period-custom button[aria-current="page"] { border-color: var(--ink); }
+@media (min-width: 900px) {
+  .adm .period-bar { grid-template-columns: auto auto; justify-content: space-between; align-items: end; }
+  .adm .period-custom { grid-template-columns: 11.5rem 11.5rem auto; }
+}
+.adm .dash { display: grid; gap: 16px; }
+@media (min-width: 1200px) {
+  .adm .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .adm .dash > [data-section="money"], .adm .dash > [data-section="series"] { grid-column: 1 / -1; }
+}
+.adm .csv-link { font-size: 0.875rem; white-space: nowrap; }
+.adm .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 12px; }
+.adm .stat { display: grid; gap: 2px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
+.adm .stat .label { font-size: 0.875rem; color: var(--ink-2); font-weight: 500; }
+/* an amount never breaks inside: "658 133,31 MAD" stays on one line */
+.adm .stat-value { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.adm .stat .meta { font-size: 0.8125rem; }
+.adm .dash h3.label { margin: 4px 0 0; font-size: 0.9375rem; display: flex; gap: 8px; align-items: center; }
+.adm .charts { display: grid; gap: 20px; }
+@media (min-width: 900px) { .adm .charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.adm .cols-chart { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.adm .cols-chart figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.adm .cols-chart figcaption .label { font-weight: 500; color: var(--ink-2); font-size: 0.9375rem; }
+.adm .cols { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--line-2); }
+.adm .col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.adm .col .bar { display: block; width: 100%; max-width: 28px; margin: 0 auto; background: var(--brass); border-radius: 4px 4px 0 0; }
+.adm .cols.dense .col .bar { border-radius: 2px 2px 0 0; }
+.adm .col:hover .bar { background: var(--brass-ink); }
+.adm .col:hover::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 2; padding: 6px 8px; border-radius: 6px; background: var(--ink); color: var(--surface);
+  font-size: 0.8125rem; font-weight: 500; white-space: nowrap; pointer-events: none;
+}
+.adm .col:first-child:hover::after { left: 0; transform: none; }
+.adm .col:last-child:hover::after { left: auto; right: 0; transform: none; }
+.adm .cols-axis { display: flex; justify-content: space-between; font-size: 0.8125rem; color: var(--ink-3); }
+.adm .chart-table summary { cursor: pointer; font-size: 0.875rem; color: var(--ink-2); min-height: 32px; display: flex; align-items: center; }
+.adm .chart-table table, .adm .dash-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.adm .chart-table th, .adm .chart-table td, .adm .dash-table th, .adm .dash-table td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.adm .chart-table td.num, .adm .dash-table .num { text-align: right; }
+.adm .dash-table thead th { color: var(--ink-3); font-weight: 500; border-top: 0; }
+.adm .dash-table tbody th { font-weight: 500; }
+.adm .table-wrap { overflow-x: auto; }
+.adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm .hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.adm .hbar-label { font-size: 0.9375rem; min-width: 0; }
+.adm .hbars .num { grid-column: 2; grid-row: 1; }
+.adm .hbar-track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #eeece9; overflow: hidden; }
+.adm .hbar { display: block; height: 100%; background: var(--brass); border-radius: 4px; }
+.adm .sells { display: grid; gap: 16px; }
+@media (min-width: 640px) { .adm .sells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* phones: each figure is one row, label left and amount right, so the money fits one screen */
+@media (max-width: 639px) {
+  .adm .stats { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .adm .stat { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .adm .stat:first-child { border-top: 0; }
+  .adm .stat .label { grid-column: 1; grid-row: 1; align-self: center; }
+  .adm .stat-value { grid-column: 2; grid-row: 1; font-size: 1.125rem; text-align: right; }
+  .adm .stat .meta { grid-column: 1 / -1; }
+}

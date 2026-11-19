@@ -9,7 +9,7 @@ export type NavItem = { href: string; label: string; icon: LucideIcon; manager?:
 
 /** every place in the admin; five at most, so the phone bar stays readable */
 export const NAV: NavItem[] = [
-  { href: "/admin", label: "Aujourd'hui", icon: House, also: ["/admin/calendar"] },
+  { href: "/admin", label: "Aujourd'hui", icon: House, also: ["/admin/calendar", "/admin/dashboard"] },
   { href: "/admin/requests", label: "Demandes", icon: Inbox },
   // quotes live under the same entry: they lead to orders
   { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock"] },
