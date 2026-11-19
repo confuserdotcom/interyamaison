@@ -13,6 +13,8 @@ import { quotePdfName } from "@/lib/pdf/names";
 import { quoteMessage } from "@/lib/quotes/message";
 import { supabaseServer } from "@/lib/supabase/server";
 import { reviseQuote } from "../actions";
+import { trackUrl } from "@/lib/track/messages";
+import { ClientLink } from "../../ClientLink";
 import { PdfButtons } from "../PdfButtons";
 import { QuoteDoc } from "../QuoteDoc";
 import { SentActions } from "./QuoteActions";
@@ -30,16 +32,20 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   if (!q || !q.clients) notFound();
   const c = q.clients;
 
-  const [{ data: rows }, { data: older }, { data: newer }, { data: order }, b] = await Promise.all([
+  const [{ data: rows }, { data: older }, { data: newer }, { data: order }, b, { data: track }] = await Promise.all([
     sb.from("quote_lines").select("id, kind, label, detail, qty, unit_c, discount_c, design").eq("quote_id", q.id).order("position"),
     q.replaces ? sb.from("quotes").select("number").eq("id", q.replaces).maybeSingle() : Promise.resolve({ data: null }),
     sb.from("quotes").select("number, status").eq("replaces", q.id).maybeSingle(),
     q.status === "accepted" ? sb.from("orders").select("number").eq("quote_id", q.id).maybeSingle() : Promise.resolve({ data: null }),
     getBusiness(),
+    sb.rpc("client_link_for", { p_quote: q.id, p_order: null as unknown as string }),
   ]);
   const lines = (rows ?? []) as Line[];
   const t = totals(lines, q.deposit_pct);
+  const tl = track?.[0];
+  const trackLink = tl ? { id: tl.id, url: trackUrl(tl.token), expires_at: tl.expires_at, expired: !!tl.expires_at && tl.expires_at <= new Date().toISOString() } : null;
   const msg = quoteMessage({
+    link: trackLink?.url ?? null,
     number: q.number, lang: q.lang, client: c.name, atelier: b.name, lines,
     depositPct: q.deposit_pct, leadTime: q.lead_time, validUntil: q.valid_until, note: q.note,
   });
@@ -107,6 +113,9 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
           <div className="stack">
             {status === "sent" && <SentActions id={q.id} version={q.version} total={t.total} deposit={t.deposit} send={send} />}
             {status === "declined" && !newer && <SentActionsDeclined id={q.id} />}
+            {trackLink && !order && (status === "sent" || status === "declined") && (
+              <ClientLink link={trackLink} path={`/admin/quotes/${q.number}`} manager={me.role === "manager"} />
+            )}
             <section className="card" aria-labelledby="h-client">
               <div className="card-head">
                 <h2 id="h-client">Client</h2>

@@ -51,6 +51,44 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"client_links": {
+                  Row: {
+                    "created_at": string,"expires_at": string | null,"id": string,"quote_id": string | null,"request_id": string | null,"token": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"quote_id"?: string | null,"request_id"?: string | null,"token": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"quote_id"?: string | null,"request_id"?: string | null,"token"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "client_links_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_links_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_links_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: true
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_links_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: true
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"clients": {
                   Row: {
                     "blocked": boolean,"city": string | null,"created_at": string,"email": string | null,"id": string,"kind": Database["public"]['Enums']["client_kind"],"lang": string,"name": string,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"version": number
@@ -576,6 +614,9 @@ isOneToOne: false
             "accept_quote":
 { Args: { "p_id": string,"p_version": number }; Returns: string
                            },
+"accept_quote_core":
+{ Args: { "p_by": string,"p_id": string }; Returns: string
+                           },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
@@ -591,11 +632,28 @@ isOneToOne: false
 "check_team":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"client_accept":
+{ Args: { "p_quote": string,"p_token": string }; Returns: string
+                           },
+"client_link_for":
+{ Args: { "p_order": string,"p_quote": string }; Returns: {
+              "expires_at": string,"id": string,"token": string
+            }[]
+                           },
+"client_pay":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"client_view":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "courier_paid":
 { Args: { "p_on": string,"p_payment": string }; Returns: undefined
                            },
 "create_payment_link":
 { Args: { "p_amount": number,"p_days"?: number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_order": string }; Returns: string
+                           },
+"create_payment_link_core":
+{ Args: { "p_amount": number,"p_by": string,"p_days": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_order": string }; Returns: string
                            },
 "create_quote":
 { Args: { "p_client": string,"p_lines": Json,"p_request": string }; Returns: string
@@ -603,15 +661,88 @@ isOneToOne: false
 "decline_quote":
 { Args: { "p_id": string,"p_reason": string }; Returns: undefined
                            },
+"extend_client_link":
+{ Args: { "p_days": number,"p_link": string }; Returns: string
+                           },
 "is_manager":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_team":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"link_of_quote":
+{ Args: { "p_quote": string }; Returns: {
+              "created_at": string,
+"expires_at": string | null,
+"id": string,
+"quote_id": string | null,
+"request_id": string | null,
+"token": string,
+"updated_at": string,
+"updated_by": string | null,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "client_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"link_order":
+{ Args: { "p_link": string }; Returns: {
+              "agreed_c": number,
+"cancel_reason": string | null,
+"cancelled_at": string | null,
+"client_id": string,
+"created_at": string,
+"created_by": string | null,
+"deposit_c": number,
+"deposit_outcome": string | null,
+"due_on": string | null,
+"id": string,
+"lead_time": string | null,
+"note": string | null,
+"number": string,
+"quote_id": string | null,
+"request_id": string | null,
+"status": Database["public"]['Enums']["order_status"],
+"updated_at": string,
+"updated_by": string | null,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"link_quotes":
+{ Args: { "p_link": string }; Returns: string[]
+                           },
+"new_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "next_number":
 { Args: { "p_kind": string }; Returns: string
                            },
+"open_link":
+{ Args: { "p_token": string }; Returns: {
+              "created_at": string,
+"expires_at": string | null,
+"id": string,
+"quote_id": string | null,
+"request_id": string | null,
+"token": string,
+"updated_at": string,
+"updated_by": string | null,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "client_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "order_money":
 { Args: { "p_order": string }; Returns: Record<string, unknown>
                            },
@@ -623,11 +754,17 @@ isOneToOne: false
 "put_quote_lines":
 { Args: { "p_lines": Json,"p_quote": string }; Returns: number
                            },
+"quote_root":
+{ Args: { "p_quote": string }; Returns: string
+                           },
 "record_cmi_payment":
 { Args: { "p_amount": number,"p_external_id": string,"p_oid": string }; Returns: string
                            },
 "record_payment":
 { Args: { "p_amount": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_order": string }; Returns: string
+                           },
+"reset_client_link":
+{ Args: { "p_link": string }; Returns: string
                            },
 "revise_quote":
 { Args: { "p_id": string }; Returns: string

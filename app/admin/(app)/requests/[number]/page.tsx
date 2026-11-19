@@ -18,7 +18,7 @@ import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
 
 export const metadata = { title: "Demande" };
 
-type QuoteMeta = { action?: string; number?: string; channel?: string; order?: string };
+type QuoteMeta = { action?: string; number?: string; channel?: string; order?: string; by?: string };
 
 const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText } as const;
 const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
@@ -163,7 +163,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 const meta = (e.meta ?? {}) as { from?: string; to?: string | null };
                 const quoteDid = (m: QuoteMeta) => (
                   <>
-                    {QUOTE_DID[m.action as keyof typeof QUOTE_DID] ?? "a changé le devis"}{" "}
+                    {m.action === "accepted" && m.by === "client" ? "a accepté sur son lien de suivi le devis" : QUOTE_DID[m.action as keyof typeof QUOTE_DID] ?? "a changé le devis"}{" "}
                     <Link className="link" href={`/admin/quotes/${m.number}`}>{m.number}</Link>
                     {m.channel ? ` (${CHANNEL[m.channel as Channel]})` : ""}
                     {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>commande {m.order}</Link></> : null}
@@ -183,7 +183,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                   <li key={e.id} data-event={e.kind}>
                     <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
                     <span className="t-body">
-                      <strong>{by(e.actor)}</strong> {what}
+                      <strong>{e.kind === "quote" && (e.meta as QuoteMeta)?.by === "client" ? "Le client" : by(e.actor)}</strong> {what}
                       {e.remind_at && <span className="pill pill-brass">Rappeler le {formatDateTime(e.remind_at)}</span>}
                       {e.body && e.kind !== "auto_reply" && <span className="message">{e.body}</span>}
                     </span>

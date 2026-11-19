@@ -81,6 +81,12 @@ describe("quoteMessage", () => {
     expect(text).toContain("Here is your quote DV-2026-0007 from the Interya workshop:");
     expect(text).not.toContain("Deposit");
   });
+
+  test("carries the client's page when there is one, before the signature", () => {
+    const { text } = quoteMessage({ ...q, link: "https://x/suivi/abc" });
+    expect(text).toContain("Vous pouvez aussi le consulter et le confirmer sur votre page :\nhttps://x/suivi/abc\n\nL'atelier Interya");
+    expect(quoteMessage(q).text).not.toContain("votre page");
+  });
 });
 
 describe("paymentReminder", () => {

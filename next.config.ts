@@ -11,7 +11,7 @@ const config: NextConfig = {
   experimental: { globalNotFound: true },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer"],
-  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"] },
+  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"] },
   async headers() {
     return [
       {
@@ -27,8 +27,8 @@ const config: NextConfig = {
         ],
       },
       {
-        // the client's pay page: its address is a secret, so it never leaves in a Referer header
-        source: "/payer/:path*",
+        // the client's pay and tracking pages: their address is a secret, so it never leaves in a Referer header
+        source: "/:area(payer|suivi)/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
@@ -44,7 +44,7 @@ const config: NextConfig = {
       return [
         { source: "/en", destination: "/en/maintenance", permanent: false },
         { source: "/en/:path((?!maintenance).*)", destination: "/en/maintenance", permanent: false },
-        { source: "/:path((?!en/|fr/maintenance|admin|payer/|api/cmi/|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
+        { source: "/:path((?!en/|fr/maintenance|admin|payer/|suivi/|api/cmi/|_next/|photos/|favicon|icon|robots|sitemap).*)", destination: "/fr/maintenance", permanent: false },
       ];
     return [{ source: "/", destination: "/fr", permanent: false }];
   },

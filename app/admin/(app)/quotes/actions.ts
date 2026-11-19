@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { requireTeam } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
@@ -12,6 +13,7 @@ import { type Channel, CHANNEL, refusal } from "@/lib/quotes/labels";
 import { designLine, parseLines } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
+import { sendStageEmail } from "@/lib/track/send";
 import { quoteFile } from "./pdf";
 
 export type ActState = { seq: number; ok?: string; error?: string; line?: number };
@@ -161,6 +163,7 @@ export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
   if (error || !number) return { seq, error: error ? await why(x.sb, error, x.q.id) : "La commande n'a pas été créée. Réessayez." };
   refresh(x.q);
   revalidatePath("/admin/orders");
+  after(() => sendStageEmail(number, "confirmed"));
   redirect(`/admin/orders/${number}`);
 }
 

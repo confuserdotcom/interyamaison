@@ -13,19 +13,23 @@ export type QuoteForMessage = {
   leadTime: string | null;
   validUntil: string | null;
   note: string | null;
+  /** the client's private page, where they can also accept it */
+  link?: string | null;
 };
 
 const WORDS = {
   fr: {
     hello: "Bonjour", intro: (n: string, a: string) => `Voici votre devis ${n} de l'atelier ${a} :`,
     discount: "remise", total: "Total", deposit: "Acompte à la commande", lead: "Délai", valid: "Valable jusqu'au",
-    confirm: "Pour le confirmer, répondez simplement à ce message.", sign: (a: string) => `L'atelier ${a}`,
+    confirm: "Pour le confirmer, répondez simplement à ce message.",
+    page: (u: string) => `Vous pouvez aussi le consulter et le confirmer sur votre page :\n${u}`, sign: (a: string) => `L'atelier ${a}`,
     subject: (n: string) => `Votre devis ${n}`,
   },
   en: {
     hello: "Hello", intro: (n: string, a: string) => `Here is your quote ${n} from the ${a} workshop:`,
     discount: "discount", total: "Total", deposit: "Deposit on order", lead: "Lead time", valid: "Valid until",
-    confirm: "To confirm it, simply reply to this message.", sign: (a: string) => `The ${a} workshop`,
+    confirm: "To confirm it, simply reply to this message.",
+    page: (u: string) => `You can also read and confirm it on your page:\n${u}`, sign: (a: string) => `The ${a} workshop`,
     subject: (n: string) => `Your quote ${n}`,
   },
 } as const;
@@ -60,6 +64,7 @@ export function quoteMessage(q: QuoteForMessage): { subject: string; text: strin
     facts.join("\n"),
     q.note?.trim() || null,
     w.confirm,
+    q.link ? w.page(q.link) : null,
     w.sign(q.atelier),
   ].filter(Boolean).join("\n\n");
   return { subject: w.subject(q.number), text };
