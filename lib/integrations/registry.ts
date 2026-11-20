@@ -4,6 +4,7 @@ export const SERVICES = [
   { id: "email", label: "E-mails (Resend)", envs: ["RESEND_API_KEY", "EMAIL_FROM"], phase: 1 },
   { id: "sentry", label: "Erreurs (Sentry)", envs: ["NEXT_PUBLIC_SENTRY_DSN"], phase: 1 },
   { id: "cron", label: "Envois automatiques, chaque heure", envs: ["CRON_SECRET"], phase: 9 },
+  { id: "push", label: "Notifications sur téléphone", envs: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"], phase: 9 },
   { id: "whatsapp", label: "WhatsApp automatique (Meta)", envs: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN"], phase: 9 },
   { id: "cmi", label: "Paiement par carte (CMI)", envs: ["CMI_CLIENT_ID", "CMI_STORE_KEY", "CMI_GATEWAY_URL"], phase: 3 },
   { id: "posthog", label: "Statistiques du site (PostHog)", envs: ["NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_PERSONAL_KEY", "POSTHOG_PROJECT_ID"], phase: 8 },
