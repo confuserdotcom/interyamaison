@@ -19,6 +19,7 @@ import { useRequest } from "../request/useRequest";
 import { CustomShape } from "./CustomShape";
 import type { Capture } from "./exportImage";
 import type { People, View } from "./Scene";
+import { WaFollow } from "../ContactForm";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -132,7 +133,7 @@ function Group({ title, open = false, zoom = false, onZoom, onOpen, children }: 
   );
 }
 
-export function Studio({ lang }: { lang: Locale }) {
+export function Studio({ lang, whatsapp = null }: { lang: Locale; whatsapp?: string | null }) {
   const t = dicts[lang];
   const s = t.studio;
   // the page is built ahead of time with the default mirror, so the panel shows at once;
@@ -492,6 +493,7 @@ export function Studio({ lang }: { lang: Locale }) {
           <div className="studio-request request-sent" role="status" data-request-sent={req.state.number ?? ""}>
             <SentHeading>{r.sentH}</SentHeading>
             <p>{r.sent(req.state.number)}</p>
+            <WaFollow whatsapp={whatsapp} number={req.state.number} lang={lang} />
             <button type="button" className="btn btn-line" onClick={() => { req.reset(); setAsking(false); }}>{r.back}</button>
           </div>
         ) : asking ? (

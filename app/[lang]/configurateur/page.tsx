@@ -4,6 +4,7 @@ import { Footer, Nav } from "@/components/Sections";
 import { Studio } from "@/components/studio/Studio";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
+import { getBusiness } from "@/lib/businessFacts";
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -16,6 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { lang } = await params;
+  const b = await getBusiness();
   if (!locales.includes(lang as Locale)) notFound();
   const l = lang as Locale;
   const t = dicts[l];
@@ -25,7 +27,7 @@ export default async function Page({ params }: Props) {
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Nav t={t} lang={l} path="/configurateur" />
       <main id="main" className="studio-page">
-        <Studio lang={l} />
+        <Studio lang={l} whatsapp={b.whatsapp} />
       </main>
       <Footer t={t} lang={l} path="/configurateur" />
     </>

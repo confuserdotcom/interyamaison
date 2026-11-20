@@ -63,6 +63,11 @@ let fromContact, fromStudio;
   await b.click('.contact-form button[type="submit"]');
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} contact: the request is sent`);
   fromContact = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
+  const waC = await b.ev(`document.querySelector('[data-wa-follow]')?.href ?? null`);
+  check(!!waC && waC.startsWith("https://wa.me/") && decodeURIComponent(waC).includes(fromContact) && (await b.ev(`document.querySelector('[data-wa-follow]').target`)) === "_blank",
+    `${tag} contact: "Suivre sur WhatsApp" carries the request number`);
+  check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")) && (await b.ev(`document.querySelector('[data-wa-follow]').getBoundingClientRect().height`)) >= 44,
+    `${tag} contact: the WhatsApp button fits and is a 44px target`);
   check(new RegExp(`^D-${year}-\\d{4}$`).test(fromContact), `${tag} contact: the visitor sees the request number (${fromContact})`);
   check(b.errors.length === 0, `${tag} contact: no console errors (${b.errors.slice(0, 2).join(" | ")})`);
   b.close();
@@ -84,6 +89,8 @@ let fromContact, fromStudio;
   await b.click(".studio-request button.btn-big", { block: "end" });
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the design is sent`);
   fromStudio = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
+  const waS = await b.ev(`document.querySelector('[data-wa-follow]')?.href ?? null`);
+  check(!!waS && decodeURIComponent(waS).includes(fromStudio), `${tag} studio: "Suivre sur WhatsApp" carries the request number`);
   check(/^D-/.test(fromStudio) && fromStudio !== fromContact, `${tag} studio: it gets its own number (${fromStudio})`);
   check(b.errors.length === 0, `${tag} studio: no console errors (${b.errors.slice(0, 2).join(" | ")})`);
   b.close();

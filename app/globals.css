@@ -711,3 +711,5 @@ button.chip:disabled:hover span { transform: none; }
 .legal-nav { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 28px; border-top: 1.5px solid var(--ink); }
 .legal-nav a { font-weight: 600; color: var(--ink); }
 .legal-nav a[aria-current] { color: var(--brass-ink); text-decoration: none; }
+.wa-follow { display: grid; gap: 8px; justify-items: start; margin: 4px 0 8px; }
+.wa-follow p { color: var(--muted); font-size: 0.9375rem; }
