@@ -11,7 +11,7 @@ import { designPicture, designRows } from "@/lib/requests/design";
 import { supabasePublic } from "@/lib/supabase/public";
 import { clientMoney, clientStages } from "@/lib/track/stages";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
-import { AcceptQuote, PayButton, Refresh } from "./TrackButtons";
+import { AcceptQuote, PayButton, Refresh, ReviewForm } from "./TrackButtons";
 
 type View = {
   state: "open" | "expired";
@@ -33,6 +33,8 @@ type View = {
       install: boolean; courier: string | null; tracking: string | null; tracking_url: string | null; out_at: string | null; delivered_at: string | null;
     }[];
   } | null;
+  can_review?: boolean;
+  review?: { stars: number; text: string | null; publish: boolean; status: "new" | "approved" | "hidden"; reply: string | null; at: string } | null;
 };
 
 const day = (lang: string, iso: string) =>
@@ -244,6 +246,32 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
               <PayButton token={token} lang={lang} label={money.kind === "deposit" ? w.payDeposit(formatMAD(money.due)) : w.payBalance(formatMAD(money.due))} />
               <p className="track-meta">{w.paySecure}</p>
             </>
+          )}
+        </section>
+      )}
+
+      {(v.can_review || v.review) && (
+        <section className="track-card" id="avis" aria-labelledby="h-review" data-track-review={v.review?.status ?? "none"}>
+          <h2 id="h-review">{w.review.h}</h2>
+          {ok === "avis" && <p className="track-status" role="status" data-track-review-ok>{w.review.thanks}</p>}
+          {v.review && v.review.status !== "new" ? (
+            <>
+              <p className="track-stars-read" aria-label={w.review.star(v.review.stars)}>{"★".repeat(v.review.stars)}<span>{"★".repeat(5 - v.review.stars)}</span></p>
+              {v.review.text && <blockquote className="track-note" dir="auto">{v.review.text}</blockquote>}
+              <p className="track-meta">{v.review.status === "approved" && v.review.publish ? w.review.approved : w.review.kept}</p>
+            </>
+          ) : (
+            <>
+              <p className="track-meta">{v.review ? w.review.pending : w.review.ask}</p>
+              <ReviewForm token={token} lang={lang} words={{ stars: w.review.stars, text: w.review.text, publish: w.review.publish, send: w.review.send, update: w.review.update }}
+                starNames={[1, 2, 3, 4, 5].map(w.review.star)} initial={v.review} />
+            </>
+          )}
+          {v.review?.reply && (
+            <div className="track-reply" data-track-review-reply>
+              <p className="track-meta">{w.review.reply}</p>
+              <p>{v.review.reply}</p>
+            </div>
           )}
         </section>
       )}

@@ -830,3 +830,11 @@
 .adm .auto-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; }
 .adm .auto-wait-input { display: inline-flex; align-items: center; gap: 8px; }
 .adm .auto-wait-input input { width: 6.5rem; }
+
+/* reviews */
+.adm .review-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.adm .review-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
+.adm .stars-ink { color: var(--brass-ink); letter-spacing: 0.1em; font-size: 1.0625rem; }
+.adm .stars-off { color: var(--line); }
+.adm .review-text { margin: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; max-width: 68ch; }
+.adm .review-actions textarea { max-width: 68ch; }

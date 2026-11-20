@@ -1031,6 +1031,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reviews": {
+                  Row: {
+                    "author": string,"city": string | null,"client_id": string,"created_at": string,"decided_at": string | null,"id": string,"lang": string,"order_id": string,"publish": boolean,"replied_at": string | null,"reply": string | null,"stars": number,"status": string,"text": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author": string,"city"?: string | null,"client_id": string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang": string,"order_id": string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars": number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "author"?: string,"city"?: string | null,"client_id"?: string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"order_id"?: string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars"?: number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stock_moves": {
                   Row: {
                     "cost_c": number | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["move_kind"],"material_id": string,"order_id": string | null,"qty": number,"reason": string | null
@@ -1414,6 +1470,9 @@ isOneToOne: false
 "automation_due":
 { Args: { "p_now"?: string }; Returns: Json
                            },
+"automation_due_core":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
 "cancel_order":
 { Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
                            },
@@ -1443,7 +1502,13 @@ isOneToOne: false
 "client_pay":
 { Args: { "p_token": string }; Returns: string
                            },
+"client_review":
+{ Args: { "p_publish": boolean,"p_stars": number,"p_text": string,"p_token": string }; Returns: string
+                           },
 "client_view":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"client_view_core":
 { Args: { "p_token": string }; Returns: Json
                            },
 "count_stock":
@@ -1588,6 +1653,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "amount_c": number,"client_email": string,"client_name": string,"client_phone": string,"kind": Database["public"]['Enums']["pay_kind"],"lang": string,"oid": string,"order_number": string,"status": string
             }[]
+                           },
+"public_reviews":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "purchase_costs":
 { Args: { "p_id": string }; Returns: {

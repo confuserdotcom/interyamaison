@@ -15,6 +15,8 @@ import { cmiConfig } from "@/lib/payments/cmi";
 import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
 import { linkMessage, trackUrl } from "@/lib/track/messages";
+import { reviewWhatsApp } from "@/lib/automations/messages";
+import { type OrderReview, ReviewCard } from "./ReviewCard";
 import { ClientLink } from "../../ClientLink";
 import { QuoteDoc } from "../../quotes/QuoteDoc";
 import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, VoidPayment } from "./OrderActions";
@@ -44,7 +46,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   if (!o || !o.clients) notFound();
   const c = o.clients;
 
-  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }, { data: work }, { data: shots }, { data: dels }] = await Promise.all([
+  const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }, { data: work }, { data: shots }, { data: dels }, { data: review }] = await Promise.all([
     sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c").eq("order_id", o.id).order("position"),
     sb.from("payments").select("*").eq("order_id", o.id).order("created_at"),
     sb.from("order_events").select("id, at, actor, kind, body, meta").eq("order_id", o.id).order("at").order("id"),
@@ -56,6 +58,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     sb.from("production_steps").select("id, item_id, step, done_at, done_by").eq("order_id", o.id).order("step"),
     sb.from("order_photos").select("id, path, step, delivery_id, shown, created_at, created_by").eq("order_id", o.id).order("created_at"),
     sb.from("deliveries").select("*, delivery_items(item_id)").eq("order_id", o.id).order("created_at"),
+    sb.from("reviews").select("stars, text, status, reply").eq("order_id", o.id).maybeSingle(),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
@@ -86,6 +89,11 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const tl = track?.[0];
   const trackLink = tl ? { id: tl.id, url: trackUrl(tl.token), expires_at: tl.expires_at, expired: !!tl.expires_at && tl.expires_at <= new Date().toISOString() } : null;
   const trackText = trackLink ? linkMessage({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, status, url: trackLink.url }) : null;
+  const delivered = status === "delivered" || status === "done";
+  const reviewAsk = delivered && !review && c.phone && trackLink && !trackLink.expired
+    ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(reviewWhatsApp({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, url: trackLink.url }))}`
+    : null;
+  const reviewAsked = (events ?? []).some((e) => (e.kind === "whatsapp" && e.body === "Avis demandé sur WhatsApp") || (e.kind === "email" && (e.meta as { review?: boolean } | null)?.review));
   const reminder = c.phone
     ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(paymentReminder({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, left, depositLeft }))}`
     : null;
@@ -246,6 +254,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
             <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={me.role === "manager"} orderId={o.id}
               whatsapp={c.phone && trackText ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null} />
           )}
+          {delivered && <ReviewCard id={o.id} review={(review as OrderReview | null) ?? null} ask={reviewAsk} asked={reviewAsked} />}
           {!cancelled && (
             <section className="card" aria-labelledby="h-step">
               <h2 id="h-step">Suivi</h2>

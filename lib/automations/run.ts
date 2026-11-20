@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import type { EmailSender } from "@/lib/integrations/email";
 import { textToHtml } from "@/lib/requests/templates";
-import { type Due, type Mail, balanceAlert, followUpMessage, lateAlert, unansweredAlert, weeklySummary } from "./messages";
+import { type Due, type Mail, balanceAlert, followUpMessage, lateAlert, reviewMessage, unansweredAlert, weeklySummary } from "./messages";
 
-export const KEYS = ["unanswered", "quote_followup", "late_orders", "balance_due", "weekly_summary"] as const;
+export const KEYS = ["unanswered", "quote_followup", "late_orders", "balance_due", "weekly_summary", "review_request"] as const;
 export type Key = (typeof KEYS)[number];
 export type Settings = Record<string, { on: boolean; wait: number }>;
 export type Report = { off?: true; error?: string } & Partial<Record<Key, { due: number; sent: number; failed: number }>>;
@@ -15,8 +15,8 @@ export interface AutomationDb {
   done(key: Key, subjects: string[], ok: boolean, detail?: Record<string, unknown>): Promise<void>;
   /** the private link token for a quote's thread, or null */
   token(quoteId: string): Promise<string | null>;
-  /** writes the sent e-mail into the quote's request timeline, so the team sees it */
-  note(quoteId: string, text: string, emailId: string): Promise<void>;
+  /** writes the sent e-mail into the timeline (the quote's request, or the order), so the team sees it */
+  note(on: { quote: string } | { order: string }, text: string, emailId: string): Promise<void>;
   log(row: { kind: string; ok: boolean; external_id?: string; detail?: Record<string, string> }): Promise<void>;
 }
 
@@ -67,27 +67,36 @@ export async function runAutomations(d: Deps): Promise<Report> {
   const w = due.weekly_summary;
   await digest("weekly_summary", w ? [w] : [], (r) => r.subject, ([x]) => weeklySummary(x, d.admin));
 
-  // to clients: one e-mail per quote, only to those who gave an address
-  const mailable = due.quote_followup.filter((q) => q.email);
-  const t = tally("quote_followup", mailable.length);
-  for (const q of mailable) {
-    const got = await d.db.claim("quote_followup", [q.subject]).catch(() => [] as string[]);
-    if (!got.length) continue;
-    try {
-      const token = await d.db.token(q.subject);
-      if (!token) throw new Error("no_link");
-      const m = followUpMessage({ lang: q.lang, client: q.client, atelier: d.atelier.name, number: q.number, url: d.track(token) });
-      const { id } = await sender.send({ to: q.email!, subject: m.subject, text: m.text, html: textToHtml(m.text), replyTo: d.atelier.email });
-      await d.db.done("quote_followup", got, true, { email_id: id });
-      await d.db.note(q.subject, m.text, id).catch(() => {});
-      await d.db.log({ kind: "quote_followup", ok: true, external_id: id, detail: { quote: q.number } });
-      t.sent++;
-    } catch (e) {
-      await d.db.done("quote_followup", got, false).catch(() => {});
-      await d.db.log({ kind: "quote_followup", ok: false, detail: { quote: q.number, message: String(e).slice(0, 500) } }).catch(() => {});
-      t.failed++;
+  // to clients: one e-mail each, only to those who gave an address
+  async function toClients<T extends { subject: string; number: string; email: string | null }>(
+    key: Key, rows: T[], quoteOf: (r: T) => string, mail: (r: T, url: string) => Mail, on: (r: T) => { quote: string } | { order: string },
+  ) {
+    const mailable = rows.filter((r) => r.email);
+    const t = tally(key, mailable.length);
+    for (const q of mailable) {
+      const got = await d.db.claim(key, [q.subject]).catch(() => [] as string[]);
+      if (!got.length) continue;
+      try {
+        const token = await d.db.token(quoteOf(q));
+        if (!token) throw new Error("no_link");
+        const m = mail(q, d.track(token));
+        const { id } = await sender.send({ to: q.email!, subject: m.subject, text: m.text, html: textToHtml(m.text), replyTo: d.atelier.email });
+        await d.db.done(key, got, true, { email_id: id });
+        await d.db.note(on(q), m.text, id).catch(() => {});
+        await d.db.log({ kind: key, ok: true, external_id: id, detail: { number: q.number } });
+        t.sent++;
+      } catch (e) {
+        await d.db.done(key, got, false).catch(() => {});
+        await d.db.log({ kind: key, ok: false, detail: { number: q.number, message: String(e).slice(0, 500) } }).catch(() => {});
+        t.failed++;
+      }
     }
   }
+  const atelier = d.atelier.name;
+  await toClients("quote_followup", due.quote_followup, (q) => q.subject,
+    (q, url) => followUpMessage({ lang: q.lang, client: q.client, atelier, number: q.number, url }), (q) => ({ quote: q.subject }));
+  await toClients("review_request", due.review_request ?? [], (r) => r.quote,
+    (r, url) => reviewMessage({ lang: r.lang, client: r.client, atelier, number: r.number, url }), (r) => ({ order: r.subject }));
   return report;
 }
 

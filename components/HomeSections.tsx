@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { type PagesDict } from "@/lib/pages";
 import { PHOTOS } from "@/lib/photos";
+import { getOwnReviews } from "@/lib/publicReviews";
 import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, REVIEWS } from "@/lib/reviews";
 import type { Locale } from "@/lib/site";
 import { DrawOnView } from "./DrawOnView";
@@ -41,8 +42,9 @@ export function WorkStrip({ p, lang }: { p: PagesDict; lang: Locale }) {
 }
 
 /** Real reviews only: the Google listing with the score it shows, then clients' own messages shared on Instagram. */
-export function Reviews({ p, lang }: { p: PagesDict; lang: Locale }) {
+export async function Reviews({ p, lang }: { p: PagesDict; lang: Locale }) {
   const h = p.home;
+  const own = await getOwnReviews();
   const score = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(GOOGLE.rating);
   return (
     <section className="page-block home-reviews" aria-labelledby="reviews-h">
@@ -85,6 +87,26 @@ export function Reviews({ p, lang }: { p: PagesDict; lang: Locale }) {
         <p className="home-reviews-links">
           <a className="link-more" href={INSTAGRAM_HIGHLIGHT.url} target="_blank" rel="noopener noreferrer">{h.messagesAll}</a>
         </p>
+        {own.items.length > 0 && (
+          <>
+            <h3 className="home-own-h" data-own-reviews={own.count}>{h.ownH}</h3>
+            <p className="home-own-sub">{h.ownSub(new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(own.avg ?? 5), own.count)}</p>
+            <ul className="home-own">
+              {own.items.map((r) => (
+                <li key={`${r.at}${r.author}`}>
+                  <blockquote>
+                    <p lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined} className="own-text">{r.text}</p>
+                  </blockquote>
+                  <p className="review-by">
+                    <span className="stars" aria-label={`${r.stars}/5`}>{"★".repeat(r.stars)}</span>
+                    <span><bdi>{r.author}</bdi>{r.city ? <>, <bdi>{r.city}</bdi></> : null}</span>
+                  </p>
+                  {r.reply && <p className="own-reply"><span>{h.ownReply}</span>{r.reply}</p>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </section>
   );

@@ -12,8 +12,9 @@ export type Weekly = {
   subject: string; from: string; to: string; requests: number; quotes: number; quoted_c: number; orders: number;
   ordered_c: number; received_c: number; unanswered: number; late: number; shapes: { key: string; n: number }[];
 };
+export type ReviewAsk = { subject: string; number: string; client: string; email: string | null; lang: string; quote: string; delivered_at: string };
 export type Due = {
-  now: string; today: string; unanswered: Unanswered[]; quote_followup: FollowUp[]; late_orders: Late[]; late_subject: string;
+  now: string; today: string; unanswered: Unanswered[]; quote_followup: FollowUp[]; review_request: ReviewAsk[]; late_orders: Late[]; late_subject: string;
   balance_due: Owed[]; weekly_summary: Weekly | null;
 };
 export type Mail = { subject: string; text: string };
@@ -80,4 +81,26 @@ export function followUpMessage(p: { lang: string; client: string; atelier: stri
         subject: `Votre devis ${p.number}`,
         text: `Bonjour ${name},\n\nNous vous avons envoyé le devis ${p.number} il y a quelques jours. Avez-vous des questions, ou souhaitez-vous que nous changions quelque chose ?\n\nVous pouvez le consulter et l'accepter ici :\n${p.url}\n\nOu répondez simplement à cet e-mail.\n\nL'atelier ${p.atelier}`,
       };
+}
+
+/** to the client, after delivery: a review on their link (e-mail, or the WhatsApp text) */
+export function reviewMessage(p: { lang: string; client: string; atelier: string; number: string; url: string }): Mail {
+  const name = firstName(p.client);
+  return p.lang === "en"
+    ? {
+        subject: `How is your mirror? (${p.number})`,
+        text: `Hello ${name},\n\nYour order ${p.number} was delivered a few days ago. We hope you like it.\n\nWould you tell us what you think? It takes a minute, on your page:\n${p.url}#avis\n\nIf anything is not right, simply reply to this e-mail and we will sort it out.\n\nThe ${p.atelier} workshop`,
+      }
+    : {
+        subject: `Votre miroir vous plaît ? (${p.number})`,
+        text: `Bonjour ${name},\n\nVotre commande ${p.number} a été livrée il y a quelques jours. Nous espérons qu'elle vous plaît.\n\nVoulez-vous nous dire ce que vous en pensez ? Cela prend une minute, sur votre page :\n${p.url}#avis\n\nSi quelque chose ne va pas, répondez simplement à cet e-mail et nous nous en occupons.\n\nL'atelier ${p.atelier}`,
+      };
+}
+
+/** the same ask, short, for the staff to send on WhatsApp by hand */
+export function reviewWhatsApp(p: { lang: string; client: string; atelier: string; number: string; url: string }): string {
+  const name = firstName(p.client);
+  return p.lang === "en"
+    ? `Hello ${name}, this is the ${p.atelier} workshop. Your order ${p.number} was delivered: we hope you like it. Would you tell us what you think? It takes a minute: ${p.url}#avis`
+    : `Bonjour ${name}, c'est l'atelier ${p.atelier}. Votre commande ${p.number} a été livrée : nous espérons qu'elle vous plaît. Voulez-vous nous dire ce que vous en pensez ? Cela prend une minute : ${p.url}#avis`;
 }

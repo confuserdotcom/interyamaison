@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { acceptOnLink, payOnLink, type TrackState } from "./actions";
+import { acceptOnLink, payOnLink, reviewOnLink, type TrackState } from "./actions";
 
 const start: TrackState = { seq: 0 };
 
@@ -50,4 +50,42 @@ export function Refresh({ every = 60_000 }: { every?: number }) {
     return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, [router, every]);
   return null;
+}
+
+/** stars as five radio buttons (keyboard and screen readers get them for free), a few words, consent to publish */
+export function ReviewForm({ token, lang, words, starNames, initial }: {
+  token: string; lang: string;
+  words: { stars: string; text: string; publish: string; send: string; update: string };
+  /** what a screen reader says for each star, 1 to 5 (plain text: a function can't cross to the browser) */
+  starNames: string[];
+  initial?: { stars: number; text: string | null; publish: boolean } | null;
+}) {
+  const [state, act, busy] = useActionState(reviewOnLink, start);
+  const [stars, setStars] = useState(initial?.stars ?? 0);
+  return (
+    <form action={act} className="track-review" data-track-review-form>
+      <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="lang" value={lang} />
+      <fieldset className="track-stars">
+        <legend>{words.stars}</legend>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label key={n} className={n <= stars ? "on" : undefined}>
+            <input type="radio" name="stars" value={n} checked={stars === n} onChange={() => setStars(n)} required data-track-star={n} />
+            <span aria-hidden="true">★</span>
+            <span className="sr-only">{starNames[n - 1]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="track-field">
+        <span>{words.text}</span>
+        <textarea name="text" rows={4} maxLength={1500} defaultValue={initial?.text ?? ""} data-track-review-text />
+      </label>
+      <label className="track-check">
+        <input type="checkbox" name="publish" defaultChecked={initial?.publish ?? false} data-track-review-publish />
+        <span>{words.publish}</span>
+      </label>
+      <button className="btn btn-big" disabled={busy || !stars} data-track-review-send>{initial ? words.update : words.send}</button>
+      {state.error && <p className="track-status track-status-bad" role="alert">{state.error}</p>}
+    </form>
+  );
 }

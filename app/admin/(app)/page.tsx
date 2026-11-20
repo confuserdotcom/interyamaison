@@ -45,10 +45,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   ]);
   // quotes to follow up by hand: the client has no e-mail, or e-mails are not on yet
   const monthAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
-  const [{ data: follow }, { data: sentQuotes }] = await Promise.all([
+  const [{ data: follow }, { data: sentQuotes }, { data: fresh }] = await Promise.all([
     sb.from("automations").select("enabled, wait").eq("id", "quote_followup").maybeSingle(),
     sb.from("quotes").select("number, sent_at, valid_until, request_id, total_c, clients(name, email, demo)")
       .eq("status", "sent").gte("sent_at", monthAgo).order("sent_at").limit(60),
+    sb.from("reviews").select("id, stars, created_at, orders(number), clients(name)").eq("status", "new").order("created_at", { ascending: false }).limit(SHOWN + 1),
   ]);
   const mailOn = !!emailSender();
   const cutoff = new Date(now.getTime() - (follow?.wait ?? 3) * 86_400_000).toISOString();
@@ -131,6 +132,29 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                     <span className="meta">{q.number}, {formatMAD(q.total_c)}</span>
                   </span>
                   <span className="age"><FileText aria-hidden="true" className="inline-icon" />{formatDay(todayLocal(new Date(q.sent_at!)))}</span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(fresh?.length ?? 0) > 0 && (
+        <section className="card" aria-labelledby="t-reviews" data-reviews-card={fresh!.length}>
+          <div className="card-head">
+            <h2 id="t-reviews">Avis à lire<span className="count">{fresh!.length > SHOWN ? `${SHOWN}+` : fresh!.length}</span></h2>
+            <Link className="link" href="/admin/reviews">Tout voir</Link>
+          </div>
+          <ul className="today-list">
+            {fresh!.slice(0, SHOWN).map((r) => (
+              <li key={r.id}>
+                <Link href="/admin/reviews" className="today-row" data-today-review={r.orders?.number}>
+                  <span className="who">
+                    <strong>{r.clients?.name}</strong>
+                    <span className="meta">{r.orders?.number}</span>
+                  </span>
+                  <span className="age"><span className="stars-ink" aria-label={`${r.stars} sur 5`}>{"★".repeat(r.stars)}</span></span>
                   <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
                 </Link>
               </li>
