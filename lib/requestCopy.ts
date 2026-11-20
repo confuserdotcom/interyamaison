@@ -14,6 +14,8 @@ const fr = {
   sending: "Envoi…",
   note: "La demande arrive directement à l’atelier, qui vous répond aux heures d’ouverture.",
   sentH: "Demande envoyée",
+  waFollow: "Suivre sur WhatsApp",
+  waFollowNote: "Envoyez le message tout prêt : l’atelier vous répond sur WhatsApp.",
   sent: (n: string | null) => n ? `Merci. Votre demande ${n} est arrivée à l’atelier. On vous répond très vite.` : "Merci. Votre demande est arrivée à l’atelier. On vous répond très vite.",
   again: "Envoyer une autre demande",
   errors: {
@@ -48,6 +50,8 @@ const en: RequestCopy = {
   sending: "Sending…",
   note: "The request goes straight to the workshop, which replies during opening hours.",
   sentH: "Request sent",
+  waFollow: "Follow on WhatsApp",
+  waFollowNote: "Send the ready-made message: the workshop answers you on WhatsApp.",
   sent: (n) => n ? `Thank you. Your request ${n} has reached the workshop. We will reply very soon.` : "Thank you. Your request has reached the workshop. We will reply very soon.",
   again: "Send another request",
   errors: {

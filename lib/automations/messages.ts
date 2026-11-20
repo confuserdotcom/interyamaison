@@ -5,14 +5,14 @@ import { firstName } from "@/lib/requests/templates";
 import { SOURCE } from "@/lib/requests/labels";
 
 export type Unanswered = { subject: string; number: string; client: string; source: string; created_at: string };
-export type FollowUp = { subject: string; number: string; client: string; email: string | null; lang: string; total_c: number; sent_at: string; valid_until: string | null };
+export type FollowUp = { subject: string; number: string; client: string; email: string | null; lang: string; total_c: number; sent_at: string; valid_until: string | null; phone?: string | null };
 export type Late = { number: string; client: string; due_on: string; status: string };
 export type Owed = { subject: string; number: string; client: string; owed_c: number; held_c: number; delivered_at: string };
 export type Weekly = {
   subject: string; from: string; to: string; requests: number; quotes: number; quoted_c: number; orders: number;
   ordered_c: number; received_c: number; unanswered: number; late: number; shapes: { key: string; n: number }[];
 };
-export type ReviewAsk = { subject: string; number: string; client: string; email: string | null; lang: string; quote: string; delivered_at: string };
+export type ReviewAsk = { subject: string; number: string; client: string; email: string | null; lang: string; quote: string; delivered_at: string; phone?: string | null };
 export type Due = {
   now: string; today: string; unanswered: Unanswered[]; quote_followup: FollowUp[]; review_request: ReviewAsk[]; late_orders: Late[]; late_subject: string;
   balance_due: Owed[]; weekly_summary: Weekly | null;
@@ -103,4 +103,12 @@ export function reviewWhatsApp(p: { lang: string; client: string; atelier: strin
   return p.lang === "en"
     ? `Hello ${name}, this is the ${p.atelier} workshop. Your order ${p.number} was delivered: we hope you like it. Would you tell us what you think? It takes a minute: ${p.url}#avis`
     : `Bonjour ${name}, c'est l'atelier ${p.atelier}. Votre commande ${p.number} a été livrée : nous espérons qu'elle vous plaît. Voulez-vous nous dire ce que vous en pensez ? Cela prend une minute : ${p.url}#avis`;
+}
+
+/** the quote follow-up, short, for WhatsApp (sent free inside the client's window) */
+export function followUpWhatsApp(p: { lang: string; client: string; atelier: string; number: string; url: string }): string {
+  const name = firstName(p.client);
+  return p.lang === "en"
+    ? `Hello ${name}, this is the ${p.atelier} workshop. We sent you the quote ${p.number} a few days ago: any questions, or something to change? You can see it and accept it here: ${p.url}`
+    : `Bonjour ${name}, c'est l'atelier ${p.atelier}. Nous vous avons envoyé le devis ${p.number} il y a quelques jours : des questions, ou quelque chose à changer ? Vous pouvez le consulter et l'accepter ici : ${p.url}`;
 }

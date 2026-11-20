@@ -4,6 +4,7 @@ import { emailSender } from "@/lib/integrations/email";
 import { SITE_URL } from "@/lib/site";
 import { supabaseService } from "@/lib/supabase/service";
 import { trackUrl } from "@/lib/track/messages";
+import { sendWhatsApp } from "@/lib/whatsapp/send";
 import { type AutomationDb, type Report, runAutomations } from "./run";
 
 /** the scheduler's database calls, with the service key (server only) */
@@ -37,6 +38,16 @@ export function automationDb(): AutomationDb {
     },
     async log(row) {
       await svc.from("integration_events").insert({ service: "email", direction: "out", ...row });
+    },
+    async whatsapp({ on, ...p }) {
+      let target: { request: string } | { order: string };
+      if ("order" in on) target = { order: on.order };
+      else {
+        const q = must(await svc.from("quotes").select("request_id").eq("id", on.quote).maybeSingle());
+        if (!q?.request_id) return false;
+        target = { request: q.request_id };
+      }
+      return (await sendWhatsApp({ ...p, on: target })).sent;
     },
   };
 }

@@ -55,7 +55,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const cutoff = new Date(now.getTime() - (follow?.wait ?? 3) * 86_400_000).toISOString();
   const quoteReqs = [...new Set((sentQuotes ?? []).map((q) => q.request_id).filter((x): x is string => !!x))];
   const { data: contacts } = quoteReqs.length
-    ? await sb.from("request_events").select("request_id, at").in("request_id", quoteReqs).in("kind", ["whatsapp", "call", "email"])
+    // a reply by hand, or the automatic follow-up on WhatsApp (an auto_reply after the quote went out)
+    ? await sb.from("request_events").select("request_id, at").in("request_id", quoteReqs).in("kind", ["whatsapp", "call", "email", "auto_reply"])
     : { data: [] };
   const toFollow = !follow?.enabled ? [] : (sentQuotes ?? []).filter((q) =>
     q.sent_at && q.sent_at <= cutoff && !q.clients?.demo && (!q.valid_until || q.valid_until >= day) &&

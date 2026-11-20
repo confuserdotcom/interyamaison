@@ -14,7 +14,7 @@ import { designLine, parseLines } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
 import { type Measure, measureLines } from "@/lib/visits/plan";
 import { supabaseService } from "@/lib/supabase/service";
-import { sendStageEmail } from "@/lib/track/send";
+import { sendStageUpdate } from "@/lib/track/send";
 import { quoteFile } from "./pdf";
 import { reserveByNumber } from "@/lib/stock/reserve";
 
@@ -171,7 +171,7 @@ export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
   if (error || !number) return { seq, error: error ? await why(x.sb, error, x.q.id) : "La commande n'a pas été créée. Réessayez." };
   refresh(x.q);
   revalidatePath("/admin/orders");
-  after(() => sendStageEmail(number, "confirmed"));
+  after(() => sendStageUpdate(number, "confirmed"));
   after(() => reserveByNumber(number));
   redirect(`/admin/orders/${number}`);
 }

@@ -93,7 +93,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const reviewAsk = delivered && !review && c.phone && trackLink && !trackLink.expired
     ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(reviewWhatsApp({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, url: trackLink.url }))}`
     : null;
-  const reviewAsked = (events ?? []).some((e) => (e.kind === "whatsapp" && e.body === "Avis demandé sur WhatsApp") || (e.kind === "email" && (e.meta as { review?: boolean } | null)?.review));
+  const reviewAsked = (events ?? []).some((e) => (e.kind === "whatsapp" && (e.body === "Avis demandé sur WhatsApp" || ((e.meta as { auto?: boolean } | null)?.auto && e.body?.includes("#avis"))))
+    || (e.kind === "email" && (e.meta as { review?: boolean } | null)?.review));
   const reminder = c.phone
     ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(paymentReminder({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, left, depositLeft }))}`
     : null;

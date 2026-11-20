@@ -6,6 +6,7 @@ import { formatDateTime, todayLocal, utcToLocal } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
+import { whatsappSender } from "@/lib/integrations/whatsapp";
 import type { MirrorSpec } from "@/lib/mirror";
 import { designLink, designPicture, designRows } from "@/lib/requests/design";
 import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, isLate, waitedFor } from "@/lib/requests/labels";
@@ -19,12 +20,13 @@ import { KIND_LABEL, type Kind, addDays } from "@/lib/visits/plan";
 import { loadVisits } from "../../visits/load";
 import { VisitCard } from "../../visits/VisitCard";
 import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
+import { WhatsAppReply } from "./WhatsAppReply";
 
 export const metadata = { title: "Demande" };
 
 type QuoteMeta = { action?: string; number?: string; channel?: string; order?: string; by?: string };
 
-const KIND_ICON = { whatsapp: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText, visit: CalendarCheck } as const;
+const KIND_ICON = { whatsapp: MessageCircle, whatsapp_in: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText, visit: CalendarCheck } as const;
 const VISIT_DID = { planned: "a pris rendez-vous", moved: "a changé l'heure du rendez-vous", done: "a noté le rendez-vous fait", missed: "a noté que le client n'était pas là", cancelled: "a annulé le rendez-vous" } as const;
 type VisitMeta = { action?: string; kind?: string; starts_at?: string };
 const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
@@ -48,6 +50,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     sb.from("quotes").select("id, number, status, total_c, created_at").eq("request_id", r.id).order("created_at"),
     sb.from("orders").select("number").eq("request_id", r.id),
   ]);
+  // the free WhatsApp window: 24 h after the client's last message, when this deployment has the keys
+  const { data: wc } = c.phone && whatsappSender() ? await sb.from("whatsapp_contacts").select("last_in_at").eq("phone", c.phone).maybeSingle() : { data: null };
+  const closes = wc?.last_in_at ? Date.parse(wc.last_in_at) + 86_400_000 : 0;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
 
@@ -104,6 +109,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           callBack={`${utcToLocal(new Date(now.getTime() + 86_400_000).toISOString()).slice(0, 10)}T10:00`}
         />
       </section>
+
+      {closes > now.getTime() && (
+        <WhatsAppReply request={r.id} until={new Date(closes).toISOString()} hours={Math.max(1, Math.floor((closes - now.getTime()) / 3_600_000))} />
+      )}
 
       <div className="detail-grid">
         <div className="stack">
@@ -170,7 +179,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             <ol className="timeline">
               <li>
                 <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
-                <span className="t-body"><strong>Demande reçue</strong> depuis {r.source === "configurator" ? "le configurateur" : "la page contact"}</span>
+                <span className="t-body"><strong>Demande reçue</strong> {r.source === "whatsapp" ? "sur WhatsApp" : r.source === "configurator" ? "depuis le configurateur" : "depuis la page contact"}</span>
                 <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
               </li>
               {(events ?? []).map((e) => {
@@ -192,6 +201,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 );
                 const what =
                   e.kind === "whatsapp" ? "a répondu sur WhatsApp"
+                  : e.kind === "whatsapp_in" ? "a écrit sur WhatsApp"
+                  : e.kind === "auto_reply" && (e.meta as { channel?: string } | null)?.channel === "whatsapp" ? "a envoyé un message WhatsApp automatique"
                   : e.kind === "call" ? `a appelé : ${OUTCOME[e.outcome as Outcome]}`
                   : e.kind === "email" ? "a envoyé un e-mail"
                   : e.kind === "note" ? "a ajouté une note"
@@ -205,9 +216,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                   <li key={e.id} data-event={e.kind}>
                     <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
                     <span className="t-body">
-                      <strong>{e.kind === "quote" && (e.meta as QuoteMeta)?.by === "client" ? "Le client" : by(e.actor)}</strong> {what}
+                      <strong>{(e.kind === "quote" && (e.meta as QuoteMeta)?.by === "client") || e.kind === "whatsapp_in" ? c.name : by(e.actor)}</strong> {what}
                       {e.remind_at && <span className="pill pill-brass">Rappeler le {formatDateTime(e.remind_at)}</span>}
-                      {e.body && e.kind !== "auto_reply" && <span className="message">{e.body}</span>}
+                      {e.body && (e.kind !== "auto_reply" || (e.meta as { channel?: string } | null)?.channel === "whatsapp") && <span className="message">{e.body}</span>}
                     </span>
                     <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
                   </li>

@@ -4,28 +4,39 @@ import { emailSender } from "@/lib/integrations/email";
 import { textToHtml } from "@/lib/requests/templates";
 import { SITE_URL } from "@/lib/site";
 import { supabaseService } from "@/lib/supabase/service";
-import { acceptedNotice, isMailed, stageMessage, trackUrl } from "./messages";
+import { whatsappSender } from "@/lib/integrations/whatsapp";
+import { TEMPLATES } from "@/lib/whatsapp/messages";
+import { sendWhatsApp } from "@/lib/whatsapp/send";
+import { SUBJECT_EN, SUBJECT_FR, acceptedNotice, isMailed, stageMessage, trackUrl } from "./messages";
 
 /**
- * Tells the client their order reached a stage, by e-mail, when they gave one
- * and e-mails are switched on. Logged in the order's timeline and in the
- * service log. Never throws: a stage change must not fail because of mail.
+ * Tells the client their order reached a stage: free on WhatsApp when their 24 h window is open,
+ * else by e-mail when they gave one and e-mails are on. Logged in the order's timeline and in the
+ * service log. Never throws: a stage change must not fail because of a message.
  */
-export async function sendStageEmail(orderNumber: string, stage: string): Promise<void> {
+export async function sendStageUpdate(orderNumber: string, stage: string): Promise<void> {
   const sender = emailSender();
-  if (!sender || !isMailed(stage)) return;
+  if (!isMailed(stage) || (!sender && !whatsappSender())) return;
   const svc = supabaseService();
   const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
     svc.from("integration_events").insert({ service: "email", direction: "out", kind: "stage", ...row });
   try {
-    const { data: o } = await svc.from("orders").select("id, number, quote_id, clients(name, email, lang)").eq("number", orderNumber).maybeSingle();
+    const { data: o } = await svc.from("orders").select("id, number, quote_id, clients(name, email, phone, lang)").eq("number", orderNumber).maybeSingle();
     const c = o?.clients;
-    if (!o?.quote_id || !c?.email) return;
+    if (!o?.quote_id || !c || (!c.email && !c.phone)) return;
     const { data: l } = await svc.rpc("link_of_quote", { p_quote: o.quote_id });
     const token = (l as { token?: string } | null)?.token;
     if (!token) return;
     const b = await getBusiness();
     const msg = stageMessage({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, stage, url: trackUrl(token) });
+    if (c.phone) {
+      const wa = await sendWhatsApp({
+        phone: c.phone, lang: c.lang, text: msg.text, on: { order: o.id },
+        template: TEMPLATES.order_update(c.name, o.number, (c.lang === "en" ? SUBJECT_EN : SUBJECT_FR)[stage] ?? stage),
+      });
+      if (wa.sent) return;
+    }
+    if (!sender || !c.email) return;
     const { id } = await sender.send({ to: c.email, subject: msg.subject, text: msg.text, html: textToHtml(msg.text), replyTo: b.email });
     await log({ ok: true, external_id: id, detail: { order: o.number, stage } });
     await svc.from("order_events").insert({ order_id: o.id, kind: "email", body: msg.text, meta: { auto: true, stage } });

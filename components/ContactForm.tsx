@@ -2,6 +2,7 @@
 
 import { type FormEvent, useRef } from "react";
 import { requestCopy } from "@/lib/requestCopy";
+import { siteMessage } from "@/lib/whatsapp/messages";
 import type { Locale } from "@/lib/site";
 import { Consent, ContactFields, SentHeading, readContact } from "./request/RequestFields";
 import { useRequest } from "./request/useRequest";
@@ -18,7 +19,7 @@ const REPLY_BY = ["phone", "email"] as const;
  * Sends the request straight to the atelier's inbox. On a site without the
  * database yet, or if sending fails, it writes the e-mail for the visitor.
  */
-export function ContactForm({ c, email, lang }: { c: Copy; email: string; lang: Locale }) {
+export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; email: string; lang: Locale; whatsapp?: string | null }) {
   const r = requestCopy[lang];
   const form = useRef<HTMLFormElement>(null);
   const { state, send, reset, bad } = useRequest(form);
@@ -44,6 +45,7 @@ export function ContactForm({ c, email, lang }: { c: Copy; email: string; lang: 
       <div className="contact-form card tint-0 request-sent" role="status" data-request-sent={state.number ?? ""}>
         <SentHeading>{r.sentH}</SentHeading>
         <p className="lede">{r.sent(state.number)}</p>
+        <WaFollow whatsapp={whatsapp} number={state.number} lang={lang} />
         <button type="button" className="btn btn-line" onClick={reset}>{r.again}</button>
       </div>
     );
@@ -81,5 +83,17 @@ export function ContactForm({ c, email, lang }: { c: Copy; email: string; lang: 
       </button>
       <p className="form-note">{r.note}</p>
     </form>
+  );
+}
+
+/** after a request: the client opens WhatsApp with its number ready, which opens the free 24 h window */
+export function WaFollow({ whatsapp, number, lang }: { whatsapp: string | null; number: string | null; lang: Locale }) {
+  if (!whatsapp || !number) return null;
+  const r = requestCopy[lang];
+  return (
+    <div className="wa-follow">
+      <a className="btn" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(siteMessage({ lang, number }))}`} target="_blank" rel="noopener" data-wa-follow>{r.waFollow}</a>
+      <p>{r.waFollowNote}</p>
+    </div>
   );
 }
