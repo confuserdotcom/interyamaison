@@ -838,3 +838,20 @@
 .adm .stars-off { color: var(--line); }
 .adm .review-text { margin: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; max-width: 68ch; }
 .adm .review-actions textarea { max-width: 68ch; }
+
+/* phase 9d: phone alerts */
+.topbar-end { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.icon-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border-radius: 999px; color: var(--ink); }
+.icon-btn:hover { background: var(--line); }
+.icon-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.icon-btn svg { width: 20px; height: 20px; }
+.push-device { display: grid; gap: 12px; }
+.push-device .steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.devices .device-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; }
+.prefs { display: grid; gap: 12px; }
+.prefs fieldset { border: 0; padding: 0; margin: 0; }
+.prefs legend { font-weight: 600; margin-bottom: 4px; }
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; accent-color: var(--brass-ink); }
+.hint { display: flex; gap: 12px; align-items: center; }
+.hint svg { flex: none; width: 20px; height: 20px; color: var(--brass-ink); }
