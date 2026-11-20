@@ -1,7 +1,7 @@
 import { createECDH, randomBytes } from "node:crypto";
 import webpush from "web-push";
 import { describe, expect, test, vi } from "vitest";
-import { fakePush, localPushApi, pushSender, vapidSender } from "./push";
+import { fakePush, localPushApi, pushSender, vapidSender, vapidSubject } from "./push";
 
 const keys = { ...webpush.generateVAPIDKeys(), subject: "mailto:atelier@example.com" };
 const b64u = (b: Buffer) => b.toString("base64url");
@@ -50,5 +50,11 @@ describe("push sender", () => {
     vi.stubEnv("VAPID_PUBLIC_KEY", ""); vi.stubEnv("VAPID_PRIVATE_KEY", "");
     expect(pushSender()).toBeNull();
     vi.unstubAllEnvs();
+  });
+  test("the contact sent to push services is https or mailto", () => {
+    expect(vapidSubject(undefined, "https://interya.ma")).toBe("https://interya.ma");
+    expect(vapidSubject(undefined, "http://localhost:3187")).toBe("mailto:admin@localhost");
+    expect(vapidSubject("mailto:atelier@interya.ma", "http://localhost:3187")).toBe("mailto:atelier@interya.ma");
+    expect(vapidSubject("http://x", "https://interya.ma")).toBe("https://interya.ma");
   });
 });

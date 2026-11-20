@@ -1,5 +1,5 @@
 "use client";
-import { House, Inbox, LogOut, Package, Settings, Users, type LucideIcon } from "lucide-react";
+import { Bell, House, Inbox, LogOut, Package, Settings, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/auth/access";
@@ -46,6 +46,10 @@ export function Nav({ name, role, unanswered = 0 }: { name: string; role: Role; 
           <strong>{name}</strong>
           <span className="meta">{ROLE[role]}</span>
         </span>
+        <Link className="btn btn-quiet btn-small" href="/admin/notifications" aria-current={path === "/admin/notifications" ? "page" : undefined} data-notif-link-desk>
+          <Bell aria-hidden="true" strokeWidth={1.75} />
+          Notifications
+        </Link>
         <button className="btn btn-quiet btn-small">
           <LogOut aria-hidden="true" strokeWidth={1.75} />
           Se déconnecter

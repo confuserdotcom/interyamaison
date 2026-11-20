@@ -10,7 +10,7 @@ const config: NextConfig = {
   // one drawn 404 for every address that matches nothing (the root layout sits under [lang])
   experimental: { globalNotFound: true },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
-  serverExternalPackages: ["@react-pdf/renderer"],
+  serverExternalPackages: ["@react-pdf/renderer", "web-push"],
   outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"] },
   async headers() {
     return [

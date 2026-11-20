@@ -24,7 +24,8 @@ export function vapidSender(k: Keys, fetchImpl: typeof fetch = fetch, local?: st
         const r = await fetchImpl(d.endpoint, { method: d.method, headers: d.headers as Record<string, string>, body: d.body as BodyInit, signal: AbortSignal.timeout(10_000) });
         if (r.status === 404 || r.status === 410) return "gone";
         return r.ok ? "ok" : "failed";
-      } catch {
+      } catch (e) {
+        console.error("[push] send failed:", String(e).slice(0, 200));
         return "failed";
       }
     },
@@ -36,9 +37,13 @@ export function fakePush(results: Record<string, PushResult> = {}): PushSender &
   return { publicKey: "fake", sent, send: async (s, payload) => { sent.push({ ...s, payload }); return results[s.endpoint] ?? "ok"; } };
 }
 
+/** push services accept only an https: or mailto: contact; a local http address falls back to mailto */
+export const vapidSubject = (env: string | undefined, site: string) =>
+  env && /^(https:|mailto:)/.test(env) ? env : site.startsWith("https://") ? site : "mailto:admin@localhost";
+
 /** this deployment's sender, or null without keys (the features then hide) */
 export function pushSender(): PushSender | null {
   const publicKey = process.env.VAPID_PUBLIC_KEY, privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) return null;
-  return vapidSender({ publicKey, privateKey, subject: process.env.VAPID_SUBJECT || SITE_URL }, fetch, localPushApi(process.env.PUSH_API_URL));
+  return vapidSender({ publicKey, privateKey, subject: vapidSubject(process.env.VAPID_SUBJECT, SITE_URL) }, fetch, localPushApi(process.env.PUSH_API_URL));
 }
