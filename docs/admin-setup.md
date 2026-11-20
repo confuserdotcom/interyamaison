@@ -39,6 +39,7 @@ Set per environment (Production uses the live project; Preview and Development u
 Card payment (CMI), once the bank opens the merchant account: `CMI_CLIENT_ID`, `CMI_STORE_KEY`, and `CMI_GATEWAY_URL` (CMI's test gateway on Preview, its live gateway on Production; only `*.cmi.co.ma` addresses are accepted). In CMI's merchant back office, the callback address is `https://<site>/api/cmi/callback`.
 Site analytics (PostHog, EU), when wanted: `NEXT_PUBLIC_POSTHOG_KEY` (the project key, starts with `phc_`) switches on counting on the public site; `POSTHOG_PERSONAL_KEY` (a personal key with query read access, `phx_`) and `POSTHOG_PROJECT_ID` let the dashboard read it. `NEXT_PUBLIC_POSTHOG_HOST` and `POSTHOG_API_HOST` default to PostHog's EU addresses.
 Automations (alerts, quote follow-ups, weekly summary): `CRON_SECRET`, a random string of 32 characters or more (`openssl rand -hex 32`). Without it `/api/cron` answers 503 and nothing runs. In GitHub, Settings, Secrets and variables, Actions, add the repository secrets `CRON_URL` (`https://<site>/api/cron`) and `CRON_SECRET` (the same value): the hourly workflow then calls the site. Vercel's daily cron is a backup.
+WhatsApp (Meta Cloud API), when wanted: `WHATSAPP_TOKEN` (a permanent system-user token), `WHATSAPP_PHONE_ID` (the business phone number id), `WHATSAPP_APP_SECRET` (the app's secret, which checks Meta's signature on each webhook) and `WHATSAPP_VERIFY_TOKEN` (any random string, also typed in Meta's webhook settings). In Meta, set the webhook URL to `https://<site>/api/whatsapp` and subscribe to `messages`. Without these, `/api/whatsapp` answers 403/401 and every WhatsApp feature stays hidden; the one-tap buttons work as before.
 Keys go in Vercel only: never in the repository, the database, or a chat.
 
 ## First manager
@@ -98,6 +99,13 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - Needs `CRON_SECRET` (and the two GitHub secrets) plus `RESEND_API_KEY` and `EMAIL_FROM`. Alerts go to the atelier's address in Réglages; follow-ups go to the client, in their language, with their link, and show in the request's history.
 - Each thing is sent once: a ledger records it before sending, and a failed send is retried the next hour. Requests older than 7 days and quotes older than 30 days are never chased, so switching mail on late sends no flood.
 - Quotes due a follow-up whose client has no e-mail (or while mail is off) show on the home page under "Devis à relancer", for WhatsApp.
+
+## WhatsApp (phase 9c)
+- Free by default. The client writes first: after a request, the site's "Suivre sur WhatsApp" button opens WhatsApp with their request number ready to send. For 24 hours after the client's last message, messages go on WhatsApp by themselves and cost nothing: the confirmation (with their link once a quote exists), stage updates, the quote follow-up, the review request, and the team's replies typed on the request page.
+- After 24 hours: e-mail, or the one-tap WhatsApp button, as before.
+- Réglages, Automatisations, "Modèles WhatsApp payants" (off): turn it on only after Meta approved the templates `order_update`, `quote_followup` and `review_request` (category utility). Messages outside the 24 hours then go as templates, at a few cents each.
+- What the client writes is stored once, in the request's history under their name; it never counts as the atelier's answer. A number the atelier does not know becomes a request with source WhatsApp. The client's link is only ever sent to the phone on their card.
+- If the atelier's current WhatsApp number is moved to the Cloud API, check in Meta whether it can stay in the WhatsApp Business app at the same time ("coexistence") before switching.
 
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.

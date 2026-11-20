@@ -1153,3 +1153,14 @@ Wait for every check. **Ask the user before pushing the two migrations to produc
   - `planSend` returns `mode: "text" | "template" | "none"`, as `sendWhatsApp` uses it.
   - `sendWhatsApp(...).sent` is the boolean read by the route, the automations and the reply action.
   - `AutomationDb.whatsapp` returns a boolean.
+
+## Changes while building
+
+- The client's messages are their own event kind, `whatsapp_in` (added in the enum migration), not `whatsapp` with `meta.direction = 'in'`. The reply trigger (`mark_replied`), the dashboard's reply times and the home page's call-back checks all read `whatsapp/call/email` as "the atelier answered"; with the plan's shape, a client writing in would have marked their own request as answered.
+- Automatic WhatsApp messages on a request are stored as `auto_reply` with `meta.channel = 'whatsapp'` (like the automatic confirmation e-mail), so they don't count as an answer either. A reply typed by the team passes `by` and is stored as `whatsapp` with that member as actor.
+- Request statuses are `new, waiting, quoted, won, lost, spam`: a message joins the client's latest request unless it is `spam` or `lost`; a `won` one only within 90 days.
+- `submit_request` returns a table (`id, number, spam, duplicate_of`), called with `select … from`; with no `ip_hash` it skips the rate limit.
+- `sendWhatsApp` takes the client's `lang` (template language). The due rows get `phone` through an `automation_due` wrapper in the main migration.
+- A client link exists only once a quote exists: before that, the confirmation has no link.
+- The site button uses the site's own ink button, like its other WhatsApp links.
+- The stand-in listens on `127.0.0.1`: use `WHATSAPP_API_URL=http://127.0.0.1:3197` (`localhost` can resolve to `::1`).

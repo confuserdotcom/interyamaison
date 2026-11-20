@@ -60,7 +60,7 @@ fakes, messages, secret check), e2e (settings at 390 and 1440, route refuses wit
 secret, a run against the stand-in mail server sends each alert once, a second run sends
 nothing, home card).
 
-## 9b: reviews and phone notifications
+## 9b: reviews (built) and phone notifications
 
 - Review request N days after delivery (client e-mail, or a WhatsApp message ready to send);
   the client's link gets a review form once delivered; reviews land in the admin to
@@ -68,7 +68,7 @@ nothing, home card).
 - Web-app phone notifications (Web Push, VAPID keys in Vercel), subscriptions per device,
   and each user chooses their alerts.
 
-## 9c: WhatsApp Cloud API (switched off)
+## 9c: WhatsApp Cloud API (built, switched off until the keys; plan: 2026-11-19-admin-phase-9c-whatsapp.md)
 
 - `lib/integrations/whatsapp.ts` with approved templates and a fake; the webhook checks
   Meta's signature, stores each event once, and puts client replies in the request's
