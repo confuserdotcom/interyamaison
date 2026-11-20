@@ -6,6 +6,7 @@ export const AUTOMATIONS = {
   late_orders: { title: "Commandes en retard", text: "Chaque matin, l'atelier reçoit la liste des commandes qui ont dépassé leur date.", unit: { label: "À partir de", suffix: "h", min: 5, max: 20 } },
   balance_due: { title: "Solde à encaisser", text: "L'atelier est prévenu quand une commande livrée n'est pas payée en entier.", unit: { label: "Après la livraison,", suffix: "jours", min: 1, max: 60 } },
   review_request: { title: "Demande d'avis", text: "Après la livraison, le client reçoit un e-mail qui l'invite à laisser un avis sur son lien. Sans e-mail, la page de la commande propose un message WhatsApp tout prêt. Les avis attendent votre accord avant d'aller sur le site.", unit: { label: "Après la livraison,", suffix: "jours", min: 1, max: 60 } },
+  wa_templates: { title: "Modèles WhatsApp payants", text: "Éteint, rien n'est payant : WhatsApp ne part que dans les 24 h qui suivent un message du client, sinon par e-mail ou par le bouton WhatsApp. Allumé, les messages hors de ces 24 h partent en modèles approuvés par Meta, à quelques centimes chacun.", unit: null },
   weekly_summary: { title: "Résumé de la semaine", text: "Le lundi matin, l'atelier reçoit les chiffres de la semaine passée : demandes, devis, commandes, encaissements.", unit: { label: "Le lundi à partir de", suffix: "h", min: 5, max: 20 } },
 } as const;
 export type AutomationId = keyof typeof AUTOMATIONS;

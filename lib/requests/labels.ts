@@ -10,7 +10,7 @@ export const STATUS = {
 export type Status = keyof typeof STATUS;
 export const STATUSES = Object.keys(STATUS) as Status[];
 
-export const SOURCE = { configurator: "Configurateur", contact: "Contact", pro: "Pro" } as const;
+export const SOURCE = { configurator: "Configurateur", contact: "Contact", pro: "Pro", whatsapp: "WhatsApp" } as const;
 export type Source = keyof typeof SOURCE;
 
 export const OUTCOME = {
