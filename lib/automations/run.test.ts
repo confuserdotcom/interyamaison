@@ -17,13 +17,17 @@ const DUE = (): Due & { automations: Settings } => ({
   late_orders: [{ number: "C-2026-0002", client: "Nadia", due_on: "2026-11-20", status: "in_production" }],
   late_subject: "2026-11-23",
   balance_due: [{ subject: "o9", number: "C-2026-0009", client: "Youssef", owed_c: 250000, held_c: 50000, delivered_at: "2026-11-18T15:00:00Z" }],
+  review_request: [
+    { subject: "o5", number: "C-2026-0005", client: "Hind Tazi", email: "hind@example.com", lang: "fr", quote: "q1", delivered_at: "2026-11-17T11:00:00Z" },
+    { subject: "o6", number: "C-2026-0006", client: "Ali", email: null, lang: "fr", quote: "q2", delivered_at: "2026-11-17T11:00:00Z" },
+  ],
   weekly_summary: { subject: "2026-W48", from: "2026-11-16", to: "2026-11-22", requests: 12, quotes: 5, quoted_c: 1250000, orders: 2, ordered_c: 640000, received_c: 320000, unanswered: 2, late: 1, shapes: [{ key: "arch", n: 4 }, { key: "round", n: 2 }] },
 });
 
 /** a ledger in memory, like the database's: a subject is taken once */
 function memoryDb(due = DUE()) {
-  const ledger = new Map<string, boolean | null>(), notes: string[] = [], logs: { kind: string; ok: boolean }[] = [];
-  const db: AutomationDb & { ledger: typeof ledger; notes: string[]; logs: typeof logs } = {
+  const ledger = new Map<string, boolean | null>(), notes: unknown[] = [], logs: { kind: string; ok: boolean }[] = [];
+  const db: AutomationDb & { ledger: typeof ledger; notes: unknown[]; logs: typeof logs } = {
     ledger, notes, logs,
     async due() { return due; },
     async claim(key: Key, subjects: string[]) {
@@ -50,8 +54,9 @@ describe("runAutomations", () => {
     expect(r).toEqual({
       unanswered: { due: 2, sent: 2, failed: 0 }, late_orders: { due: 1, sent: 1, failed: 0 }, balance_due: { due: 1, sent: 1, failed: 0 },
       weekly_summary: { due: 1, sent: 1, failed: 0 }, quote_followup: { due: 1, sent: 1, failed: 0 },
+      review_request: { due: 1, sent: 1, failed: 0 },
     });
-    const [un, late, bal, week, fu] = sender.sent;
+    const [un, late, bal, week, fu, rv] = sender.sent;
     expect(un).toMatchObject({ to: "atelier@example.com", subject: "2 demandes sans réponse depuis 24 h" });
     expect(un.text).toContain("https://interya.ma/admin/requests/D-2026-0010");
     expect(un.text).toContain("Amal Idrissi (Contact)");
@@ -67,7 +72,11 @@ describe("runAutomations", () => {
     expect(fu).toMatchObject({ to: "sara@example.com", subject: "Your quote V-2026-0004", replyTo: "atelier@example.com" });
     expect(fu.text).toContain(`https://interya.ma/suivi/${"a".repeat(64)}`);
     expect(fu.text).toContain("Hello Sara,");
-    expect(db.notes).toEqual(["q1"]);
+    expect(rv).toMatchObject({ to: "hind@example.com", subject: "Votre miroir vous plaît ? (C-2026-0005)", replyTo: "atelier@example.com" });
+    expect(rv.text).toContain(`https://interya.ma/suivi/${"a".repeat(64)}#avis`);
+    expect(rv.text).toContain("Bonjour Hind,");
+    expect(db.notes).toEqual([{ quote: "q1" }, { order: "o5" }]);
+    expect(db.ledger.has("review_request:o6")).toBe(false);
     // the quote with no e-mail is left for the home page's list
     expect(db.ledger.has("quote_followup:q2")).toBe(false);
     expect([...db.ledger.values()].every((v) => v === true)).toBe(true);
@@ -76,9 +85,9 @@ describe("runAutomations", () => {
   test("a second run at once sends nothing again", async () => {
     const db = memoryDb(), sender = fakeSender();
     await Promise.all([runAutomations(deps(db, sender)), runAutomations(deps(db, sender))]);
-    expect(sender.sent).toHaveLength(5);
+    expect(sender.sent).toHaveLength(6);
     await runAutomations(deps(db, sender));
-    expect(sender.sent).toHaveLength(5);
+    expect(sender.sent).toHaveLength(6);
   });
 
   test("a failed e-mail is given back for the next hour and logged", async () => {
@@ -87,11 +96,12 @@ describe("runAutomations", () => {
     const r = await runAutomations({ ...deps(db), sender: broken });
     expect(r.unanswered).toEqual({ due: 2, sent: 0, failed: 2 });
     expect(r.quote_followup).toEqual({ due: 1, sent: 0, failed: 1 });
+    expect(r.review_request).toEqual({ due: 1, sent: 0, failed: 1 });
     expect(db.ledger.size).toBe(0);
     expect(db.logs.every((l) => !l.ok)).toBe(true);
     const sender = fakeSender();
     await runAutomations(deps(db, sender));
-    expect(sender.sent).toHaveLength(5);
+    expect(sender.sent).toHaveLength(6);
   });
 
   test("without e-mail nothing is claimed; a broken database is reported, never thrown", async () => {

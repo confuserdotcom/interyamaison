@@ -68,7 +68,7 @@ afterAll(async () => {
 
 describe("automations", () => {
   test("only the team reads the switches, only the manager changes them, within each job's range", async () => {
-    expect(ok(await s.from("automations").select("id")).length).toBe(6);
+    expect(ok(await s.from("automations").select("id")).length).toBe(7);
     expect((await anon().from("automations").select("id")).error).toBeTruthy();
     expect(ok(await s.from("automations").update({ wait: 12 }).eq("id", "unanswered").select("id"))).toEqual([]);
     expect((await m.from("automations").update({ wait: 500 }).eq("id", "unanswered")).error).toBeTruthy();

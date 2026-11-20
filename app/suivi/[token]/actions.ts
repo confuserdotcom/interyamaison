@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { supabasePublic } from "@/lib/supabase/public";
 import { reserveByNumber } from "@/lib/stock/reserve";
-import { sendAcceptedNotice, sendStageEmail } from "@/lib/track/send";
+import { sendAcceptedNotice, sendReviewNotice, sendStageEmail } from "@/lib/track/send";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
 
 export type TrackState = { seq: number; error?: string };
@@ -49,4 +49,20 @@ export async function payOnLink(prev: TrackState, f: FormData): Promise<TrackSta
   const { data: pay, error } = await sb.rpc("client_pay", { p_token: token });
   if (error || !pay) return { seq, error: say(f, error?.message ?? "other") };
   redirect(`/payer/${pay}`);
+}
+
+/** the client's review of a delivered order; they may correct it until the atelier decides */
+export async function reviewOnLink(prev: TrackState, f: FormData): Promise<TrackState> {
+  const seq = prev.seq + 1;
+  const token = String(f.get("token") ?? "");
+  const stars = Number(f.get("stars"));
+  const text = String(f.get("text") ?? "").slice(0, 2000);
+  if (!TOKEN.test(token)) return { seq, error: say(f, "other") };
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) return { seq, error: say(f, "bad_stars") };
+  const sb = supabasePublic();
+  if (!sb) return { seq, error: say(f, "other") };
+  const { data: order, error } = await sb.rpc("client_review", { p_token: token, p_stars: stars, p_text: text, p_publish: f.get("publish") === "on" });
+  if (error || !order) return { seq, error: say(f, error?.message ?? "other") };
+  after(() => sendReviewNotice({ order, stars, text: text.trim() }));
+  redirect(`/suivi/${token}?ok=avis#avis`);
 }

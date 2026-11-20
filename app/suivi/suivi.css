@@ -70,3 +70,19 @@ html:has(.track), body:has(.track) { background: var(--cream); }
 .track-photos li { display: grid; gap: 4px; }
 .track-photos img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--linen); }
 .track-photos time { font-size: 0.8125rem; color: var(--muted); }
+
+/* the review: five stars as big radio targets, a few words, consent */
+.track-review { display: grid; gap: 14px; }
+.track-stars { display: flex; gap: 4px; border: 0; padding: 0; margin: 0; }
+.track-stars legend { margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+.track-stars label { position: relative; display: grid; place-items: center; width: 48px; height: 48px; font-size: 2rem; line-height: 1; color: var(--paper); -webkit-text-stroke: 1.5px var(--brass-ink); cursor: pointer; border-radius: 12px; }
+.track-stars label.on { color: var(--brass); -webkit-text-stroke: 1.5px var(--brass-ink); }
+.track-stars input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.track-stars label:has(input:focus-visible) { outline: 2px solid var(--brass-ink); outline-offset: 2px; }
+.track-field { display: grid; gap: 6px; color: var(--ink); font-weight: 600; }
+.track-field textarea { font: inherit; font-weight: 400; padding: 12px 14px; border: 1.5px solid var(--linen); border-radius: 14px; background: var(--paper); color: var(--ink); resize: vertical; min-height: 110px; }
+.track-check { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: center; min-height: 44px; color: var(--body); cursor: pointer; }
+.track-check input { width: 24px; height: 24px; margin: 0; accent-color: var(--brass-ink); }
+.track-stars-read { font-size: 1.5rem; color: var(--brass); letter-spacing: 2px; }
+.track-stars-read span { color: var(--linen); }
+.track-reply { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--linen); color: var(--ink); white-space: pre-line; }

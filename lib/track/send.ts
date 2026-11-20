@@ -48,3 +48,18 @@ export async function sendAcceptedNotice(p: { quote: string; order: string; clie
     await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "accepted", ok: false, detail: { order: p.order, message: String(e).slice(0, 500) } });
   }
 }
+
+/** to the atelier: a client left (or changed) a review on their link; it waits for the manager */
+export async function sendReviewNotice(p: { order: string; stars: number; text: string }): Promise<void> {
+  const sender = emailSender();
+  if (!sender) return;
+  const svc = supabaseService();
+  try {
+    const b = await getBusiness();
+    const text = `${"★".repeat(p.stars)}${"☆".repeat(5 - p.stars)} sur la commande ${p.order}.\n\n${p.text ? `« ${p.text} »\n\n` : ""}Il attend votre accord avant d'aller sur le site :\n${SITE_URL}/admin/reviews`;
+    const { id } = await sender.send({ to: b.email, subject: `Nouvel avis, ${p.stars}/5 : ${p.order}`, text, html: textToHtml(text) });
+    await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "review", ok: true, external_id: id, detail: { order: p.order } });
+  } catch (e) {
+    await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "review", ok: false, detail: { order: p.order, message: String(e).slice(0, 500) } });
+  }
+}

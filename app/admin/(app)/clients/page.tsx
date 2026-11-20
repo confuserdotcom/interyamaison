@@ -1,4 +1,4 @@
-import { ChevronRight, Search, Users } from "lucide-react";
+import { ChevronRight, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
 import { requireTeam } from "@/lib/auth/session";
@@ -31,6 +31,9 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
           <h1>Clients</h1>
           <p className="meta">Une fiche par numéro de téléphone, créée par la première demande.</p>
         </div>
+        <Link className="btn btn-quiet btn-small" href="/admin/reviews" data-reviews-link>
+          <Star aria-hidden="true" strokeWidth={1.75} />Avis
+        </Link>
       </header>
       <form className="filters" role="search" action="/admin/clients">
         <label className="search">

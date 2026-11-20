@@ -38,6 +38,9 @@ const cron = (auth) => fetch(`${base}/api/cron`, { headers: auth ? { Authorizati
 for (const [id, wait] of Object.entries({ unanswered: 24, quote_followup: 3, late_orders: 8, balance_due: 3, weekly_summary: 8 }))
   ok(await svc.from("automations").update({ enabled: true, wait }).eq("id", id).select("id"));
 
+// earlier runs' quotes leave the 30-day window, so the home card (oldest first, 8 shown) shows this run's
+ok(await svc.from("quotes").update({ sent_at: daysAgo(40) }).eq("status", "sent").lt("sent_at", new Date().toISOString()).select("id"));
+
 // ---- what is due: a request nobody answered for two days, a quote with no answer for four
 const lost = ok(await svc.rpc("submit_request", { p: { source: "contact", name: `Amal ${run}`, phone: phone(), lang: "fr", message: "Un miroir pour l'entrée" } }))[0];
 await set("requests", lost.id, { created_at: daysAgo(2) });
@@ -93,7 +96,7 @@ check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag
 await m.go(`${base}/admin/settings`);
 await m.click('a[href="/admin/settings/automations"]');
 await m.wait("location.pathname === '/admin/settings/automations'");
-check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 6"), `${tag} settings: six automations`);
+check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 7"), `${tag} settings: seven automations`);
 check(String(await m.ev(`document.querySelector('[data-automation-row="unanswered"] [data-last-sent]')?.textContent`)).startsWith("Dernier envoi"), `${tag} settings: when the alert last went out`);
 const row = '[data-automation="quote_followup"]';
 await m.fill(`${row} [data-auto-wait]`, "7", { clear: true });

@@ -27,8 +27,12 @@ export function automationDb(): AutomationDb {
       const l = must(await svc.rpc("link_of_quote", { p_quote: quoteId })) as { token?: string } | null;
       return l?.token ?? null;
     },
-    async note(quoteId, text, emailId) {
-      const q = must(await svc.from("quotes").select("request_id, number").eq("id", quoteId).maybeSingle());
+    async note(on, text, emailId) {
+      if ("order" in on) {
+        must(await svc.from("order_events").insert({ order_id: on.order, kind: "email", body: text, meta: { auto: true, review: true, email_id: emailId } }));
+        return;
+      }
+      const q = must(await svc.from("quotes").select("request_id, number").eq("id", on.quote).maybeSingle());
       if (q?.request_id) must(await svc.from("request_events").insert({ request_id: q.request_id, kind: "email", body: text, meta: { auto: true, followup: q.number, email_id: emailId } }));
     },
     async log(row) {
