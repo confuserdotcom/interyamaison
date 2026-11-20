@@ -23,10 +23,10 @@ const EN: Record<string, (n: string) => string> = {
   out_for_delivery: (n) => `Your order ${n} is on its way to you.`,
   delivered: (n) => `Your order ${n} has been delivered. Thank you for your trust!`,
 };
-const SUBJECT_FR: Record<string, string> = {
+export const SUBJECT_FR: Record<string, string> = {
   confirmed: "confirmée", in_production: "en fabrication", ready: "prête", out_for_delivery: "en route", delivered: "livrée",
 };
-const SUBJECT_EN: Record<string, string> = {
+export const SUBJECT_EN: Record<string, string> = {
   confirmed: "confirmed", in_production: "being made", ready: "ready", out_for_delivery: "on its way", delivered: "delivered",
 };
 

@@ -7,7 +7,7 @@ import { formatMAD } from "@/lib/money";
 import { photoPath, signaturePath, uploadLink } from "@/lib/production/photos";
 import { refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { sendStageEmail } from "@/lib/track/send";
+import { sendStageUpdate } from "@/lib/track/send";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NUMBER = /^C-\d{4}-\d{4,}$/;
@@ -53,7 +53,7 @@ export async function moveDelivery(id: string, to: "out" | "delivered" | "cancel
   const r = data as { number: string; from: string; to: string };
   refresh(r.number);
   if (r.from !== r.to) {
-    after(() => sendStageEmail(r.number, r.to));
+    after(() => sendStageUpdate(r.number, r.to));
     return { moved: r.to };
   }
   return {};

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { supabasePublic } from "@/lib/supabase/public";
 import { reserveByNumber } from "@/lib/stock/reserve";
-import { sendAcceptedNotice, sendReviewNotice, sendStageEmail } from "@/lib/track/send";
+import { sendAcceptedNotice, sendReviewNotice, sendStageUpdate } from "@/lib/track/send";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
 
 export type TrackState = { seq: number; error?: string };
@@ -32,7 +32,7 @@ export async function acceptOnLink(prev: TrackState, f: FormData): Promise<Track
   // the mails go after the answer, so the client never waits on them
   after(async () => {
     await sendAcceptedNotice({ quote: view?.quote?.number ?? "", order, client: view?.name || "Le client" });
-    await sendStageEmail(order, "confirmed");
+    await sendStageUpdate(order, "confirmed");
     await reserveByNumber(order);
   });
   redirect(`/suivi/${token}?ok=accepte`);

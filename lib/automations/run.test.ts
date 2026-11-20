@@ -39,6 +39,7 @@ function memoryDb(due = DUE()) {
     async token(q) { return q === "q1" ? "a".repeat(64) : null; },
     async note(q) { notes.push(q); },
     async log(r) { logs.push(r); },
+    async whatsapp() { return false; },
   };
   return db;
 }
@@ -48,6 +49,30 @@ const deps = (db: AutomationDb, sender = fakeSender()) => ({
 });
 
 describe("runAutomations", () => {
+  test("a client inside the free WhatsApp window gets WhatsApp, not e-mail; others keep e-mail; no phone, no e-mail: given back", async () => {
+    const due = DUE();
+    due.quote_followup = [{ ...due.quote_followup[0], phone: "+212600000001" }, { ...due.quote_followup[1], subject: "q3", number: "V-2026-0006", phone: "+212600000002" }];
+    const db = memoryDb(due), sender = fakeSender();
+    const wa: { phone: string; text: string; template: unknown }[] = [];
+    db.token = async () => "a".repeat(64);
+    db.whatsapp = async (p) => { if (p.phone === "+212600000002") { wa.push(p); return true; } return false; };
+    const r = await runAutomations(deps(db, sender));
+    expect(wa).toHaveLength(1);
+    expect(wa[0].text).toContain("https://interya.ma/suivi/");
+    expect(wa[0].template).toEqual({ name: "quote_followup", params: ["Omar", "V-2026-0006"] });
+    expect(r.quote_followup).toEqual({ due: 2, sent: 2, failed: 0 });
+    expect(sender.sent.filter((m) => m.to === "sara@example.com")).toHaveLength(1);
+  });
+
+  test("a phone-only client outside the window is given back, not counted as a failure", async () => {
+    const due = DUE();
+    due.review_request = [{ ...due.review_request[1], quote: "q1", phone: "+212600000003" }];
+    const db = memoryDb(due);
+    const r = await runAutomations(deps(db));
+    expect(r.review_request).toEqual({ due: 1, sent: 0, failed: 0 });
+    expect(db.ledger.has("review_request:o6")).toBe(false);
+  });
+
   test("one digest per alert to the atelier, one e-mail per quote to clients with an address", async () => {
     const db = memoryDb(), sender = fakeSender();
     const r = await runAutomations(deps(db, sender));

@@ -6,7 +6,7 @@ import { formatMAD } from "@/lib/money";
 import { parseSteps } from "@/lib/production/steps";
 import { refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { sendStageEmail } from "@/lib/track/send";
+import { sendStageUpdate } from "@/lib/track/send";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,7 +27,7 @@ export async function tickStep(step: string, done: boolean): Promise<{ error?: s
   const r = data as { number: string; from: string; to: string };
   refresh(r.number);
   if (r.from !== r.to) {
-    after(() => sendStageEmail(r.number, r.to));
+    after(() => sendStageUpdate(r.number, r.to));
     return { moved: r.to };
   }
   return {};

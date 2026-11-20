@@ -83,3 +83,23 @@ alter table public.automations drop constraint automations_id_check;
 alter table public.automations add constraint automations_id_check
   check (id in ('auto_reply', 'unanswered', 'quote_followup', 'late_orders', 'balance_due', 'weekly_summary', 'review_request', 'wa_templates'));
 insert into public.automations (id, enabled, wait) values ('wa_templates', false, 0);
+
+-- The follow-up and the review request also carry the client's phone, so the free window can be tried first.
+alter function public.automation_due(timestamptz) rename to automation_due_9b;
+revoke execute on function public.automation_due_9b(timestamptz) from public, anon, authenticated;
+create function public.automation_due(p_now timestamptz default now()) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb := public.automation_due_9b(p_now);
+begin
+  return r || jsonb_build_object(
+    'quote_followup', (select coalesce(jsonb_agg(x.v || jsonb_build_object('phone', c.phone) order by x.i), '[]'::jsonb)
+                         from jsonb_array_elements(coalesce(r -> 'quote_followup', '[]')) with ordinality x(v, i)
+                         left join public.quotes q on q.id = (x.v ->> 'subject')::uuid
+                         left join public.clients c on c.id = q.client_id),
+    'review_request', (select coalesce(jsonb_agg(x.v || jsonb_build_object('phone', c.phone) order by x.i), '[]'::jsonb)
+                         from jsonb_array_elements(coalesce(r -> 'review_request', '[]')) with ordinality x(v, i)
+                         left join public.orders o on o.id = (x.v ->> 'subject')::uuid
+                         left join public.clients c on c.id = o.client_id));
+end $$;
+revoke execute on function public.automation_due(timestamptz) from public, anon, authenticated;
+grant execute on function public.automation_due(timestamptz) to service_role;
