@@ -5,6 +5,9 @@ import { supabaseService } from "@/lib/supabase/service";
 import { trackUrl } from "@/lib/track/messages";
 import { handleInbound } from "@/lib/whatsapp/inbound";
 import { sendWhatsApp } from "@/lib/whatsapp/send";
+import { whatsappPush } from "@/lib/push/messages";
+import { notifyNow } from "@/lib/push/server";
+import type { StoreResult } from "@/lib/whatsapp/inbound";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +39,9 @@ export async function POST(req: Request) {
         store: async (x) => {
           const { data, error } = await svc.rpc("whatsapp_inbound", { p_msg: x });
           if (error) throw new Error(error.message);
-          return data as never;
+          const r = data as unknown as StoreResult;
+          if (!r.duplicate) await notifyNow("whatsapp_in", whatsappPush({ number: r.number, client: r.client }));
+          return r as never;
         },
         // once per request, in the same ledger as the hourly jobs
         claimConfirm: async (id) => ((await svc.rpc("automation_claim", { p_key: "auto_reply", p_subjects: [`wa:${id}`] })).data ?? []).length > 0,

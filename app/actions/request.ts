@@ -5,6 +5,8 @@ import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { type RequestInput, parseRequest } from "@/lib/requests/parse";
 import { type SendResult, clientIp, ipHash, notifyNewRequest } from "@/lib/requests/submit";
+import { newRequestPush } from "@/lib/push/messages";
+import { notifyNow } from "@/lib/push/server";
 
 /**
  * The one way a request from the public site reaches the admin. Public on
@@ -47,6 +49,7 @@ export async function sendRequest(input: RequestInput): Promise<SendResult> {
       log: async (row) => sb.from("integration_events").insert({ service: "email", direction: "out", ...row }),
       event: async (row) => sb.from("request_events").insert(row),
     });
+    if (!saved.spam) await notifyNow("new_request", newRequestPush({ number: saved.number, name: v.name, city: v.city }));
   });
   return { ok: true, number: saved.number };
 }
