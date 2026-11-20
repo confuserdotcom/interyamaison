@@ -6,6 +6,8 @@ import { supabasePublic } from "@/lib/supabase/public";
 import { reserveByNumber } from "@/lib/stock/reserve";
 import { sendAcceptedNotice, sendReviewNotice, sendStageUpdate } from "@/lib/track/send";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
+import { reviewPush } from "@/lib/push/messages";
+import { notifyNow } from "@/lib/push/server";
 
 export type TrackState = { seq: number; error?: string };
 
@@ -63,6 +65,9 @@ export async function reviewOnLink(prev: TrackState, f: FormData): Promise<Track
   if (!sb) return { seq, error: say(f, "other") };
   const { data: order, error } = await sb.rpc("client_review", { p_token: token, p_stars: stars, p_text: text, p_publish: f.get("publish") === "on" });
   if (error || !order) return { seq, error: say(f, error?.message ?? "other") };
-  after(() => sendReviewNotice({ order, stars, text: text.trim() }));
+  after(async () => {
+    await sendReviewNotice({ order, stars, text: text.trim() });
+    await notifyNow("review_new", reviewPush({ order, stars }));
+  });
   redirect(`/suivi/${token}?ok=avis#avis`);
 }

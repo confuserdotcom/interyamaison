@@ -367,6 +367,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notify_prefs": {
+                  Row: {
+                    "balance_due": boolean | null,"late_orders": boolean | null,"morning_brief": boolean | null,"new_request": boolean | null,"review_new": boolean | null,"unanswered": boolean | null,"updated_at": string,"user_id": string,"weekly_summary": boolean | null,"whatsapp_in": boolean | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id": string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                  }
+                  Update: {
+                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id"?: string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notify_prefs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_events": {
                   Row: {
                     "actor": string | null,"at": string,"body": string | null,"id": number,"kind": Database["public"]['Enums']["order_event_kind"],"meta": Json | null,"order_id": string
@@ -762,6 +782,26 @@ isOneToOne: false
       columns: ["supplier_id"]
 isOneToOne: false
       referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"fails": number,"id": string,"label": string,"last_ok_at": string | null,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"fails"?: number,"id"?: string,"label"?: string,"last_ok_at"?: string | null,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"fails"?: number,"id"?: string,"label"?: string,"last_ok_at"?: string | null,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -1484,6 +1524,12 @@ isOneToOne: false
 "automation_due":
 { Args: { "p_now"?: string }; Returns: Json
                            },
+"automation_due_9b":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"automation_due_9c":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
 "automation_due_core":
 { Args: { "p_now"?: string }; Returns: Json
                            },
@@ -1630,11 +1676,17 @@ isOneToOne: false
 "move_stock":
 { Args: { "p_cost": number,"p_kind": string,"p_material": string,"p_qty": number,"p_reason": string,"p_version": number }; Returns: number
                            },
+"my_notify_prefs":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "new_token":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "next_number":
 { Args: { "p_kind": string }; Returns: string
+                           },
+"notify_default":
+{ Args: { "p_alert": string,"p_role": Database["public"]['Enums']["app_role"] }; Returns: boolean
                            },
 "open_link":
 { Args: { "p_token": string }; Returns: {
@@ -1681,6 +1733,17 @@ isOneToOne: false
                            },
 "purge_demo_core":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"push_recipients":
+{ Args: { "p_alert": string,"p_user"?: string }; Returns: {
+              "auth": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+            }[]
+                           },
+"push_result":
+{ Args: { "p_id": string,"p_result": string }; Returns: undefined
+                           },
+"push_subscribe":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_label": string,"p_p256dh": string }; Returns: string
                            },
 "put_quote_lines":
 { Args: { "p_lines": Json,"p_quote": string }; Returns: number

@@ -107,6 +107,19 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - What the client writes is stored once, in the request's history under their name; it never counts as the atelier's answer. A number the atelier does not know becomes a request with source WhatsApp. The client's link is only ever sent to the phone on their card.
 - If the atelier's current WhatsApp number is moved to the Cloud API, check in Meta whether it can stay in the WhatsApp Business app at the same time ("coexistence") before switching.
 
+## Phone alerts (phase 9d)
+
+Switched off until two keys are in Vercel. Without them the bell page says alerts aren't on yet, and e-mails carry on as before.
+
+1. On your own computer, once: `npx web-push generate-vapid-keys`. It prints a public and a private key.
+2. In Vercel (Production and Preview), add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, then redeploy. Keep the private key nowhere else. `VAPID_SUBJECT` is optional (defaults to the site address).
+3. Each person opens Interya on their phone, taps the bell at the top, then "Activer sur cet appareil", and allows notifications.
+   - On iPhone (iOS 16.4 or later), first add the admin to the home screen from Safari (Partager, "Sur l'écran d'accueil"), open it from there, then tap the bell.
+4. Each person ticks what they want to receive. Staff start with new requests, WhatsApp messages, new reviews and the morning brief; the manager starts with everything.
+5. The morning brief has its own row in Réglages, Automatisations (switch and hour, 8:00 by default).
+
+Lock-screen alerts never show a client's phone number or e-mail, only a first name, a city and the request or order number.
+
 ## How access works
 - Staff log in with e-mail and password. The manager also enters a 6-digit code from an authenticator app; the database itself refuses manager changes until that code is entered, so a stolen password alone opens nothing.
 - Cutting someone's access in Équipe takes effect on their next page and blocks their login.

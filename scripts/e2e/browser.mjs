@@ -42,7 +42,7 @@ export async function open(w, h, { reduce = false } = {}) {
     const d = JSON.parse(m.data);
     if (d.id) pending.get(d.id)?.(d.result);
     if (d.method) for (const [method, cb] of listeners) if (method === d.method) cb(d.params);
-    if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.text);
+    if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.split("\n")[0] ?? d.params.exceptionDetails.text);
     if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errors.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
   };
   const send = (method, params = {}) => new Promise((r) => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });

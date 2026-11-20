@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
 
-const SECRET_NAMES = ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "SENTRY_AUTH_TOKEN", "CMI_STORE_KEY", "WHATSAPP_TOKEN", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ANTHROPIC_API_KEY", "CRON_SECRET", "POSTHOG_PERSONAL_KEY"];
+const SECRET_NAMES = ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "SENTRY_AUTH_TOKEN", "CMI_STORE_KEY", "WHATSAPP_TOKEN", "WHATSAPP_APP_SECRET", "VAPID_PRIVATE_KEY", "WHATSAPP_VERIFY_TOKEN", "ANTHROPIC_API_KEY", "CRON_SECRET", "POSTHOG_PERSONAL_KEY"];
 const bad = Object.keys(process.env).filter((k) => k.startsWith("NEXT_PUBLIC_") && /SERVICE|SECRET|PRIVATE|RESEND|TOKEN|STORE_KEY/.test(k));
 const secrets = SECRET_NAMES.map((k) => process.env[k]).filter((v) => v && v.length > 12);
 

@@ -1,9 +1,10 @@
-import { BarChart3, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
 import Link from "next/link";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { requireTeam } from "@/lib/auth/session";
 import { emailSender } from "@/lib/integrations/email";
+import { pushSender } from "@/lib/integrations/push";
 import { formatMAD } from "@/lib/money";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -77,6 +78,10 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     r.requests && !["lost", "spam", "quoted"].includes(r.requests.status) &&
     !(later ?? []).some((l) => l.request_id === r.request_id && l.at > r.at));
 
+  // until this person has a device for alerts, a hint to turn them on
+  const pushOn = !!pushSender();
+  const hasDevice = pushOn && ((await (await supabaseServer()).from("push_subscriptions").select("id", { count: "exact", head: true })).count ?? 0) > 0;
+
   return (
     <>
       {refuse && <Alert kind="bad">Cette page est réservée au gérant.</Alert>}
@@ -91,6 +96,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </Link>
         )}
       </header>
+
+      {pushOn && !hasDevice && (
+        <p className="card hint" data-push-hint>
+          <Bell aria-hidden="true" strokeWidth={1.75} />
+          <span>Recevez les nouvelles demandes sur votre téléphone. <Link className="link" href="/admin/notifications">Activer les notifications</Link></span>
+        </p>
+      )}
 
       <section className="card" aria-labelledby="t-req" data-unanswered-card={count ?? 0}>
         <div className="card-head">

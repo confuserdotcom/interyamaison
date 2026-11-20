@@ -65,7 +65,8 @@ nothing, home card).
 - Review request N days after delivery (client e-mail, or a WhatsApp message ready to send);
   the client's link gets a review form once delivered; reviews land in the admin to
   approve (#29), shown on the site only when approved.
-- Web-app phone notifications (Web Push, VAPID keys in Vercel), subscriptions per device,
+- (Built in 9d, switched off until the VAPID keys; plan: 2026-11-20-admin-phase-9d-push.md.)
+  Web-app phone notifications (Web Push, VAPID keys in Vercel), subscriptions per device,
   and each user chooses their alerts.
 
 ## 9c: WhatsApp Cloud API (built, switched off until the keys; plan: 2026-11-19-admin-phase-9c-whatsapp.md)

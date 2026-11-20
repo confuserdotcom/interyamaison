@@ -1,6 +1,8 @@
 import "server-only";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
+import { pushSender } from "@/lib/integrations/push";
+import { notifyNow } from "@/lib/push/server";
 import { SITE_URL } from "@/lib/site";
 import { supabaseService } from "@/lib/supabase/service";
 import { trackUrl } from "@/lib/track/messages";
@@ -55,5 +57,5 @@ export function automationDb(): AutomationDb {
 /** one run with this deployment's keys */
 export async function runNow(now = new Date()): Promise<Report> {
   const b = await getBusiness();
-  return runAutomations({ db: automationDb(), sender: emailSender(), now, atelier: { name: b.name, email: b.email }, admin: SITE_URL, track: trackUrl });
+  return runAutomations({ db: automationDb(), sender: emailSender(), notify: pushSender() ? notifyNow : null, now, atelier: { name: b.name, email: b.email }, admin: SITE_URL, track: trackUrl });
 }
