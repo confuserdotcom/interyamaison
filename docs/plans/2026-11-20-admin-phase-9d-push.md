@@ -1358,3 +1358,11 @@ Then rebuild **without** the VAPID keys and rerun `requests.mjs` and `automation
 
 - [ ] **Step 5: Full checks** — run `npm run check && npm run check:secrets && npx vitest run && npx vitest run -c vitest.db.config.ts`. Expected: all pass.
 - [ ] **Step 6: Commit, push, PR** — commit with "Push: stand-in service, browser test, setup docs". Push `feat/admin-push` and open a PR titled "Admin phase 9d: phone alerts and the morning brief". Wait for CI. **Ask the user before pushing `20261203000001_push.sql` to production**, then dry-run, push, merge and retest live: `/admin-manifest.webmanifest` 200, `/admin-sw.js` 200, and `/admin/notifications` redirects to login.
+
+## Changes while building
+
+- Postgres's time zone data puts Africa/Casablanca at UTC+0 on some dates; the brief's DB test uses hours that are before and after 8:00 under either offset.
+- `VAPID_SUBJECT` falls back to the site address only when it is `https:`, otherwise to a `mailto:` address: push services refuse an `http:` contact (`vapidSubject()`, unit-tested). Failed sends now log their reason (`[push] send failed: …`) in the server log.
+- `web-push` is listed in `serverExternalPackages` so the server loads it as-is.
+- The desktop layout hides the top bar, so the sidebar's footer has a "Notifications" link (`data-notif-link-desk`) next to "Se déconnecter"; the bell stays for phones.
+- The test browser now reports a page error's message instead of "Uncaught".
