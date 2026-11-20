@@ -158,3 +158,37 @@ describe("authorized", () => {
     expect(authorized("Bearer short", "short")).toBe(false);
   });
 });
+
+describe("phones", () => {
+  const quiet = () => ({ ...DUE(), unanswered: [], quote_followup: [], late_orders: [], balance_due: [], review_request: [], weekly_summary: null });
+  test("the digests also go to phones; with no e-mail the phones alone still get them", async () => {
+    const calls: [string, string, string | undefined][] = [];
+    const notify = async (a: string, p: { title: string }, u?: string) => { calls.push([a, p.title, u]); return { sent: 1 }; };
+    const db = memoryDb({ ...quiet(), unanswered: DUE().unanswered });
+    const r = await runAutomations({ ...deps(db), sender: null, notify });
+    expect(r.unanswered).toEqual({ due: 2, sent: 2, failed: 0 });
+    expect(calls).toEqual([["unanswered", "Demandes sans réponse", undefined]]);
+    expect(await runAutomations({ ...deps(memoryDb()), sender: null, notify: null })).toEqual({ off: true });
+  });
+
+  test("an e-mail digest still counts when no phone is subscribed", async () => {
+    const db = memoryDb({ ...quiet(), unanswered: DUE().unanswered }), sender = fakeSender();
+    const r = await runAutomations({ ...deps(db, sender), notify: async () => ({ sent: 0 }) });
+    expect(r.unanswered).toEqual({ due: 2, sent: 2, failed: 0 });
+    expect(sender.sent).toHaveLength(1);
+  });
+
+  test("the morning brief: one per person per day, nothing when nothing waits", async () => {
+    const calls: [string, string, string | undefined][] = [];
+    const notify = async (a: string, p: { body: string }, u?: string) => { calls.push([a, p.body, u]); return { sent: 1 }; };
+    const b = { role: "staff" as const, visits: 1, deliveries: 0, unanswered: 0, late: 0, owed_c: null, reviews: null };
+    const db = memoryDb({ ...quiet(), morning_brief: [{ ...b, subject: "u1:d", user: "u1" }, { ...b, visits: 0, subject: "u2:d", user: "u2" }] });
+    const r = await runAutomations({ ...deps(db), notify });
+    expect(calls).toEqual([["morning_brief", "1 visite", "u1"]]);
+    expect(r.morning_brief).toEqual({ due: 2, sent: 1, failed: 0 });
+    expect(db.ledger.get("morning_brief:u2:d")).toBe(true);
+    calls.length = 0;
+    await runAutomations({ ...deps(db), notify });
+    expect(calls).toEqual([]);
+  });
+});

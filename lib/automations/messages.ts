@@ -3,6 +3,7 @@ import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/quotes/labels";
 import { firstName } from "@/lib/requests/templates";
 import { SOURCE } from "@/lib/requests/labels";
+import type { Brief } from "@/lib/push/messages";
 
 export type Unanswered = { subject: string; number: string; client: string; source: string; created_at: string };
 export type FollowUp = { subject: string; number: string; client: string; email: string | null; lang: string; total_c: number; sent_at: string; valid_until: string | null; phone?: string | null };
@@ -15,7 +16,7 @@ export type Weekly = {
 export type ReviewAsk = { subject: string; number: string; client: string; email: string | null; lang: string; quote: string; delivered_at: string; phone?: string | null };
 export type Due = {
   now: string; today: string; unanswered: Unanswered[]; quote_followup: FollowUp[]; review_request: ReviewAsk[]; late_orders: Late[]; late_subject: string;
-  balance_due: Owed[]; weekly_summary: Weekly | null;
+  balance_due: Owed[]; weekly_summary: Weekly | null; morning_brief?: Brief[];
 };
 export type Mail = { subject: string; text: string };
 

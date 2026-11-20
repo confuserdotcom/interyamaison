@@ -96,7 +96,7 @@ check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag
 await m.go(`${base}/admin/settings`);
 await m.click('a[href="/admin/settings/automations"]');
 await m.wait("location.pathname === '/admin/settings/automations'");
-check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 8"), `${tag} settings: eight automations (paid WhatsApp switch included)`);
+check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 9"), `${tag} settings: nine automations (morning brief included)`);
 check(String(await m.ev(`document.querySelector('[data-automation-row="unanswered"] [data-last-sent]')?.textContent`)).startsWith("Dernier envoi"), `${tag} settings: when the alert last went out`);
 const row = '[data-automation="quote_followup"]';
 await m.fill(`${row} [data-auto-wait]`, "7", { clear: true });
