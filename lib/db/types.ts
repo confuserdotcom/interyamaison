@@ -79,16 +79,16 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"orders": {
+                },"shop_orders": {
                   Row: {
-                    "id": string,"ref": string,"created_at": string,"status": Database["public"]['Enums']["order_status"],"payment_method": string,"payment_status": Database["public"]['Enums']["payment_status"],"lang": string,"customer_name": string,"phone": string,"email": string | null,"city": string,"address": string | null,"zone": string,"note": string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit": number,"paid": number,"has_estimate": boolean,"source": string | null,"staff_note": string | null,"version": number,"updated_at": string,"updated_by": string | null
+                    "id": string,"ref": string,"created_at": string,"status": Database["public"]['Enums']["shop_order_status"],"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"lang": string,"customer_name": string,"phone": string,"email": string | null,"city": string,"address": string | null,"zone": string,"note": string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit": number,"paid": number,"has_estimate": boolean,"source": string | null,"staff_note": string | null,"version": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"ref": string,"created_at"?: string,"status"?: Database["public"]['Enums']["order_status"],"payment_method": string,"payment_status"?: Database["public"]['Enums']["payment_status"],"lang"?: string,"customer_name": string,"phone": string,"email"?: string | null,"city": string,"address"?: string | null,"zone": string,"note"?: string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit"?: number,"paid"?: number,"has_estimate"?: boolean,"source"?: string | null,"staff_note"?: string | null,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: string,"ref": string,"created_at"?: string,"status"?: Database["public"]['Enums']["shop_order_status"],"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"lang"?: string,"customer_name": string,"phone": string,"email"?: string | null,"city": string,"address"?: string | null,"zone": string,"note"?: string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit"?: number,"paid"?: number,"has_estimate"?: boolean,"source"?: string | null,"staff_note"?: string | null,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "id"?: string,"ref"?: string,"created_at"?: string,"status"?: Database["public"]['Enums']["order_status"],"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["payment_status"],"lang"?: string,"customer_name"?: string,"phone"?: string,"email"?: string | null,"city"?: string,"address"?: string | null,"zone"?: string,"note"?: string | null,"lines"?: NonNullable<Json>,"subtotal"?: number,"delivery"?: number,"total"?: number,"deposit"?: number,"paid"?: number,"has_estimate"?: boolean,"source"?: string | null,"staff_note"?: string | null,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: string,"ref"?: string,"created_at"?: string,"status"?: Database["public"]['Enums']["shop_order_status"],"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"lang"?: string,"customer_name"?: string,"phone"?: string,"email"?: string | null,"city"?: string,"address"?: string | null,"zone"?: string,"note"?: string | null,"lines"?: NonNullable<Json>,"subtotal"?: number,"delivery"?: number,"total"?: number,"deposit"?: number,"paid"?: number,"has_estimate"?: boolean,"source"?: string | null,"staff_note"?: string | null,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -121,7 +121,7 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"reviews": {
+                },"shop_reviews": {
                   Row: {
                     "id": string,"created_at": string,"author": string,"city": string | null,"rating": number,"body": string,"product_slug": string | null,"photo": string | null,"published": boolean,"version": number,"updated_at": string,"updated_by": string | null
                   }
@@ -163,7 +163,7 @@ export type Database = {
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded"
+            "app_role": "manager"|"staff","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -283,7 +283,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"order_status": ["new","confirmed","deposit_paid","in_production","ready","delivered","cancelled"],"payment_status": ["unpaid","deposit_paid","paid","refunded"]
+            "app_role": ["manager", "staff"],"shop_order_status": ["new","confirmed","deposit_paid","in_production","ready","delivered","cancelled"],"shop_payment_status": ["unpaid","deposit_paid","paid","refunded"]
           }
         }
 } as const

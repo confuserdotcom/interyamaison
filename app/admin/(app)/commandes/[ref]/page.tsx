@@ -15,7 +15,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
   await requireStaff();
   const { ref } = await params;
   const sb = await supabaseServer();
-  const { data: o } = await sb.from("orders").select("*").eq("ref", ref).maybeSingle();
+  const { data: o } = await sb.from("shop_orders").select("*").eq("ref", ref).maybeSingle();
   if (!o) notFound();
   const lines = o.lines as unknown as CartLine[];
   const first = o.customer_name.split(" ")[0];

@@ -20,9 +20,9 @@ export async function POST(req: Request) {
   });
   if (!valid) return new Response("FAILURE", { status: 400 });
   if (!approved) return new Response("APPROVED", { status: 200 }); // acknowledged, not accepted
-  const { data: o } = await sb.from("orders").select("total, deposit, paid").eq("ref", ref).maybeSingle();
+  const { data: o } = await sb.from("shop_orders").select("total, deposit, paid").eq("ref", ref).maybeSingle();
   if (!o) return new Response("FAILURE", { status: 404 });
   const paid = o.paid + amount;
-  await sb.from("orders").update({ paid, payment_status: paid >= o.total ? "paid" : "deposit_paid", ...(paid >= o.deposit ? { status: "deposit_paid" as const } : {}) }).eq("ref", ref);
+  await sb.from("shop_orders").update({ paid, payment_status: paid >= o.total ? "paid" : "deposit_paid", ...(paid >= o.deposit ? { status: "deposit_paid" as const } : {}) }).eq("ref", ref);
   return new Response("ACTION=POSTAUTH", { status: 200 });
 }

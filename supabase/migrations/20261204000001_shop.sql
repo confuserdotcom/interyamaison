@@ -33,17 +33,17 @@ insert into public.shop_settings (data) values ('{}');
 create trigger shop_settings_version before update on public.shop_settings for each row execute function public.bump_version();
 create trigger shop_settings_activity after update on public.shop_settings for each row execute function public.log_activity();
 
--- Orders --------------------------------------------------------------------
-create type public.order_status as enum ('new', 'confirmed', 'deposit_paid', 'in_production', 'ready', 'delivered', 'cancelled');
-create type public.payment_status as enum ('unpaid', 'deposit_paid', 'paid', 'refunded');
+-- Shop orders (web checkouts) ---------------------------------------------
+create type public.shop_order_status as enum ('new', 'confirmed', 'deposit_paid', 'in_production', 'ready', 'delivered', 'cancelled');
+create type public.shop_payment_status as enum ('unpaid', 'deposit_paid', 'paid', 'refunded');
 
-create table public.orders (
+create table public.shop_orders (
   id uuid primary key default gen_random_uuid(),
   ref text not null unique,
   created_at timestamptz not null default now(),
-  status public.order_status not null default 'new',
+  status public.shop_order_status not null default 'new',
   payment_method text not null,
-  payment_status public.payment_status not null default 'unpaid',
+  payment_status public.shop_payment_status not null default 'unpaid',
   lang text not null default 'fr',
   customer_name text not null,
   phone text not null,
@@ -65,10 +65,10 @@ create table public.orders (
   updated_at timestamptz not null default now(),
   updated_by uuid
 );
-create index orders_recent on public.orders (created_at desc);
-create index orders_open on public.orders (status) where status not in ('delivered', 'cancelled');
-create trigger orders_version before update on public.orders for each row execute function public.bump_version();
-create trigger orders_activity after insert or update on public.orders for each row execute function public.log_activity();
+create index shop_orders_recent on public.shop_orders (created_at desc);
+create index shop_orders_open on public.shop_orders (status) where status not in ('delivered', 'cancelled');
+create trigger shop_orders_version before update on public.shop_orders for each row execute function public.bump_version();
+create trigger shop_orders_activity after insert or update on public.shop_orders for each row execute function public.log_activity();
 
 -- Leads: a photo or drawing to quote, a contact message, an abandoned order ---
 create table public.leads (
@@ -88,8 +88,8 @@ create table public.leads (
 create index leads_open on public.leads (created_at desc) where not handled;
 create trigger leads_version before update on public.leads for each row execute function public.bump_version();
 
--- Reviews (entered by the team from WhatsApp, Facebook or Google) ------------
-create table public.reviews (
+-- Shop reviews (entered by the team from WhatsApp, Facebook or Google) ------------
+create table public.shop_reviews (
   id uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   author text not null,
@@ -103,14 +103,14 @@ create table public.reviews (
   updated_at timestamptz not null default now(),
   updated_by uuid
 );
-create trigger reviews_version before update on public.reviews for each row execute function public.bump_version();
+create trigger shop_reviews_version before update on public.shop_reviews for each row execute function public.bump_version();
 
 -- Row-level security ----------------------------------------------------------
 alter table public.products enable row level security;
 alter table public.shop_settings enable row level security;
-alter table public.orders enable row level security;
+alter table public.shop_orders enable row level security;
 alter table public.leads enable row level security;
-alter table public.reviews enable row level security;
+alter table public.shop_reviews enable row level security;
 
 create policy "everyone reads active products" on public.products for select to anon, authenticated using (active or public.auth_role() is not null);
 create policy "team edits products" on public.products for all to authenticated using (public.auth_role() is not null) with check (public.auth_role() is not null);
@@ -118,21 +118,21 @@ create policy "team edits products" on public.products for all to authenticated 
 create policy "everyone reads shop settings" on public.shop_settings for select to anon, authenticated using (true);
 create policy "manager edits shop settings" on public.shop_settings for update to authenticated using (public.is_manager()) with check (public.is_manager());
 
-create policy "team reads orders" on public.orders for select to authenticated using (public.auth_role() is not null);
-create policy "team works orders" on public.orders for update to authenticated using (public.auth_role() is not null) with check (public.auth_role() is not null);
+create policy "team reads shop orders" on public.shop_orders for select to authenticated using (public.auth_role() is not null);
+create policy "team works shop orders" on public.shop_orders for update to authenticated using (public.auth_role() is not null) with check (public.auth_role() is not null);
 
 create policy "team reads leads" on public.leads for select to authenticated using (public.auth_role() is not null);
 create policy "team works leads" on public.leads for update to authenticated using (public.auth_role() is not null) with check (public.auth_role() is not null);
 
-create policy "everyone reads published reviews" on public.reviews for select to anon, authenticated using (published or public.auth_role() is not null);
-create policy "team edits reviews" on public.reviews for all to authenticated using (public.auth_role() is not null) with check (public.auth_role() is not null);
+create policy "everyone reads published shop reviews" on public.shop_reviews for select to anon, authenticated using (published or public.auth_role() is not null);
+create policy "team edits shop reviews" on public.shop_reviews for all to authenticated using (public.auth_role() is not null) with check (public.auth_role() is not null);
 
-revoke all on public.products, public.shop_settings, public.orders, public.leads, public.reviews from anon, authenticated;
-grant select on public.products, public.shop_settings, public.reviews to anon, authenticated;
-grant insert, update, delete on public.products, public.reviews to authenticated;
+revoke all on public.products, public.shop_settings, public.shop_orders, public.leads, public.shop_reviews from anon, authenticated;
+grant select on public.products, public.shop_settings, public.shop_reviews to anon, authenticated;
+grant insert, update, delete on public.products, public.shop_reviews to authenticated;
 grant update (data) on public.shop_settings to authenticated;
-grant select on public.orders, public.leads to authenticated;
-grant update (status, payment_status, paid, staff_note) on public.orders to authenticated;
+grant select on public.shop_orders, public.leads to authenticated;
+grant update (status, payment_status, paid, staff_note) on public.shop_orders to authenticated;
 grant update (handled) on public.leads to authenticated;
 
 -- Storage: product photos (public) and customer uploads (public by unguessable name)
