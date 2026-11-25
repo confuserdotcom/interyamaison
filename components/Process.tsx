@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Rise } from "./Rise";
 import { stepArt } from "./pageArt";
-
-gsap.registerPlugin(ScrollTrigger);
 
 type Step = { t: string; d: string };
 
@@ -23,16 +19,24 @@ export function Process({ h2, sub, steps, id = "fabrication", thread }: { h2: st
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const mm = gsap.matchMedia();
-    mm.add("(min-width: 901px) and (prefers-reduced-motion: no-preference)", () => {
-      setPinned(true);
-      const st = ScrollTrigger.create({
-        trigger: el, start: "top top", end: "bottom bottom",
-        onUpdate: (s) => setOn(Math.min(steps.length - 1, Math.floor(s.progress * steps.length))),
+    // gsap loads on demand, so it never sits in a page's first-load JavaScript
+    let mm: { revert: () => void } | undefined;
+    let dead = false;
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([{ default: gsap }, { ScrollTrigger }]) => {
+      if (dead) return;
+      gsap.registerPlugin(ScrollTrigger);
+      const m = gsap.matchMedia();
+      m.add("(min-width: 901px) and (prefers-reduced-motion: no-preference)", () => {
+        setPinned(true);
+        const st = ScrollTrigger.create({
+          trigger: el, start: "top top", end: "bottom bottom",
+          onUpdate: (s) => setOn(Math.min(steps.length - 1, Math.floor(s.progress * steps.length))),
+        });
+        return () => { st.kill(); setPinned(false); };
       });
-      return () => { st.kill(); setPinned(false); };
+      mm = m;
     });
-    return () => mm.revert();
+    return () => { dead = true; mm?.revert(); };
   }, [steps.length]);
 
   // on phones, each drawing draws itself the first time it is seen

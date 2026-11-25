@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { RoomBody } from "@/components/RoomPages";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { type RoomSlug, roomPages, roomSlugs } from "@/lib/roomPages";
 import { roomSharePhoto, seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
@@ -37,7 +36,6 @@ export default async function Page({ params }: Props) {
   const path = `/pieces/${room}`;
   return (
     <>
-      <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path={path} />
       <main id="main" className="content-page">

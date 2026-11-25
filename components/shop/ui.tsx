@@ -32,7 +32,7 @@ export function ProductCard({ p, lang, priority = false }: { p: Product; lang: L
   const sizes = "(min-width:1025px) 30vw, 50vw";
   return (
     <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view">
-      <span className="pcard-img">
+      <span className="pcard-img" data-ripple>
         <ViewTransition name={`product-${p.slug}`} share="morph" default="none">
           <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} />
         </ViewTransition>

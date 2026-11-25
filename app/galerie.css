@@ -207,3 +207,28 @@ a:hover .pic img { transform: scale(1.03); }
   ::view-transition-group(*) { animation-duration: 150ms; }
   @keyframes fade-out { to { opacity: 0; } }
 }
+
+/* ---- desktop motion (components/motion/desktop): only while html.motion-desktop is set ---- */
+html.motion-desktop .mcursor { position: fixed; left: 0; top: 0; z-index: 100; width: 0; height: 0; pointer-events: none; }
+html.motion-desktop .mcursor-disc {
+  position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--ink); color: var(--bg);
+  transform: scale(0.119); transition: transform 0.45s var(--ease), opacity 0.25s var(--ease);
+}
+html.motion-desktop .mcursor-label { font: 500 0.75rem/1 var(--font-text), system-ui, sans-serif; letter-spacing: 0.04em; opacity: 0; transition: opacity 0.2s var(--ease); }
+html.motion-desktop .mcursor[data-state="view"] .mcursor-disc, html.motion-desktop .mcursor[data-state="drag"] .mcursor-disc { transform: scale(1); }
+html.motion-desktop .mcursor[data-state="view"] .mcursor-label, html.motion-desktop .mcursor[data-state="drag"] .mcursor-label { opacity: 1; transition-delay: 0.12s; }
+html.motion-desktop .mcursor[data-state="hidden"] .mcursor-disc { opacity: 0; transform: scale(0); }
+
+html.motion-desktop [data-magnetic] {
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), background-size 0.4s var(--ease),
+    transform 0.15s var(--ease), translate 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html.motion-desktop [data-magnetic][data-mag-on] {
+  transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), background-size 0.4s var(--ease),
+    transform 0.15s var(--ease), translate 0.2s var(--ease);
+}
+
+/* the ripple canvas sits inside the hovered [data-ripple] box, under its tags */
+html.motion-desktop .ripple-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; pointer-events: none; opacity: 0; transition: opacity 0.5s var(--ease); }
+html.motion-desktop .ripple-canvas.is-on { opacity: 1; }

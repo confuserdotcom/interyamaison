@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { LegalBody } from "@/components/Legal";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { type LegalDocId, legalDocIds, legalDocs } from "@/lib/legal";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
@@ -32,7 +31,6 @@ export default async function Page({ params }: Props) {
 
   return (
     <>
-      <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path={path} />
       <main id="main" className="content-page">

@@ -1,7 +1,6 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import gsap from "gsap";
 import { type Pt, arch, blob, ellipse, line, mix, rect, scale, spline, jitter, sun, translate } from "@/lib/sketch";
 import type { FrameId, GlassId, ShapeId } from "@/lib/site";
 import { Sk } from "./Sk";
@@ -71,12 +70,18 @@ export function MirrorSketch({ shape, frame = "brass", glass = "clear", led = fa
       return;
     }
     const s = { t: 0 };
-    const tw = gsap.to(s, {
-      t: 1, duration: 1.3, ease: "elastic.out(1, 0.6)",
-      onUpdate: () => { cur.current = mix(from, to, s.t); render(); },
-      onComplete: () => { cur.current = to; },
+    let tw: { kill: () => void } | undefined;
+    let dead = false;
+    // gsap loads on demand, so it never sits in a page's first-load JavaScript
+    import("gsap").then(({ default: gsap }) => {
+      if (dead) return;
+      tw = gsap.to(s, {
+        t: 1, duration: 1.3, ease: "elastic.out(1, 0.6)",
+        onUpdate: () => { cur.current = mix(from, to, s.t); render(); },
+        onComplete: () => { cur.current = to; },
+      });
     });
-    return () => { tw.kill(); };
+    return () => { dead = true; tw?.kill(); };
   }, [shape]);
 
   // The "boil": the same drawing, redrawn by a slightly different hand.

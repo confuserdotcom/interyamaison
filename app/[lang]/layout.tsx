@@ -5,6 +5,7 @@ import { type ReactNode, ViewTransition } from "react";
 import { fontVars } from "@/lib/fonts";
 import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
+import { MotionLoader } from "@/components/motion/MotionLoader";
 import { Reveal } from "@/components/motion/Reveal";
 import { TrackClicks } from "@/components/TrackClicks";
 import { seoMeta } from "@/lib/seo";
@@ -39,6 +40,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       <body>
         <ArchDefs />
         <ViewTransition default="arch">{children}</ViewTransition>
+        <MotionLoader />
         <Reveal />
         <Analytics />
         <TrackClicks />

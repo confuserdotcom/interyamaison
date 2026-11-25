@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { JournalIndex } from "@/components/Journal";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { articles, journalCopy } from "@/lib/journal";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
@@ -34,7 +33,6 @@ export default async function Page({ params }: Props) {
   const t = dicts[l];
   return (
     <>
-      <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path="/journal" />
       <main id="main" className="content-page"><JournalIndex lang={l} /></main>
