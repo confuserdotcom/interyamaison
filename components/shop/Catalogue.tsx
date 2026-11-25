@@ -4,10 +4,17 @@ import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/c
 import { shopCopy } from "@/lib/shop/copy";
 import { getProducts } from "@/lib/shop/data";
 import type { Locale } from "@/lib/site";
-import { ArrowLink, Eyebrow, ProductCard } from "./ui";
+import { ProductCard } from "./ProductCard";
+import { ArrowLink } from "./ui";
+
+const extra = {
+  fr: { empty: "Aucune pièce pour ce choix", clear: "Effacer les filtres", filters: "Filtres" },
+  en: { empty: "Nothing for this choice", clear: "Clear filters", filters: "Filters" },
+};
 
 export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat: CategoryId | null; room?: string; budget?: string }) {
   const t = shopCopy[lang];
+  const x = extra[lang];
   const home = `/${lang}`;
   const all = await getProducts();
   const [lo, hi] = (budget ?? "").split("-").map((n) => (n ? Number(n) : null));
@@ -17,6 +24,8 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
     (lo == null || minPrice(p) >= lo) && (hi == null || minPrice(p) < hi));
   const here = cat ? CATEGORIES.find((c) => c.id === cat)! : null;
   const base = cat ? `${home}/catalogue/${cat}` : `${home}/catalogue`;
+  const filtered = Boolean(room || budget);
+  // every chip is a link: the same query with its own parameter toggled, the other one kept
   const qs = (patch: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
     const next = { room, budget, ...patch };
@@ -24,47 +33,60 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
     const s = q.toString();
     return s ? `?${s}` : "";
   };
+  const chip = (key: "room" | "budget", value: string, label: string) => {
+    const on = (key === "room" ? room : budget) === value;
+    return (
+      <Link key={value} className="chip" href={`${base}${qs({ [key]: on ? undefined : value })}`} scroll={false} aria-current={on ? "true" : undefined}>
+        {label}
+      </Link>
+    );
+  };
 
   return (
-    <div className="shop">
-      <header className="wrap shop-head">
-        <Eyebrow>{t.shop.title}</Eyebrow>
-        <h1 className="caps">{here ? here.name[lang] : t.shop.h1}</h1>
+    <div className="cat-page">
+      <header className="wrap cat-head">
+        <h1>{here ? here.name[lang] : t.shop.title}</h1>
         <p className="lede">{here ? here.line[lang] : t.shop.lede}</p>
       </header>
 
       <nav className="wrap cat-tabs" aria-label={t.shop.title}>
-        <Link href={`${home}/catalogue${qs({})}`} aria-current={!cat ? "page" : undefined}>{t.shop.all}</Link>
-        {CATEGORIES.map((c) => (
-          <Link key={c.id} href={`${home}/catalogue/${c.id}${qs({})}`} aria-current={cat === c.id ? "page" : undefined}>{c.name[lang]}</Link>
-        ))}
+        <ul>
+          <li><Link href={`${home}/catalogue${qs({})}`} scroll={false} aria-current={!cat ? "page" : undefined}>{t.shop.all}<sup>{all.length}</sup></Link></li>
+          {CATEGORIES.map((c) => (
+            <li key={c.id}>
+              <Link href={`${home}/catalogue/${c.id}${qs({})}`} scroll={false} aria-current={cat === c.id ? "page" : undefined}>
+                {c.name[lang]}<sup>{all.filter((p) => p.category === c.id).length}</sup>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
 
-      <form className="wrap filters" method="get" action={base}>
-        <label>
-          <span>{t.shop.room}</span>
-          <select name="room" defaultValue={room ?? ""}>
-            <option value="">—</option>
-            {roomSlugs.map((r) => <option key={r} value={r}>{ROOM_LABELS[r][lang]}</option>)}
-          </select>
-        </label>
-        <label>
-          <span>{t.shop.budget}</span>
-          <select name="budget" defaultValue={budget ?? ""}>
-            {t.shop.budgets.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <button className="quiet-link as-button">OK</button>
-        <p className="filters-count" aria-live="polite">{t.shop.count(list.length)}</p>
-      </form>
+      <section className="wrap cat-filters" aria-label={x.filters}>
+        <div className="cat-group">
+          <span className="tag">{t.shop.room}</span>
+          <div className="chips">{roomSlugs.map((r) => chip("room", r, ROOM_LABELS[r][lang]))}</div>
+        </div>
+        <div className="cat-group">
+          <span className="tag">{t.shop.budget}</span>
+          <div className="chips">{t.shop.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</div>
+        </div>
+        <p className="cat-count" aria-live="polite">
+          {t.shop.count(list.length)}
+          {filtered && <> · <Link className="link" href={base} scroll={false}>{x.clear}</Link></>}
+        </p>
+      </section>
 
-      <section className="wrap">
+      <section className="wrap cat-list">
         {list.length ? (
-          <div className="pgrid">
-            {list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 4} />)}
+          <div className="cgrid">
+            {list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} />)}
           </div>
         ) : (
-          <p className="empty-note">{t.shop.empty}</p>
+          <div className="cat-empty">
+            <p className="h2">{x.empty}</p>
+            <Link className="btn btn--secondary" href={base} scroll={false}>{x.clear}</Link>
+          </div>
         )}
       </section>
 
