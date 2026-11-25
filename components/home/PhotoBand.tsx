@@ -22,11 +22,9 @@ export function PhotoBand({ lang }: { lang: Locale }) {
         <div className="home-band-pair">
           <figure className="band-a">
             <Pic src={seen.src} alt={seen.alt[lang]} w={seen.w} h={seen.h} sizes="(min-width:1025px) 22vw, 45vw" />
-            <span className="band-tag">{c.yours}</span>
           </figure>
           <figure className="band-b" data-reveal>
             <Pic src={made.src} alt={made.alt[lang]} w={made.w} h={made.h} shape="arch" sizes="(min-width:1025px) 26vw, 50vw" />
-            <span className="band-tag">{c.ours}</span>
           </figure>
         </div>
       </div>

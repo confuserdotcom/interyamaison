@@ -216,8 +216,6 @@ const fr = {
       h2: "J’ai une photo",
       p: "Un miroir vu sur Pinterest, une chambre d’hôtel, un croquis sur papier. Envoyez l’image : on vous dit ce que c’est, combien ça coûte et en combien de jours on le fabrique.",
       cta: "Envoyer ma photo",
-      yours: "Votre photo",
-      ours: "Notre pièce",
     },
     atelier: {
       h2: "Fait à la *main*, à Oujda",
@@ -446,8 +444,6 @@ const en: ShopCopy = {
       h2: "I have a photo",
       p: "A mirror from Pinterest, a hotel room, a sketch on paper. Send the picture: we tell you what it is, what it costs and how many days it takes to make.",
       cta: "Send my photo",
-      yours: "Your photo",
-      ours: "Our piece",
     },
     atelier: {
       h2: "Made by *hand*, in Oujda",

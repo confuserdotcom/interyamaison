@@ -11,16 +11,18 @@ type Props = {
   children: ReactNode;
   target?: string;
   rel?: string;
+  /** a full page load, not a client navigation (the configurator reads its link from the address bar on load) */
+  plain?: boolean;
 };
 
 /** The one button: next/link for internal paths, <a> for everything else, <button> without an href. */
-export function Btn({ href, type = "button", variant = "primary", magnetic, onClick, className = "", children, target, rel }: Props) {
+export function Btn({ href, type = "button", variant = "primary", magnetic, onClick, className = "", children, target, rel, plain }: Props) {
   const cls = `${variant === "text" ? "link link--tap" : `btn btn--${variant}`} ${className}`.trim();
   const magnet = magnetic ? { "data-magnetic": "" } : {};
   if (href === undefined) {
     return <button type={type} className={cls} onClick={onClick} {...magnet}>{children}</button>;
   }
-  if (href.startsWith("/")) {
+  if (href.startsWith("/") && !plain) {
     return <Link href={href} className={cls} onClick={onClick} {...magnet}>{children}</Link>;
   }
   return <a href={href} className={cls} onClick={onClick} target={target} rel={rel ?? (target === "_blank" ? "noopener" : undefined)} {...magnet}>{children}</a>;
