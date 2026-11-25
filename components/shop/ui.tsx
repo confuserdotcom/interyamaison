@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, CreditCard, PhoneCall, Ruler, Truck } from "lucide-react";
-import { ViewTransition, type ReactNode } from "react";
-import { Pic } from "@/components/site/Pic";
-import { type Product, minPrice, productUrl } from "@/lib/shop/catalog";
+import type { ReactNode } from "react";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
+
+// the card lives on its own so pages that show it do not ship lucide (a client module) with it
+export { ProductCard } from "./ProductCard";
 
 /** small uppercase label above a heading, like a magazine's section name */
 export const Eyebrow = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
@@ -26,24 +26,6 @@ export const PieceTitle = ({ name, kind, as: Tag = "h3" }: { name: string; kind:
   <Tag className="piece-title"><span>{name}</span><span className="bar" aria-hidden="true">|</span><span className="kind">{kind}</span></Tag>
 );
 
-export function ProductCard({ p, lang, priority = false }: { p: Product; lang: Locale; priority?: boolean }) {
-  const t = shopCopy[lang];
-  const [a, b] = p.images;
-  const sizes = "(min-width:1025px) 30vw, 50vw";
-  return (
-    <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view">
-      <span className="pcard-img" data-ripple>
-        <ViewTransition name={`product-${p.slug}`} share="morph" default="none">
-          <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} />
-        </ViewTransition>
-        {b && <Pic className="pcard-b" src={b.src} alt="" w={b.w} h={b.h} sizes={sizes} />}
-        {p.madeToOrder && <span className="pcard-tag">{lang === "fr" ? "Sur commande" : "Made to order"}</span>}
-      </span>
-      <h3 className="pcard-name">{p.name}</h3>
-      <span className="pcard-meta">{p.kind[lang]} · {p.variants.length > 1 ? `${t.shop.from} ` : ""}{mad(minPrice(p), lang)}</span>
-    </Link>
-  );
-}
 
 /** what every buyer wants to know next to the button: price, delivery, payment, guarantee, callback */
 export function TrustList({ lang, s, custom = false }: { lang: Locale; s: ShopSettings; custom?: boolean }) {

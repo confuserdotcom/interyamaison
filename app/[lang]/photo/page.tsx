@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Sw } from "@/components/Home";
+import { Sw } from "@/components/home/em";
 import { PhotoTool } from "@/components/shop/PhotoTool";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { Eyebrow } from "@/components/shop/ui";

@@ -331,19 +331,3 @@ export function ContentPage({ id, lang }: { id: PageId; lang: Locale }) {
   const Body = bodies[id];
   return <Body p={pages[lang]} lang={lang} />;
 }
-
-export function NotFoundBody({ lang }: { lang: Locale }) {
-  const n = pages[lang].notFound;
-  return (
-    <section className="page-head not-found">
-      <div className="wrap not-found-inner">
-        <DrawOnView className="not-found-art">
-          <svg viewBox="0 0 240 200" aria-hidden="true">{pageArt.emptyFrame}</svg>
-        </DrawOnView>
-        <h1>{n.h1}</h1>
-        <p className="lede">{n.sub}</p>
-        <a className="btn btn-big" href={`/${lang}`}>{n.home}</a>
-      </div>
-    </section>
-  );
-}

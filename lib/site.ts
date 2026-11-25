@@ -1,5 +1,6 @@
-export const locales = ["fr", "en"] as const;
-export type Locale = (typeof locales)[number];
+import { type Locale, locales } from "./locales";
+
+export { type Locale, locales };
 
 /** the address printed on the atelier's own flyers and Facebook page */
 /** the public address of the site; set NEXT_PUBLIC_SITE_URL once the real domain is chosen */

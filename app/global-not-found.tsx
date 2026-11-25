@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { NotFoundBody } from "@/components/ContentPages";
+import { NotFoundBody } from "@/components/NotFoundBody";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { fontVars } from "@/lib/fonts";

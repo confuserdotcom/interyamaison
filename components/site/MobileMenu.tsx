@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Locale } from "@/lib/site";
+import type { Locale } from "@/lib/locales";
 import { LangSwitch } from "./LangSwitch";
 
 type Item = { href: string; label: string; current?: boolean };

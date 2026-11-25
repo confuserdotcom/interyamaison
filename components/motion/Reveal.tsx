@@ -2,7 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-/** adds .is-in to every [data-reveal] once it is 20% visible; [data-enter] opens by CSS animation on load. Re-scans per route. */
+/** adds .is-in to every [data-reveal] as it enters the screen; [data-enter] opens by CSS animation on load. Re-scans per route. */
 export function Reveal() {
   const path = usePathname();
   useEffect(() => {
@@ -16,7 +16,10 @@ export function Reveal() {
           }
         }
       },
-      { threshold: 0.2 },
+      // Chrome measures the target through its own clip-path, so a closed arch only shows its
+      // bottom 12%: watch for that strip with the viewport stretched half a screen downwards,
+      // which opens the arch as its top enters the screen.
+      { threshold: 0, rootMargin: "0px 0px 50% 0px" },
     );
     nodes.forEach((n) => io.observe(n));
     // reveal targets that mount later (client islands, lazy sections, search-param changes)

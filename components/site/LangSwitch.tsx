@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Locale, locales } from "@/lib/site";
+import { type Locale, locales } from "@/lib/locales";
 
 /** FR / EN, keeping the current path */
 export function LangSwitch({ lang, label, path = "", className = "lang" }: { lang: Locale; label: string; path?: string; className?: string }) {
