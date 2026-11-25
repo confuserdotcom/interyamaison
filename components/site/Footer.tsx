@@ -61,7 +61,7 @@ export async function Footer({ lang }: { lang: Locale }) {
             <LegalLinks lang={lang} />
           </div>
         </div>
-        <p className="site-footer-credit">© 2026 Interya · {t.footer.place}. {t.footer.rights}</p>
+        <p className="site-footer-credit">© 2026 Interya · {t.footer.place}. {t.footer.rights} {t.footer.photos}</p>
       </div>
     </footer>
   );

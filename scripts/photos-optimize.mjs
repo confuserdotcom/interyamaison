@@ -6,7 +6,7 @@ import sharp from "sharp";
 
 let before = 0;
 let after = 0;
-for (const dir of ["public/photos", "public/materials"]) {
+for (const dir of ["public/photos", "public/materials", "public/catalog"]) {
   let files = [];
   try { files = readdirSync(dir); } catch { continue; }
   for (const name of files) {

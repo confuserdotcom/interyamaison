@@ -45,13 +45,15 @@ export type Product = {
 };
 
 const img = (p: Photo): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt });
+// Licensed stand-in photographs (see docs/shop-setup.md); the owner's own photos replace them in Admin.
+const stand = (name: string, w: number, h: number, fr: string, en: string): Img => ({ src: `/catalog/${name}.jpg`, w, h, alt: { fr, en } });
 const art = (name: string, fr: string, en: string, w = 1200, h = 1500): Img => ({ src: `/catalog/${name}.svg`, w, h, alt: { fr, en } });
 
 export const CATEGORIES: Category[] = [
   { id: "miroirs", name: { fr: "Miroirs", en: "Mirrors" }, line: { fr: "Coupés, encadrés et posés à Oujda", en: "Cut, framed and hung in Oujda" }, config: "mirror", cover: img(PHOTOS.organicBrass) },
-  { id: "neons", name: { fr: "Néons LED", en: "LED neon" }, line: { fr: "Votre mot, votre logo, en lumière", en: "Your word, your logo, in light" }, config: "neon", cover: art("neon-salam", "Néon « salam » rose sur un mur sombre", "Pink “salam” neon on a dark wall") },
-  { id: "bois", name: { fr: "Bois mural", en: "Wood walls" }, line: { fr: "Tasseaux, claustras et panneaux découpés", en: "Slats, screens and cut panels" }, config: "wood", cover: art("bois-tasseaux", "Mur en tasseaux de chêne", "Oak slat wall") },
-  { id: "papier-peint", name: { fr: "Papier peint", en: "Wallpaper" }, line: { fr: "Motifs, panoramiques et impressions sur mesure", en: "Patterns, murals and custom prints" }, config: "wallpaper", cover: art("pp-arches", "Papier peint à arches terre cuite", "Terracotta arch wallpaper") },
+  { id: "neons", name: { fr: "Néons LED", en: "LED neon" }, line: { fr: "Votre mot, votre logo, en lumière", en: "Your word, your logo, in light" }, config: "neon", cover: stand("neon-standin-1", 1200, 823, "Néon « salam » rose sur un mur sombre", "Pink “salam” neon on a dark wall") },
+  { id: "bois", name: { fr: "Bois mural", en: "Wood walls" }, line: { fr: "Tasseaux, claustras et panneaux découpés", en: "Slats, screens and cut panels" }, config: "wood", cover: stand("bois-standin-1", 1200, 794, "Mur en tasseaux de chêne", "Oak slat wall") },
+  { id: "papier-peint", name: { fr: "Papier peint", en: "Wallpaper" }, line: { fr: "Motifs, panoramiques et impressions sur mesure", en: "Patterns, murals and custom prints" }, config: "wallpaper", cover: stand("pp-standin-1", 1200, 900, "Papier peint à arches terre cuite", "Terracotta arch wallpaper") },
   { id: "tableaux", name: { fr: "Tableaux", en: "Art" }, line: { fr: "Peints, en relief ou imprimés d’après votre image", en: "Painted, textured or printed from your image" }, config: "art", cover: img(PHOTOS.artPeony) },
   { id: "sur-mesure", name: { fr: "Sur mesure", en: "Made to measure" }, line: { fr: "Votre dessin, votre photo, notre atelier", en: "Your drawing, your photo, our atelier" }, config: null, cover: img(PHOTOS.prayerCorner) },
 ];
@@ -115,7 +117,7 @@ export const SEED_PRODUCTS: Product[] = [
     slug: "neon-salam", category: "neons", name: "Salam", kind: { fr: "Néon LED", en: "LED neon" },
     variants: [v("60", "60 cm", "60 cm", 1290, "60 × 25 cm"), v("90", "90 cm", "90 cm", 1790, "90 × 38 cm"), v("120", "120 cm", "120 cm", 2390, "120 × 50 cm")],
     finishes: neonColours,
-    images: [art("neon-salam", "Néon « salam » rose", "Pink “salam” neon"), art("neon-detail", "Détail du tube néon et de la plaque acrylique", "Close-up of the neon tube and acrylic backing")],
+    images: [stand("neon-standin-1", 1200, 823, "Néon « salam » rose", "Pink “salam” neon"), stand("neon-standin-2", 1200, 609, "Détail du tube néon et de la plaque acrylique", "Close-up of the neon tube and acrylic backing")],
     description: { fr: "Un néon LED souple sur plaque acrylique transparente découpée à la forme. Variateur et télécommande inclus, 50 000 heures de lumière.", en: "Flexible LED neon on clear acrylic cut to shape. Dimmer and remote included, 50,000 hours of light." },
     materials: [{ fr: "Néon LED silicone 8 mm", en: "8 mm silicone LED neon" }, { fr: "Plaque acrylique 5 mm", en: "5 mm acrylic backing" }, { fr: "Transformateur 12 V, câble 2 m", en: "12 V adapter, 2 m cable" }],
     leadDays: [4, 7], madeToOrder: true, config: { type: "neon", query: "text=salam&font=script&color=pink&w=90" }, rooms: ["salon", "chambre", "commerces"], featured: true,
@@ -125,7 +127,7 @@ export const SEED_PRODUCTS: Product[] = [
     collection: { fr: "Professionnels", en: "Trade" },
     variants: [v("60", "60 cm", "60 cm", 1690, "jusqu’à 60 cm", "up to 60 cm"), v("100", "100 cm", "100 cm", 2690, "jusqu’à 100 cm", "up to 100 cm")],
     finishes: neonColours,
-    images: [art("neon-logo", "Néon d’enseigne pour un café", "Café sign neon")],
+    images: [stand("neon-standin-2", 1200, 609, "Néon d’enseigne pour un café", "Café sign neon")],
     description: { fr: "Envoyez votre logo : on le trace en néon et on vous montre le rendu avant de fabriquer.", en: "Send your logo: we trace it in neon and show you the result before we make it." },
     materials: [{ fr: "Néon LED silicone", en: "Silicone LED neon" }, { fr: "Acrylique transparent ou noir", en: "Clear or black acrylic" }],
     leadDays: [5, 9], madeToOrder: true, config: { type: "neon", query: "text=CAFÉ&font=sans&color=warm&w=100" }, rooms: ["commerces", "salon-de-coiffure"],
@@ -134,7 +136,7 @@ export const SEED_PRODUCTS: Product[] = [
     slug: "tasseaux-chene", category: "bois", name: "Atlas", kind: { fr: "Panneau à tasseaux", en: "Slat panel" },
     variants: [v("60x240", "60 × 240 cm", "60 × 240 cm", 1190, "60 × 240 cm, 1,44 m²", "60 × 240 cm, 1.44 m²"), v("120x240", "120 × 240 cm", "120 × 240 cm", 2190, "120 × 240 cm, 2,88 m²", "120 × 240 cm, 2.88 m²")],
     finishes: [{ id: "oak", label: { fr: "Chêne", en: "Oak" }, swatch: "#c9a77c" }, { id: "walnut", label: { fr: "Noyer", en: "Walnut" }, swatch: "#7a5238", delta: 200 }, { id: "black", label: { fr: "Noir", en: "Black" }, swatch: "#2b2420" }],
-    images: [art("bois-tasseaux", "Mur en tasseaux de chêne", "Oak slat wall"), art("bois-detail", "Détail des tasseaux sur feutre acoustique", "Slats on acoustic felt, close-up")],
+    images: [stand("bois-standin-1", 1200, 794, "Mur en tasseaux de chêne", "Oak slat wall"), stand("bois-standin-2", 1200, 800, "Détail des tasseaux sur feutre acoustique", "Slats on acoustic felt, close-up")],
     description: { fr: "Des tasseaux plaqués bois sur un feutre acoustique noir. Ils réchauffent un mur et calment l’écho.", en: "Wood-veneer slats on black acoustic felt. They warm a wall and soften echo." },
     materials: [{ fr: "MDF plaqué bois véritable", en: "Real wood-veneer MDF" }, { fr: "Feutre acoustique PET 9 mm", en: "9 mm PET acoustic felt" }],
     leadDays: [4, 7], madeToOrder: false, config: { type: "wood", query: "style=slats&wood=oak&w=120&h=240" }, rooms: ["salon", "chambre", "bureau"], featured: true,
@@ -143,7 +145,7 @@ export const SEED_PRODUCTS: Product[] = [
     slug: "claustra-moucharabieh", category: "bois", name: "Moucharabieh", kind: { fr: "Claustra découpé CNC", en: "CNC-cut screen" },
     variants: [v("60x120", "60 × 120 cm", "60 × 120 cm", 990, "60 × 120 cm"), v("90x180", "90 × 180 cm", "90 × 180 cm", 1890, "90 × 180 cm")],
     finishes: [{ id: "oak", label: { fr: "Bois naturel", en: "Natural wood" }, swatch: "#c9a77c" }, { id: "white", label: { fr: "Blanc", en: "White" }, swatch: "#f2eee6" }, { id: "black", label: { fr: "Noir", en: "Black" }, swatch: "#2b2420" }],
-    images: [img(PHOTOS.prayerCorner), art("bois-moucharabieh", "Motif moucharabieh découpé", "Cut mashrabiya pattern")],
+    images: [img(PHOTOS.prayerCorner), stand("bois-standin-1", 1200, 794, "Motif moucharabieh découpé", "Cut mashrabiya pattern")],
     description: { fr: "Un motif traditionnel découpé à la CNC dans notre atelier, en décor mural ou en séparation.", en: "A traditional pattern cut on our CNC, as wall decor or a room divider." },
     materials: [{ fr: "MDF 10 mm peint ou plaqué", en: "10 mm painted or veneered MDF" }],
     leadDays: [5, 8], madeToOrder: true, config: { type: "wood", query: "style=screen&wood=oak&w=90&h=180" }, rooms: ["entree", "salon", "commerces"],
@@ -152,7 +154,7 @@ export const SEED_PRODUCTS: Product[] = [
     slug: "papier-peint-arches", category: "papier-peint", name: "Arches", kind: { fr: "Papier peint", en: "Wallpaper" },
     variants: [v("roll", "Rouleau 0,53 × 10 m", "Roll 0.53 × 10 m", 390, "5,3 m² par rouleau", "5.3 m² per roll"), v("wall", "Pan de mur jusqu’à 10 m²", "Wall up to 10 m²", 1690, "posé, jusqu’à 10 m²", "hung, up to 10 m²")],
     finishes: [{ id: "terracotta", label: { fr: "Terre cuite", en: "Terracotta" }, swatch: "#c5734f" }, { id: "sage", label: { fr: "Sauge", en: "Sage" }, swatch: "#9caf88" }, { id: "sand", label: { fr: "Sable", en: "Sand" }, swatch: "#dcc7a5" }],
-    images: [art("pp-arches", "Papier peint à arches terre cuite", "Terracotta arch wallpaper")],
+    images: [stand("pp-standin-1", 1200, 900, "Papier peint à arches terre cuite", "Terracotta arch wallpaper")],
     description: { fr: "Un motif d’arches doux, intissé lavable. La pose est proposée à Oujda.", en: "A soft arch pattern on washable non-woven paper. Hanging is offered in Oujda." },
     materials: [{ fr: "Intissé 150 g/m², lavable", en: "150 g/m² washable non-woven" }],
     leadDays: [3, 6], madeToOrder: false, config: { type: "wallpaper", query: "pattern=arches&color=terracotta" }, rooms: ["salon", "chambre", "entree"], featured: true,
@@ -161,7 +163,7 @@ export const SEED_PRODUCTS: Product[] = [
     slug: "papier-peint-zellige", category: "papier-peint", name: "Zellige", kind: { fr: "Papier peint", en: "Wallpaper" },
     variants: [v("roll", "Rouleau 0,53 × 10 m", "Roll 0.53 × 10 m", 420, "5,3 m² par rouleau", "5.3 m² per roll")],
     finishes: [{ id: "green", label: { fr: "Vert", en: "Green" }, swatch: "#3f6b5a" }, { id: "blue", label: { fr: "Bleu de Fès", en: "Fez blue" }, swatch: "#2f5d8a" }],
-    images: [art("pp-zellige", "Papier peint motif zellige vert", "Green zellige-pattern wallpaper")],
+    images: [stand("pp-standin-2", 1200, 1600, "Papier peint motif zellige vert", "Green zellige-pattern wallpaper")],
     description: { fr: "L’étoile du zellige en papier peint, pour une entrée ou une cuisine.", en: "The zellige star as wallpaper, for a hallway or a kitchen." },
     materials: [{ fr: "Intissé lessivable", en: "Scrubbable non-woven" }],
     leadDays: [3, 6], madeToOrder: false, config: { type: "wallpaper", query: "pattern=zellige&color=green" }, rooms: ["entree", "commerces"],
