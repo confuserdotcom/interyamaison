@@ -54,16 +54,16 @@ Then, in **Admin › Produits**, click **Importer le catalogue de test** to get 
 
 ## Stand-in photographs (catalogue)
 
-The neon, wood and wallpaper products use licensed stand-in photographs from Wikimedia Commons until the owner shoots their own. To replace each one with the owner's photo: Admin › Studio photo. The footer carries one line crediting them ("Photos d'illustration : Wikimedia Commons"); remove it once every stand-in is replaced.
+The neon, wood and wallpaper products use licensed stand-in photographs from Wikimedia Commons (neon) or AI-generated images (wood, wallpaper) until the owner shoots their own. To replace each one with the owner's photo: Admin › Studio photo. The footer carries one line crediting them ("Photos d'illustration : Wikimedia Commons et images générées par IA"); remove it once every stand-in is replaced.
 
 | File (`public/catalog/`) | Used for | Photographer | Licence | Source |
 |---|---|---|---|---|
 | `neon-standin-1.jpg` | Neon "Salam" (cover, image 1) | Kgbo | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Hello_Gorgeous_neon_sign_in_a_caf%C3%A9,_Brisbane,_2023.jpg |
 | `neon-standin-2.jpg` | Neon detail, neon "Votre logo" | Missvain (Sarah Stierch) | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Be_Bubbly_-_June_2023_-_Sarah_Stierch_04.jpg |
-| `bois-standin-1.jpg` | Wood slats cover and slat product, mashrabiya screen | Palm Beach Police Department | Public domain | https://commons.wikimedia.org/wiki/File:GX-232_-_Blue-walled_room_features_wooden-framed_doorway_with_slatted_screen_revealing_sunlit_dining_area_with_chairs_and_greenery_outside.jpg |
-| `bois-standin-2.jpg` | Wood slats detail | Titus Tscharntke | Public domain | https://commons.wikimedia.org/wiki/File:Wooden_slat_wall.jpg |
-| `pp-standin-1.jpg` | Wallpaper cover, "Arches" | CaptJayRuffins | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Wallpaper_20211113_124019.jpg |
-| `pp-standin-2.jpg` | Wallpaper "Zellige" | Jodiepedia | CC0 | https://commons.wikimedia.org/wiki/File:Wallace_Collection-_wallpaper_and_hanging_chains_07.jpg |
+| `bois-standin-1.jpg` | Wood slats cover and slat product, mashrabiya screen | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
+| `bois-standin-2.jpg` | Wood slats detail | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
+| `pp-standin-1.jpg` | Wallpaper cover, "Arches" | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
+| `pp-standin-2.jpg` | Wallpaper "Zellige" | AI illustration (Google Gemini) | n/a | to replace with the owner's photo through Admin › Studio photo |
 
 Each one: to replace with the owner's photo through Admin › Studio photo. Image alt texts still describe the intended product, not the stand-in.
 

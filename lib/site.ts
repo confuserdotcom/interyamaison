@@ -134,7 +134,7 @@ const fr = {
     subject: "Demande de rendez-vous",
     pay: "Paiement par carte, par virement ou à la livraison.",
   },
-  footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue", photos: "Photos d’illustration : Wikimedia Commons." },
+  footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue", photos: "Photos d’illustration : Wikimedia Commons et images générées par IA." },
 };
 
 const en: typeof fr = {
@@ -256,7 +256,7 @@ const en: typeof fr = {
     subject: "Appointment request",
     pay: "Pay by card, by bank transfer or on delivery.",
   },
-  footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Illustration photos: Wikimedia Commons." },
+  footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Illustration photos: Wikimedia Commons and AI-generated images." },
 };
 
 export type Dict = typeof fr;
