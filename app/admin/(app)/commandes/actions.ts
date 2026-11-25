@@ -23,7 +23,7 @@ export async function saveOrder(prev: OrderState, form: FormData): Promise<Order
   if (!r.success) return { seq, error: "Vérifiez les champs." };
   const { ref, version, ...patch } = r.data;
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("orders").update(patch as never).eq("ref", ref).eq("version", version).select("version").maybeSingle();
+  const { data, error } = await sb.from("shop_orders").update(patch as never).eq("ref", ref).eq("version", version).select("version").maybeSingle();
   if (error) return { seq, error: "Enregistrement impossible. Réessayez." };
   if (!data) return { seq, error: "Modifiée entre-temps par quelqu'un d'autre. Rechargez la page." };
   revalidatePath(`/admin/commandes/${ref}`);

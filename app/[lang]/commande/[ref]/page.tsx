@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 /** the order as stored, without the customer's address or phone (the number in the link is the only key) */
 async function load(ref: string): Promise<(OrderView & { email: string | null; phone: string }) | null> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
-  const { data } = await supabaseService().from("orders")
+  const { data } = await supabaseService().from("shop_orders")
     .select("ref, lines, subtotal, delivery, total, deposit, has_estimate, payment_method, customer_name, city, email, phone, created_at")
     .eq("ref", ref).maybeSingle();
   if (!data) return null;

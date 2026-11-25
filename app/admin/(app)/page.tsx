@@ -20,9 +20,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const { refuse } = await searchParams;
   const sb = await supabaseServer();
   const [{ data: orders }, { count: leads }, { data: soon }] = await Promise.all([
-    sb.from("orders").select("ref, created_at, customer_name, total, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(8),
+    sb.from("shop_orders").select("ref, created_at, customer_name, total, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(8),
     sb.from("leads").select("id", { count: "exact", head: true }).eq("handled", false),
-    sb.from("orders").select("ref, customer_name, city, status").in("status", ["ready"]).order("updated_at", { ascending: false }).limit(8),
+    sb.from("shop_orders").select("ref, customer_name, city, status").in("status", ["ready"]).order("updated_at", { ascending: false }).limit(8),
   ]);
   return (
     <>

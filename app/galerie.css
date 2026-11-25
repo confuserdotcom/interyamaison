@@ -432,7 +432,6 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .band-a { margin-bottom: 22%; }
 .band-a .pic { --ar: 4 / 5; }
 .band-b .pic { --ar: 3 / 4; }
-.band-tag { position: absolute; left: 12px; bottom: 12px; padding: 7px 10px; background: var(--bg); color: var(--ink); font-size: 0.75rem; line-height: 1; }
 
 /* 6. the atelier: the arch, the pebble, the promises */
 .home-atelier-in { align-items: start; }
@@ -1113,4 +1112,60 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 }
 @media (max-width: 600px) {
   .field-row { grid-template-columns: 1fr; }
+}
+
+/* ---------------------------------------------------------------
+   Room demos: "lights on" (bathroom) and "wall fill" (living room).
+   Clean shapes in the Galerie tokens; the scripts set --on, --k0..--k3.
+   --------------------------------------------------------------- */
+.lights, .wallfill { --on: 0; --k0: 0; --k1: 0; --k2: 0; --k3: 0; }
+.lights .wrap, .wallfill .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.lights-copy, .wallfill-copy { display: grid; gap: 24px; justify-items: start; min-width: 0; }
+.lights-copy h2, .wallfill-copy h2 { margin: 0; }
+.lights-copy .lede, .wallfill-copy .lede, .lights-copy h2 + .lede, .wallfill-copy h2 + .lede { margin: 0; color: var(--muted); }
+.lights-svg, .wallfill-svg { display: block; width: 100%; height: auto; min-width: 0; }
+.lights-tones { display: flex; flex-wrap: wrap; gap: 12px; }
+.lights-tone {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; padding: 0 18px;
+  background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 0;
+  font: 500 0.9375rem/1 var(--font-text), system-ui, sans-serif; cursor: pointer;
+  transition: border-color 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+.lights-tone:hover { border-color: var(--ink); }
+.lights-tone.on, .lights-tone[aria-pressed="true"] { border-color: var(--ink); background: var(--surface); }
+.lights-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ink); }
+.lights-dot.t0 { background: #c6deff; }
+.lights-dot.t1 { background: #fff1d6; }
+.lights-dot.t2 { background: #ffc478; }
+.lights-wall { fill: var(--surface); }
+.lights-tile { stroke: var(--line); stroke-width: 1; }
+.lights-vanity { fill: var(--line); }
+.lights-basin { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+.lights-tap { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: square; }
+.lights-pot { fill: var(--brass); }
+.lights-night { fill: var(--ink); opacity: calc(0.86 * (1 - var(--on))); }
+.lights-glow { fill: var(--glow); opacity: var(--on); }
+.lights-mirror { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.lights-sheen { fill: var(--glow); opacity: calc(0.35 + 0.5 * var(--on)); }
+.wallfill-wall { fill: var(--surface); }
+.wallfill-floor { fill: var(--line); }
+.wallfill-sofa { fill: var(--muted); }
+.wallfill-back { fill: color-mix(in srgb, var(--muted) 82%, var(--ink)); }
+.wallfill-cushion { fill: var(--bg); }
+.wallfill-pot { fill: var(--brass); }
+.wallfill-stem { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: square; }
+.wallfill-piece { opacity: var(--k); transform: translateY(calc((1 - var(--k)) * -14px)); }
+.wallfill-ray { stroke: var(--brass); stroke-width: 3; stroke-linecap: square; }
+.wallfill-glass { fill: var(--bg); stroke: var(--brass); stroke-width: 3; }
+.wallfill-glint { fill: none; stroke: var(--surface); stroke-width: 3; stroke-linecap: round; }
+.wallfill-frame { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.wallfill-art { fill: var(--brass); }
+.wallfill-guide { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.wallfill-dash { stroke-dasharray: 4 4; }
+.wallfill-label { fill: var(--ink); font: 500 15px var(--font-text), system-ui, sans-serif; }
+@media (max-width: 800px) {
+  .lights .wrap, .wallfill .wrap { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wallfill-piece { transform: none; }
 }

@@ -12,7 +12,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   await requireStaff();
   const { statut } = await searchParams;
   const sb = await supabaseServer();
-  let q = sb.from("orders").select("ref, created_at, status, payment_method, payment_status, customer_name, city, total, deposit, has_estimate").order("created_at", { ascending: false }).limit(200);
+  let q = sb.from("shop_orders").select("ref, created_at, status, payment_method, payment_status, customer_name, city, total, deposit, has_estimate").order("created_at", { ascending: false }).limit(200);
   if (statut && orderStatuses.includes(statut as OrderStatus)) q = q.eq("status", statut as OrderStatus);
   else if (statut !== "toutes") q = q.not("status", "in", "(delivered,cancelled)");
   const { data: orders, error } = await q;

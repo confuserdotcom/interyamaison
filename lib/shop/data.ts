@@ -67,7 +67,7 @@ const reviewsFromDb = unstable_cache(
   async (): Promise<Review[] | null> => {
     const sb = supabasePublic();
     if (!sb) return null;
-    const { data, error } = await sb.from("reviews").select("author, city, rating, body, product_slug, photo").eq("published", true).order("created_at", { ascending: false }).limit(30).abortSignal(TIMEOUT(4000));
+    const { data, error } = await sb.from("shop_reviews").select("author, city, rating, body, product_slug, photo").eq("published", true).order("created_at", { ascending: false }).limit(30).abortSignal(TIMEOUT(4000));
     if (error) throw new Error(`reviews: ${error.message}`);
     if (!data?.length) return null;
     return data.map((r) => ({ author: r.author, city: r.city, rating: r.rating, body: r.body, product: r.product_slug, photo: r.photo }));

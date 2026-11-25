@@ -40,7 +40,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   if (hasDb()) {
     const sb = supabaseService();
     for (let attempt = 0; attempt < 3 && !stored; attempt++) {
-      const { error } = await sb.from("orders").insert({
+      const { error } = await sb.from("shop_orders").insert({
         ref, payment_method: c.payment, lang: c.lang, customer_name: c.name, phone: c.phone, email: c.email || null,
         city: c.city, address: c.address || null, zone: c.zone, note: c.note || null,
         lines: lines as unknown as never, subtotal: t.subtotal, delivery: t.delivery, total: t.total, deposit: t.deposit,

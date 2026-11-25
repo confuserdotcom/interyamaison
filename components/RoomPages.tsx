@@ -4,10 +4,13 @@ import { Pic } from "@/components/site/Pic";
 import { mailto } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { pages } from "@/lib/pages";
+import { LIGHT_TONES } from "@/lib/lightsOn";
 import { roomPhotos } from "@/lib/photos";
 import { type RoomSlug, configLink, roomPages, roomSlugs } from "@/lib/roomPages";
 import type { Locale } from "@/lib/site";
 import { Block, Cta, Head, Strip } from "./ContentPages";
+import { LightsOn } from "./LightsOn";
+import { WallFill } from "./WallFill";
 
 export function RoomIndex({ lang }: { lang: Locale }) {
   const r = roomPages[lang];
@@ -46,7 +49,7 @@ export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale })
     <>
       <Head h1={c.h1} lede={c.lede} photo={photos[0]} lang={lang}>
         <div className="actions">
-          <Btn href={configLink(lang, slug)}>{r.ui.compose}</Btn>
+          <Btn plain href={configLink(lang, slug)}>{r.ui.compose}</Btn>
           <Btn variant="secondary" href={mailto(b, `${r.ui.subject} : ${c.h1}`)}>{pages[lang].cta.write}</Btn>
         </div>
       </Head>
@@ -63,6 +66,20 @@ export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale })
         </ol>
       </Block>
 
+      {slug === "salle-de-bain" && (
+        <LightsOn
+          h2={r.ui.lightsH} sub={r.ui.lightsSub} tones={r.ui.lightsTones.split("|")} cta={r.ui.lightsCta} label={r.ui.lightsAlt}
+          hrefs={LIGHT_TONES.map((tone) => configLink(lang, slug, { t: "", d: "", spec: { led: "back", tone } }))}
+        />
+      )}
+
+      {slug === "salon" && (
+        <WallFill
+          h2={r.ui.wallH} sub={r.ui.wallSub} cta={r.ui.wallCta} label={r.ui.wallAlt} sofa={r.ui.wallSofa} height={r.ui.wallHeight}
+          href={configLink(lang, slug, c.ideas[0])}
+        />
+      )}
+
       <Block h2={r.ui.ideasH}>
         <p className="lede">{r.ui.ideasSub}</p>
         <ul className="pg-cards room-ideas">
@@ -70,7 +87,7 @@ export async function RoomBody({ slug, lang }: { slug: RoomSlug; lang: Locale })
             <li key={idea.t}>
               <h3>{idea.t}</h3>
               <p>{idea.d}</p>
-              <Btn variant="secondary" href={configLink(lang, slug, idea)}>{r.ui.open3d}</Btn>
+              <Btn variant="secondary" plain href={configLink(lang, slug, idea)}>{r.ui.open3d}</Btn>
             </li>
           ))}
         </ul>
