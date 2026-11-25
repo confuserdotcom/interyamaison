@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Box, Check, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -82,9 +83,9 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
 
       <div className="buy-links">
         {p.config && (
-          <a className="quiet-link" href={`/${lang}/configurateur?${p.config.type === "mirror" ? p.config.query : `type=${p.config.type}&${p.config.query}`}&from=${p.slug}`}>
+          <Link className="quiet-link" href={`/${lang}/configurateur?${p.config.type === "mirror" ? p.config.query : `type=${p.config.type}&${p.config.query}`}&from=${p.slug}`}>
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
-          </a>
+          </Link>
         )}
         {wa && <a className="quiet-link" href={wa}>{t.whatsapp}</a>}
       </div>

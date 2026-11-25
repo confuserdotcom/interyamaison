@@ -3,6 +3,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span
       className={className}
+      role="img"
       aria-label="Interya"
       style={{ display: "inline-flex", alignItems: "baseline", gap: "0.28em", fontFamily: "var(--font-display), Georgia, serif", fontSize: "1.75rem", lineHeight: 1, color: "inherit" }}
     >

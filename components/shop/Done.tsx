@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { shopCopy } from "@/lib/shop/copy";
@@ -91,7 +92,7 @@ export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
           <ol className="steps">{t.done.steps(s.promise.callbackHours).map((x) => <li key={x}>{x}</li>)}</ol>
           {o && <LineList lines={o.lines} lang={lang} editable={false} />}
           {o && <p className="done-total">{t.cart.total} : <b>{o.totals.estimate ? "≈ " : ""}{mad(o.totals.total, lang)}</b></p>}
-          <a className="quiet-link" href={`/${lang}/catalogue`}>{t.done.another}</a>
+          <Link className="quiet-link" href={`/${lang}/catalogue`}>{t.done.another}</Link>
         </section>
       </div>
     </div>

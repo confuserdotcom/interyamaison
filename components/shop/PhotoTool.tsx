@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { track } from "@vercel/analytics";
@@ -94,10 +95,10 @@ export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string |
             <p className="found-type">{types[reading.type as keyof typeof types]}</p>
             <p>{lang === "fr" ? reading.summary_fr : reading.summary_en}</p>
             <p className="note">{t.confidence} : {Math.round(reading.confidence * 100)} %</p>
-            <a className="btn btn-big" href={studio(res!.query!)}>{t.open3d}</a>
+            <Link className="btn btn-big" href={studio(res!.query!)}>{t.open3d}</Link>
             <div className="row-links">
-              {reading.type !== "art" && <a className="quiet-link" href={studio(`type=art&w=60&h=80&frame=black&img=${encodeURIComponent(img)}`)}>{t.asIs}</a>}
-              {reading.type !== "neon" && <a className="quiet-link" href={studio(`type=neon&text=&w=90&color=pink&img=${encodeURIComponent(img)}`)}>{t.neonDraw}</a>}
+              {reading.type !== "art" && <Link className="quiet-link" href={studio(`type=art&w=60&h=80&frame=black&img=${encodeURIComponent(img)}`)}>{t.asIs}</Link>}
+              {reading.type !== "neon" && <Link className="quiet-link" href={studio(`type=neon&text=&w=90&color=pink&img=${encodeURIComponent(img)}`)}>{t.neonDraw}</Link>}
             </div>
           </div>
         )}

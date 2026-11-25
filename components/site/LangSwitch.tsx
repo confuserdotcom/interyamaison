@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { type Locale, locales } from "@/lib/site";
+
+/** FR / EN, keeping the current path */
+export function LangSwitch({ lang, label, path = "", className = "lang" }: { lang: Locale; label: string; path?: string; className?: string }) {
+  return (
+    <p className={className} aria-label={label}>
+      {locales.map((l) => (
+        <Link key={l} href={`/${l}${path}`} hrefLang={l} lang={l} aria-current={l === lang ? "true" : undefined}>
+          {l.toUpperCase()}
+        </Link>
+      ))}
+    </p>
+  );
+}

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { track } from "@vercel/analytics";
 import type { CategoryId } from "@/lib/shop/catalog";
@@ -53,19 +54,19 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
           <h2 className="caps-s">{t.results}</h2>
           <div className="pgrid pgrid-3">
             {picks.map((p) => (
-              <a key={p.slug} className="pcard" href={`/${lang}/produit/${p.slug}`}>
+              <Link key={p.slug} className="pcard" href={`/${lang}/produit/${p.slug}`}>
                 <span className="pcard-img">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.image} alt="" width={600} height={750} loading="lazy" />
                 </span>
                 <h3 className="piece-title"><span>{p.name}</span><span className="bar" aria-hidden="true">|</span><span className="kind">{p.kind}</span></h3>
                 <span className="pcard-price">{p.price}</span>
-              </a>
+              </Link>
             ))}
           </div>
           <div className="row-links">
             <button type="button" className="quiet-link as-button" onClick={() => setStep(0)}>{t.restart}</button>
-            <a className="quiet-link" href={`/${lang}/creer`}>{shopCopy[lang].shop.customCta}</a>
+            <Link className="quiet-link" href={`/${lang}/creer`}>{shopCopy[lang].shop.customCta}</Link>
           </div>
           <p className="note">{t.ask}</p>
         </div>

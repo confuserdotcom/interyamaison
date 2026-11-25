@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LegalBody } from "@/components/Legal";
-import { Footer, Nav } from "@/components/Sections";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { type LegalDocId, legalDocIds, legalDocs } from "@/lib/legal";
 import { seoMeta } from "@/lib/seo";
@@ -33,11 +34,11 @@ export default async function Page({ params }: Props) {
     <>
       <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
-      <Nav t={t} lang={l} path={path} />
+      <Header lang={l} path={path} />
       <main id="main" className="content-page">
         <LegalBody id={doc as LegalDocId} lang={l} />
       </main>
-      <Footer t={t} lang={l} path={path} />
+      <Footer lang={l} path={path} />
     </>
   );
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { NotFoundBody } from "@/components/ContentPages";
-import { Footer, Nav } from "@/components/Sections";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
 import { fontVars } from "@/lib/fonts";
 import { pages } from "@/lib/pages";
-import { dicts } from "@/lib/site";
 import "./globals.css";
 import "./galerie.css";
 
@@ -11,18 +11,17 @@ import "./galerie.css";
 export const metadata: Metadata = { title: `${pages.fr.notFound.title} — Interya`, robots: { index: false } };
 
 export default function GlobalNotFound() {
-  const t = dicts.fr;
   return (
     <html lang="fr" className={fontVars}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
       <body>
-        <Nav t={t} lang="fr" />
+        <Header lang="fr" />
         <main id="main">
           <NotFoundBody lang="fr" />
         </main>
-        <Footer t={t} lang="fr" />
+        <Footer lang="fr" />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Home } from "@/components/Home";
-import { Footer, Nav } from "@/components/Sections";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { type Locale, dicts, locales } from "@/lib/site";
 
@@ -14,11 +15,11 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
     <>
       <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
-      <Nav t={t} lang={l} tone="dark" />
+      <Header lang={l} />
       <main id="main">
         <Home lang={l} />
       </main>
-      <Footer t={t} lang={l} />
+      <Footer lang={l} />
     </>
   );
 }

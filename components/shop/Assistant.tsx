@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
@@ -62,13 +63,13 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
                 {m.cards?.length ? (
                   <span className="ai-cards">
                     {m.cards.map((c) => c.kind === "product" ? (
-                      <a key={c.slug} href={`/${lang}/produit/${c.slug}`} className="ai-card">
+                      <Link key={c.slug} href={`/${lang}/produit/${c.slug}`} className="ai-card">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={c.image} alt="" width={56} height={70} />
                         <span><b>{c.name}</b><i>{c.price}</i></span>
-                      </a>
+                      </Link>
                     ) : (
-                      <a key={c.href} href={c.href} className="ai-card ai-card-3d"><span><b>{c.label}</b><i>{c.price}</i></span></a>
+                      <Link key={c.href} href={c.href} className="ai-card ai-card-3d"><span><b>{c.label}</b><i>{c.price}</i></span></Link>
                     ))}
                   </span>
                 ) : null}

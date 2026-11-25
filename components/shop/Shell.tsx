@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Footer, Nav } from "@/components/Sections";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
 import { getBusiness } from "@/lib/businessFacts";
 import { whatsappLink } from "@/lib/business";
 import { shopCopy } from "@/lib/shop/copy";
@@ -16,9 +17,9 @@ export async function Shell({ lang, path, children, className = "", advisor = tr
   return (
     <>
       <a className="skip" href="#main">{t.nav.skip}</a>
-      <Nav t={t} lang={lang} path={path} />
+      <Header lang={lang} path={path} />
       <main id="main" className={`shop-main ${className}`}>{children}</main>
-      <Footer t={t} lang={lang} path={path} />
+      <Footer lang={lang} path={path} />
       {advisor && <Assistant lang={lang} copy={shopCopy[lang].assistant} whatsapp={wa} page={path} />}
     </>
   );

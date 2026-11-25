@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Box, Camera, MessagesSquare, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { whatsappLink } from "@/lib/business";
@@ -92,13 +93,13 @@ export async function Home({ lang }: { lang: Locale }) {
           <ul className="cats">
             {CATEGORIES.map((cat, i) => (
               <li key={cat.id}>
-                <a href={`${home}/catalogue/${cat.id}`} className="cat">
+                <Link href={`${home}/catalogue/${cat.id}`} className="cat">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={cat.cover.src} alt="" width={cat.cover.w} height={cat.cover.h} loading="lazy" />
                   <span className="cat-n">{String(i + 1).padStart(2, "0")}</span>
                   <span className="cat-name">{cat.name[lang]}</span>
                   <span className="cat-line">{cat.line[lang]}</span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -134,13 +135,13 @@ export async function Home({ lang }: { lang: Locale }) {
               const Icon = seeIcons[i];
               return (
                 <li key={it.t}>
-                  <a href={`${home}/${it.href}`}>
+                  <Link href={`${home}/${it.href}`}>
                     <span className="see-n">{String(i + 1).padStart(2, "0")}</span>
                     <Icon aria-hidden="true" strokeWidth={1} />
                     <h3>{it.t}</h3>
                     <p>{it.d}</p>
                     <span className="see-go">{c.see.go} →</span>
-                  </a>
+                  </Link>
                 </li>
               );
             })}
@@ -192,11 +193,11 @@ export async function Home({ lang }: { lang: Locale }) {
           <ul className="jgrid">
             {articles.slice(0, 4).map((a, i) => (
               <li key={a.slug} className={`j${i}`}>
-                <a href={`${home}/journal/${a.slug}`}>
+                <Link href={`${home}/journal/${a.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={journalPhotos[i].src} alt="" width={journalPhotos[i].w} height={journalPhotos[i].h} loading="lazy" />
                   <span>{a.title[lang]}</span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

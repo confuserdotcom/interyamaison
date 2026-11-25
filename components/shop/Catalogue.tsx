@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
@@ -33,9 +34,9 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
       </header>
 
       <nav className="wrap cat-tabs" aria-label={t.shop.title}>
-        <a href={`${home}/catalogue${qs({})}`} aria-current={!cat ? "page" : undefined}>{t.shop.all}</a>
+        <Link href={`${home}/catalogue${qs({})}`} aria-current={!cat ? "page" : undefined}>{t.shop.all}</Link>
         {CATEGORIES.map((c) => (
-          <a key={c.id} href={`${home}/catalogue/${c.id}${qs({})}`} aria-current={cat === c.id ? "page" : undefined}>{c.name[lang]}</a>
+          <Link key={c.id} href={`${home}/catalogue/${c.id}${qs({})}`} aria-current={cat === c.id ? "page" : undefined}>{c.name[lang]}</Link>
         ))}
       </nav>
 

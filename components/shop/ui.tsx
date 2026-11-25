@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight, BadgeCheck, CreditCard, PhoneCall, Ruler, Truck } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Product, minPrice, productUrl } from "@/lib/shop/catalog";
@@ -13,10 +14,10 @@ export const Eyebrow = ({ children, className = "" }: { children: ReactNode; cla
 
 /** a text link with a thin rule and an arrow: the site's quiet call to action */
 export const ArrowLink = ({ href, children, className = "", onClick }: { href: string; children: ReactNode; className?: string; onClick?: () => void }) => (
-  <a className={`arrow-link ${className}`} href={href} onClick={onClick}>
+  <Link className={`arrow-link ${className}`} href={href} onClick={onClick}>
     <span>{children}</span>
     <ArrowRight aria-hidden="true" strokeWidth={1.25} />
-  </a>
+  </Link>
 );
 
 /** "MIRROR | ORGANIC" style title, as on the catalogue cards */
@@ -28,7 +29,7 @@ export function ProductCard({ p, lang, priority = false }: { p: Product; lang: L
   const t = shopCopy[lang];
   const [a, b] = p.images;
   return (
-    <a className="pcard" href={productUrl(lang, p.slug)}>
+    <Link className="pcard" href={productUrl(lang, p.slug)}>
       <span className="pcard-img">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={a.src} alt={a.alt[lang]} width={a.w} height={a.h} loading={priority ? "eager" : "lazy"} />
@@ -38,7 +39,7 @@ export function ProductCard({ p, lang, priority = false }: { p: Product; lang: L
       </span>
       <PieceTitle name={p.name} kind={p.kind[lang]} />
       <span className="pcard-price">{p.variants.length > 1 ? `${t.shop.from} ` : ""}{mad(minPrice(p), lang)}</span>
-    </a>
+    </Link>
   );
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
@@ -34,7 +35,7 @@ export function Checkout({ lang, s, whatsapp }: { lang: Locale; s: ShopSettings;
     return (
       <div className="cart-empty">
         <p>{t.cart.empty}</p>
-        <a className="btn" href={`/${lang}/catalogue`}>{t.cart.emptyCta}</a>
+        <Link className="btn" href={`/${lang}/catalogue`}>{t.cart.emptyCta}</Link>
       </div>
     );
   }

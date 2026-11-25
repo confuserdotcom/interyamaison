@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
 import { shopCopy } from "@/lib/shop/copy";
 import { type CartLine, mad } from "@/lib/shop/order";
@@ -46,7 +47,7 @@ export function CartView({ lang }: { lang: Locale }) {
     return (
       <div className="cart-empty">
         <p>{t.empty}</p>
-        <a className="btn" href={`${home}/catalogue`}>{t.emptyCta}</a>
+        <Link className="btn" href={`${home}/catalogue`}>{t.emptyCta}</Link>
       </div>
     );
   }
@@ -59,8 +60,8 @@ export function CartView({ lang }: { lang: Locale }) {
           <div><dt>{t.delivery}</dt><dd className="muted">{t.deliveryAtCheckout}</dd></div>
         </dl>
         {lines.some((l) => l.estimate) && <p className="note">{t.estimateNote}</p>}
-        <a className="btn btn-big" href={`${home}/commande`}>{t.checkout}</a>
-        <a className="quiet-link" href={`${home}/catalogue`}>{t.continue}</a>
+        <Link className="btn btn-big" href={`${home}/commande`}>{t.checkout}</Link>
+        <Link className="quiet-link" href={`${home}/catalogue`}>{t.continue}</Link>
       </aside>
     </div>
   );
