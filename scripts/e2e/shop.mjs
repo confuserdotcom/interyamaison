@@ -32,6 +32,7 @@ await b.go(`${base}/fr/produit/miroir-organique-laiton`);
 await snap("product");
 const price0 = await b.ev("document.querySelector('.buy-price').textContent");
 await b.click(".opt-row .opt-btn:nth-child(2) input");
+await sleep(500);
 const price1 = await b.ev("document.querySelector('.buy-price').textContent");
 ok(price0 !== price1, `size changes the price (${price0} → ${price1})`);
 await b.click(".buy-add");

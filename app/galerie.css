@@ -180,3 +180,24 @@ a:hover .pic img { transform: scale(1.03); }
   .gal-dots button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--line); transition: background-color 0.2s; }
   .gal-dots button[aria-current="true"]::after { background: var(--ink); }
 }
+
+/* ---- motion: hero entrance, page transition, tabular prices ---- */
+/* markup: <h1><span class="enter-line"><span style="--i:0">Line</span></span>…</h1>; hero image: data-reveal data-enter */
+.enter-line { display: block; overflow: hidden; }
+.enter-line > span { display: block; transform: translateY(105%); animation: rise 0.9s var(--ease) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
+@keyframes rise { to { transform: none; } }
+
+.buy-price, .studio-amount, .cart-n { font-variant-numeric: tabular-nums; }
+
+::view-transition-old(.arch) { animation: arch-out 600ms var(--ease) both; }
+::view-transition-new(.arch) { animation: arch-in 400ms var(--ease) 200ms both; }
+@keyframes arch-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0 round 0 0 50% 50%); } }
+@keyframes arch-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter-line > span { transform: none; animation: none; }
+  ::view-transition-old(.arch), ::view-transition-old(root) { animation: fade-out 150ms linear both; }
+  ::view-transition-new(.arch), ::view-transition-new(root) { animation: arch-in 150ms linear both; }
+  ::view-transition-group(*) { animation-duration: 150ms; }
+  @keyframes fade-out { to { opacity: 0; } }
+}

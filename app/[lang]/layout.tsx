@@ -1,10 +1,11 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 import { fontVars } from "@/lib/fonts";
 import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
+import { Reveal } from "@/components/motion/Reveal";
 import { TrackClicks } from "@/components/TrackClicks";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
@@ -37,7 +38,8 @@ export default async function Layout({ children, params }: { children: ReactNode
       </head>
       <body>
         <ArchDefs />
-        {children}
+        <ViewTransition default="arch">{children}</ViewTransition>
+        <Reveal />
         <Analytics />
         <TrackClicks />
         <SpeedInsights />

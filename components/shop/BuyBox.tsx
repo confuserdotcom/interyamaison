@@ -8,6 +8,8 @@ import type { Product } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
 import type { Locale } from "@/lib/site";
+import { flyToCart } from "@/components/motion/flyToCart";
+import { usePriceCount } from "@/components/motion/usePriceCount";
 import { cart } from "./cart";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
@@ -21,6 +23,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const v = p.variants.find((x) => x.id === variant)!;
   const f = p.finishes?.find((x) => x.id === finish);
   const unit = v.price + (f?.delta ?? 0);
+  const total = usePriceCount(unit * qty);
 
   // "Order now" right after "Add" must not put the same piece in twice
   const lastAdded = useRef<string | null>(null);
@@ -39,7 +42,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
 
   return (
     <div className="buybox">
-      <p className="buy-price" aria-live="polite">{mad(unit * qty, lang)}{qty > 1 && <small> ({mad(unit, lang)} × {qty})</small>}</p>
+      <p className="buy-price" aria-live="polite">{mad(total, lang)}{qty > 1 && <small> ({mad(unit, lang)} × {qty})</small>}</p>
 
       {p.variants.length > 1 && (
         <fieldset className="opt">
@@ -75,7 +78,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <output>{qty}</output>
           <button type="button" onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
         </div>
-        <button type="button" className="btn btn-line buy-add" onClick={() => { add(); setAdded(true); setTimeout(() => setAdded(false), 2200); }}>
+        <button type="button" className="btn btn-line buy-add" onClick={() => { const img = document.querySelector<HTMLImageElement>(".gal-track img"); if (img) void flyToCart(img); add(); setAdded(true); setTimeout(() => setAdded(false), 2200); }}>
           {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
         </button>
       </div>

@@ -20,6 +20,7 @@ import {
   pieceFromQuery, pieceToQuery, woodStyles, woods, NEON_HEX, WOOD_HEX, PAPER_HEX, ART_FRAME_HEX, neonHeight,
 } from "@/lib/shop/pieces";
 import { DEFAULT_RATES, type Rates, mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";
+import { usePriceCount } from "@/components/motion/usePriceCount";
 import type { Capture } from "./exportImage";
 import type { View } from "./Scene";
 
@@ -188,6 +189,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   }, [spec, piece, linkRead, upload, fromSlug]);
 
   const estimate = piece ? pieceEstimate(piece, rates) : mirrorEstimate(spec, rates);
+  const shownPrice = usePriceCount(estimate.price);
   const pieceTitle = st.types[kind];
 
   const round = isRound(spec.shape);
@@ -473,7 +475,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
         <div className="studio-price" aria-live="polite">
           <p className="caps-s">{st.estimate}</p>
-          <p className="studio-amount">≈ {mad(estimate.price, lang)}</p>
+          <p className="studio-amount">≈ {mad(shownPrice, lang)}</p>
           <p className="studio-note">{st.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {st.estimateNote}</p>
           <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
         </div>
