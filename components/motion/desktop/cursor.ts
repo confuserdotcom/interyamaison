@@ -19,7 +19,7 @@ export function cursor(): () => void {
   el.append(disc);
   document.body.append(el);
 
-  let x = -100, y = -100, tx = -100, ty = -100, raf = 0, first = true;
+  let x = -100, y = -100, tx = -100, ty = -100, raf = 0, first = true, outside = false;
 
   const frame = () => {
     x += (tx - x) * 0.2;
@@ -32,7 +32,11 @@ export function cursor(): () => void {
     if (e.pointerType !== "mouse") return;
     tx = e.clientX; ty = e.clientY;
     if (first) { x = tx; y = ty; first = false; }
-    const t = e.target instanceof Element ? e.target : null;
+    outside = false;
+    setState(e.target instanceof Element ? e.target : null);
+    if (!raf) raf = requestAnimationFrame(frame);
+  };
+  const setState = (t: Element | null) => {
     let state = "dot";
     if (!t || t.closest("input, textarea, select, [contenteditable]")) state = "hidden";
     else {
@@ -40,16 +44,24 @@ export function cursor(): () => void {
       if (c === "view" || c === "drag") { state = c; label.textContent = words[c]; }
     }
     if (el.dataset.state !== state) el.dataset.state = state;
-    if (!raf) raf = requestAnimationFrame(frame);
   };
-  const leave = () => { el.dataset.state = "hidden"; };
+  const leave = () => { outside = true; el.dataset.state = "hidden"; };
+  // the page can scroll under a still pointer: hit-test again, once per frame
+  let sraf = 0;
+  const scroll = () => {
+    if (first || outside || sraf) return;
+    sraf = requestAnimationFrame(() => { sraf = 0; setState(document.elementFromPoint(tx, ty)); });
+  };
 
   addEventListener("pointermove", move, { passive: true });
+  addEventListener("scroll", scroll, { passive: true });
   document.documentElement.addEventListener("pointerleave", leave);
 
   return () => {
     cancelAnimationFrame(raf);
+    cancelAnimationFrame(sraf);
     removeEventListener("pointermove", move);
+    removeEventListener("scroll", scroll);
     document.documentElement.removeEventListener("pointerleave", leave);
     el.remove();
   };

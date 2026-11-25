@@ -16,7 +16,9 @@ export function MotionLoader() {
     if (!ok) return;
     let stop: (() => void) | undefined;
     let dead = false;
-    const go = () => import("./desktop").then((m) => { if (!dead) stop = m.start(); });
+    const go = () => import("./desktop")
+      .then((m) => { if (!dead) stop = m.start(); })
+      .catch((e) => console.warn("motion layer did not load", e));
     const idle = "requestIdleCallback" in window;
     const id = idle ? requestIdleCallback(go, { timeout: 2000 }) : window.setTimeout(go, 1200);
     return () => {

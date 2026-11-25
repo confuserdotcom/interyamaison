@@ -56,6 +56,9 @@ export function ripple(): () => void {
   let mesh: Mesh | null = null;
   let dead = false;
   const textures = new Map<string, Texture>();
+  const ready = new WeakSet<Texture>();
+  /** a box we could not show yet (no loaded image): not retried on every move */
+  let skipped: HTMLElement | null = null;
 
   let active: HTMLElement | null = null;
   let leftAt = 0, s = 0, sAtLeave = 0, raf = 0, t0 = performance.now();
@@ -90,38 +93,51 @@ export function ripple(): () => void {
     const imgs = Array.from(box.querySelectorAll("img")).filter((i) => i.complete && i.naturalWidth > 0);
     return imgs[imgs.length - 1] ?? null;
   };
+  const dropTextures = () => {
+    const gl = renderer?.gl;
+    if (gl) for (const t of textures.values()) if (t.texture) gl.deleteTexture(t.texture);
+    textures.clear();
+  };
+  /** the texture for an image, or null while it is still loading */
   const textureFor = (img: HTMLImageElement) => {
     const gl = renderer!.gl;
     const src = img.currentSrc || img.src;
     let tex = textures.get(src);
-    if (tex) return tex;
+    if (tex) return ready.has(tex) ? tex : null;
+    if (textures.size >= 16) dropTextures();
     tex = new Texture(gl, { generateMipmaps: false, minFilter: gl.LINEAR, magFilter: gl.LINEAR });
-    if (new URL(src, location.href).origin === location.origin) tex.image = img;
-    else {
-      // a remote picture needs CORS to be read by WebGL
-      const copy = new Image();
-      copy.crossOrigin = "anonymous";
-      copy.onload = () => { tex!.image = copy; };
-      copy.src = src;
-    }
-    if (textures.size > 16) textures.clear();
     textures.set(src, tex);
-    return tex;
+    if (new URL(src, location.href).origin === location.origin) {
+      tex.image = img;
+      ready.add(tex);
+      return tex;
+    }
+    // a remote picture needs CORS to be read by WebGL: wait for the copy
+    const copy = new Image();
+    copy.crossOrigin = "anonymous";
+    copy.onload = () => { tex!.image = copy; ready.add(tex!); skipped = null; };
+    copy.src = src;
+    return null;
   };
 
+  const skip = (box: HTMLElement) => {
+    skipped = box;
+    // an image in the box finishing its load makes it worth another try
+    box.addEventListener("load", () => { if (skipped === box) skipped = null; }, { capture: true, once: true });
+  };
   const enter = (box: HTMLElement) => {
     if (!init()) return;
     const img = pickImage(box);
-    if (!img) return;
     const r = box.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return;
+    const tex = img && r.width >= 2 && r.height >= 2 ? textureFor(img) : null;
+    if (!img || !tex) { skip(box); return; }
     const canvas = renderer!.gl.canvas;
     canvas.classList.remove("is-on");
     box.append(canvas);
     renderer!.setSize(r.width, r.height);
     const ia = img.naturalWidth / img.naturalHeight, ea = r.width / r.height;
     const u = program!.uniforms;
-    u.tMap.value = textureFor(img);
+    u.tMap.value = tex;
     u.uCover.value = ia > ea ? [ea / ia, 1] : [1, ia / ea];
     u.uAspect.value = ea;
     active = box;
@@ -167,7 +183,8 @@ export function ripple(): () => void {
 
   const hit = (el: Element | null) => {
     const box = el?.closest<HTMLElement>("[data-ripple]") ?? null;
-    if (box === active) return;
+    if (box === active || (box && box === skipped)) return;
+    skipped = null;
     leave();
     if (box) enter(box);
   };
@@ -196,7 +213,7 @@ export function ripple(): () => void {
       const gl = renderer.gl;
       gl.canvas.removeEventListener("webglcontextlost", lost);
       gl.canvas.remove();
-      for (const t of textures.values()) if (t.texture) gl.deleteTexture(t.texture);
+      dropTextures();
       program?.remove();
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     }
