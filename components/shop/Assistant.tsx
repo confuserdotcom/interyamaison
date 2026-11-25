@@ -52,7 +52,7 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
       {open && (
         <section className="ai-panel" role="dialog" aria-label={t.title}>
           <header>
-            <p className="caps-s">{t.title}</p>
+            <p className="tag">{t.title}</p>
             <button type="button" onClick={() => setOpen(false)} aria-label={t.close}><X aria-hidden="true" strokeWidth={1.25} /></button>
           </header>
           <ol ref={list} className="ai-list" aria-live="polite">
@@ -93,7 +93,7 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
           {whatsapp && <a className="ai-human" href={whatsapp}>{t.human}</a>}
         </section>
       )}
-      <button type="button" className="ai-open" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+      <button type="button" className="ai-open" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t.open}>
         <MessageCircle aria-hidden="true" strokeWidth={1.25} /><span>{t.open}</span>
       </button>
     </div>

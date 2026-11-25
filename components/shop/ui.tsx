@@ -8,11 +8,6 @@ import type { Locale } from "@/lib/site";
 // the card lives on its own so pages that show it do not ship lucide (a client module) with it
 export { ProductCard } from "./ProductCard";
 
-/** small uppercase label above a heading, like a magazine's section name */
-export const Eyebrow = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <p className={`eyebrow ${className}`}>{children}</p>
-);
-
 /** a text link with a thin rule and an arrow: the site's quiet call to action */
 export const ArrowLink = ({ href, children, className = "", onClick }: { href: string; children: ReactNode; className?: string; onClick?: () => void }) => (
   <Link className={`arrow-link ${className}`} href={href} onClick={onClick}>

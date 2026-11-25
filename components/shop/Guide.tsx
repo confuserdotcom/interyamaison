@@ -4,6 +4,8 @@ import { useState } from "react";
 import { track } from "@vercel/analytics";
 import type { CategoryId } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
+import { Btn } from "@/components/site/Btn";
+import { Pic } from "@/components/site/Pic";
 import type { Locale } from "@/lib/site";
 
 export type GuideItem = { slug: string; name: string; kind: string; price: string; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
@@ -37,36 +39,40 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
   if (step === 3 && picks.length) track("guide_done", { room, mood, budget });
 
   const options: [string, string][][] = [rooms, t.moods, t.budgets];
+  const back = lang === "fr" ? "Retour" : "Back";
   return (
     <div className="guide">
       {step < 3 ? (
         <fieldset className="guide-q" key={step}>
-          <legend><span className="cat-n">{`0${step + 1} / 03`}</span><span className="caps">{t.q[step]}</span></legend>
+          <legend>
+            <span className="guide-progress" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1} aria-label={`${step + 1} / 3`}>
+              <i style={{ width: `${((step + 1) / 3) * 100}%` }} />
+            </span>
+            <span className="tag">{`0${step + 1} / 03`}</span><span className="guide-title">{t.q[step]}</span></legend>
           <div className="guide-opts">
             {options[step].map(([v, l]) => (
               <button key={v} type="button" className="guide-opt" onClick={() => pick(() => (step === 0 ? setRoom(v) : step === 1 ? setMood(v) : setBudget(Number(v))))}>{l}</button>
             ))}
           </div>
-          {step > 0 && <button type="button" className="quiet-link as-button" onClick={() => setStep((s) => s - 1)}>←</button>}
+          {step > 0 && <Btn variant="text" className="guide-back" onClick={() => setStep((s) => s - 1)}>← {back}</Btn>}
         </fieldset>
       ) : (
-        <div>
-          <h2 className="caps-s">{t.results}</h2>
-          <div className="pgrid pgrid-3">
+        <div className="guide-results">
+          <h2>{t.results}</h2>
+          <div className="cgrid guide-grid">
             {picks.map((p) => (
               <Link key={p.slug} className="pcard" href={`/${lang}/produit/${p.slug}`}>
                 <span className="pcard-img">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.image} alt="" width={600} height={750} loading="lazy" />
+                  <Pic src={p.image} alt="" w={600} h={750} sizes="(min-width:1025px) 30vw, 50vw" />
                 </span>
-                <h3 className="piece-title"><span>{p.name}</span><span className="bar" aria-hidden="true">|</span><span className="kind">{p.kind}</span></h3>
-                <span className="pcard-price">{p.price}</span>
+                <h3 className="pcard-name">{p.name}</h3>
+                <span className="pcard-meta">{p.kind} · {p.price}</span>
               </Link>
             ))}
           </div>
           <div className="row-links">
-            <button type="button" className="quiet-link as-button" onClick={() => setStep(0)}>{t.restart}</button>
-            <Link className="quiet-link" href={`/${lang}/creer`}>{shopCopy[lang].shop.customCta}</Link>
+            <Btn variant="secondary" onClick={() => setStep(0)}>{t.restart}</Btn>
+            <Btn variant="text" href={`/${lang}/creer`}>{shopCopy[lang].shop.customCta}</Btn>
           </div>
           <p className="note">{t.ask}</p>
         </div>

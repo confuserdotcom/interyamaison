@@ -35,7 +35,7 @@ export function ContactForm({ c, email }: { c: Copy; email: string }) {
   };
 
   return (
-    <form className="contact-form card tint-0" onSubmit={submit} noValidate>
+    <form className="contact-form" onSubmit={submit} noValidate>
       <h2>{c.formH}</h2>
       <div className="field-row">
         <label>
@@ -70,7 +70,7 @@ export function ContactForm({ c, email }: { c: Copy; email: string }) {
         ))}
       </fieldset>
       {error && <p id="contact-error" className="form-error" role="alert">{c.required}</p>}
-      <button className="btn btn-big" type="submit">{c.send}</button>
+      <button className="btn btn--primary" type="submit">{c.send}</button>
       <p className="form-note">{c.sendNote}</p>
     </form>
   );

@@ -1,5 +1,4 @@
 "use client";
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { sendLead } from "@/app/[lang]/leads";
 import type { Locale } from "@/lib/site";
@@ -38,10 +37,10 @@ export function LeadForm({ lang, whatsapp, kind = "contact", upload, analysis, m
       <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
       {state === "bad" && <p className="form-error" role="alert">{t.bad}</p>}
       <div className="lead-actions">
-        <button className="arrow-link as-button" disabled={state === "busy"}>
-          <span>{state === "busy" ? t.sending : t.send}</span><ArrowRight aria-hidden="true" strokeWidth={1.25} />
+        <button className="btn btn--primary" type="submit" disabled={state === "busy"}>
+          {state === "busy" ? t.sending : t.send}
         </button>
-        {whatsapp && <a className="quiet-link" href={whatsapp}>{t.wa}</a>}
+        {whatsapp && <a className="link" href={whatsapp}>{t.wa}</a>}
       </div>
     </form>
   );

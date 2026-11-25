@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Guide } from "@/components/shop/Guide";
 import { Shell, isLocale } from "@/components/shop/Shell";
-import { Eyebrow } from "@/components/shop/ui";
 import { roomSlugs } from "@/lib/roomPages";
 import { ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
@@ -30,10 +29,9 @@ export default async function Page({ params }: Props) {
   const rooms = roomSlugs.map((r) => [r, ROOM_LABELS[r][lang]] as [string, string]);
   return (
     <Shell lang={lang} path="/conseil">
-      <div className="wrap page-pad">
-        <header className="ed-head">
-          <Eyebrow>{t.title}</Eyebrow>
-          <h1 className="caps">{t.h1}</h1>
+      <div className="wrap guide-page">
+        <header className="cat-head">
+          <h1>{t.h1}</h1>
           <p className="lede">{t.lede}</p>
         </header>
         <Guide lang={lang} items={items} rooms={rooms} />

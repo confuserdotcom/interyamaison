@@ -1,61 +1,72 @@
 import type { ReactNode } from "react";
+import { Btn } from "@/components/site/Btn";
+import { Pic } from "@/components/site/Pic";
 import { mailto, whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { type PageId, type PagesDict, pages } from "@/lib/pages";
+import { PHOTOS, type Photo } from "@/lib/photos";
 import type { Locale } from "@/lib/site";
-import { ArchReveal } from "./ArchReveal";
-import { CncCut } from "./CncCut";
-import { DayStrip } from "./DayStrip";
 import { ContactForm } from "./ContactForm";
-import { DrawOnView } from "./DrawOnView";
-import { Process } from "./Process";
-import { Rise } from "./Rise";
-import { pageArt } from "./pageArt";
-import { PhotoStrip } from "./PhotoStrip";
-import { PHOTOS } from "@/lib/photos";
 
 type Item = { t: string; d: string };
 
-/** The top of every content page: the title rises, the drawing draws itself. */
-export function Head({ h1, lede, art, children, viewBox = "0 0 240 200" }: { h1: string; lede: string; art: ReactNode; children?: ReactNode; viewBox?: string }) {
+/** The top of every content page: title and lede on the left, one arch photograph on the right when there is one. */
+export function Head({ h1, lede, photo, lang, children }: { h1: string; lede: string; photo?: Photo; lang: Locale; children?: ReactNode }) {
   return (
-    <header className="page-head">
-      <div className="wrap page-head-grid">
-        <div className="page-head-copy">
-          <Rise as="h1" text={h1} />
-          <p className="lede">{lede}</p>
-          {children}
-        </div>
-        <DrawOnView className="page-head-art">
-          <svg viewBox={viewBox} aria-hidden="true">{art}</svg>
-        </DrawOnView>
+    <header className="pg-head wrap" data-photo={photo ? "" : undefined}>
+      <div className="pg-head-copy">
+        <h1>{h1}</h1>
+        <p className="lede">{lede}</p>
+        {children}
       </div>
+      {photo && (
+        <div className="pg-head-pic" data-reveal data-enter>
+          <Pic src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} sizes="(min-width:1025px) 36vw, 90vw" shape="arch" priority />
+        </div>
+      )}
     </header>
   );
 }
 
-/** A titled group of cards, each with an optional drawing. */
-export function Cards({ h2, items, art, numbered = false, tone = "paper" }: {
-  h2: string; items: Item[]; art?: ReactNode[]; numbered?: boolean; tone?: "paper" | "cream";
-}) {
+/** A titled block on the page; `tint` puts it on the surface colour. */
+export function Block({ h2, tint = false, children, className = "" }: { h2?: string; tint?: boolean; children: ReactNode; className?: string }) {
   return (
-    <section className={`page-block tone-${tone}`}>
+    <section className={`pg-block${tint ? " pg-block--tint" : ""} ${className}`.trim()}>
       <div className="wrap">
-        <Rise text={h2} />
-        <ul className={`page-cards${items.length === 4 ? " four" : ""}`}>
-          {items.map((it, i) => (
-            <li key={it.t} className={`card tint-${i % 3}`}>
-              {art?.[i] && (
-                <DrawOnView className="page-card-art">
-                  <svg viewBox="0 0 240 200" aria-hidden="true">{art[i]}</svg>
-                </DrawOnView>
-              )}
-              {numbered && <span className="hand page-n">{i + 1}</span>}
-              <h3>{it.t}</h3>
-              <p>{it.d}</p>
-            </li>
+        {h2 && <h2>{h2}</h2>}
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** A titled group of short cards: a rule, a title, two lines. */
+export function Cards({ h2, items, numbered = false, tint = false }: { h2: string; items: Item[]; numbered?: boolean; tint?: boolean }) {
+  return (
+    <Block h2={h2} tint={tint}>
+      <ul className={`pg-cards${items.length === 4 ? " four" : ""}`}>
+        {items.map((it, i) => (
+          <li key={it.t}>
+            {numbered && <span className="tag">{`0${i + 1}`}</span>}
+            <h3>{it.t}</h3>
+            <p>{it.d}</p>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
+/** A row of the atelier's own photographs, no captions. */
+export function Strip({ photos, lang }: { photos: Photo[]; lang: Locale }) {
+  return (
+    <section className="pg-block pg-strip-block">
+      <div className="wrap">
+        <div className="pg-strip" style={{ "--n": Math.min(photos.length, 4) } as React.CSSProperties}>
+          {photos.slice(0, 4).map((ph) => (
+            <Pic key={ph.src} src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:1025px) 25vw, 50vw" />
           ))}
-        </ul>
+        </div>
       </div>
     </section>
   );
@@ -66,14 +77,14 @@ export async function Cta({ p, lang, subject, body, primary }: { p: PagesDict; l
   const b = await getBusiness();
   const wa = whatsappLink(b, subject ?? p.cta.subject);
   return (
-    <section className="page-cta">
-      <div className="wrap page-cta-inner">
-        <Rise text={p.cta.h2} />
+    <section className="pg-cta">
+      <div className="wrap pg-cta-inner">
+        <h2>{p.cta.h2}</h2>
         <p className="lede">{p.cta.sub}</p>
         <div className="actions">
-          <a className="btn btn-big" href={mailto(b, subject ?? p.cta.subject, body)}>{primary ?? p.cta.write}</a>
-          {wa && <a className="btn btn-big btn-line" href={wa}>{p.cta.whatsapp}</a>}
-          <a className="btn btn-big btn-line" href={`/${lang}/configurateur`}>{p.cta.configure}</a>
+          <Btn href={mailto(b, subject ?? p.cta.subject, body)}>{primary ?? p.cta.write}</Btn>
+          {wa && <Btn variant="secondary" href={wa}>{p.cta.whatsapp}</Btn>}
+          <Btn variant="text" href={`/${lang}/configurateur`}>{p.cta.configure}</Btn>
         </div>
       </div>
     </section>
@@ -84,12 +95,12 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.atelier;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.bench} />
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang} />
       <Cards h2={c.valuesH} items={c.values} />
-      <DayStrip h2={c.dayH} items={c.day} lang={lang} />
-      <Process h2={p.process.h2} sub={p.process.sub} steps={p.process.steps} />
-      <PhotoStrip h2={p.photos.atelier} lang={lang} photos={[PHOTOS.showroom, PHOTOS.prayerCorner, PHOTOS.artGoldFlowers, PHOTOS.bathRound]} />
-      <Cards h2={c.toolsH} items={c.tools} art={[pageArt.machine, pageArt.bench, pageArt.storefront]} tone="cream" />
+      <Cards h2={c.dayH} items={c.day} numbered tint />
+      <Cards h2={p.process.h2} items={p.process.steps} numbered />
+      <Strip photos={[PHOTOS.showroomLadder, PHOTOS.prayerCorner, PHOTOS.artGoldFlowers, PHOTOS.bathRound]} lang={lang} />
+      <Cards h2={c.toolsH} items={c.tools} tint />
       <Cta p={p} lang={lang} />
     </>
   );
@@ -100,36 +111,30 @@ async function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages["sur-mesure"];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.shapes}>
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.prayerCorner} lang={lang}>
         <div className="actions">
-          <a className="btn" href={mailto(b, c.subject)}>{c.send}</a>
-          <a className="btn btn-line" href={`/${lang}/configurateur`}>{p.cta.configure}</a>
+          <Btn href={mailto(b, c.subject)}>{c.send}</Btn>
+          <Btn variant="secondary" href={`/${lang}/configurateur`}>{p.cta.configure}</Btn>
         </div>
       </Head>
-      <section className="page-block cnc-section">
-        <div className="wrap">
-          <div>
-            <Rise text={c.cutH} />
-            <p className="lede">{c.cutSub}</p>
-          </div>
-          <CncCut steps={c.cutSteps} label={c.cutAlt} />
-        </div>
-      </section>
-      <Cards h2={c.makeH} items={c.make} art={pageArt.makeArt} />
-      <PhotoStrip h2={p.photos.cnc} lang={lang} photos={[PHOTOS.prayerCorner, PHOTOS.organicBrass, PHOTOS.wavyStanding]} tone="cream" />
-      <Cards h2={c.howH} items={c.how} art={pageArt.howArt} numbered tone="cream" />
-      <section className="page-block">
-        <div className="wrap files">
-          <Rise text={c.filesH} />
-          <dl className="files-list">
-            {c.files.map((f) => (
-              <div key={f.t}><dt>{f.t}</dt><dd>{f.d}</dd></div>
-            ))}
-          </dl>
-          <p className="files-note">{c.filesNote}</p>
-          <a className="btn" href={mailto(b, c.subject)}>{c.send}</a>
-        </div>
-      </section>
+      <Block h2={c.cutH}>
+        <p className="lede">{c.cutSub}</p>
+        <ol className="pg-steps">
+          {c.cutSteps.map((s, i) => <li key={s}><span className="tag">{`0${i + 1}`}</span>{s}</li>)}
+        </ol>
+      </Block>
+      <Cards h2={c.makeH} items={c.make} tint />
+      <Strip photos={[PHOTOS.prayerCorner, PHOTOS.organicBrass, PHOTOS.wavyStanding]} lang={lang} />
+      <Cards h2={c.howH} items={c.how} numbered />
+      <Block h2={c.filesH} tint className="files">
+        <dl className="files-list">
+          {c.files.map((f) => (
+            <div key={f.t}><dt>{f.t}</dt><dd>{f.d}</dd></div>
+          ))}
+        </dl>
+        <p className="files-note">{c.filesNote}</p>
+        <Btn href={mailto(b, c.subject)}>{c.send}</Btn>
+      </Block>
       <Cta p={p} lang={lang} subject={c.subject} primary={c.send} />
     </>
   );
@@ -140,13 +145,13 @@ async function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.professionnels;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.series}>
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.organicBrass} lang={lang}>
         <div className="actions">
-          <a className="btn" href={mailto(b, c.subject, c.body)}>{c.ask}</a>
+          <Btn href={mailto(b, c.subject, c.body)}>{c.ask}</Btn>
         </div>
       </Head>
-      <Cards h2={c.forH} items={c.for} art={pageArt.forArt} />
-      <Cards h2={c.whyH} items={c.why} numbered tone="cream" />
+      <Cards h2={c.forH} items={c.for} />
+      <Cards h2={c.whyH} items={c.why} numbered tint />
       <Cta p={p} lang={lang} subject={c.subject} body={c.body} primary={c.ask} />
     </>
   );
@@ -158,34 +163,33 @@ async function Showroom({ p, lang }: { p: PagesDict; lang: Locale }) {
   const hours = b.hours[lang];
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.storefront}>
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang}>
         <div className="actions">
-          <a className="btn" href={mailto(b, c.subject)}>{c.book}</a>
+          <Btn href={mailto(b, c.subject)}>{c.book}</Btn>
         </div>
       </Head>
-      <ArchReveal h2={c.archH} sub={c.archSub} src={PHOTOS.showroom.src} alt={PHOTOS.showroom.alt[lang]} w={PHOTOS.showroom.w} h={PHOTOS.showroom.h} />
-      <Cards h2={c.whatH} items={c.what} />
-      <PhotoStrip h2={p.photos.showroom} lang={lang} photos={[PHOTOS.showroomLadder, PHOTOS.organicBrass, PHOTOS.artPeony, PHOTOS.artBlue]} />
-      <section className="page-block tone-cream">
-        <div className="wrap visit">
-          <Rise text={c.whereH} />
-          <dl className="visit-list">
-            <div>
-              <dt>{c.address}</dt>
-              <dd>{b.street ? `${b.street}, ${b.city}` : `${b.city}. ${c.soon}`}</dd>
-            </div>
-            <div>
-              <dt>{c.hours}</dt>
-              <dd>{hours ? hours.map((h) => <span key={h}>{h}</span>) : c.soon}</dd>
-            </div>
-          </dl>
-          <p className="hand visit-bring">{c.bring}</p>
-          <div className="actions">
-            <a className="btn" href={mailto(b, c.subject)}>{c.book}</a>
-            {b.mapsUrl && <a className="btn btn-line" href={b.mapsUrl} rel="noopener" target="_blank">{c.directions}</a>}
+      <Block h2={c.archH}>
+        <p className="lede">{c.archSub}</p>
+      </Block>
+      <Cards h2={c.whatH} items={c.what} tint />
+      <Strip photos={[PHOTOS.showroomLadder, PHOTOS.organicBrass, PHOTOS.artPeony, PHOTOS.artBlue]} lang={lang} />
+      <Block h2={c.whereH} className="visit">
+        <dl className="visit-list">
+          <div>
+            <dt>{c.address}</dt>
+            <dd>{b.street ? `${b.street}, ${b.city}` : `${b.city}. ${c.soon}`}</dd>
           </div>
+          <div>
+            <dt>{c.hours}</dt>
+            <dd>{hours ? hours.map((h) => <span key={h}>{h}</span>) : c.soon}</dd>
+          </div>
+        </dl>
+        <p className="visit-bring">{c.bring}</p>
+        <div className="actions">
+          <Btn href={mailto(b, c.subject)}>{c.book}</Btn>
+          {b.mapsUrl && <Btn variant="secondary" href={b.mapsUrl} target="_blank">{c.directions}</Btn>}
         </div>
-      </section>
+      </Block>
       <Cta p={p} lang={lang} subject={c.subject} />
     </>
   );
@@ -203,8 +207,8 @@ function Faq({ p, lang }: { p: PagesDict; lang: Locale }) {
   };
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.question} />
-      <section className="page-block">
+      <Head h1={c.h1} lede={c.lede} lang={lang} />
+      <section className="pg-block">
         <div className="wrap faq">
           {c.groups.map((g) => (
             <div key={g.h} className="faq-group">
@@ -229,16 +233,13 @@ function Delivery({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.livraison;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.truck} />
+      <Head h1={c.h1} lede={c.lede} lang={lang} />
       <Cards h2={c.title} items={c.blocks} />
-      <section className="page-block tone-cream">
-        <div className="wrap prep">
-          <Rise text={c.prepH} />
-          <ul className="prep-list">
-            {c.prep.map((x) => <li key={x}>{x}</li>)}
-          </ul>
-        </div>
-      </section>
+      <Block h2={c.prepH} tint className="prep">
+        <ol className="prep-list">
+          {c.prep.map((x) => <li key={x}>{x}</li>)}
+        </ol>
+      </Block>
       <Cta p={p} lang={lang} />
     </>
   );
@@ -248,16 +249,14 @@ function Care({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.entretien;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.spray} />
-      <section className="page-block">
-        <div className="wrap">
-          <dl className="care-list">
-            {c.items.map((it, i) => (
-              <div key={it.t} className={`tint-${i % 3}`}><dt>{it.t}</dt><dd>{it.d}</dd></div>
-            ))}
-          </dl>
-        </div>
-      </section>
+      <Head h1={c.h1} lede={c.lede} lang={lang} />
+      <Block>
+        <dl className="care-list">
+          {c.items.map((it) => (
+            <div key={it.t}><dt>{it.t}</dt><dd>{it.d}</dd></div>
+          ))}
+        </dl>
+      </Block>
       <Cta p={p} lang={lang} />
     </>
   );
@@ -271,8 +270,8 @@ async function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
     .filter((x): x is [string, string] => Boolean(x[1]));
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} art={pageArt.question} />
-      <section className="page-block">
+      <Head h1={c.h1} lede={c.lede} lang={lang} />
+      <section className="pg-block">
         <div className="wrap contact-grid">
           <ContactForm c={c} email={b.email} />
           <aside className="contact-direct">
@@ -308,7 +307,7 @@ async function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
                 <dd>{socials.map(([name, href]) => <a key={name} href={href} rel="noopener" target="_blank">{name}</a>)}</dd>
               </div>
             </dl>
-            <p className="hand contact-dm">{c.dm}</p>
+            <p className="contact-dm">{c.dm}</p>
           </aside>
         </div>
       </section>

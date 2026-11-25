@@ -21,6 +21,7 @@ import {
 } from "@/lib/shop/pieces";
 import { DEFAULT_RATES, type Rates, mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";
 import { usePriceCount } from "@/components/motion/usePriceCount";
+import { Btn } from "@/components/site/Btn";
 import type { Capture } from "./exportImage";
 import type { View } from "./Scene";
 
@@ -275,7 +276,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
             fallback={<p className="studio-fallback">{s.noWebgl}</p>}
           />
         )}
-        {!close && !piece && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
+        {!close && !piece && <p className="studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
         {close && !piece && (
           <button type="button" className="chip studio-back" onClick={() => setClose(false)}>
             <span>{s.backToRoom}</span>
@@ -290,7 +291,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
       <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); addToOrder(true); }}>
         <fieldset className="kind-switch">
-          <legend className="caps-s">{st.type}</legend>
+          <legend className="tag">{st.type}</legend>
           <Choice name="kind" ids={KINDS} value={kind} label={(id) => st.types[id]} onPick={pickKind} />
         </fieldset>
         <h1>{kind === "mirror" ? s.h1 : `${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
@@ -474,7 +475,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         </div>
 
         <div className="studio-price">
-          <p className="caps-s">{st.estimate}</p>
+          <p className="tag">{st.estimate}</p>
           <p className="studio-amount-wrap">
             <span className="sr-only" aria-live="polite">≈ {mad(estimate.price, lang)}</span>
             <span className="studio-amount" aria-hidden="true">≈ {mad(shownPrice, lang)}</span>
@@ -483,19 +484,19 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
         </div>
 
-        <button className="btn btn-big" type="submit">{st.order}</button>
+        <Btn type="submit" className="btn--full">{st.order}</Btn>
         {/* on a phone the price and the button stay in reach while the options scroll */}
         <div className="studio-bar" aria-hidden="true">
           <span>≈ {mad(estimate.price, lang)}</span>
-          <button className="btn" type="submit" tabIndex={-1}>{st.order}</button>
+          <button className="btn btn--primary" type="submit" tabIndex={-1}>{st.order}</button>
         </div>
         <div className="studio-actions">
-          <button type="button" className="btn btn-line btn-small" onClick={() => addToOrder(false)}>{st.add}</button>
-          {whatsapp && <button type="button" className="quiet-link as-button" onClick={openWhatsApp}>{st.whatsapp}</button>}
+          <Btn variant="secondary" onClick={() => addToOrder(false)}>{st.add}</Btn>
+          {whatsapp && <Btn variant="text" onClick={openWhatsApp}>{st.whatsapp}</Btn>}
         </div>
 
         <div className="studio-export">
-          <button type="button" className="btn btn-line btn-small" disabled={!shoot || exporting === "busy"} onClick={download}>
+          <button type="button" className="btn btn--secondary" disabled={!shoot || exporting === "busy"} onClick={download}>
             {exporting === "busy" ? s.exporting : s.download}
           </button>
           <Toggle on={imageOnly} label={s.imageOnly} onChange={setImageOnly} />

@@ -1,11 +1,11 @@
 "use client";
-import Link from "next/link";
 import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import type { Reading } from "@/lib/ai/vision";
 import { shopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
+import { Btn } from "@/components/site/Btn";
 import { LeadForm } from "./LeadForm";
 
 export const UPLOAD_KEY = "interya-upload";
@@ -21,6 +21,11 @@ async function shrink(file: File, max: number, quality = 0.86): Promise<Blob> {
 }
 
 const toDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
+
+const STEPS: Record<Locale, [string, string][]> = {
+  fr: [["Envoyez", "Une photo, un dessin, un logo."], ["On reconnaît", "Le type de pièce, sa forme, ses couleurs."], ["Vous voyez en 3D", "Chez vous, avec son prix."]],
+  en: [["Send it", "A photo, a drawing, a logo."], ["We read it", "The type of piece, its shape, its colours."], ["See it in 3D", "In your room, with its price."]],
+};
 
 type Result = { upload: string | null; reading: Reading | null; query?: string; off?: boolean; error?: string };
 
@@ -61,11 +66,19 @@ export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string |
 
   return (
     <div className="photo-tool">
+      <ol className="photo-steps">
+        {STEPS[lang].map(([h, p], i) => (
+          <li key={h}><span className="tag">{`0${i + 1}`}</span><b>{h}</b><span>{p}</span></li>
+        ))}
+      </ol>
       <label
-        className="drop" data-over={over || undefined} data-busy={state === "busy" || undefined}
+        className="drop" data-over={over || undefined} data-busy={state === "busy" || undefined} data-has={preview ? "" : undefined}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); go(e.dataTransfer.files[0]); }}
       >
+        <svg className="drop-arch" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0.003,0.997 V0.5 A0.497,0.497 0 0 1 0.997,0.5 V0.997 Z" vectorEffect="non-scaling-stroke" />
+        </svg>
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="" />
@@ -84,21 +97,21 @@ export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string |
       <div className="photo-result" aria-live="polite">
         {state === "idle" && (
           <div>
-            <p className="caps-s">{t.examples}</p>
+            <p className="tag">{t.examples}</p>
             <ul className="dash-list">{t.exampleList.map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
         )}
         {state === "error" && <p className="form-error">{t.error}</p>}
         {state === "done" && sure && reading && (
           <div className="found">
-            <p className="caps-s">{t.found}</p>
+            <p className="tag">{t.found}</p>
             <p className="found-type">{types[reading.type as keyof typeof types]}</p>
             <p>{lang === "fr" ? reading.summary_fr : reading.summary_en}</p>
             <p className="note">{t.confidence} : {Math.round(reading.confidence * 100)} %</p>
-            <Link className="btn btn-big" href={studio(res!.query!)}>{t.open3d}</Link>
+            <Btn href={studio(res!.query!)}>{t.open3d}</Btn>
             <div className="row-links">
-              {reading.type !== "art" && <Link className="quiet-link" href={studio(`type=art&w=60&h=80&frame=black&img=${encodeURIComponent(img)}`)}>{t.asIs}</Link>}
-              {reading.type !== "neon" && <Link className="quiet-link" href={studio(`type=neon&text=&w=90&color=pink&img=${encodeURIComponent(img)}`)}>{t.neonDraw}</Link>}
+              {reading.type !== "art" && <Btn variant="text" href={studio(`type=art&w=60&h=80&frame=black&img=${encodeURIComponent(img)}`)}>{t.asIs}</Btn>}
+              {reading.type !== "neon" && <Btn variant="text" href={studio(`type=neon&text=&w=90&color=pink&img=${encodeURIComponent(img)}`)}>{t.neonDraw}</Btn>}
             </div>
           </div>
         )}
@@ -110,7 +123,7 @@ export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string |
           </div>
         )}
         {state !== "idle" && state !== "busy" && (
-          <button type="button" className="quiet-link as-button" onClick={() => { setPreview(null); setRes(null); setState("idle"); if (inputRef.current) inputRef.current.value = ""; }}>{t.tryAgain}</button>
+          <Btn variant="text" onClick={() => { setPreview(null); setRes(null); setState("idle"); if (inputRef.current) inputRef.current.value = ""; }}>{t.tryAgain}</Btn>
         )}
       </div>
     </div>

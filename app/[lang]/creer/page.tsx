@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Sw } from "@/components/home/em";
+import { em } from "@/components/home/em";
+import { Pic } from "@/components/site/Pic";
+import { Btn } from "@/components/site/Btn";
 import { Shell, isLocale } from "@/components/shop/Shell";
-import { ArrowLink, Eyebrow } from "@/components/shop/ui";
 import { CATEGORIES } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getShopSettings } from "@/lib/shop/data";
@@ -15,8 +16,8 @@ import { seoMeta } from "@/lib/seo";
 type Props = { params: Promise<{ lang: string }> };
 
 const C = {
-  fr: { title: "Créer", h1: <>Créez votre <Sw>p</Sw>ièce</>, lede: "Choisissez ce que vous voulez faire fabriquer. Vous le voyez en 3D dans une pièce comme la vôtre, avec son prix, avant de commander.", start: "Commencer", from: "dès", photo: "Vous avez déjà une image ?", photoCta: "Partir d’une photo ou d’un dessin" },
-  en: { title: "Create", h1: <>Design your <Sw>p</Sw>iece</>, lede: "Pick what you want made. You see it in 3D in a room like yours, with its price, before you order.", start: "Start", from: "from", photo: "Already have an image?", photoCta: "Start from a photo or drawing" },
+  fr: { title: "Créer", h1: "Créez votre *pièce*", lede: "Choisissez ce que vous voulez faire fabriquer. Vous le voyez en 3D dans une pièce comme la vôtre, avec son prix, avant de commander.", start: "Commencer", from: "dès", photo: "Vous avez déjà une image ?", photoCta: "Partir d’une photo ou d’un dessin" },
+  en: { title: "Create", h1: "Design your *piece*", lede: "Pick what you want made. You see it in 3D in a room like yours, with its price, before you order.", start: "Start", from: "from", photo: "Already have an image?", photoCta: "Start from a photo or drawing" },
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,29 +39,27 @@ export default async function Page({ params }: Props) {
   });
   return (
     <Shell lang={lang} path="/creer">
-      <div className="wrap page-pad">
-        <header className="ed-head">
-          <Eyebrow>{c.title}</Eyebrow>
-          <h1 className="caps">{c.h1}</h1>
+      <div className="wrap create-page">
+        <header className="cat-head">
+          <h1>{em(c.h1)}</h1>
           <p className="lede">{c.lede}</p>
         </header>
         <ol className="create-grid">
           {items.map(({ cat, k, href, from }, i) => (
             <li key={k}>
-              <a href={href} className="create-card">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={cat.cover.src} alt="" width={cat.cover.w} height={cat.cover.h} loading={i < 2 ? "eager" : "lazy"} />
-                <span className="cat-n">{String(i + 1).padStart(2, "0")}</span>
-                <span className="cat-name">{types[k]}</span>
-                <span className="cat-line">{cat.line[lang]}</span>
+              <a href={href} className="create-card" data-cursor="view">
+                <Pic src={cat.cover.src} alt="" w={cat.cover.w} h={cat.cover.h} sizes="(min-width:1025px) 20vw, 50vw" priority={i < 2} />
+                <span className="tag">{String(i + 1).padStart(2, "0")}</span>
+                <span className="create-name">{types[k]}</span>
+                <span className="create-line">{cat.line[lang]}</span>
                 <span className="create-from">{c.from} {mad(from, lang)} · {c.start} →</span>
               </a>
             </li>
           ))}
         </ol>
         <aside className="shop-custom">
-          <p className="caps-s">{c.photo}</p>
-          <ArrowLink href={`/${lang}/photo`}>{c.photoCta}</ArrowLink>
+          <p className="tag">{c.photo}</p>
+          <Btn variant="secondary" href={`/${lang}/photo`}>{c.photoCta}</Btn>
         </aside>
       </div>
     </Shell>
