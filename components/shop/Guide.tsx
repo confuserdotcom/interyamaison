@@ -1,0 +1,75 @@
+"use client";
+import { useState } from "react";
+import { track } from "@vercel/analytics";
+import type { CategoryId } from "@/lib/shop/catalog";
+import { shopCopy } from "@/lib/shop/copy";
+import type { Locale } from "@/lib/site";
+
+export type GuideItem = { slug: string; name: string; kind: string; price: string; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
+
+/** what each wish leans towards */
+const MOOD: Record<string, CategoryId[]> = {
+  light: ["neons", "miroirs"],
+  space: ["miroirs", "papier-peint"],
+  warm: ["bois", "tableaux", "papier-peint"],
+  statement: ["neons", "tableaux", "bois"],
+};
+
+export function score(it: GuideItem, room: string, mood: string, budget: number) {
+  let n = 0;
+  if (it.rooms.includes(room)) n += 3;
+  const m = MOOD[mood] ?? [];
+  if (m[0] === it.category) n += 3; else if (m.includes(it.category)) n += 2;
+  if (it.min <= budget) n += 2; else if (it.min <= budget * 1.25) n += 0.5; else n -= 3;
+  if (it.featured) n += 0.5;
+  return n;
+}
+
+export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]; rooms: [string, string][] }) {
+  const t = shopCopy[lang].guide;
+  const [step, setStep] = useState(0);
+  const [room, setRoom] = useState("");
+  const [mood, setMood] = useState("");
+  const [budget, setBudget] = useState(0);
+  const pick = (fn: () => void) => { fn(); setStep((s) => s + 1); };
+  const picks = step === 3 ? [...items].sort((a, b) => score(b, room, mood, budget) - score(a, room, mood, budget)).slice(0, 3) : [];
+  if (step === 3 && picks.length) track("guide_done", { room, mood, budget });
+
+  const options: [string, string][][] = [rooms, t.moods, t.budgets];
+  return (
+    <div className="guide">
+      {step < 3 ? (
+        <fieldset className="guide-q" key={step}>
+          <legend><span className="cat-n">{`0${step + 1} / 03`}</span><span className="caps">{t.q[step]}</span></legend>
+          <div className="guide-opts">
+            {options[step].map(([v, l]) => (
+              <button key={v} type="button" className="guide-opt" onClick={() => pick(() => (step === 0 ? setRoom(v) : step === 1 ? setMood(v) : setBudget(Number(v))))}>{l}</button>
+            ))}
+          </div>
+          {step > 0 && <button type="button" className="quiet-link as-button" onClick={() => setStep((s) => s - 1)}>←</button>}
+        </fieldset>
+      ) : (
+        <div>
+          <h2 className="caps-s">{t.results}</h2>
+          <div className="pgrid pgrid-3">
+            {picks.map((p) => (
+              <a key={p.slug} className="pcard" href={`/${lang}/produit/${p.slug}`}>
+                <span className="pcard-img">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.image} alt="" width={600} height={750} loading="lazy" />
+                </span>
+                <h3 className="piece-title"><span>{p.name}</span><span className="bar" aria-hidden="true">|</span><span className="kind">{p.kind}</span></h3>
+                <span className="pcard-price">{p.price}</span>
+              </a>
+            ))}
+          </div>
+          <div className="row-links">
+            <button type="button" className="quiet-link as-button" onClick={() => setStep(0)}>{t.restart}</button>
+            <a className="quiet-link" href={`/${lang}/creer`}>{shopCopy[lang].shop.customCta}</a>
+          </div>
+          <p className="note">{t.ask}</p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -407,3 +407,7 @@
 .adm details.card > summary { margin: -4px 0; }
 .adm details.card[open] > summary { margin-bottom: 4px; }
 .adm .details-body { padding-top: 8px; }
+
+/* six places on the phone bar: smaller labels */
+@media (max-width: 899px) { .adm .nav a span { font-size: 0.6875rem; } }
+.adm .subnav { flex-wrap: wrap; }

@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
+import { formToValues, parseProduct, toValues } from "@/lib/admin/productForm";
+import { cmiHash, cmiVerify } from "@/lib/payments/cmi";
+import { SEED_PRODUCTS, categoryIds } from "./catalog";
+import { type CartLine, allowedPayments, orderRef, priceLine, totals } from "./order";
+import { defaultPiece, pieceFromQuery, pieceToQuery } from "./pieces";
+import { DEFAULT_RATES, mirrorEstimate, pieceEstimate, roundPrice } from "./pricing";
+import { DEFAULT_SETTINGS, mergeDeep } from "./settings";
+
+const line = (p: Partial<CartLine>): CartLine => ({
+  id: "x", kind: "product", title: "t", detail: "d", qty: 1, unit: 1, estimate: false, madeToOrder: false, fragile: false, ...p,
+});
+
+describe("catalogue", () => {
+  it("has unique slugs, valid families and positive prices", () => {
+    const slugs = SEED_PRODUCTS.map((p) => p.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const p of SEED_PRODUCTS) {
+      expect(categoryIds).toContain(p.category);
+      expect(p.variants.length).toBeGreaterThan(0);
+      for (const v of p.variants) expect(v.price).toBeGreaterThan(0);
+      expect(p.images.length).toBeGreaterThan(0);
+    }
+  });
+  it("covers every family", () => {
+    for (const c of categoryIds) expect(SEED_PRODUCTS.some((p) => p.category === c)).toBe(true);
+  });
+});
+
+describe("pricing", () => {
+  it("rounds like a shop", () => {
+    expect(roundPrice(1234)).toBe(1220);
+    expect(roundPrice(150)).toBe(150);
+  });
+  it("prices a bigger mirror higher, and LED and frames add to it", () => {
+    const small = mirrorEstimate({ ...DEFAULT_SPEC, width: 50, height: 70 });
+    const big = mirrorEstimate({ ...DEFAULT_SPEC, width: 100, height: 160 });
+    expect(big.price).toBeGreaterThan(small.price);
+    const led = mirrorEstimate({ ...DEFAULT_SPEC, led: "back" });
+    expect(led.price).toBeGreaterThan(mirrorEstimate(DEFAULT_SPEC).price);
+    expect(small.low).toBeLessThan(small.price);
+    expect(small.high).toBeGreaterThan(small.price);
+  });
+  it("never goes under the minimum", () => {
+    expect(mirrorEstimate({ ...DEFAULT_SPEC, width: 30, height: 30, frame: "none" }).price).toBeGreaterThanOrEqual(roundPrice(DEFAULT_RATES.mirror.min));
+  });
+  it("prices neon by length and options", () => {
+    const n = defaultPiece("neon");
+    if (n.kind !== "neon") throw new Error();
+    const wide = pieceEstimate({ ...n, width: 180 });
+    expect(wide.price).toBeGreaterThan(pieceEstimate(n).price);
+    expect(pieceEstimate({ ...n, color: "rgb" }).price).toBeGreaterThan(pieceEstimate(n).price);
+  });
+  it("prices every kind", () => {
+    for (const k of ["neon", "art", "wood", "wallpaper"] as const) expect(pieceEstimate(defaultPiece(k)).price).toBeGreaterThan(0);
+  });
+});
+
+describe("pieces in links", () => {
+  it("round-trips every kind", () => {
+    for (const k of ["neon", "art", "wood", "wallpaper"] as const) {
+      const p = defaultPiece(k);
+      const q = new URLSearchParams(pieceToQuery(p));
+      expect(pieceFromQuery(k, q)).toEqual(p);
+    }
+  });
+  it("clamps sizes and refuses outside images", () => {
+    const p = pieceFromQuery("art", new URLSearchParams("w=9999&h=1&img=https://evil.example/x.png"));
+    if (p.kind !== "art") throw new Error();
+    expect(p.width).toBe(150);
+    expect(p.height).toBe(30);
+    expect(p.image).toBeUndefined();
+    const s = pieceFromQuery("art", new URLSearchParams("img=session"));
+    expect(s.kind === "art" && s.image).toBe("session");
+  });
+  it("strips markup from neon text", () => {
+    const p = pieceFromQuery("neon", new URLSearchParams("text=<script>hi"));
+    expect(p.kind === "neon" && p.text).toBe("scripthi");
+  });
+});
+
+describe("orders", () => {
+  const s = DEFAULT_SETTINGS;
+  it("re-prices catalogue lines from the catalogue, never from the browser", () => {
+    const p = SEED_PRODUCTS[0];
+    const r = priceLine(line({ slug: p.slug, variant: p.variants[1].id, unit: 1 }), SEED_PRODUCTS, s);
+    expect(r?.unit).toBe(p.variants[1].price);
+  });
+  it("adds a finish's surcharge", () => {
+    const p = SEED_PRODUCTS.find((x) => x.finishes?.some((f) => f.delta))!;
+    const f = p.finishes!.find((x) => x.delta)!;
+    expect(priceLine(line({ slug: p.slug, variant: p.variants[0].id, finish: f.id }), SEED_PRODUCTS, s)?.unit).toBe(p.variants[0].price + f.delta!);
+  });
+  it("drops unknown products", () => {
+    expect(priceLine(line({ slug: "nope" }), SEED_PRODUCTS, s)).toBeNull();
+  });
+  it("re-prices studio lines from the rates", () => {
+    const q = toQuery({ ...DEFAULT_SPEC, qty: 1 });
+    const r = priceLine(line({ kind: "custom", config: { type: "mirror", query: q }, unit: 1 }), SEED_PRODUCTS, s);
+    expect(r?.unit).toBe(mirrorEstimate(fromQuery(new URLSearchParams(q))).price);
+    expect(r?.estimate).toBe(true);
+    expect(r?.madeToOrder).toBe(true);
+  });
+  it("asks a deposit for made-to-measure and refuses cash on delivery for it", () => {
+    const t = totals([line({ unit: 1000, madeToOrder: true })], "oujda", s);
+    expect(t.deposit).toBe(300);
+    expect(t.balance).toBe(700);
+    expect(allowedPayments(s, true)).not.toContain("cod");
+    expect(allowedPayments(s, false)).toContain("cod");
+  });
+  it("adds delivery and the glass surcharge outside the hanging zone", () => {
+    const glass = [line({ unit: 1000, fragile: true })];
+    expect(totals(glass, "oujda", s).delivery).toBe(0);
+    expect(totals(glass, "maroc", s).delivery).toBe(150 + s.fragileExtra);
+  });
+  it("makes readable references", () => {
+    expect(orderRef()).toMatch(/^INT-[2-9A-Z]{6}$/);
+  });
+});
+
+describe("settings", () => {
+  it("keeps defaults for missing or wrong fields", () => {
+    const m = mergeDeep(DEFAULT_SETTINGS, { depositPct: 0.5, payments: { cod: false }, zones: "nope" });
+    expect(m.depositPct).toBe(0.5);
+    expect(m.payments.cod).toBe(false);
+    expect(m.payments.card).toBe(true);
+    expect(m.zones).toEqual(DEFAULT_SETTINGS.zones);
+  });
+});
+
+describe("product form", () => {
+  it("round-trips a catalogue product", () => {
+    for (const p of SEED_PRODUCTS) {
+      const r = parseProduct(toValues(p));
+      expect(r.ok).toBe(true);
+      if (r.ok) {
+        expect(r.product.variants).toEqual(p.variants);
+        expect(r.product.images.map((i) => i.src)).toEqual(p.images.map((i) => i.src));
+      }
+    }
+  });
+  it("reports missing fields", () => {
+    const f = new FormData();
+    f.set("slug", "Bad Slug");
+    const r = parseProduct(formToValues(f));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(["slug", "name", "variants", "images"]));
+  });
+});
+
+describe("CMI", () => {
+  it("verifies its own hash and rejects a changed amount", () => {
+    const fields = { clientid: "600000000", amount: "300.00", oid: "INT-ABCDEF", ProcReturnCode: "00", Response: "Approved", rnd: "1" };
+    const hash = cmiHash(fields, "key");
+    expect(cmiVerify({ ...fields, HASH: hash }, "key")).toEqual({ valid: true, approved: true });
+    expect(cmiVerify({ ...fields, amount: "1.00", HASH: hash }, "key").valid).toBe(false);
+  });
+});

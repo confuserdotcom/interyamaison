@@ -1,0 +1,120 @@
+import { z } from "zod";
+import { fromQuery } from "@/lib/mirror";
+import type { Product } from "./catalog";
+import { type PieceKind, pieceFromQuery } from "./pieces";
+import { mirrorEstimate, pieceEstimate } from "./pricing";
+import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
+
+/** one row of the order: a catalogue piece, or a piece drawn in the studio */
+export type CartLine = {
+  id: string;
+  kind: "product" | "custom";
+  /** catalogue piece */
+  slug?: string;
+  variant?: string;
+  finish?: string;
+  /** studio piece: its type and the link query that describes it */
+  config?: { type: "mirror" | PieceKind; query: string };
+  /** a picture the customer sent (photo, drawing, logo) */
+  upload?: string;
+  title: string;
+  detail: string;
+  image?: string;
+  qty: number;
+  /** dirhams, each; recomputed on the server */
+  unit: number;
+  estimate: boolean;
+  madeToOrder: boolean;
+  fragile: boolean;
+};
+
+export const lineSchema = z.object({
+  id: z.string().max(64),
+  kind: z.enum(["product", "custom"]),
+  slug: z.string().max(80).optional(),
+  variant: z.string().max(40).optional(),
+  finish: z.string().max(40).optional(),
+  config: z.object({ type: z.enum(["mirror", "neon", "art", "wood", "wallpaper"]), query: z.string().max(600) }).optional(),
+  upload: z.string().max(400).optional(),
+  title: z.string().max(120),
+  detail: z.string().max(400),
+  image: z.string().max(400).optional(),
+  qty: z.number().int().min(1).max(20),
+  unit: z.number().min(0),
+  estimate: z.boolean(),
+  madeToOrder: z.boolean(),
+  fragile: z.boolean(),
+});
+
+export const checkoutSchema = z.object({
+  lines: z.array(lineSchema).min(1).max(30),
+  name: z.string().trim().min(2).max(80),
+  phone: z.string().trim().regex(/^\+?[\d\s.-]{8,20}$/),
+  email: z.union([z.literal(""), z.string().trim().email().max(120)]).optional(),
+  city: z.string().trim().min(2).max(60),
+  address: z.string().trim().max(240).optional(),
+  zone: z.string().max(20),
+  payment: z.enum(paymentIds),
+  note: z.string().trim().max(800).optional(),
+  lang: z.enum(["fr", "en"]),
+  /** a hidden field people never fill; bots do */
+  website: z.string().max(0).optional(),
+});
+export type Checkout = z.infer<typeof checkoutSchema>;
+
+/**
+ * The real price of a line, never the one the browser sent: catalogue pieces
+ * from the catalogue, studio pieces from the rates. Null when the line names
+ * something that does not exist.
+ */
+export function priceLine(line: CartLine, products: Product[], s: ShopSettings): CartLine | null {
+  if (line.kind === "product") {
+    const p = products.find((x) => x.slug === line.slug && x.active !== false);
+    const v = p?.variants.find((x) => x.id === line.variant) ?? p?.variants[0];
+    if (!p || !v) return null;
+    const f = p.finishes?.find((x) => x.id === line.finish);
+    return { ...line, unit: v.price + (f?.delta ?? 0), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+  }
+  if (!line.config) return null;
+  const q = new URLSearchParams(line.config.query);
+  const e = line.config.type === "mirror" ? mirrorEstimate({ ...fromQuery(q), qty: 1 }, s.rates) : pieceEstimate(pieceFromQuery(line.config.type, q), s.rates);
+  return { ...line, unit: e.price, estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
+}
+
+export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
+
+export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Totals {
+  const subtotal = lines.reduce((n, l) => n + l.unit * l.qty, 0);
+  const zone = s.zones.find((z) => z.id === zoneId) ?? s.zones[0];
+  const fragile = lines.some((l) => l.fragile) && !zone.hanging && zone.id !== "abroad";
+  const delivery = zone.price + (fragile ? s.fragileExtra : 0);
+  const total = subtotal + delivery;
+  const custom = lines.some((l) => l.madeToOrder);
+  const deposit = custom ? Math.round((total * s.depositPct) / 10) * 10 : 0;
+  return { subtotal, delivery, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
+}
+
+/** cash on delivery cannot hold a made-to-measure piece: those need a deposit first */
+export function allowedPayments(s: ShopSettings, custom: boolean): PaymentId[] {
+  return paymentIds.filter((id) => s.payments[id] && !(custom && id === "cod"));
+}
+
+/** INT-7K3QXA: short, readable on the phone, no 0/O or 1/I */
+export function orderRef(rand: () => number = Math.random) {
+  const abc = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  return `INT-${Array.from({ length: 6 }, () => abc[Math.floor(rand() * abc.length)]).join("")}`;
+}
+
+export const mad = (n: number, lang = "fr") => `${new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-FR").format(Math.round(n))} DH`;
+
+/** the message the customer sends on WhatsApp after ordering (or instead, when nothing could be stored) */
+export function orderMessage(ref: string, lines: CartLine[], t: Totals, c: Pick<Checkout, "name" | "city" | "payment" | "lang">) {
+  const en = c.lang === "en";
+  const rows = lines.map((l) => `• ${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty, c.lang)}${l.estimate ? (en ? " (estimate)" : " (estimation)") : ""}`);
+  return [
+    en ? `Hello Interya, here is my order ${ref}:` : `Bonjour Interya, voici ma commande ${ref} :`,
+    ...rows,
+    `${en ? "Total" : "Total"} : ${mad(t.total, c.lang)}${t.deposit ? ` — ${en ? "deposit" : "acompte"} ${mad(t.deposit, c.lang)}` : ""}`,
+    `${c.name}, ${c.city}`,
+  ].join("\n");
+}

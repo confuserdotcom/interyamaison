@@ -1,0 +1,87 @@
+import "server-only";
+import { unstable_cache } from "next/cache";
+import { supabasePublic } from "@/lib/supabase/public";
+import { type Product, SEED_PRODUCTS } from "./catalog";
+import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
+
+export type Review = { author: string; city: string | null; rating: number; body: string; product: string | null; photo: string | null };
+
+/** test reviews, shown until the team enters real ones (flagged on the page as examples) */
+export const SEED_REVIEWS: Review[] = [
+  { author: "Salma B.", city: "Oujda", rating: 5, body: "Miroir organique posé en une heure, exactement comme dans le configurateur. L’équipe a même réglé la hauteur avec nous.", product: "miroir-organique-laiton", photo: null },
+  { author: "Youssef E.", city: "Berkane", rating: 5, body: "Néon pour mon café, livré en 5 jours. Le rendu est encore plus beau qu’en photo.", product: "neon-logo", photo: null },
+  { author: "Imane K.", city: "Nador", rating: 4, body: "Tasseaux de chêne dans le salon, très bon conseil sur les dimensions. Livraison un jour plus tard que prévu.", product: "tasseaux-chene", photo: null },
+];
+
+const TIMEOUT = AbortSignal.timeout.bind(AbortSignal);
+
+const productsFromDb = unstable_cache(
+  async (): Promise<Product[] | null> => {
+    const sb = supabasePublic();
+    if (!sb) return null;
+    const { data, error } = await sb.from("products").select("slug, category, featured, active, data").eq("active", true).order("position").abortSignal(TIMEOUT(4000));
+    if (error) throw new Error(`products: ${error.message}`);
+    if (!data?.length) return null;
+    return data.map((r) => ({ ...(r.data as unknown as Product), slug: r.slug, category: r.category as Product["category"], featured: r.featured, active: r.active }));
+  },
+  ["shop-products"],
+  { tags: ["shop"], revalidate: 600 },
+);
+
+/** the live catalogue, or the built-in test catalogue when the database has none */
+export async function getProducts(): Promise<Product[]> {
+  try {
+    return (await productsFromDb()) ?? SEED_PRODUCTS;
+  } catch (e) {
+    console.warn("[getProducts] using test catalogue:", e instanceof Error ? e.message : e);
+    return SEED_PRODUCTS;
+  }
+}
+
+export async function getProduct(slug: string) {
+  return (await getProducts()).find((p) => p.slug === slug) ?? null;
+}
+
+const settingsFromDb = unstable_cache(
+  async (): Promise<ShopSettings> => {
+    const sb = supabasePublic();
+    if (!sb) return DEFAULT_SETTINGS;
+    const { data, error } = await sb.from("shop_settings").select("data").eq("id", 1).abortSignal(TIMEOUT(4000)).maybeSingle();
+    if (error) throw new Error(`shop_settings: ${error.message}`);
+    return mergeDeep(DEFAULT_SETTINGS, data?.data ?? {});
+  },
+  ["shop-settings"],
+  { tags: ["shop"], revalidate: 600 },
+);
+
+export async function getShopSettings(): Promise<ShopSettings> {
+  try {
+    return await settingsFromDb();
+  } catch (e) {
+    console.warn("[getShopSettings] using defaults:", e instanceof Error ? e.message : e);
+    return DEFAULT_SETTINGS;
+  }
+}
+
+const reviewsFromDb = unstable_cache(
+  async (): Promise<Review[] | null> => {
+    const sb = supabasePublic();
+    if (!sb) return null;
+    const { data, error } = await sb.from("reviews").select("author, city, rating, body, product_slug, photo").eq("published", true).order("created_at", { ascending: false }).limit(30).abortSignal(TIMEOUT(4000));
+    if (error) throw new Error(`reviews: ${error.message}`);
+    if (!data?.length) return null;
+    return data.map((r) => ({ author: r.author, city: r.city, rating: r.rating, body: r.body, product: r.product_slug, photo: r.photo }));
+  },
+  ["shop-reviews"],
+  { tags: ["shop"], revalidate: 600 },
+);
+
+/** real reviews, or the examples (sample: true) while there are none */
+export async function getReviews(): Promise<{ reviews: Review[]; sample: boolean }> {
+  try {
+    const r = await reviewsFromDb();
+    return r ? { reviews: r, sample: false } : { reviews: SEED_REVIEWS, sample: true };
+  } catch {
+    return { reviews: SEED_REVIEWS, sample: true };
+  }
+}

@@ -1,5 +1,5 @@
 "use client";
-import { House, LogOut, Settings, type LucideIcon } from "lucide-react";
+import { House, Inbox, LogOut, Package, Settings, ShoppingBag, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/auth/access";
@@ -7,9 +7,13 @@ import { signOut } from "./signout/actions";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; manager?: boolean };
 
-/** phase 1 has two places; later phases add theirs here (five at most on the phone bar) */
+/** the team's places; the phone bar shows them all, so keep labels short */
 export const NAV: NavItem[] = [
   { href: "/admin", label: "Aujourd'hui", icon: House },
+  { href: "/admin/commandes", label: "Commandes", icon: ShoppingBag },
+  { href: "/admin/demandes", label: "Demandes", icon: Inbox },
+  { href: "/admin/produits", label: "Produits", icon: Package },
+  { href: "/admin/boutique", label: "Boutique", icon: Store, manager: true },
   { href: "/admin/settings", label: "Réglages", icon: Settings, manager: true },
 ];
 

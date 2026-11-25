@@ -8,7 +8,8 @@ const maintenance = process.env.MAINTENANCE_MODE === "1";
 
 const config: NextConfig = {
   // one drawn 404 for every address that matches nothing (the root layout sits under [lang])
-  experimental: { globalNotFound: true },
+  // photos are shrunk in the browser first; Vercel refuses request bodies over 4.5 MB anyway
+  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     return [
       {

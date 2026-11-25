@@ -8,6 +8,7 @@ import { TrackClicks } from "@/components/TrackClicks";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import "../globals.css";
+import "../atelier.css";
 
 
 export const dynamicParams = false;

@@ -1,0 +1,53 @@
+import { DEFAULT_RATES, type Rates } from "./pricing";
+
+export const paymentIds = ["cod", "card", "transfer", "cashplus", "wafacash", "paypal", "showroom"] as const;
+export type PaymentId = (typeof paymentIds)[number];
+
+export type Zone = { id: string; name: { fr: string; en: string }; price: number; days: [number, number]; hanging: boolean };
+
+/**
+ * Everything the owner sets for the shop. Stored as one JSON row
+ * (shop_settings) and merged over these defaults, so a missing field never
+ * breaks a page. The values here are TEST DATA until the owner fills them.
+ */
+export type ShopSettings = {
+  rates: Rates;
+  /** share of a made-to-measure order paid before production (0.3 = 30 %) */
+  depositPct: number;
+  zones: Zone[];
+  /** surcharge for big glass by carrier outside Oujda */
+  fragileExtra: number;
+  payments: Record<PaymentId, boolean>;
+  bank: { holder: string; bank: string; rib: string; iban: string; swift: string };
+  transfer: { name: string; cin: string; city: string };
+  paypal: { link: string; eurRate: number };
+  /** what is promised next to every buy button */
+  promise: { callbackHours: number; guaranteeYears: number; returnDays: number };
+};
+
+export const DEFAULT_SETTINGS: ShopSettings = {
+  rates: DEFAULT_RATES,
+  depositPct: 0.3,
+  zones: [
+    { id: "oujda", name: { fr: "Oujda — livré et posé", en: "Oujda — delivered and hung" }, price: 0, days: [0, 2], hanging: true },
+    { id: "oriental", name: { fr: "Région de l’Oriental (Berkane, Nador, Saïdia…)", en: "Oriental region (Berkane, Nador, Saïdia…)" }, price: 90, days: [1, 3], hanging: false },
+    { id: "maroc", name: { fr: "Reste du Maroc, par transporteur", en: "Rest of Morocco, by carrier" }, price: 150, days: [2, 5], hanging: false },
+    { id: "abroad", name: { fr: "Hors du Maroc (sur devis)", en: "Outside Morocco (quoted)" }, price: 0, days: [7, 15], hanging: false },
+  ],
+  fragileExtra: 120,
+  payments: { cod: true, card: true, transfer: true, cashplus: true, wafacash: true, paypal: true, showroom: true },
+  bank: { holder: "INTERYA SARL (test)", bank: "Banque (à renseigner)", rib: "000 000 0000000000000000 00", iban: "MA64 0000 0000 0000 0000 0000 000", swift: "XXXXMAMC" },
+  transfer: { name: "Nom du gérant (à renseigner)", cin: "", city: "Oujda" },
+  paypal: { link: "", eurRate: 10.9 },
+  promise: { callbackHours: 2, guaranteeYears: 2, returnDays: 7 },
+};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** stored values over the defaults, key by key; arrays and wrong types are taken whole or ignored */
+export function mergeDeep<T>(base: T, over: unknown): T {
+  if (!isObj(base) || !isObj(over)) return (over !== undefined && typeof over === typeof base && Array.isArray(over) === Array.isArray(base) ? over : base) as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const k of Object.keys(base)) out[k] = mergeDeep((base as Record<string, unknown>)[k], over[k]);
+  return out as T;
+}

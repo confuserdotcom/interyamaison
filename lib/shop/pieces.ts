@@ -1,0 +1,108 @@
+// The non-mirror pieces the 3D studio can show: neon, framed art, wood walls
+// and wallpaper. Like lib/mirror.ts, each travels in a link and is checked here.
+
+export const neonFonts = ["script", "sans", "serif", "arabic"] as const;
+export type NeonFont = (typeof neonFonts)[number];
+export const neonColors = ["warm", "white", "pink", "red", "blue", "green", "purple", "rgb"] as const;
+export type NeonColor = (typeof neonColors)[number];
+export const neonBackings = ["clear", "black", "cut"] as const;
+export type NeonBacking = (typeof neonBackings)[number];
+export const artFrames = ["none", "black", "oak", "brass", "white"] as const;
+export type ArtFrame = (typeof artFrames)[number];
+export const woodStyles = ["slats", "screen", "panel"] as const;
+export type WoodStyle = (typeof woodStyles)[number];
+export const woods = ["oak", "walnut", "black", "white"] as const;
+export type Wood = (typeof woods)[number];
+export const patterns = ["arches", "zellige", "stripes", "palms", "plain", "custom"] as const;
+export type Pattern = (typeof patterns)[number];
+export const paperColors = ["terracotta", "sage", "sand", "green", "blue", "blush"] as const;
+export type PaperColor = (typeof paperColors)[number];
+
+export const NEON_HEX: Record<NeonColor, string> = {
+  warm: "#ffc27a", white: "#f4f8ff", pink: "#ff4fa0", red: "#ff3b3b", blue: "#4cc3ff", green: "#3dffa0", purple: "#b46bff", rgb: "#ff4fa0",
+};
+export const WOOD_HEX: Record<Wood, string> = { oak: "#c49a6c", walnut: "#6e4a33", black: "#2a2522", white: "#efe9df" };
+export const PAPER_HEX: Record<PaperColor, string> = {
+  terracotta: "#c5734f", sage: "#9caf88", sand: "#dcc7a5", green: "#3f6b5a", blue: "#2f5d8a", blush: "#e8b4a8",
+};
+export const ART_FRAME_HEX: Record<ArtFrame, string> = { none: "transparent", black: "#2b2420", oak: "#c9a77c", brass: "#a8865a", white: "#f2eee6" };
+
+/** the built-in paintings, by short name, for the art preview */
+export const ARTWORKS: Record<string, string> = {
+  peony: "/photos/tableau-pivoine.jpg", tree: "/photos/tableau-arbre.jpg", medina: "/photos/tableau-medina.jpg",
+  boat: "/photos/tableau-voilier.jpg", blue: "/photos/tableau-plume-bleue.jpg", flowers: "/photos/tableau-fleurs-or.jpg",
+};
+
+export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; image?: string };
+export type ArtSpec = { kind: "art"; art: string; image?: string; width: number; height: number; frame: ArtFrame };
+export type WoodSpec = { kind: "wood"; style: WoodStyle; wood: Wood; width: number; height: number; led: boolean };
+export type PaperSpec = { kind: "wallpaper"; pattern: Pattern; color: PaperColor; area: number; hanging: boolean; image?: string };
+export type PieceSpec = NeonSpec | ArtSpec | WoodSpec | PaperSpec;
+export type PieceKind = PieceSpec["kind"];
+
+export const PIECE_LIMITS = {
+  neon: { width: [30, 200] as const, text: 24 },
+  art: { width: [30, 150] as const, height: [30, 200] as const },
+  wood: { width: [30, 400] as const, height: [60, 280] as const },
+  wallpaper: { area: [2, 60] as const },
+};
+
+const clamp = (n: number, [a, b]: readonly [number, number]) => Math.min(b, Math.max(a, Math.round(n)));
+const pick = <T extends string>(v: string | null, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
+const num = (v: string | null, d: number) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
+/** only our own uploads, site images, or the picture kept in this browser ("session") may be drawn on a wall */
+const safeImage = (v: string | null) => (v && (v === "session" || /^\/[\w\-/.]+$/.test(v) || /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\//.test(v)) ? v : undefined);
+
+export function defaultPiece(kind: PieceKind): PieceSpec {
+  switch (kind) {
+    case "neon": return { kind, text: "salam", font: "script", color: "pink", width: 90, backing: "clear", outdoor: false };
+    case "art": return { kind, art: "peony", width: 60, height: 80, frame: "brass" };
+    case "wood": return { kind, style: "slats", wood: "oak", width: 120, height: 240, led: false };
+    case "wallpaper": return { kind, pattern: "arches", color: "terracotta", area: 10, hanging: true };
+  }
+}
+
+export function pieceFromQuery(kind: PieceKind, q: URLSearchParams): PieceSpec {
+  const d = defaultPiece(kind);
+  switch (d.kind) {
+    case "neon": {
+      const text = (q.get("text") ?? d.text).replace(/[\u0000-\u001f<>]/g, "").slice(0, PIECE_LIMITS.neon.text);
+      return { kind: "neon", text: text || d.text, font: pick(q.get("font"), neonFonts, d.font), color: pick(q.get("color"), neonColors, d.color),
+        width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.neon.width), backing: pick(q.get("backing"), neonBackings, d.backing), outdoor: q.get("out") === "1", image: safeImage(q.get("img")) };
+    }
+    case "art":
+      return { kind: "art", art: q.get("art") && ARTWORKS[q.get("art")!] ? q.get("art")! : d.art, image: safeImage(q.get("img")),
+        width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.art.width), height: clamp(num(q.get("h"), d.height), PIECE_LIMITS.art.height), frame: pick(q.get("frame"), artFrames, d.frame) };
+    case "wood":
+      return { kind: "wood", style: pick(q.get("style"), woodStyles, d.style), wood: pick(q.get("wood"), woods, d.wood),
+        width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.wood.width), height: clamp(num(q.get("h"), d.height), PIECE_LIMITS.wood.height), led: q.get("led") === "1" };
+    case "wallpaper":
+      return { kind: "wallpaper", pattern: pick(q.get("pattern"), patterns, d.pattern), color: pick(q.get("color"), paperColors, d.color),
+        area: clamp(num(q.get("area"), d.area), PIECE_LIMITS.wallpaper.area), hanging: q.get("pose") !== "0", image: safeImage(q.get("img")) };
+  }
+}
+
+export function pieceToQuery(p: PieceSpec): string {
+  const q = new URLSearchParams({ type: p.kind });
+  switch (p.kind) {
+    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.image) q.set("img", p.image); break;
+    case "art": q.set("art", p.art); q.set("w", String(p.width)); q.set("h", String(p.height)); q.set("frame", p.frame); if (p.image) q.set("img", p.image); break;
+    case "wood": q.set("style", p.style); q.set("wood", p.wood); q.set("w", String(p.width)); q.set("h", String(p.height)); if (p.led) q.set("led", "1"); break;
+    case "wallpaper": q.set("pattern", p.pattern); q.set("color", p.color); q.set("area", String(p.area)); if (!p.hanging) q.set("pose", "0"); if (p.image) q.set("img", p.image); break;
+  }
+  return q.toString();
+}
+
+/** neon letters are about 40 % as tall as the sign is wide for a short word; the backing adds 5 cm */
+export function neonHeight(p: NeonSpec) {
+  const lines = p.text.split("\n").length;
+  const chars = Math.max(3, Math.max(...p.text.split("\n").map((l) => l.length)));
+  return Math.round(Math.min(p.width * 0.8, Math.max(18, (p.width / chars) * 1.6 * lines)) + 5);
+}
+
+/** total length of tube, in metres: what a neon costs is mostly its tube */
+export function neonTubeM(p: NeonSpec) {
+  const letters = p.text.replace(/\s/g, "").length || 4;
+  const h = neonHeight(p) - 5;
+  return Math.max(1, (letters * h * 2.6) / 100);
+}

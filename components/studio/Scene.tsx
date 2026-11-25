@@ -14,6 +14,8 @@ import { CameraRig } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
+import { PieceModel } from "./PieceModel";
+import type { PieceSpec } from "@/lib/shop/pieces";
 
 export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
 type Place = (x: number, y: number) => void;
@@ -192,9 +194,9 @@ function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; 
   return null;
 }
 
-type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void };
+type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void; piece?: PieceSpec | null; pieceImage?: string };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
@@ -235,18 +237,22 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture 
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={xs} />
+      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={piece ? [0] : xs} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
         key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}`}
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
-      <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
-      <Closeup spec={spec} on={close} />
+      {piece ? <PieceModel p={piece} image={pieceImage} /> : (
+        <>
+          <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
+          <Closeup spec={spec} on={close} />
+        </>
+      )}
       <Exporter onReady={onCapture} setHigh={setHigh} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
-      {view.dims && !close && <Dimensions spec={spec} />}
+      {view.dims && !close && !piece && <Dimensions spec={spec} />}
       {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
 
       <OrbitControls

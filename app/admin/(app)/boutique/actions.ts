@@ -1,0 +1,40 @@
+"use server";
+import { updateTag } from "next/cache";
+import { requireManager } from "@/lib/auth/session";
+import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, mergeDeep, paymentIds } from "@/lib/shop/settings";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export type ShopState = { seq: number; ok?: string; error?: string };
+
+const num = (v: FormDataEntryValue | null, d: number) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
+const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
+
+export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState> {
+  await requireManager();
+  const seq = prev.seq + 1;
+  const zones: Zone[] = str(f.get("zones")).split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [id, fr, en, price, a, b, hang] = l.split("|").map((x) => x.trim());
+    return { id, name: { fr, en: en || fr }, price: Number(price) || 0, days: [Number(a) || 0, Number(b) || Number(a) || 0], hanging: /^(oui|yes|1)$/i.test(hang ?? "") };
+  });
+  if (!zones.length || zones.some((z) => !/^[a-z0-9-]{2,20}$/.test(z.id) || !z.name.fr)) return { seq, error: "Zones : une ligne par zone, id | nom FR | nom EN | prix | jours min | jours max | pose (oui/non)." };
+  let rates = DEFAULT_SETTINGS.rates;
+  try { rates = mergeDeep(DEFAULT_SETTINGS.rates, JSON.parse(str(f.get("rates")) || "{}")); }
+  catch { return { seq, error: "Les tarifs avancés ne sont pas un JSON valide." }; }
+  const depositPct = num(f.get("deposit"), 30) / 100;
+  if (!(depositPct >= 0 && depositPct <= 1)) return { seq, error: "L’acompte est un pourcentage entre 0 et 100." };
+  const data: ShopSettings = {
+    rates, depositPct, zones, fragileExtra: num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra),
+    payments: Object.fromEntries(paymentIds.map((id) => [id, f.get(`pay_${id}`) === "on"])) as Record<PaymentId, boolean>,
+    bank: { holder: str(f.get("holder")), bank: str(f.get("bank")), rib: str(f.get("rib")), iban: str(f.get("iban")), swift: str(f.get("swift")) },
+    transfer: { name: str(f.get("tname")), cin: str(f.get("tcin")), city: str(f.get("tcity")) },
+    paypal: { link: str(f.get("paypal")), eurRate: num(f.get("eurRate"), 10.9) },
+    promise: { callbackHours: num(f.get("callback"), 2), guaranteeYears: num(f.get("guarantee"), 2), returnDays: num(f.get("returns"), 7) },
+  };
+  if (data.paypal.link && !/^https:\/\/(www\.)?paypal\.me\//.test(data.paypal.link)) return { seq, error: "Le lien PayPal doit commencer par https://paypal.me/" };
+  if (!Object.values(data.payments).some(Boolean)) return { seq, error: "Gardez au moins un moyen de paiement." };
+  const sb = await supabaseServer();
+  const { error } = await sb.from("shop_settings").update({ data: data as never }).eq("id", 1);
+  if (error) return { seq, error: `Enregistrement impossible : ${error.message}` };
+  updateTag("shop");
+  return { seq, ok: "Enregistré. Le site est à jour." };
+}

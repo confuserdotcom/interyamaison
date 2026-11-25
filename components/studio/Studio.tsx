@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { exportName } from "@/lib/exportSize";
 import {
@@ -8,7 +9,17 @@ import {
   slideRange, studioFrameIds, thicknessIds, toQuery, toneIds,
 } from "@/lib/mirror";
 import { WALLS, roomIds, wallIds } from "@/lib/rooms";
-import { CONTACT_EMAIL, type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
+import { type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
+import { track } from "@vercel/analytics";
+import { cart } from "@/components/shop/cart";
+import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
+import { shopCopy } from "@/lib/shop/copy";
+import { mad } from "@/lib/shop/order";
+import {
+  type PieceKind, type PieceSpec, PIECE_LIMITS, artFrames, defaultPiece, neonBackings, neonColors, neonFonts, paperColors, patterns,
+  pieceFromQuery, pieceToQuery, woodStyles, woods, NEON_HEX, WOOD_HEX, PAPER_HEX, ART_FRAME_HEX, neonHeight,
+} from "@/lib/shop/pieces";
+import { DEFAULT_RATES, type Rates, mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";
 import type { Capture } from "./exportImage";
 import type { View } from "./Scene";
 
@@ -86,14 +97,54 @@ function Group({ title, open = false, zoom = false, onZoom, children }: {
   );
 }
 
-export function Studio({ lang }: { lang: Locale }) {
+const KINDS = ["mirror", "neon", "art", "wood", "wallpaper"] as const;
+type Kind = (typeof KINDS)[number];
+const kindOf = (q: URLSearchParams): Kind => (KINDS.includes(q.get("type") as Kind) ? (q.get("type") as Kind) : "mirror");
+
+const PL = {
+  fr: {
+    neon: { text: "Votre texte", textHelp: "Un mot, un prénom, une phrase (Entrée pour une 2e ligne).", font: "Écriture", fonts: { script: "Manuscrite", sans: "Moderne", serif: "Classique", arabic: "Arabe" }, color: "Couleur", colors: { warm: "Blanc chaud", white: "Blanc froid", pink: "Rose", red: "Rouge", blue: "Bleu", green: "Vert", purple: "Violet", rgb: "Multicolore" }, width: "Largeur", backing: "Support", backings: { clear: "Acrylique transparent", black: "Acrylique noir", cut: "Découpé à la forme" }, outdoor: "Usage extérieur (étanche)", drawing: "Votre dessin, tracé en néon" },
+    art: { size: "Format", frame: "Cadre", frames: { none: "Sans cadre", black: "Noir", oak: "Chêne", brass: "Doré", white: "Blanc" }, art: "Œuvre", own: "Votre image" },
+    wood: { style: "Style", styles: { slats: "Tasseaux", screen: "Claustra moucharabieh", panel: "Panneau plein" }, wood: "Bois", woods: { oak: "Chêne", walnut: "Noyer", black: "Noir", white: "Blanc" }, led: "Ruban LED en haut" },
+    paper: { pattern: "Motif", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Rayures", palms: "Palmes", plain: "Uni", custom: "Votre image" }, color: "Couleur", colors: { terracotta: "Terre cuite", sage: "Sauge", sand: "Sable", green: "Vert", blue: "Bleu de Fès", blush: "Rose poudré" }, area: "Surface du mur", hanging: "Pose par l’atelier" },
+    groups: { piece: "La pièce", look: "Finition", size: "Taille" },
+    advanced: "Pièce et mur",
+  },
+  en: {
+    neon: { text: "Your text", textHelp: "A word, a name, a phrase (Enter for a second line).", font: "Lettering", fonts: { script: "Handwritten", sans: "Modern", serif: "Classic", arabic: "Arabic" }, color: "Colour", colors: { warm: "Warm white", white: "Cool white", pink: "Pink", red: "Red", blue: "Blue", green: "Green", purple: "Purple", rgb: "Multicolour" }, width: "Width", backing: "Backing", backings: { clear: "Clear acrylic", black: "Black acrylic", cut: "Cut to shape" }, outdoor: "Outdoor use (waterproof)", drawing: "Your drawing, traced in neon" },
+    art: { size: "Size", frame: "Frame", frames: { none: "No frame", black: "Black", oak: "Oak", brass: "Gold", white: "White" }, art: "Artwork", own: "Your image" },
+    wood: { style: "Style", styles: { slats: "Slats", screen: "Mashrabiya screen", panel: "Solid panel" }, wood: "Wood", woods: { oak: "Oak", walnut: "Walnut", black: "Black", white: "White" }, led: "LED strip on top" },
+    paper: { pattern: "Pattern", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Stripes", palms: "Palms", plain: "Plain", custom: "Your image" }, color: "Colour", colors: { terracotta: "Terracotta", sage: "Sage", sand: "Sand", green: "Green", blue: "Fez blue", blush: "Blush" }, area: "Wall area", hanging: "Hung by the atelier" },
+    groups: { piece: "The piece", look: "Finish", size: "Size" },
+    advanced: "Room and wall",
+  },
+};
+
+export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp = null }: { lang: Locale; rates?: Rates; depositPct?: number; whatsapp?: string | null }) {
   const t = dicts[lang];
   const s = t.studio;
+  const st = shopCopy[lang].studio;
+  const pl = PL[lang];
+  const router = useRouter();
   // the page is built ahead of time with the default mirror, so the panel shows at once;
   // the mirror in the link (only the browser knows it) is read as soon as the page wakes up
   const search = useSyncExternalStore(noSubscribe, readSearch, serverSearch);
   const linkRead = search !== null;
-  const fromLink = useMemo(() => fromQuery(new URLSearchParams(search ?? "")), [search]);
+  const query = useMemo(() => new URLSearchParams(search ?? ""), [search]);
+  const fromLink = useMemo(() => fromQuery(query), [query]);
+  const [ownKind, setOwnKind] = useState<Kind | null>(null);
+  const kind = ownKind ?? kindOf(query);
+  const [ownPiece, setOwnPiece] = useState<PieceSpec | null>(null);
+  const piece: PieceSpec | null = kind === "mirror" ? null : ownPiece?.kind === kind ? ownPiece : (kindOf(query) === kind ? pieceFromQuery(kind as PieceKind, query) : defaultPiece(kind as PieceKind));
+  const setPiece = (patch: Record<string, unknown>) => setOwnPiece({ ...(piece as PieceSpec), ...patch } as PieceSpec);
+  const upload = query.get("upload") ?? undefined;
+  const fromSlug = query.get("from") ?? undefined;
+  // the customer's picture: a stored upload, or the one kept in this browser by the photo page
+  const pieceImage = useMemo(() => {
+    const im = piece && "image" in piece ? piece.image : undefined;
+    if (im !== "session") return im;
+    try { return sessionStorage.getItem(UPLOAD_KEY) ?? undefined; } catch { return undefined; }
+  }, [piece]);
   // what the visitor changed; until then the mirror is the one in the link
   const [own, setOwn] = useState<MirrorSpec | null>(null);
   const spec = own ?? fromLink;
@@ -127,8 +178,17 @@ export function Studio({ lang }: { lang: Locale }) {
   // the link always describes what is on screen, so it can be shared as is
   // (not before the link has been read: the default mirror would overwrite it)
   useEffect(() => {
-    if (linkRead) window.history.replaceState(null, "", `?${toQuery(spec)}`);
-  }, [spec, linkRead]);
+    if (!linkRead) return;
+    const extra = new URLSearchParams();
+    if (upload) extra.set("upload", upload);
+    if (fromSlug) extra.set("from", fromSlug);
+    const room = `r=${spec.room}&c=${spec.wall}`;
+    const q = piece ? `${pieceToQuery(piece)}&${room}` : toQuery(spec);
+    window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
+  }, [spec, piece, linkRead, upload, fromSlug]);
+
+  const estimate = piece ? pieceEstimate(piece, rates) : mirrorEstimate(spec, rates);
+  const pieceTitle = st.types[kind];
 
   const round = isRound(spec.shape);
   const wall = spec.mount === "wall";
@@ -170,38 +230,209 @@ export function Studio({ lang }: { lang: Locale }) {
     }
   };
 
-  const mail = () => {
-    const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}`;
-    window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
+  const pieceRows = (): [string, string][] => {
+    if (!piece) return rows.filter(([k]) => k !== s.room && k !== s.mount);
+    switch (piece.kind) {
+      case "neon": return [[pl.neon.text, piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, pl.neon.colors[piece.color]], [s.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]]];
+      case "art": return [[pl.art.art, piece.image ? pl.art.own : piece.art], [pl.art.size, `${piece.width} × ${piece.height} cm`], [pl.art.frame, pl.art.frames[piece.frame]]];
+      case "wood": return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [s.dimensions, `${piece.width} × ${piece.height} cm`]];
+      case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`]];
+    }
   };
+
+  const addToOrder = (go: boolean) => {
+    const q = piece ? pieceToQuery(piece) : toQuery({ ...spec, qty: 1 });
+    const img = pieceImage && !pieceImage.startsWith("data:") ? pieceImage : undefined;
+    cart.add({
+      kind: "custom", config: { type: kind, query: q }, upload: upload ?? (piece && "image" in piece && piece.image !== "session" ? piece.image : undefined),
+      title: `${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
+      detail: pieceRows().map(([, v]) => v).join(", ").slice(0, 380),
+      image: img, qty: piece ? 1 : spec.qty, unit: piece ? estimate.price : mirrorEstimate({ ...spec, qty: 1 }, rates).price,
+      estimate: true, madeToOrder: true, fragile: kind === "mirror",
+    });
+    track("studio_add", { type: kind, value: estimate.price });
+    if (go) router.push(`/${lang}/commande`);
+  };
+
+  const openWhatsApp = () => {
+    if (!whatsapp) return;
+    const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ≈ ${mad(estimate.price, lang)}\n${window.location.href}`;
+    track("whatsapp_click", { from: "/configurateur" });
+    window.location.assign(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
+  };
+
+  const pickKind = (k: Kind) => { setOwnKind(k); setOwnPiece(null); setClose(false); };
 
   return (
     <div className="studio">
       <div className="studio-view">
         {awake && (
           <Scene
-            spec={spec} view={view}
-            onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close} onCapture={onCapture}
+            spec={spec} view={view} piece={piece} pieceImage={pieceImage}
+            onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close && !piece} onCapture={onCapture}
             fallback={<p className="studio-fallback">{s.noWebgl}</p>}
           />
         )}
-        {!close && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
-        {close && (
+        {!close && !piece && <p className="hand studio-hint" aria-hidden="true">{wall ? s.hintWall : s.hint}</p>}
+        {close && !piece && (
           <button type="button" className="chip studio-back" onClick={() => setClose(false)}>
             <span>{s.backToRoom}</span>
           </button>
         )}
         <div className="studio-quick">
           <Toggle on={view.evening} label={s.evening} onChange={(evening) => show({ evening })} />
-          <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />
+          {!piece && <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />}
           <Toggle on={view.figure} label={s.figure} onChange={(figure) => show({ figure })} />
         </div>
       </div>
 
-      <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); mail(); }}>
-        <h1>{s.h1}</h1>
+      <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); addToOrder(true); }}>
+        <fieldset className="kind-switch">
+          <legend className="caps-s">{st.type}</legend>
+          <Choice name="kind" ids={KINDS} value={kind} label={(id) => st.types[id]} onPick={pickKind} />
+        </fieldset>
+        <h1>{kind === "mirror" ? s.h1 : `${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
 
-        <Group title={s.groups.place} open onZoom={setClose}>
+        {piece?.kind === "neon" && (
+          <>
+            <Group title={pl.groups.piece} open onZoom={setClose}>
+              {!piece.image && (
+                <label className="text-field">
+                  <span>{pl.neon.text}</span>
+                  <textarea rows={2} maxLength={PIECE_LIMITS.neon.text} value={piece.text} onChange={(e) => setPiece({ text: e.target.value.slice(0, PIECE_LIMITS.neon.text) || " " })} />
+                  <small>{pl.neon.textHelp}</small>
+                </label>
+              )}
+              {piece.image && <p className="studio-note">{pl.neon.drawing}</p>}
+              {!piece.image && (
+                <fieldset>
+                  <legend>{pl.neon.font}</legend>
+                  <Choice name="font" ids={neonFonts} value={piece.font} label={(id) => pl.neon.fonts[id]} onPick={(font) => setPiece({ font })} />
+                </fieldset>
+              )}
+              <fieldset>
+                <legend>{pl.neon.color}</legend>
+                <Choice name="ncolor" ids={neonColors} value={piece.color} label={(id) => pl.neon.colors[id]} swatch={(id) => NEON_HEX[id]} onPick={(color) => setPiece({ color })} />
+              </fieldset>
+            </Group>
+            <Group title={pl.groups.size} open onZoom={setClose}>
+              <Slider label={s.width} value={piece.width} min={PIECE_LIMITS.neon.width[0]} max={PIECE_LIMITS.neon.width[1]} step={5} onChange={(width) => setPiece({ width })} />
+              <fieldset>
+                <legend>{pl.neon.backing}</legend>
+                <Choice name="backing" ids={neonBackings} value={piece.backing} label={(id) => pl.neon.backings[id]} onPick={(backing) => setPiece({ backing })} />
+                <div className="chips gap-top"><Toggle on={piece.outdoor} label={pl.neon.outdoor} onChange={(outdoor) => setPiece({ outdoor })} /></div>
+              </fieldset>
+            </Group>
+          </>
+        )}
+
+        {piece?.kind === "art" && (
+          <Group title={pl.groups.piece} open onZoom={setClose}>
+            <Slider label={s.width} value={piece.width} min={PIECE_LIMITS.art.width[0]} max={PIECE_LIMITS.art.width[1]} step={5} onChange={(width) => setPiece({ width })} />
+            <Slider label={s.height} value={piece.height} min={PIECE_LIMITS.art.height[0]} max={PIECE_LIMITS.art.height[1]} step={5} onChange={(height) => setPiece({ height })} />
+            <button type="button" className="text-btn" onClick={() => setPiece({ width: piece.height, height: piece.width })}>{s.rotate}</button>
+            <fieldset>
+              <legend>{pl.art.frame}</legend>
+              <Choice name="aframe" ids={artFrames} value={piece.frame} label={(id) => pl.art.frames[id]} swatch={(id) => ART_FRAME_HEX[id]} onPick={(frame) => setPiece({ frame })} />
+            </fieldset>
+          </Group>
+        )}
+
+        {piece?.kind === "wood" && (
+          <Group title={pl.groups.piece} open onZoom={setClose}>
+            <fieldset>
+              <legend>{pl.wood.style}</legend>
+              <Choice name="wstyle" ids={woodStyles} value={piece.style} label={(id) => pl.wood.styles[id]} onPick={(style) => setPiece({ style })} />
+            </fieldset>
+            <fieldset>
+              <legend>{pl.wood.wood}</legend>
+              <Choice name="wood" ids={woods} value={piece.wood} label={(id) => pl.wood.woods[id]} swatch={(id) => WOOD_HEX[id]} onPick={(wood) => setPiece({ wood })} />
+            </fieldset>
+            <Slider label={s.width} value={piece.width} min={PIECE_LIMITS.wood.width[0]} max={PIECE_LIMITS.wood.width[1]} step={10} onChange={(width) => setPiece({ width })} />
+            <Slider label={s.height} value={piece.height} min={PIECE_LIMITS.wood.height[0]} max={PIECE_LIMITS.wood.height[1]} step={10} onChange={(height) => setPiece({ height })} />
+            {piece.style === "slats" && <div className="chips gap-top"><Toggle on={piece.led} label={pl.wood.led} onChange={(led) => setPiece({ led })} /></div>}
+          </Group>
+        )}
+
+        {piece?.kind === "wallpaper" && (
+          <Group title={pl.groups.piece} open onZoom={setClose}>
+            <fieldset>
+              <legend>{pl.paper.pattern}</legend>
+              <Choice name="pattern" ids={piece.image ? patterns : patterns.filter((x) => x !== "custom")} value={piece.pattern} label={(id) => pl.paper.patterns[id]} onPick={(pattern) => setPiece({ pattern })} />
+            </fieldset>
+            {piece.pattern !== "custom" && (
+              <fieldset>
+                <legend>{pl.paper.color}</legend>
+                <Choice name="pcolor" ids={paperColors} value={piece.color} label={(id) => pl.paper.colors[id]} swatch={(id) => PAPER_HEX[id]} onPick={(color) => setPiece({ color })} />
+              </fieldset>
+            )}
+            <Slider label={pl.paper.area} value={piece.area} min={PIECE_LIMITS.wallpaper.area[0]} max={PIECE_LIMITS.wallpaper.area[1]} unit="m²" onChange={(area) => setPiece({ area })} />
+            <div className="chips gap-top"><Toggle on={piece.hanging} label={pl.paper.hanging} onChange={(hanging) => setPiece({ hanging })} /></div>
+          </Group>
+        )}
+
+        {!piece && (
+          <>
+            <Group title={s.groups.shape} open onZoom={setClose}>
+              <fieldset>
+                <legend>{t.config.shape}</legend>
+                <Choice name="shape" ids={shapeIds} value={spec.shape} label={(id) => t.config.shapes[id]} onPick={(shape) => set({ shape })} />
+              </fieldset>
+              <fieldset>
+                <legend>{s.dimensions}</legend>
+                <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
+                {!round && <Slider label={s.height} value={spec.height} min={LIMITS.height[0]} max={LIMITS.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
+                {!round && (
+                  <button type="button" className="text-btn" onClick={() => set({ width: spec.height, height: spec.width })}>{s.rotate}</button>
+                )}
+              </fieldset>
+              <fieldset>
+                <legend>{s.qty}</legend>
+                <Slider label={s.qtyLabel} value={spec.qty} min={LIMITS.qty[0]} max={LIMITS.qty[1]} unit="" onChange={(qty) => set({ qty })} />
+              </fieldset>
+            </Group>
+
+            <Group title={s.groups.finish} zoom onZoom={setClose}>
+              <fieldset>
+                <legend>{t.config.frame}</legend>
+                <Choice
+                  name="frame" ids={studioFrameIds} value={spec.frame} swatch={(id) => SWATCH[id]}
+                  label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame })}
+                />
+              </fieldset>
+              {spec.frame !== "none" && (
+                <fieldset>
+                  <legend>{s.thickness}</legend>
+                  <Choice name="thickness" ids={thicknessIds} value={spec.thickness} label={(id) => s.thicknesses[id]} onPick={(thickness) => set({ thickness })} />
+                </fieldset>
+              )}
+              <fieldset>
+                <legend>{t.config.glass}</legend>
+                <Choice name="glass" ids={glassIds} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
+                <div className="chips gap-top">
+                  <Toggle on={spec.bevel} label={s.bevel} onChange={(bevel) => set({ bevel })} />
+                  <Toggle on={spec.antifog} label={t.config.fog} onChange={(antifog) => set({ antifog })} />
+                  <Toggle on={view.steam} label={s.steam} onChange={(steam) => show({ steam })} />
+                </div>
+              </fieldset>
+            </Group>
+
+            <Group title={s.groups.light} zoom onZoom={setClose}>
+              <fieldset>
+                <legend>{t.config.led}</legend>
+                <Choice name="led" ids={ledIds} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
+              </fieldset>
+              {spec.led !== "none" && (
+                <fieldset>
+                  <legend>{s.tone}</legend>
+                  <Choice name="tone" ids={toneIds} value={spec.tone} label={(id) => s.tones[id]} swatch={(id) => SWATCH[id]} onPick={(tone) => set({ tone })} />
+                </fieldset>
+              )}
+            </Group>
+          </>
+        )}
+
+        <Group title={pl.advanced} onZoom={setClose}>
           <fieldset>
             <legend>{s.room}</legend>
             <Choice name="room" ids={roomIds} value={spec.room} label={(id) => s.rooms[id]} onPick={(room) => setSpec((cur) => enterRoom(cur, room))} />
@@ -210,89 +441,52 @@ export function Studio({ lang }: { lang: Locale }) {
             <legend>{s.wall}</legend>
             <Choice name="wall" ids={wallIds} value={spec.wall} label={(id) => s.walls[id]} swatch={(id) => WALLS[id]} onPick={(c) => set({ wall: c })} />
           </fieldset>
-        </Group>
-
-        <Group title={s.groups.shape} open onZoom={setClose}>
-          <fieldset>
-            <legend>{t.config.shape}</legend>
-            <Choice name="shape" ids={shapeIds} value={spec.shape} label={(id) => t.config.shapes[id]} onPick={(shape) => set({ shape })} />
-          </fieldset>
-          <fieldset>
-            <legend>{s.dimensions}</legend>
-            <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
-            {!round && <Slider label={s.height} value={spec.height} min={LIMITS.height[0]} max={LIMITS.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
-            {!round && (
-              <button type="button" className="text-btn" onClick={() => set({ width: spec.height, height: spec.width })}>{s.rotate}</button>
-            )}
-          </fieldset>
-          <fieldset>
-            <legend>{s.qty}</legend>
-            <Slider label={s.qtyLabel} value={spec.qty} min={LIMITS.qty[0]} max={LIMITS.qty[1]} unit="" onChange={(qty) => set({ qty })} />
-          </fieldset>
-        </Group>
-
-        <Group title={s.groups.finish} zoom onZoom={setClose}>
-          <fieldset>
-            <legend>{t.config.frame}</legend>
-            <Choice
-              name="frame" ids={studioFrameIds} value={spec.frame} swatch={(id) => SWATCH[id]}
-              label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame })}
-            />
-          </fieldset>
-          {spec.frame !== "none" && (
-            <fieldset>
-              <legend>{s.thickness}</legend>
-              <Choice name="thickness" ids={thicknessIds} value={spec.thickness} label={(id) => s.thicknesses[id]} onPick={(thickness) => set({ thickness })} />
-            </fieldset>
+          {!piece && (
+            <>
+              <fieldset>
+                <legend>{s.mount}</legend>
+                <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
+              </fieldset>
+              <fieldset>
+                <legend>{s.where}</legend>
+                <Slider label={s.posX} value={spec.x} min={-reach} max={reach} onChange={(x) => set({ x })} />
+                {wall && <Slider label={s.posY} value={spec.y} min={low} max={high} onChange={(y) => set({ y })} />}
+              </fieldset>
+            </>
           )}
-          <fieldset>
-            <legend>{t.config.glass}</legend>
-            <Choice name="glass" ids={glassIds} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
-            <div className="chips gap-top">
-              <Toggle on={spec.bevel} label={s.bevel} onChange={(bevel) => set({ bevel })} />
-              <Toggle on={spec.antifog} label={t.config.fog} onChange={(antifog) => set({ antifog })} />
-              <Toggle on={view.steam} label={s.steam} onChange={(steam) => show({ steam })} />
-            </div>
-          </fieldset>
-        </Group>
-
-        <Group title={s.groups.light} zoom onZoom={setClose}>
-          <fieldset>
-            <legend>{t.config.led}</legend>
-            <Choice name="led" ids={ledIds} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
-          </fieldset>
-          {spec.led !== "none" && (
-            <fieldset>
-              <legend>{s.tone}</legend>
-              <Choice name="tone" ids={toneIds} value={spec.tone} label={(id) => s.tones[id]} swatch={(id) => SWATCH[id]} onPick={(tone) => set({ tone })} />
-            </fieldset>
-          )}
-        </Group>
-
-        <Group title={s.groups.position} onZoom={setClose}>
-          <fieldset>
-            <legend>{s.mount}</legend>
-            <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
-          </fieldset>
-          <fieldset>
-            <legend>{s.where}</legend>
-            <Slider label={s.posX} value={spec.x} min={-reach} max={reach} onChange={(x) => set({ x })} />
-            {wall && <Slider label={s.posY} value={spec.y} min={low} max={high} onChange={(y) => set({ y })} />}
-          </fieldset>
         </Group>
 
         <div className="studio-sheet" aria-live="polite">
           <dl className="sheet-rows">
-            {rows.map(([k, v]) => (
+            {pieceRows().map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
-          <dl className="sheet-figures">
-            <div><dt>{s.area}</dt><dd>{nf.format(glassArea)} m²</dd></div>
-            <div><dt>{spec.qty > 1 ? s.weightEach : s.weight}</dt><dd>≈ {nf.format(weightKg)} kg</dd></div>
-            {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
-          </dl>
-          <p className="studio-note">{s.weightNote}</p>
+          {!piece && (
+            <dl className="sheet-figures">
+              <div><dt>{s.area}</dt><dd>{nf.format(glassArea)} m²</dd></div>
+              <div><dt>{spec.qty > 1 ? s.weightEach : s.weight}</dt><dd>≈ {nf.format(weightKg)} kg</dd></div>
+              {spec.qty > 1 && <div><dt>{s.weightAll}</dt><dd>≈ {nf.format(totalKg)} kg</dd></div>}
+            </dl>
+          )}
+        </div>
+
+        <div className="studio-price" aria-live="polite">
+          <p className="caps-s">{st.estimate}</p>
+          <p className="studio-amount">≈ {mad(estimate.price, lang)}</p>
+          <p className="studio-note">{st.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {st.estimateNote}</p>
+          <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
+        </div>
+
+        <button className="btn btn-big" type="submit">{st.order}</button>
+        {/* on a phone the price and the button stay in reach while the options scroll */}
+        <div className="studio-bar" aria-hidden="true">
+          <span>≈ {mad(estimate.price, lang)}</span>
+          <button className="btn" type="submit" tabIndex={-1}>{st.order}</button>
+        </div>
+        <div className="studio-actions">
+          <button type="button" className="btn btn-line btn-small" onClick={() => addToOrder(false)}>{st.add}</button>
+          {whatsapp && <button type="button" className="quiet-link as-button" onClick={openWhatsApp}>{st.whatsapp}</button>}
         </div>
 
         <div className="studio-export">
@@ -302,8 +496,6 @@ export function Studio({ lang }: { lang: Locale }) {
           <Toggle on={imageOnly} label={s.imageOnly} onChange={setImageOnly} />
           <p className="studio-note" aria-live="polite">{exporting === "failed" ? s.exportFailed : s.downloadNote}</p>
         </div>
-
-        <button className="btn btn-big" type="submit">{t.config.cta}</button>
       </form>
     </div>
   );
