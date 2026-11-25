@@ -41,7 +41,9 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   };
 
   const onAdd = () => {
-    const img = document.querySelector<HTMLImageElement>(".gal-track img");
+    // the gallery image actually on screen: the first whose box meets the viewport
+    const imgs = [...document.querySelectorAll<HTMLImageElement>(".gal-track img")];
+    const img = imgs.find((i) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }) ?? imgs[0];
     if (img) void flyToCart(img);
     add();
     setAdded(true);

@@ -268,7 +268,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
   return (
     <div className="studio">
-      <div className="studio-view">
+      <div className="studio-view" data-lenis-prevent>
         {awake && (
           <Scene
             spec={spec} view={view} piece={piece} pieceImage={pieceImage}

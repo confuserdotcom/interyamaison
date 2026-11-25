@@ -12,6 +12,8 @@
     "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
     "e2e:studio": "node scripts/e2e/studio.mjs http://localhost:3112 1440 900 && node scripts/e2e/studio.mjs http://localhost:3112 390 844",
     "e2e:export": "node scripts/e2e/export.mjs http://localhost:3112 1440 900 && node scripts/e2e/export.mjs http://localhost:3112 390 844",
+    "e2e:shop": "node scripts/e2e/shop.mjs http://localhost:3112 1440 900 && node scripts/e2e/shop.mjs http://localhost:3112 390 844",
+    "e2e:motion": "node scripts/e2e/motion.mjs http://localhost:3112 1440 900 && node scripts/e2e/motion.mjs http://localhost:3112 390 844",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",

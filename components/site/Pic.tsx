@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { skipOptimizer } from "@/lib/imageSrc";
 
 type Props = {
   src: string;
@@ -33,8 +34,8 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, r
         quality={78}
         preload={priority}
         fetchPriority={priority ? "high" : undefined}
-        // SVG is never run through the optimizer (dangerouslyAllowSVG stays off)
-        unoptimized={/\.svg(\?|$)/i.test(src)}
+        // SVG and hosts outside next.config remotePatterns (Admin accepts any https URL) bypass the optimizer
+        unoptimized={skipOptimizer(src)}
       />
     </span>
   );

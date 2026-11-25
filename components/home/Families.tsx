@@ -14,8 +14,7 @@ export function Families({ lang, products }: { lang: Locale; products: Product[]
   const c = shopCopy[lang].home.families;
   const tiles = CATEGORIES.map((cat) => {
     const own = products.filter((p) => p.category === cat.id);
-    // neon, wood and wallpaper only have drawings as covers for now: show their first piece instead
-    const img = cat.cover.src.endsWith(".svg") && own[0] ? own[0].images[0] : cat.cover;
+    const img = cat.cover;
     const from = own.length ? Math.min(...own.map(minPrice)) : null;
     return { cat, img, from };
   });

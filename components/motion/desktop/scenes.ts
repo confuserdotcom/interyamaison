@@ -1,4 +1,5 @@
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 /** the page gutter in px, as laid out (`.wrap` padding), else the token's clamp(16px, 4vw, 56px) */
 const gutter = () => {
@@ -20,13 +21,14 @@ const gutter = () => {
  *   .wall-dim (opacity 0 → 0.55) and .piece-glow (0 → 1), together, last
  */
 export function scenes(): () => void {
+  let unfocus: (() => void) | undefined;
   const ctx = gsap.context(() => {
     const families = document.querySelector<HTMLElement>('[data-scene="families"]');
     const track = families?.querySelector<HTMLElement>(".families-track");
     if (families && track) {
       const pin = families.querySelector<HTMLElement>(".scene-pin") ?? families;
       const dist = () => Math.max(0, track.scrollWidth - innerWidth + gutter());
-      gsap.to(track, {
+      const tween = gsap.to(track, {
         x: () => -dist(),
         ease: "none",
         scrollTrigger: {
@@ -34,6 +36,23 @@ export function scenes(): () => void {
           pin, scrub: 0.6, invalidateOnRefresh: true,
         },
       });
+      // keyboard focus on a tile that the track has slid off screen: scroll to the progress that shows it
+      const onFocus = (e: FocusEvent) => {
+        const st = tween.scrollTrigger as ScrollTrigger | undefined;
+        const tile = (e.target as HTMLElement).closest<HTMLElement>(".families-track > li");
+        if (!st || !tile) return;
+        const g = gutter();
+        const x = Number(gsap.getProperty(track, "x")) || 0;
+        const left = tile.getBoundingClientRect().left - x; // where the tile sits with the track at rest
+        let want = x;
+        if (left + x + tile.offsetWidth > innerWidth - g) want = innerWidth - g - left - tile.offsetWidth;
+        if (left + want < g) want = g - left;
+        if (want === x || dist() === 0) return;
+        const p = Math.min(1, Math.max(0, -want / dist()));
+        window.scrollTo({ top: st.start + p * (st.end - st.start), behavior: "instant" });
+      };
+      track.addEventListener("focusin", onFocus);
+      unfocus = () => track.removeEventListener("focusin", onFocus);
     }
 
     const wall = document.querySelector<HTMLElement>('[data-scene="wall"]');
@@ -61,5 +80,5 @@ export function scenes(): () => void {
       if (glow) tl.fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 1 }, "step3");
     }
   });
-  return () => ctx.revert();
+  return () => { unfocus?.(); ctx.revert(); };
 }

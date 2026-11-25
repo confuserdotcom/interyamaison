@@ -43,7 +43,8 @@ Then, in **Admin › Produits**, click **Importer le catalogue de test** to get 
 ## What the owner must send
 
 - **Real prices:** for each catalogue product, and the rates for made-to-measure work (glass per m², frame per metre, neon tube per metre, wood per m², wallpaper per m²). These go in Admin › Boutique › Tarifs.
-- **Real photos of every product.** Neon, wood and wallpaper currently use drawn placeholders (`public/catalog/*.svg`).
+- **Real photos of every product.** Neon, wood and wallpaper currently use stand-in photographs (`public/catalog/*-standin-*.jpg`: neon from Wikimedia Commons, wood and wallpaper AI-generated). Replace them in Admin › Studio photo.
+- **If a database was seeded before the stand-in photos**, its neon, wood and wallpaper rows may still point at the deleted `.svg` files. Re-run the seed with overwrite, or fix those rows in Admin.
 - **Bank details for transfers:** RIB, IBAN, bank name and account holder.
 - **Receiver for CashPlus and Wafacash:** the name to send money to.
 - **PayPal.me link**, if the owner has one.
