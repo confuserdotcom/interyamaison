@@ -183,7 +183,7 @@ On phones the two pinned sections become ordinary stacked sections. The light sw
 ### Budgets (production build, measured on `/fr` and `/fr/produit/[slug]`)
 | Metric | Target | Today |
 |---|---|---|
-| First-load JavaScript, gzip | ≤ 90 KB | 226 KB |
+| First-load JavaScript, gzip | ≤ 150 KB (framework floor about 137 KB); gsap, lenis and ogl never in first load | 226 KB |
 | CSS, gzip | ≤ 20 KB | 16 KB (two files fighting) |
 | Font files preloaded | 2 | 6 |
 | LCP, mobile Lighthouse (Moto G power, slow 4G) | ≤ 2.0 s | not measured |
@@ -192,7 +192,7 @@ On phones the two pinned sections become ordinary stacked sections. The light sw
 | Hero image | ≤ 120 KB AVIF at 1440 | 300–600 KB JPEG |
 
 ### Methods
-1. **Sentry:** remove the client SDK from the public site (keep `instrumentation.ts` on the server). Browser errors go to Vercel Analytics instead.
+1. **Sentry:** already lazy and DSN-gated; leave as is.
 2. **Server components:**
    - The catalogue, product page, home and content pages render on the server.
    - Client islands only: the buy box options, the cart link, the cart and checkout forms, the studio, the photo tool, the advisor, the motion loader.
