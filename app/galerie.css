@@ -666,7 +666,7 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .studio-view canvas { cursor: grab; }
 .studio-view canvas:active { cursor: grabbing; }
 .studio-hint { position: absolute; left: var(--gutter); bottom: 20px; max-width: 26em; margin: 0; padding: 8px 16px; background: var(--bg); font-size: 0.875rem; color: var(--muted); }
-.studio-back { position: absolute; left: var(--gutter); top: 96px; z-index: 1; padding: 0; background: none; border: 0; font: inherit; }
+.studio .studio-view .studio-back { position: absolute; left: var(--gutter); top: 96px; z-index: 1; padding: 0; background: none; border: 0; font: inherit; }
 .studio-quick { position: absolute; right: var(--gutter); bottom: 20px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 70%; }
 .studio-fallback { display: grid; place-items: center; height: 100%; padding: var(--gutter); text-align: center; }
 .studio-panel { display: grid; gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
@@ -723,12 +723,15 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
   .studio-view { height: 54svh; margin-top: 0; z-index: 2; }
   .studio-panel { border-left: 0; border-top: 1px solid var(--line); }
   .studio-hint { display: none; }
-  .studio-back { left: 10px; top: 10px; }
+  /* the header comes back over the top of the view when the page scrolls up: keep the button low, by the thumb */
+  .studio .studio-view .studio-back { left: 10px; top: auto; bottom: 64px; }
   .studio-quick { left: 10px; right: 10px; bottom: 10px; max-width: none; justify-content: flex-start; }
   .studio-quick .chip span { min-height: 44px; padding: 0 12px; font-size: 0.8125rem; }
   .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)) -56px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
   .studio-bar span { font: 400 1.5rem/1 var(--font-display), Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
   .studio-bar .btn { width: auto; }
+  /* the sticky price bar covers the bottom 80px: keep focused and scrolled-to options above it */
+  html:has(.studio-bar) { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 
 /* ---------------------------------------------------------------

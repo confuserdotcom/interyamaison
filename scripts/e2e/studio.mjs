@@ -183,12 +183,12 @@ await sleep(1500);
 const home = await shot("closeup-home");
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
 check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
-// lighting zooms too; opening "Emplacement" brings the room back
+// lighting zooms too; opening "Pièce et mur" (room, wall and position) brings the room back
 await clickEl(summary("Éclairage"));
 await sleep(1500);
 const lightNear = await shot("closeup-light");
 check(differ(home, lightNear) > 12, `opening lighting flies to the close-up (${differ(home, lightNear).toFixed(1)})`);
-await clickEl(summary("Emplacement"));
+check(await clickEl(summary("Pièce et mur")), "the room and wall group opens with the mouse");
 await sleep(1500);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
