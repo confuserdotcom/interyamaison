@@ -79,7 +79,7 @@ const fr = {
     submit: "Envoyer ma commande",
     sending: "Envoi…",
     codDisabled: "Pour une pièce sur mesure, un acompte est demandé avant fabrication : le paiement à la livraison couvre ensuite le reste.",
-    noAccount: "Pas de compte à créer. Rien n’est débité maintenant : on vous appelle pour confirmer.",
+    noAccount: "Pas de compte à créer. Rien n’est débité maintenant : on vous appelle pour confirmer.",
     errors: {
       name: "Indiquez votre nom.",
       phone: "Indiquez un numéro de téléphone valide.",

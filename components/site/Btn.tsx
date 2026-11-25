@@ -15,7 +15,7 @@ type Props = {
 
 /** The one button: next/link for internal paths, <a> for everything else, <button> without an href. */
 export function Btn({ href, type = "button", variant = "primary", magnetic, onClick, className = "", children, target, rel }: Props) {
-  const cls = `${variant === "text" ? "link" : `btn btn--${variant}`} ${className}`.trim();
+  const cls = `${variant === "text" ? "link link--tap" : `btn btn--${variant}`} ${className}`.trim();
   const magnet = magnetic ? { "data-magnetic": "" } : {};
   if (href === undefined) {
     return <button type={type} className={cls} onClick={onClick} {...magnet}>{children}</button>;

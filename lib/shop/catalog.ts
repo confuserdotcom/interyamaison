@@ -47,7 +47,6 @@ export type Product = {
 const img = (p: Photo): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt });
 // Licensed stand-in photographs (see docs/shop-setup.md); the owner's own photos replace them in Admin.
 const stand = (name: string, w: number, h: number, fr: string, en: string): Img => ({ src: `/catalog/${name}.jpg`, w, h, alt: { fr, en } });
-const art = (name: string, fr: string, en: string, w = 1200, h = 1500): Img => ({ src: `/catalog/${name}.svg`, w, h, alt: { fr, en } });
 
 export const CATEGORIES: Category[] = [
   { id: "miroirs", name: { fr: "Miroirs", en: "Mirrors" }, line: { fr: "Coupés, encadrés et posés à Oujda", en: "Cut, framed and hung in Oujda" }, config: "mirror", cover: img(PHOTOS.organicBrass) },

@@ -29,7 +29,8 @@ export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { close(); return; }
       if (e.key !== "Tab") return;
-      const f = [btn.current, ...(panel.current?.querySelectorAll<HTMLElement>("a[href]") ?? [])].filter(Boolean) as HTMLElement[];
+      // wordmark, cart, close button, then the menu: everything focusable in the header, in page order
+      const f = [...(header?.querySelectorAll<HTMLElement>("a[href], button") ?? [])].filter((el) => el.getClientRects().length > 0);
       if (!f.length) return;
       const first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
