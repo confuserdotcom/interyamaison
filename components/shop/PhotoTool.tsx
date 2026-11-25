@@ -22,11 +22,6 @@ async function shrink(file: File, max: number, quality = 0.86): Promise<Blob> {
 
 const toDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
 
-const STEPS: Record<Locale, [string, string][]> = {
-  fr: [["Envoyez", "Une photo, un dessin, un logo."], ["On reconnaît", "Le type de pièce, sa forme, ses couleurs."], ["Vous voyez en 3D", "Chez vous, avec son prix."]],
-  en: [["Send it", "A photo, a drawing, a logo."], ["We read it", "The type of piece, its shape, its colours."], ["See it in 3D", "In your room, with its price."]],
-};
-
 type Result = { upload: string | null; reading: Reading | null; query?: string; off?: boolean; error?: string };
 
 export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string | null }) {
@@ -67,7 +62,7 @@ export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string |
   return (
     <div className="photo-tool">
       <ol className="photo-steps">
-        {STEPS[lang].map(([h, p], i) => (
+        {t.steps.map(([h, p], i) => (
           <li key={h}><span className="tag">{`0${i + 1}`}</span><b>{h}</b><span>{p}</span></li>
         ))}
       </ol>

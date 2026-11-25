@@ -17,14 +17,32 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
   const [off, setOff] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const shut = () => { setOpen(false); toggle.current?.focus(); };
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [msgs, busy]);
   useEffect(() => {
     if (!open) return;
     input.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { shut(); return; }
+      if (e.key !== "Tab") return;
+      // a simple trap: Tab and Shift+Tab stay inside the panel
+      const f = [...(panel.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), textarea") ?? [])];
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (panel.current?.contains(t) || toggle.current?.contains(t)) return;
+      shut();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown); };
   }, [open]);
 
   const send = async (text: string) => {
@@ -50,10 +68,10 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
   return (
     <div className="ai" data-open={open || undefined}>
       {open && (
-        <section className="ai-panel" role="dialog" aria-label={t.title}>
+        <section ref={panel} className="ai-panel" role="dialog" aria-modal="true" aria-label={t.title}>
           <header>
             <p className="tag">{t.title}</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label={t.close}><X aria-hidden="true" strokeWidth={1.25} /></button>
+            <button type="button" onClick={shut} aria-label={t.close}><X aria-hidden="true" strokeWidth={1.25} /></button>
           </header>
           <ol ref={list} className="ai-list" aria-live="polite">
             <li className="ai-msg ai-a">{off ? t.off : t.hello}</li>
@@ -93,7 +111,7 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
           {whatsapp && <a className="ai-human" href={whatsapp}>{t.human}</a>}
         </section>
       )}
-      <button type="button" className="ai-open" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t.open}>
+      <button ref={toggle} type="button" className="ai-open" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t.open}>
         <MessageCircle aria-hidden="true" strokeWidth={1.25} /><span>{t.open}</span>
       </button>
     </div>

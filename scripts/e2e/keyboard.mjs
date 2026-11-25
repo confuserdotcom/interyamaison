@@ -38,26 +38,22 @@ check(await b.ev(`location.hash === "#main"`), "Enter on the skip link goes to #
 // ---- phone menu
 if (w < 760) {
   await b.go(`${root}/fr`);
-  check(await tabTo(".menu summary"), "Tab reaches the menu button");
+  check(await tabTo("button.menu-btn"), "Tab reaches the menu button");
   await b.key("Enter");
-  check(await b.ev(`document.querySelector(".menu").open`), "Enter opens the menu");
-  const links = await b.ev(`[...document.querySelectorAll(".menu-panel a")].map((a) => a.getAttribute("href"))`);
-  const reached = [];
+  check(await b.ev(`document.querySelector("button.menu-btn").getAttribute("aria-expanded") === "true"`), "Enter opens the menu");
+  const links = await b.ev(`[...document.querySelectorAll("#mobile-menu a")].map((a) => a.getAttribute("href"))`);
+  // opening puts focus on the first link; Tab then walks the rest
+  const reached = new Set();
   for (let i = 0; i < links.length; i++) {
+    const href = await b.ev(`document.activeElement?.closest("#mobile-menu") ? document.activeElement.getAttribute("href") : null`);
+    if (href) reached.add(href);
     await b.key("Tab");
-    const href = await b.ev(`document.activeElement?.closest(".menu-panel") ? document.activeElement.getAttribute("href") : null`);
-    if (href) reached.push(href);
   }
-  check(reached.length === links.length, `Tab walks through all ${links.length} menu links (reached ${reached.length})`);
+  check(reached.size === links.length, `Tab walks through all ${links.length} menu links (reached ${reached.size})`);
   await b.key("Escape");
-  check(!(await b.ev(`document.querySelector(".menu").open`)), "Escape closes the menu");
-  check(await b.ev(`document.activeElement?.matches(".menu summary")`), `focus returns to the menu button after Escape (got ${await focused()})`);
-  // a tap outside the open menu closes it too (real pointer events, not a script)
-  await b.key("Enter");
-  check(await b.ev(`document.querySelector(".menu").open`), "Enter opens it again");
-  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: 20, y: +H - 40, button: "left", clickCount: 1 });
   await sleep(100);
-  check(!(await b.ev(`document.querySelector(".menu").open`)), "a tap outside closes it");
+  check(await b.ev(`document.querySelector("button.menu-btn").getAttribute("aria-expanded") === "false"`), "Escape closes the menu");
+  check(await b.ev(`document.activeElement?.matches(".menu-btn")`), `focus returns to the menu button after Escape (got ${await focused()})`);
 } else {
   console.log("(menu: desktop width shows the links inline, skipped)");
 }

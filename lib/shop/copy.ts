@@ -159,6 +159,7 @@ const fr = {
     leadSend: "Recevoir une proposition",
     leadSent: "C’est reçu. On vous écrit sur WhatsApp sous 24 h.",
     tryAgain: "Essayer une autre image",
+    steps: [["Envoyez", "Une photo, un dessin, un logo."], ["On reconnaît", "Le type de pièce, sa forme, ses couleurs."], ["Vous voyez en 3D", "Chez vous, avec son prix."]] as [string, string][],
     asIs: "Fabriquer cette image (tableau imprimé)",
     neonDraw: "En faire un néon",
     error: "L’image n’a pas pu être lue. Essayez une autre image, ou envoyez-la sur WhatsApp.",
@@ -175,6 +176,7 @@ const fr = {
     budgets: [["1000", "Moins de 1 000 DH"], ["2000", "1 000 – 2 000 DH"], ["4000", "2 000 – 4 000 DH"], ["9999", "Plus de 4 000 DH"]] as [string, string][],
     results: "Nos conseils pour vous",
     restart: "Recommencer",
+    back: "Retour",
     ask: "Une question précise ? Demandez à notre conseiller.",
   },
   assistant: {
@@ -388,6 +390,7 @@ const en: ShopCopy = {
     leadSend: "Get a proposal",
     leadSent: "Got it. We’ll message you on WhatsApp within 24 h.",
     tryAgain: "Try another image",
+    steps: [["Send it", "A photo, a drawing, a logo."], ["We read it", "The type of piece, its shape, its colours."], ["See it in 3D", "In your room, with its price."]] as [string, string][],
     asIs: "Make this image (printed canvas)",
     neonDraw: "Turn it into neon",
     error: "We couldn’t read this image. Try another one, or send it on WhatsApp.",
@@ -404,6 +407,7 @@ const en: ShopCopy = {
     budgets: [["1000", "Under 1,000 DH"], ["2000", "1,000 – 2,000 DH"], ["4000", "2,000 – 4,000 DH"], ["9999", "Over 4,000 DH"]],
     results: "Our picks for you",
     restart: "Start again",
+    back: "Back",
     ask: "A specific question? Ask our advisor.",
   },
   assistant: {

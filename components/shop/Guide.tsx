@@ -39,7 +39,6 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
   if (step === 3 && picks.length) track("guide_done", { room, mood, budget });
 
   const options: [string, string][][] = [rooms, t.moods, t.budgets];
-  const back = lang === "fr" ? "Retour" : "Back";
   return (
     <div className="guide">
       {step < 3 ? (
@@ -54,7 +53,7 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
               <button key={v} type="button" className="guide-opt" onClick={() => pick(() => (step === 0 ? setRoom(v) : step === 1 ? setMood(v) : setBudget(Number(v))))}>{l}</button>
             ))}
           </div>
-          {step > 0 && <Btn variant="text" className="guide-back" onClick={() => setStep((s) => s - 1)}>← {back}</Btn>}
+          {step > 0 && <Btn variant="text" className="guide-back" onClick={() => setStep((s) => s - 1)}>← {t.back}</Btn>}
         </fieldset>
       ) : (
         <div className="guide-results">
