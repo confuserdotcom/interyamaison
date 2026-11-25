@@ -5,6 +5,7 @@ import { fontVars } from "@/lib/fonts";
 import { pages } from "@/lib/pages";
 import { dicts } from "@/lib/site";
 import "./globals.css";
+import "./galerie.css";
 
 // an address that matches nothing has no language: French, the site's first
 export const metadata: Metadata = { title: `${pages.fr.notFound.title} — Interya`, robots: { index: false } };

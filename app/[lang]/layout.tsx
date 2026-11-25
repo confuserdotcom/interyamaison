@@ -3,12 +3,14 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
+import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
 import { TrackClicks } from "@/components/TrackClicks";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import "../globals.css";
 import "../atelier.css";
+import "../galerie.css";
 
 
 export const dynamicParams = false;
@@ -29,11 +31,12 @@ export default async function Layout({ children, params }: { children: ReactNode
   return (
     <html lang={lang} className={fontVars} suppressHydrationWarning>
       <head>
-        {/* sketches only start hidden when scripts can draw them */}
+        {/* content only starts hidden (html.js) when scripts can reveal it */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <BusinessLd lang={(locales.includes(lang as Locale) ? lang : "fr") as Locale} />
       </head>
       <body>
+        <ArchDefs />
         {children}
         <Analytics />
         <TrackClicks />

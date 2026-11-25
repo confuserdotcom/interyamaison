@@ -1,9 +1,11 @@
-import { Cormorant_Garamond, Manrope, Shantell_Sans } from "next/font/google";
+import { Instrument_Serif, Inter_Tight, Manrope } from "next/font/google";
 
-const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-display" });
-const text = Manrope({ subsets: ["latin"], variable: "--font-text" });
-// the handwriting only dresses small notes: it arrives after the headings instead of competing with them
-const hand = Shantell_Sans({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-hand", preload: false });
+export const display = Instrument_Serif({ subsets: ["latin", "latin-ext"], weight: "400", style: ["normal", "italic"], variable: "--font-display", display: "swap" });
+export const text = Inter_Tight({ subsets: ["latin", "latin-ext"], variable: "--font-text", display: "swap" });
+// admin only: not preloaded on public pages
+const adminText = Manrope({ subsets: ["latin"], variable: "--font-admin", preload: false });
 
-/** The three typefaces, as CSS variables on <html>. */
-export const fontVars = `${display.variable} ${text.variable} ${hand.variable}`;
+/** The two public typefaces, as CSS variables on <html>. */
+export const fontVars = `${display.variable} ${text.variable}`;
+/** Admin keeps --font-text (and the display face for its wordmark); Manrope is available as --font-admin. */
+export const adminFontVars = `${display.variable} ${text.variable} ${adminText.variable}`;

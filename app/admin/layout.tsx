@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { fontVars } from "@/lib/fonts";
+import { adminFontVars } from "@/lib/fonts";
 import "./admin.css";
 
 export const metadata: Metadata = { title: { default: "Admin Interya", template: "%s · Admin Interya" }, robots: { index: false, follow: false } };
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default function AdminRoot({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr" className={fontVars}>
+    <html lang="fr" className={adminFontVars}>
       <body className="adm">{children}</body>
     </html>
   );
