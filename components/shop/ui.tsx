@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, CreditCard, PhoneCall, Ruler, Truck } from "lucide-react";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
+import { Pic } from "@/components/site/Pic";
 import { type Product, minPrice, productUrl } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
@@ -28,17 +29,18 @@ export const PieceTitle = ({ name, kind, as: Tag = "h3" }: { name: string; kind:
 export function ProductCard({ p, lang, priority = false }: { p: Product; lang: Locale; priority?: boolean }) {
   const t = shopCopy[lang];
   const [a, b] = p.images;
+  const sizes = "(min-width:1025px) 30vw, 50vw";
   return (
-    <Link className="pcard" href={productUrl(lang, p.slug)}>
+    <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view">
       <span className="pcard-img">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={a.src} alt={a.alt[lang]} width={a.w} height={a.h} loading={priority ? "eager" : "lazy"} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {b && <img className="pcard-alt" src={b.src} alt="" width={b.w} height={b.h} loading="lazy" aria-hidden="true" />}
+        <ViewTransition name={`product-${p.slug}`}>
+          <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} />
+        </ViewTransition>
+        {b && <Pic className="pcard-b" src={b.src} alt="" w={b.w} h={b.h} sizes={sizes} />}
         {p.madeToOrder && <span className="pcard-tag">{lang === "fr" ? "Sur commande" : "Made to order"}</span>}
       </span>
-      <PieceTitle name={p.name} kind={p.kind[lang]} />
-      <span className="pcard-price">{p.variants.length > 1 ? `${t.shop.from} ` : ""}{mad(minPrice(p), lang)}</span>
+      <h3 className="pcard-name">{p.name}</h3>
+      <span className="pcard-meta">{p.kind[lang]} · {p.variants.length > 1 ? `${t.shop.from} ` : ""}{mad(minPrice(p), lang)}</span>
     </Link>
   );
 }

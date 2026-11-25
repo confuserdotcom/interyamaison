@@ -1,29 +1,42 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ViewTransition } from "react";
+import { Pic } from "@/components/site/Pic";
 import type { Img } from "@/lib/shop/catalog";
 import type { Locale } from "@/lib/site";
 
-/** one big picture, the others as thumbnails beside it (under it on a phone) */
-export function Gallery({ images, lang }: { images: Img[]; lang: Locale }) {
+/** desktop: the pictures stacked in one column; phone: a swipeable snap strip with dots */
+export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; slug: string }) {
   const [i, setI] = useState(0);
-  const cur = images[i] ?? images[0];
+  const track = useRef<HTMLUListElement>(null);
+  const sizes = "(min-width:901px) 50vw, 100vw";
+
+  const onScroll = () => {
+    const el = track.current;
+    if (!el || !el.clientWidth) return;
+    const k = Math.round(el.scrollLeft / el.clientWidth);
+    if (k !== i && k >= 0 && k < images.length) setI(k);
+  };
+  const go = (k: number) => {
+    const el = track.current;
+    if (el) el.scrollTo({ left: k * el.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setI(k);
+  };
+
   return (
-    <div className="gallery">
-      <div className="gallery-main">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={cur.src} src={cur.src} alt={cur.alt[lang]} width={cur.w} height={cur.h} fetchPriority={i === 0 ? "high" : undefined} />
-      </div>
+    <div className="gal">
+      <ul className="gal-track" ref={track} onScroll={onScroll}>
+        {images.map((im, k) => {
+          const pic = <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} />;
+          return <li key={im.src}>{k === 0 ? <ViewTransition name={`product-${slug}`}>{pic}</ViewTransition> : pic}</li>;
+        })}
+      </ul>
       {images.length > 1 && (
-        <ul className="gallery-thumbs" aria-label={lang === "fr" ? "Autres vues" : "Other views"}>
+        <div className="gal-dots">
           {images.map((im, k) => (
-            <li key={im.src}>
-              <button type="button" aria-pressed={k === i} onClick={() => setI(k)} aria-label={im.alt[lang]}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={im.src} alt="" width={im.w} height={im.h} loading="lazy" />
-              </button>
-            </li>
+            <button key={im.src} type="button" aria-label={`Photo ${k + 1} ${lang === "fr" ? "de" : "of"} ${images.length}`} aria-current={k === i} onClick={() => go(k)} />
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

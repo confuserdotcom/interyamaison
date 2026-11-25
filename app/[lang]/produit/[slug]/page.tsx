@@ -61,7 +61,7 @@ export default async function Page({ params }: Props) {
       </nav>
 
       <div className="wrap product">
-        <Gallery images={p.images} lang={lang} />
+        <Gallery images={p.images} lang={lang} slug={p.slug} />
         <div className="product-info">
           {p.collection && <Eyebrow>{p.collection[lang]}</Eyebrow>}
           <PieceTitle name={p.name} kind={p.kind[lang]} as="h1" />
