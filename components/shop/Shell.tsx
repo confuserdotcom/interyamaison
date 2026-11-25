@@ -19,7 +19,7 @@ export async function Shell({ lang, path, children, className = "", advisor = tr
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={lang} path={path} />
       <main id="main" className={`shop-main ${className}`}>{children}</main>
-      <Footer lang={lang} path={path} />
+      <Footer lang={lang} />
       {advisor && <Assistant lang={lang} copy={shopCopy[lang].assistant} whatsapp={wa} page={path} />}
     </>
   );

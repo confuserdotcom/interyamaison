@@ -41,7 +41,7 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
         <div className="site-header-end">
           <LangSwitch lang={lang} label={t.footer.lang} path={path} />
           <CartLink href={`${home}/panier`} label={c.cart} />
-          <MobileMenu items={items} lang={lang} path={path} langLabel={t.footer.lang} openLabel="Menu" closeLabel={lang === "fr" ? "Fermer" : "Close"} whatsapp={wa} />
+          <MobileMenu items={items} lang={lang} path={path} langLabel={t.footer.lang} openLabel="Menu" whatsapp={wa} />
         </div>
       </div>
       <HeaderScroll />

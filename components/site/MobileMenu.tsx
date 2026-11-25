@@ -7,8 +7,8 @@ import { LangSwitch } from "./LangSwitch";
 type Item = { href: string; label: string; current?: boolean };
 
 /** Full-screen menu below 900px. Escape closes and returns focus to the button; the page behind is locked. */
-export function MobileMenu({ items, lang, path, langLabel, openLabel, closeLabel, whatsapp }: {
-  items: Item[]; lang: Locale; path: string; langLabel: string; openLabel: string; closeLabel: string; whatsapp?: string | null;
+export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }: {
+  items: Item[]; lang: Locale; path: string; langLabel: string; openLabel: string; whatsapp?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -48,10 +48,10 @@ export function MobileMenu({ items, lang, path, langLabel, openLabel, closeLabel
 
   return (
     <>
-      <button ref={btn} type="button" className="menu-btn" aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? closeLabel : openLabel} onClick={() => (open ? close() : setOpen(true))}>
+      <button ref={btn} type="button" className="menu-btn" aria-expanded={open} aria-controls="mobile-menu" aria-label={openLabel} onClick={() => (open ? close() : setOpen(true))}>
         <span className="menu-btn-bars" aria-hidden="true" />
       </button>
-      <div id="mobile-menu" ref={panel} className="menu-panel" data-open={open || undefined} inert={!open}>
+      <div id="mobile-menu" ref={panel} className="site-menu" data-open={open || undefined} inert={!open}>
         <nav aria-label={openLabel}>
           {items.map((it) => (
             <Link key={it.href} href={it.href} aria-current={it.current ? "page" : undefined} onClick={() => close(false)}>{it.label}</Link>

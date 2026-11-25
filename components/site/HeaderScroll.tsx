@@ -23,9 +23,11 @@ export function HeaderScroll() {
     const onScroll = () => {
       if (!tick) { tick = true; requestAnimationFrame(run); }
     };
+    const onFocus = () => el.removeAttribute("data-hidden");
+    el.addEventListener("focusin", onFocus);
     run();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); el.removeEventListener("focusin", onFocus); };
   }, []);
   return null;
 }

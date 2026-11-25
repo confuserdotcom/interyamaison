@@ -37,7 +37,7 @@ export default async function Page({ params }: Props) {
       <main id="main" className="content-page">
         <ContentPage id={page as PageId} lang={l} />
       </main>
-      <Footer lang={l} path={`/${page}`} />
+      <Footer lang={l} />
     </>
   );
 }

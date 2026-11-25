@@ -10,7 +10,7 @@ import { type Locale, dicts } from "@/lib/site";
 import { Btn } from "./Btn";
 
 /** The closing: one line to start a conversation, four columns, one credit line. */
-export async function Footer({ lang }: { lang: Locale; path?: string }) {
+export async function Footer({ lang }: { lang: Locale }) {
   const b = await getBusiness();
   const p = pages[lang];
   const c = shopCopy[lang].nav;
@@ -36,8 +36,8 @@ export async function Footer({ lang }: { lang: Locale; path?: string }) {
               <Link key={cat.id} href={`${home}/catalogue/${cat.id}`}>{cat.name[lang]}</Link>
             ))}
           </nav>
-          <nav aria-label={lang === "fr" ? "Atelier" : "Atelier"}>
-            <p className="tag">{lang === "fr" ? "Atelier" : "Atelier"}</p>
+          <nav aria-label="Atelier">
+            <p className="tag">Atelier</p>
             <Link href={`${home}/atelier`}>{c.atelier}</Link>
             <Link href={`${home}/creer`}>{lang === "fr" ? "Créer en 3D" : "Design in 3D"}</Link>
             <Link href={`${home}/photo`}>{c.photo}</Link>

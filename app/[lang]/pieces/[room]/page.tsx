@@ -43,7 +43,7 @@ export default async function Page({ params }: Props) {
       <main id="main" className="content-page">
         <RoomBody slug={room as RoomSlug} lang={l} />
       </main>
-      <Footer lang={l} path={path} />
+      <Footer lang={l} />
     </>
   );
 }

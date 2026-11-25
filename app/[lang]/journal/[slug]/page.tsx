@@ -46,7 +46,7 @@ export default async function Page({ params }: Props) {
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path={path} />
       <main id="main" className="content-page"><ArticleBody a={a} lang={l} /></main>
-      <Footer lang={l} path={path} />
+      <Footer lang={l} />
     </>
   );
 }
