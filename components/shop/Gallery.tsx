@@ -28,7 +28,7 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
       <ul className="gal-track" ref={track} onScroll={onScroll}>
         {images.map((im, k) => {
           const pic = <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} />;
-          return <li key={im.src}>{k === 0 ? <ViewTransition name={`product-${slug}`}>{pic}</ViewTransition> : pic}</li>;
+          return <li key={im.src}>{k === 0 ? <ViewTransition name={`product-${slug}`} share="morph" default="none">{pic}</ViewTransition> : pic}</li>;
         })}
       </ul>
       {images.length > 1 && (

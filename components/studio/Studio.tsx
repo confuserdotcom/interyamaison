@@ -473,9 +473,12 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           )}
         </div>
 
-        <div className="studio-price" aria-live="polite">
+        <div className="studio-price">
           <p className="caps-s">{st.estimate}</p>
-          <p className="studio-amount">≈ {mad(shownPrice, lang)}</p>
+          <p className="studio-amount-wrap">
+            <span className="sr-only" aria-live="polite">≈ {mad(estimate.price, lang)}</span>
+            <span className="studio-amount" aria-hidden="true">≈ {mad(shownPrice, lang)}</span>
+          </p>
           <p className="studio-note">{st.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {st.estimateNote}</p>
           <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
         </div>

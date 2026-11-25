@@ -33,7 +33,7 @@ export function ProductCard({ p, lang, priority = false }: { p: Product; lang: L
   return (
     <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view">
       <span className="pcard-img">
-        <ViewTransition name={`product-${p.slug}`}>
+        <ViewTransition name={`product-${p.slug}`} share="morph" default="none">
           <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} />
         </ViewTransition>
         {b && <Pic className="pcard-b" src={b.src} alt="" w={b.w} h={b.h} sizes={sizes} />}

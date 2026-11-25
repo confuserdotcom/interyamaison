@@ -38,11 +38,23 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
     track("add_to_cart", { slug: p.slug, value: unit * qty });
   };
 
+  const onAdd = () => {
+    const img = document.querySelector<HTMLImageElement>(".gal-track img");
+    if (img) void flyToCart(img);
+    add();
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2200);
+  };
+
   const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${v.label[lang]}${f ? `, ${f.label[lang]}` : ""})`)}` : null;
 
   return (
     <div className="buybox">
-      <p className="buy-price" aria-live="polite">{mad(total, lang)}{qty > 1 && <small> ({mad(unit, lang)} × {qty})</small>}</p>
+      <p className="buy-price-wrap">
+        <span className="sr-only" aria-live="polite">{mad(unit * qty, lang)}</span>
+        <span className="buy-price" aria-hidden="true">{mad(total, lang)}</span>
+        {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
+      </p>
 
       {p.variants.length > 1 && (
         <fieldset className="opt">
@@ -78,7 +90,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <output>{qty}</output>
           <button type="button" onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
         </div>
-        <button type="button" className="btn btn-line buy-add" onClick={() => { const img = document.querySelector<HTMLImageElement>(".gal-track img"); if (img) void flyToCart(img); add(); setAdded(true); setTimeout(() => setAdded(false), 2200); }}>
+        <button type="button" className="btn btn-line buy-add" onClick={onAdd}>
           {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
         </button>
       </div>

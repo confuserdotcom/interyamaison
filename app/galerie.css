@@ -60,6 +60,12 @@ h2, .h2 { font-size: clamp(2rem, 4vw, 3.75rem); line-height: 1.05; letter-spacin
 html.js [data-reveal] { clip-path: inset(88% 0 0 0 round 50% 50% 0 0); transition: clip-path 1.1s var(--ease); }
 html.js [data-reveal].is-in { clip-path: inset(0 round 0); }
 
+/* hero image: opens on load by CSS, no wait for hydration */
+html.js [data-reveal][data-enter] { animation: arch-open 1.1s var(--ease) both; }
+@keyframes arch-open { from { clip-path: inset(88% 0 0 0 round 50% 50% 0 0); } to { clip-path: inset(0 round 0); } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+::view-transition-group(.morph) { animation-duration: 500ms; animation-timing-function: var(--ease); }
+
 @media (prefers-reduced-motion: reduce) {
   [data-reveal], html.js [data-reveal] { clip-path: none !important; }
   * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
