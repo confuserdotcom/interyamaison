@@ -3,6 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { cursor } from "./cursor";
 import { magnetic } from "./magnetic";
+import { parallax } from "./parallax";
 import { ripple } from "./ripple";
 import { scenes } from "./scenes";
 
@@ -37,6 +38,7 @@ export function start(): () => void {
     stops.push(() => { gsap.ticker.remove(tick); gsap.ticker.lagSmoothing(500, 33); });
 
     stops.push(scenes());
+    stops.push(parallax());
     stops.push(cursor());
     stops.push(magnetic());
     stops.push(ripple());

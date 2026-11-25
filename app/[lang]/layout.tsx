@@ -38,7 +38,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       </head>
       <body>
         <ArchDefs />
-        <ViewTransition default="arch">{children}</ViewTransition>
+        <ViewTransition default="page">{children}</ViewTransition>
         <MotionLoader />
         <Reveal />
         <Analytics />
