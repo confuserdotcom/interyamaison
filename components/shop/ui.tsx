@@ -21,21 +21,15 @@ export const ArrowLink = ({ href, children, className = "", onClick }: { href: s
   </Link>
 );
 
-/** "MIRROR | ORGANIC" style title, as on the catalogue cards */
-export const PieceTitle = ({ name, kind, as: Tag = "h3" }: { name: string; kind: string; as?: "h1" | "h2" | "h3" }) => (
-  <Tag className="piece-title"><span>{name}</span><span className="bar" aria-hidden="true">|</span><span className="kind">{kind}</span></Tag>
-);
-
-
 /** what every buyer wants to know next to the button: price, delivery, payment, guarantee, callback */
 export function TrustList({ lang, s, custom = false }: { lang: Locale; s: ShopSettings; custom?: boolean }) {
   const t = shopCopy[lang].trust;
   const items: [ReactNode, string][] = [
-    [<Truck key="t" />, t.delivery],
-    [<CreditCard key="c" />, custom ? t.deposit(Math.round(s.depositPct * 100)) : t.payment],
-    [<BadgeCheck key="b" />, t.guarantee(s.promise.guaranteeYears)],
-    [<PhoneCall key="p" />, t.callback(s.promise.callbackHours)],
-    [<Ruler key="r" />, t.price],
+    [<Truck size={18} strokeWidth={1.25} key="t" />, t.delivery],
+    [<CreditCard size={18} strokeWidth={1.25} key="c" />, custom ? t.deposit(Math.round(s.depositPct * 100)) : t.payment],
+    [<BadgeCheck size={18} strokeWidth={1.25} key="b" />, t.guarantee(s.promise.guaranteeYears)],
+    [<PhoneCall size={18} strokeWidth={1.25} key="p" />, t.callback(s.promise.callbackHours)],
+    [<Ruler size={18} strokeWidth={1.25} key="r" />, t.price],
   ];
   return (
     <ul className="trust">

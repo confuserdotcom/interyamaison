@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/shop/BuyBox";
 import { Gallery } from "@/components/shop/Gallery";
+import { Btn } from "@/components/site/Btn";
 import { Shell, isLocale } from "@/components/shop/Shell";
-import { ArrowLink, Eyebrow, PieceTitle, ProductCard, Stars, TrustList } from "@/components/shop/ui";
+import { ProductCard, Stars, TrustList } from "@/components/shop/ui";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { SEED_PRODUCTS, category } from "@/lib/shop/catalog";
@@ -39,7 +40,7 @@ export default async function Page({ params }: Props) {
   const t = shopCopy[lang];
   const [all, settings, b, { reviews, sample }] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews()]);
   const cat = category(p.category);
-  const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
+  const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 3);
   const mine = reviews.filter((r) => r.product === p.slug);
   const wa = whatsappLink(b, lang === "fr" ? "Bonjour, une question sur" : "Hello, a question about");
   const home = `/${lang}`;
@@ -60,19 +61,24 @@ export default async function Page({ params }: Props) {
         {cat && <><span aria-hidden="true">/</span><a href={`${home}/catalogue/${cat.id}`}>{cat.name[lang]}</a></>}
       </nav>
 
-      <div className="wrap product">
+      <div className="wrap grid product">
         <Gallery images={p.images} lang={lang} slug={p.slug} />
         <div className="product-info">
-          {p.collection && <Eyebrow>{p.collection[lang]}</Eyebrow>}
-          <PieceTitle name={p.name} kind={p.kind[lang]} as="h1" />
+          <header className="product-head">
+            <h1>{p.name}</h1>
+            <p className="product-kind">{p.kind[lang]}{p.collection ? `, ${p.collection[lang]}` : ""}</p>
+          </header>
           <BuyBox p={p} lang={lang} whatsapp={wa} />
-          <TrustList lang={lang} s={settings} custom={custom} />
+        </div>
+      </div>
 
-          <div className="acc">
+      <div className="wrap grid product-details">
+        <div className="product-trust"><TrustList lang={lang} s={settings} custom={custom} /></div>
+        <div className="acc">
             <details open>
               <summary>{t.product.tabs.description}</summary>
               <p>{p.description[lang]}</p>
-              <p className="note">{t.product.bespoke} <a className="quiet-link" href={`${home}/creer`}>{t.product.bespokeCta}</a></p>
+              <p className="note">{t.product.bespoke} <a className="link" href={`${home}/creer`}>{t.product.bespokeCta}</a></p>
             </details>
             <details>
               <summary>{t.product.tabs.dims}</summary>
@@ -97,13 +103,12 @@ export default async function Page({ params }: Props) {
               <summary>{t.product.tabs.care}</summary>
               <p>{t.product.care}</p>
             </details>
-          </div>
         </div>
       </div>
 
       {(mine.length > 0 || reviews.length > 0) && (
-        <section className="wrap ed-tight product-reviews">
-          <h2 className="caps-s">{t.product.reviews}</h2>
+        <section className="wrap product-more product-reviews">
+          <h2>{t.product.reviews}</h2>
           <div className="review-row">
             {(mine.length ? mine : reviews.slice(0, 3)).map((r) => (
               <figure key={r.author + r.body.slice(0, 8)} className="review">
@@ -117,12 +122,12 @@ export default async function Page({ params }: Props) {
       )}
 
       {similar.length > 0 && (
-        <section className="wrap ed-tight">
-          <div className="ed-head split">
-            <h2 className="caps-s">{t.product.similar}</h2>
-            <ArrowLink href={`${home}/catalogue`}>{t.product.back}</ArrowLink>
+        <section className="wrap product-more">
+          <div className="product-more-head">
+            <h2>{t.product.similar}</h2>
+            <Btn variant="text" href={`${home}/catalogue`}>{t.product.back}</Btn>
           </div>
-          <div className="pgrid pgrid-4">{similar.map((x) => <ProductCard key={x.slug} p={x} lang={lang} />)}</div>
+          <div className="cgrid">{similar.map((x) => <ProductCard key={x.slug} p={x} lang={lang} />)}</div>
         </section>
       )}
     </Shell>

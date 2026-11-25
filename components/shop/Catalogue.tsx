@@ -71,10 +71,10 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
           <span className="tag">{t.shop.budget}</span>
           <div className="chips">{t.shop.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</div>
         </div>
-        <p className="cat-count" aria-live="polite">
-          {t.shop.count(list.length)}
-          {filtered && <> · <Link className="link" href={base} scroll={false}>{x.clear}</Link></>}
-        </p>
+        <div className="cat-count">
+          <p aria-live="polite">{t.shop.count(list.length)}</p>
+          {filtered && <Link className="link" href={base} scroll={false}>{x.clear}</Link>}
+        </div>
       </section>
 
       <section className="wrap cat-list">

@@ -1,6 +1,5 @@
 "use client";
-import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { Btn } from "@/components/site/Btn";
 import { useSyncExternalStore } from "react";
 import { shopCopy } from "@/lib/shop/copy";
 import { type CartLine, type Totals, mad, orderMessage } from "@/lib/shop/order";
@@ -35,26 +34,30 @@ export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
   return (
     <div className="done">
       <header className="done-head">
-        <CheckCircle2 aria-hidden="true" strokeWidth={1} />
-        <h1 className="caps">{t.done.title}</h1>
-        <p className="done-ref"><span>{t.done.ref}</span><b>{refId}</b></p>
-        <p className="note">{t.done.printable}</p>
-        {paid === "1" && <p className="ok-note">{lang === "fr" ? "Paiement reçu. Merci !" : "Payment received. Thank you!"}</p>}
-        {paid === "0" && <p className="form-error">{lang === "fr" ? "Le paiement n’a pas abouti. Vous pouvez réessayer ou choisir un autre moyen sur WhatsApp." : "Payment did not go through. Try again or pick another method on WhatsApp."}</p>}
+        <div data-reveal data-enter>
+          <div className="done-arch">
+            <p className="tag">{t.done.ref}</p>
+            <h1 className="done-ref">{refId}</h1>
+          </div>
+        </div>
+        <p className="done-title lede">{t.done.title}</p>
+        <p className="done-note">{t.done.printable}</p>
+        {paid === "1" && <p className="ok-note" role="status">{lang === "fr" ? "Paiement reçu. Merci !" : "Payment received. Thank you!"}</p>}
+        {paid === "0" && <p className="form-error" role="alert">{lang === "fr" ? "Le paiement n’a pas abouti. Vous pouvez réessayer ou choisir un autre moyen sur WhatsApp." : "Payment did not go through. Try again or pick another method on WhatsApp."}</p>}
       </header>
 
-      {o && !o.stored && <p className="form-error center" role="alert">{t.done.notStored}</p>}
+      {o && !o.stored && <p className="form-error done-alert" role="alert">{t.done.notStored}</p>}
 
       {wa && (
         <div className="done-wa">
-          <a className="btn btn-big" href={wa}>{t.done.whatsapp}</a>
-          <p className="note">{t.done.whatsappWhy}</p>
+          <Btn href={wa}>{t.done.whatsapp}</Btn>
+          <p className="done-note">{t.done.whatsappWhy}</p>
         </div>
       )}
 
       <div className="done-grid">
         <section>
-          <h2 className="caps-s">{t.done.payTitle}</h2>
+          <h2 className="done-h">{t.done.payTitle}</h2>
           {o ? (
             <div className="pay-box">
               <p><b>{t.pay[o.payment].t}</b></p>
@@ -74,25 +77,25 @@ export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
                 </>)}
                 {o.payment === "paypal" && <div><dt>EUR</dt><dd>≈ {Math.ceil(due / s.paypal.eurRate)} €</dd></div>}
               </dl>
-              {["transfer", "cashplus", "wafacash"].includes(o.payment) && <p className="note">{pi.sendProof}</p>}
+              {["transfer", "cashplus", "wafacash"].includes(o.payment) && <p className="done-note">{pi.sendProof}</p>}
               {o.payment === "card" && (cmi ? (
                 <form method="post" action={cmi.action}>
                   {Object.entries(cmi.fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-                  <button className="btn">{t.done.payNow} — {mad(due, lang)}</button>
+                  <button className="btn btn--primary">{t.done.payNow} — {mad(due, lang)}</button>
                 </form>
-              ) : <p className="note">{pi.cardSoon}</p>)}
-              {o.payment === "paypal" && (s.paypal.link ? <a className="btn" href={`${s.paypal.link.replace(/\/$/, "")}/${Math.ceil(due / s.paypal.eurRate)}EUR`} rel="noopener">{t.done.payNow}</a> : <p className="note">{pi.paypalSoon}</p>)}
-              {o.payment === "showroom" && <p className="note">{pi.showroom}</p>}
-              {o.payment === "cod" && <p className="note">{pi.cod}</p>}
+              ) : <p className="done-note">{pi.cardSoon}</p>)}
+              {o.payment === "paypal" && (s.paypal.link ? <a className="btn btn--primary" href={`${s.paypal.link.replace(/\/$/, "")}/${Math.ceil(due / s.paypal.eurRate)}EUR`} rel="noopener">{t.done.payNow}</a> : <p className="done-note">{pi.paypalSoon}</p>)}
+              {o.payment === "showroom" && <p className="done-note">{pi.showroom}</p>}
+              {o.payment === "cod" && <p className="done-note">{pi.cod}</p>}
             </div>
-          ) : <p className="note">{pi.ref} : {refId}</p>}
+          ) : <p className="done-note">{pi.ref} : {refId}</p>}
         </section>
         <section>
-          <h2 className="caps-s">{t.done.next}</h2>
+          <h2 className="done-h">{t.done.next}</h2>
           <ol className="steps">{t.done.steps(s.promise.callbackHours).map((x) => <li key={x}>{x}</li>)}</ol>
           {o && <LineList lines={o.lines} lang={lang} editable={false} />}
           {o && <p className="done-total">{t.cart.total} : <b>{o.totals.estimate ? "≈ " : ""}{mad(o.totals.total, lang)}</b></p>}
-          <Link className="quiet-link" href={`/${lang}/catalogue`}>{t.done.another}</Link>
+          <Btn variant="text" href={`/${lang}/catalogue`}>{t.done.another}</Btn>
         </section>
       </div>
     </div>

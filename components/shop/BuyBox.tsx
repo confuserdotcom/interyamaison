@@ -8,9 +8,11 @@ import type { Product } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
 import type { Locale } from "@/lib/site";
+import { Btn } from "@/components/site/Btn";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { cart } from "./cart";
+import { StickyBuy } from "./StickyBuy";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
 export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsapp: string | null }) {
@@ -46,6 +48,11 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
     setTimeout(() => setAdded(false), 2200);
   };
 
+  const pickFinish = (id: string) => {
+    setFinish(id);
+    window.dispatchEvent(new CustomEvent("product:finish", { detail: id }));
+  };
+
   const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${v.label[lang]}${f ? `, ${f.label[lang]}` : ""})`)}` : null;
 
   return (
@@ -76,35 +83,36 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <div className="opt-row">
             {p.finishes.map((x) => (
               <label key={x.id} className="swatch" title={x.label[lang]}>
-                <input type="radio" name="finish" checked={finish === x.id} onChange={() => setFinish(x.id)} aria-label={x.label[lang]} />
-                <span style={{ background: x.swatch }} />
+                <input type="radio" name="finish" checked={finish === x.id} onChange={() => pickFinish(x.id)} aria-label={x.label[lang]} />
+                <span><i style={{ background: x.swatch }} /></span>
               </label>
             ))}
           </div>
         </fieldset>
       )}
 
+      <Btn className="buy-now" onClick={() => { if (lastAdded.current !== key) add(); router.push(`/${lang}/commande`); }}>{t.buy}</Btn>
       <div className="buy-row">
         <div className="qty" role="group" aria-label={t.qty}>
           <button type="button" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="−"><Minus aria-hidden="true" strokeWidth={1.25} /></button>
           <output>{qty}</output>
           <button type="button" onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
         </div>
-        <button type="button" className="btn btn-line buy-add" onClick={onAdd}>
+        <Btn variant="secondary" className="buy-add" onClick={onAdd}>
           {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
-        </button>
+        </Btn>
       </div>
-      <button type="button" className="btn btn-big buy-now" onClick={() => { if (lastAdded.current !== key) add(); router.push(`/${lang}/commande`); }}>{t.buy}</button>
 
       <div className="buy-links">
         {p.config && (
-          <Link className="quiet-link" href={`/${lang}/configurateur?${p.config.type === "mirror" ? p.config.query : `type=${p.config.type}&${p.config.query}`}&from=${p.slug}`}>
+          <Link className="link" href={`/${lang}/configurateur?${p.config.type === "mirror" ? p.config.query : `type=${p.config.type}&${p.config.query}`}&from=${p.slug}`}>
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}
-        {wa && <a className="quiet-link" href={wa}>{t.whatsapp}</a>}
+        {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
       </div>
       <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
+      <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />
     </div>
   );
 }

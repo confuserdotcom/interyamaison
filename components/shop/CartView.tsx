@@ -1,6 +1,7 @@
 "use client";
-import Link from "next/link";
 import { Minus, Plus, X } from "lucide-react";
+import { Btn } from "@/components/site/Btn";
+import { Pic } from "@/components/site/Pic";
 import { shopCopy } from "@/lib/shop/copy";
 import { type CartLine, mad } from "@/lib/shop/order";
 import type { Locale } from "@/lib/site";
@@ -12,17 +13,14 @@ export function LineList({ lines, lang, editable = true }: { lines: CartLine[]; 
     <ul className="lines">
       {lines.map((l) => (
         <li key={l.id} className="line">
-          {l.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.image} alt="" width={96} height={120} loading="lazy" />
-          ) : <span className="line-ph" aria-hidden="true" />}
+          {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
           <div className="line-text">
             <p className="line-title">{l.title}</p>
             <p className="line-detail">{l.detail}</p>
             {l.estimate && <p className="line-est">{t.estimate}</p>}
           </div>
           {editable ? (
-            <div className="qty qty-s" role="group" aria-label={`${l.title}: ${l.qty}`}>
+            <div className="qty" role="group" aria-label={`${l.title}: ${l.qty}`}>
               <button type="button" onClick={() => cart.setQty(l.id, l.qty - 1)} aria-label="−"><Minus aria-hidden="true" strokeWidth={1.25} /></button>
               <output>{l.qty}</output>
               <button type="button" onClick={() => cart.setQty(l.id, l.qty + 1)} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
@@ -46,22 +44,22 @@ export function CartView({ lang }: { lang: Locale }) {
   if (!lines.length) {
     return (
       <div className="cart-empty">
-        <p>{t.empty}</p>
-        <Link className="btn" href={`${home}/catalogue`}>{t.emptyCta}</Link>
+        <p className="h2">{t.empty}</p>
+        <Btn href={`${home}/catalogue`}>{t.emptyCta}</Btn>
       </div>
     );
   }
   return (
-    <div className="cart-grid">
+    <div className="grid cart-grid">
       <LineList lines={lines} lang={lang} />
       <aside className="cart-sum">
         <dl>
           <div><dt>{t.subtotal}</dt><dd>{mad(sub, lang)}</dd></div>
           <div><dt>{t.delivery}</dt><dd className="muted">{t.deliveryAtCheckout}</dd></div>
         </dl>
-        {lines.some((l) => l.estimate) && <p className="note">{t.estimateNote}</p>}
-        <Link className="btn btn-big" href={`${home}/commande`}>{t.checkout}</Link>
-        <Link className="quiet-link" href={`${home}/catalogue`}>{t.continue}</Link>
+        {lines.some((l) => l.estimate) && <p className="sum-note">{t.estimateNote}</p>}
+        <Btn href={`${home}/commande`}>{t.checkout}</Btn>
+        <Btn variant="text" href={`${home}/catalogue`}>{t.continue}</Btn>
       </aside>
     </div>
   );

@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: Props) {
   const view = o ? { ref: o.ref, lines: o.lines, totals: o.totals, payment: o.payment, name: o.name, city: o.city, stored: true } : null;
   return (
     <Shell lang={lang} path={`/commande/${ref}`} advisor={false}>
-      <div className="wrap page-pad">
+      <div className="wrap buy-page">
         <Done lang={lang} s={s} refId={ref} order={view} cmi={cmi} whatsapp={b.whatsapp} paid={paye === "1" ? "1" : paye === "0" ? "0" : undefined} />
       </div>
     </Shell>

@@ -20,8 +20,8 @@ export default async function Page({ params }: Props) {
   const [s, b] = await Promise.all([getShopSettings(), getBusiness()]);
   return (
     <Shell lang={lang} path="/commande" advisor={false}>
-      <div className="wrap page-pad">
-        <h1 className="caps">{shopCopy[lang].checkout.title}</h1>
+      <div className="wrap buy-page">
+        <h1>{shopCopy[lang].checkout.title}</h1>
         <Checkout lang={lang} s={s} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")} />
       </div>
     </Shell>

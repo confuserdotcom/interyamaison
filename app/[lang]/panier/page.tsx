@@ -16,8 +16,8 @@ export default async function Page({ params }: Props) {
   if (!isLocale(lang)) notFound();
   return (
     <Shell lang={lang} path="/panier">
-      <div className="wrap page-pad">
-        <h1 className="caps">{shopCopy[lang].cart.title}</h1>
+      <div className="wrap buy-page">
+        <h1>{shopCopy[lang].cart.title}</h1>
         <CartView lang={lang} />
       </div>
     </Shell>
