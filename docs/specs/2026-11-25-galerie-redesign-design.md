@@ -183,7 +183,7 @@ On phones the two pinned sections become ordinary stacked sections. The light sw
 ### Budgets (production build, measured on `/fr` and `/fr/produit/[slug]`)
 | Metric | Target | Today |
 |---|---|---|
-| First-load JavaScript, gzip | ≤ 150 KB (framework floor about 137 KB); gsap, lenis and ogl never in first load | 226 KB |
+| First-load JavaScript, gzip | ≤ 190 KB (framework floor about 175 KB, measured in Task 6); gsap, lenis and ogl never in first load | 226 KB |
 | CSS, gzip | ≤ 20 KB | 16 KB (two files fighting) |
 | Font files preloaded | 2 | 6 |
 | LCP, mobile Lighthouse (Moto G power, slow 4G) | ≤ 2.0 s | not measured |

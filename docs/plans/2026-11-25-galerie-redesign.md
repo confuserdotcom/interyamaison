@@ -65,7 +65,7 @@ Choices the user made:
   - Nothing fades in on scroll except the arch photo reveal.
   - Desktop extras (Lenis, pinned GSAP sections, cursor, magnetic buttons, OGL ripple) only when `(hover: hover) and (pointer: fine) and (min-width: 1025px)`, loaded with `import()` after `requestIdleCallback`.
 - Budgets (corrected; framework floor measured at about 137 KB):
-  - first-load JavaScript on `/fr` at most **150 KB gzip**;
+  - first-load JavaScript on `/fr` at most **190 KB gzip** (framework floor about 175 KB, measured);
   - none of gsap, lenis or ogl in the first load;
   - CSS at most 20 KB gzip;
   - LCP at most 2.0 s and CLS at most 0.05 on mobile Lighthouse;
