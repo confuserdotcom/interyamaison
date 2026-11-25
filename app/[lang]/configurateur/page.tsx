@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { Studio } from "@/components/studio/Studio";
 import { getBusiness } from "@/lib/businessFacts";
-import { getShopSettings } from "@/lib/shop/data";
+import { getProducts, getShopSettings } from "@/lib/shop/data";
 import { seoMeta } from "@/lib/seo";
 import { dicts } from "@/lib/site";
 
@@ -19,10 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const [s, b] = await Promise.all([getShopSettings(), getBusiness()]);
+  const [s, b, all] = await Promise.all([getShopSettings(), getBusiness(), getProducts()]);
+  // only what the studio needs to price a piece opened from a product page
+  const products = all.filter((p) => p.config).map((p) => ({ ...p, images: p.images.slice(0, 1), description: { fr: "", en: "" }, materials: [] }));
   return (
     <Shell lang={lang} path="/configurateur" className="studio-page" advisor={false}>
-      <Studio lang={lang} rates={s.rates} depositPct={s.depositPct} whatsapp={b.whatsapp} />
+      <Studio lang={lang} rates={s.rates} depositPct={s.depositPct} whatsapp={b.whatsapp} products={products} />
     </Shell>
   );
 }

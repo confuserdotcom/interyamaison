@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { fromQuery } from "@/lib/mirror";
+import { SEED_PRODUCTS } from "./catalog";
+import { pieceFromQuery } from "./pieces";
+import { DEFAULT_RATES, matchVariant, mirrorEstimate, pieceEstimate, priceFor, studioQuery, variantSize } from "./pricing";
+import type { PieceKind } from "./pieces";
+
+const bySlug = (s: string) => SEED_PRODUCTS.find((p) => p.slug === s)!;
+const sable = bySlug("miroir-organique-laiton");
+const lune = bySlug("miroir-rond-led");
+const salam = bySlug("neon-salam");
+const arches = bySlug("papier-peint-arches");
+const mirror = (q: string) => fromQuery(new URLSearchParams(q));
+
+describe("priceFor (one price for product page, studio and cart)", () => {
+  it("reads variant sizes", () => {
+    expect(variantSize("60x90")).toEqual([60, 90]);
+    expect(variantSize("80")).toEqual([80, null]);
+    expect(variantSize("roll")).toBeNull();
+  });
+
+  it("prices a catalogue piece as variant plus finish", () => {
+    const q = priceFor({ from: "product", product: sable, variant: "80x120", finish: "walnut", qty: 2 });
+    expect(q).toMatchObject({ unit: 2790 + 150, total: (2790 + 150) * 2, estimate: false, variant: "80x120", finish: "walnut" });
+  });
+
+  it("falls back to the first variant for an unknown id", () => {
+    expect(priceFor({ from: "product", product: sable, variant: "nope" }).unit).toBe(sable.variants[0].price);
+  });
+
+  it("keeps the catalogue price in the studio while the size is a catalogue size", () => {
+    const spec = mirror(`${sable.config!.query}`);
+    const studio = priceFor({ from: "studio", spec, product: sable });
+    const page = priceFor({ from: "product", product: sable, variant: "80x120", finish: "brass" });
+    expect(studio).toMatchObject({ unit: page.unit, estimate: false, variant: "80x120", finish: "brass" });
+  });
+
+  it("adds the finish delta the studio picked", () => {
+    const spec = mirror("s=organic&w=80&h=120&f=walnut");
+    expect(priceFor({ from: "studio", spec, product: sable }).unit).toBe(2790 + 150);
+  });
+
+  it("reads a single number as a round mirror", () => {
+    const spec = mirror(lune.config!.query);
+    expect(matchVariant(lune, spec)?.id).toBe("80");
+    expect(priceFor({ from: "studio", spec, product: lune }).unit).toBe(2190);
+  });
+
+  it("turns into an estimate once the size leaves the product's sizes", () => {
+    const spec = mirror("s=organic&w=85&h=120&f=brass");
+    const q = priceFor({ from: "studio", spec, product: sable });
+    expect(q.estimate).toBe(true);
+    expect(q.unit).toBe(mirrorEstimate({ ...spec, qty: 1 }, DEFAULT_RATES).price);
+    expect(q.low).toBeLessThan(q.high);
+  });
+
+  it("matches a neon by width and its colour as finish, rgb with its delta", () => {
+    const spec = pieceFromQuery("neon", new URLSearchParams("text=salam&color=rgb&w=90"));
+    expect(priceFor({ from: "studio", spec, product: salam })).toMatchObject({ unit: 1790 + 250, variant: "90", finish: "rgb" });
+  });
+
+  it("never matches a wallpaper area to a roll", () => {
+    const spec = pieceFromQuery("wallpaper", new URLSearchParams(arches.config!.query));
+    expect(priceFor({ from: "studio", spec, product: arches }).estimate).toBe(true);
+  });
+
+  it("prices a custom piece without a product from the rates", () => {
+    const spec = pieceFromQuery("neon", new URLSearchParams("text=hello&w=120"));
+    const q = priceFor({ from: "studio", spec });
+    expect(q).toMatchObject({ unit: pieceEstimate(spec).price, estimate: true });
+  });
+
+  it("multiplies a mirror set by its quantity", () => {
+    const spec = mirror("s=round&w=50&h=50&q=3");
+    const q = priceFor({ from: "studio", spec });
+    expect(q.qty).toBe(spec.qty);
+    expect(q.unit).toBe(mirrorEstimate({ ...spec, qty: 1 }).price);
+  });
+
+  it("gives the same price on the product page and in the studio it opens, for every size and finish", () => {
+    for (const p of SEED_PRODUCTS.filter((x) => x.config && x.config.type !== "wallpaper")) {
+      for (const v of p.variants) {
+        for (const f of p.finishes ?? [undefined]) {
+          const link = new URLSearchParams(studioQuery(p, v.id, f?.id)!);
+          const type = link.get("type") as PieceKind | null;
+          const spec = type ? pieceFromQuery(type, link) : fromQuery(link);
+          const page = priceFor({ from: "product", product: p, variant: v.id, finish: f?.id });
+          const studio = priceFor({ from: "studio", spec, product: p });
+          expect([p.slug, v.id, f?.id, studio.unit, studio.estimate]).toEqual([p.slug, v.id, f?.id, page.unit, false]);
+        }
+      }
+    }
+  });
+});

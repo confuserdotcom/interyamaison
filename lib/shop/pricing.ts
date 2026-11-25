@@ -5,6 +5,7 @@
 // test values until the owner sets the real ones.
 
 import { type MirrorSpec, area, outline, perimeter } from "@/lib/mirror";
+import type { Product, Variant } from "./catalog";
 import { type PieceSpec, neonTubeM } from "./pieces";
 
 export type Rates = {
@@ -109,4 +110,123 @@ export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate 
       return est(paper + hang, w.min, r.spread, [{ label: "paper", amount: Math.round(paper) }, { label: "hanging", amount: Math.round(hang) }]);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// One price for one configuration, wherever it is shown (eng D3): the product
+// page, the studio and the cart all ask priceFor. A catalogue piece costs its
+// variant price plus its finish; a studio piece opened from a product keeps
+// that catalogue price while its size is one the product is sold in, and only
+// becomes a rate estimate once the size leaves those.
+
+export type Quote = {
+  unit: number;
+  qty: number;
+  total: number;
+  /** a made-to-measure estimate (shown as a range), not a catalogue price */
+  estimate: boolean;
+  low: number;
+  high: number;
+  /** the catalogue variant and finish the price came from, when it did */
+  variant?: string;
+  finish?: string;
+};
+
+export type PriceConfig =
+  | { from: "product"; product: Product; variant: string; finish?: string; qty?: number }
+  | { from: "studio"; spec: MirrorSpec | PieceSpec; product?: Product | null; qty?: number };
+
+/** "60x90" is 60 × 90 cm, "80" is a round or a width-only piece; "roll" has no size */
+export function variantSize(id: string): [number, number | null] | null {
+  const m = /^(\d+)(?:x(\d+))?$/.exec(id);
+  return m ? [Number(m[1]), m[2] ? Number(m[2]) : null] : null;
+}
+
+const isMirror = (x: MirrorSpec | PieceSpec): x is MirrorSpec => !("kind" in x);
+
+/** the studio piece's size in cm: [width, height], height null when only the width counts */
+function studioSize(x: MirrorSpec | PieceSpec): [number, number | null] | null {
+  if (isMirror(x)) return [x.width, x.height];
+  if (x.kind === "neon") return [x.width, null];
+  if (x.kind === "wallpaper") return null;
+  return [x.width, x.height];
+}
+
+/** the finish ids the studio piece could stand for, in the catalogue's words */
+function studioFinishes(x: MirrorSpec | PieceSpec): string[] {
+  // most specific first: anti-fog is an option on top of a light tone
+  if (isMirror(x)) return [x.antifog ? "antifog" : "", x.tone, x.frame].filter(Boolean);
+  if (x.kind === "neon") return [x.color];
+  if (x.kind === "art") return [x.frame];
+  if (x.kind === "wood") return [x.wood];
+  return [x.color];
+}
+
+/** the product variant a studio piece matches, if its size is one the product is sold in */
+export function matchVariant(p: Product, x: MirrorSpec | PieceSpec): Variant | undefined {
+  const size = studioSize(x);
+  if (!size) return undefined;
+  const [w, h] = size;
+  return p.variants.find((v) => {
+    const vs = variantSize(v.id);
+    if (!vs) return false;
+    const [vw, vh] = vs;
+    // "80" on a mirror is a round: 80 × 80
+    return vw === w && (vh ?? (isMirror(x) ? vw : null)) === h;
+  });
+}
+
+const fixed = (unit: number, qty: number, variant?: string, finish?: string): Quote =>
+  ({ unit, qty, total: unit * qty, estimate: false, low: unit * qty, high: unit * qty, variant, finish });
+
+export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
+  if (c.from === "product") {
+    const p = c.product;
+    const v = p.variants.find((x) => x.id === c.variant) ?? p.variants[0];
+    const f = p.finishes?.find((x) => x.id === c.finish);
+    return fixed(v.price + (f?.delta ?? 0), Math.max(1, c.qty ?? 1), v.id, f?.id);
+  }
+  const x = c.spec;
+  const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
+  const v = c.product ? matchVariant(c.product, x) : undefined;
+  if (c.product && v) {
+    const want = studioFinishes(x);
+    const f = want.map((id) => c.product!.finishes?.find((y) => y.id === id)).find(Boolean);
+    return fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id);
+  }
+  if (isMirror(x)) {
+    const unit = mirrorEstimate({ ...x, qty: 1 }, r).price;
+    const all = mirrorEstimate({ ...x, qty }, r);
+    return { unit, qty, total: all.price, estimate: true, low: all.low, high: all.high };
+  }
+  const e = pieceEstimate(x, r);
+  return { unit: e.price, qty, total: e.price * qty, estimate: true, low: e.low * qty, high: e.high * qty };
+}
+
+/**
+ * The studio link for a product as chosen on its page (journey 6A): its preset,
+ * with the chosen size, finish and quantity written in, and from=<slug> so the
+ * studio shows the same price and a way back.
+ */
+export function studioQuery(p: Product, variant: string, finish?: string, qty = 1): string | null {
+  if (!p.config) return null;
+  const type = p.config.type;
+  const q = new URLSearchParams(p.config.query);
+  const size = variantSize(variant);
+  if (size && type !== "wallpaper") {
+    const [w, h] = size;
+    q.set("w", String(w));
+    if (type === "mirror") q.set("h", String(h ?? w));
+    else if (h != null) q.set("h", String(h));
+  }
+  if (finish) {
+    if (type === "mirror") {
+      if (finish === "antifog") q.set("fog", "1");
+      else if (["warm", "neutral", "cool"].includes(finish)) q.set("k", finish);
+      else q.set("f", finish);
+    } else q.set({ neon: "color", art: "frame", wood: "wood", wallpaper: "color" }[type], finish);
+  }
+  if (type === "mirror" && qty > 1) q.set("q", String(Math.min(4, qty)));
+  q.set("from", p.slug);
+  return type === "mirror" ? q.toString() : `type=${type}&${q}`;
 }

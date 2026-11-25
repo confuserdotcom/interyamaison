@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fromQuery } from "@/lib/mirror";
 import type { Product } from "./catalog";
 import { type PieceKind, pieceFromQuery } from "./pieces";
-import { mirrorEstimate, pieceEstimate } from "./pricing";
+import { mirrorEstimate, pieceEstimate, priceFor } from "./pricing";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 
 /** one row of the order: a catalogue piece, or a piece drawn in the studio */
@@ -70,10 +70,9 @@ export type Checkout = z.infer<typeof checkoutSchema>;
 export function priceLine(line: CartLine, products: Product[], s: ShopSettings): CartLine | null {
   if (line.kind === "product") {
     const p = products.find((x) => x.slug === line.slug && x.active !== false);
-    const v = p?.variants.find((x) => x.id === line.variant) ?? p?.variants[0];
-    if (!p || !v) return null;
-    const f = p.finishes?.find((x) => x.id === line.finish);
-    return { ...line, unit: v.price + (f?.delta ?? 0), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    if (!p || !p.variants.length) return null;
+    const q = priceFor({ from: "product", product: p, variant: line.variant ?? "", finish: line.finish });
+    return { ...line, unit: q.unit, estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const q = new URLSearchParams(line.config.query);

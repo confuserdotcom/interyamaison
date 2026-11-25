@@ -19,7 +19,8 @@ import {
   type PieceKind, type PieceSpec, PIECE_LIMITS, artFrames, defaultPiece, neonBackings, neonColors, neonFonts, paperColors, patterns,
   pieceFromQuery, pieceToQuery, woodStyles, woods, NEON_HEX, WOOD_HEX, PAPER_HEX, ART_FRAME_HEX, neonHeight,
 } from "@/lib/shop/pieces";
-import { DEFAULT_RATES, type Rates, mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";
+import { DEFAULT_RATES, type Rates, priceFor } from "@/lib/shop/pricing";
+import type { Product } from "@/lib/shop/catalog";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { Btn } from "@/components/site/Btn";
 import type { Capture } from "./exportImage";
@@ -122,7 +123,7 @@ const PL = {
   },
 };
 
-export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp = null }: { lang: Locale; rates?: Rates; depositPct?: number; whatsapp?: string | null }) {
+export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp = null, products = [] }: { lang: Locale; rates?: Rates; depositPct?: number; whatsapp?: string | null; products?: Product[] }) {
   const t = dicts[lang];
   const s = t.studio;
   const st = shopCopy[lang].studio;
@@ -189,7 +190,11 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
   }, [spec, piece, linkRead, upload, fromSlug]);
 
-  const estimate = piece ? pieceEstimate(piece, rates) : mirrorEstimate(spec, rates);
+  // opened from a product page: its catalogue price holds while the size is one it is sold in (eng D3)
+  const product = fromSlug ? products.find((p) => p.slug === fromSlug && (p.config?.type ?? null) === kind) ?? null : null;
+  const quote = priceFor({ from: "studio", spec: piece ?? spec, product }, rates);
+  const estimate = { price: quote.total, low: quote.low, high: quote.high };
+  const approx = quote.estimate ? "≈ " : "";
   const shownPrice = usePriceCount(estimate.price);
   const pieceTitle = st.types[kind];
 
@@ -246,11 +251,24 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const addToOrder = (go: boolean) => {
     const q = piece ? pieceToQuery(piece) : toQuery({ ...spec, qty: 1 });
     const img = pieceImage && !pieceImage.startsWith("data:") ? pieceImage : undefined;
+    if (product && !quote.estimate) {
+      // the same piece the product page sells: a catalogue line, priced the same way in the cart
+      const v = product.variants.find((x) => x.id === quote.variant)!;
+      const f = product.finishes?.find((x) => x.id === quote.finish);
+      cart.add({
+        kind: "product", slug: product.slug, variant: v.id, finish: f?.id, title: `${product.name} — ${product.kind[lang]}`,
+        detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", "), image: product.images[0]?.src,
+        qty: quote.qty, unit: quote.unit, estimate: false, madeToOrder: product.madeToOrder, fragile: !!product.fragile,
+      });
+      track("studio_add", { type: kind, value: quote.total });
+      if (go) router.push(`/${lang}/commande`);
+      return;
+    }
     cart.add({
       kind: "custom", config: { type: kind, query: q }, upload: upload ?? (piece && "image" in piece && piece.image !== "session" ? piece.image : undefined),
       title: `${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
       detail: pieceRows().map(([, v]) => v).join(", ").slice(0, 380),
-      image: img, qty: piece ? 1 : spec.qty, unit: piece ? estimate.price : mirrorEstimate({ ...spec, qty: 1 }, rates).price,
+      image: img, qty: quote.qty, unit: quote.unit,
       estimate: true, madeToOrder: true, fragile: kind === "mirror",
     });
     track("studio_add", { type: kind, value: estimate.price });
@@ -259,7 +277,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
   const openWhatsApp = () => {
     if (!whatsapp) return;
-    const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ≈ ${mad(estimate.price, lang)}\n${window.location.href}`;
+    const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(estimate.price, lang)}\n${window.location.href}`;
     track("whatsapp_click", { from: "/configurateur" });
     window.location.assign(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
   };
@@ -475,19 +493,22 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         </div>
 
         <div className="studio-price">
-          <p className="tag">{st.estimate}</p>
+          <p className="tag">{quote.estimate ? st.estimate : st.catalogPrice}</p>
           <p className="studio-amount-wrap">
-            <span className="sr-only" aria-live="polite">≈ {mad(estimate.price, lang)}</span>
-            <span className="studio-amount" aria-hidden="true">≈ {mad(shownPrice, lang)}</span>
+            <span className="sr-only" aria-live="polite">{approx}{mad(estimate.price, lang)}</span>
+            <span className="studio-amount" aria-hidden="true" data-price={estimate.price}>{approx}{mad(shownPrice, lang)}</span>
           </p>
-          <p className="studio-note">{st.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {st.estimateNote}</p>
+          {quote.estimate
+            ? <p className="studio-note">{st.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {st.estimateNote}</p>
+            : <p className="studio-note">{st.catalogNote(product!.name)}</p>}
+          {product && <p className="studio-note"><a className="link" href={`/${lang}/produit/${product.slug}`}>{st.backTo(product.name)}</a></p>}
           <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
         </div>
 
         <Btn type="submit" className="btn--full">{st.order}</Btn>
         {/* on a phone the price and the button stay in reach while the options scroll */}
         <div className="studio-bar" aria-hidden="true">
-          <span>≈ {mad(estimate.price, lang)}</span>
+          <span>{approx}{mad(estimate.price, lang)}</span>
           <button className="btn btn--primary" type="submit" tabIndex={-1}>{st.order}</button>
         </div>
         <div className="studio-actions">

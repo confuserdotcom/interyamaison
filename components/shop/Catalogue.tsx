@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Pic } from "@/components/site/Pic";
+import { Title } from "@/components/site/Title";
+import { PHOTOS } from "@/lib/photos";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
@@ -8,8 +11,8 @@ import { ProductCard } from "./ProductCard";
 import { ArrowLink } from "./ui";
 
 const extra = {
-  fr: { empty: "Aucune pièce pour ce choix", clear: "Effacer les filtres", filters: "Filtres" },
-  en: { empty: "Nothing for this choice", clear: "Clear filters", filters: "Filters" },
+  fr: { empty: "Rien dans cette combinaison", clear: "Effacer les filtres", filters: "Filtres" },
+  en: { empty: "Nothing in this combination", clear: "Clear filters", filters: "Filters" },
 };
 
 export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat: CategoryId | null; room?: string; budget?: string }) {
@@ -23,6 +26,7 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
     (!room || p.rooms.includes(room as never)) &&
     (lo == null || minPrice(p) >= lo) && (hi == null || minPrice(p) < hi));
   const here = cat ? CATEGORIES.find((c) => c.id === cat)! : null;
+  const cover = here?.cover ?? PHOTOS.hero;
   const base = cat ? `${home}/catalogue/${cat}` : `${home}/catalogue`;
   const filtered = Boolean(room || budget);
   // every chip is a link: the same query with its own parameter toggled, the other one kept
@@ -44,12 +48,19 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
 
   return (
     <div className="cat-page">
-      <header className="wrap cat-head">
-        <h1>{here ? here.name[lang] : t.shop.title}</h1>
-        <p className="lede">{here ? here.line[lang] : t.shop.lede}</p>
+      <header className="cat-hero">
+        <span className="cat-hero-pic" data-parallax="0.15">
+          <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes="100vw" priority />
+        </span>
+        <span className="cat-hero-scrim" aria-hidden="true" />
+        <div className="wrap cat-hero-in">
+          <Title as="h1" lines={[here ? here.name[lang] : t.shop.title]} eyebrow={here ? t.shop.title : "Interya"} tone="light" />
+          <p className="lede">{here ? here.line[lang] : t.shop.lede}</p>
+        </div>
       </header>
 
-      <nav className="wrap cat-tabs" aria-label={t.shop.title}>
+      <div className="cat-bar">
+        <nav className="wrap cat-tabs" aria-label={t.shop.title}>
         <ul>
           <li><Link href={`${home}/catalogue${qs({})}`} scroll={false} aria-current={!cat ? "page" : undefined}>{t.shop.all}<sup>{all.length}</sup></Link></li>
           {CATEGORIES.map((c) => (
@@ -61,6 +72,7 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
           ))}
         </ul>
       </nav>
+      </div>
 
       <section className="wrap cat-filters" aria-label={x.filters}>
         <div className="cat-group">
@@ -80,12 +92,15 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
       <section className="wrap cat-list">
         {list.length ? (
           <div className="cgrid">
-            {list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} />)}
+            {list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
           </div>
         ) : (
           <div className="cat-empty">
             <p className="h2">{x.empty}</p>
-            <Link className="btn btn--secondary" href={base} scroll={false}>{x.clear}</Link>
+            <div className="row-links">
+              <Link className="btn btn--secondary" href={base} scroll={false}>{x.clear}</Link>
+              <ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>
+            </div>
           </div>
         )}
       </section>

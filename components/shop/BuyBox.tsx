@@ -7,6 +7,7 @@ import { track } from "@vercel/analytics";
 import type { Product } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
+import { priceFor, studioQuery } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { flyToCart } from "@/components/motion/flyToCart";
@@ -24,8 +25,10 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const [added, setAdded] = useState(false);
   const v = p.variants.find((x) => x.id === variant)!;
   const f = p.finishes?.find((x) => x.id === finish);
-  const unit = v.price + (f?.delta ?? 0);
+  const { unit } = priceFor({ from: "product", product: p, variant, finish });
   const total = usePriceCount(unit * qty);
+  // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
+  const studio = studioQuery(p, variant, finish, qty);
 
   // "Order now" right after "Add" must not put the same piece in twice
   const lastAdded = useRef<string | null>(null);
@@ -65,20 +68,6 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
         {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
       </p>
 
-      {p.variants.length > 1 && (
-        <fieldset className="opt">
-          <legend>{t.size}</legend>
-          <div className="opt-row">
-            {p.variants.map((x) => (
-              <label key={x.id} className="opt-btn">
-                <input type="radio" name="variant" checked={variant === x.id} onChange={() => setVariant(x.id)} />
-                <span>{x.label[lang]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-
       {p.finishes && (
         <fieldset className="opt">
           <legend>{t.finish} : <b>{f?.label[lang]}</b>{f?.delta ? ` (+${mad(f.delta, lang)})` : ""}</legend>
@@ -87,6 +76,20 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
               <label key={x.id} className="swatch" title={x.label[lang]}>
                 <input type="radio" name="finish" checked={finish === x.id} onChange={() => pickFinish(x.id)} aria-label={x.label[lang]} />
                 <span><i style={{ background: x.swatch }} /></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {p.variants.length > 1 && (
+        <fieldset className="opt">
+          <legend>{t.size}</legend>
+          <div className="opt-row">
+            {p.variants.map((x) => (
+              <label key={x.id} className="opt-btn">
+                <input type="radio" name="variant" checked={variant === x.id} onChange={() => setVariant(x.id)} />
+                <span>{x.label[lang]}</span>
               </label>
             ))}
           </div>
@@ -106,8 +109,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
       </div>
 
       <div className="buy-links">
-        {p.config && (
-          <Link className="link" href={`/${lang}/configurateur?${p.config.type === "mirror" ? p.config.query : `type=${p.config.type}&${p.config.query}`}&from=${p.slug}`}>
+        {studio && (
+          <Link className="link" href={`/${lang}/configurateur?${studio}`}>
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}

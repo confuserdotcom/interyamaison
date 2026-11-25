@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/shop/BuyBox";
 import { Gallery } from "@/components/shop/Gallery";
 import { Btn } from "@/components/site/Btn";
+import { Pic } from "@/components/site/Pic";
+import { Title } from "@/components/site/Title";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { ProductCard, Stars, TrustList } from "@/components/shop/ui";
 import { whatsappLink } from "@/lib/business";
@@ -40,15 +42,21 @@ export default async function Page({ params }: Props) {
   const t = shopCopy[lang];
   const [all, settings, b, { reviews, sample }] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews()]);
   const cat = category(p.category);
-  const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 3);
+  const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
   const mine = reviews.filter((r) => r.product === p.slug);
   const wa = whatsappLink(b, lang === "fr" ? "Bonjour, une question sur" : "Hello, a question about");
   const home = `/${lang}`;
   const custom = p.madeToOrder;
+  const abs = (src: string) => (src.startsWith("http") ? src : `${SITE_URL}${src}`);
+  // the editorial bands under the fold: the room shot and the close-up when the shot system made
+  // them, otherwise the later photographs (never the first, which leads the gallery)
+  const n = p.images.length;
+  const room = p.images.find((im) => im.shot === "room") ?? (n >= 3 ? p.images[n - 1] : undefined);
+  const macro = p.images.find((im) => im.shot === "macro" && im !== room) ?? (n >= 2 && p.images[1] !== room ? p.images[1] : undefined);
 
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: `${p.name} — ${p.kind[lang]}`, description: p.description[lang],
-    image: p.images.map((i) => `${SITE_URL}${i.src}`), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
+    image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
     offers: p.variants.map((v) => ({ "@type": "Offer", name: v.label[lang], price: v.price, priceCurrency: "MAD", availability: "https://schema.org/InStock", url: `${SITE_URL}${home}/produit/${p.slug}` })),
     ...(mine.length && !sample ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
   };
@@ -65,13 +73,35 @@ export default async function Page({ params }: Props) {
         <Gallery images={p.images} lang={lang} slug={p.slug} />
         <div className="product-info">
           <header className="product-head">
-            <h1>{p.name}</h1>
+            <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />
             <p className="product-kind">{p.kind[lang]}{p.collection ? `, ${p.collection[lang]}` : ""}</p>
           </header>
           <BuyBox p={p} lang={lang} whatsapp={wa} />
         </div>
       </div>
 
+      {room && (
+        <section className="pdp-room" aria-label={t.product.atHome}>
+          <span className="pdp-room-pic" data-reveal="clip" data-parallax="0.15">
+            <Pic src={room.src} alt={room.alt[lang]} w={room.w} h={room.h} sizes="100vw" />
+          </span>
+        </section>
+      )}
+
+      {macro && (
+        <section className="wrap grid pdp-macro">
+          <span className="pdp-macro-pic" data-reveal="clip">
+            <Pic src={macro.src} alt={macro.alt[lang]} w={macro.w} h={macro.h} sizes="(min-width:901px) 45vw, 100vw" />
+          </span>
+          <div className="pdp-macro-text stack">
+            <Title lines={[t.product.upClose]} eyebrow={p.kind[lang]} />
+            <p>{p.description[lang]}</p>
+            <ul className="pdp-materials">{p.materials.map((m) => <li key={m.fr}>{m[lang]}</li>)}</ul>
+          </div>
+        </section>
+      )}
+
+      <div className="wrap pdp-details-head"><Title lines={[t.product.details]} /></div>
       <div className="wrap grid product-details">
         <div className="product-trust"><TrustList lang={lang} s={settings} custom={custom} /></div>
         <div className="acc">
@@ -108,7 +138,7 @@ export default async function Page({ params }: Props) {
 
       {(mine.length > 0 || reviews.length > 0) && (
         <section className="wrap product-more product-reviews">
-          <h2>{t.product.reviews}</h2>
+          <Title lines={[t.product.reviews]} />
           <div className="review-row">
             {(mine.length ? mine : reviews.slice(0, 3)).map((r) => (
               <figure key={r.author + r.body.slice(0, 8)} className="review">
@@ -124,10 +154,10 @@ export default async function Page({ params }: Props) {
       {similar.length > 0 && (
         <section className="wrap product-more">
           <div className="product-more-head">
-            <h2>{t.product.similar}</h2>
+            <Title lines={[t.product.similar]} />
             <Btn variant="text" href={`${home}/catalogue`}>{t.product.back}</Btn>
           </div>
-          <div className="cgrid">{similar.map((x) => <ProductCard key={x.slug} p={x} lang={lang} />)}</div>
+          <div className="cgrid cgrid--4">{similar.map((x) => <ProductCard key={x.slug} p={x} lang={lang} />)}</div>
         </section>
       )}
     </Shell>
