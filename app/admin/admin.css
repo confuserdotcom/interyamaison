@@ -411,3 +411,11 @@
 /* six places on the phone bar: smaller labels */
 @media (max-width: 899px) { .adm .nav a span { font-size: 0.6875rem; } }
 .adm .subnav { flex-wrap: wrap; }
+
+/* photo studio: tabs and the contact sheet */
+.sheet-tabs { display: flex; gap: 8px; margin: 0 0 24px; border-bottom: 1px solid var(--line, #ddd); }
+.sheet-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; text-decoration: none; color: inherit; border-bottom: 2px solid transparent; }
+.sheet-tabs a[aria-current] { border-bottom-color: currentColor; font-weight: 600; }
+.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.sheet-card { margin: 0; }
+.sheet-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #efe9df; }

@@ -23,7 +23,8 @@ export function toValues(p: Product, position = 100): ProductValues {
     materials: p.materials.map((m) => `${m.fr} | ${m.en}`).join("\n"),
     variants: p.variants.map((v) => `${v.id} | ${v.label.fr} | ${v.label.en} | ${v.price} | ${v.dims.fr} | ${v.dims.en}`).join("\n"),
     finishes: (p.finishes ?? []).map((f) => `${f.id} | ${f.label.fr} | ${f.label.en} | ${f.swatch} | ${f.delta ?? 0}`).join("\n"),
-    images: p.images.map((i) => `${i.src} | ${i.w} | ${i.h} | ${i.alt.fr} | ${i.alt.en}`).join("\n"),
+    // src | w | h | alt FR | alt EN | shot | finish (the last two optional, kept on save)
+    images: p.images.map((i) => [i.src, i.w, i.h, i.alt.fr, i.alt.en, ...(i.shot || i.finish ? [i.shot ?? "", i.finish ?? ""] : [])].join(" | ").replace(/( \| )+$/, "")).join("\n"),
     lead_min: String(p.leadDays[0]), lead_max: String(p.leadDays[1]),
     made_to_order: p.madeToOrder, fragile: !!p.fragile, featured: !!p.featured, active: p.active !== false,
     rooms: [...p.rooms], position: String(position), config_type: p.config?.type ?? "", config_query: p.config?.query ?? "",
@@ -48,7 +49,10 @@ export function parseProduct(v: ProductValues): Parsed {
   const finishes = lines(v.finishes).map(split).map(([id, fr, en, swatch, delta]) => ({ id, label: { fr: fr ?? "", en: en || fr || "" }, swatch: swatch || "#cccccc", delta: Number(delta) || 0 }));
   if (finishes.some((f) => !f.id || !f.label.fr)) e.finishes = "Chaque finition : id | libellé FR | libellé EN | couleur | supplément.";
 
-  const images: Img[] = lines(v.images).map(split).map(([src, w, h, fr, en]) => ({ src, w: Number(w) || 1200, h: Number(h) || 1500, alt: { fr: fr || v.name, en: en || fr || v.name } }));
+  const images: Img[] = lines(v.images).map(split).map(([src, w, h, fr, en, shot, finish]) => ({
+    src, w: Number(w) || 1200, h: Number(h) || 1500, alt: { fr: fr || v.name, en: en || fr || v.name },
+    ...(shot ? { shot } : {}), ...(finish ? { finish } : {}),
+  }));
   if (!images.length || images.some((i) => !/^(\/|https:\/\/)/.test(i.src))) e.images = "Au moins une photo (téléversez-la ou collez son adresse).";
 
   const materials = lines(v.materials).map(split).map(([fr, en]) => ({ fr, en: en || fr }));

@@ -14,7 +14,8 @@ export const configTypes = ["mirror", "neon", "art", "wood", "wallpaper"] as con
 export type ConfigType = (typeof configTypes)[number];
 
 export type T = { fr: string; en: string };
-export type Img = { src: string; w: number; h: number; alt: T };
+/** shot: which picture of the shot system (lib/ai/shotPlan.ts) this is; finish: the finish id it shows */
+export type Img = { src: string; w: number; h: number; alt: T; shot?: string; finish?: string };
 
 export type Category = { id: CategoryId; name: T; line: T; config: ConfigType | null; cover: Img };
 
