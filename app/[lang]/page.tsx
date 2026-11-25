@@ -13,7 +13,7 @@ export default async function Page({ params }: { params: Promise<{ lang: string 
   return (
     <>
       <a className="skip" href="#main">{t.nav.skip}</a>
-      <Header lang={l} />
+      <Header lang={l} tone="over-photo" />
       <main id="main">
         <Home lang={l} />
       </main>

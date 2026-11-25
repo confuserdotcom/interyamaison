@@ -1,3 +1,4 @@
+import { Title } from "@/components/site/Title";
 import type { Review } from "@/lib/shop/data";
 import { shopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
@@ -8,7 +9,7 @@ export function Reviews({ lang, reviews, sample }: { lang: Locale; reviews: Revi
   return (
     <section className="home-reviews" aria-labelledby="reviews-h">
       <div className="wrap home-head">
-        <h2 id="reviews-h">{c.h2}</h2>
+        <Title id="reviews-h" eyebrow={c.eyebrow} lines={[c.h2]} />
         {sample && <span className="tag">{c.sample}</span>}
       </div>
       <div className="wrap home-reviews-grid">

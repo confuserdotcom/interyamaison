@@ -9,9 +9,11 @@ export function parallax(): () => void {
   const ctx = gsap.context(() => {
     document.querySelectorAll<HTMLElement>("[data-parallax]").forEach((el) => {
       const k = Math.min(0.4, Math.max(0, Number(el.dataset.parallax) || 0.15));
-      gsap.fromTo(el, { yPercent: -k * 50, scale: 1 + k }, {
+      // a frame with a picture moves the picture inside it (the frame clips); anything else moves itself
+      const target = el.querySelector("img") ?? el;
+      gsap.fromTo(target, { yPercent: -k * 50, scale: 1 + k }, {
         yPercent: k * 50, scale: 1 + k, ease: "none",
-        scrollTrigger: { trigger: el.parentElement ?? el, start: "top bottom", end: "bottom top", scrub: true },
+        scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true },
       });
     });
   });

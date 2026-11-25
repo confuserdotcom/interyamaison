@@ -20,6 +20,13 @@ export async function Footer({ lang }: { lang: Locale }) {
   const social = ([["Instagram", b.instagram], ["Facebook", b.facebook], ["TikTok", b.tiktok]] as const).filter(([, h]) => h);
   return (
     <footer className="site-footer">
+      <div className="marquee footer-marquee" aria-hidden="true">
+        {[0, 1].map((k) => (
+          <div key={k} className="marquee-track">
+            {(lang === "fr" ? ["Fait main à Oujda", "Miroirs", "Néons", "Bois", "Sur mesure"] : ["Handmade in Oujda", "Mirrors", "Neon", "Wood", "Made to measure"]).flatMap((w) => [<span key={w}>{w}</span>, <span key={w + "·"}>·</span>])}
+          </div>
+        ))}
+      </div>
       <div className="wrap">
         <div className="site-footer-lead">
           <h2 className="h2">{lang === "fr" ? "Parlons de votre mur." : "Let’s talk about your wall."}</h2>

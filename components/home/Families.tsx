@@ -1,3 +1,4 @@
+import { Title } from "@/components/site/Title";
 import Link from "next/link";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
@@ -22,7 +23,7 @@ export function Families({ lang, products }: { lang: Locale; products: Product[]
     <section className="home-families" data-scene="families" aria-labelledby="fam-h">
       <div className="scene-pin">
         <div className="wrap home-head">
-          <h2 id="fam-h">{c.h2}</h2>
+          <Title id="fam-h" eyebrow={c.eyebrow} lines={[c.h2]} />
           <Btn href={`/${lang}/catalogue`} variant="text">{c.all}</Btn>
         </div>
         <div className="wrap">
@@ -30,7 +31,7 @@ export function Families({ lang, products }: { lang: Locale; products: Product[]
             {tiles.map(({ cat, img, from }) => (
               <li key={cat.id}>
                 <Link href={`/${lang}/catalogue/${cat.id}`} className="fam" data-cursor="drag">
-                  <Pic src={img.src} alt="" w={img.w} h={img.h} shape="arch" sizes="(min-width:1025px) 24vw, 45vw" />
+                  <span className="fam-pic" data-reveal="clip"><Pic src={img.src} alt="" w={img.w} h={img.h} shape="arch" sizes="(min-width:1025px) 24vw, 45vw" /></span>
                   <span className="fam-name">{cat.name[lang]}</span>
                   {from !== null && <span className="fam-from">{c.from(mad(from, lang))}</span>}
                 </Link>

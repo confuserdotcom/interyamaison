@@ -1,7 +1,7 @@
+import { Title } from "@/components/site/Title";
 import { Btn } from "@/components/site/Btn";
 import { shopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
-import { em } from "./em";
 
 /**
  * "Du mur à la pièce": an empty plaster wall, the piece at its real size with its
@@ -17,7 +17,7 @@ export function WallStory({ lang }: { lang: Locale }) {
       <div className="scene-pin">
         <div className="wrap grid home-wall-in">
           <div className="home-wall-copy">
-            <h2 id="wall-h">{em(c.h2)}</h2>
+            <Title id="wall-h" eyebrow={c.eyebrow} lines={[c.h2]} />
             <ol className="wall-steps">
               {c.steps.map(([t, d], i) => (
                 <li key={t}>

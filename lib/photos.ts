@@ -10,6 +10,8 @@ export type Photo = { src: string; w: number; h: number; alt: { fr: string; en: 
 const p = (name: string, w: number, h: number, fr: string, en: string): Photo => ({ src: `/photos/${name}.jpg`, w, h, alt: { fr, en } });
 
 export const PHOTOS = {
+  // home hero, full bleed; light on the right 40% (decision 8A). Stand-in until the Gemini hero still is approved.
+  hero: p("bain-organique-led", 1600, 1600, "Miroir organique rétroéclairé, lumière chaude sur un mur en marbre", "Backlit organic mirror, warm light on a marble wall"),
   bathRound: p("bain-rond-led", 1600, 1600, "Miroir rond rétroéclairé au-dessus d’une vasque en pierre", "Round backlit mirror above a stone basin"),
   bathCapsule: p("bain-capsule-led", 1600, 1600, "Miroir capsule rétroéclairé dans une salle de bain beige", "Backlit capsule mirror in a beige bathroom"),
   bathPebble: p("bain-galet-led", 1600, 1600, "Miroir galet à lumière chaude au-dessus d’un plan double", "Pebble mirror with warm light above a double vanity"),
