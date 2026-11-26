@@ -6,7 +6,6 @@ import { formatMAD } from "@/lib/money";
 import { QUOTE_STATUS, QUOTE_TABS, type QuoteStatus, type QuoteTab, isQuoteTab, quotePill } from "@/lib/quotes/labels";
 import { searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "./SalesNav";
 
 export const metadata = { title: "Devis" };
 
@@ -49,7 +48,6 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
           <p className="meta">{open.count ? `${open.count} en cours` : "Aucun devis en cours"}</p>
         </div>
       </header>
-      <SalesNav here="quotes" />
 
       <form className="filters" role="search" action="/admin/quotes">
         <label className="search">

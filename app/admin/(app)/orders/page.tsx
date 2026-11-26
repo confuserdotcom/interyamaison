@@ -7,7 +7,6 @@ import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, ORDER_TABS, type OrderStatus, type OrderTab, isOrderTab, orderPill } from "@/lib/quotes/labels";
 import { searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 
 export const metadata = { title: "Commandes" };
 
@@ -56,7 +55,6 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
           <p className="meta">{counts.open ? `${counts.open} en cours` : "Aucune commande en cours"}{counts.unpaid ? `, ${counts.unpaid} à encaisser` : ""}</p>
         </div>
       </header>
-      <SalesNav here="orders" />
 
       <form className="filters" role="search" action="/admin/orders">
         <label className="search">

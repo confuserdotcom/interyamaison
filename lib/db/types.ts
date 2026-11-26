@@ -219,14 +219,14 @@ isOneToOne: true
                   ]
                 },"clients": {
                   Row: {
-                    "blocked": boolean,"city": string | null,"created_at": string,"demo": boolean,"email": string | null,"id": string,"kind": Database["public"]['Enums']["client_kind"],"lang": string,"name": string,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                    "blocked": boolean,"city": string | null,"created_at": string,"demo": boolean,"email": string | null,"id": string,"kind": Database["public"]['Enums']["client_kind"],"lang": string,"name": string,"notes": string | null,"phone": string | null,"phone_key": string | null,"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"demo"?: boolean,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name": string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"demo"?: boolean,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name": string,"notes"?: string | null,"phone"?: string | null,"phone_key"?: never,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"demo"?: boolean,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name"?: string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"demo"?: boolean,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name"?: string,"notes"?: string | null,"phone"?: string | null,"phone_key"?: never,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     
@@ -1561,6 +1561,11 @@ isOneToOne: false
                 }
           }
           Functions: {
+            "admin_search":
+{ Args: { "lim"?: number,"q": string }; Returns: {
+              "href": string,"id": string,"kind": string,"ref": string,"status": string,"subtitle": string,"title": string
+            }[]
+                           },
             "accept_quote":
 { Args: { "p_id": string,"p_version": number }; Returns: string
                            },

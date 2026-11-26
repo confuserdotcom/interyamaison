@@ -4,7 +4,6 @@ import { formatDay } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
 import { PURCHASE_STATUS, type PurchaseStatus, isPurchaseStatus, purchasePill } from "@/lib/stock/purchase";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../../quotes/SalesNav";
 import { StockNav } from "../StockNav";
 
 export const metadata = { title: "Bons de commande" };
@@ -32,7 +31,6 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
         </div>
         {me.role === "manager" && <Link className="btn btn-small" href="/admin/stock/commandes/new" data-purchase-new><Plus aria-hidden="true" strokeWidth={1.75} />Nouveau bon</Link>}
       </header>
-      <SalesNav here="stock" />
       <StockNav here="purchases" />
       <nav aria-label="Statut">
         <ul className="row chips">

@@ -5,7 +5,6 @@ import { requireTeam } from "@/lib/auth/session";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, deliveryPill, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 import { QuickOut } from "./QuickOut";
 
 export const metadata = { title: "Livraisons" };
@@ -102,7 +101,6 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         </div>
         <Link className="btn btn-quiet btn-small" href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" strokeWidth={1.75} />Agenda</Link>
       </header>
-      <SalesNav here="deliveries" />
       {all.length > 0 ? (
         <nav aria-label="Qui livre">
           <ul className="row chips">

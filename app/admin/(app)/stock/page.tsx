@@ -4,7 +4,6 @@ import { requireTeam } from "@/lib/auth/session";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit, isKind, qtyLabel } from "@/lib/stock/bom";
 import { variantLabel } from "@/lib/stock/form";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 import { MoveForm } from "./MoveForm";
 import { StockNav } from "./StockNav";
 
@@ -41,7 +40,6 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
         </div>
         {me.role === "manager" && <Link className="btn btn-small" href="/admin/stock/new" data-material-new><Plus aria-hidden="true" strokeWidth={1.75} />Ajouter un matériau</Link>}
       </header>
-      <SalesNav here="stock" />
       <StockNav here="materials" />
 
       <form className="filters" role="search" action="/admin/stock">

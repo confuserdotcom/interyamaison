@@ -243,6 +243,8 @@
   padding: 4px 8px max(4px, env(safe-area-inset-bottom));
 }
 .adm .nav-brand, .adm .nav-me { display: none; }
+.adm .nav-side { display: none; }
+.adm .nav-group-label { margin: 0; padding: 0 12px 4px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-3); }
 .adm .nav ul { display: flex; justify-content: space-around; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .adm .nav li { flex: 1; max-width: 120px; }
 .adm .nav a {
@@ -305,6 +307,11 @@
     border-top: 0;
     border-right: 1px solid var(--line);
   }
+  .adm .nav-bar { display: none; }
+  .adm .nav-side { display: flex; gap: 20px; }
+  .adm .nav-groups { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 16px; align-content: start; margin: 0 -4px; padding: 0 4px; }
+  .adm .nav-groups ul { flex: none; gap: 2px; }
+  .adm .nav-side a { min-height: 40px; }
   .adm .nav-brand { display: block; padding: 0 12px; }
   .adm .nav ul { flex-direction: column; justify-content: flex-start; flex: 1; }
   .adm .nav li { max-width: none; flex: none; }
@@ -384,6 +391,12 @@
 .adm .list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
 .adm .list > li { display: grid; gap: 12px; padding: 14px var(--pad); border-top: 1px solid var(--line); }
 .adm .list > li:first-child { border-top: 0; }
+.adm .menu-list > li { padding: 0; }
+.adm .menu-list .row-link { display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 var(--pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.adm .menu-list .row-link svg { width: 20px; height: 20px; color: var(--ink-2); }
+.adm .menu-list .row-link:hover { background: var(--a-surface-2); }
+.adm .search-hit-text { display: grid; gap: 2px; min-width: 0; padding: 8px 0; }
+.adm .search-hit-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm .list-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .adm .list-main .who { display: grid; gap: 2px; min-width: 0; }
 .adm .list-main .who strong { font-weight: 600; }
@@ -869,3 +882,26 @@
 .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 .sheet-card { margin: 0; }
 .sheet-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--a-photo-ground); }
+
+/* Command palette (docs/ADMIN-DESIGN.md §4) */
+.adm .palette { width: min(640px, calc(100vw - 32px)); max-height: min(70dvh, 560px); margin: 12vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; }
+.adm .palette[open] { display: flex; animation: palette-in 0.16s cubic-bezier(0.2, 0, 0, 1); }
+.adm .palette::backdrop { background: var(--a-scrim); }
+@keyframes palette-in { from { opacity: 0; transform: translateY(4px); } }
+.adm .palette-box { display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.adm .palette-input { flex: none; border-bottom: 1px solid var(--line); }
+.adm .palette-input input { width: 100%; min-height: 52px; border: 0 !important; border-radius: 0 !important; background: transparent; font-size: 1rem; box-shadow: none !important; }
+.adm .palette-input input:focus-visible { outline: none; }
+.adm .palette-input svg { top: 16px; }
+.adm .palette-list { flex: 1; min-height: 0; margin: 0; padding: 6px; list-style: none; overflow-y: auto; }
+.adm .palette-group { margin: 8px 10px 4px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-3); }
+.adm .palette-row { display: grid; gap: 2px; padding: 8px 10px; min-height: 44px; border-radius: 6px; color: inherit; text-decoration: none; }
+.adm .palette-row[aria-selected="true"] { background: var(--a-surface-2); box-shadow: inset 2px 0 0 var(--brass); }
+.adm .palette-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm .palette-note { margin: 12px 16px 0; color: var(--ink-2); }
+.adm .palette-foot { flex: none; margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 767px) {
+  .adm .palette { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .adm .palette-foot { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .adm .palette[open] { animation: none; } }

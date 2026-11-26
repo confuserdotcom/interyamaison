@@ -5,7 +5,6 @@ import { formatDay, todayLocal } from "@/lib/admin/time";
 import { requireTeam } from "@/lib/auth/session";
 import { BOARD, isLate } from "@/lib/production/steps";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 import { BoardMove } from "./BoardMove";
 
 export const metadata = { title: "Atelier" };
@@ -58,7 +57,6 @@ export default async function Production({ searchParams }: { searchParams: Promi
         </div>
         {only && <Link className="btn btn-small" href="/admin/production">Tout le tableau</Link>}
       </header>
-      <SalesNav here="production" />
       {failed ? (
         <p className="alert alert-bad" role="alert">Le tableau n&apos;a pas pu être lu. Rechargez la page.</p>
       ) : total === 0 ? (

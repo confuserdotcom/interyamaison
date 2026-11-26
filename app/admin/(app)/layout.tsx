@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireManager, requireStaff } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { CommandK } from "./CommandK";
 import { Nav } from "./Nav";
 
 export const metadata = { manifest: "/admin-manifest.webmanifest", appleWebApp: { capable: true, title: "Interya", statusBarStyle: "default" as const } };
@@ -27,6 +28,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </header>
       <Nav name={me.name} role={me.role} unanswered={count ?? 0} />
       <main className="page" id="contenu">{children}</main>
+      <CommandK role={me.role} />
     </div>
   );
 }

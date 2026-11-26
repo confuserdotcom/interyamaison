@@ -3,7 +3,6 @@ import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
 import { requireTeam } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../../quotes/SalesNav";
 import { StockNav } from "../StockNav";
 import { SupplierForm } from "./SupplierForm";
 
@@ -22,7 +21,6 @@ export default async function Suppliers() {
           <p className="meta">{rows.length ? `${rows.length} fournisseur${rows.length > 1 ? "s" : ""}` : "Aucun fournisseur"}</p>
         </div>
       </header>
-      <SalesNav here="stock" />
       <StockNav here="suppliers" />
       {error && <p className="alert alert-bad" role="alert">Les fournisseurs n&apos;ont pas pu être lus. Rechargez la page.</p>}
       {rows.length > 0 && (
