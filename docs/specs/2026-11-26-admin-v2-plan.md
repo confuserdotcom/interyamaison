@@ -577,17 +577,156 @@ Approval readiness: PASS (D1–D22).
   Unresolved decisions | 0
 ```
 
+## Design review (2026-11-26)
+
+Target: this plan. Surface class: **OPERATE** (app UI) for every admin screen; the client's private
+link and PDFs keep their current look (out of this review). No DESIGN.md for the admin yet; the
+2026-11-18 admin look spec and `app/admin/admin.css` are the existing system. Mockups: not generated
+(design binary has no image key on this machine). Outside voices: not run (owner's rule).
+
+Initial rating **4/10**: the plan says what each module does and lists states for four features,
+but not what each role sees first, how navigation is grouped, what tables look like, or how the
+phone screens differ. A 10 names the nav, the per-role home, the list/detail anatomy at each width,
+the state copy, the type and token choices, and the keyboard model.
+
+All fixes below were auto-decided with the recommended option under the owner's standing instruction
+("just please do your thing", 2026-11-26). None changes what customers see.
+
+### Pass 1: Information architecture (4 → 9)
+
+**D23. Navigation grouped by job, shaped by role.** Desk sidebar (240 px, collapsible to 64 px icons):
+```
+ Aujourd'hui
+ VENTES      Demandes · Devis · Commandes · Factures
+ ATELIER     Production (Mon travail for artisans) · Livraisons · SAV · Rendez-vous
+ STOCK       Matériaux · Achats · Fournisseurs
+ Clients
+ Catalogue   Produits · Boutique
+ Rapports
+ ─────────
+ Réglages · Aide · [Mode entraînement switch] · profile
+```
+Group labels are sentence-case small text, not caps. Items the role can't use are hidden, not greyed.
+Phone bottom bar, five slots, per role:
+- owner/manager: Aujourd'hui, Demandes, Commandes, Rechercher, Plus
+- staff: Aujourd'hui, Demandes, Commandes, Livraisons, Plus
+- artisan: Mon travail, Stock, Rechercher, Plus
+- accountant: Factures, Paiements, Rapports, Plus
+"Rechercher" opens the Cmd+K palette full-screen. The section tab rows inside "Commandes" go; quotes,
+production, deliveries and stock become their own pages.
+
+**Per-role home ("Aujourd'hui"), in this order:** (1) what needs me now, as short lists capped at 5
+with "Voir les N" (unanswered requests, quotes to chase, late orders, today's deliveries, low stock);
+(2) setup checklist card until done (D11); (3) money line for owner/manager/accountant only. Artisan
+home is "Mon travail": my next steps, oldest promised date first.
+
+**List page anatomy:** title + count, one primary action right; one row: search field, filter chips,
+saved views ("En retard", "À encaisser"...), sort; then the table. **Detail anatomy:** header (number,
+client, status pill, single next action), main column (lines, steps, history), side column 320 px
+(client, money, files).
+
+### Pass 2: Interaction states (3 → 9)
+
+**D24. One state contract for every surface.**
+```
+ SURFACE        | LOADING                    | EMPTY (copy, action)                                   | ERROR                         | SUCCESS            | PARTIAL
+ List/table     | row skeletons after 300 ms | "Aucune commande pour l'instant." + "Créer une commande"| inline banner + Réessayer     | rows               | "Suivant" keyset
+ Filtered list  | same                       | "Rien ne correspond." + "Effacer les filtres"          | same                          | rows               | —
+ Detail         | header first, sections stream | —                                                   | "Introuvable" page + back     | —                  | section-level retry
+ Form save      | button "Enregistrement…"   | —                                                      | message under field + summary at top | toast "Commande enregistrée" | stale version: "Modifié par {nom}, recharger"
+ Import         | progress "Ligne 1 200 / 4 000" | dropzone "Déposez un fichier CSV ou Excel"        | row errors table, download CSV of errors | summary + "Annuler l'import" | failed batch + undo
+ Invoice        | —                          | "Complétez l'identité de l'entreprise" link to setup  | named missing field           | PDF preview + send | PDF retry badge
+ Cmd+K          | spinner after 300 ms       | "Aucun résultat pour « … »" + create actions           | "Recherche indisponible"      | grouped hits       | —
+ Wizard step    | —                          | step intro sentence                                    | field errors                  | tick on checklist  | resume banner
+ Practice mode  | —                          | "Générer des données d'exemple"                         | —                             | amber top stripe "Mode entraînement" on every page | —
+```
+Empty states say what will appear and give the one action that makes it appear; first-run lists also
+link the matching import preset ("Importer vos clients depuis Excel, Zoho…").
+
+### Pass 3: Journey (5 → 8)
+
+**D25. Three storyboards drive the e2e tests and the help pages.**
+```
+ OWNER, FIRST RUN
+ 1 logs in, sees /admin/setup step 1     | unsure, "how long?"     | step counter "1 sur 8, ~15 min", "Plus tard" always visible
+ 2 fills identity, uploads logo           | progress                | live invoice preview beside the form
+ 3 imports clients from Excel             | anxious about breaking  | preview with row errors, nothing written until "Importer", undo shown after
+ 4 lands on Aujourd'hui with checklist    | relief                  | checklist card, practice-mode tip
+ ARTISAN, A WORKDAY (phone, one hand)
+ 1 opens Mon travail                      | wants next task         | first card = next step, big "Commencer"
+ 2 starts, works, taps "Terminé" + photo  | hands busy              | 56 px buttons bottom half, camera opens directly
+ ACCOUNTANT, MONTH-END
+ 1 opens Factures, filter "Novembre"      | needs completeness      | totals HT/TVA/TTC row at top, gaps impossible (D8)
+ 2 exports CSV + ZIP                      | done                    | one "Exporter le mois" button
+```
+5-second read: status pills and counts; 5-minute: one obvious next action per screen; long term:
+the owner trusts numbers because every figure links to its rows.
+
+### Pass 4: AI slop risk (6 → 9)
+
+Hard rejection 7 ("app UI made of stacked cards") applies to today's desk lists (pain point 2).
+**D26.** Desk lists are tables (D6); the home uses short lists, not a KPI tile mosaic; no coloured
+card fills or left-border accents (production cards are filled red today: replace with a "En retard"
+pill and red date text); status always pill + word; one accent (brass) used only for current nav item,
+primary progress and focus. Litmus: brand in first screen (wordmark only) yes; one anchor per screen
+(the list or the next action) yes; scannable by headings yes; cards necessary only on phone lists and
+the kanban board.
+
+### Pass 5: Design system alignment (3 → 8)
+
+**D27. `docs/ADMIN-DESIGN.md` (step 3) is the admin's source of truth, starting from the 2026-11-18
+tokens.** Keep espresso ink, neutral ground, brass accent, status pills with words. Add: dark theme
+(system default, switch in profile; tokens redefined under `prefers-color-scheme` and
+`[data-theme]`), density (desk rows 40 px, phone rows ≥ 56 px), table, filter chip, saved view, bulk
+bar, command palette, stepper, toast, confirm dialog. **Type: Manrope stays** for the admin (already
+self-hosted, zero extra bytes, has tabular figures); Cormorant only for the wordmark. This settles
+D13's open font choice. Prefix `--a-`; all colours in tokens.
+
+### Pass 6: Responsive and accessibility (5 → 9)
+
+**D28. Widths and input.**
+- 390: bottom bar, cards, sheets from the bottom, sticky action bar, targets ≥ 44 px (primary 56 px on workshop/delivery screens), no hover-only controls.
+- 768: same as phone with two-column forms; board columns 2 visible.
+- 1024: sidebar collapsed to icons, tables appear.
+- 1440: full sidebar, table + optional side preview panel (click row: preview; Enter: open).
+- Keyboard: Cmd/Ctrl+K palette, `/` focus search, `j`/`k` move rows, `x` select, `Enter` open, `e` edit, `Esc` close; dialogs trap focus and return it; skip link to main.
+- Screen readers: `nav` landmarks, tables with `th scope`, sort state in `aria-sort`, saves announced in a polite live region, errors in an assertive one, pill text never colour-only.
+- Contrast ≥ 4.5:1 for text in both themes, checked by the e2e screen rules.
+
+### Pass 7: Decisions settled here
+
+| Decision | Settled |
+|---|---|
+| Invoice and credit-note PDF look | same layout family as the quote PDF (customers already know it), legal block added (D8) |
+| Practice-mode signal | amber stripe at the top of every page + "P-" numbers (D10) |
+| Default theme | follows the system; owner can force light or dark |
+| Confirm dialogs | only for destructive or irreversible actions (cancel order, issue invoice, undo import, wipe practice); everything else saves with an undo toast |
+| Bulk actions v1 | assign, change status, export; no bulk delete |
+
+### Design review summary
+
+```
+ Pass 1 Info arch    4 → 9    Pass 4 Slop       6 → 9
+ Pass 2 States       3 → 9    Pass 5 System     3 → 8 (ADMIN-DESIGN.md not written yet)
+ Pass 3 Journey      5 → 8    Pass 6 Responsive 5 → 9
+ Pass 7              5 decisions settled, 0 deferred
+ Overall (lowest)    3 → 8
+```
+Not in scope: guided tours (D15); redesign of the client link and public site. Already exists: tokens
+and pill colours (2026-11-18 spec), `admin.css`, phone order detail (keep), e2e `screenRules`.
+Tasks: write `docs/ADMIN-DESIGN.md` (step 3); replace production card fills; tables at ≥ 1024.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 1 | CLEAR | mode: SCOPE_REDUCTION, 0 critical gaps |
-| Outside Review | none | Independent 2nd opinion | 0 | unavailable | no completed external review (subagents and external providers excluded by owner) |
+| Outside Review | none | Independent 2nd opinion | 0 | unavailable | no completed external review (owner excludes subagents and external providers) |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
-| Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
+| Design Review | `/plan-design-review` | UI/UX gaps | 1 | CLEAR | score: 4/10 → 8/10, 6 decisions |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** none; unavailable by owner's ground rules (no subagents, plan not sent to other providers).
-- **VERDICT:** CEO CLEARED; eng review required.
+- **OUTSIDE COVERAGE:** none; CEO and design phases unavailable by owner's ground rules.
+- **VERDICT:** CEO + DESIGN CLEARED; eng review required.
 
 NO UNRESOLVED DECISIONS
