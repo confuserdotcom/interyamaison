@@ -675,6 +675,13 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .studio-panel .tag { color: var(--muted); }
 .kind-switch legend { margin-bottom: 10px; }
 .tabs { display: grid; gap: 8px; }
+.wall-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.wall-custom .chip input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.wall-custom .chip { position: relative; }
+.wall-custom.is-on .chip span { border-color: var(--ink); }
+.hex-input { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hex-input input { width: 7ch; border: 0; background: none; color: var(--ink); font: inherit; text-transform: lowercase; }
+.hex-input:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
 .tab-list { position: sticky; top: var(--header-h, 72px); z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-bottom: 1px solid var(--line); }
 .tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font: 500 0.9375rem/1.1 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: color 0.2s var(--ease), border-color 0.3s var(--ease); }
 .tab:hover { color: var(--ink); }

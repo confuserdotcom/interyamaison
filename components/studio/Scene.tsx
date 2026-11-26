@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { type V3, closeup } from "@/lib/closeup";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
-import { ROOM_SIZE, WALLS } from "@/lib/rooms";
+import { ROOM_SIZE, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
@@ -270,7 +270,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
     >
       {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
       <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
-      <color attach="background" args={[WALLS[spec.wall]]} />
+      <color attach="background" args={[wallHex(spec.wall)]} />
       <ambientLight intensity={mood.ambient * (view.evening ? 0.45 : 1)} color={view.evening ? "#ffe6c4" : mood.tint} />
       <directionalLight
         key={q.shadow}
@@ -290,7 +290,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} />
+      <Room room={spec.room} wall={wallHex(spec.wall)} evening={view.evening} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
         key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}`}

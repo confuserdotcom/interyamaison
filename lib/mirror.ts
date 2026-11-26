@@ -2,7 +2,7 @@
 // weight, and how a configuration travels in a link. No rendering here, so
 // all of it is tested.
 
-import { ROOMS, ROOM_SIZE, type RoomId, type WallId, roomIds, wallIds } from "./rooms";
+import { ROOMS, ROOM_SIZE, type RoomId, type WallColour, parseWall, roomIds, wallParam } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
 import { ROW_GAP, type Arrangement, arrangements, layout, setBox } from "./placement";
@@ -22,7 +22,7 @@ export type ToneId = (typeof toneIds)[number];
 
 export type MirrorSpec = {
   room: RoomId;
-  wall: WallId;
+  wall: WallColour;
   shape: ShapeId;
   /** centimetres */
   width: number;
@@ -301,7 +301,7 @@ export function measure(spec: MirrorSpec) {
 
 export function toQuery(spec: MirrorSpec): string {
   const q = new URLSearchParams({
-    r: spec.room, c: spec.wall, s: spec.shape, w: String(spec.width), h: String(spec.height),
+    r: spec.room, c: wallParam(spec.wall), s: spec.shape, w: String(spec.width), h: String(spec.height),
     f: spec.frame, t: spec.thickness, g: spec.glass, l: spec.led, k: spec.tone, m: spec.mount,
     x: String(spec.x), y: String(spec.y), q: String(spec.qty),
   });
@@ -327,7 +327,7 @@ export function fromQuery(q: URLSearchParams): MirrorSpec {
   const place = ROOMS[room];
   return normalize({
     room,
-    wall: pick(q.get("c"), wallIds, place.wall),
+    wall: parseWall(q.get("c")) ?? place.wall,
     shape: pick(q.get("s"), shapeIds, d.shape),
     width: num(q.get("w"), d.width),
     height: num(q.get("h"), d.height),

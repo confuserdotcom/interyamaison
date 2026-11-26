@@ -284,7 +284,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(differ(row, column) > 2, `the column looks different from the row (${differ(row, column).toFixed(1)})`);
   check(q.q === "3" && +q.y + 3 * 60 + 2 * 40 <= 290, `the column of three comes down to stay under the ceiling (bottom ${q.y}, ${q.q} mirrors)`);
   const gapField = `document.querySelector('.cm-input input[aria-label^="Écart"]')`;
-  check(await clickEl(gapField), "the gap field is there");
+  // typing is what is tested here, not aiming: on a phone the sticky view or the price bar can sit over the field
+  check(await b.ev(`(()=>{const el=${gapField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the gap field is there");
   await b.ev(`${gapField}.select()`);
   await b.send("Input.insertText", { text: "15" });
   for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
@@ -296,6 +297,29 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(400);
   const grid = await b.ev(`document.querySelector('input[name=arr]:checked')?.parentElement.textContent.trim()`);
   check(grid === "En grille", `a link with a grid opens as a grid (${grid})`);
+}
+// any wall colour: six hex digits typed in the Wall tab, carried by the link
+{
+  await load("r=living&s=arch&w=80&h=160&f=brass");
+  await clickEl(tabBtn("Mur"));
+  await sleep(400);
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(900); return shot(name); };
+  const cream = await top("wall-cream");
+  const hexField = `document.querySelector('.hex-input input')`;
+  check(await b.ev(`(()=>{const el=${hexField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the Wall tab has a colour code field");
+  await b.ev(`${hexField}.select()`);
+  await b.send("Input.insertText", { text: "#3A5F7D" });
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(800);
+  const q = await query();
+  check(q.c === "3a5f7d", `a typed colour code goes into the link (c ${q.c})`);
+  const blue = await top("wall-blue");
+  check(differ(cream, blue) > 8, `the wall takes the colour (${differ(cream, blue).toFixed(1)})`);
+  await b.ev(`${hexField}.select()`);
+  await b.send("Input.insertText", { text: "nope" });
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(600);
+  check((await query()).c === "3a5f7d" && (await b.ev(`${hexField}.value`)) === "3a5f7d", "a bad code is put back, the wall keeps its colour");
 }
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");

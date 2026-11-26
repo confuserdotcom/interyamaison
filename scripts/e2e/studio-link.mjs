@@ -47,7 +47,7 @@ async function tabTo(selector, max = 80) {
 check(await tabTo("input[name=shape]:checked"), "Tab reaches the picked shape");
 const before = await param("s");
 await b.key("ArrowDown");
-await sleep(150);
+await sleep(400);
 const after = await param("s");
 check(after && after !== before, `an arrow key picks the next shape (${before} → ${after})`);
 const shapeLabel = await checked("shape");
@@ -57,7 +57,7 @@ check(summary?.includes(shapeLabel), `the summary says so (${shapeLabel} in ${JS
 check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
 const w0 = +(await q("document.activeElement.value"));
 await b.key("ArrowUp");
-await sleep(150);
+await sleep(400);
 const w1 = +(await q("document.activeElement.value"));
 check(w1 > w0 && +(await param("w")) === w1, `an arrow key moves the slider and the address follows (${w0} → ${w1})`);
 
@@ -66,12 +66,12 @@ const closed = await q(`[...document.querySelectorAll('details.group')].findInde
 check(closed >= 0, "a group starts closed");
 check(await tabTo(`details.group:nth-of-type(${closed + 1}) > summary`), "Tab reaches the closed group's title");
 await b.key("Enter");
-await sleep(150);
+await sleep(400);
 check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "Enter opens it");
 
 check(await tabTo("input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
 await b.key(" ");
-await sleep(150);
+await sleep(400);
 check((await param("b")) === null, "Space unticks it and the address drops it");
 
 // 4. the address brings the same mirror back

@@ -9,6 +9,7 @@ import { type Kind, kindOf } from "./studioCopy";
 import type { View } from "./Scene";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
+import { wallParam } from "@/lib/rooms";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
 const noSubscribe = () => () => {};
@@ -147,16 +148,19 @@ export function useStudioState() {
 
   // the link always describes what is on screen, so it can be shared as is
   // (not before the link has been read: the default mirror would overwrite it)
+  const extra = new URLSearchParams();
+  if (upload) extra.set("upload", upload);
+  if (fromSlug) extra.set("from", fromSlug);
+  const room = `r=${spec.room}&c=${wallParam(spec.wall)}`;
+  const at = px !== null ? `&x=${px}&y=${py}${rot ? `&rot=${rot}` : ""}` : "";
+  const href = `?${piece ? `${pieceToQuery(piece)}&${room}${at}` : toQuery(spec)}${extra.size ? `&${extra}` : ""}`;
   useEffect(() => {
     if (!linkRead) return;
-    const extra = new URLSearchParams();
-    if (upload) extra.set("upload", upload);
-    if (fromSlug) extra.set("from", fromSlug);
-    const room = `r=${spec.room}&c=${spec.wall}`;
-    const at = px !== null ? `&x=${px}&y=${py}${rot ? `&rot=${rot}` : ""}` : "";
-    const q = piece ? `${pieceToQuery(piece)}&${room}${at}` : toQuery(spec);
-    window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
-  }, [spec, piece, px, py, rot, linkRead, upload, fromSlug]);
+    // trailing write, keyed on the text of the link: a drag or a colour picker fires dozens of
+    // changes a second and Safari limits replaceState; renders that change nothing keep the timer
+    const t = window.setTimeout(() => window.history.replaceState(null, "", href), 120);
+    return () => window.clearTimeout(t);
+  }, [href, linkRead]);
 
   return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }

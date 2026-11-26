@@ -172,6 +172,14 @@ describe("links", () => {
     expect(q).not.toContain("arr=");
     expect(q).not.toContain("gap=");
   });
+  it("carry any wall colour as six hex digits", () => {
+    const s = normalize({ ...DEFAULT_SPEC, wall: "#3a5f7d" });
+    expect(toQuery(s)).toContain("c=3a5f7d");
+    expect(fromQuery(new URLSearchParams(toQuery(s))).wall).toBe("#3a5f7d");
+    expect(fromQuery(new URLSearchParams("c=%233A5F7D")).wall).toBe("#3a5f7d");
+    expect(fromQuery(new URLSearchParams("c=12345g")).wall).toBe(ROOMS.living.wall);
+    expect(fromQuery(new URLSearchParams("c=sage")).wall).toBe("sage");
+  });
   it("ignore a bad arrangement or gap", () => {
     const s = fromQuery(new URLSearchParams("q=2&arr=spiral&gap=-9"));
     expect(s.arr).toBe("row");
