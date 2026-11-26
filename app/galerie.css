@@ -669,6 +669,10 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .studio .studio-view .studio-back { position: absolute; left: var(--gutter); top: 96px; z-index: 1; padding: 0; background: none; border: 0; font: inherit; }
 .studio-quick { position: absolute; right: var(--gutter); bottom: 20px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 70%; }
 .studio-fallback { display: grid; place-items: center; height: 100%; padding: var(--gutter); text-align: center; }
+.studio-flat { display: grid; align-content: center; gap: 12px; height: 100%; margin: 0; padding: var(--gutter); }
+.studio-flat svg { width: 100%; max-height: 70vh; box-shadow: 0 1px 0 var(--line); }
+.studio-flat figcaption { max-width: 52ch; }
+.studio .studio-view .studio-retry { position: absolute; left: var(--gutter); top: 96px; z-index: 1; }
 .studio-panel { display: grid; gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
 .studio-panel h1 { font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.05 var(--font-display), Georgia, serif; letter-spacing: -0.015em; text-transform: none; margin-bottom: 4px; }
 .studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.875rem; color: var(--muted); }

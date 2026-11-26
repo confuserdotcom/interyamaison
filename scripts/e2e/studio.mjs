@@ -394,6 +394,29 @@ const got = await b.ev(`performance.getEntriesByType('resource').filter(e=>e.nam
 const missing = files.filter((f) => !got.includes(f));
 check(missing.length === 0, `the real finishes load (${missing.length ? `missing ${missing.join(", ")}` : `${files.length} files`})`);
 
+// the graphics context is lost: a flat drawing of the wall stands in, and a button brings the 3D view back
+{
+  const before = b.errors.length;
+  await load("r=living&s=arch&w=80&h=160&f=brass");
+  await b.ev("window.scrollTo(0,0)");
+  await sleep(800);
+  const lost = await b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');const gl=c&&(c.getContext('webgl2')||c.getContext('webgl'));const x=gl&&gl.getExtension('WEBGL_lose_context');if(!x)return false;x.loseContext();return true})()`);
+  await sleep(800);
+  if (lost) {
+    check(await b.ev(`!!document.querySelector('.studio-view [data-flat] svg path') && !document.querySelector('.studio-view canvas')`), "a lost 3D view gives way to the flat drawing of the wall and the mirror");
+    // no canvas to measure here: keep the whole page for a look by eye
+    const flat = await b.send("Page.captureScreenshot", { format: "png" });
+    if (shots && flat?.data) writeFileSync(join(shots, `flat-${w}.png`), Buffer.from(flat.data, "base64"));
+    const retry = `document.querySelector('.studio-retry')`;
+    check(await clickEl(retry, false), "a button offers to start the 3D view again");
+    await sleep(2500);
+    // (R3F keeps the fallback inside <canvas> as hidden content, so only a drawing outside it counts)
+    check(await b.ev(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`), "the 3D view comes back");
+  } else check(false, "the test browser can lose the graphics context");
+  // three.js reports the lost context in the console: that one is expected
+  b.errors.splice(before);
+}
+
 check(b.errors.length === 0, `no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
 b.close();
 process.exit(done() ? 1 : 0);

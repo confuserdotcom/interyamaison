@@ -251,9 +251,11 @@ type Props = {
   spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
   piece?: PieceSpec | null; pieceImage?: string; place?: At | null; onPlacePiece?: Place; guides?: Guide[];
   aim?: Aim | null; focus?: WallBox | null; rot?: number;
+  /** the label of the button that starts the view again after the graphics context was lost */
+  retry?: string;
 };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0 }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const edge = Math.max(...spots(spec).map((p) => p.x)) / 100 + spec.width / 200;
@@ -264,9 +266,24 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const xsCount = spec.qty;
   const resolution = high ? q.reflector : close ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
   const depth = ROOM_SIZE.depth / 100, width = ROOM_SIZE.width / 100;
+  // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
+  // show the flat drawing, and a button that starts a fresh view
+  const [lost, setLost] = useState(false);
+  const [life, setLife] = useState(0);
+  if (lost) return (
+    <>
+      {fallback}
+      {retry && <button type="button" className="chip studio-retry" onClick={() => { setLost(false); setLife((n) => n + 1); }}><span>{retry}</span></button>}
+    </>
+  );
 
   return (
     <Canvas
+      key={life}
+      onCreated={({ gl }) => {
+        const c = gl.domElement;
+        c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
+      }}
       shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
       camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}

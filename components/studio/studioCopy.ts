@@ -16,7 +16,7 @@ export const PL = {
     pos: {
       align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
       x: "Depuis le centre", y: "Depuis le sol", snap: "Aimanter aux repères", keys: "Dans la vue 3D : flèches pour 1 cm, Maj + flèches pour 10 cm.",
-      floor: "sol", ceiling: "plafond", furniture: "meuble", undo: "Annuler", redo: "Rétablir", reset: "Remettre en place", tilt: "Inclinaison",
+      floor: "sol", ceiling: "plafond", furniture: "meuble", undo: "Annuler", redo: "Rétablir", reset: "Remettre en place", retry: "Relancer la vue 3D", tilt: "Inclinaison",
       paint: { custom: "Autre teinte", hex: "Code couleur" },
       arr: "Disposition", gap: "Écart", arrs: { row: "En ligne", column: "En colonne", grid: "En grille", gallery: "En quinconce" },
       view: "Vue 3D du mur. Flèches pour déplacer la pièce.",
@@ -35,7 +35,7 @@ export const PL = {
     pos: {
       align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },
       x: "From the centre", y: "From the floor", snap: "Snap to guides", keys: "In the 3D view: arrows for 1 cm, Shift + arrows for 10 cm.",
-      floor: "floor", ceiling: "ceiling", furniture: "furniture", undo: "Undo", redo: "Redo", reset: "Put it back", tilt: "Tilt",
+      floor: "floor", ceiling: "ceiling", furniture: "furniture", undo: "Undo", redo: "Redo", reset: "Put it back", retry: "Restart the 3D view", tilt: "Tilt",
       paint: { custom: "Other colour", hex: "Colour code" },
       arr: "Layout", gap: "Gap", arrs: { row: "In a row", column: "In a column", grid: "In a grid", gallery: "Staggered" },
       view: "3D view of the wall. Arrows move the piece.",
