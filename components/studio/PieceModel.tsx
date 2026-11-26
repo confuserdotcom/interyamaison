@@ -98,17 +98,18 @@ function neonCanvas(p: Extract<PieceSpec, { kind: "neon" }>, image: HTMLImageEle
   return tex;
 }
 
-function Neon({ p, image }: { p: Extract<PieceSpec, { kind: "neon" }>; image: HTMLImageElement | null }) {
+function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image: HTMLImageElement | null; at: At }) {
   const w = p.width / 100;
   const h = image ? Math.max(0.2, (w * image.height) / image.width) : neonHeight(p) / 100;
   const tex = useMemo(() => neonCanvas(p, image, w / h), [p, image, w, h]);
   useEffect(() => () => tex.dispose(), [tex]);
-  const cy = 1.6;
+  // hung by its centre: the place's bottom edge plus half the sign
+  const cy = (at.y + neonHeight(p) / 2) / 100;
   const hex = NEON_HEX[p.color];
   // the sign is brighter than white so the bloom picks it up, never the wall
   const glow = useMemo(() => new THREE.Color(2.4, 2.4, 2.4), []);
   return (
-    <group position={[0, cy, 0.02]}>
+    <group position={[at.x / 100, cy, 0.02]}>
       {p.backing !== "cut" && (
         <mesh position={[0, 0, -0.004]}>
           <boxGeometry args={[w + 0.04, h + 0.04, 0.005]} />
@@ -137,13 +138,13 @@ function coverTexture(img: HTMLImageElement, aspect: number) {
   return t;
 }
 
-function Art({ p, image }: { p: Extract<PieceSpec, { kind: "art" }>; image: HTMLImageElement | null }) {
+function Art({ p, image, at }: { p: Extract<PieceSpec, { kind: "art" }>; image: HTMLImageElement | null; at: At }) {
   const w = p.width / 100, h = p.height / 100;
   const tex = useMemo(() => (image ? coverTexture(image, w / h) : null), [image, w, h]);
   useEffect(() => () => tex?.dispose(), [tex]);
   const f = 0.03;
   return (
-    <group position={[0, Math.max(1.5, h / 2 + 0.9), 0.025]}>
+    <group position={[at.x / 100, at.y / 100 + h / 2, 0.025]}>
       {p.frame !== "none" && (
         <mesh position={[0, 0, -0.005]} castShadow>
           <boxGeometry args={[w + 2 * f, h + 2 * f, 0.045]} />
@@ -164,9 +165,9 @@ function Art({ p, image }: { p: Extract<PieceSpec, { kind: "art" }>; image: HTML
 
 const SLAT = 0.027, GAP = 0.013;
 
-function Wood({ p }: { p: Extract<PieceSpec, { kind: "wood" }> }) {
+function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
   const w = p.width / 100, h = p.height / 100;
-  const base = h >= 2 ? 0 : 1.45 - h / 2;
+  const base = at.y / 100;
   const color = WOOD_HEX[p.wood];
   const n = Math.max(2, Math.floor(w / (SLAT + GAP)));
   const ref = useMemo(() => {
@@ -180,7 +181,7 @@ function Wood({ p }: { p: Extract<PieceSpec, { kind: "wood" }> }) {
   const screen = useMemo(() => (p.style === "screen" ? screenTexture(color) : null), [p.style, color]);
   useEffect(() => () => screen?.dispose(), [screen]);
   return (
-    <group position={[0, base + h / 2, 0.005]}>
+    <group position={[at.x / 100, base + h / 2, 0.005]}>
       {p.style === "slats" && (
         <>
           <mesh><boxGeometry args={[w, h, 0.009]} /><meshStandardMaterial color="#1c1a19" roughness={1} /></mesh>
@@ -292,14 +293,17 @@ function Paper({ p, image }: { p: Extract<PieceSpec, { kind: "wallpaper" }>; ima
   );
 }
 
-/** the piece on the wall; `image` is the resolved picture (site file, upload, or the one kept in this browser) */
-export function PieceModel({ p, image }: { p: PieceSpec; image?: string }) {
+/** where a piece hangs, in cm: its centre from the middle of the wall, its bottom edge from the floor */
+export type At = { x: number; y: number };
+
+/** the piece on the wall at `at`; `image` is the resolved picture (site file, upload, or the one kept in this browser) */
+export function PieceModel({ p, image, at }: { p: PieceSpec; image?: string; at: At | null }) {
   const src = p.kind === "art" ? (image ?? ARTWORKS[p.art]) : image;
   const img = useImage(src);
   switch (p.kind) {
-    case "neon": return <Neon p={p} image={image ? img : null} />;
-    case "art": return <Art p={p} image={img} />;
-    case "wood": return <Wood p={p} />;
+    case "neon": return <Neon p={p} image={image ? img : null} at={at ?? { x: 0, y: 160 - neonHeight(p) / 2 }} />;
+    case "art": return <Art p={p} image={img} at={at ?? { x: 0, y: 110 }} />;
+    case "wood": return <Wood p={p} at={at ?? { x: 0, y: 0 }} />;
     case "wallpaper": return <Paper p={p} image={img} />;
   }
 }

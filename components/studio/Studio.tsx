@@ -15,6 +15,7 @@ import { WallPanel } from "./WallPanel";
 import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
 import type { Capture } from "./exportImage";
+import { type Box, type Guide, furnitureOf, guides as wallGuides, pieceSize, setBox, snap } from "@/lib/placement";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -28,7 +29,27 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const sc = shopCopy[lang].studio;
   const pl = PL[lang];
   const st = useStudioState();
-  const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake } = st;
+  const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake, place, setPlace } = st;
+
+  // while a piece is dragged it snaps to the wall's lines within 3 cm; the lines it found show until it is let go
+  const [shown, setShown] = useState<Guide[]>([]);
+  const snapTo = (b: Box, done?: boolean) => {
+    const res = snap(b, wallGuides(furnitureOf(spec.room)));
+    setShown(done ? [] : res.hit);
+    return res.box;
+  };
+  const placeMirror = (x: number, y: number, done?: boolean) => {
+    setClose(false);
+    const b = setBox({ x, y }, "row", spec.qty, spec.width, spec.height);
+    const s2 = snapTo(spec.mount === "wall" ? b : { ...b, y: 0 }, done);
+    set({ x: Math.round(x + s2.x - b.x), y: spec.mount === "wall" ? Math.round(y + s2.y - b.y) : spec.y });
+  };
+  const placePiece = (x: number, y: number, done?: boolean) => {
+    const size = piece && pieceSize(piece);
+    if (!size) return;
+    const b = snapTo({ x, y, ...size }, done);
+    setPlace(b.x, b.y);
+  };
 
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);
@@ -40,7 +61,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         {awake && (
           <Scene
             spec={spec} view={view} piece={piece} pieceImage={pieceImage}
-            onPlace={(x, y) => { setClose(false); set({ x, y }); }} close={close && !piece} onCapture={onCapture}
+            onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
+            place={place} onPlacePiece={placePiece} guides={shown}
             fallback={<p className="studio-fallback">{s.noWebgl}</p>}
           />
         )}

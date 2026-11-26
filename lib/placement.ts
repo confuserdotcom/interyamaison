@@ -7,7 +7,8 @@
  * `y` is its bottom edge, in cm from the floor; `w` and `h` its size.
  */
 import { ROW_GAP } from "./mirror";
-import { ROOM_SIZE } from "./rooms";
+import { ROOMS, ROOM_SIZE, type RoomId } from "./rooms";
+import { type PieceSpec, neonHeight } from "./shop/pieces";
 
 export type Box = { x: number; y: number; w: number; h: number };
 /** what stands against the wall (a console, a sink, a bed): its centre, width and top */
@@ -176,4 +177,42 @@ export function distances(b: Box, furniture: Furniture | null, wall: Wall = WALL
     ceiling: Math.round(wall.height - b.y - b.h),
     furniture: furniture && Math.abs(b.x - furniture.x) < (b.w + furniture.w) / 2 ? Math.round(b.y - furniture.top) : null,
   };
+}
+
+/** the furniture against the wall of a room, for snapping and "centre on the furniture" */
+export function furnitureOf(room: RoomId): Furniture | null {
+  const r = ROOMS[room];
+  return r.under ? { x: 0, w: r.under, top: r.surface } : null;
+}
+
+/** a piece's size on the wall, in cm; wallpaper covers the wall and has no place of its own */
+export function pieceSize(p: PieceSpec): { w: number; h: number } | null {
+  switch (p.kind) {
+    case "neon": return { w: p.width, h: neonHeight(p) };
+    case "art": case "wood": return { w: p.width, h: p.height };
+    case "wallpaper": return null;
+  }
+}
+
+/** where a piece hangs before anyone moves it: the spots the studio has always used */
+export function pieceHome(p: PieceSpec): { x: number; y: number } | null {
+  const size = pieceSize(p);
+  if (!size) return null;
+  const { h } = size;
+  switch (p.kind) {
+    case "neon": return { x: 0, y: 160 - h / 2 };
+    case "art": return { x: 0, y: Math.max(150, h / 2 + 90) - h / 2 };
+    case "wood": return { x: 0, y: h >= 200 ? 0 : 145 - h / 2 };
+    default: return null;
+  }
+}
+
+/** a piece's place, kept on the wall for its size, rounded to the centimetre */
+export function placePiece(p: PieceSpec, at: { x: number; y: number }, wall: Wall = WALL): { x: number; y: number } | null {
+  const size = pieceSize(p);
+  if (!size) return null;
+  // a wall piece as tall as the room may stand on the floor and reach the ceiling: no margins
+  const room = size.h + wall.margin > wall.height ? { ...wall, margin: 0 } : wall;
+  const b = clampToWall({ x: at.x, y: at.y, ...size }, room);
+  return { x: Math.round(b.x), y: Math.round(b.y) };
 }

@@ -130,13 +130,34 @@ const s1 = await shot("orbit-before");
 // low on the left: empty wall and floor, clear of the buttons along the bottom edge
 const fx = r.x + r.w * 0.12, fy = top + Math.min(r.h, h) * 0.72;
 await mouse("mousePressed", fx, fy);
-for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", fx + i * 12, fy); await sleep(30); }
-await mouse("mouseReleased", fx + 144, fy, 0);
+for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", fx + i * 18, fy); await sleep(30); }
+await mouse("mouseReleased", fx + 216, fy, 0);
 await sleep(900);
 const s2 = await shot("orbit-after");
 const still = await query();
 check(still.x === after.x && still.y === after.y, "turning the room does not move the mirror");
 check(Math.abs(s1.mean - s2.mean) > 0.3 || Math.abs(s1.sd - s2.sd) > 0.3, "turning the room changes the view");
+
+// every piece can be moved, not only mirrors: drag a wall panel and it follows.
+// (Snapping is covered by lib/placement.test.ts. A second drag straight after the
+// first is not checked here: in headless Chrome its press intermittently hits <html>
+// instead of the canvas, at both widths, while the same steps by hand and in a
+// standalone script work; three explanations were ruled out: frame cost, viewport
+// emulation, a page reload.)
+{
+  await load("type=wood&style=panel&w=120&h=240&r=living");
+  const pr = await box();
+  await b.ev(`window.scrollTo(0, ${Math.max(0, pr.y - 10)})`); await sleep(400);
+  const pt = pr.y - (await b.ev("scrollY"));
+  const px = pr.x + pr.w * 0.5, py = pt + pr.h * 0.42;
+  const p0 = await query();
+  await mouse("mousePressed", px, py);
+  for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", px + i * 8, py); await sleep(30); }
+  await mouse("mouseReleased", px + 96, py, 0);
+  await sleep(600);
+  const p1 = await query();
+  check(+p1.x > +(p0.x ?? 0) + 5, `dragging a wall panel right moves it right (x ${p0.x ?? 0} to ${p1.x})`);
+}
 
 // the finish close-up: opening "Cadre et verre" flies to the mirror's corner,
 // options change in place, and the room comes back where it was

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ROW_GAP, centres } from "./mirror";
 import {
   EYE_LEVEL, HAND, WALL, type Box, align, arrangements, clampToWall, distances, distribute, guides, layout, nudge, setBox, snap,
+  furnitureOf, pieceHome, pieceSize, placePiece,
 } from "./placement";
+import { defaultPiece, neonHeight } from "./shop/pieces";
 
 const box = (b: Partial<Box> = {}): Box => ({ x: 0, y: 100, w: 60, h: 80, ...b });
 const console_ = { x: 40, w: 120, top: 84 };
@@ -121,5 +123,32 @@ describe("distribute, nudge, distances", () => {
   it("measures to the floor, the ceiling, and the furniture under the piece", () => {
     expect(distances(box({ x: 40 }), console_)).toEqual({ floor: 100, ceiling: 120, furniture: 16 });
     expect(distances(box({ x: -250 }), console_).furniture).toBeNull();
+  });
+});
+
+describe("pieces on the wall", () => {
+  const neon = defaultPiece("neon"), art = defaultPiece("art"), wood = defaultPiece("wood"), paper = defaultPiece("wallpaper");
+  it("knows the furniture of each room, none in a salon or a shop", () => {
+    expect(furnitureOf("living")).toEqual({ x: 0, w: 130, top: 84 });
+    expect(furnitureOf("salon")).toBeNull();
+    expect(furnitureOf("shop")).toBeNull();
+  });
+  it("sizes each piece; wallpaper has no size of its own", () => {
+    expect(pieceSize(neon)).toEqual({ w: neon.kind === "neon" ? neon.width : 0, h: neon.kind === "neon" ? neonHeight(neon) : 0 });
+    expect(pieceSize(art)).toEqual({ w: 60, h: 80 });
+    expect(pieceSize(paper)).toBeNull();
+  });
+  it("starts each piece where the studio always hung it", () => {
+    const n = pieceHome(neon)!, h = pieceSize(neon)!.h;
+    expect(n.x).toBe(0);
+    expect(n.y + h / 2).toBe(160);
+    expect(pieceHome(art)).toEqual({ x: 0, y: 150 - 40 });
+    expect(pieceHome(wood)).toEqual({ x: 0, y: 0 });
+    expect(pieceHome(paper)).toBeNull();
+  });
+  it("keeps a moved piece on the wall, and lets a floor-to-ceiling piece stand on the floor", () => {
+    expect(placePiece(art, { x: 9999, y: -40 })).toEqual({ x: 300 - 10 - 30, y: 0 });
+    expect(placePiece(wood, { x: 0, y: 0 })).toEqual({ x: 0, y: 0 });
+    expect(placePiece(paper, { x: 0, y: 0 })).toBeNull();
   });
 });

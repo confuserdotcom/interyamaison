@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { type MirrorSpec, fromQuery, normalize, toQuery } from "@/lib/mirror";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { pieceHome, placePiece } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
 import type { View } from "./Scene";
 
@@ -27,6 +28,12 @@ export function useStudioState() {
   const [ownPiece, setOwnPiece] = useState<PieceSpec | null>(null);
   const piece: PieceSpec | null = kind === "mirror" ? null : ownPiece?.kind === kind ? ownPiece : (kindOf(query) === kind ? pieceFromQuery(kind as PieceKind, query) : defaultPiece(kind as PieceKind));
   const setPiece = (patch: Record<string, unknown>) => setOwnPiece({ ...(piece as PieceSpec), ...patch } as PieceSpec);
+  // where the piece hangs, in cm (centre x, bottom y): the link's, until it is moved; always kept on the wall
+  const [ownPlace, setOwnPlace] = useState<{ kind: Kind; x: number; y: number } | null>(null);
+  const linkPlace = kindOf(query) === kind && query.has("x") && query.has("y") ? { x: +query.get("x")! || 0, y: +query.get("y")! || 0 } : null;
+  const place = piece ? placePiece(piece, ownPlace?.kind === kind ? ownPlace : linkPlace ?? pieceHome(piece) ?? { x: 0, y: 0 }) : null;
+  const setPlace = (x: number, y: number) => setOwnPlace({ kind, x, y });
+  const px = place?.x ?? null, py = place?.y ?? null;
   const upload = query.get("upload") ?? undefined;
   const fromSlug = query.get("from") ?? undefined;
   // the customer's picture: a stored upload, or the one kept in this browser by the photo page
@@ -69,11 +76,12 @@ export function useStudioState() {
     if (upload) extra.set("upload", upload);
     if (fromSlug) extra.set("from", fromSlug);
     const room = `r=${spec.room}&c=${spec.wall}`;
-    const q = piece ? `${pieceToQuery(piece)}&${room}` : toQuery(spec);
+    const at = px !== null ? `&x=${px}&y=${py}` : "";
+    const q = piece ? `${pieceToQuery(piece)}&${room}${at}` : toQuery(spec);
     window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
-  }, [spec, piece, linkRead, upload, fromSlug]);
+  }, [spec, piece, px, py, linkRead, upload, fromSlug]);
 
-  return { kind, pickKind, piece, setPiece, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

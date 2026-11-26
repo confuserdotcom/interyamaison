@@ -14,28 +14,31 @@ import { CameraRig } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
-import { PieceModel } from "./PieceModel";
+import { type At, PieceModel } from "./PieceModel";
+import type { Guide } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
 
 export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
-type Place = (x: number, y: number) => void;
+/** a move asked for by the hand, in cm; `done` once it lets go (one step for undo) */
+export type Place = (x: number, y: number, done?: boolean) => void;
 
-/** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
+/**
+ * The hand on the wall: press on a piece and drag it, in cm from where it started.
+ * While it moves the room must not turn with it. `onEnd` says whether it slid
+ * (and which way) or was only tapped, and where.
+ */
+function useWallDrag(start: () => { x: number; y: number }, onPlace: Place, onEnd?: (moved: boolean, dir: number, hx: number) => void) {
   const get = useThree((s) => s.get);
-  // while a mirror is being moved, the room must not turn with it
   const orbit = (on: boolean) => {
     const { controls, camera } = get();
     const c = controls as { enabled: boolean } | null;
     // during the close-up the camera rig holds the view: the orbit stays off
     if (c) c.enabled = on && !camera.userData.held;
   };
-  const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
   const wall = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), []);
   /** where the pointer meets the wall, in metres */
   const onWall = (e: ThreeEvent<PointerEvent>) => e.ray.intersectPlane(wall, new THREE.Vector3());
-  const drag = useRef<{ x0: number; y0: number; hx: number; hy: number; moved: boolean; dir: number } | null>(null);
-  const xs = centres(spec).map((c) => c / 100);
+  const drag = useRef<{ x0: number; y0: number; hx: number; hy: number; moved: boolean; dir: number; last: [number, number] } | null>(null);
 
   const down = (e: ThreeEvent<PointerEvent>) => {
     const hit = onWall(e);
@@ -43,7 +46,8 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
     e.stopPropagation();
     (e.target as unknown as Element).setPointerCapture(e.pointerId);
     orbit(false);
-    drag.current = { x0: spec.x, y0: spec.y, hx: hit.x, hy: hit.y, moved: false, dir: 0 };
+    const { x, y } = start();
+    drag.current = { x0: x, y0: y, hx: hit.x, hy: hit.y, moved: false, dir: 0, last: [x, y] };
   };
 
   const move = (e: ThreeEvent<PointerEvent>) => {
@@ -54,7 +58,8 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
     if (!d.moved && Math.hypot(dx, dy) < 0.02) return;
     d.moved = true;
     d.dir = Math.sign(dx) || d.dir;
-    onPlace(d.x0 + dx * 100, d.y0 + dy * 100);
+    d.last = [d.x0 + dx * 100, d.y0 + dy * 100];
+    onPlace(d.last[0], d.last[1]);
   };
 
   const up = (e: ThreeEvent<PointerEvent>) => {
@@ -63,15 +68,49 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
     drag.current = null;
     (e.target as unknown as Element).releasePointerCapture(e.pointerId);
     orbit(true);
-    // let go after a slide and it keeps a little of the movement; a tap pushes the side you touched
-    const push = d.moved ? d.dir * 0.22 : (d.hx >= spec.x / 100 ? -1 : 1) * 0.3;
-    setKick((k) => ({ id: k.id + 1, push }));
+    if (d.moved) onPlace(d.last[0], d.last[1], true);
+    onEnd?.(d.moved, d.dir, d.hx);
   };
 
+  return { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
+}
+
+/** The mirrors, and the hand that moves them: drag to place, tap to swing. */
+function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
+  const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
+  const xs = centres(spec).map((c) => c / 100);
+  const hand = useWallDrag(() => ({ x: spec.x, y: spec.y }), onPlace, (moved, dir, hx) => {
+    // let go after a slide and it keeps a little of the movement; a tap pushes the side you touched
+    const push = moved ? dir * 0.22 : (hx >= spec.x / 100 ? -1 : 1) * 0.3;
+    setKick((k) => ({ id: k.id + 1, push }));
+  });
+
   return (
-    <group onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <group {...hand}>
       {xs.map((x, i) => (
         <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={resolution} />
+      ))}
+    </group>
+  );
+}
+
+/** A piece other than a mirror, and the hand that moves it. */
+function PieceOnWall({ p, image, at, onPlace }: { p: PieceSpec; image?: string; at: At | null; onPlace: Place }) {
+  const hand = useWallDrag(() => at ?? { x: 0, y: 0 }, onPlace);
+  // wallpaper covers the wall: nothing to move
+  return at ? <group {...hand}><PieceModel p={p} image={image} at={at} /></group> : <PieceModel p={p} image={image} at={null} />;
+}
+
+/** The lines a moving piece has snapped to: thin brass lines across the wall, one mesh each. */
+function Guides({ lines }: { lines: Guide[] }) {
+  const w = ROOM_SIZE.width / 100, h = ROOM_SIZE.height / 100;
+  return (
+    <group position={[0, 0, 0.014]}>
+      {lines.map((g) => (
+        <mesh key={g.label} position={g.axis === "x" ? [g.at / 100, h / 2, 0] : [0, g.at / 100, 0]} raycast={() => null}>
+          <planeGeometry args={g.axis === "x" ? [0.005, h] : [w, 0.005]} />
+          <meshBasicMaterial color="#9a7444" transparent opacity={0.85} toneMapped={false} />
+        </mesh>
       ))}
     </group>
   );
@@ -194,9 +233,12 @@ function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; 
   return null;
 }
 
-type Props = { spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void; piece?: PieceSpec | null; pieceImage?: string };
+type Props = {
+  spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
+  piece?: PieceSpec | null; pieceImage?: string; place?: At | null; onPlacePiece?: Place; guides?: Guide[];
+};
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [] }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
@@ -237,14 +279,14 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={piece ? [0] : xs} />
+      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={piece ? [(place?.x ?? 0) / 100] : xs} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
         key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}`}
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
-      {piece ? <PieceModel p={piece} image={pieceImage} /> : (
+      {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} onPlace={onPlacePiece ?? (() => {})} /> : (
         <>
           <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
           <Closeup spec={spec} on={close} />
@@ -253,6 +295,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       <Exporter onReady={onCapture} setHigh={setHigh} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && !piece && <Dimensions spec={spec} />}
+      {guides.length > 0 && <Guides lines={guides} />}
       {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
 
       <OrbitControls
