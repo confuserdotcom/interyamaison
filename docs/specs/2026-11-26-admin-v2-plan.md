@@ -261,7 +261,9 @@ rate limit on login and password reset (`take_rate_limit`, 5 per 15 min per IP+e
 money roles, `check:secrets` in CI, RLS role tests (each role against each table and RPC), import
 tests for cross-entity writes and undo.
 
-## 7. Performance budgets (to agree in step 2)
+## 7. Performance budgets (set from the baseline, D21)
+
+Baseline and final budgets: `docs/perf/2026-11-26-admin-baseline.md` (JS ≤ 160 KB list, ≤ 190 KB detail; LCP ≤ 600 ms home and orders in the local 4× CPU setup). The targets below were the first guess, kept for the Fast 4G run:
 
 Production build, `next start`, local, 4× CPU slowdown, Fast 4G:
 - JS first load per admin route ≤ 170 KB gzip (shared + route); Cmd+K and import parser excluded
