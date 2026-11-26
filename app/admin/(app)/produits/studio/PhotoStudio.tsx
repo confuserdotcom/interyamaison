@@ -77,7 +77,7 @@ export function PhotoStudio() {
               {plan.issues.length > 0 && <p className="help">À savoir sur la photo : {plan.issues.join(" · ")}</p>}
             </div>
           )}
-          {!plan.canGenerate && <p className="help">Pour générer les images ici, ajoutez la clé GEMINI_API_KEY (Réglages › Services). En attendant, copiez chaque prompt dans Gemini, ChatGPT ou votre outil d’images, avec la photo de départ jointe.</p>}
+          {!plan.canGenerate && <p className="help">Pour générer les images ici, ajoutez la clé Gemini dans Réglages › Services. En attendant, copiez chaque prompt dans Gemini, ChatGPT ou votre outil d’images, avec la photo de départ jointe.</p>}
           <ul className="list">
             {plan.shots.map((s) => {
               const st = shots[s.id] ?? {};
