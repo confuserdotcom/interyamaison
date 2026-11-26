@@ -356,6 +356,7 @@ function SignPanel({ deliveryId, busy, onCancel, onDone, onError }: {
   const [name, setName] = useState("");
   const [sending, setSending] = useState(false);
   const last = useRef<{ x: number; y: number } | null>(null);
+  const pen = useRef("black");
 
   useEffect(() => {
     const c = canvas.current;
@@ -365,7 +366,9 @@ function SignPanel({ deliveryId, busy, onCancel, onDone, onError }: {
     c.height = Math.round(r.height * k);
     const g = c.getContext("2d")!;
     g.scale(k, k);
-    g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1d1714";
+    // the pad stays white paper in both themes, so the pen is the dark token
+    pen.current = getComputedStyle(c).getPropertyValue("--a-pen").trim() || "black";
+    g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = pen.current;
   }, []);
 
   const at = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -376,7 +379,7 @@ function SignPanel({ deliveryId, busy, onCancel, onDone, onError }: {
     e.currentTarget.setPointerCapture(e.pointerId);
     last.current = at(e);
     const g = e.currentTarget.getContext("2d")!;
-    g.beginPath(); g.arc(last.current.x, last.current.y, 1.1, 0, Math.PI * 2); g.fillStyle = "#1d1714"; g.fill();
+    g.beginPath(); g.arc(last.current.x, last.current.y, 1.1, 0, Math.PI * 2); g.fillStyle = pen.current; g.fill();
     setDrawn(true);
   };
   const moveTo = (e: React.PointerEvent<HTMLCanvasElement>) => {

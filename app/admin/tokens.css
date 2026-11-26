@@ -1,0 +1,138 @@
+/*
+ * Admin tokens. Source of truth: docs/ADMIN-DESIGN.md. Components use these (or the short aliases
+ * in admin.css), never raw colours: scripts/check-admin-tokens.mjs fails on a hex outside this file.
+ * Light by default; dark follows the system unless the profile forces a theme with data-theme.
+ */
+.adm {
+  color-scheme: light;
+  --a-ground: #f6f6f4;
+  --a-surface: #ffffff;
+  --a-surface-2: #efeeeb;
+  --a-line: #e4e0dc;
+  --a-line-2: #cfc9c3;
+  --a-ink: #2b211c;
+  --a-ink-2: #5e534c;
+  --a-ink-3: #6f665f;
+  --a-on-ink: #ffffff;
+  --a-ink-hover: #3d302a;
+  --a-brass: #9c7340;
+  --a-brass-ink: #7a5a2e;
+  --a-brass-tint: #f4ece1;
+  --a-brass-line: #e8d9c3;
+  --a-ok: #276b3f;
+  --a-ok-tint: #e5f2ea;
+  --a-ok-line: #c7e3d1;
+  --a-ok-strong: #1f5833;
+  --a-warn: #92400e;
+  --a-warn-tint: #fcf0e3;
+  --a-bad: #a33a2b;
+  --a-bad-tint: #fbe9e6;
+  --a-bad-line: #f2cfc8;
+  --a-info: #1e5a8a;
+  --a-info-tint: #e3eef7;
+  --a-sent: #1d4ed8;
+  --a-sent-tint: #e8eefc;
+  --a-ready: #0f6b5c;
+  --a-ready-tint: #e2f3ef;
+  --a-neutral: #4a4540;
+  --a-neutral-tint: #eeece9;
+  --a-practice: #b45309;
+  --a-cal-courier: #6b625a;
+  --a-cal-showroom: #2f6470;
+  --a-paper: #ffffff;
+  --a-photo-ground: #efe9df;
+  --a-pen: #1d1714;
+  --a-glass-stroke: rgb(43 33 28 / 0.25);
+  --a-veil: rgb(246 246 244 / 0.94);
+  --a-shadow: 0 8px 24px rgb(43 33 28 / 0.12), 0 1px 3px rgb(43 33 28 / 0.08);
+  --a-shadow-sm: 0 1px 2px rgb(43 33 28 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .adm {
+    color-scheme: dark;
+    --a-ground: #161311;
+    --a-surface: #1f1b18;
+    --a-surface-2: #27221e;
+    --a-line: #3a332e;
+    --a-line-2: #4a423c;
+    --a-ink: #f2eeea;
+    --a-ink-2: #c9c0b8;
+    --a-ink-3: #a39990;
+    --a-on-ink: #161311;
+    --a-ink-hover: #ffffff;
+    --a-brass: #c9a06a;
+    --a-brass-ink: #d9b47e;
+    --a-brass-tint: #33291d;
+    --a-brass-line: #4d3e2b;
+    --a-ok: #7fcb9e;
+    --a-ok-tint: #1c2e23;
+    --a-ok-line: #2c4a37;
+    --a-ok-strong: #2f7a4b;
+    --a-warn: #ebaa63;
+    --a-warn-tint: #33261a;
+    --a-bad: #f2907f;
+    --a-bad-tint: #3a1f1a;
+    --a-bad-line: #5a2c24;
+    --a-info: #93bde3;
+    --a-info-tint: #1b2733;
+    --a-sent: #93bde3;
+    --a-sent-tint: #1b2733;
+    --a-ready: #7fd1bf;
+    --a-ready-tint: #18302b;
+    --a-neutral: #c9c0b8;
+    --a-neutral-tint: #2e2824;
+    --a-practice: #ebaa63;
+    --a-cal-courier: #a39990;
+    --a-cal-showroom: #7fb7c4;
+    --a-photo-ground: #27221e;
+    --a-glass-stroke: rgb(242 238 234 / 0.3);
+    --a-veil: rgb(22 19 17 / 0.94);
+    --a-shadow: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    --a-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* the same dark values, forced from the profile */
+:root[data-theme="dark"] .adm {
+  color-scheme: dark;
+  --a-ground: #161311;
+  --a-surface: #1f1b18;
+  --a-surface-2: #27221e;
+  --a-line: #3a332e;
+  --a-line-2: #4a423c;
+  --a-ink: #f2eeea;
+  --a-ink-2: #c9c0b8;
+  --a-ink-3: #a39990;
+  --a-on-ink: #161311;
+  --a-ink-hover: #ffffff;
+  --a-brass: #c9a06a;
+  --a-brass-ink: #d9b47e;
+  --a-brass-tint: #33291d;
+  --a-brass-line: #4d3e2b;
+  --a-ok: #7fcb9e;
+  --a-ok-tint: #1c2e23;
+  --a-ok-line: #2c4a37;
+  --a-ok-strong: #2f7a4b;
+  --a-warn: #ebaa63;
+  --a-warn-tint: #33261a;
+  --a-bad: #f2907f;
+  --a-bad-tint: #3a1f1a;
+  --a-bad-line: #5a2c24;
+  --a-info: #93bde3;
+  --a-info-tint: #1b2733;
+  --a-sent: #93bde3;
+  --a-sent-tint: #1b2733;
+  --a-ready: #7fd1bf;
+  --a-ready-tint: #18302b;
+  --a-neutral: #c9c0b8;
+  --a-neutral-tint: #2e2824;
+  --a-practice: #ebaa63;
+  --a-cal-courier: #a39990;
+  --a-cal-showroom: #7fb7c4;
+  --a-photo-ground: #27221e;
+  --a-glass-stroke: rgb(242 238 234 / 0.3);
+  --a-veil: rgb(22 19 17 / 0.94);
+  --a-shadow: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --a-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+}

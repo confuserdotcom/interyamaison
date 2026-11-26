@@ -158,7 +158,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label="Dessin du miroir demandé, à ses proportions">
                   {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
                   <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
-                  <path d={pic.glass} fill={pic.fill} stroke="rgb(43 33 28 / 0.25)" strokeWidth={1} />
+                  <path d={pic.glass} fill={pic.fill} style={{ stroke: "var(--a-glass-stroke)" }} strokeWidth={1} />
                 </svg>
                 <dl className="facts">
                   {designRows(design.spec).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
