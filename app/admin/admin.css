@@ -619,7 +619,10 @@
 .adm .board-col h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .adm .board-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .adm .board-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); }
-.adm .board-card.is-late { border-color: var(--bad); background: var(--bad-tint); }
+.adm .board-due { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adm .board-due .late { font-size: 0.8125rem; }
+.adm .board-more { justify-self: start; margin-top: 8px; }
+.adm .board-one .board-cards { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .adm .board-card a.board-link { display: grid; gap: 2px; color: inherit; text-decoration: none; min-height: 44px; }
 .adm .board-card a.board-link:hover strong { text-decoration: underline; }
 .adm .board-card form .btn { width: 100%; }
