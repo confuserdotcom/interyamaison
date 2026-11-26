@@ -354,9 +354,9 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       frameloop="demand"
       onCreated={({ gl }) => {
         // start on the step this device can hold, before the first frame; the monitor moves it from there
-        // "?tier=0|1|2" pins a step, for the budget test (scripts/e2e/budget.mjs)
-        const pin = new URLSearchParams(location.search).get("tier");
-        if (pin === "0" || pin === "1" || pin === "2") { setPinned(true); setTier(+pin); } else setTier(startTier(readDevice(gl.getContext())));
+        // a test can pin a step before the page loads (window.__studioTier, scripts/e2e/budget.mjs)
+        const pin = (window as unknown as { __studioTier?: number }).__studioTier;
+        if (pin === 0 || pin === 1 || pin === 2) { setPinned(true); setTier(pin); } else setTier(startTier(readDevice(gl.getContext())));
         const c = gl.domElement;
         c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
       }}

@@ -17,8 +17,10 @@ const b = await open(1440, 900);
 const rows = [];
 
 for (const tier of [0, 1, 2]) {
+  // pinned before any page script runs (the page tidies its link, so a query string would not last)
+  const { identifier } = await b.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__studioTier = ${tier};` });
   for (const room of rooms) {
-    await b.go(`${base}/fr/configurateur?r=${room}&fresh=1&tier=${tier}`);
+    await b.go(`${base}/fr/configurateur?r=${room}&fresh=1`);
     for (let i = 0; i < 40 && !(await b.ev(`typeof window.__studioCost === "function"`)); i++) await sleep(250);
     await sleep(2500);
     // one more frame, counted from its first pass to its last
@@ -30,6 +32,7 @@ for (const tier of [0, 1, 2]) {
     check(cost.calls <= BUDGET[tier].calls, `${room} @ tier ${tier}: ${cost.calls} draw calls ≤ ${BUDGET[tier].calls}`);
     check(cost.triangles <= BUDGET[tier].tris, `${room} @ tier ${tier}: ${cost.triangles} triangles ≤ ${BUDGET[tier].tris}`);
   }
+  await b.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
 }
 
 console.table(rows);
