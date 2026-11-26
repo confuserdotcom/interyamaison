@@ -10,6 +10,13 @@ const ITEMS = [
   { href: "/admin/settings/demo", label: "Démo" },
 ];
 
+/** "Réglages · Équipe": the page title names where you are (docs/ADMIN-DESIGN.md §6) */
+export function SettingsTitle() {
+  const path = usePathname();
+  const here = ITEMS.find((i) => i.href === path);
+  return <h1>{here ? `Réglages · ${here.label}` : "Réglages"}</h1>;
+}
+
 export function SubNav() {
   const path = usePathname();
   return (

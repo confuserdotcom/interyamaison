@@ -88,6 +88,18 @@ if (client) {
     check(await b.ev(`!!document.querySelector('[data-search-group="client"] a[href="/admin/clients/${client}"]')`), `${tag}: search finds a client by the phone as written (${ph})`);
   }
 }
+if (phone) {
+  // every control 44px on the phone; links inside a sentence are inline targets, a checkbox counts by its label
+  for (const p of ["/admin", "/admin/dashboard", "/admin/deliveries", "/admin/stock/suppliers", "/admin/reviews", "/admin/settings/automations", "/admin/menu", "/admin/search?q=C-2026"]) {
+    await b.go(`${base}${p}`);
+    const small = await b.ev(`[...document.querySelectorAll('main button, main a, main input:not([type=hidden]), main select, main textarea, main summary')]
+      .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44)
+      .filter((e) => !(e.type === 'checkbox' || e.type === 'radio') || (e.closest('label')?.getBoundingClientRect().height ?? 0) < 44)
+      .filter((e) => !(e.tagName === 'A' && e.closest('p:not(.row), td')))
+      .map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 24))`);
+    check(small.length === 0, `${tag} ${p}: every control is 44px or more (${small.slice(0, 4).join(", ")})`);
+  }
+}
 check(b.errors.length === 0, `${tag}: no console errors (${b.errors.slice(0, 2).join(" | ")})`);
 b.close();
 await sleep(100);

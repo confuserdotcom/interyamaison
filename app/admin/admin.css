@@ -929,3 +929,12 @@
 .adm .dt th a { color: inherit; text-decoration: none; }
 .adm .dt th a:hover { color: var(--ink); text-decoration: underline; }
 .adm .dt .dt-clip { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+
+/* Touch targets on the phone: 44px for every control (docs/ADMIN-DESIGN.md §5). Text links inside a
+   sentence stay inline; a link standing on its own gets the full height. */
+.adm input[type="checkbox"], .adm input[type="radio"] { width: 20px; height: 20px; accent-color: var(--ink); }
+.adm label:has(> input[type="checkbox"]), .adm label:has(> input[type="radio"]) { min-height: 44px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+@media (max-width: 899px) {
+  .adm a.link:not(p:not(.row) a, td a) { display: inline-flex; align-items: center; min-height: 44px; }
+  .adm details > summary, .adm .chart-table > summary { min-height: 44px; display: flex; align-items: center; }
+}
