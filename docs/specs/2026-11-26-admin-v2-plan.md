@@ -716,17 +716,202 @@ Not in scope: guided tours (D15); redesign of the client link and public site. A
 and pill colours (2026-11-18 spec), `admin.css`, phone order detail (keep), e2e `screenRules`.
 Tasks: write `docs/ADMIN-DESIGN.md` (step 3); replace production card fills; tables at ≥ 1024.
 
+## Engineering review (2026-11-26)
+
+Target: this plan. Inline review; no outside voice (owner's rule). Choices below were auto-decided
+with the recommended option under the owner's standing instruction.
+
+### Scope challenge
+
+Selected work (estimate): ~120 changed or new files across phase A, ~8 new domain modules. Complexity
+gate tripped. No feature cuts beyond D14–D17 (owner already decided). **Structure (D29): smaller
+arrangement.** One folder per domain under `lib/admin/<domain>/` holding pure logic and its tests,
+plus one `server.ts` per domain (the only file that calls Supabase for that domain); server actions
+stay thin (`requireCan` → parse with zod → domain `server.ts`). No separate "services" layer, no
+repository classes. Domains: `permissions`, `paging`, `search`, `pipeline`, `onboarding`, `import`,
+`export`, `invoice`, `rules` (C1). Scope accepted as-is otherwise.
+
+Reuse confirmed: `doc_counters`/`next_number` (`20261120000002_quotes_orders.sql:21,28`),
+`log_activity`/`bump_version` (foundation), `mark_demo`/`purge_demo` (`20261127000001_demo.sql:15,39`),
+`take_rate_limit`, `lib/admin/phone.ts`, `lib/money.ts`, `lib/pdf`, `tests/db` + `vitest.db.config.ts`,
+`scripts/e2e/browser.mjs`. Next 16 already rejects cross-origin server actions and caps bodies at
+1 MB (`node_modules/next/dist/docs/01-app/02-guides/server-actions.md:82-83`); route handlers do not,
+so they get their own checks.
+
+Findings:
+1. **[P1, high confidence] Import chunks must fit the 1 MB action body cap.** 500 rows of a wide
+   Zoho export can exceed it. → **D32**.
+2. **[P1, high] No spreadsheet dependency is installed and the npm registry is unreachable from this
+   machine** (`npm ci` failed with a network error). → **D33**.
+3. **[P2, high] Practice mode as a cookie (D10) puts state in two owners** (cookie for reads, rows for
+   writes) and RLS can't see it. → **D38** amends D10.
+4. **[P2, medium] Permission matrix in TS and in `role_caps` is a hand-synced list.** → **D30**.
+
+### Section 1: Architecture
+
+Two shapes for the import boundary:
+- A (chosen): browser parses and validates; server action commits chunks through `import_commit()`.
+  Interface: `parseFile(file) → Sheet`, `applyPreset(sheet, preset) → Mapping`,
+  `validate(rows, entity) → {ok, errors, dupes}`, server `commitChunk(batch, n, rows)`, `undoBatch(batch)`.
+- B: upload the file to Storage, a server job parses and writes. Hides parsing behind one call but hits
+  Vercel's 4.5 MB body and function time limits, needs a job runner, and gives no instant preview.
+A hides more behind less on the server side and keeps preview instant; B only wins for files over
+~50k rows, which this business doesn't have.
+
+Red flags screened: (5) split ownership: practice state → D38; (6) two ways to check roles: old
+`requireTeam/requireStaff/requireManager` removed in A1, not kept beside `requireCan` → **D31**;
+(8) hand-synced lists: matrix → D30; preset column lists live only in `lib/admin/import/presets/*.ts`.
+Others: none found.
+
+Decisions:
+- **D30. Matrix source is `lib/admin/permissions/matrix.ts`.** A migration seeds `role_caps` from a
+  generated SQL file (`npm run gen:caps` writes `supabase/seed/role_caps.sql` from the TS matrix); a DB
+  test fails when `role_caps` and the TS matrix differ. `public.can(cap text)` = `exists(select 1 from
+  role_caps where role = auth_role() and cap = $1)`, `stable security definer`, used in RLS and RPCs.
+  New `app_role` values go in their own migration before use (Postgres enum rule; repo already does
+  this with `*_enums.sql`).
+- **D31. `requireCan(cap)` replaces the three role helpers in A1**, in one commit with every caller
+  moved. Capabilities flagged `mfa: true` (money, invoices, users, import) require aal2, generalising
+  today's manager-only rule in `lib/auth/access.ts:5`.
+- **D32. Import chunk = at most 500 rows and at most 800 KB serialised**, whichever comes first;
+  `import_chunks(batch_id, n)` unique, so a retried chunk is a no-op. Batch states as in the CEO review.
+- **D33. XLSX read with the platform, no new dependency:** an `.xlsx` is a zip of XML; the browser's
+  `DecompressionStream('deflate-raw')` plus `DOMParser` read `sharedStrings.xml` and the first (or
+  chosen) sheet. About 150 lines in `lib/admin/import/xlsx.ts`, unit-tested on fixtures exported from
+  Excel, Google Sheets, Zoho and Odoo. CSV parser also in-house (`csv.ts`, RFC 4180). Layer 3 choice:
+  avoids an unreachable registry and a large parser in the bundle; old `.xls` (binary) is refused with
+  "Enregistrez le fichier en .xlsx ou .csv".
+- **D34. Rules engine (C1) = events outbox + existing runner.** Triggers append to `events(kind,
+  subject, at)`; the hourly runner and an on-write `pg_notify`-free sweep (every 5 min via existing
+  cron route) evaluate enabled `rules` against new events and time conditions, with the same
+  `claim/done` idempotence as `lib/automations/run.ts:40`. Rule definitions are typed JSON validated
+  by zod; no expressions, no code.
+- **D35. Invoice counters:** `invoice_counters(series, year, last)`; `issue_invoice()` locks the row
+  `FOR UPDATE`, increments, inserts, snapshots seller/buyer, all in one transaction. Series `F`, `AV`,
+  and `PF`/`PAV` for practice so practice never consumes real numbers.
+- **D36. Search:** `create extension if not exists pg_trgm with schema extensions`; generated column
+  `phone_digits`; GIN trigram indexes on clients(name, email, phone_digits, ice), orders/quotes/
+  requests/invoices(number), materials/suppliers(name). `admin_search(q, lim)` is `security invoker`
+  so RLS filters per role, `statement_timeout` 2 s inside.
+- **D37. Paging:** `lib/admin/paging.ts` encodes `(sortValue, id)` as base64url JSON, validated with zod
+  on decode; malformed cursor = first page. Index `(sort_col, id)` for each sortable column offered.
+- **D38. Practice mode lives in `profiles.practice boolean`** (amends D10's cookie). `in_practice()`
+  reads it; insert triggers set `demo = in_practice()`; list queries filter `demo = in_practice()`
+  through the domain `server.ts`; reports and rules exclude `demo` rows. One owner for the state.
+- **D39. Export route handler** (`/admin/export/[entity]`): GET only, `requireCan('export')`,
+  `Cache-Control: no-store`, streamed CSV with formula-injection guard, JSON backup as NDJSON per table.
+  Import's Google Sheets fetch is a server action (gets Origin check for free).
+
+Production failure per new path is in the CEO review's error map; additions: Google returns an HTML
+login page instead of CSV for an unpublished sheet → detected by content type and first byte, named
+error "Ce lien n'est pas publié en CSV".
+
+### Section 2: Code quality
+
+- Domain `server.ts` files raise `AdminError(code)`; one `lib/admin/errors.ts` maps codes and Postgres
+  SQLSTATEs to French messages. No `catch {}` without a mapped message.
+- Shared-code: `phone.ts` normalisation reused by import, search and checkout (3 callers verified:
+  `lib/admin/phone.ts`, `app/[lang]/commande/actions.ts`, requests submit). `money.ts` parse reused
+  by import (new caller). No other extraction proposed.
+- Stale diagrams: the record flow in `2026-11-18-admin-panel-design.md` gets a note pointing to D1.
+
+### Section 3: Tests
+
+```
+CODE PATHS                                            USER FLOWS
+[+] lib/admin/permissions                             [+] Role denials
+  ├── [GAP] matrix ↔ role_caps parity (db)              ├── [GAP] [→E2E] artisan opens /admin/invoices → refused
+  └── [GAP] requireCan + mfa caps (unit)                └── [GAP] [→E2E] accountant POSTs an action → refused
+[+] lib/admin/import                                  [+] Import
+  ├── [GAP] csv.ts quotes, ; , BOM, CRLF, 1252           ├── [GAP] [→E2E] each preset (sheet, Zoho, Sage, Odoo, Shopify, Woo) + undo
+  ├── [GAP] xlsx.ts shared strings, dates, empty cells   ├── [GAP] [→E2E] row errors shown, nothing written
+  ├── [GAP] presets map headers (fixture per tool)       └── [GAP] [→E2E] undo refused when an invoice references a row
+  ├── [GAP] validate: phone, ICE, money, dates
+  └── [GAP] import_commit scope + chunk idempotence (db)
+[+] lib/admin/invoice                                 [+] Invoicing
+  ├── [GAP] TVA per line rounding, totals (unit)        ├── [GAP] [→E2E] deposit invoice → balance invoice → credit note
+  ├── [GAP] amount in French words (unit)               └── [GAP] [→E2E] issue blocked until identity complete
+  ├── [GAP] no gaps under 2 concurrent issues (db)
+  └── [GAP] issued row immutable (db)
+[+] pipeline: submit_shop_order, mirror trigger       [+] Checkout to production
+  ├── [GAP] backfill idempotent (db)                    └── [GAP] [→E2E] web order appears in Commandes, public page status follows
+  └── [★★ TESTED] checkout e2e exists (scripts/e2e/shop.mjs) — REGRESSION: must stay green
+[+] paging, search                                    [+] Cmd+K, lists
+  ├── [GAP] cursor encode/decode/malformed (unit)        ├── [GAP] [→E2E] palette finds client by phone digits
+  └── [GAP] admin_search respects RLS per role (db)      └── [GAP] [→E2E] keyboard j/k/Enter through orders table
+[+] onboarding, practice                              [+] First run
+  └── [GAP] in_practice() insert/filter (db)            ├── [GAP] [→E2E] empty project → wizard → checklist complete
+                                                        └── [GAP] [→E2E] practice data generated, hidden from reports, wiped
+COVERAGE today: 1/27 paths (checkout). All gaps become required tests of their phase.
+```
+**Regression contracts (D40):** existing e2e suites `shop`, `paylinks`, `clientlink`, `quotes`,
+`production`, `deliveries`, `stock`, `purchases`, `automations` stay green after each A phase; behaviour
+to preserve: public order page status and CMI boutique payment (D18), quote → order → payment flow,
+stock reservation on confirm. Intentional changes: shop orders appear in the unified Commandes list;
+`/admin/commandes` and `/admin/demandes` redirect.
+
+Tests to retire: none (old screens are removed only after their replacement's e2e passes, D22).
+
+### Section 4: Performance
+
+- Lists: keyset + indexes (D37); one query per list with joined columns; counts per filter use
+  partial indexes already present for open orders.
+- Import: 4,000 rows ≈ 8 chunks; each `import_commit` uses set-based `insert … select from
+  jsonb_to_recordset`, not per-row calls.
+- Search: trigram on ~10k rows is sub-50 ms; capped at 20 hits.
+- XLSX parse in the browser: a 5 MB file inflates to ~30 MB XML; parse in a Web Worker so the tab stays
+  responsive; refuse files over 15 MB.
+- `dashboard()` scan noted for C3 (CEO review). No other issues found.
+
+### Worktree parallelization
+
+Sequential implementation, no parallelization: the owner excludes subagents, and A0→A5 share the shell
+and the permission layer.
+
+### Implementation tasks (eng)
+
+- [ ] **T6 (P1, human: ~1d / CC: ~1h)** permissions — matrix, `role_caps` generator, `can()`, `requireCan`, parity DB test (D30, D31). Verify: `npm test`, `npm run test:db`, e2e role denials.
+- [ ] **T7 (P1, human: ~2d / CC: ~2h)** import — `csv.ts`, `xlsx.ts` (worker), presets, validate, chunked commit, undo (D32, D33). Verify: unit fixtures per tool, DB scope test, e2e per preset.
+- [ ] **T8 (P1, human: ~1d / CC: ~1h)** invoice — counters, `issue_invoice`, immutability, words, PDF (D35). Verify: unit + concurrency DB test + e2e.
+- [ ] **T9 (P1, human: ~4h / CC: ~30min)** practice — `profiles.practice`, `in_practice()`, triggers (D38). Verify: DB test + e2e.
+- [ ] **T10 (P2, human: ~4h / CC: ~30min)** search and paging (D36, D37). Verify: unit + DB RLS test + e2e palette.
+- [ ] **T11 (P2, human: ~2h / CC: ~15min)** export route (D39). Verify: unit injection guard + e2e download.
+
+### Decisions (eng)
+
+| ID | Decision | Approval |
+|---|---|---|
+| D29 | Domain folders + one `server.ts` each, thin actions | standing instruction, recommended |
+| D30 | TS matrix is the source; generated `role_caps`; parity test | same |
+| D31 | `requireCan` replaces three helpers in one commit; MFA by capability | same |
+| D32 | Chunks ≤ 500 rows and ≤ 800 KB; idempotent chunks | same |
+| D33 | In-house CSV and XLSX readers, no new dependency | same |
+| D34 | Rules = events outbox + existing runner (C1) | same |
+| D35 | Invoice counters per series/year, practice series | same |
+| D36 | `pg_trgm` search, security invoker | same |
+| D37 | Keyset cursor helper | same |
+| D38 | Practice state in `profiles.practice` (amends D10) | same |
+| D39 | Export route: GET, `requireCan('export')`, no-store, injection guard | same |
+| D40 | Regression contracts on existing e2e suites | same |
+
+Approval readiness: PASS (D29–D40).
+
+Completion: scope accepted as-is (smaller arrangement, no cuts); architecture 4 issues (all decided);
+code quality 0 open; tests: diagram produced, 26 gaps, all assigned to phases; performance 0 open
+(1 noted for C3); failure modes: 0 critical gaps; unresolved: 0; outside voice: unavailable (owner);
+parallelization: sequential.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 1 | CLEAR | mode: SCOPE_REDUCTION, 0 critical gaps |
 | Outside Review | none | Independent 2nd opinion | 0 | unavailable | no completed external review (owner excludes subagents and external providers) |
-| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | CLEAR | 4 issues, 0 critical gaps |
 | Design Review | `/plan-design-review` | UI/UX gaps | 1 | CLEAR | score: 4/10 → 8/10, 6 decisions |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** none; CEO and design phases unavailable by owner's ground rules.
-- **VERDICT:** CEO + DESIGN CLEARED; eng review required.
+- **OUTSIDE COVERAGE:** none; CEO, design and eng phases unavailable by owner's ground rules.
+- **VERDICT:** CEO + DESIGN + ENG CLEARED — ready to implement.
 
 NO UNRESOLVED DECISIONS
