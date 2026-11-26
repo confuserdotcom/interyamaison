@@ -2,27 +2,53 @@
 
 import { heightRange, mountIds, slideRange } from "@/lib/mirror";
 import { type Locale, dicts } from "@/lib/site";
-import { Choice, Slider } from "./controls";
+import { type AlignMode, WALL, align, alignModes, distances, furnitureOf } from "@/lib/placement";
+import { Choice, Slider, Toggle } from "./controls";
+import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
-/** where the piece hangs on the wall (tab 2, "Position") */
+/** where the piece hangs on the wall: mount, align buttons, position in cm, snapping */
 export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
-  const { spec, set, piece } = st;
-  if (piece) return null;
-  const wall = spec.mount === "wall";
-  const [low, high] = heightRange(spec);
-  const reach = slideRange(spec);
+  const p = PL[lang].pos;
+  const { spec, set, piece, box, moveTo, snapOn, setSnapOn } = st;
+  if (!box) return null;
+  const furniture = furnitureOf(spec.room);
+  const upright = !!piece || spec.mount === "wall";
+  // the ranges the box can take: the mirror's own rules, or the wall's margins for a piece
+  const [xMin, xMax] = piece ? [-(WALL.width / 2 - WALL.margin - box.w / 2), WALL.width / 2 - WALL.margin - box.w / 2] : [-slideRange(spec), slideRange(spec)];
+  const [yMin, yMax] = piece ? [WALL.margin, WALL.height - WALL.margin - box.h] : heightRange(spec);
+  const off = piece ? 0 : box.x - spec.x; // a set of mirrors: the box's middle is not the first mirror's
+  const x = Math.round(box.x), y = Math.round(box.y);
+  const modes = alignModes.filter((m) => (m === "furniture" ? !!furniture : upright || ["left", "centre", "right"].includes(m)));
+  const d = distances(box, furniture);
   return (
     <>
+      {!piece && (
+        <fieldset>
+          <legend>{s.mount}</legend>
+          <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
+        </fieldset>
+      )}
       <fieldset>
-        <legend>{s.mount}</legend>
-        <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
+        <legend>{p.align}</legend>
+        <div className="chips align-chips">
+          {modes.map((m: AlignMode) => (
+            <button key={m} type="button" className="chip" data-align={m} onClick={() => moveTo(align(box, m, furniture))}>
+              <span>{p.modes[m]}</span>
+            </button>
+          ))}
+        </div>
       </fieldset>
       <fieldset>
         <legend>{s.where}</legend>
-        <Slider label={s.posX} value={spec.x} min={-reach} max={reach} onChange={(x) => set({ x })} />
-        {wall && <Slider label={s.posY} value={spec.y} min={low} max={high} onChange={(y) => set({ y })} />}
+        <Slider typed label={p.x} value={x} min={Math.round(xMin + off)} max={Math.round(xMax + off)} onChange={(n) => moveTo({ ...box, x: n })} />
+        {upright && <Slider typed label={p.y} value={y} min={Math.round(yMin)} max={Math.round(yMax)} onChange={(n) => moveTo({ ...box, y: n })} />}
+        <p className="studio-note pos-distances">
+          {`${p.floor} ${d.floor} cm · ${p.ceiling} ${d.ceiling} cm`}{d.furniture !== null && ` · ${p.furniture} ${d.furniture} cm`}
+        </p>
+        <Toggle on={snapOn} label={p.snap} onChange={setSnapOn} />
+        <p className="studio-note">{p.keys}</p>
       </fieldset>
     </>
   );

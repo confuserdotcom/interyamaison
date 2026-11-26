@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useState } from "react";
+import { type KeyboardEvent, useCallback, useState } from "react";
 import { type Locale, dicts } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
@@ -15,7 +15,7 @@ import { WallPanel } from "./WallPanel";
 import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
 import type { Capture } from "./exportImage";
-import { type Box, type Guide, furnitureOf, guides as wallGuides, pieceSize, setBox, snap } from "@/lib/placement";
+import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap } from "@/lib/placement";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -29,11 +29,12 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const sc = shopCopy[lang].studio;
   const pl = PL[lang];
   const st = useStudioState();
-  const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake, place, setPlace } = st;
+  const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake, place, setPlace, box, moveTo, snapOn } = st;
 
   // while a piece is dragged it snaps to the wall's lines within 3 cm; the lines it found show until it is let go
   const [shown, setShown] = useState<Guide[]>([]);
   const snapTo = (b: Box, done?: boolean) => {
+    if (!snapOn) { setShown([]); return b; }
     const res = snap(b, wallGuides(furnitureOf(spec.room)));
     setShown(done ? [] : res.hit);
     return res.box;
@@ -51,13 +52,26 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     setPlace(b.x, b.y);
   };
 
+  // the keyboard: with the 3D view focused, arrows move the piece 1 cm, 10 with Shift
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!box || e.target !== e.currentTarget) return;
+    const step = e.shiftKey ? 10 : 1;
+    const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    moveTo(nudge(box, move[0], piece || spec.mount === "wall" ? move[1] : 0));
+  };
+
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
 
   return (
     <div className="studio">
-      <div className="studio-view" data-lenis-prevent>
+      <div
+        className="studio-view" data-lenis-prevent
+        tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined} onKeyDown={onKey}
+      >
         {awake && (
           <Scene
             spec={spec} view={view} piece={piece} pieceImage={pieceImage}
@@ -67,6 +81,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           />
         )}
         <ViewPanel lang={lang} st={st} />
+        {box && <p className="sr-only" aria-live="polite" data-where>{pl.pos.say(Math.round(box.x), Math.round(box.y))}</p>}
       </div>
 
       <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={shoot}>

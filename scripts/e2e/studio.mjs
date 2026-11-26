@@ -176,6 +176,52 @@ async function clickEl(expr, scroll = true) {
 }
 const summary = (t) => `[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
 const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
+
+// the Position group: align buttons, a typed position in cm, arrow keys on the 3D view, and
+// a line for screen readers that says where the piece is (a 60 x 80 print in the living room)
+{
+  await load("type=art&w=60&h=80&r=living");
+  check(await clickEl(summary("Pièce et mur")), "the room and wall group opens with the mouse (print)");
+  await sleep(500);
+  const alignBtn = (t) => `[...document.querySelectorAll('.align-chips .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
+  let q;
+  check(await clickEl(alignBtn("À gauche")), "the align-left button is there");
+  await sleep(500);
+  q = await query();
+  check(+q.x === -260, `align left puts the print against the left margin (x ${q.x}, wanted -260)`);
+  check(await clickEl(alignBtn("Sur le meuble")), "the living room has a 'centre on the furniture' button");
+  await sleep(500);
+  q = await query();
+  check(+q.x === 0 && +q.y === 104, `over the furniture centres the print a hand above the sideboard (x ${q.x}, y ${q.y}, wanted 0, 104)`);
+  check(await clickEl(alignBtn("À hauteur des yeux")), "the eye-level button is there");
+  await sleep(500);
+  q = await query();
+  check(+q.y === 110, `eye level puts the print's middle at 150 cm (bottom ${q.y}, wanted 110)`);
+  // typing a position
+  const field = `document.querySelector('.cm-input input[aria-label^="Depuis le centre"]')`;
+  check(await clickEl(field), "the cm field for left and right is there");
+  await b.ev(`${field}.select()`);
+  await b.send("Input.insertText", { text: "40" });
+  await b.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(500);
+  q = await query();
+  check(+q.x === 40, `typing 40 cm moves the print there (x ${q.x})`);
+  // arrow keys on the focused 3D view: 1 cm, 10 with Shift
+  const y0 = +q.y;
+  await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
+  const key = async (k, code, shift = false) => {
+    for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0 });
+    await sleep(150);
+  };
+  await key("ArrowRight", 39);
+  await key("ArrowUp", 38, true);
+  await sleep(400);
+  q = await query();
+  check(+q.x === 41 && +q.y === y0 + 10, `arrow right moves 1 cm, Shift + up 10 cm (x ${q.x}, y ${q.y} from ${y0})`);
+  const said = await b.ev(`document.querySelector('[data-where]')?.textContent ?? ""`);
+  check(said === `${y0 + 10} cm du sol, 41 cm à droite du centre`, `screen readers hear where the print is ("${said}")`);
+}
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");
 const room = await shot("closeup-room");

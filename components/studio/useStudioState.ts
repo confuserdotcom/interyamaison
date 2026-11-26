@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { type MirrorSpec, fromQuery, normalize, toQuery } from "@/lib/mirror";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
-import { pieceHome, placePiece } from "@/lib/placement";
+import { type Box, pieceHome, pieceSize, placePiece, setBox } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
 import type { View } from "./Scene";
 
@@ -68,6 +68,20 @@ export function useStudioState() {
   const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
   const pickKind = (k: Kind) => { setOwnKind(k); setOwnPiece(null); setClose(false); };
 
+  // where the current piece (or the set of mirrors) sits on the wall, as one box in cm; dragging,
+  // the align buttons, the cm fields and the arrow keys all move it through moveTo
+  const size = piece ? pieceSize(piece) : null;
+  const box: Box | null = piece
+    ? (place && size ? { x: place.x, y: place.y, ...size } : null)
+    : setBox({ x: spec.x, y: spec.mount === "wall" ? spec.y : 0 }, "row", spec.qty, spec.width, spec.height);
+  const moveTo = (b: Box) => {
+    if (!box) return;
+    if (piece) { setPlace(Math.round(b.x), Math.round(b.y)); return; }
+    setClose(false);
+    set({ x: Math.round(spec.x + b.x - box.x), y: spec.mount === "wall" ? Math.round(spec.y + b.y - box.y) : spec.y });
+  };
+  const [snapOn, setSnapOn] = useState(true);
+
   // the link always describes what is on screen, so it can be shared as is
   // (not before the link has been read: the default mirror would overwrite it)
   useEffect(() => {
@@ -81,7 +95,7 @@ export function useStudioState() {
     window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
   }, [spec, piece, px, py, linkRead, upload, fromSlug]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, snapOn, setSnapOn, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

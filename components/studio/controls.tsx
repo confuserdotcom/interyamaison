@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 export const SWATCH: Record<string, string> = {
   brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
@@ -32,15 +32,38 @@ export function Toggle({ on, label, onChange }: { on: boolean; label: string; on
   );
 }
 
-export function Slider({ label, value, min, max, step = 1, unit = "cm", onChange }: {
-  label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (n: number) => void;
+export function Slider({ label, value, min, max, step = 1, unit = "cm", typed = false, onChange }: {
+  label: string; value: number; min: number; max: number; step?: number; unit?: string; typed?: boolean; onChange: (n: number) => void;
 }) {
   return (
-    <label className="slider">
-      <span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} disabled={min >= max} onChange={(e) => onChange(+e.target.value)} />
-      <output>{value}{unit && ` ${unit}`}</output>
-    </label>
+    <div className="slider">
+      <label>
+        <span>{label}</span>
+        <input type="range" min={min} max={max} step={step} value={value} disabled={min >= max} onChange={(e) => onChange(+e.target.value)} />
+      </label>
+      {typed ? <CmInput label={label} value={value} min={min} max={max} unit={unit} onChange={onChange} /> : <output>{value}{unit && ` ${unit}`}</output>}
+    </div>
+  );
+}
+
+/** a number typed in cm: applied on Enter or when the field is left, kept inside its range */
+function CmInput({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const apply = () => {
+    if (draft === null) return;
+    const n = Math.round(Number(draft.replace(",", ".")));
+    setDraft(null);
+    if (Number.isFinite(n) && draft.trim() !== "") onChange(Math.min(max, Math.max(min, n)));
+  };
+  return (
+    <span className="cm-input">
+      <input
+        type="text" inputMode="numeric" aria-label={`${label} (${unit})`} value={draft ?? String(value)}
+        onChange={(e) => setDraft(e.target.value)} onBlur={apply}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } if (e.key === "Escape") setDraft(null); }}
+      />
+      <span aria-hidden="true">{unit}</span>
+    </span>
   );
 }
 

@@ -11,6 +11,13 @@ export const PL = {
     paper: { pattern: "Motif", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Rayures", palms: "Palmes", plain: "Uni", custom: "Votre image" }, color: "Couleur", colors: { terracotta: "Terre cuite", sage: "Sauge", sand: "Sable", green: "Vert", blue: "Bleu de Fès", blush: "Rose poudré" }, area: "Surface du mur", hanging: "Pose par l’atelier" },
     groups: { piece: "La pièce", look: "Finition", size: "Taille" },
     advanced: "Pièce et mur",
+    pos: {
+      align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
+      x: "Depuis le centre", y: "Depuis le sol", snap: "Aimanter aux repères", keys: "Dans la vue 3D : flèches pour 1 cm, Maj + flèches pour 10 cm.",
+      floor: "sol", ceiling: "plafond", furniture: "meuble",
+      view: "Vue 3D du mur. Flèches pour déplacer la pièce.",
+      say: (x: number, y: number) => `${y} cm du sol, ${x === 0 ? "centré" : `${Math.abs(x)} cm ${x < 0 ? "à gauche" : "à droite"} du centre`}`,
+    },
   },
   en: {
     neon: { text: "Your text", textHelp: "A word, a name, a phrase (Enter for a second line).", font: "Lettering", fonts: { script: "Handwritten", sans: "Modern", serif: "Classic", arabic: "Arabic" }, color: "Colour", colors: { warm: "Warm white", white: "Cool white", pink: "Pink", red: "Red", blue: "Blue", green: "Green", purple: "Purple", rgb: "Multicolour" }, width: "Width", backing: "Backing", backings: { clear: "Clear acrylic", black: "Black acrylic", cut: "Cut to shape" }, outdoor: "Outdoor use (waterproof)", drawing: "Your drawing, traced in neon" },
@@ -19,6 +26,13 @@ export const PL = {
     paper: { pattern: "Pattern", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Stripes", palms: "Palms", plain: "Plain", custom: "Your image" }, color: "Colour", colors: { terracotta: "Terracotta", sage: "Sage", sand: "Sand", green: "Green", blue: "Fez blue", blush: "Blush" }, area: "Wall area", hanging: "Hung by the atelier" },
     groups: { piece: "The piece", look: "Finish", size: "Size" },
     advanced: "Room and wall",
+    pos: {
+      align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },
+      x: "From the centre", y: "From the floor", snap: "Snap to guides", keys: "In the 3D view: arrows for 1 cm, Shift + arrows for 10 cm.",
+      floor: "floor", ceiling: "ceiling", furniture: "furniture",
+      view: "3D view of the wall. Arrows move the piece.",
+      say: (x: number, y: number) => `${y} cm from the floor, ${x === 0 ? "centred" : `${Math.abs(x)} cm ${x < 0 ? "left" : "right"} of centre`}`,
+    },
   },
 };
 export type PanelCopy = (typeof PL)["fr"];
