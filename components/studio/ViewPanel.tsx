@@ -9,7 +9,7 @@ import type { StudioState } from "./useStudioState";
 export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
   const p = PL[lang].pos;
-  const { close, setClose, piece, view, show, spec, undo, redo, canUndo, canRedo } = st;
+  const { close, setClose, piece, view, show, spec, undo, redo, canUndo, canRedo, box, resetPlace, atHome } = st;
   return (
     <>
       {!close && !piece && <p className="studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>}
@@ -18,17 +18,22 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
           <span>{s.backToRoom}</span>
         </button>
       )}
-      <div className="studio-tools" role="toolbar" aria-label={`${p.undo}, ${p.redo}`}>
+      <div className="studio-tools" role="toolbar" aria-label={`${p.undo}, ${p.redo}, ${p.reset}`}>
         <button type="button" className="tool" onClick={undo} disabled={!canUndo} aria-label={p.undo} title={`${p.undo} (Ctrl/⌘ Z)`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5M4.5 12H15a5 5 0 0 1 0 10h-3" /></svg>
         </button>
         <button type="button" className="tool" onClick={redo} disabled={!canRedo} aria-label={p.redo} title={`${p.redo} (Ctrl/⌘ ⇧ Z)`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M19.5 12H9a5 5 0 0 0 0 10h3" /></svg>
         </button>
+        {box && (
+          <button type="button" className="tool" data-tool="reset" onClick={resetPlace} disabled={atHome} aria-label={p.reset} title={p.reset}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4" /><circle cx="12" cy="12" r="5" /></svg>
+          </button>
+        )}
       </div>
       <div className="studio-quick">
         <Toggle on={view.evening} label={s.evening} onChange={(evening) => show({ evening })} />
-        {!piece && <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />}
+        {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />}
         <Toggle on={view.figure} label={s.figure} onChange={(figure) => show({ figure })} />
       </div>
     </>

@@ -9,7 +9,7 @@ import { type Kind, kindOf } from "./studioCopy";
 import type { View } from "./Scene";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
-import { wallParam } from "@/lib/rooms";
+import { ROOMS, wallParam } from "@/lib/rooms";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
 const noSubscribe = () => () => {};
@@ -86,6 +86,18 @@ export function useStudioState() {
   const box: Box | null = piece
     ? (place && size ? { x: place.x, y: place.y, ...size } : null)
     : setBox({ x: spec.x, y: spec.mount === "wall" ? spec.y : 0 }, spec.arr, spec.qty, spec.width, spec.height, spec.gap);
+  /** back to where this piece first hangs: its usual spot in the room, upright */
+  const resetPlace = () => {
+    setClose(false);
+    if (piece) {
+      const home = pieceHome(piece);
+      if (home) setPlace(home.x, home.y);
+      setRot(0);
+      return;
+    }
+    set({ x: 0, y: ROOMS[spec.room].y });
+  };
+  const atHome = piece ? (() => { const h = pieceHome(piece); return !h || (px === h.x && py === h.y && rot === 0); })() : spec.x === 0 && (spec.mount !== "wall" || spec.y === normalize({ ...spec, y: ROOMS[spec.room].y }).y);
   const moveTo = (b: Box) => {
     if (!box) return;
     if (piece) { setPlace(Math.round(b.x), Math.round(b.y)); return; }
@@ -162,7 +174,7 @@ export function useStudioState() {
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

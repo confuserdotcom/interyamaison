@@ -38,7 +38,7 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
           )}
           <fieldset>
             <legend>{pl.neon.color}</legend>
-            <Choice name="ncolor" ids={neonColors} value={piece.color} label={(id) => pl.neon.colors[id]} swatch={(id) => NEON_HEX[id]} onPick={(color) => setPiece({ color })} />
+            <Choice name="ncolor" ids={neonColors} value={piece.color} label={(id) => pl.neon.colors[id]} swatch={(id) => (id === "rgb" ? "conic-gradient(#ff3b3b, #ffd23b, #3dffa0, #4cc3ff, #b46bff, #ff3b3b)" : NEON_HEX[id])} onPick={(color) => setPiece({ color })} />
           </fieldset>
         </Group>
         <Group title={pl.groups.size} open onZoom={setClose}>

@@ -152,11 +152,8 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
 }
 
 /** Width, height and distance from the floor, drawn on the wall like on a plan. */
-function Dimensions({ spec }: { spec: MirrorSpec }) {
-  const w = spec.width / 100, h = spec.height / 100;
-  const first = spots(spec)[0];
-  const base = placement(spec).base + first.dy / 100;
-  const x = first.x / 100;
+function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
+  const w = b.w / 100, h = b.h / 100, base = b.y / 100, x = b.x / 100;
   const left = x - w / 2 - 0.12, under = base - 0.1;
   const line = "#7a5c33";
   return (
@@ -164,18 +161,24 @@ function Dimensions({ spec }: { spec: MirrorSpec }) {
       <Box at={[left, base + h / 2, 0]} size={[0.006, h, 0.002]} color={line} />
       <Box at={[left, base, 0]} size={[0.06, 0.006, 0.002]} color={line} />
       <Box at={[left, base + h, 0]} size={[0.06, 0.006, 0.002]} color={line} />
-      <Label at={[left - 0.26, base + h / 2, 0.001]} text={`${spec.height} cm`} />
-      {spec.mount === "wall" && (
+      <Label at={[left - 0.26, base + h / 2, 0.001]} text={`${Math.round(b.h)} cm`} />
+      {onWall && (
         <>
           <Box at={[x, under, 0]} size={[w, 0.006, 0.002]} color={line} />
           <Box at={[x - w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
           <Box at={[x + w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
-          <Label at={[x, under - 0.08, 0.001]} text={`${spec.width} cm`} />
-          <Label at={[left - 0.26, base / 2, 0.03]} text={`↕ ${spec.y} cm`} soft />
+          <Label at={[x, under - 0.08, 0.001]} text={`${Math.round(b.w)} cm`} />
+          <Label at={[left - 0.26, base / 2, 0.03]} text={`↕ ${Math.round(b.y)} cm`} soft />
         </>
       )}
     </group>
   );
+}
+
+/** The first mirror of a set, as a box on the wall, in cm. */
+function firstMirror(spec: MirrorSpec): WallBox {
+  const first = spots(spec)[0];
+  return { x: first.x, y: placement(spec).base * 100 + first.dy, w: spec.width, h: spec.height };
 }
 
 /** A glazed vase on a stand, placed where the close-up's glass reflects it: clear, bronze and smoked show against the same thing. */
@@ -306,7 +309,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       <ViewMove aim={aim} box={focus} />
       <Exporter onReady={onCapture} setHigh={setHigh} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
-      {view.dims && !close && !piece && <Dimensions spec={spec} />}
+      {view.dims && !close && (piece ? focus && <Dimensions b={focus} onWall /> : <Dimensions b={firstMirror(spec)} onWall={spec.mount === "wall"} />)}
       {guides.length > 0 && <Guides lines={guides} />}
       {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
 

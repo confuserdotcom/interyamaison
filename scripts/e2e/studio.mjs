@@ -298,6 +298,35 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const grid = await b.ev(`document.querySelector('input[name=arr]:checked')?.parentElement.textContent.trim()`);
   check(grid === "En grille", `a link with a grid opens as a grid (${grid})`);
 }
+// reset puts a moved, tilted print back in its usual spot; dimensions show for a print too
+{
+  await load("type=art&w=60&h=80&r=living&x=120&y=150&rot=5");
+  const reset = `document.querySelector('.studio-tools .tool[data-tool=reset]')`;
+  check(await b.ev(`!!${reset} && !${reset}.disabled`), "a moved print has a 'put it back' button");
+  await clickEl(reset, false);
+  await sleep(800);
+  const q = await query();
+  check(q.x === "0" && q.y === "110" && !q.rot, `put it back: centred, eye level, upright (x ${q.x}, y ${q.y}, rot ${q.rot ?? 0})`);
+  check(await b.ev(`${reset}.disabled`), "the button rests once the print is back");
+  await b.ev("window.scrollTo(0,0)");
+  await sleep(900);
+  const plain = await shot("art-plain");
+  check(await clickChip("Cotes"), "a print has the dimensions toggle");
+  await b.ev("window.scrollTo(0,0)");
+  await sleep(900);
+  const dims = await shot("art-dims");
+  check(differ(plain, dims) > 0.3, `dimensions are drawn around the print (${differ(plain, dims).toFixed(2)})`);
+}
+// an RGB neon runs through the colours instead of standing pink
+{
+  await load("type=neon&color=rgb&text=salam&r=living");
+  await b.ev("window.scrollTo(0,0)");
+  await sleep(1500);
+  const a = await shot("neon-rgb-a");
+  await sleep(4000);
+  const c = await shot("neon-rgb-b");
+  check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
+}
 // any wall colour: six hex digits typed in the Wall tab, carried by the link
 {
   await load("r=living&s=arch&w=80&h=160&f=brass");

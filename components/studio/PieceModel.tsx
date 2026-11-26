@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { ROOM_SIZE } from "@/lib/rooms";
 import {
@@ -35,7 +36,8 @@ function neonCanvas(p: Extract<PieceSpec, { kind: "neon" }>, image: HTMLImageEle
   const c = document.createElement("canvas");
   c.width = cw; c.height = ch;
   const g = c.getContext("2d")!;
-  const hex = NEON_HEX[p.color];
+  // an RGB tube is drawn white and coloured live by the material (it runs through the colours)
+  const hex = p.color === "rgb" ? "#ffffff" : NEON_HEX[p.color];
   const pad = cw * 0.06;
   // what to light: letters, or the lines of a drawing
   const shape = document.createElement("canvas");
@@ -105,9 +107,18 @@ function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image
   useEffect(() => () => tex.dispose(), [tex]);
   // hung by its centre: the place's bottom edge plus half the sign
   const cy = (at.y + neonHeight(p) / 2) / 100;
-  const hex = NEON_HEX[p.color];
+  const hex = p.color === "rgb" ? "#ffffff" : NEON_HEX[p.color];
   // the sign is brighter than white so the bloom picks it up, never the wall
   const glow = useMemo(() => new THREE.Color(2.4, 2.4, 2.4), []);
+  const tube = useRef<THREE.MeshBasicMaterial>(null);
+  const lamp = useRef<THREE.PointLight>(null);
+  // RGB: one slow turn of the colour wheel every 12 s, tube and the light it throws together
+  useFrame(({ clock }) => {
+    if (p.color !== "rgb" || !tube.current || !lamp.current) return;
+    const hue = (clock.elapsedTime / 12) % 1;
+    tube.current.color.setHSL(hue, 1, 0.6).multiplyScalar(2.4);
+    lamp.current.color.setHSL(hue, 1, 0.6);
+  });
   return (
     <group position={[at.x / 100, cy, 0.02]}>
       {p.backing !== "cut" && (
@@ -120,9 +131,9 @@ function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image
       )}
       <mesh>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial map={tex} color={glow} transparent toneMapped={false} depthWrite={false} />
+        <meshBasicMaterial ref={tube} map={tex} color={glow} transparent toneMapped={false} depthWrite={false} />
       </mesh>
-      <pointLight color={hex} intensity={1.1} distance={2.6} decay={2} position={[0, 0, 0.7]} />
+      <pointLight ref={lamp} color={hex} intensity={1.1} distance={2.6} decay={2} position={[0, 0, 0.7]} />
     </group>
   );
 }
