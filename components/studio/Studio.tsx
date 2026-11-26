@@ -91,7 +91,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           <Scene
             spec={spec} view={view} piece={piece} pieceImage={pieceImage}
             onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
-            place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box}
+            place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
             fallback={<p className="studio-fallback">{s.noWebgl}</p>}
           />
         )}

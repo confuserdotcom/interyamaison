@@ -5,13 +5,13 @@ import { type Locale, dicts } from "@/lib/site";
 import { type AlignMode, WALL, align, alignModes, distances, furnitureOf } from "@/lib/placement";
 import { Choice, Slider, Toggle } from "./controls";
 import { PL } from "./studioCopy";
-import type { StudioState } from "./useStudioState";
+import { ROT_MAX, type StudioState } from "./useStudioState";
 
 /** where the piece hangs on the wall: mount, align buttons, position in cm, snapping */
 export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
   const p = PL[lang].pos;
-  const { spec, set, piece, box, moveTo, snapOn, setSnapOn } = st;
+  const { spec, set, piece, box, moveTo, rot, setRot, snapOn, setSnapOn } = st;
   if (!box) return null;
   const furniture = furnitureOf(spec.room);
   const upright = !!piece || spec.mount === "wall";
@@ -43,6 +43,7 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
       <fieldset>
         <legend>{s.where}</legend>
         <Slider typed label={p.x} value={x} min={Math.round(xMin + off)} max={Math.round(xMax + off)} onChange={(n) => moveTo({ ...box, x: n })} />
+        {piece && <Slider typed label={p.tilt} unit="°" value={rot} min={-ROT_MAX} max={ROT_MAX} onChange={setRot} />}
         {upright && <Slider typed label={p.y} value={y} min={Math.round(yMin)} max={Math.round(yMax)} onChange={(n) => moveTo({ ...box, y: n })} />}
         <p className="studio-note pos-distances">
           {`${p.floor} ${d.floor} cm · ${p.ceiling} ${d.ceiling} cm`}{d.furniture !== null && ` · ${p.furniture} ${d.furniture} cm`}

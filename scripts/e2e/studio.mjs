@@ -250,6 +250,19 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const back = await atTop("view-back");
   const moved = differ(home, fit), returned = differ(home, back);
   check(moved > 6 && returned < moved / 3, `fit flies the camera in, starting view brings it back (moved ${moved.toFixed(1)}, back ${returned.toFixed(1)})`);
+  // tilt: typed in degrees, kept at most 15 either way, carried by the link, visible in the view
+  const tiltField = `document.querySelector('.cm-input input[aria-label^="Inclinaison"]')`;
+  check(await clickEl(tiltField), "the tilt field is there for a print");
+  await b.ev(`${tiltField}.select()`);
+  await b.send("Input.insertText", { text: "40" });
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(800);
+  q = await query();
+  check(q.rot === "15", `a tilt past 15 degrees stops at 15 (rot ${q.rot})`);
+  const tilted = await atTop("view-tilt");
+  check(differ(back, tilted) > 1, `the tilted print looks different (${differ(back, tilted).toFixed(1)})`);
+  await load("type=art&w=60&h=80&r=living&x=0&y=110&rot=-7");
+  check(await b.ev(`${tiltField}?.value`) === "-7" || (await query()).rot === "-7", "a link with a tilt opens tilted");
 }
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");

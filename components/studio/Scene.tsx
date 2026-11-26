@@ -15,7 +15,7 @@ import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
 import { type At, PieceModel } from "./PieceModel";
-import type { Box as WallBox, Guide } from "@/lib/placement";
+import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
 
 export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
@@ -95,10 +95,20 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
 }
 
 /** A piece other than a mirror, and the hand that moves it. */
-function PieceOnWall({ p, image, at, onPlace }: { p: PieceSpec; image?: string; at: At | null; onPlace: Place }) {
+function PieceOnWall({ p, image, at, rot = 0, onPlace }: { p: PieceSpec; image?: string; at: At | null; rot?: number; onPlace: Place }) {
   const hand = useWallDrag(() => at ?? { x: 0, y: 0 }, onPlace);
   // wallpaper covers the wall: nothing to move
-  return at ? <group {...hand}><PieceModel p={p} image={image} at={at} /></group> : <PieceModel p={p} image={image} at={null} />;
+  if (!at) return <PieceModel p={p} image={image} at={null} />;
+  // the tilt turns the piece round its own middle, clockwise for a positive angle
+  const size = pieceSize(p);
+  const cx = at.x / 100, cy = (at.y + (size?.h ?? 0) / 2) / 100;
+  return (
+    <group {...hand}>
+      <group position={[cx, cy, 0]} rotation-z={(-rot * Math.PI) / 180}>
+        <group position={[-cx, -cy, 0]}><PieceModel p={p} image={image} at={at} /></group>
+      </group>
+    </group>
+  );
 }
 
 /** The lines a moving piece has snapped to: thin brass lines across the wall, one mesh each. */
@@ -236,10 +246,10 @@ function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; 
 type Props = {
   spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
   piece?: PieceSpec | null; pieceImage?: string; place?: At | null; onPlacePiece?: Place; guides?: Guide[];
-  aim?: Aim | null; focus?: WallBox | null;
+  aim?: Aim | null; focus?: WallBox | null; rot?: number;
 };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0 }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
@@ -287,7 +297,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
         blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
       />
-      {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} onPlace={onPlacePiece ?? (() => {})} /> : (
+      {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
         <>
           <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
           <Closeup spec={spec} on={close} />

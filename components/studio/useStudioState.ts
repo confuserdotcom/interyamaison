@@ -20,6 +20,10 @@ const serverSearch = () => null;
  * with the default mirror, the link (only the browser knows it) is read as soon as the page
  * wakes up, and from then on the link always describes what is on screen.
  */
+/** a piece tilts at most 15 degrees either way, in whole degrees */
+export const ROT_MAX = 15;
+const clampRot = (r: number) => (Number.isFinite(r) ? Math.max(-ROT_MAX, Math.min(ROT_MAX, Math.round(r))) : 0);
+
 export function useStudioState() {
   const search = useSyncExternalStore(noSubscribe, readSearch, serverSearch);
   const linkRead = search !== null;
@@ -36,6 +40,11 @@ export function useStudioState() {
   const place = piece ? placePiece(piece, ownPlace?.kind === kind ? ownPlace : linkPlace ?? pieceHome(piece) ?? { x: 0, y: 0 }) : null;
   const setPlace = (x: number, y: number) => setOwnPlace({ kind, x, y });
   const px = place?.x ?? null, py = place?.y ?? null;
+  // the piece's tilt on the wall, in degrees, clockwise; from the link until changed
+  const [ownRot, setOwnRot] = useState<{ kind: Kind; rot: number } | null>(null);
+  const linkRot = kindOf(query) === kind ? clampRot(+(query.get("rot") ?? 0)) : 0;
+  const rot = piece && place ? (ownRot?.kind === kind ? ownRot.rot : linkRot) : 0;
+  const setRot = (r: number) => setOwnRot({ kind, rot: clampRot(r) });
   const upload = query.get("upload") ?? undefined;
   const fromSlug = query.get("from") ?? undefined;
   // the customer's picture: a stored upload, or the one kept in this browser by the photo page
@@ -90,16 +99,16 @@ export function useStudioState() {
 
   // undo and redo: what the visitor changed, kept as snapshots; a burst of changes (a drag, a
   // slider pulled, keys held) settles into one step 400 ms after it stops; 50 steps at most
-  type Step = { own: MirrorSpec | null; ownPiece: PieceSpec | null; ownPlace: typeof ownPlace; ownKind: Kind | null };
+  type Step = { own: MirrorSpec | null; ownPiece: PieceSpec | null; ownPlace: typeof ownPlace; ownKind: Kind | null; ownRot: typeof ownRot };
   const hist = useRef<{ past: Step[]; future: Step[]; settled: Step; dirty: boolean; restoring: boolean } | null>(null);
   const [steps, setSteps] = useState({ undo: 0, redo: 0 });
   useEffect(() => {
-    const now: Step = { own, ownPiece, ownPlace, ownKind };
+    const now: Step = { own, ownPiece, ownPlace, ownKind, ownRot };
     if (!hist.current) { hist.current = { past: [], future: [], settled: now, dirty: false, restoring: false }; return; }
     const h = hist.current;
     if (h.restoring) { h.restoring = false; h.settled = now; h.dirty = false; return; }
     // nothing changed (React runs effects twice in development): no step
-    const same = (a: Step, b: Step) => a.own === b.own && a.ownPiece === b.ownPiece && a.ownPlace === b.ownPlace && a.ownKind === b.ownKind;
+    const same = (a: Step, b: Step) => a.own === b.own && a.ownPiece === b.ownPiece && a.ownPlace === b.ownPlace && a.ownKind === b.ownKind && a.ownRot === b.ownRot;
     if (same(now, h.settled)) { h.dirty = false; return; }
     h.dirty = true;
     const id = setTimeout(() => {
@@ -110,15 +119,15 @@ export function useStudioState() {
       setSteps({ undo: h.past.length, redo: 0 });
     }, 400);
     return () => clearTimeout(id);
-  }, [own, ownPiece, ownPlace, ownKind]);
+  }, [own, ownPiece, ownPlace, ownKind, ownRot]);
   const restore = (to: Step) => {
     hist.current!.restoring = true;
-    setOwn(to.own); setOwnPiece(to.ownPiece); setOwnPlace(to.ownPlace); setOwnKind(to.ownKind); setClose(false);
+    setOwn(to.own); setOwnPiece(to.ownPiece); setOwnPlace(to.ownPlace); setOwnKind(to.ownKind); setOwnRot(to.ownRot); setClose(false);
   };
   const undo = () => {
     const h = hist.current;
     if (!h) return;
-    const now: Step = { own, ownPiece, ownPlace, ownKind };
+    const now: Step = { own, ownPiece, ownPlace, ownKind, ownRot };
     // a change still settling is undone first, back to where it started
     const to = h.dirty ? h.settled : h.past.pop();
     if (!to) return;
@@ -144,12 +153,12 @@ export function useStudioState() {
     if (upload) extra.set("upload", upload);
     if (fromSlug) extra.set("from", fromSlug);
     const room = `r=${spec.room}&c=${spec.wall}`;
-    const at = px !== null ? `&x=${px}&y=${py}` : "";
+    const at = px !== null ? `&x=${px}&y=${py}${rot ? `&rot=${rot}` : ""}` : "";
     const q = piece ? `${pieceToQuery(piece)}&${room}${at}` : toQuery(spec);
     window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
-  }, [spec, piece, px, py, linkRead, upload, fromSlug]);
+  }, [spec, piece, px, py, rot, linkRead, upload, fromSlug]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;
