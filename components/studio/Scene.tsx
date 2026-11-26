@@ -10,6 +10,7 @@ import { type V3, closeup } from "@/lib/closeup";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
+import { readDevice, startTier } from "@/lib/deviceTier";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
@@ -277,6 +278,30 @@ function Described({ label }: { label: string }) {
   }, [el, label]);
   return null;
 }
+/**
+ * What the last frame cost (renderer.info) and the step it ran on, for the browser test that
+ * holds every room to its tier's budget (lib/quality.ts). Read-only, nothing else uses it.
+ */
+function Budget({ tier }: { tier: number }) {
+  const get = useThree((s) => s.get);
+  // count every pass of a frame (shadows, reflection, glow), not only the last one: reset once, before all of them
+  useEffect(() => {
+    const { info } = get().gl;
+    info.autoReset = false;
+    return () => { info.autoReset = true; };
+  }, [get]);
+  useFrame(({ gl }) => gl.info.reset(), -1000);
+  useEffect(() => {
+    const w = window as unknown as { __studioCost?: () => object };
+    w.__studioCost = () => {
+      const { render, memory } = get().gl.info;
+      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries };
+    };
+    return () => { delete w.__studioCost; };
+  }, [get, tier]);
+  return null;
+}
+
 type Props = {
   spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
   piece?: PieceSpec | null; pieceImage?: string; place?: At | null; onPlacePiece?: Place; guides?: Guide[];
@@ -297,6 +322,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const showPeople = !piece && (view.figure || people.eye);
   const eye: Eye | null = !piece && people.eye ? { ...stand[people.active], height: people.heights[people.active] } : null;
   const [tier, setTier] = useState(START_TIER);
+  // a step pinned from the link holds still: the frame-rate monitor leaves it alone
+  const [pinned, setPinned] = useState(false);
   // while the image is being made the view runs at export quality
   const [high, setHigh] = useState(false);
   const q = high ? EXPORT_QUALITY : QUALITY[tier];
@@ -323,7 +350,13 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   return (
     <Canvas
       key={life}
+      // drawn only when something changes: a still room costs the device nothing (battery, heat)
+      frameloop="demand"
       onCreated={({ gl }) => {
+        // start on the step this device can hold, before the first frame; the monitor moves it from there
+        // "?tier=0|1|2" pins a step, for the budget test (scripts/e2e/budget.mjs)
+        const pin = new URLSearchParams(location.search).get("tier");
+        if (pin === "0" || pin === "1" || pin === "2") { setPinned(true); setTier(+pin); } else setTier(startTier(readDevice(gl.getContext())));
         const c = gl.domElement;
         c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
       }}
@@ -333,7 +366,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
     >
       <RoomSize.Provider value={roomM}>
       {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
-      <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
+      {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
       <color attach="background" args={[wallHex(spec.wall)]} />
       <ambientLight intensity={mood.ambient * (view.evening ? 0.45 : 1)} color={view.evening ? "#ffe6c4" : mood.tint} />
       <directionalLight
@@ -369,6 +402,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       )}
       <ViewMove aim={aim} box={focus} />
       <Exporter onReady={onCapture} setHigh={setHigh} />
+      <Budget tier={tier} />
       {label && <Described label={label} />}
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall /> : <Dimensions b={firstMirror(spec)} onWall={spec.mount === "wall"} />)}

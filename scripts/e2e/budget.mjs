@@ -1,0 +1,38 @@
+// Holds every room to its quality step's per-frame budget (lib/quality.ts: maxTris, maxCalls).
+// Headless Chrome draws on a software GPU, so frame rates mean nothing here; what a frame
+// costs (draw calls and triangles over every pass: shadows, reflection, glow) does not change.
+// Needs Google Chrome and a running build: npx next build && npx next start -p 3112, then
+//   node scripts/e2e/budget.mjs http://localhost:3112
+import { checker, open, sleep } from "./browser.mjs";
+
+const [base] = process.argv.slice(2);
+const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
+const BUDGET = [
+  { tris: 120_000, calls: 80 },
+  { tris: 300_000, calls: 120 },
+  { tris: 600_000, calls: 150 },
+];
+const { check, done } = checker();
+const b = await open(1440, 900);
+const rows = [];
+
+for (const tier of [0, 1, 2]) {
+  for (const room of rooms) {
+    await b.go(`${base}/fr/configurateur?r=${room}&fresh=1&tier=${tier}`);
+    for (let i = 0; i < 40 && !(await b.ev(`typeof window.__studioCost === "function"`)); i++) await sleep(250);
+    await sleep(2500);
+    // one more frame, counted from its first pass to its last
+    await b.ev(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+    const cost = await b.ev(`window.__studioCost && window.__studioCost()`);
+    if (!cost) { check(false, `${room} @ tier ${tier}: the view reported its cost`); continue; }
+    rows.push({ room, ...cost });
+    check(cost.tier === tier, `${room}: runs on the pinned step ${tier} (got ${cost.tier})`);
+    check(cost.calls <= BUDGET[tier].calls, `${room} @ tier ${tier}: ${cost.calls} draw calls ≤ ${BUDGET[tier].calls}`);
+    check(cost.triangles <= BUDGET[tier].tris, `${room} @ tier ${tier}: ${cost.triangles} triangles ≤ ${BUDGET[tier].tris}`);
+  }
+}
+
+console.table(rows);
+check(b.errors.length === 0, `no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
+b.close();
+process.exit(done() ? 1 : 0);
