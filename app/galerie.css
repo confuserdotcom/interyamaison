@@ -690,7 +690,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .group { border-top: 1px solid var(--line); }
 .group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); }
 .group summary::-webkit-details-marker { display: none; }
-.group summary::after { content: "+"; font: 300 1.5rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
+.group summary::after { content: "+"; content: "+" / ""; font: 300 1.5rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
 .group[open] summary::after { transform: rotate(45deg); }
 .group-body { display: grid; gap: 20px; padding: 4px 0 24px; }
 .gap-top { margin-top: 10px; }
@@ -833,7 +833,7 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .faq-item:last-child { border-bottom: 1px solid var(--line); }
 .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; padding-block: 12px; cursor: pointer; list-style: none; font-size: 1.125rem; color: var(--ink); }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: "+"; flex: none; font: 300 1.75rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
+.faq-item summary::after { content: "+"; content: "+" / ""; flex: none; font: 300 1.75rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
 .faq-item[open] summary::after { transform: rotate(45deg); }
 .faq-item p { margin: 0; padding: 0 0 22px; max-width: 44em; color: var(--muted); }
 .prep-list { display: grid; gap: 14px; max-width: 40em; margin: 0; padding: 0; list-style: none; counter-reset: prep; }
@@ -1102,7 +1102,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .acc details { border-bottom: 1px solid var(--line); }
 .acc summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; list-style: none; cursor: pointer; font-size: 1.0625rem; }
 .acc summary::-webkit-details-marker { display: none; }
-.acc summary::after { content: "+"; font-size: 1.5rem; line-height: 1; color: var(--muted); transition: transform 0.3s var(--ease); }
+.acc summary::after { content: "+"; content: "+" / ""; font-size: 1.5rem; line-height: 1; color: var(--muted); transition: transform 0.3s var(--ease); }
 .acc details[open] summary::after { transform: rotate(45deg); }
 .acc details > :not(summary) { margin: 0 0 20px; font-size: 0.9375rem; }
 .acc ul { list-style: none; display: grid; gap: 8px; padding: 0; }

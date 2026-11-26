@@ -166,7 +166,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   return (
     <form ref={formRef} className="studio-panel" onSubmit={submit} noValidate>
       {children}
-        <div className="studio-sheet" aria-live="polite">
+        <div className="studio-sheet">
           <dl className="sheet-rows">
             {pieceRows().map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>

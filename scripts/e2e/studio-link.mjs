@@ -34,7 +34,7 @@ check((await checked("room")) === "Hair salon", `the link's room is picked (${aw
 check((await checked("shape")) === "Round", `the link's shape is picked (${await checked("shape")})`);
 check((await param("s")) === "round" && (await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("b")) === "1" && (await param("q")) === "2",
   `the address keeps the shared mirror (${await q("location.search")})`);
-check(await q(`document.querySelector('input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
+check(await q(`document.querySelector('details.group input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
 
 // 3. keyboard only
 async function tabTo(selector, max = 80) {
@@ -69,7 +69,7 @@ await b.key("Enter");
 await sleep(400);
 check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "Enter opens it");
 
-check(await tabTo("input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
+check(await tabTo("details.group[open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
 await b.key(" ");
 await sleep(400);
 check((await param("b")) === null, "Space unticks it and the address drops it");
