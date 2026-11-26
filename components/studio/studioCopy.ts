@@ -14,7 +14,7 @@ export const PL = {
     pos: {
       align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
       x: "Depuis le centre", y: "Depuis le sol", snap: "Aimanter aux repères", keys: "Dans la vue 3D : flèches pour 1 cm, Maj + flèches pour 10 cm.",
-      floor: "sol", ceiling: "plafond", furniture: "meuble",
+      floor: "sol", ceiling: "plafond", furniture: "meuble", undo: "Annuler", redo: "Rétablir",
       view: "Vue 3D du mur. Flèches pour déplacer la pièce.",
       say: (x: number, y: number) => `${y} cm du sol, ${x === 0 ? "centré" : `${Math.abs(x)} cm ${x < 0 ? "à gauche" : "à droite"} du centre`}`,
     },
@@ -29,7 +29,7 @@ export const PL = {
     pos: {
       align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },
       x: "From the centre", y: "From the floor", snap: "Snap to guides", keys: "In the 3D view: arrows for 1 cm, Shift + arrows for 10 cm.",
-      floor: "floor", ceiling: "ceiling", furniture: "furniture",
+      floor: "floor", ceiling: "ceiling", furniture: "furniture", undo: "Undo", redo: "Redo",
       view: "3D view of the wall. Arrows move the piece.",
       say: (x: number, y: number) => `${y} cm from the floor, ${x === 0 ? "centred" : `${Math.abs(x)} cm ${x < 0 ? "left" : "right"} of centre`}`,
     },

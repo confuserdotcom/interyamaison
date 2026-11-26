@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type KeyboardEvent, useCallback, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
 import { type Locale, dicts } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
@@ -29,7 +29,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const sc = shopCopy[lang].studio;
   const pl = PL[lang];
   const st = useStudioState();
-  const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake, place, setPlace, box, moveTo, snapOn } = st;
+  const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake, place, setPlace, box, moveTo, snapOn, undo, redo } = st;
 
   // while a piece is dragged it snaps to the wall's lines within 3 cm; the lines it found show until it is let go
   const [shown, setShown] = useState<Guide[]>([]);
@@ -61,6 +61,20 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     e.preventDefault();
     moveTo(nudge(box, move[0], piece || spec.mount === "wall" ? move[1] : 0));
   };
+
+  // Ctrl/Cmd + Z undoes, with Shift (or Ctrl + Y) redoes; a text field keeps its own undo
+  useEffect(() => {
+    const onUndoKey = (e: globalThis.KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("textarea, input[type=text], input:not([type])")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onUndoKey);
+    return () => window.removeEventListener("keydown", onUndoKey);
+  }, [undo, redo]);
 
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);

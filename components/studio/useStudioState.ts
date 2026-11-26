@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { type MirrorSpec, fromQuery, normalize, toQuery } from "@/lib/mirror";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
@@ -82,6 +82,55 @@ export function useStudioState() {
   };
   const [snapOn, setSnapOn] = useState(true);
 
+
+  // undo and redo: what the visitor changed, kept as snapshots; a burst of changes (a drag, a
+  // slider pulled, keys held) settles into one step 400 ms after it stops; 50 steps at most
+  type Step = { own: MirrorSpec | null; ownPiece: PieceSpec | null; ownPlace: typeof ownPlace; ownKind: Kind | null };
+  const hist = useRef<{ past: Step[]; future: Step[]; settled: Step; dirty: boolean; restoring: boolean } | null>(null);
+  const [steps, setSteps] = useState({ undo: 0, redo: 0 });
+  useEffect(() => {
+    const now: Step = { own, ownPiece, ownPlace, ownKind };
+    if (!hist.current) { hist.current = { past: [], future: [], settled: now, dirty: false, restoring: false }; return; }
+    const h = hist.current;
+    if (h.restoring) { h.restoring = false; h.settled = now; h.dirty = false; return; }
+    // nothing changed (React runs effects twice in development): no step
+    const same = (a: Step, b: Step) => a.own === b.own && a.ownPiece === b.ownPiece && a.ownPlace === b.ownPlace && a.ownKind === b.ownKind;
+    if (same(now, h.settled)) { h.dirty = false; return; }
+    h.dirty = true;
+    const id = setTimeout(() => {
+      h.past = [...h.past, h.settled].slice(-50);
+      h.future = [];
+      h.settled = now;
+      h.dirty = false;
+      setSteps({ undo: h.past.length, redo: 0 });
+    }, 400);
+    return () => clearTimeout(id);
+  }, [own, ownPiece, ownPlace, ownKind]);
+  const restore = (to: Step) => {
+    hist.current!.restoring = true;
+    setOwn(to.own); setOwnPiece(to.ownPiece); setOwnPlace(to.ownPlace); setOwnKind(to.ownKind); setClose(false);
+  };
+  const undo = () => {
+    const h = hist.current;
+    if (!h) return;
+    const now: Step = { own, ownPiece, ownPlace, ownKind };
+    // a change still settling is undone first, back to where it started
+    const to = h.dirty ? h.settled : h.past.pop();
+    if (!to) return;
+    h.future = [...h.future, now];
+    restore(to);
+    setSteps({ undo: h.past.length, redo: h.future.length });
+  };
+  const redo = () => {
+    const h = hist.current;
+    const to = h?.future.pop();
+    if (!h || !to) return;
+    if (!h.dirty) h.past = [...h.past, h.settled].slice(-50);
+    restore(to);
+    setSteps({ undo: h.past.length, redo: h.future.length });
+  };
+  const canUndo = steps.undo > 0, canRedo = steps.redo > 0;
+
   // the link always describes what is on screen, so it can be shared as is
   // (not before the link has been read: the default mirror would overwrite it)
   useEffect(() => {
@@ -95,7 +144,7 @@ export function useStudioState() {
     window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
   }, [spec, piece, px, py, linkRead, upload, fromSlug]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, snapOn, setSnapOn, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, snapOn, setSnapOn, undo, redo, canUndo, canRedo, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

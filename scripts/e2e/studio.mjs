@@ -181,6 +181,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 // a line for screen readers that says where the piece is (a 60 x 80 print in the living room)
 {
   await load("type=art&w=60&h=80&r=living");
+  const tool = (t) => `document.querySelector('.studio-tools .tool[aria-label=${JSON.stringify(t)}]')`;
+  check(await b.ev(`${tool("Annuler")}?.disabled === true && ${tool("Rétablir")}?.disabled === true`), "undo and redo are there and disabled before any change");
   check(await clickEl(summary("Pièce et mur")), "the room and wall group opens with the mouse (print)");
   await sleep(500);
   const alignBtn = (t) => `[...document.querySelectorAll('.align-chips .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
@@ -221,6 +223,21 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(+q.x === 41 && +q.y === y0 + 10, `arrow right moves 1 cm, Shift + up 10 cm (x ${q.x}, y ${q.y} from ${y0})`);
   const said = await b.ev(`document.querySelector('[data-where]')?.textContent ?? ""`);
   check(said === `${y0 + 10} cm du sol, 41 cm à droite du centre`, `screen readers hear where the print is ("${said}")`);
+  // undo: the two key presses close together are one step; redo brings them back; Ctrl + Z works too
+  await sleep(300);
+  check(await clickEl(tool("Annuler")), "the undo button can be clicked");
+  await sleep(400);
+  q = await query();
+  check(+q.x === 40 && +q.y === y0, `undo takes back the arrow keys in one step (x ${q.x}, y ${q.y})`);
+  check(await clickEl(tool("Rétablir")), "the redo button can be clicked");
+  await sleep(400);
+  q = await query();
+  check(+q.x === 41 && +q.y === y0 + 10, `redo puts them back (x ${q.x}, y ${q.y})`);
+  await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 });
+  await sleep(400);
+  q = await query();
+  check(+q.x === 40, `Ctrl + Z undoes too (x ${q.x})`);
 }
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");
