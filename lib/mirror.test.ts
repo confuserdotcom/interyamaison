@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, fromQuery, heightRange, measure,
-  normalize, offset, outline, perimeter, rowWidth, slideRange, toQuery,
+  normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
 import { shapeIds } from "./site";
@@ -130,13 +130,52 @@ describe("placement on the wall", () => {
   });
 });
 
+describe("sets", () => {
+  const set = (o: Partial<MirrorSpec>) => normalize({ ...DEFAULT_SPEC, width: 50, height: 70, y: 90, ...o });
+  it("a row with the default gap sits exactly where centres() puts it", () => {
+    const s = set({ qty: 3 });
+    expect(spots(s).map((p) => p.x)).toEqual(centres(s));
+    expect(spots(s).every((p) => p.dy === 0)).toBe(true);
+  });
+  it("a column stacks upwards and its height counts against the ceiling", () => {
+    const s = set({ qty: 3, arr: "column", gap: 10, y: 250 });
+    expect(spots(s).map((p) => p.dy)).toEqual([0, 80, 160]);
+    expect(s.y + setSize(s).h).toBeLessThanOrEqual(ROOM_SIZE.height - 10);
+  });
+  it("drops mirrors a column cannot fit under the ceiling", () => {
+    const s = set({ qty: 4, arr: "column", height: 120, gap: 40 });
+    expect(s.qty).toBeLessThan(4);
+  });
+  it("a wider gap spreads a row", () => {
+    expect(setSize(set({ qty: 2, gap: 80 })).w).toBe(180);
+  });
+  it("floor mirrors always stand in a row", () => {
+    expect(set({ qty: 2, arr: "grid", mount: "floor" }).arr).toBe("row");
+  });
+  it("the slide range follows the set's real width", () => {
+    const grid = set({ qty: 4, arr: "grid" }), row = set({ qty: 4 });
+    expect(slideRange(grid)).toBeGreaterThan(slideRange(row));
+  });
+});
+
 describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
       room: "salon", wall: "sage", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
       bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
+      arr: "gallery", gap: 25,
     });
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
+  });
+  it("leave arr and gap out of a link when they are the defaults", () => {
+    const q = toQuery(normalize({ ...DEFAULT_SPEC, qty: 2 }));
+    expect(q).not.toContain("arr=");
+    expect(q).not.toContain("gap=");
+  });
+  it("ignore a bad arrangement or gap", () => {
+    const s = fromQuery(new URLSearchParams("q=2&arr=spiral&gap=-9"));
+    expect(s.arr).toBe("row");
+    expect(s.gap).toBe(LIMITS.gap[0]);
   });
   it("fall back to safe values on anything invalid", () => {
     const junk = "r=moon&c=pink&s=<script>&w=abc&h=&f=gold&t=huge&l=laser&k=green&m=ceiling&x=NaN&y=Infinity&q=99&b=yes";

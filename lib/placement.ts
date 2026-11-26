@@ -6,7 +6,6 @@
  * A box: `x` is its centre, in cm from the middle of the wall (left is negative);
  * `y` is its bottom edge, in cm from the floor; `w` and `h` its size.
  */
-import { ROW_GAP } from "./mirror";
 import { ROOMS, ROOM_SIZE, type RoomId } from "./rooms";
 import { type PieceSpec, neonHeight } from "./shop/pieces";
 
@@ -20,6 +19,9 @@ export const WALL: Wall = { width: ROOM_SIZE.width, height: ROOM_SIZE.height, ma
 export const EYE_LEVEL = 150;
 /** how close, in cm, a piece has to come to a line before it snaps onto it */
 export const SNAP = 3;
+
+/** cm between two pieces of a set, unless the buyer picks another gap */
+export const ROW_GAP = 40;
 
 export const arrangements = ["row", "column", "grid", "gallery"] as const;
 export type Arrangement = (typeof arrangements)[number];

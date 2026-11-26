@@ -1,8 +1,8 @@
 "use client";
 
-import { heightRange, mountIds, slideRange } from "@/lib/mirror";
+import { LIMITS, heightRange, mountIds, slideRange } from "@/lib/mirror";
 import { type Locale, dicts } from "@/lib/site";
-import { type AlignMode, WALL, align, alignModes, distances, furnitureOf } from "@/lib/placement";
+import { type AlignMode, WALL, align, alignModes, arrangements, distances, furnitureOf } from "@/lib/placement";
 import { Choice, Slider, Toggle } from "./controls";
 import { PL } from "./studioCopy";
 import { ROT_MAX, type StudioState } from "./useStudioState";
@@ -28,6 +28,15 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
         <fieldset>
           <legend>{s.mount}</legend>
           <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
+        </fieldset>
+      )}
+      {!piece && spec.qty > 1 && (
+        <fieldset className="set-layout">
+          <legend>{p.arr}</legend>
+          {spec.mount === "wall" && (
+            <Choice name="arr" ids={arrangements} value={spec.arr} label={(id) => p.arrs[id]} onPick={(arr) => set({ arr })} />
+          )}
+          <Slider typed label={p.gap} value={spec.gap} min={LIMITS.gap[0]} max={LIMITS.gap[1]} step={LIMITS.step} onChange={(gap) => set({ gap })} />
         </fieldset>
       )}
       <fieldset>

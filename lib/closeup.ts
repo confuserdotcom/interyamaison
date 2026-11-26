@@ -5,7 +5,7 @@
  * camera move lives in components/studio/CameraRig.tsx.
  */
 
-import { FRAME_DEPTH, type MirrorSpec, centres, glassDepth, outline, placement } from "./mirror";
+import { FRAME_DEPTH, type MirrorSpec, glassDepth, outline, placement, spots } from "./mirror";
 import { ROOM_SIZE } from "./rooms";
 
 export type V3 = [number, number, number];
@@ -45,7 +45,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3) => scale(a, 1 / Math.hypot(...a));
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame"> & Partial<Pick<MirrorSpec, "arr" | "gap">>;
 
 /** Turns a direction in the mirror's own frame (it may lean) into the room's. */
 function tilt(spec: Spec, [x, y, z]: V3): V3 {
@@ -55,15 +55,17 @@ function tilt(spec: Spec, [x, y, z]: V3): V3 {
 }
 
 /** A point in the mirror's own frame (origin at its centre, on its back) in the room's. */
-function toRoom(spec: Spec, cx: number, [x, y, z]: V3): V3 {
+function toRoom(spec: Spec, cx: number, [x, y, z]: V3, dy = 0): V3 {
   const { base, z: off } = placement(spec);
   const r = tilt(spec, [x, spec.height / 200 + y, z]);
-  return [cx + r[0], base + r[1], off + r[2]];
+  return [cx + r[0], base + dy + r[1], off + r[2]];
 }
 
 function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: number) {
-  const xs = centres(spec).map((c) => c / 100);
-  const cx = side === 1 ? xs[xs.length - 1] : xs[0];
+  // the mirror furthest out on the chosen side, the highest of those in a set
+  const at = spots(spec);
+  const far = at.reduce((a, b) => (side * b.x > side * a.x || (b.x === a.x && b.dy > a.dy) ? b : a));
+  const cx = far.x / 100, dy = far.dy / 100;
   const o = outline(spec.shape, spec.width, spec.height);
   // the corner: the point furthest out towards the top and the chosen side
   let best = o[0];
@@ -71,8 +73,8 @@ function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: numbe
   const framed = spec.frame !== "none";
   const front = framed ? FRAME_DEPTH : glassDepth(false);
   const k = INSET / Math.SQRT2;
-  const target = toRoom(spec, cx, [best[0] - side * k, best[1] - k, glassDepth(framed)]);
-  const corner = toRoom(spec, cx, [best[0], best[1], front]);
+  const target = toRoom(spec, cx, [best[0] - side * k, best[1] - k, glassDepth(framed)], dy);
+  const corner = toRoom(spec, cx, [best[0], best[1], front], dy);
   const half = Math.tan(((FOV / 2) * Math.PI) / 180);
   const dist = Math.max(NEAR, HALF_WIDTH / (half * Math.min(1, aspect)));
   const e = up * ELEVATION;

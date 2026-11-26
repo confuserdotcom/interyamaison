@@ -84,7 +84,7 @@ export function useStudioState() {
   const size = piece ? pieceSize(piece) : null;
   const box: Box | null = piece
     ? (place && size ? { x: place.x, y: place.y, ...size } : null)
-    : setBox({ x: spec.x, y: spec.mount === "wall" ? spec.y : 0 }, "row", spec.qty, spec.width, spec.height);
+    : setBox({ x: spec.x, y: spec.mount === "wall" ? spec.y : 0 }, spec.arr, spec.qty, spec.width, spec.height, spec.gap);
   const moveTo = (b: Box) => {
     if (!box) return;
     if (piece) { setPlace(Math.round(b.x), Math.round(b.y)); return; }

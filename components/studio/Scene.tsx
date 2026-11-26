@@ -7,7 +7,7 @@ import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type V3, closeup } from "@/lib/closeup";
-import { type MirrorSpec, centres, placement } from "@/lib/mirror";
+import { type MirrorSpec, placement, spots } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { ROOM_SIZE, WALLS } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
@@ -78,7 +78,7 @@ function useWallDrag(start: () => { x: number; y: number }, onPlace: Place, onEn
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
 function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
   const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
-  const xs = centres(spec).map((c) => c / 100);
+  const at = spots(spec);
   const hand = useWallDrag(() => ({ x: spec.x, y: spec.y }), onPlace, (moved, dir, hx) => {
     // let go after a slide and it keeps a little of the movement; a tap pushes the side you touched
     const push = moved ? dir * 0.22 : (hx >= spec.x / 100 ? -1 : 1) * 0.3;
@@ -87,8 +87,8 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
 
   return (
     <group {...hand}>
-      {xs.map((x, i) => (
-        <MirrorModel key={i} spec={spec} x={x} steam={view.steam} evening={view.evening} kick={kick} resolution={resolution} />
+      {at.map((p, i) => (
+        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={view.evening} kick={kick} resolution={resolution} />
       ))}
     </group>
   );
@@ -154,8 +154,9 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
 /** Width, height and distance from the floor, drawn on the wall like on a plan. */
 function Dimensions({ spec }: { spec: MirrorSpec }) {
   const w = spec.width / 100, h = spec.height / 100;
-  const { base } = placement(spec);
-  const x = centres(spec)[0] / 100;
+  const first = spots(spec)[0];
+  const base = placement(spec).base + first.dy / 100;
+  const x = first.x / 100;
   const left = x - w / 2 - 0.12, under = base - 0.1;
   const line = "#7a5c33";
   return (
@@ -220,10 +221,10 @@ function Figure({ x }: { x: number }) {
 /** The finish close-up: the camera move and the vase it brings into the reflection. */
 function Closeup({ spec, on }: { spec: MirrorSpec; on: boolean }) {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
-  const { shape, width, height, x, qty, mount, y, frame } = spec;
+  const { shape, width, height, x, qty, mount, y, frame, arr, gap } = spec;
   const shot = useMemo(
-    () => closeup({ shape, width, height, x, qty, mount, y, frame }, aspect),
-    [shape, width, height, x, qty, mount, y, frame, aspect],
+    () => closeup({ shape, width, height, x, qty, mount, y, frame, arr, gap }, aspect),
+    [shape, width, height, x, qty, mount, y, frame, arr, gap, aspect],
   );
   return (
     <>
@@ -252,8 +253,7 @@ type Props = {
 export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0 }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
-  const xs = centres(spec).map((c) => c / 100);
-  const edge = xs[xs.length - 1] + spec.width / 200;
+  const edge = Math.max(...spots(spec).map((p) => p.x)) / 100 + spec.width / 200;
   const [tier, setTier] = useState(START_TIER);
   // while the image is being made the view runs at export quality
   const [high, setHigh] = useState(false);
@@ -290,7 +290,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={piece ? [(place?.x ?? 0) / 100] : xs} />
+      <Room room={spec.room} wall={WALLS[spec.wall]} evening={view.evening} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
         key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}`}

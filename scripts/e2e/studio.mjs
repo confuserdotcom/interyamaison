@@ -269,6 +269,34 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("type=art&w=60&h=80&r=living&x=0&y=110&rot=-7");
   check(await b.ev(`${tiltField}?.value`) === "-7" || (await query()).rot === "-7", "a link with a tilt opens tilted");
 }
+// a set of mirrors: layout (row, column, grid, staggered) and the gap between them, both in the link
+{
+  await load("r=living&s=rect&w=50&h=60&y=90&q=3");
+  await clickEl(tabBtn("Position"));
+  await sleep(400);
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(900); return shot(name); };
+  const row = await top("set-row");
+  check(await clickEl(option("En colonne")), "a set of three has a 'column' layout");
+  await sleep(900);
+  let q = await query();
+  check(q.arr === "column", `the column goes into the link (arr ${q.arr})`);
+  const column = await top("set-column");
+  check(differ(row, column) > 2, `the column looks different from the row (${differ(row, column).toFixed(1)})`);
+  check(q.q === "3" && +q.y + 3 * 60 + 2 * 40 <= 290, `the column of three comes down to stay under the ceiling (bottom ${q.y}, ${q.q} mirrors)`);
+  const gapField = `document.querySelector('.cm-input input[aria-label^="Écart"]')`;
+  check(await clickEl(gapField), "the gap field is there");
+  await b.ev(`${gapField}.select()`);
+  await b.send("Input.insertText", { text: "15" });
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(800);
+  q = await query();
+  check(q.gap === "15", `typing a gap of 15 cm goes into the link (gap ${q.gap})`);
+  await load("r=living&s=rect&w=50&h=70&y=90&q=4&arr=grid&gap=20");
+  await clickEl(tabBtn("Position"));
+  await sleep(400);
+  const grid = await b.ev(`document.querySelector('input[name=arr]:checked')?.parentElement.textContent.trim()`);
+  check(grid === "En grille", `a link with a grid opens as a grid (${grid})`);
+}
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");
 const room = await shot("closeup-room");
