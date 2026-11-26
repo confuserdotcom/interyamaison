@@ -5,6 +5,7 @@ import { CATEGORIES, type Product, minPrice } from "@/lib/shop/catalog";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
 import { importSeed, toggleProduct } from "./actions";
+import { ShopNav } from "../boutique/ShopNav";
 
 export const metadata = { title: "Produits" };
 
@@ -21,6 +22,7 @@ export default async function Products() {
           <Link className="btn" href="/admin/produits/nouveau"><Plus aria-hidden="true" strokeWidth={1.75} /> Nouveau produit</Link>
         </div>
       </header>
+      <ShopNav here="/admin/produits" />
       {!rows?.length ? (
         <section className="card stack">
           <p className="empty"><Package aria-hidden="true" strokeWidth={1.75} /><span>Le site montre pour l’instant le catalogue de test (prix et produits d’exemple).</span></p>

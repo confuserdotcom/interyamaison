@@ -1,0 +1,57 @@
+"use client";
+import { track } from "@vercel/analytics";
+import { capture } from "@/lib/analytics/send";
+import { useEffect, useRef, useState } from "react";
+import { sendRequest } from "@/app/actions/request";
+import type { RequestInput } from "@/lib/requests/parse";
+
+export type RequestState =
+  | { phase: "idle" | "sending" }
+  | { phase: "sent"; number: string | null }
+  | { phase: "invalid"; fields: string[] }
+  | { phase: "error"; kind: "rate" | "failed" };
+
+/** the order fields appear in, so focus goes to the first one to fix */
+const ORDER = ["name", "phone", "contact", "email", "message", "consent"];
+
+/**
+ * Sends a request to the atelier. When this site has no database yet ("off"),
+ * or sending fails, `fallback` writes the e-mail for the visitor, as before.
+ */
+export function useRequest(form: React.RefObject<HTMLFormElement | null>) {
+  const [state, setState] = useState<RequestState>({ phase: "idle" });
+  const opened = useRef(0);
+  useEffect(() => { opened.current = Date.now(); }, []);
+
+  async function send(input: Omit<RequestInput, "openMs">, fallback: () => void) {
+    if (state.phase === "sending") return;
+    setState({ phase: "sending" });
+    let r: Awaited<ReturnType<typeof sendRequest>>;
+    try {
+      r = await sendRequest({ ...input, openMs: Date.now() - opened.current });
+    } catch {
+      r = { ok: false, error: "failed" };
+    }
+    if (r.ok) {
+      track("request_sent", { source: String(input.source) });
+      capture({ name: "request_sent", props: { source: String(input.source) } });
+      setState({ phase: "sent", number: r.number });
+      return;
+    }
+    if (r.error === "off") { setState({ phase: "idle" }); fallback(); return; }
+    if (r.error === "invalid") {
+      setState({ phase: "invalid", fields: r.fields });
+      const first = ORDER.find((f) => r.fields.includes(f));
+      const name = first === "contact" ? "phone" : first;
+      // after React has drawn the messages, so the screen reader reads the field with its error
+      requestAnimationFrame(() => (form.current?.querySelector(`[name="${name}"]`) as HTMLElement | null)?.focus());
+      return;
+    }
+    setState({ phase: "error", kind: r.error });
+    if (r.error === "failed") fallback();
+  }
+
+  const reset = () => { opened.current = Date.now(); setState({ phase: "idle" }); };
+  const bad = (f: string) => state.phase === "invalid" && state.fields.includes(f);
+  return { state, send, reset, bad };
+}

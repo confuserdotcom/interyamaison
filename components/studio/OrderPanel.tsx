@@ -2,11 +2,16 @@
 
 import { colorLabel, isTube, nearestLed } from "@/lib/neon/spectrum";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { capture } from "@/lib/analytics/send";
+import { requestCopy } from "@/lib/requestCopy";
+import { Consent, ContactFields, SentHeading, readContact } from "@/components/request/RequestFields";
+import { useRequest } from "@/components/request/useRequest";
+import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
 import { isRound, measure, toQuery } from "@/lib/mirror";
-import { type Locale, dicts } from "@/lib/site";
+import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
 import { cart } from "@/components/shop/cart";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
@@ -51,7 +56,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
 
   const rows: [string, string][] = [
     [s.room, s.rooms[spec.room]],
-    [t.config.shape, t.config.shapes[spec.shape]],
+    [t.config.shape, shapeName(t, spec.shape)],
     [s.dimensions, round ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
     [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`],
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
@@ -119,6 +124,38 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     if (go) router.push(`/${lang}/commande`);
   };
 
+  // a price asked for this mirror: the request goes to the atelier's inbox, the design with it.
+  // The first tap opens the fields under the actions; the order button keeps ordering.
+  const r = requestCopy[lang];
+  const formRef = useRef<HTMLFormElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const req = useRequest(formRef);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    capture({ name: "configurator_quote_open", props: { shape: spec.shape } });
+    sheetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    sheetRef.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
+    // only when the fields open, not on every change of the mirror
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asking]);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const by = (e.nativeEvent as SubmitEvent).submitter;
+    if (!by?.hasAttribute("data-request")) { addToOrder(true); return; }
+    const f = new FormData(e.currentTarget);
+    const who = readContact(f);
+    const message = String(f.get("message") ?? "").trim();
+    // no database on this site yet, or sending failed: write the e-mail as before
+    const mail = () => {
+      const contact = [`${r.name} : ${who.name}`, who.phone && `${r.phone} : ${who.phone}`, who.email && `${r.email} : ${who.email}`, who.city && `${r.city} : ${who.city}`].filter(Boolean);
+      const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}\n\n${contact.join("\n")}${message ? `\n\n${message}` : ""}`;
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
+    };
+    req.send({ source: "configurator", lang, ...who, message, design: toQuery(spec) }, mail);
+  };
+
   const openWhatsApp = () => {
     if (!whatsapp) return;
     const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(estimate.price, lang)}\n${window.location.href}`;
@@ -127,7 +164,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   };
 
   return (
-    <form className="studio-panel" onSubmit={(e) => { e.preventDefault(); addToOrder(true); }}>
+    <form ref={formRef} className="studio-panel" onSubmit={submit} noValidate>
       {children}
         <div className="studio-sheet" aria-live="polite">
           <dl className="sheet-rows">
@@ -166,7 +203,33 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <div className="studio-actions">
           <Btn variant="secondary" onClick={() => addToOrder(false)}>{sc.add}</Btn>
           {whatsapp && <Btn variant="text" onClick={openWhatsApp}>{sc.whatsapp}</Btn>}
+          {!piece && !asking && req.state.phase !== "sent" && <Btn variant="text" onClick={() => setAsking(true)}>{t.config.cta}</Btn>}
         </div>
+
+        {!piece && (req.state.phase === "sent" ? (
+          <div className="studio-request request-sent" role="status" data-request-sent={req.state.number ?? ""}>
+            <SentHeading>{r.sentH}</SentHeading>
+            <p>{r.sent(req.state.number)}</p>
+            <WaFollow whatsapp={whatsapp} number={req.state.number} lang={lang} />
+            <Btn variant="secondary" onClick={() => { req.reset(); setAsking(false); }}>{r.back}</Btn>
+          </div>
+        ) : asking && (
+          <div className="studio-request" ref={sheetRef}>
+            <h2>{r.studioH}</h2>
+            <p className="studio-note">{r.studioLede}</p>
+            <ContactFields c={r} bad={req.bad} />
+            <label>
+              <span>{r.studioMessage} <em className="field-optional">({r.optional})</em></span>
+              <textarea name="message" rows={3} placeholder={r.studioMessageHint} />
+            </label>
+            <Consent c={r} lang={lang} bad={req.bad} />
+            {req.state.phase === "error" && <p className="form-error" role="alert">{req.state.kind === "rate" ? r.rate : r.failed}</p>}
+            <button type="submit" data-request className="btn btn--primary btn--full" disabled={req.state.phase === "sending"}>
+              {req.state.phase === "sending" ? r.sending : r.send}
+            </button>
+            <p className="studio-note">{r.note}</p>
+          </div>
+        ))}
 
         <div className="studio-export">
           <button type="button" className="btn btn--secondary" disabled={!shoot || exporting === "busy"} onClick={download}>

@@ -18,7 +18,7 @@ type Flight = { from: Pose; to: "shot" | Pose; t: number };
  * which the mirror drag reads too), so nothing else moves the camera; back
  * in the room, the visitor's own view is where they left it.
  */
-export function CameraRig({ on, shot }: { on: boolean; shot: Shot }) {
+export function CameraRig({ on, shot }: { on: boolean; shot: Pick<Shot, "position" | "target"> }) {
   const get = useThree((s) => s.get);
   const saved = useRef<Pose | null>(null);
   const flight = useRef<Flight | null>(null);

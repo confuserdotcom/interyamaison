@@ -47,8 +47,10 @@ export const clampWallSize = (s: Partial<WallSize>): WallSize => ({
   wh: step(s.wh ?? ROOM_SIZE.height, WALL_LIMITS.height, ROOM_SIZE.height),
 });
 
+export type RoomSize = { width: number; height: number; depth: number };
+
 /** The room's box for a wall size, in cm: the wall's width and height, the usual depth. */
-export const roomBox = (s?: Partial<WallSize>) => ({ width: s?.ww ?? ROOM_SIZE.width, height: s?.wh ?? ROOM_SIZE.height, depth: ROOM_SIZE.depth });
+export const roomBox = (s?: Partial<WallSize>): RoomSize => ({ width: s?.ww ?? ROOM_SIZE.width, height: s?.wh ?? ROOM_SIZE.height, depth: ROOM_SIZE.depth });
 
 export type RoomDef = {
   wall: WallId;

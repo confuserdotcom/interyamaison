@@ -5,7 +5,7 @@
  * camera move lives in components/studio/CameraRig.tsx.
  */
 
-import { FRAME_DEPTH, type MirrorSpec, glassDepth, outline, placement, spots } from "./mirror";
+import { FRAME_DEPTH, type MirrorSpec, glassDepth, placement, shapeOutline, spots } from "./mirror";
 import { type WallSize, roomBox } from "./rooms";
 
 export type V3 = [number, number, number];
@@ -25,8 +25,9 @@ export type Shot = {
 
 /** vertical field of view, degrees: the room camera's */
 export const FOV = 52;
-/** degrees round from straight on, best first: a row against both side walls leaves less room */
-const AZIMUTHS = [50, 35, 20].map((d) => (d * Math.PI) / 180);
+/** degrees round from straight on, best first: a row against both side walls leaves less room,
+ *  and a narrow wall may only leave room to look almost straight on */
+const AZIMUTHS = [50, 35, 20, 8].map((d) => (d * Math.PI) / 180);
 const ELEVATION = (12 * Math.PI) / 180;
 /** m, how far in from the corner the camera aims */
 const INSET = 0.05;
@@ -45,7 +46,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3) => scale(a, 1 / Math.hypot(...a));
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame"> & Partial<Pick<MirrorSpec, "arr" | "gap" | "ww" | "wh">>;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame" | "custom"> & Partial<Pick<MirrorSpec, "arr" | "gap" | "ww" | "wh">>;
 
 /** Turns a direction in the mirror's own frame (it may lean) into the room's. */
 function tilt(spec: Spec, [x, y, z]: V3): V3 {
@@ -66,7 +67,7 @@ function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: numbe
   const at = spots(spec);
   const far = at.reduce((a, b) => (side * b.x > side * a.x || (b.x === a.x && b.dy > a.dy) ? b : a));
   const cx = far.x / 100, dy = far.dy / 100;
-  const o = outline(spec.shape, spec.width, spec.height);
+  const o = shapeOutline(spec);
   // the corner: the point furthest out towards the top and the chosen side
   let best = o[0];
   for (const p of o) if (side * p[0] + 0.8 * p[1] > side * best[0] + 0.8 * best[1]) best = p;
@@ -107,13 +108,13 @@ export function closeup(spec: Spec, aspect: number): Shot {
         const s = attempt(spec, side, aspect, up, az);
         if (inRoom(s.position, CLEAR, spec)) { shot = s; break search; }
       }
-  return { ...shot, vase: clampToRoom(shot.vase, spec) };
+  return { ...shot, position: clampToRoom(shot.position, spec, CLEAR), vase: clampToRoom(shot.vase, spec) };
 }
 
-function clampToRoom([x, y, z]: V3, wall?: Partial<WallSize>): V3 {
+function clampToRoom([x, y, z]: V3, wall?: Partial<WallSize>, clear = 0.3): V3 {
   const r = roomBox(wall);
-  const w = r.width / 200 - 0.3, d = r.depth / 100 - 0.3;
-  return [Math.max(-w, Math.min(w, x)), Math.max(0.2, Math.min(r.height / 100 - 0.3, y)), Math.max(0.4, Math.min(d, z))];
+  const w = r.width / 200 - clear, d = r.depth / 100 - clear;
+  return [Math.max(-w, Math.min(w, x)), Math.max(0.2, Math.min(r.height / 100 - clear, y)), Math.max(0.4, Math.min(d, z))];
 }
 
 /** Smooth start and stop over 0..1. */

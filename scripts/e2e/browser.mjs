@@ -42,14 +42,15 @@ export async function open(w, h, { reduce = false } = {}) {
     const d = JSON.parse(m.data);
     if (d.id) pending.get(d.id)?.(d.result);
     if (d.method) for (const [method, cb] of listeners) if (method === d.method) cb(d.params);
-    if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.text);
+    if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.split("\n")[0] ?? d.params.exceptionDetails.text);
     if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errors.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
   };
   const send = (method, params = {}) => new Promise((r) => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   await send("Runtime.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
   if (reduce) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result.value;
+  // a DOM node can't be returned by value: ask for !!el, never el (it would come back undefined)
+  const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value;
   return {
     send, ev, errors,
     /** call cb with the params of every DevTools event named method */
@@ -67,16 +68,21 @@ export async function open(w, h, { reduce = false } = {}) {
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),
     /** path and query of the page now open */
     url: () => ev("location.pathname + location.search"),
-    /** a real mouse click in the middle of the element (scrolled into view first) */
-    click: async (selector) => {
-      const box = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    /** a real mouse click in the middle of the element (scrolled into view first; block "end" under a sticky header) */
+    click: async (selector, { block = "center" } = {}) => {
+      const find = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'${block}',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      // a page that is still loading gets 5 s to show the element
+      let box = await find();
+      for (let t = 0; !box && t < 5000; t += 250) { await sleep(250); box = await find(); }
       if (!box) throw new Error(`no element ${selector}`);
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
       await sleep(600);
     },
     /** focus a field, clear it the way a person would, and type text into it */
     fill: async (selector, text, { clear = true } = {}) => {
-      const found = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
+      const focus = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center',behavior:'instant'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
+      let found = await focus();
+      for (let t = 0; !found && t < 5000; t += 250) { await sleep(250); found = await focus(); }
       if (!found) throw new Error(`no field ${selector}`);
       if (clear) for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
       await send("Input.insertText", { text });

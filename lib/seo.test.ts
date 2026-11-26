@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { articles } from "./journal";
 import { legalDocIds } from "./legal";
-import { pageIds } from "./pages";
+import { pageIds, pages } from "./pages";
 import { roomSlugs } from "./roomPages";
 import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries } from "./seo";
 import { locales } from "./site";
@@ -96,5 +96,18 @@ describe("robots", () => {
   it("keeps the admin out of search engines on the real domain", () => {
     const r = robotsRules({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "production" }, "https://interya.ma");
     expect([r.rules[0].disallow].flat()).toContain("/admin");
+  });
+});
+
+describe("search titles of the content pages", () => {
+  const all = locales.flatMap((l) => pageIds.map((id) => ({ l, id, seo: pages[l].pages[id].seo })));
+  it("fit in a search result (60 characters at most) and name the brand", () => {
+    for (const { seo } of all) {
+      expect(seo.length).toBeLessThanOrEqual(60);
+      expect(seo).toContain("Interya");
+    }
+  });
+  it("are all different, across both languages", () => {
+    expect(new Set(all.map((x) => x.seo)).size).toBe(all.length);
   });
 });

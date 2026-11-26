@@ -71,19 +71,22 @@ check(await b.ev(`document.activeElement.closest("details").querySelector("p").g
 await b.key("Enter");
 check(!(await b.ev(`document.activeElement.closest("details").open`)), "Enter closes it again");
 
-// ---- contact form
+// ---- contact form: keyboard only, from the empty send to the request
 let mail = null;
 b.on("Page.frameRequestedNavigation", (p) => { if (p.url.startsWith("mailto:")) mail = p.url; });
 await b.go(`${root}/fr/contact`);
-check(await tabTo('.contact-form button[type="submit"]', 120), "Tab reaches the send button");
+check(await tabTo('.contact-form button[type="submit"]', 140), "Tab reaches the send button");
 await b.key("Enter");
-await sleep(200);
-check(await b.ev(`!!document.querySelector("#contact-error")`) && mail === null, "sending it empty shows the error and writes no e-mail");
+check(await b.wait(`!!document.querySelector("#contact-error")`), "sending it empty shows the error");
+check(mail === null, "and writes no e-mail");
+check(await b.ev(`document.activeElement?.name === "name"`), "focus goes to the first field to fix");
 
-check(await tabTo('.contact-form input[name="name"]', 30, true), "Shift+Tab goes back to the name field");
 await b.type("Salma Benali");
 await b.key("Tab");
 await b.type("0612345678");
+await b.key("Tab");
+check(await b.ev(`document.activeElement?.name === "email"`), "Tab goes from the phone to the e-mail");
+await b.type("salma.keyboard@example.com");
 await b.key("Tab");
 await b.ev(`document.activeElement.select()`); // select the prefilled city so typing replaces it
 await b.type("Berkane");
@@ -92,7 +95,7 @@ await b.key("Tab");
 // macOS it opens the list instead, where ArrowDown + Enter picks the next one.
 // The list is the browser's own widget, not site code, and headless macOS
 // opens it in a popup the test cannot reach; then the value is set directly.
-check(await b.ev(`document.activeElement?.name === "topic"`), "Tab reaches the topic list");
+check(await b.ev(`document.activeElement?.name === "topic"`), "Tab skips the hidden robot field and reaches the topic list");
 await b.key("ArrowDown");
 if (await b.ev(`document.activeElement.selectedIndex !== 1`)) {
   console.log("  (topic list opened as a popup on this platform: choosing by script)");
@@ -105,19 +108,24 @@ await b.key("Tab"); // first reply option
 await b.key("ArrowDown"); // radios move with arrows: second option
 await b.key(" ");
 check(await b.ev(`document.querySelector('input[name="reply"]:checked')?.value === "E-mail"`), "arrow keys and Space pick the second reply option");
-check(await tabTo('.contact-form button[type="submit"]', 5), "Tab moves on to the send button");
+check(await tabTo('.contact-form input[name="consent"]', 3), "Tab reaches the consent box");
+await b.key(" ");
+check(await b.ev(`document.querySelector('input[name="consent"]').checked`), "Space ticks it");
+check(await tabTo('.contact-form button[type="submit"]', 5), "Tab moves on to the send button, past the privacy link");
 await b.key("Enter");
-for (let i = 0; i < 20 && !mail; i++) await sleep(100);
-check(!!mail, "sending writes an e-mail");
+// with the database the request is stored; without it (CI) the form writes the e-mail, as before
+check(await b.wait(`!!document.querySelector("[data-request-sent]")`, 15000) || !!mail, "sending works");
 if (mail) {
   const u = new URL(mail);
   const body = u.searchParams.get("body") ?? "";
   const subject = u.searchParams.get("subject") ?? "";
   check(u.pathname.includes("@"), `addressed to the atelier (${u.pathname})`);
   check(subject.includes("Un tableau"), `subject names the chosen topic (${subject})`);
-  for (const part of ["Salma Benali", "0612345678", "Berkane", "Un tableau", "E-mail", "Un miroir arche de 80 × 180 cm"])
+  for (const part of ["Salma Benali", "0612345678", "salma.keyboard@example.com", "Berkane", "Un tableau", "E-mail", "Un miroir arche de 80 × 180 cm"])
     check(body.includes(part), `the e-mail holds "${part}"`);
-  check(!(await b.ev(`!!document.querySelector("#contact-error")`)), "the error is gone once the form is complete");
+} else {
+  check(/^D-\d{4}-\d{4}$/.test(await b.ev(`document.querySelector("[data-request-sent]").dataset.requestSent`)), "the visitor sees the request number");
+  check(await b.ev(`document.activeElement?.classList.contains("sent-heading")`), "focus lands on the thank-you heading");
 }
 
 // ---- product photos: the lightbox keeps focus while open and gives it back

@@ -118,24 +118,24 @@ port = 54324
 # sender_name = "Admin"
 
 [storage]
-enabled = false  # phase 1 needs only Postgres, Auth and the REST API
+enabled = true  # phase 5: workshop and delivery photos, in a private bucket
 # The maximum file size allowed (e.g. "5MB", "500KB").
 file_size_limit = "50MiB"
 
-# Uncomment to configure local storage buckets
-# [storage.buckets.images]
-# public = false
-# file_size_limit = "50MiB"
-# allowed_mime_types = ["image/png", "image/jpeg"]
+# the same bucket the production migration makes on the live project
+[storage.buckets.work]
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 # objects_path = "./images"
 
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true
 
-# Image transformation API is available to Supabase Pro plan.
-# [storage.image_transformation]
-# enabled = true
+# Image transformation API is available to Supabase Pro plan; not used (photos are resized on the phone).
+[storage.image_transformation]
+enabled = false
 
 # Store analytical data in S3 for running ETL jobs over Iceberg Catalog
 # This feature is only available on the hosted platform.

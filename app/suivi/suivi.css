@@ -1,0 +1,88 @@
+/* The client's private page: one narrow column, phone first, in the site's own look. */
+.track { min-height: 100svh; width: min(100%, 560px); margin: 0 auto; display: grid; gap: 16px; align-content: start; padding: 40px var(--gutter) 56px; background: var(--cream); }
+html:has(.track), body:has(.track) { background: var(--cream); }
+.track-head { display: grid; gap: 6px; padding: 8px 4px 4px; }
+.track-head .brand { font: 600 1.75rem/1 var(--display); color: var(--brass-ink); letter-spacing: 0.02em; }
+.track-head h1 { font-size: clamp(2rem, 8vw, 2.75rem); line-height: 1.05; }
+.track-ref { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.track-card { display: grid; gap: 14px; padding: clamp(20px, 5vw, 32px); background: var(--paper); border: 1.5px solid var(--linen); border-radius: var(--wobble); }
+.track-card h2 { font: 600 1.5rem/1.15 var(--display); color: var(--ink); }
+.track-stage { font: 600 clamp(2rem, 9vw, 2.5rem)/1.05 var(--display); color: var(--brass-ink); }
+.track-meta { color: var(--muted); font-size: 0.9375rem; }
+.track-meta strong { color: var(--ink); }
+.track-foot { text-align: center; }
+.track-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* the steps: a dotted rail, done in brass, the current one ringed */
+.track-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.track-steps li { position: relative; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; min-height: 40px; color: var(--muted); }
+.track-steps li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 28px; bottom: -12px; border-left: 2px dotted var(--linen); }
+.track-steps li.is-done:not(:last-child)::after { border-left-style: solid; border-color: var(--brass); }
+.track-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--linen); background: var(--paper); }
+.track-steps .is-done .track-dot { background: var(--brass); border-color: var(--brass); }
+.track-steps .is-now .track-dot { background: var(--butter); border-color: var(--brass-ink); box-shadow: 0 0 0 4px rgb(246 226 160 / 0.6); }
+.track-steps .is-done, .track-steps .is-now { color: var(--ink); }
+.track-steps .is-now .track-step-name { font-weight: 600; }
+.track-steps time { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.track-lines, .track-pays { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.track-lines li { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--linen); }
+.track-line-head, .track-pays li { display: flex; justify-content: space-between; gap: 16px; color: var(--ink); }
+.track-detail { white-space: pre-line; }
+.track-pays li { color: var(--body); font-size: 0.9375rem; }
+
+.track-facts { display: grid; gap: 8px; margin: 0; color: var(--body); }
+.track-facts div { display: flex; justify-content: space-between; gap: 16px; }
+.track-facts dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
+.track-total { padding-top: 6px; font-size: 1.125rem; }
+.track-total dd { font-size: 1.375rem; }
+.track-note { padding: 12px 14px; border-left: 3px solid var(--linen); color: var(--body); white-space: pre-line; }
+
+.track-card form, .track-confirm { display: grid; gap: 10px; }
+.track-card .btn { width: 100%; }
+.track-actions { display: grid; gap: 10px; }
+
+.track-status { padding: 14px 16px; border-radius: 14px; background: var(--sage); color: var(--ink); }
+.track-status-bad { background: var(--blush); }
+.track-status-wait { background: var(--butter); }
+
+.track-design { display: grid; gap: 16px; }
+.track-pic { width: 100%; max-width: 160px; height: auto; justify-self: center; }
+
+/* the workshop: each mirror's steps as small chips, done in sage */
+.track-work { display: grid; gap: 10px; }
+.track-trips { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.track-trips > li { display: grid; gap: 6px; justify-items: start; }
+.track-trips > li + li { padding-top: 12px; border-top: 1px solid var(--linen); }
+.track-trips .track-line-head { width: 100%; }
+.track-work + .track-work { padding-top: 12px; border-top: 1px solid var(--linen); }
+.track-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.track-chips li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--linen); color: var(--muted); font-size: 0.9375rem; }
+.track-chips li.is-done { background: var(--sage); border-color: var(--sage); color: var(--ink); }
+.track-chips time { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track-chips li.is-done time { color: var(--body); }
+.track-chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--linen); }
+.track-chips li.is-done .track-chip-dot { background: var(--brass-ink); }
+
+/* workshop photos: square, two to a row on a phone */
+.track-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.track-photos li { display: grid; gap: 4px; }
+.track-photos img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--linen); }
+.track-photos time { font-size: 0.8125rem; color: var(--muted); }
+
+/* the review: five stars as big radio targets, a few words, consent */
+.track-review { display: grid; gap: 14px; }
+.track-stars { display: flex; gap: 4px; border: 0; padding: 0; margin: 0; }
+.track-stars legend { margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+.track-stars label { position: relative; display: grid; place-items: center; width: 48px; height: 48px; font-size: 2rem; line-height: 1; color: var(--paper); -webkit-text-stroke: 1.5px var(--brass-ink); cursor: pointer; border-radius: 12px; }
+.track-stars label.on { color: var(--brass); -webkit-text-stroke: 1.5px var(--brass-ink); }
+.track-stars input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.track-stars label:has(input:focus-visible) { outline: 2px solid var(--brass-ink); outline-offset: 2px; }
+.track-field { display: grid; gap: 6px; color: var(--ink); font-weight: 600; }
+.track-field textarea { font: inherit; font-weight: 400; padding: 12px 14px; border: 1.5px solid var(--linen); border-radius: 14px; background: var(--paper); color: var(--ink); resize: vertical; min-height: 110px; }
+.track-check { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: center; min-height: 44px; color: var(--body); cursor: pointer; }
+.track-check input { width: 24px; height: 24px; margin: 0; accent-color: var(--brass-ink); }
+.track-stars-read { font-size: 1.5rem; color: var(--brass); letter-spacing: 2px; }
+.track-stars-read span { color: var(--linen); }
+.track-reply { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--linen); color: var(--ink); white-space: pre-line; }

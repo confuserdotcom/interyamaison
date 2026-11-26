@@ -5,8 +5,9 @@ import { formatDateTime } from "@/lib/admin/time";
 import { requireStaff } from "@/lib/auth/session";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
+import { ShopNav } from "../boutique/ShopNav";
 
-export const metadata = { title: "Commandes" };
+export const metadata = { title: "Commandes boutique" };
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
   await requireStaff();
@@ -18,7 +19,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const { data: orders, error } = await q;
   return (
     <>
-      <header className="page-head"><div><h1>Commandes</h1><p className="meta">Les commandes passées sur le site.</p></div></header>
+      <header className="page-head"><div><h1>Commandes boutique</h1><p className="meta">Les commandes passées en ligne sur la boutique du site. Les commandes issues d’un devis sont dans Commandes.</p></div></header>
+      <ShopNav here="/admin/commandes" />
       <nav aria-label="Filtrer">
         <ul className="subnav">
           <li><Link href="/admin/commandes" aria-current={!statut ? "page" : undefined}>En cours</Link></li>

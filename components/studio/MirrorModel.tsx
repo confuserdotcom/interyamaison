@@ -7,7 +7,7 @@ import { FRONT_BAND, FRONT_GLOW, glowBand, ledLevels, ringBand } from "@/lib/glo
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, offset, outline, placement } from "@/lib/mirror";
+import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, offset, placement, shapeOutline } from "@/lib/mirror";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
@@ -108,7 +108,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, kick, resolution 
 
   const geo = useMemo(() => {
     // finer than the maths needs: the close-up is near enough to see a curve break into facets
-    const o = outline(spec.shape, spec.width, spec.height, SMOOTH);
+    const o = shapeOutline({ shape: spec.shape, width: spec.width, height: spec.height, custom: spec.custom }, SMOOTH);
     const ring = toShape(offset(o, FRAME_WIDTH[spec.thickness]));
     ring.holes.push(new THREE.Path(v2(offset(o, -0.002))));
     const extrude = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 };
@@ -138,7 +138,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, kick, resolution 
       ledStrip: band(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.thickness, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, framed]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();

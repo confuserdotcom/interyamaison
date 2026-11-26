@@ -1,8 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
-import { type Locale, dicts } from "@/lib/site";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { sizeBand, specEvents } from "@/lib/analytics/events";
+import { capture } from "@/lib/analytics/send";
+import { isRound } from "@/lib/mirror";
+import { type Locale, dicts, shapeName } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
@@ -84,6 +87,18 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     return () => window.removeEventListener("keydown", onUndoKey);
   }, [undo, redo]);
 
+  // what the visitor changes, for the dashboard (PostHog, no cookie): shape and finishes at
+  // once, the size once the sliders have rested for a second and a half
+  const reported = useRef(spec);
+  useEffect(() => {
+    const before = reported.current;
+    reported.current = spec;
+    for (const e of specEvents(before, spec)) capture(e);
+    if (before.width === spec.width && before.height === spec.height) return;
+    const id = setTimeout(() => capture({ name: "configurator_size", props: { band: sizeBand(spec.width, spec.height), width: spec.width, height: spec.height } }), 1500);
+    return () => clearTimeout(id);
+  }, [spec]);
+
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
@@ -99,6 +114,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
             spec={spec} view={view} piece={piece} pieceImage={pieceImage}
             onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
             place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
+            people={st.people}
+            label={piece ? sc.types[kind] : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
             fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} note={s.noWebgl} />} retry={pl.pos.retry}
           />
         )}
@@ -116,7 +133,13 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
         <Tabs
           label={pl.tabs.label} value={box || tab !== "position" ? tab : "piece"}
-          onPick={(t) => { setTab(t); if (t !== "piece") setClose(false); if (sheet === "peek") setSheet("half"); }}
+          onPick={(t) => {
+            setTab(t);
+            if (t !== "piece") setClose(false);
+            // the view tab holds the people in front of the mirror: opening it shows them in the room
+            if (t === "view" && !piece) st.show({ figure: true });
+            if (sheet === "peek") setSheet("half");
+          }}
           tabs={[
             { id: "piece", title: pl.tabs.piece, body: <PiecePanel lang={lang} st={st} /> },
             ...(box ? [{ id: "position" as const, title: pl.tabs.position, body: <PositionPanel lang={lang} st={st} /> }] : []),

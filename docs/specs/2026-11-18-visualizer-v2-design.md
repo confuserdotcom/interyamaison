@@ -147,42 +147,80 @@ shape and can't use their own wall.
   It is tested against hand-computed cases.
 - **Household:** up to 3 people, each with a result line.
 
-## C. Your own design
+## C. Your own design (shipped)
 
-- **Input:** upload an SVG or DXF (LWPOLYLINE, POLYLINE, LINE, ARC,
-  CIRCLE, SPLINE flattened), or draw the shape with a finger or mouse on a
-  canvas, smoothed and closed.
-- **`lib/customOutline.ts`:** parse, flatten curves, take the single
-  closed outer contour, resample to 96 points and scale to the chosen
-  width.
-- **Validation,** with a clear error message per failure:
-  - not closed;
-  - several pieces;
-  - self-intersecting;
-  - an inside radius smaller than the CNC bit (set to 3 mm, one constant);
-  - outside the size limits.
-- **The shape becomes `shape: "custom"`:** framed, measured, weight
-  computed, close-up and export work.
-- **In the link:** the outline is simplified to at most 48 points,
-  quantised to millimetres and base64url-packed in a `p` query parameter,
-  so links stay shareable without a server.
-- **Files never leave the browser** in this step. Sending the original
-  file with the request waits for the request inbox (#17, #20); this links
-  to #23.
-- **Tests:** fixtures for each validation error and round-trip tests for
-  the link.
+- **Input:** "Votre dessin" in the shape list opens two ways in:
+  - Upload an SVG: paths, with every command and arc, plus polygons,
+    polylines, rectangles, circles, ellipses and lines. Transforms on the
+    element and its groups are applied; definitions and hidden parts are
+    skipped.
+  - Upload a DXF: LWPOLYLINE and POLYLINE with bulges, LINE, ARC, CIRCLE,
+    and SPLINE flattened with de Boor.
+  - Or draw on a pad with a finger or the mouse. The stroke is evened
+    out, smoothed and closed.
 
-## D. Your wall size (typed in, no photos)
+  Files are read in the browser and never sent.
+- **`lib/customOutline.ts`:** loose lines and arcs are chained into loops,
+  and the single outer loop is kept (loops inside it are left aside). It
+  is simplified to at most 48 corners (Visvalingam), in whole millimetres
+  at the chosen width, clockwise from the top like the other shapes.
+- **Validation,** one plain message each: not closed, several pieces,
+  crossing itself, an inside curve tighter than the 3 mm bit
+  (`BIT_RADIUS_MM`) at any size, proportions that fit no size on this
+  wall, an unreadable file, a file over 2 MB.
+  - When the inside curves only fit the bit from a larger size, or the
+    size limits need it, the width is moved and the note says why.
+  - The inside radius at each inward corner is the largest round touching
+    both neighbouring edges at their middles.
+- **`shape: "custom"`** with `custom: { mm }` in the spec:
+  - The height follows the width.
+  - "Swap width and height" turns the design a quarter turn.
+  - It is framed, measured, weighed, and works in the close-up, the eye
+    view, the export and the request picture.
+  - Drawn, it is a smooth curve through the gentle corners, while corners
+    sharper than 40° stay sharp with straight edges.
+  - It is kept when another shape is picked, so it can be picked again.
+- **In the link:** `p`, the corners as signed 16-bit mm pairs in
+  base64url, at most 256 characters, exact on the way back. A missing or
+  broken `p` falls back to the usual shape.
+- **Tests:**
+  - Unit: fixtures for each error (also the files the browser test
+    uploads), SVG and DXF parsing, chaining, the bit rule, link round
+    trips, and the close-up on a custom design.
+  - Browser: `scripts/e2e/custom.mjs` picks real files, draws with the
+    mouse, and checks the slider, the turn, the link and the close-up at
+    1440 × 900 and 390 × 844.
 
-- **Input:** wall width (150–800 cm) and height (200–400 cm) fields in
-  "The place". The defaults are today's 600 × 300.
-- **`ROOM_SIZE` becomes part of the spec** (`ww`, `wh` in the link). Every
-  limit (`heightRange`, `slideRange`, row width, qty) reads from it, and
-  the room geometry scales the wall and moves the furniture so nothing
-  clips.
-- **Tests:** every limit is re-checked on a narrow 150 × 220 wall and a
-  wide 800 × 400 one; `normalize` keeps any spec valid after a wall
-  change.
+## D. Your wall size (typed in, no photos) (shipped)
+
+- **Input:** "Your wall" in "The place": width (150–800 cm) and floor to
+  ceiling (200–400 cm), typed in. What is typed stays as typed until the
+  field is left or Enter is pressed, then it is held in range on 5 cm
+  steps. The defaults are today's 600 × 300.
+- **In the spec:** `wallW`, `wallH`, as `ww`, `wh` in the link, written
+  only when they differ from 600 × 300 so older links stay the same.
+  `sizeLimits`, `heightRange`, `slideRange`, the row width and the
+  quantity all read them; the size sliders stop at what the wall takes.
+  `normalize` keeps any spec valid after a wall change.
+- **The room** (`components/studio/rooms.tsx`) is as wide and tall as the
+  wall. Furniture laid out for 6 × 3 m goes through `Fit`:
+  - pieces slide in from a side wall that came closer, by at most 60 cm
+    near the mirror;
+  - pieces against a side wall move with it, and are left out under 3 m,
+    where the camera stands;
+  - ceiling lights follow the ceiling;
+  - anything still too wide or too tall is left out.
+
+  The window and the curtains shrink to the wall. The orbit turns only as
+  far as keeps the camera inside, and the close-up and the people beside
+  the mirror stay inside too.
+- **Tests:**
+  - Unit: every limit on a narrow 150 × 220, a wide 800 × 400 and a
+    150 × 200 wall, for every room, shape, mount, size, quantity and spot,
+    plus the close-up on the three walls.
+  - Browser: `scripts/e2e/wall-size.mjs` types into both fields with the
+    keyboard at 1440 × 900 and 390 × 844, and draws every room on both
+    walls.
 
 ## Out of scope
 

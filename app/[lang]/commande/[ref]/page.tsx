@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { type OrderView, Done } from "@/components/shop/Done";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { getBusiness } from "@/lib/businessFacts";
-import { cmiForm } from "@/lib/payments/cmi";
+import { cmiConfig, cmiForm } from "@/lib/payments/cmi";
 import { getShopSettings } from "@/lib/shop/data";
 import type { CartLine, Totals } from "@/lib/shop/order";
 import type { PaymentId } from "@/lib/shop/settings";
@@ -34,8 +34,17 @@ export default async function Page({ params, searchParams }: Props) {
   if (!isLocale(lang) || !/^INT-[2-9A-Z]{6}$/.test(ref)) notFound();
   const { paye } = await searchParams;
   const [s, b, o] = await Promise.all([getShopSettings(), getBusiness(), load(ref)]);
-  const cmi = o && o.payment === "card" && s.payments.card
-    ? cmiForm({ ref, amount: o.totals.deposit || o.totals.total, email: o.email ?? undefined, name: o.name, phone: o.phone, lang, base: SITE_URL })
+  const cfg = cmiConfig();
+  const page = `${SITE_URL}/${lang}/commande/${ref}`;
+  const cmi = cfg && o && o.payment === "card" && s.payments.card
+    ? cmiForm(cfg, {
+        oid: ref,
+        // shop amounts are whole dirhams; CMI's helper takes centimes
+        amountC: (o.totals.deposit || o.totals.total) * 100,
+        lang,
+        client: { name: o.name, email: o.email, phone: o.phone },
+        urls: { ok: `${page}?paye=1`, fail: `${page}?paye=0`, callback: `${SITE_URL}/api/cmi/boutique`, shop: `${SITE_URL}/${lang}` },
+      })
     : null;
   const view = o ? { ref: o.ref, lines: o.lines, totals: o.totals, payment: o.payment, name: o.name, city: o.city, stored: true } : null;
   return (

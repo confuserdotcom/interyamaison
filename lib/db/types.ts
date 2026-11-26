@@ -37,6 +37,134 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"appointment_photos": {
+                  Row: {
+                    "appointment_id": string,"created_at": string,"created_by": string | null,"id": string,"path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "appointment_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"path": string
+                  }
+                  Update: {
+                    "appointment_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointment_photos_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointment_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointment_photos_appointment_id_fkey"
+      columns: ["appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointment_photos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"appointments": {
+                  Row: {
+                    "address": string | null,"cancelled_at": string | null,"city": string | null,"client_id": string,"created_at": string,"created_by": string | null,"done_at": string | null,"id": string,"kind": Database["public"]['Enums']["appointment_kind"],"measures": Json | null,"minutes": number,"note": string | null,"report": string | null,"request_id": string | null,"staff_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["appointment_status"],"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["appointment_kind"],"measures"?: Json | null,"minutes"?: number,"note"?: string | null,"report"?: string | null,"request_id"?: string | null,"staff_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["appointment_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["appointment_kind"],"measures"?: Json | null,"minutes"?: number,"note"?: string | null,"report"?: string | null,"request_id"?: string | null,"staff_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["appointment_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automation_sends": {
+                  Row: {
+                    "at": string,"detail": Json | null,"id": number,"key": string,"ok": boolean | null,"subject": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"detail"?: Json | null,"id"?: never,"key": string,"ok"?: boolean | null,"subject": string
+                  }
+                  Update: {
+                    "at"?: string,"detail"?: Json | null,"id"?: never,"key"?: string,"ok"?: boolean | null,"subject"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "automation_sends_key_fkey"
+      columns: ["key"]
+isOneToOne: false
+      referencedRelation: "automations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"automations": {
+                  Row: {
+                    "enabled": boolean,"id": string,"updated_at": string,"updated_by": string | null,"version": number,"wait": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"id": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"wait"?: number
+                  }
+                  Update: {
+                    "enabled"?: boolean,"id"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"wait"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"business_facts": {
                   Row: {
                     "city": string,"email": string,"facebook": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
@@ -47,6 +175,154 @@ export type Database = {
                   }
                   Update: {
                     "city"?: string,"email"?: string,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name"?: string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week"?: NonNullable<Json>,"whatsapp"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"client_links": {
+                  Row: {
+                    "created_at": string,"expires_at": string | null,"id": string,"quote_id": string | null,"request_id": string | null,"token": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"quote_id"?: string | null,"request_id"?: string | null,"token": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string | null,"id"?: string,"quote_id"?: string | null,"request_id"?: string | null,"token"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "client_links_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_links_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_links_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: true
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_links_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: true
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clients": {
+                  Row: {
+                    "blocked": boolean,"city": string | null,"created_at": string,"demo": boolean,"email": string | null,"id": string,"kind": Database["public"]['Enums']["client_kind"],"lang": string,"name": string,"notes": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"demo"?: boolean,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name": string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "blocked"?: boolean,"city"?: string | null,"created_at"?: string,"demo"?: boolean,"email"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["client_kind"],"lang"?: string,"name"?: string,"notes"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"deliveries": {
+                  Row: {
+                    "address": string | null,"cancelled_at": string | null,"city": string | null,"cod_c": number,"cod_payment": string | null,"courier": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"driver_id": string | null,"fee_c": number,"id": string,"install": boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note": string | null,"order_id": string,"out_at": string | null,"planned_on": string | null,"signature_path": string | null,"signed_by": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"cod_c"?: number,"cod_payment"?: string | null,"courier"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"driver_id"?: string | null,"fee_c"?: number,"id"?: string,"install"?: boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note"?: string | null,"order_id": string,"out_at"?: string | null,"planned_on"?: string | null,"signature_path"?: string | null,"signed_by"?: string | null,"slot"?: string | null,"status"?: Database["public"]['Enums']["delivery_status"],"tracking"?: string | null,"tracking_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "address"?: string | null,"cancelled_at"?: string | null,"city"?: string | null,"cod_c"?: number,"cod_payment"?: string | null,"courier"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_at"?: string | null,"driver_id"?: string | null,"fee_c"?: number,"id"?: string,"install"?: boolean,"mode"?: Database["public"]['Enums']["delivery_mode"],"note"?: string | null,"order_id"?: string,"out_at"?: string | null,"planned_on"?: string | null,"signature_path"?: string | null,"signed_by"?: string | null,"slot"?: string | null,"status"?: Database["public"]['Enums']["delivery_status"],"tracking"?: string | null,"tracking_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deliveries_cod_payment_fkey"
+      columns: ["cod_payment"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"delivery_items": {
+                  Row: {
+                    "delivery_id": string,"item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivery_id": string,"item_id": string
+                  }
+                  Update: {
+                    "delivery_id"?: string,"item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "delivery_items_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_items_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "delivery_items_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"doc_counters": {
+                  Row: {
+                    "kind": string,"last": number,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"last": number,"year": number
+                  }
+                  Update: {
+                    "kind"?: string,"last"?: number,"year"?: number
                   }
                   Relationships: [
                     
@@ -79,7 +355,7 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"shop_orders": {
+},"shop_orders": {
                   Row: {
                     "id": string,"ref": string,"created_at": string,"status": Database["public"]['Enums']["shop_order_status"],"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"lang": string,"customer_name": string,"phone": string,"email": string | null,"city": string,"address": string | null,"zone": string,"note": string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit": number,"paid": number,"has_estimate": boolean,"source": string | null,"staff_note": string | null,"version": number,"updated_at": string,"updated_by": string | null
                   }
@@ -93,7 +369,7 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"products": {
+},"products": {
                   Row: {
                     "id": string,"slug": string,"category": string,"position": number,"active": boolean,"featured": boolean,"data": NonNullable<Json>,"created_at": string,"version": number,"updated_at": string,"updated_by": string | null
                   }
@@ -106,6 +382,400 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+},"shop_reviews": {
+                  Row: {
+                    "id": string,"created_at": string,"author": string,"city": string | null,"rating": number,"body": string,"product_slug": string | null,"photo": string | null,"published": boolean,"version": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"created_at"?: string,"author": string,"city"?: string | null,"rating": number,"body": string,"product_slug"?: string | null,"photo"?: string | null,"published"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"created_at"?: string,"author"?: string,"city"?: string | null,"rating"?: number,"body"?: string,"product_slug"?: string | null,"photo"?: string | null,"published"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+},"shop_settings": {
+                  Row: {
+                    "id": number,"data": NonNullable<Json>,"version": number,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: number,"data"?: NonNullable<Json>,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: number,"data"?: NonNullable<Json>,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+},"materials": {
+                  Row: {
+                    "active": boolean,"cost_c": number,"created_at": string,"created_by": string | null,"demo": boolean,"id": string,"kind": Database["public"]['Enums']["material_kind"],"min_qty": number,"name": string,"note": string | null,"on_hand": number,"supplier_id": string | null,"unit": Database["public"]['Enums']["stock_unit"],"updated_at": string,"updated_by": string | null,"variant": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"cost_c"?: number,"created_at"?: string,"created_by"?: string | null,"demo"?: boolean,"id"?: string,"kind": Database["public"]['Enums']["material_kind"],"min_qty"?: number,"name": string,"note"?: string | null,"on_hand"?: number,"supplier_id"?: string | null,"unit": Database["public"]['Enums']["stock_unit"],"updated_at"?: string,"updated_by"?: string | null,"variant"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"cost_c"?: number,"created_at"?: string,"created_by"?: string | null,"demo"?: boolean,"id"?: string,"kind"?: Database["public"]['Enums']["material_kind"],"min_qty"?: number,"name"?: string,"note"?: string | null,"on_hand"?: number,"supplier_id"?: string | null,"unit"?: Database["public"]['Enums']["stock_unit"],"updated_at"?: string,"updated_by"?: string | null,"variant"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "materials_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "materials_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notify_prefs": {
+                  Row: {
+                    "balance_due": boolean | null,"late_orders": boolean | null,"morning_brief": boolean | null,"new_request": boolean | null,"review_new": boolean | null,"unanswered": boolean | null,"updated_at": string,"user_id": string,"weekly_summary": boolean | null,"whatsapp_in": boolean | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id": string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                  }
+                  Update: {
+                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id"?: string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notify_prefs_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_events": {
+                  Row: {
+                    "actor": string | null,"at": string,"body": string | null,"id": number,"kind": Database["public"]['Enums']["order_event_kind"],"meta": Json | null,"order_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["order_event_kind"],"meta"?: Json | null,"order_id": string
+                  }
+                  Update: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["order_event_kind"],"meta"?: Json | null,"order_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_events_actor_fkey"
+      columns: ["actor"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_events_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_items": {
+                  Row: {
+                    "design": Json | null,"detail": string | null,"discount_c": number,"id": string,"kind": Database["public"]['Enums']["line_kind"],"label": string,"order_id": string,"position": number,"qty": number,"unit_c": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind": Database["public"]['Enums']["line_kind"],"label": string,"order_id": string,"position": number,"qty": number,"unit_c": number
+                  }
+                  Update: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["line_kind"],"label"?: string,"order_id"?: string,"position"?: number,"qty"?: number,"unit_c"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_photos": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"delivery_id": string | null,"id": string,"item_id": string | null,"order_id": string,"path": string,"shown": boolean,"step": Database["public"]['Enums']["step_kind"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"delivery_id"?: string | null,"id"?: string,"item_id"?: string | null,"order_id": string,"path": string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"delivery_id"?: string | null,"id"?: string,"item_id"?: string | null,"order_id"?: string,"path"?: string,"shown"?: boolean,"step"?: Database["public"]['Enums']["step_kind"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_photos_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: false
+      referencedRelation: "delivery_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "orders_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "orders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_links": {
+                  Row: {
+                    "amount_c": number,"cancelled_at": string | null,"created_at": string,"created_by": string | null,"expires_at": string,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"oid": string,"order_id": string,"paid_at": string | null,"payment_id": string | null,"status": Database["public"]['Enums']["link_status"],"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_c": number,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"id"?: string,"kind": Database["public"]['Enums']["pay_kind"],"oid": string,"order_id": string,"paid_at"?: string | null,"payment_id"?: string | null,"status"?: Database["public"]['Enums']["link_status"],"token": string
+                  }
+                  Update: {
+                    "amount_c"?: number,"cancelled_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["pay_kind"],"oid"?: string,"order_id"?: string,"paid_at"?: string | null,"payment_id"?: string | null,"status"?: Database["public"]['Enums']["link_status"],"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_links_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: true
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "amount_c": number,"created_at": string,"created_by": string | null,"external_id": string | null,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note": string | null,"order_id": string,"passed_on": string | null,"received_on": string,"state": Database["public"]['Enums']["pay_state"],"void_reason": string | null,"voided_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_c": number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id": string,"passed_on"?: string | null,"received_on": string,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
+                  }
+                  Update: {
+                    "amount_c"?: number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["pay_kind"],"method"?: Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id"?: string,"passed_on"?: string | null,"received_on"?: string,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"production_steps": {
+                  Row: {
+                    "done_at": string | null,"done_by": string | null,"id": string,"item_id": string,"order_id": string,"step": Database["public"]['Enums']["step_kind"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "done_at"?: string | null,"done_by"?: string | null,"id"?: string,"item_id": string,"order_id": string,"step": Database["public"]['Enums']["step_kind"]
+                  }
+                  Update: {
+                    "done_at"?: string | null,"done_by"?: string | null,"id"?: string,"item_id"?: string,"order_id"?: string,"step"?: Database["public"]['Enums']["step_kind"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "production_steps_done_by_fkey"
+      columns: ["done_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_steps_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"profiles": {
                   Row: {
@@ -121,30 +791,492 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"shop_reviews": {
+                },"purchase_lines": {
                   Row: {
-                    "id": string,"created_at": string,"author": string,"city": string | null,"rating": number,"body": string,"product_slug": string | null,"photo": string | null,"published": boolean,"version": number,"updated_at": string,"updated_by": string | null
+                    "id": string,"material_id": string,"position": number,"purchase_id": string,"qty": number,"received_qty": number,"unit_cost_c": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"created_at"?: string,"author": string,"city"?: string | null,"rating": number,"body": string,"product_slug"?: string | null,"photo"?: string | null,"published"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: string,"material_id": string,"position"?: number,"purchase_id": string,"qty": number,"received_qty"?: number,"unit_cost_c"?: number | null
                   }
                   Update: {
-                    "id"?: string,"created_at"?: string,"author"?: string,"city"?: string | null,"rating"?: number,"body"?: string,"product_slug"?: string | null,"photo"?: string | null,"published"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "id"?: string,"material_id"?: string,"position"?: number,"purchase_id"?: string,"qty"?: number,"received_qty"?: number,"unit_cost_c"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_lines_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "material_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_lines_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_lines_purchase_id_fkey"
+      columns: ["purchase_id"]
+isOneToOne: false
+      referencedRelation: "purchase_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_lines_purchase_id_fkey"
+      columns: ["purchase_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"purchase_orders": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"expected_on": string | null,"id": string,"note": string | null,"number": string,"received_at": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["purchase_status"],"supplier_id": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"expected_on"?: string | null,"id"?: string,"note"?: string | null,"number": string,"received_at"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["purchase_status"],"supplier_id": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"expected_on"?: string | null,"id"?: string,"note"?: string | null,"number"?: string,"received_at"?: string | null,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["purchase_status"],"supplier_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_orders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_orders_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"fails": number,"id": string,"label": string,"last_ok_at": string | null,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"fails"?: number,"id"?: string,"label"?: string,"last_ok_at"?: string | null,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"fails"?: number,"id"?: string,"label"?: string,"last_ok_at"?: string | null,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quote_lines": {
+                  Row: {
+                    "design": Json | null,"detail": string | null,"discount_c": number,"id": string,"kind": Database["public"]['Enums']["line_kind"],"label": string,"position": number,"qty": number,"quote_id": string,"unit_c": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["line_kind"],"label": string,"position": number,"qty"?: number,"quote_id": string,"unit_c": number
+                  }
+                  Update: {
+                    "design"?: Json | null,"detail"?: string | null,"discount_c"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["line_kind"],"label"?: string,"position"?: number,"qty"?: number,"quote_id"?: string,"unit_c"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quote_lines_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quote_lines_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: false
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quotes": {
+                  Row: {
+                    "client_id": string,"created_at": string,"created_by": string | null,"decided_at": string | null,"decline_reason": string | null,"deposit_pct": number,"id": string,"lang": string,"lead_time": string | null,"note": string | null,"number": string,"replaces": string | null,"request_id": string | null,"sent_at": string | null,"sent_by": string | null,"status": Database["public"]['Enums']["quote_status"],"total_c": number,"updated_at": string,"updated_by": string | null,"valid_until": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decline_reason"?: string | null,"deposit_pct"?: number,"id"?: string,"lang"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"replaces"?: string | null,"request_id"?: string | null,"sent_at"?: string | null,"sent_by"?: string | null,"status"?: Database["public"]['Enums']["quote_status"],"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"valid_until"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"decided_at"?: string | null,"decline_reason"?: string | null,"deposit_pct"?: number,"id"?: string,"lang"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"replaces"?: string | null,"request_id"?: string | null,"sent_at"?: string | null,"sent_by"?: string | null,"status"?: Database["public"]['Enums']["quote_status"],"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"valid_until"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "quotes_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "quotes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_replaces_fkey"
+      columns: ["replaces"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_replaces_fkey"
+      columns: ["replaces"]
+isOneToOne: false
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"window_start"?: string
                   }
                   Relationships: [
                     
                   ]
-                },"shop_settings": {
+                },"request_counters": {
                   Row: {
-                    "id": number,"data": NonNullable<Json>,"version": number,"updated_at": string,"updated_by": string | null
+                    "last": number,"year": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: number,"data"?: NonNullable<Json>,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "last": number,"year": number
                   }
                   Update: {
-                    "id"?: number,"data"?: NonNullable<Json>,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "last"?: number,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"request_events": {
+                  Row: {
+                    "actor": string | null,"at": string,"body": string | null,"id": number,"kind": Database["public"]['Enums']["event_kind"],"meta": Json | null,"outcome": Database["public"]['Enums']["call_outcome"] | null,"remind_at": string | null,"request_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind": Database["public"]['Enums']["event_kind"],"meta"?: Json | null,"outcome"?: Database["public"]['Enums']["call_outcome"] | null,"remind_at"?: string | null,"request_id": string
+                  }
+                  Update: {
+                    "actor"?: string | null,"at"?: string,"body"?: string | null,"id"?: never,"kind"?: Database["public"]['Enums']["event_kind"],"meta"?: Json | null,"outcome"?: Database["public"]['Enums']["call_outcome"] | null,"remind_at"?: string | null,"request_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_events_actor_fkey"
+      columns: ["actor"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_events_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_events_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"requests": {
+                  Row: {
+                    "assigned_to": string | null,"city": string | null,"client_id": string,"created_at": string,"design": Json | null,"duplicate_of": string | null,"first_reply_at": string | null,"id": string,"lang": string,"message": string | null,"number": string,"reply_by": string | null,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number": string,"reply_by"?: string | null,"source": Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number"?: string,"reply_by"?: string | null,"source"?: Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "requests_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "requests_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "requests_duplicate_of_fkey"
+      columns: ["duplicate_of"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_duplicate_of_fkey"
+      columns: ["duplicate_of"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reservations": {
+                  Row: {
+                    "by_hand": boolean,"cost_c": number | null,"created_at": string,"created_by": string | null,"id": string,"item_id": string | null,"material_id": string,"order_id": string,"qty": number,"state": Database["public"]['Enums']["reservation_state"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "by_hand"?: boolean,"cost_c"?: number | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_id"?: string | null,"material_id": string,"order_id": string,"qty": number,"state"?: Database["public"]['Enums']["reservation_state"],"updated_at"?: string
+                  }
+                  Update: {
+                    "by_hand"?: boolean,"cost_c"?: number | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"item_id"?: string | null,"material_id"?: string,"order_id"?: string,"qty"?: number,"state"?: Database["public"]['Enums']["reservation_state"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reservations_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "material_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reviews": {
+                  Row: {
+                    "author": string,"city": string | null,"client_id": string,"created_at": string,"decided_at": string | null,"id": string,"lang": string,"order_id": string,"publish": boolean,"replied_at": string | null,"reply": string | null,"stars": number,"status": string,"text": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author": string,"city"?: string | null,"client_id": string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang": string,"order_id": string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars": number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "author"?: string,"city"?: string | null,"client_id"?: string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"order_id"?: string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars"?: number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "reviews_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stock_moves": {
+                  Row: {
+                    "cost_c": number | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["move_kind"],"material_id": string,"order_id": string | null,"qty": number,"reason": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_c"?: number | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["move_kind"],"material_id": string,"order_id"?: string | null,"qty": number,"reason"?: string | null
+                  }
+                  Update: {
+                    "cost_c"?: number | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["move_kind"],"material_id"?: string,"order_id"?: string | null,"qty"?: number,"reason"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_moves_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "material_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"suppliers": {
+                  Row: {
+                    "active": boolean,"created_at": string,"created_by": string | null,"demo": boolean,"email": string | null,"id": string,"lead_days": number | null,"name": string,"note": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"created_by"?: string | null,"demo"?: boolean,"email"?: string | null,"id"?: string,"lead_days"?: number | null,"name": string,"note"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"created_by"?: string | null,"demo"?: boolean,"email"?: string | null,"id"?: string,"lead_days"?: number | null,"name"?: string,"note"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suppliers_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"whatsapp_contacts": {
+                  Row: {
+                    "created_at": string,"last_in_at": string | null,"last_out_at": string | null,"name": string | null,"phone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"last_in_at"?: string | null,"last_out_at"?: string | null,"name"?: string | null,"phone": string
+                  }
+                  Update: {
+                    "created_at"?: string,"last_in_at"?: string | null,"last_out_at"?: string | null,"name"?: string | null,"phone"?: string
                   }
                   Relationships: [
                     
@@ -152,18 +1284,623 @@ export type Database = {
                 }
           }
           Views: {
-            [_ in never]: never
+            "appointment_list": {
+                  Row: {
+                    "address": string | null,"city": string | null,"client_city": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"done_at": string | null,"id": string,"kind": Database["public"]['Enums']["appointment_kind"],"measures": Json | null,"minutes": number,"note": string | null,"photos_n": number | null,"report": string | null,"request_id": string | null,"request_number": string | null,"staff_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["appointment_status"],"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "quote_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["client_id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"delivery_list": {
+                  Row: {
+                    "address": string | null,"city": string | null,"client_city": string | null,"client_name": string,"client_phone": string | null,"cod_c": number,"courier": string | null,"created_at": string,"delivered_at": string | null,"driver_id": string | null,"due_on": string | null,"fee_c": number,"id": string,"install": boolean,"items_n": number | null,"mode": Database["public"]['Enums']["delivery_mode"],"number": string,"order_id": string,"order_status": Database["public"]['Enums']["order_status"],"out_at": string | null,"planned_on": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "deliveries_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"material_list": {
+                  Row: {
+                    "active": boolean,"available": number | null,"id": string,"kind": Database["public"]['Enums']["material_kind"],"lead_days": number | null,"low": boolean | null,"min_qty": number,"name": string,"note": string | null,"on_hand": number,"reserved": number | null,"supplier_id": string | null,"supplier_name": string | null,"supplier_phone": string | null,"unit": Database["public"]['Enums']["stock_unit"],"updated_at": string,"variant": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "materials_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"move_list": {
+                  Row: {
+                    "by_name": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["move_kind"],"material_id": string,"number": string | null,"qty": number,"reason": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_moves_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "material_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_moves_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_list": {
+                  Row: {
+                    "agreed_c": number,"client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"deposit_c": number,"due_on": string | null,"held_c": number | null,"id": string,"left_c": number | null,"number": string,"paid_c": number | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"]
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"production_board": {
+                  Row: {
+                    "client_name": string,"created_at": string,"done_n": number | null,"due_on": string | null,"id": string,"items_n": number | null,"number": string,"status": Database["public"]['Enums']["order_status"],"steps_n": number | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"purchase_line_list": {
+                  Row: {
+                    "id": string,"kind": Database["public"]['Enums']["material_kind"],"material_id": string,"material_name": string,"position": number,"purchase_id": string,"qty": number,"received_qty": number,"unit": Database["public"]['Enums']["stock_unit"],"variant": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_lines_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "material_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_lines_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_lines_purchase_id_fkey"
+      columns: ["purchase_id"]
+isOneToOne: false
+      referencedRelation: "purchase_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_lines_purchase_id_fkey"
+      columns: ["purchase_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"purchase_list": {
+                  Row: {
+                    "created_at": string,"expected_on": string | null,"id": string,"lead_days": number | null,"lines": number | null,"note": string | null,"number": string,"received_at": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["purchase_status"],"supplier_email": string | null,"supplier_id": string,"supplier_name": string,"supplier_phone": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_orders_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quote_list": {
+                  Row: {
+                    "client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"id": string,"number": string,"request_id": string | null,"sent_at": string | null,"status": Database["public"]['Enums']["quote_status"],"total_c": number,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "request_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"request_list": {
+                  Row: {
+                    "assigned_to": string | null,"city": string | null,"client_email": string | null,"client_id": string,"client_name": string,"client_phone": string | null,"created_at": string,"duplicate": boolean | null,"first_reply_at": string | null,"id": string,"number": string,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "requests_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reservation_list": {
+                  Row: {
+                    "by_hand": boolean,"created_at": string,"id": string,"item_id": string | null,"item_label": string | null,"kind": Database["public"]['Enums']["material_kind"],"material_id": string,"material_name": string,"number": string,"order_id": string,"qty": number,"state": Database["public"]['Enums']["reservation_state"],"unit": Database["public"]['Enums']["stock_unit"],"variant": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "reservations_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "order_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "material_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_material_id_fkey"
+      columns: ["material_id"]
+isOneToOne: false
+      referencedRelation: "materials"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
-            "auth_role":
+            "accept_quote":
+{ Args: { "p_id": string,"p_version": number }; Returns: string
+                           },
+"accept_quote_core":
+{ Args: { "p_by": string,"p_id": string }; Returns: string
+                           },
+"add_appointment_photo":
+{ Args: { "p_appointment": string,"p_path": string }; Returns: string
+                           },
+"add_delivery_photo":
+{ Args: { "p_delivery": string,"p_path": string }; Returns: string
+                           },
+"add_order_photo":
+{ Args: { "p_item": string,"p_order": string,"p_path": string,"p_step": Database["public"]['Enums']["step_kind"] }; Returns: string
+                           },
+"apply_move":
+{ Args: { "p_cost": number,"p_kind": Database["public"]['Enums']["move_kind"],"p_material": string,"p_order": string,"p_qty": number,"p_reason": string }; Returns: undefined
+                           },
+"appointment_step":
+{ Args: { "p": Json,"p_id": string,"p_to": Database["public"]['Enums']["appointment_status"],"p_version": number }; Returns: Json
+                           },
+"auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
+                           },
+"automation_claim":
+{ Args: { "p_key": string,"p_subjects": (string)[] }; Returns: (string)[]
+                           },
+"automation_done":
+{ Args: { "p_detail"?: Json,"p_key": string,"p_ok": boolean,"p_subjects": (string)[] }; Returns: undefined
+                           },
+"automation_due":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"automation_due_9b":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"automation_due_9c":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"automation_due_core":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"cancel_order":
+{ Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
+                           },
+"cancel_payment_link":
+{ Args: { "p_link": string }; Returns: undefined
+                           },
+"cancel_purchase":
+{ Args: { "p_id": string,"p_version": number }; Returns: undefined
+                           },
+"change_price":
+{ Args: { "p_amount": number,"p_order": string,"p_reason": string,"p_version": number }; Returns: undefined
+                           },
+"check_team":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"clean_measures":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"client_accept":
+{ Args: { "p_quote": string,"p_token": string }; Returns: string
+                           },
+"client_link_for":
+{ Args: { "p_order": string,"p_quote": string }; Returns: {
+              "expires_at": string,"id": string,"token": string
+            }[]
+                           },
+"client_pay":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"client_review":
+{ Args: { "p_publish": boolean,"p_stars": number,"p_text": string,"p_token": string }; Returns: string
+                           },
+"client_view":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"client_view_core":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"count_stock":
+{ Args: { "p_counts": Json,"p_reason": string }; Returns: Json
+                           },
+"courier_paid":
+{ Args: { "p_on": string,"p_payment": string }; Returns: undefined
+                           },
+"create_payment_link":
+{ Args: { "p_amount": number,"p_days"?: number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_order": string }; Returns: string
+                           },
+"create_payment_link_core":
+{ Args: { "p_amount": number,"p_by": string,"p_days": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_order": string }; Returns: string
+                           },
+"create_quote":
+{ Args: { "p_client": string,"p_lines": Json,"p_request": string }; Returns: string
+                           },
+"dashboard":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"decline_quote":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"delivery_step":
+{ Args: { "p_id": string,"p_signature"?: string,"p_signed_by"?: string,"p_to": Database["public"]['Enums']["delivery_status"] }; Returns: Json
+                           },
+"demo_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"drop_reservation":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"extend_client_link":
+{ Args: { "p_days": number,"p_link": string }; Returns: string
                            },
 "is_manager":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_team":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"items_free":
+{ Args: { "p_order": string,"p_skip": string }; Returns: (string)[]
+                           },
+"link_of_quote":
+{ Args: { "p_quote": string }; Returns: {
+              "created_at": string,
+"expires_at": string | null,
+"id": string,
+"quote_id": string | null,
+"request_id": string | null,
+"token": string,
+"updated_at": string,
+"updated_by": string | null,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "client_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"link_order":
+{ Args: { "p_link": string }; Returns: {
+              "agreed_c": number,
+"cancel_reason": string | null,
+"cancelled_at": string | null,
+"client_id": string,
+"created_at": string,
+"created_by": string | null,
+"deposit_c": number,
+"deposit_outcome": string | null,
+"due_on": string | null,
+"id": string,
+"lead_time": string | null,
+"note": string | null,
+"number": string,
+"quote_id": string | null,
+"request_id": string | null,
+"status": Database["public"]['Enums']["order_status"],
+"updated_at": string,
+"updated_by": string | null,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"link_quotes":
+{ Args: { "p_link": string }; Returns: string[]
+                           },
+"log_visit":
+{ Args: { "a": Omit<Database["public"]['Tables']["appointments"]['Row'], Database["public"]['Tables']["appointments"]['ComputedFields']>,"p_action": string }; Returns: undefined
+                           },
+"mark_demo":
+{ Args: { "p_clients": (string)[],"p_materials": (string)[],"p_suppliers": (string)[] }; Returns: undefined
+                           },
+"material_costs":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "cost_c": number,"id": string
+            }[]
+                           },
+"move_stock":
+{ Args: { "p_cost": number,"p_kind": string,"p_material": string,"p_qty": number,"p_reason": string,"p_version": number }; Returns: number
+                           },
+"my_notify_prefs":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"new_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"next_number":
+{ Args: { "p_kind": string }; Returns: string
+                           },
+"notify_default":
+{ Args: { "p_alert": string,"p_role": Database["public"]['Enums']["app_role"] }; Returns: boolean
+                           },
+"open_link":
+{ Args: { "p_token": string }; Returns: {
+              "created_at": string,
+"expires_at": string | null,
+"id": string,
+"quote_id": string | null,
+"request_id": string | null,
+"token": string,
+"updated_at": string,
+"updated_by": string | null,
+"version": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "client_links"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"order_cost":
+{ Args: { "p_order": string }; Returns: Record<string, unknown>
+                           },
+"order_money":
+{ Args: { "p_order": string }; Returns: Record<string, unknown>
+                           },
+"order_work":
+{ Args: { "p_client": boolean,"p_order": string }; Returns: Json
+                           },
+"payment_link_view":
+{ Args: { "p_token": string }; Returns: {
+              "amount_c": number,"client_email": string,"client_name": string,"client_phone": string,"kind": Database["public"]['Enums']["pay_kind"],"lang": string,"oid": string,"order_number": string,"status": string
+            }[]
+                           },
+"public_reviews":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"purchase_costs":
+{ Args: { "p_id": string }; Returns: {
+              "id": string,"unit_cost_c": number
+            }[]
+                           },
+"purge_demo":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"purge_demo_core":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"push_recipients":
+{ Args: { "p_alert": string,"p_user"?: string }; Returns: {
+              "auth": string,"endpoint": string,"id": string,"p256dh": string,"user_id": string
+            }[]
+                           },
+"push_result":
+{ Args: { "p_id": string,"p_result": string }; Returns: undefined
+                           },
+"push_subscribe":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_label": string,"p_p256dh": string }; Returns: string
+                           },
+"put_quote_lines":
+{ Args: { "p_lines": Json,"p_quote": string }; Returns: number
+                           },
+"quote_root":
+{ Args: { "p_quote": string }; Returns: string
+                           },
+"receive_purchase":
+{ Args: { "p_id": string,"p_lines": Json,"p_version": number }; Returns: string
+                           },
+"record_cmi_payment":
+{ Args: { "p_amount": number,"p_external_id": string,"p_oid": string }; Returns: string
+                           },
+"record_payment":
+{ Args: { "p_amount": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_order": string }; Returns: string
+                           },
+"reserve_by_hand":
+{ Args: { "p_material": string,"p_order": string,"p_qty": number }; Returns: undefined
+                           },
+"reserve_order":
+{ Args: { "p_needs": Json,"p_order": string }; Returns: Json
+                           },
+"reset_client_link":
+{ Args: { "p_link": string }; Returns: string
+                           },
+"revise_quote":
+{ Args: { "p_id": string }; Returns: string
+                           },
+"save_appointment":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: string
+                           },
+"save_delivery":
+{ Args: { "p": Json,"p_id": string,"p_order": string,"p_version": number }; Returns: string
+                           },
+"save_material":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: string
+                           },
+"save_purchase":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: string
+                           },
+"save_quote":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: number
+                           },
+"save_supplier":
+{ Args: { "p": Json,"p_id": string,"p_version": number }; Returns: string
+                           },
+"send_purchase":
+{ Args: { "p_id": string,"p_version": number }; Returns: undefined
+                           },
+"send_quote":
+{ Args: { "p_channel": string,"p_id": string,"p_version": number }; Returns: undefined
+                           },
+"set_item_steps":
+{ Args: { "p_item": string,"p_steps": (Database["public"]['Enums']["step_kind"])[] }; Returns: undefined
+                           },
+"show_order_photo":
+{ Args: { "p_photo": string,"p_shown": boolean }; Returns: undefined
+                           },
+"steps_for":
+{ Args: { "p_design": Json }; Returns: (Database["public"]['Enums']["step_kind"])[]
+                           },
+"submit_request":
+{ Args: { "p": Json }; Returns: {
+              "duplicate_of": string,"id": string,"number": string,"spam": boolean
+            }[]
+                           },
+"take_rate_limit":
+{ Args: { "p_key": string,"p_max": number,"p_window": string }; Returns: boolean
+                           },
+"tick_step":
+{ Args: { "p_done": boolean,"p_step": string }; Returns: Json
+                           },
+"today_local":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"void_payment":
+{ Args: { "p_payment": string,"p_reason": string }; Returns: undefined
+                           },
+"whatsapp_inbound":
+{ Args: { "p_msg": Json }; Returns: Json
+                           },
+"whatsapp_window":
+{ Args: { "p_now": string,"p_phone": string }; Returns: string
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded"
+            "app_role": "manager"|"staff","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -283,7 +2020,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"shop_order_status": ["new","confirmed","deposit_paid","in_production","ready","delivered","cancelled"],"shop_payment_status": ["unpaid","deposit_paid","paid","refunded"]
+            "app_role": ["manager", "staff"],"shop_order_status": ["new","confirmed","deposit_paid","in_production","ready","delivered","cancelled"],"shop_payment_status": ["unpaid","deposit_paid","paid","refunded"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"]
           }
         }
 } as const

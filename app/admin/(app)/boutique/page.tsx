@@ -2,8 +2,9 @@ import { requireManager } from "@/lib/auth/session";
 import { DEFAULT_SETTINGS, mergeDeep } from "@/lib/shop/settings";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ShopForm } from "./ShopForm";
+import { ShopNav } from "./ShopNav";
 
-export const metadata = { title: "Boutique" };
+export const metadata = { title: "Réglages boutique" };
 
 export default async function Shop() {
   await requireManager();
@@ -12,7 +13,8 @@ export default async function Shop() {
   const s = mergeDeep(DEFAULT_SETTINGS, data?.data ?? {});
   return (
     <>
-      <header className="page-head"><div><h1>Boutique</h1><p className="meta">Paiements, acompte, livraison et tarifs du sur-mesure. Tout ce qui est ici s’affiche sur le site.</p></div></header>
+      <header className="page-head"><div><h1>Réglages boutique</h1><p className="meta">Paiements, acompte, livraison et tarifs du sur-mesure. Tout ce qui est ici s’affiche sur le site.</p></div></header>
+      <ShopNav here="/admin/boutique" />
       <ShopForm s={s} />
     </>
   );

@@ -1,0 +1,38 @@
+import { requireManager } from "@/lib/auth/session";
+import { toOrder } from "@/lib/stock/purchase";
+import { BackLink } from "../../BackLink";
+import { PurchaseForm } from "../PurchaseForm";
+import { formOptions } from "../data";
+
+export const metadata = { title: "Nouveau bon de commande" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** a new purchase order; ?fournisseur=<id> starts it with that supplier's materials under their minimum */
+export default async function NewPurchase({ searchParams }: { searchParams: Promise<{ fournisseur?: string }> }) {
+  await requireManager();
+  const { fournisseur = "" } = await searchParams;
+  const { suppliers, materials } = await formOptions();
+  const sup = UUID.test(fournisseur) && suppliers.some((s) => s.id === fournisseur) ? fournisseur : "";
+  const lines = sup
+    ? materials.filter((m) => m.supplier_id === sup && m.low)
+        .map((m) => ({ material: m.id, qty: String(toOrder(m)).replace(".", ","), cost: m.cost }))
+        .filter((l) => l.qty !== "0")
+    : [];
+  return (
+    <>
+      <BackLink href="/admin/stock/commandes" label="Bons de commande" />
+      <header className="page-head">
+        <div>
+          <h1>Nouveau bon de commande</h1>
+          {lines.length > 0 && <p className="meta" data-prefilled>{lines.length} matériau{lines.length > 1 ? "x" : ""} sous le minimum, quantité pour revenir au double du minimum.</p>}
+        </div>
+      </header>
+      {suppliers.length === 0 ? (
+        <p className="card empty"><span>Ajoutez d&apos;abord un fournisseur dans l&apos;onglet Fournisseurs.</span></p>
+      ) : (
+        <PurchaseForm suppliers={suppliers} materials={materials} v={{ supplier: sup, expected: "", note: "", lines }} />
+      )}
+    </>
+  );
+}

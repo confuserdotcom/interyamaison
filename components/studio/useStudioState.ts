@@ -6,7 +6,8 @@ import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { type Box, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
-import type { View } from "./Scene";
+import type { People, View } from "./Scene";
+import { MAX_PEOPLE, PERSON, PRESETS } from "@/lib/visibility";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
 import { DEFAULT_WALL_SIZE, ROOMS, wallParam } from "@/lib/rooms";
@@ -76,7 +77,28 @@ export function useStudioState() {
 
   // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
   // any other group, moving the mirror, or the button brings the room back
-  const [close, setClose] = useState(false);
+  const [close, setCloseRaw] = useState(false);
+  // "Me in front of it": up to three people, one standing in front of the mirror, maybe seen through their eyes
+  const [people, setPeople] = useState<People>({ heights: [PRESETS.adult], active: 0, eye: false });
+  // the close-up and the eye view are two places for the one camera
+  const setClose = useCallback((on: boolean) => {
+    setCloseRaw(on);
+    if (on) setPeople((p) => (p.eye ? { ...p, eye: false } : p));
+  }, []);
+  const lookThrough = (eye: boolean) => {
+    setPeople((p) => ({ ...p, eye }));
+    if (eye) { setCloseRaw(false); setView((v) => ({ ...v, figure: true })); }
+  };
+  const setHeight = (i: number, cm: number) =>
+    setPeople((p) => ({ ...p, heights: p.heights.map((h, j) => (j === i ? Math.max(PERSON.min, Math.min(PERSON.max, Math.round(cm))) : h)) }));
+  const addPerson = () => setPeople((p) => (p.heights.length >= MAX_PEOPLE ? p : { ...p, heights: [...p.heights, PRESETS.child] }));
+  const removePerson = (i: number) =>
+    setPeople((p) => {
+      if (p.heights.length <= 1) return p;
+      const active = p.active === i ? 0 : p.active > i ? p.active - 1 : p.active;
+      return { ...p, heights: p.heights.filter((_, j) => j !== i), active };
+    });
+  const setFront = (i: number) => setPeople((p) => ({ ...p, active: i }));
 
   const set = (patch: Partial<MirrorSpec>) => setSpec((cur) => normalize({ ...cur, ...patch }));
   const show = (patch: Partial<View>) => setView((cur) => ({ ...cur, ...patch }));
@@ -177,7 +199,7 @@ export function useStudioState() {
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

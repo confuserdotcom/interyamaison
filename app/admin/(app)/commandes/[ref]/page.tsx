@@ -26,7 +26,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
     <>
       <header className="page-head">
         <div>
-          <p className="meta"><Link className="link" href="/admin/commandes">Commandes</Link></p>
+          <p className="meta"><Link className="link" href="/admin/commandes">Commandes boutique</Link></p>
           <h1>{o.ref} — {o.customer_name}</h1>
           <p className="meta">{formatDateTime(o.created_at)} · <span className={`pill ${ORDER_STATUS[o.status].pill}`}>{ORDER_STATUS[o.status].label}</span></p>
         </div>

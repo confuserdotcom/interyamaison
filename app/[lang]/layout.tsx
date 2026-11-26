@@ -7,6 +7,7 @@ import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
 import { MotionLoader } from "@/components/motion/MotionLoader";
 import { Reveal } from "@/components/motion/Reveal";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { TrackClicks } from "@/components/TrackClicks";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
@@ -43,6 +44,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <Reveal />
         <Analytics />
         <TrackClicks />
+        <SiteAnalytics />
         <SpeedInsights />
       </body>
     </html>

@@ -1,0 +1,51 @@
+"use client";
+import { Eye, EyeOff, RotateCcw } from "lucide-react";
+import { useActionState } from "react";
+import type { FormState } from "@/lib/auth/session";
+import { Alert } from "../../Alert";
+import { decideReview } from "./actions";
+
+/** what the manager can do with one review: publish it (if the client agreed), hide it, reopen it, answer it */
+export function ReviewActions({ id, version, status, publish, reply }: { id: string; version: number; status: string; publish: boolean; reply: string | null }) {
+  const [state, act, busy] = useActionState<FormState, FormData>(decideReview, {});
+  return (
+    <div className="stack review-actions">
+      <form action={act} className="row">
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="version" value={version} />
+        {status !== "approved" && publish && (
+          <button className="btn btn-small" name="do" value="approve" disabled={busy} data-review-approve>
+            <Eye aria-hidden="true" strokeWidth={1.75} />Publier sur le site
+          </button>
+        )}
+        {status !== "approved" && !publish && status === "new" && (
+          <button className="btn btn-small" name="do" value="approve" disabled={busy} data-review-approve>
+            <Eye aria-hidden="true" strokeWidth={1.75} />Marquer comme lu
+          </button>
+        )}
+        {status !== "hidden" && (
+          <button className="btn btn-quiet btn-small" name="do" value="hide" disabled={busy} data-review-hide>
+            <EyeOff aria-hidden="true" strokeWidth={1.75} />Masquer
+          </button>
+        )}
+        {status !== "new" && (
+          <button className="btn btn-quiet btn-small" name="do" value="reopen" disabled={busy} data-review-reopen>
+            <RotateCcw aria-hidden="true" strokeWidth={1.75} />Remettre à lire
+          </button>
+        )}
+      </form>
+      <form action={act} className="stack">
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="version" value={version} />
+        <input type="hidden" name="do" value="reply" />
+        <label className="field">
+          <span>Réponse de l&apos;atelier{publish ? ", visible sur le site avec l'avis" : ", visible par le client sur sa page"}</span>
+          <textarea name="reply" maxLength={1500} rows={3} defaultValue={reply ?? ""} data-review-reply />
+        </label>
+        <div><button className="btn btn-quiet btn-small" disabled={busy} data-review-reply-save>{busy ? "Enregistrement…" : "Enregistrer la réponse"}</button></div>
+      </form>
+      {state.ok && <Alert kind="ok">{state.ok}</Alert>}
+      {state.error && <Alert kind="bad">{state.error}</Alert>}
+    </div>
+  );
+}

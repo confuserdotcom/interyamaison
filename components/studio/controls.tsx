@@ -38,10 +38,15 @@ export function Slider({ label, value, min, max, step = 1, unit = "cm", typed = 
   return (
     <div className="slider">
       <label>
-        <span>{label}</span>
-        <input type="range" min={min} max={max} step={step} value={value} disabled={min >= max} onChange={(e) => onChange(+e.target.value)} />
+        {/* the unit is part of the name too: Chrome ignores aria-valuetext on a native slider, Safari reads it */}
+        <span>{label}{unit && <span className="sr-only"> ({unit})</span>}</span>
+        <input
+          type="range" min={min} max={max} step={step} value={value} disabled={min >= max}
+          aria-valuetext={unit ? `${value} ${unit}` : undefined} onChange={(e) => onChange(+e.target.value)}
+        />
       </label>
-      {typed ? <CmInput label={label} value={value} min={min} max={max} unit={unit} onChange={onChange} /> : <output>{value}{unit && ` ${unit}`}</output>}
+      {/* a screen reader hears the value from the slider itself; the printed one would repeat it */}
+      {typed ? <CmInput label={label} value={value} min={min} max={max} unit={unit} onChange={onChange} /> : <output aria-hidden="true">{value}{unit && ` ${unit}`}</output>}
     </div>
   );
 }

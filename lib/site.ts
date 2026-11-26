@@ -1,4 +1,5 @@
 import { type Locale, locales } from "./locales";
+import type { Seen } from "./visibility";
 
 export { type Locale, locales };
 
@@ -72,10 +73,41 @@ const fr = {
     title: "Configurateur 3D — Interya",
     description: "Composez votre miroir en 3D et placez-le dans une salle de bain, un salon, un bureau ou un salon de coiffure. Forme, dimensions, cadre, verre, LED.",
     h1: "Votre miroir, à vos mesures",
-    groups: { place: "Le lieu", shape: "Forme et taille", finish: "Cadre et verre", light: "Éclairage", position: "Emplacement" },
+    groups: { place: "Le lieu", shape: "Forme et taille", finish: "Cadre et verre", light: "Éclairage", position: "Emplacement", people: "Moi devant" },
     room: "Pièce",
     rooms: { living: "Salon", hall: "Entrée", bath: "Salle de bain", bedroom: "Chambre", office: "Bureau", salon: "Salon de coiffure", shop: "Boutique" },
     wall: "Couleur du mur",
+    custom: {
+      name: "Votre dessin",
+      legend: "Votre propre forme",
+      intro: "Importez un fichier SVG ou DXF, ou dessinez le contour au doigt ou à la souris. Le fichier reste sur votre appareil.",
+      file: "Importer un SVG ou un DXF",
+      draw: "Dessiner la forme",
+      drawPad: "Zone de dessin : tracez le contour d’un seul geste",
+      drawHint: "Tracez le contour d’un seul geste : il sera lissé et fermé.",
+      use: "Utiliser ce dessin",
+      clear: "Effacer",
+      cancel: "Annuler",
+      ready: (w: number, h: number) => `Votre forme est prête : ${w} × ${h} cm.`,
+      widened: {
+        size: (w: number) => `Mise à ${w} cm de large pour rester dans les tailles possibles.`,
+        bit: (w: number) => `Agrandie à ${w} cm de large : plus petite, la fraise de 3 mm n’entrerait pas dans les creux.`,
+      },
+      problems: {
+        empty: "Aucun contour trouvé.",
+        unreadable: "Ce fichier n’est ni un SVG ni un DXF lisible.",
+        big: "Ce fichier est trop lourd : 2 Mo au plus.",
+        open: "Le contour n’est pas fermé : son dernier point doit rejoindre le premier.",
+        pieces: (n: number) => `Le dessin a ${n} morceaux séparés : un miroir se découpe d’une seule pièce.`,
+        crossing: "Le contour se croise lui-même : un miroir ne peut pas être découpé ainsi.",
+        radius: "Certains creux sont trop serrés pour la fraise de 3 mm, même à la plus grande taille.",
+        size: "Ces proportions ne tiennent dans aucune taille possible sur ce mur.",
+      },
+    },
+    wallSize: "Votre mur",
+    wallW: "Largeur",
+    wallH: "Hauteur sous plafond",
+    wallNote: (w: [string, string], h: [string, string]) => `Tapez vos mesures : de ${w[0]} à ${w[1]} de large, de ${h[0]} à ${h[1]} de haut.`,
     walls: { cream: "Blanc cassé", linen: "Lin", sage: "Sauge", clay: "Terre cuite", mist: "Bleu brume", charcoal: "Anthracite" },
     dimensions: "Dimensions",
     width: "Largeur",
@@ -104,7 +136,28 @@ const fr = {
     imageOnly: "Image seule",
     downloadNote: "En haute définition, avec la fiche et le lien de ce miroir.",
     exportFailed: "L’image n’a pas pu être préparée sur cet appareil. Réessayez, ou envoyez-nous le lien.",
-    figure: "Silhouette de 1,70 m",
+    people: {
+      person: (n: number) => `Personne ${n}`,
+      height: "Taille",
+      presets: { child: "Enfant", adult: "Adulte", tall: "Grand" },
+      add: "Ajouter une personne",
+      remove: "Retirer",
+      front: "Devant le miroir",
+      show: "Les voir dans la pièce",
+      eye: "Voir avec ses yeux",
+      stand: (d: string) => `Debout à ${d} du mur, face au milieu du miroir.`,
+      seen: (m: string, s: Seen) => {
+        const from = { head: "de la tête", eyes: "des yeux", chin: "du menton", shoulders: "des épaules", chest: "de la poitrine", waist: "de la taille", hips: "des hanches", knees: "des genoux", feet: "des pieds" };
+        const to = { head: "à la tête", eyes: "aux yeux", chin: "au menton", shoulders: "aux épaules", chest: "à la poitrine", waist: "à la taille", hips: "aux hanches", knees: "aux genoux", feet: "aux pieds" };
+        switch (s.kind) {
+          case "none": return `À ${m}, vous ne vous voyez pas dans ce miroir.`;
+          case "whole": return `À ${m}, vous vous voyez en entier, de la tête aux pieds.`;
+          case "top": return `À ${m}, vous ne voyez que le haut de votre tête.`;
+          case "span": return `À ${m}, vous vous voyez ${from[s.from]} ${to[s.to]}.`;
+          case "noFace": return `À ${m}, votre visage reste hors du miroir : vous voyez ${from[s.from]} ${to[s.to]}.`;
+        }
+      },
+    },
     dims: "Cotes",
     area: "Surface de verre",
     weight: "Poids estimé",
@@ -116,6 +169,7 @@ const fr = {
     fromFloor: (y: number) => `à ${y} cm du sol`,
     hint: "Faites glisser la pièce pour tourner autour. Faites glisser le miroir pour le déplacer.",
     hintWall: "Faites glisser la pièce pour tourner autour, le miroir pour le déplacer. Touchez-le : il se balance.",
+    view3d: (room: string, shape: string, size: string) => `Aperçu 3D : miroir ${shape.toLowerCase()} de ${size}, dans la pièce ${room.toLowerCase()}`,
     noWebgl: "L’aperçu 3D ne peut pas s’afficher sur cet appareil. Vos choix restent pris en compte dans la demande de devis.",
   },
   rooms: {
@@ -194,10 +248,41 @@ const en: typeof fr = {
     title: "3D configurator — Interya",
     description: "Compose your mirror in 3D and place it in a bathroom, a living room, an office or a hair salon. Shape, size, frame, glass, LED.",
     h1: "Your mirror, to your measurements",
-    groups: { place: "The place", shape: "Shape and size", finish: "Frame and glass", light: "Lighting", position: "Position" },
+    groups: { place: "The place", shape: "Shape and size", finish: "Frame and glass", light: "Lighting", position: "Position", people: "Me in front of it" },
     room: "Room",
     rooms: { living: "Living room", hall: "Hallway", bath: "Bathroom", bedroom: "Bedroom", office: "Office", salon: "Hair salon", shop: "Shop" },
     wall: "Wall colour",
+    custom: {
+      name: "Your design",
+      legend: "Your own shape",
+      intro: "Upload an SVG or DXF file, or draw the outline with a finger or the mouse. The file stays on your device.",
+      file: "Upload an SVG or DXF",
+      draw: "Draw the shape",
+      drawPad: "Drawing area: trace the outline in one stroke",
+      drawHint: "Trace the outline in one stroke: it is smoothed and closed for you.",
+      use: "Use this drawing",
+      clear: "Clear",
+      cancel: "Cancel",
+      ready: (w: number, h: number) => `Your shape is ready: ${w} × ${h} cm.`,
+      widened: {
+        size: (w: number) => `Set to ${w} cm wide to stay within the sizes we make.`,
+        bit: (w: number) => `Made ${w} cm wide: any smaller and the 3 mm bit could not reach into the inside curves.`,
+      },
+      problems: {
+        empty: "No outline found.",
+        unreadable: "This file is not a readable SVG or DXF.",
+        big: "This file is too large: 2 MB at most.",
+        open: "The outline is not closed: its last point must meet the first.",
+        pieces: (n: number) => `The drawing has ${n} separate pieces: a mirror is cut in one piece.`,
+        crossing: "The outline crosses itself: a mirror cannot be cut that way.",
+        radius: "Some inside curves are too tight for the 3 mm bit, even at the largest size.",
+        size: "These proportions fit no size we can make on this wall.",
+      },
+    },
+    wallSize: "Your wall",
+    wallW: "Width",
+    wallH: "Floor to ceiling",
+    wallNote: (w: [string, string], h: [string, string]) => `Type in your own: ${w[0]} to ${w[1]} wide, ${h[0]} to ${h[1]} high.`,
     walls: { cream: "Off-white", linen: "Linen", sage: "Sage", clay: "Terracotta", mist: "Mist blue", charcoal: "Charcoal" },
     dimensions: "Size",
     width: "Width",
@@ -226,7 +311,26 @@ const en: typeof fr = {
     imageOnly: "Image only",
     downloadNote: "In high definition, with this mirror’s details and link.",
     exportFailed: "The image could not be prepared on this device. Try again, or send us the link.",
-    figure: "1.70 m figure",
+    people: {
+      person: (n: number) => `Person ${n}`,
+      height: "Height",
+      presets: { child: "Child", adult: "Adult", tall: "Tall" },
+      add: "Add a person",
+      remove: "Remove",
+      front: "In front of the mirror",
+      show: "Show them in the room",
+      eye: "See through their eyes",
+      stand: (d: string) => `Standing ${d} from the wall, facing the middle of the mirror.`,
+      seen: (m: string, s: Seen) => {
+        switch (s.kind) {
+          case "none": return `At ${m} you don’t see yourself in this mirror.`;
+          case "whole": return `At ${m} you see yourself in full, head to toe.`;
+          case "top": return `At ${m} you see only the top of your head.`;
+          case "span": return `At ${m} you see yourself from ${s.from} to ${s.to}.`;
+          case "noFace": return `At ${m} your face is out of the glass: you see from your ${s.from} to your ${s.to}.`;
+        }
+      },
+    },
     dims: "Measurements",
     area: "Glass surface",
     weight: "Estimated weight",
@@ -238,6 +342,7 @@ const en: typeof fr = {
     fromFloor: (y: number) => `${y} cm from the floor`,
     hint: "Drag the room to look around. Drag the mirror to move it.",
     hintWall: "Drag the room to look around, the mirror to move it. Touch it: it swings.",
+    view3d: (room: string, shape: string, size: string) => `3D preview: ${shape.toLowerCase()} mirror, ${size}, in the ${room.toLowerCase()}`,
     noWebgl: "The 3D preview cannot be shown on this device. Your choices are still included in the quote request.",
   },
   rooms: {
@@ -261,3 +366,6 @@ const en: typeof fr = {
 
 export type Dict = typeof fr;
 export const dicts: Record<Locale, Dict> = { fr, en };
+
+/** A shape's name, the visitor's own design included. */
+export const shapeName = (t: Dict, shape: ShapeId | "custom") => (shape === "custom" ? t.studio.custom.name : t.config.shapes[shape]);

@@ -1,7 +1,9 @@
 "use client";
 
-import { LIMITS, isRound, ledIds, studioFrameIds, thicknessIds, toneIds } from "@/lib/mirror";
-import { type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
+import { useState } from "react";
+import { LIMITS, isRound, ledIds, sizeLimits, studioFrameIds, studioShapeIds, thicknessIds, toneIds } from "@/lib/mirror";
+import { widthRange } from "@/lib/customOutline";
+import { type Locale, dicts, glassIds, shapeName } from "@/lib/site";
 import {
   PIECE_LIMITS, artFrames, neonBackings, neonFonts, paperColors, patterns, woodStyles, woods,
   WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
@@ -9,6 +11,7 @@ import {
 import { PRESETS } from "@/lib/neon/spectrum";
 import { NeonPicker, tubePresets } from "@/components/neon/NeonPicker";
 import { Choice, Group, SWATCH, Slider, Toggle } from "./controls";
+import { CustomShape } from "./CustomShape";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
@@ -19,6 +22,12 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const pl = PL[lang];
   const { piece, setPiece, spec, set, view, show, setClose } = st;
   const round = isRound(spec.shape);
+  // "Votre dessin" picked before any design exists: the import and the draw pad show
+  const [ownOpen, setOwnOpen] = useState(false);
+  // a mirror no wider or taller than this wall leaves room for
+  const fit = sizeLimits(spec);
+  // the visitor's own design: the widths it can be made at
+  const designWidths = spec.shape === "custom" && spec.custom ? widthRange(spec.custom, fit) : null;
 
   if (piece?.kind === "neon") {
     return (
@@ -112,14 +121,43 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
       <Group title={s.groups.shape} open onZoom={setClose}>
         <fieldset>
           <legend>{t.config.shape}</legend>
-          <Choice name="shape" ids={shapeIds} value={spec.shape} label={(id) => t.config.shapes[id]} onPick={(shape) => set({ shape })} />
+          <Choice
+            name="shape" ids={studioShapeIds} value={ownOpen && !spec.custom ? "custom" : spec.shape} label={(id) => shapeName(t, id)}
+            onPick={(shape) => {
+              // the visitor's own design: picked again if there is one, else the way to make one opens
+              setOwnOpen(shape === "custom");
+              if (shape !== "custom" || spec.custom) set({ shape });
+            }}
+          />
         </fieldset>
+        {(spec.shape === "custom" || ownOpen) && (
+          <fieldset>
+            <legend>{s.custom.legend}</legend>
+            <CustomShape s={s.custom} width={spec.width} limits={fit} onShape={(custom, width) => set({ shape: "custom", custom, width })} />
+          </fieldset>
+        )}
         <fieldset>
           <legend>{s.dimensions}</legend>
-          <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={LIMITS.width[0]} max={LIMITS.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
-          {!round && <Slider label={s.height} value={spec.height} min={LIMITS.height[0]} max={LIMITS.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
+          {designWidths ? (
+            <>
+              {/* a design keeps its proportions: the height follows the width */}
+              <Slider label={s.width} value={spec.width} min={designWidths[0]} max={designWidths[1]} step={1} onChange={(width) => set({ width })} />
+              <p className="custom-height">{s.height} : {spec.height} cm</p>
+            </>
+          ) : (
+            <>
+              <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={fit.width[0]} max={fit.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
+              {!round && <Slider label={s.height} value={spec.height} min={fit.height[0]} max={fit.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
+            </>
+          )}
           {!round && (
-            <button type="button" className="text-btn" onClick={() => set({ width: spec.height, height: spec.width })}>{s.rotate}</button>
+            <button
+              type="button" className="text-btn"
+              onClick={() => set(designWidths && spec.custom
+                // a design turns a quarter round: its corners swap axes
+                ? { custom: { mm: spec.custom.mm.map(([x, y]) => [-y, x] as [number, number]) }, width: spec.height }
+                : { width: spec.height, height: spec.width })}
+            >{s.rotate}</button>
           )}
         </fieldset>
         <fieldset>

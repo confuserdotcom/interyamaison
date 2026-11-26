@@ -1,6 +1,6 @@
 "use client";
 
-import { type MirrorSpec, outline, spots } from "@/lib/mirror";
+import { type MirrorSpec, shapeOutline, spots } from "@/lib/mirror";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
 import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
@@ -24,7 +24,7 @@ export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec
           <rect x={sx(furniture.x - furniture.w / 2)} y={sy(furniture.top)} width={furniture.w} height={furniture.top} fill="#7b5a3c" opacity={0.85} />
         )}
         {!piece && spots(spec).map((p, i) => {
-          const pts = outline(spec.shape, spec.width, spec.height, 48);
+          const pts = shapeOutline(spec, 48);
           const base = spec.mount === "wall" ? spec.y + p.dy : 0;
           // outline is in metres, centred, y up: move it to the mirror's centre on the wall
           const d = pts.map(([x, y], k) => `${k ? "L" : "M"}${sx(p.x + x * 100).toFixed(1)} ${sy(base + spec.height / 2 + y * 100).toFixed(1)}`).join(" ") + "Z";

@@ -273,7 +273,7 @@ async function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
       <Head h1={c.h1} lede={c.lede} lang={lang} />
       <section className="pg-block">
         <div className="wrap contact-grid">
-          <ContactForm c={c} email={b.email} />
+          <ContactForm c={c} email={b.email} lang={lang} whatsapp={b.whatsapp} />
           <aside className="contact-direct">
             <h2>{c.directH}</h2>
             <dl>

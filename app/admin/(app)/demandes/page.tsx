@@ -5,8 +5,9 @@ import { formatDateTime } from "@/lib/admin/time";
 import { requireStaff } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { markLead } from "./actions";
+import { ShopNav } from "../boutique/ShopNav";
 
-export const metadata = { title: "Demandes" };
+export const metadata = { title: "Demandes boutique" };
 
 const KIND: Record<string, string> = { photo: "Photo à fabriquer", contact: "Message", abandoned: "Commande non terminée", assistant: "Conseiller" };
 
@@ -17,7 +18,8 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const { data: leads } = await sb.from("leads").select("*").eq("handled", vu === "1").order("created_at", { ascending: false }).limit(200);
   return (
     <>
-      <header className="page-head"><div><h1>Demandes</h1><p className="meta">Photos à chiffrer, messages, et clients partis avant la fin de leur commande.</p></div></header>
+      <header className="page-head"><div><h1>Demandes boutique</h1><p className="meta">Photos à chiffrer, messages du conseiller, et clients partis avant la fin de leur commande en ligne.</p></div></header>
+      <ShopNav here="/admin/demandes" />
       <nav aria-label="Filtrer"><ul className="subnav">
         <li><Link href="/admin/demandes" aria-current={vu !== "1" ? "page" : undefined}>À traiter</Link></li>
         <li><Link href="/admin/demandes?vu=1" aria-current={vu === "1" ? "page" : undefined}>Traitées</Link></li>

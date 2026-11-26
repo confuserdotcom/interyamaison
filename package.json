@@ -13,6 +13,7 @@
     "e2e:wall": "node scripts/e2e/wall-fill.mjs http://localhost:3112/fr/pieces/salon 1440 900 && node scripts/e2e/wall-fill.mjs http://localhost:3112/en/pieces/salon 390 844",
     "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
     "e2e:studio": "node scripts/e2e/studio.mjs http://localhost:3112 1440 900 && node scripts/e2e/studio.mjs http://localhost:3112 390 844",
+    "e2e:people": "node scripts/e2e/people.mjs http://localhost:3112 1440 900 && node scripts/e2e/people.mjs http://localhost:3112 390 844 && node scripts/e2e/people.mjs http://localhost:3112 1440 900 \"\" reduce",
     "e2e:export": "node scripts/e2e/export.mjs http://localhost:3112 1440 900 && node scripts/e2e/export.mjs http://localhost:3112 390 844",
     "e2e:shop": "node scripts/e2e/shop.mjs http://localhost:3112 1440 900 && node scripts/e2e/shop.mjs http://localhost:3112 390 844",
     "e2e:price": "node scripts/e2e/price-parity.mjs http://localhost:3112 1440 900 && node scripts/e2e/price-parity.mjs http://localhost:3112 390 844",
@@ -24,7 +25,18 @@
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:seed-users": "node scripts/db/seed-users.mjs",
     "check:secrets": "node scripts/check-client-secrets.mjs",
-    "e2e:admin": "node scripts/e2e/admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/admin.mjs http://localhost:3112 390 844"
+    "e2e:admin": "node scripts/e2e/admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/admin.mjs http://localhost:3112 390 844",
+    "e2e:requests": "npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844",
+    "e2e:paylinks": "npm run db:seed-users && node scripts/e2e/paylinks.mjs http://localhost:3112 1440 900 && node scripts/e2e/paylinks.mjs http://localhost:3112 390 844",
+    "e2e:clientlink": "npm run db:seed-users && node scripts/e2e/clientlink.mjs http://localhost:3112 1440 900 && node scripts/e2e/clientlink.mjs http://localhost:3112 390 844",
+    "e2e:production": "npm run db:seed-users && node scripts/e2e/production.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/production.mjs http://localhost:3112 390 844",
+    "e2e:deliveries": "npm run db:seed-users && node scripts/e2e/deliveries.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/deliveries.mjs http://localhost:3112 390 844",
+    "e2e:visits": "npm run db:seed-users && node scripts/e2e/visits.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/visits.mjs http://localhost:3112 390 844",
+    "e2e:quotes": "npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 390 844",
+    "e2e:reviews": "node scripts/e2e/reviews.mjs http://localhost:3112",
+    "e2e:wall-size": "node scripts/e2e/wall-size.mjs http://localhost:3112 1440 900 && node scripts/e2e/wall-size.mjs http://localhost:3112 390 844",
+    "e2e:custom": "node scripts/e2e/custom.mjs http://localhost:3112 1440 900 && node scripts/e2e/custom.mjs http://localhost:3112 390 844",
+    "e2e:stock": "npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 390 844"
   },
   "repository": {
     "type": "git",
@@ -36,6 +48,7 @@
   "homepage": "https://github.com/confuserdotcom/interyamaison#readme",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@react-pdf/renderer": "4.9.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
@@ -54,6 +67,7 @@
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
     "three": "^0.187.0",
+    "web-push": "^3.6.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -61,6 +75,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "sharp": "^0.35.5",

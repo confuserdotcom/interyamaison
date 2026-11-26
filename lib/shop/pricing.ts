@@ -4,7 +4,7 @@
 // (TTC) and editable from the admin (shop_settings.rates); the defaults are
 // test values until the owner sets the real ones.
 
-import { type MirrorSpec, area, outline, perimeter } from "@/lib/mirror";
+import { type MirrorSpec, area, perimeter, shapeOutline } from "@/lib/mirror";
 import { type Product, type Variant, finishOf } from "./catalog";
 import { type PieceSpec, neonTubeM } from "./pieces";
 
@@ -62,9 +62,10 @@ const est = (raw: number, min: number, spread: number, lines: Estimate["lines"])
 
 export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
   const m = r.mirror;
-  const pts = outline(s.shape, s.width, s.height);
+  const pts = shapeOutline(s);
   const a = area(pts), p = perimeter(pts);
-  const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[s.shape]) * (s.bevel ? 1 + m.bevelPct : 1);
+  // a visitor's own design is cut free-hand like the organic shape, and priced like it
+  const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[s.shape === "custom" ? "organic" : s.shape]) * (s.bevel ? 1 + m.bevelPct : 1);
   const frame = s.frame === "none" ? 0 : p * m.frameM[s.frame] * m.thickness[s.thickness];
   const led = s.led === "none" ? 0 : m.ledBase + p * m.ledM;
   const fog = s.antifog ? Math.max(150, a * m.antifogM2) : 0;

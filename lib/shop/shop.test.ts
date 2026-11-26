@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
 import { formToValues, parseProduct, toValues } from "@/lib/admin/productForm";
-import { cmiHash, cmiVerify } from "@/lib/payments/cmi";
+import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
 import { SEED_PRODUCTS, categoryIds } from "./catalog";
 import { type CartLine, allowedPayments, orderRef, priceLine, totals } from "./order";
 import { defaultPiece, pieceFromQuery, pieceToQuery } from "./pieces";
@@ -155,11 +155,12 @@ describe("product form", () => {
   });
 });
 
-describe("CMI", () => {
-  it("verifies its own hash and rejects a changed amount", () => {
-    const fields = { clientid: "600000000", amount: "300.00", oid: "INT-ABCDEF", ProcReturnCode: "00", Response: "Approved", rnd: "1" };
-    const hash = cmiHash(fields, "key");
-    expect(cmiVerify({ ...fields, HASH: hash }, "key")).toEqual({ valid: true, approved: true });
-    expect(cmiVerify({ ...fields, amount: "1.00", HASH: hash }, "key").valid).toBe(false);
+describe("CMI (shop checkout)", () => {
+  it("reads an approved shop payment and rejects a changed amount", () => {
+    const cfg = { clientId: "600000000", storeKey: "key", gateway: "https://testpayment.cmi.co.ma/fim/est3Dgate" };
+    const fields = { clientid: "600000000", amount: "300.00", oid: "INT-ABCDEF", ProcReturnCode: "00", Response: "Approved", TransId: "T1", rnd: "1" };
+    const HASH = cmiHash(fields, "key");
+    expect(readCmiCallback(cfg, { ...fields, HASH })).toEqual({ kind: "approved", oid: "INT-ABCDEF", amountC: 30000, transId: "T1" });
+    expect(readCmiCallback(cfg, { ...fields, amount: "1.00", HASH }).kind).toBe("bad_signature");
   });
 });

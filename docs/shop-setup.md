@@ -32,7 +32,7 @@ Other things the site does:
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email to the owner for every order and request | No email |
 | `ANTHROPIC_API_KEY` (optional `ANTHROPIC_MODEL`, default `claude-opus-5-5`) | Advisor, photo reading, photo studio plan | The advisor says "WhatsApp us". A photo becomes a quote request. The studio uses the standard prompts. |
 | `GEMINI_API_KEY` (optional `GEMINI_IMAGE_MODEL`, default `gemini-2.5-flash-image`) | Generating catalogue pictures in the photo studio | The studio shows prompts to copy instead |
-| `CMI_CLIENT_ID`, `CMI_STORE_KEY`, `CMI_GATEWAY` | Online card payment | "Card" stays available, and the team sends a payment link on WhatsApp |
+| `CMI_CLIENT_ID`, `CMI_STORE_KEY`, `CMI_GATEWAY_URL` (CMI gateway, https://…cmi.co.ma/…; shop callback: `/api/cmi/boutique`) | Online card payment | "Card" stays available, and the team sends a payment link on WhatsApp |
 
 The advisor uses the API's server-side refusal fallback (`fallbacks: "default"`). If Claude declines a request, the API retries it on another model within the same call. Remove it in `app/api/assistant/route.ts` if you do not want it.
 

@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, page } = await params;
   if (!known(lang, page)) return {};
   const c = pages[lang as Locale].pages[page as PageId];
-  return seoMeta({ lang: lang as Locale, path: `/${page}`, title: `${c.title} — Interya`, description: c.description });
+  return seoMeta({ lang: lang as Locale, path: `/${page}`, title: c.seo, description: c.description });
 }
 
 export default async function Page({ params }: Props) {

@@ -9,12 +9,14 @@ import type { StudioState } from "./useStudioState";
 export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
   const p = PL[lang].pos;
-  const { close, setClose, piece, view, show, spec, undo, redo, canUndo, canRedo, box, resetPlace, atHome } = st;
+  const { close, setClose, piece, view, show, spec, people, lookThrough, undo, redo, canUndo, canRedo, box, resetPlace, atHome } = st;
+  // away from the room: the finish close-up, or someone's own eyes
+  const away = close || people.eye;
   return (
     <>
-      {!close && !piece && <p className="studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>}
-      {close && !piece && (
-        <button type="button" className="chip studio-back" onClick={() => setClose(false)}>
+      {!away && !piece && <p className="studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>}
+      {away && !piece && (
+        <button type="button" className="chip studio-back" onClick={() => { setClose(false); lookThrough(false); }}>
           <span>{s.backToRoom}</span>
         </button>
       )}
@@ -34,7 +36,7 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
       <div className="studio-quick">
         <Toggle on={view.evening} label={s.evening} onChange={(evening) => show({ evening })} />
         {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />}
-        <Toggle on={view.figure} label={s.figure} onChange={(figure) => show({ figure })} />
+        {!piece && <Toggle on={view.figure} label={s.people.show} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
       </div>
     </>
   );

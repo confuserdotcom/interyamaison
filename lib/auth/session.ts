@@ -47,4 +47,10 @@ export async function requireManager(): Promise<Staff> {
   return s;
 }
 
+/** anyone on the team, with the manager's two-step login done: the bar for requests and clients */
+export async function requireTeam(): Promise<Staff> {
+  const s = await requireStaff();
+  return s.role === "manager" ? requireManager() : s;
+}
+
 export type FormState = { error?: string; ok?: string };

@@ -1,0 +1,41 @@
+import { requireTeam } from "@/lib/auth/session";
+import { todayLocal, formatDay } from "@/lib/admin/time";
+import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit } from "@/lib/stock/bom";
+import { variantLabel } from "@/lib/stock/form";
+import { supabaseServer } from "@/lib/supabase/server";
+import { SalesNav } from "../../quotes/SalesNav";
+import { StockNav } from "../StockNav";
+import { CountForm } from "./CountForm";
+
+export const metadata = { title: "Inventaire" };
+
+/** the count screen for the phone: type what is on the shelf, by kind */
+export default async function Count() {
+  await requireTeam();
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("material_list").select("id, name, kind, variant, unit, on_hand").eq("active", true).order("name");
+  const rows = (data ?? []).map((m) => ({
+    id: m.id!, name: m.name!, unit: m.unit as Unit, on_hand: Number(m.on_hand), kind: m.kind as MaterialKind,
+    detail: [KIND_LABEL[m.kind as MaterialKind], variantLabel(m.kind!, m.variant)].filter(Boolean).join(", "),
+  }));
+  const groups = MATERIAL_KINDS.map((k) => ({ kind: k, label: KIND_LABEL[k], rows: rows.filter((r) => r.kind === k) })).filter((g) => g.rows.length);
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>Inventaire</h1>
+          <p className="meta">Comptez ce qui est sur l&apos;étagère et écrivez-le. Laissez vide ce que vous ne comptez pas.</p>
+        </div>
+      </header>
+      <SalesNav here="stock" />
+      <StockNav here="count" />
+      {error ? (
+        <p className="alert alert-bad" role="alert">Le stock n&apos;a pas pu être lu. Rechargez la page.</p>
+      ) : rows.length === 0 ? (
+        <p className="card empty"><span>Aucun matériau à compter.</span></p>
+      ) : (
+        <CountForm groups={groups} reason={`Inventaire du ${formatDay(todayLocal())}`} />
+      )}
+    </>
+  );
+}
