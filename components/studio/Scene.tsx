@@ -166,25 +166,30 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
 
 /** Width, height and distance from the floor, drawn on the wall like on a plan. */
 function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
-  const { W } = useRoomSize();
+  const { W, H } = useRoomSize();
   const w = b.w / 100, h = b.h / 100, base = b.y / 100, x = b.x / 100;
-  // the height is marked left of the piece, or right of it when the left wall is too close
-  const flip = x - w / 2 - 0.62 < -W / 2 && x + w / 2 + 0.62 <= W / 2;
-  const left = flip ? x + w / 2 + 0.12 : x - w / 2 - 0.12, tag = flip ? left + 0.26 : left - 0.26, under = base - 0.1;
+  // the height is marked left of the piece, else right of it; on a wall too narrow for
+  // either, the line hugs the piece's edge and its label goes above the piece
+  const fitsLeft = x - w / 2 - 0.62 >= -W / 2, fitsRight = x + w / 2 + 0.62 <= W / 2;
+  const side = fitsLeft ? "left" : fitsRight ? "right" : "above";
+  const left = side === "left" ? x - w / 2 - 0.12 : side === "right" ? x + w / 2 + 0.12 : Math.max(-W / 2 + 0.03, x - w / 2 - 0.05);
+  const tag = side === "left" ? left - 0.26 : side === "right" ? left + 0.26 : x;
+  const tagY = side === "above" ? Math.min(base + h + 0.1, H - 0.08) : base + h / 2;
+  const under = base - 0.1;
   const line = "#7a5c33";
   return (
     <group position={[0, 0, 0.012]}>
       <Box at={[left, base + h / 2, 0]} size={[0.006, h, 0.002]} color={line} />
       <Box at={[left, base, 0]} size={[0.06, 0.006, 0.002]} color={line} />
       <Box at={[left, base + h, 0]} size={[0.06, 0.006, 0.002]} color={line} />
-      <Label at={[tag, base + h / 2, 0.001]} text={`${Math.round(b.h)} cm`} />
+      <Label at={[tag, tagY, 0.001]} text={`${side === "above" ? "h " : ""}${Math.round(b.h)} cm`} />
       {onWall && (
         <>
           <Box at={[x, under, 0]} size={[w, 0.006, 0.002]} color={line} />
           <Box at={[x - w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
           <Box at={[x + w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
           <Label at={[x, under - 0.08, 0.001]} text={`${Math.round(b.w)} cm`} />
-          <Label at={[tag, base / 2, 0.03]} text={`↕ ${Math.round(b.y)} cm`} soft />
+          <Label at={[side === "above" ? x : tag, base / 2, 0.03]} text={`↕ ${Math.round(b.y)} cm`} soft />
         </>
       )}
     </group>

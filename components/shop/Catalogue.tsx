@@ -7,12 +7,13 @@ import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/c
 import { shopCopy } from "@/lib/shop/copy";
 import { getProducts } from "@/lib/shop/data";
 import type { Locale } from "@/lib/site";
+import { FilterSheet } from "./FilterSheet";
 import { ProductCard } from "./ProductCard";
 import { ArrowLink } from "./ui";
 
 const extra = {
-  fr: { empty: "Rien dans cette combinaison", clear: "Effacer les filtres", filters: "Filtres" },
-  en: { empty: "Nothing in this combination", clear: "Clear filters", filters: "Filters" },
+  fr: { empty: "Rien dans cette combinaison", clear: "Effacer les filtres", filters: "Filtres", see: "Voir", close: "Fermer les filtres" },
+  en: { empty: "Nothing in this combination", clear: "Clear filters", filters: "Filters", see: "See", close: "Close the filters" },
 };
 
 export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat: CategoryId | null; room?: string; budget?: string }) {
@@ -75,14 +76,16 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
       </div>
 
       <section className="wrap cat-filters" aria-label={x.filters}>
-        <div className="cat-group">
-          <span className="tag">{t.shop.room}</span>
-          <div className="chips">{roomSlugs.map((r) => chip("room", r, ROOM_LABELS[r][lang]))}</div>
-        </div>
-        <div className="cat-group">
-          <span className="tag">{t.shop.budget}</span>
-          <div className="chips">{t.shop.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</div>
-        </div>
+        <FilterSheet label={x.filters} active={[room, budget].filter(Boolean).length} done={`${x.see} ${t.shop.count(list.length)}`} close={x.close}>
+          <div className="cat-group">
+            <span className="tag">{t.shop.room}</span>
+            <div className="chips">{roomSlugs.map((r) => chip("room", r, ROOM_LABELS[r][lang]))}</div>
+          </div>
+          <div className="cat-group">
+            <span className="tag">{t.shop.budget}</span>
+            <div className="chips">{t.shop.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</div>
+          </div>
+        </FilterSheet>
         <div className="cat-count">
           <p aria-live="polite">{t.shop.count(list.length)}</p>
           {filtered && <Link className="link" href={base} scroll={false}>{x.clear}</Link>}

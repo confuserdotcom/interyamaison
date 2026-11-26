@@ -686,7 +686,9 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .hex-input { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
 .hex-input input { width: 7ch; border: 0; background: none; color: var(--ink); font: inherit; text-transform: lowercase; }
 .hex-input:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
-.tab-list { position: sticky; top: var(--header-h, 72px); z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tab-list { position: sticky; top: 0; z-index: 2; transition: top var(--dur-1) var(--ease-out-expo); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-bottom: 1px solid var(--line); }
+/* under the site header while it shows (72px and its 1px rule), at the top when it hides on the way down */
+body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px); }
 .tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font: 500 0.9375rem/1.1 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: color 0.2s var(--ease), border-color 0.3s var(--ease); }
 .tab:hover { color: var(--ink); }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
@@ -712,7 +714,7 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .studio .chip input:checked + span b { box-shadow: 0 0 0 1px var(--bg); }
 .text-btn { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .slider { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 4.5em; align-items: center; gap: 12px; min-height: 44px; font-size: 0.9375rem; }
-.slider input { width: 100%; accent-color: var(--ink); }
+.slider input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--ink); }
 .slider output { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
 .slider > label { display: contents; }
 .cm-input { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 4px; }
@@ -771,10 +773,10 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
     transition: height 0.35s var(--ease);
   }
   .studio[data-dragging] .studio-panel, .studio[data-dragging] .studio-view { transition: none; }
-  .sheet-handle { position: sticky; top: 0; z-index: 3; display: grid; place-items: center; width: calc(100% + 2 * clamp(20px, 2.4vw, 36px)); height: 32px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)) -12px; padding: 0; border: 0; background: var(--bg); cursor: grab; touch-action: none; }
+  .sheet-handle { position: sticky; top: 0; z-index: 3; display: grid; place-items: center; width: calc(100% + 2 * clamp(20px, 2.4vw, 36px)); height: 44px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)) -18px; padding: 0; border: 0; background: var(--bg); cursor: grab; touch-action: none; }
   .sheet-handle span { width: 40px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 28%, transparent); }
   .sheet-handle:focus-visible { outline: 2px solid var(--brass); outline-offset: -4px; }
-  .studio .tab-list { top: 32px; }
+  body:has(.site-header) .studio .tab-list { top: 44px; } /* in the sheet, under its handle */
   .studio-hint { display: none; }
   /* the header comes back over the top of the view when the page scrolls up: keep the button low, by the thumb */
   .studio .studio-view .studio-back { left: 10px; top: auto; bottom: 64px; }
@@ -965,7 +967,7 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 /* tabs and filters stay at hand while the grid scrolls; under the header, which hides on the way down */
 .cat-bar { position: sticky; top: 0; z-index: 20; background: var(--bg); }
 .cat-bar .cat-tabs { margin-top: 0; }
-body:has(.site-header:not([data-hidden])) .cat-bar { top: 72px; }
+body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px); }
 .cat-bar { transition: top var(--dur-1) var(--ease-out-expo); }
 .cat-head { padding-top: clamp(40px, 6vw, 96px); display: grid; gap: 20px; }
 .cat-head .lede { color: var(--muted); }
@@ -1000,18 +1002,35 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: 72px; }
   .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cat-count { margin-left: 0; flex-basis: 100%; }
 }
+/* on a wide screen the sheet is only a box in the page: no button, always shown */
+.fsheet-open, .fsheet-head, .fsheet-foot { display: none; }
+@media (min-width: 601px) {
+  .fsheet { display: contents; }
+  .fsheet-body { display: contents; }
+}
 @media (max-width: 600px) {
-  .cat-group { flex-direction: column; align-items: stretch; gap: 8px; flex-basis: 100%; }
-  .cat-filters { gap: 20px; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; }
+  .cat-filters { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px; }
+  .cat-count { flex-basis: auto; margin: 0; }
+  .fsheet-open { display: inline-flex; min-height: 44px; padding-inline: 20px; }
+  .fsheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; margin: 0; padding: 0; border: 0; border-radius: 16px 16px 0 0; background: var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
+  .fsheet[open] { display: flex; flex-direction: column; animation: fsheet-up 0.35s var(--ease); }
+  .fsheet::backdrop { background: rgb(20 16 12 / 0.45); }
+  .fsheet-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0 var(--gutter); }
+  .fsheet-head .tag { margin: 0; }
+  .fsheet-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font-size: 1.75rem; line-height: 1; cursor: pointer; }
+  .fsheet-body { display: grid; gap: 24px; padding: 12px var(--gutter) 24px; }
+  .fsheet-foot { display: block; position: sticky; bottom: 0; padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .fsheet-foot .btn { width: 100%; justify-content: center; }
+  .cat-group { flex-direction: column; align-items: stretch; gap: 10px; }
+  .chips { gap: 8px; }
   .cgrid { gap: 32px 14px; }
   .cgrid .pcard-name { font-size: 1.25rem; }
   .cgrid .pcard-meta { font-size: 0.8125rem; }
 }
+@keyframes fsheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
   .cat-tabs a::after { transition: none; }
+  .fsheet[open] { animation: none; }
 }
 
 /* ---------------------------------------------------------------
@@ -1324,8 +1343,9 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: 72px; }
 .np-hex small { color: var(--muted); font-size: 0.8125rem; }
 .np-hex-field { display: flex; align-items: center; gap: 6px; width: max-content; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-variant-numeric: tabular-nums; }
 .np-hex-field i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
-.np-hex-field input { width: 7ch; border: 0; background: none; font: inherit; color: var(--ink); text-transform: lowercase; }
+.np-hex-field input { align-self: stretch; width: 7ch; border: 0; background: none; font: inherit; color: var(--ink); text-transform: lowercase; }
 .np-hex-field input:focus { outline: none; }
+.np-hex-field:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
 .np-hex-field:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
 .np-hex-field:has(input[aria-invalid="true"]) { border-color: #b3412e; }
 .np-tube { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 0.875rem; }

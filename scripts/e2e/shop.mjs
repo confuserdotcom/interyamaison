@@ -27,6 +27,26 @@ for (const path of ["/fr", "/fr/catalogue", "/fr/catalogue/neons", "/en/catalogu
   await snap(path.replace(/[/?=]/g, "_") || "home");
 }
 
+// on a phone the catalogue filters fold behind one button and open as a sheet that stays open while picking
+await b.go(`${base}/fr/catalogue`);
+const visible = (s) => b.ev(`(() => { const e = document.querySelector(${JSON.stringify(s)}); const r = e?.getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0; })()`);
+if (+w <= 600) {
+  ok(await visible(".fsheet-open") && !(await visible(".cat-filters .chip")), "phone: the filters are behind one button");
+  await b.click(".fsheet-open");
+  await sleep(500);
+  ok(await b.ev("document.querySelector('.fsheet').open"), "phone: the button opens the filter sheet");
+  await b.click(".fsheet .chip");
+  await sleep(2500);
+  ok(/room=/.test(await b.url()) && await b.ev("document.querySelector('.fsheet').open"), "phone: a filter applies and the sheet stays open");
+  ok(/ · 1$/.test(await b.ev("document.querySelector('.fsheet-open').textContent")), "phone: the button counts the filters on");
+  await b.click(".fsheet-foot .btn");
+  await sleep(400);
+  ok(!(await b.ev("document.querySelector('.fsheet').open")), "phone: the sheet closes on its button");
+  await snap("catalogue-filtered");
+} else {
+  ok(!(await visible(".fsheet-open")) && await visible(".cat-filters .chip"), "the filters sit in the page");
+}
+
 // a catalogue piece, a size, the order
 await b.go(`${base}/fr/produit/miroir-organique-laiton`);
 await snap("product");
