@@ -12,6 +12,7 @@ export const PL = {
     groups: { piece: "La pièce", look: "Finition", size: "Taille" },
     advanced: "Pièce et mur",
     tabs: { label: "Étapes", piece: "Modèle", position: "Position", wall: "Mur", view: "Vue" },
+    sheet: { more: "Agrandir le panneau", less: "Réduire le panneau" },
     cam: { legend: "Point de vue", views: { front: "De face", left: "Trois-quarts gauche", right: "Trois-quarts droite", fit: "Cadrer la pièce", reset: "Vue de départ" } },
     pos: {
       align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
@@ -31,6 +32,7 @@ export const PL = {
     groups: { piece: "The piece", look: "Finish", size: "Size" },
     advanced: "Room and wall",
     tabs: { label: "Steps", piece: "Model", position: "Position", wall: "Wall", view: "View" },
+    sheet: { more: "Open the panel further", less: "Make the panel smaller" },
     cam: { legend: "Viewpoint", views: { front: "Straight on", left: "Three-quarter left", right: "Three-quarter right", fit: "Fit the piece", reset: "Starting view" } },
     pos: {
       align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },

@@ -84,11 +84,12 @@ async function clickChip(label) {
 // the back LED really lights the wall beside the mirror, in the evening most of all
 // (a strip of wall just right of an 80 x 160 arch, measured on the screenshot)
 // on a phone the camera frames the mirror differently, so the strip moves
-const besideMirror = w < 600 ? [0.635, 0.3, 0.03, 0.15] : [0.605, 0.32, 0.03, 0.12];
+const besideMirror = w < 600 ? [0.615, 0.25, 0.025, 0.2] : [0.605, 0.32, 0.03, 0.12];
 // plain wall well away from the mirror, at the same height: the light the room gives anyway.
 // The glow is measured against it in the same screenshot, so exposure drifting between two
 // page loads (the studio light arriving, a frame not yet settled) cannot fake or hide it.
-const farWall = w < 600 ? [0.92, 0.3, 0.03, 0.15] : [0.9, 0.32, 0.03, 0.12];
+// (on a phone the right edge holds the undo/redo tools: take the left side instead)
+const farWall = w < 600 ? [0.04, 0.25, 0.03, 0.2] : [0.9, 0.32, 0.03, 0.12];
 const glow = (s) => s.mean - part(s, farWall).mean;
 const spec = "r=living&s=arch&w=80&h=160";
 await load(`${spec}&l=none`);
@@ -164,9 +165,10 @@ check(Math.abs(s1.mean - s2.mean) > 0.3 || Math.abs(s1.sd - s2.sd) > 0.3, "turni
 /** clicks, with the mouse, the element an expression finds, once scrolled into view */
 async function clickEl(expr, scroll = true) {
   // the page scrolls smoothly: bring the element in, let the scroll settle, then aim
-  // (a thumb brings a panel row up into the free half below the 3D view on a phone)
+  // (on a phone the panel is a bottom sheet whose foot holds the price bar: aim mid-sheet)
   if (scroll) {
-    await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'end'})})()`);
+    // (scrollIntoView also scrolls the page; on a phone the studio is one screen, so put the page back)
+    await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:${JSON.stringify(w < 900 ? "center" : "end")}});${w < 900 ? "window.scrollTo(0,0);" : ""}})()`);
     await sleep(900);
   }
   const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
@@ -393,6 +395,32 @@ const files = ["oak-color", "oak-rough", "oak-normal", "walnut-color", "walnut-r
 const got = await b.ev(`performance.getEntriesByType('resource').filter(e=>e.name.includes('/materials/')&&(e.responseStatus??200)===200).map(e=>e.name.split('/').pop())`);
 const missing = files.filter((f) => !got.includes(f));
 check(missing.length === 0, `the real finishes load (${missing.length ? `missing ${missing.join(", ")}` : `${files.length} files`})`);
+
+// on a phone the panel is a bottom sheet: a tap on its bar opens it further, a drag down
+// brings it back, and the 3D view takes the room the sheet leaves
+if (w < 900) {
+  await load("r=living&s=arch&w=80&h=160");
+  await b.ev("window.scrollTo(0,0)"); await sleep(600);
+  const size = () => b.ev(`JSON.stringify({s: document.querySelector('.studio').dataset.sheet, p: Math.round(document.querySelector('.studio-panel').getBoundingClientRect().height), v: Math.round(document.querySelector('.studio-view canvas')?.getBoundingClientRect().height || 0)})`).then(JSON.parse);
+  const s0 = await size();
+  check(s0.s === "half" && s0.p > 300, `the panel opens as a half-height sheet (${s0.p} px)`);
+  const hb = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0); await sleep(700);
+  const s1 = await size();
+  check(s1.s === "full" && s1.p > s0.p + 200, `a tap on the bar opens the sheet to full height (${s1.p} px)`);
+  const hb2 = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await mouse("mousePressed", hb2.x, hb2.y);
+  for (let i = 1; i <= 10; i++) { await mouse("mouseMoved", hb2.x, hb2.y + i * 20); await sleep(30); }
+  await mouse("mouseReleased", hb2.x, hb2.y + 200, 0); await sleep(700);
+  const s2 = await size();
+  check(s2.s === "half", `dragging the bar down brings the sheet back to half (${s2.s})`);
+  await b.ev(`document.querySelector('[data-sheet-handle]').focus()`);
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 }); await sleep(700);
+  const s3 = await size();
+  check(s3.s === "peek" && s3.v > s2.v + 100, `with the sheet low the 3D view grows (${s2.v} to ${s3.v} px)`);
+  await b.ev(`document.querySelectorAll('.tab')[2]?.click()`); await sleep(500);
+  check((await size()).s === "half", "picking a step opens a low sheet again");
+}
 
 // the graphics context is lost: a flat drawing of the wall stands in, and a button brings the 3D view back
 {

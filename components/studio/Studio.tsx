@@ -16,6 +16,7 @@ import { CameraPanel } from "./CameraPanel";
 import { WallPanel } from "./WallPanel";
 import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
+import { type SheetSize, SheetHandle } from "./SheetHandle";
 import type { Capture } from "./exportImage";
 import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap } from "@/lib/placement";
 
@@ -37,6 +38,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const [shown, setShown] = useState<Guide[]>([]);
   // the panel's tabs, in task order: the piece, where it hangs, the wall, the view
   const [tab, setTab] = useState<"piece" | "position" | "wall" | "view">("piece");
+  // on a phone the panel is a bottom sheet over the view: peek, half or full height
+  const [sheet, setSheet] = useState<SheetSize>("half");
   const snapTo = (b: Box, done?: boolean) => {
     if (!snapOn) { setShown([]); return b; }
     const res = snap(b, wallGuides(furnitureOf(spec.room)));
@@ -85,7 +88,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
 
   return (
-    <div className="studio">
+    <div className="studio" data-sheet={sheet}>
       <div
         className="studio-view" data-lenis-prevent
         tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined} onKeyDown={onKey}
@@ -103,6 +106,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
       </div>
 
       <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={shoot}>
+        <SheetHandle size={sheet} onSize={setSheet} labels={pl.sheet} />
         <fieldset className="kind-switch">
           <legend className="tag">{sc.type}</legend>
           <Choice name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} onPick={pickKind} />
@@ -111,7 +115,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
         <Tabs
           label={pl.tabs.label} value={box || tab !== "position" ? tab : "piece"}
-          onPick={(t) => { setTab(t); if (t !== "piece") setClose(false); }}
+          onPick={(t) => { setTab(t); if (t !== "piece") setClose(false); if (sheet === "peek") setSheet("half"); }}
           tabs={[
             { id: "piece", title: pl.tabs.piece, body: <PiecePanel lang={lang} st={st} /> },
             ...(box ? [{ id: "position" as const, title: pl.tabs.position, body: <PositionPanel lang={lang} st={st} /> }] : []),
