@@ -61,6 +61,12 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
     setDraft(null);
     if (c) onChange(c);
   };
+  const light = onEvening && (
+    <div className="chips np-light" role="radiogroup" aria-label={t.light}>
+      <label className="chip"><input type="radio" name={`${name}-light`} checked={!evening} onChange={() => onEvening(false)} /><span>{t.day}</span></label>
+      <label className="chip"><input type="radio" name={`${name}-light`} checked={!!evening} onChange={() => onEvening(true)} /><span>{t.night}</span></label>
+    </div>
+  );
   const hueText = (h: number) => `${t.hue} ${h}°, ${t.near.toLowerCase()} : ${nearestLed(hueHex(h)).tube.label[lang]}`;
 
   return (
@@ -127,11 +133,15 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
         </p>
       )}
 
-      {preview !== undefined && (
-        <div className="np-preview" data-night={evening || undefined} aria-hidden="true">
-          <span style={{ color: value === "rgb" ? undefined : hex, ["--np-glow" as string]: hex, opacity: 0.35 + 0.65 * ((glow ?? 100) / 100) }} data-rgb={value === "rgb" || undefined}>{preview}</span>
+      {preview !== undefined ? (
+        // the words lit on a swatch of wall, with the day/evening switch in its corner
+        <div className="np-stage">
+          <div className="np-preview" data-night={evening || undefined} aria-hidden="true">
+            <span style={{ color: value === "rgb" ? undefined : hex, ["--np-glow" as string]: hex, opacity: 0.35 + 0.65 * ((glow ?? 100) / 100) }} data-rgb={value === "rgb" || undefined}>{preview}</span>
+          </div>
+          {light}
         </div>
-      )}
+      ) : light}
 
       {onGlow && glow !== undefined && (
         <div className="slider">
@@ -143,12 +153,6 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
         </div>
       )}
 
-      {onEvening && (
-        <div className="chips np-light" role="radiogroup" aria-label={t.light}>
-          <label className="chip"><input type="radio" name={`${name}-light`} checked={!evening} onChange={() => onEvening(false)} /><span>{t.day}</span></label>
-          <label className="chip"><input type="radio" name={`${name}-light`} checked={!!evening} onChange={() => onEvening(true)} /><span>{t.night}</span></label>
-        </div>
-      )}
     </div>
   );
 }

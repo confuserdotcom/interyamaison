@@ -139,7 +139,7 @@ function Guides({ lines }: { lines: Guide[] }) {
   );
 }
 
-/** A small paper tag painted on the wall. */
+/** A small paper tag on the wall, always readable. */
 function Label({ at, text, soft = false }: { at: [number, number, number]; text: string; soft?: boolean }) {
   const map = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -157,9 +157,10 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
   }, [text, soft]);
   useEffect(() => () => map.dispose(), [map]);
   return (
-    <mesh position={at}>
+    // drawn over the furniture, like a note on a plan: a console under the mirror must not hide its width
+    <mesh position={at} renderOrder={10}>
       <planeGeometry args={[0.44, 0.11]} />
-      <meshBasicMaterial map={map} transparent toneMapped={false} />
+      <meshBasicMaterial map={map} transparent toneMapped={false} depthTest={false} />
     </mesh>
   );
 }

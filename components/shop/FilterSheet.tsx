@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * The catalogue filters. On a wide screen they sit in the page; on a phone they
@@ -20,10 +20,13 @@ export function FilterSheet({ label, active, done, close, children }: {
   const ref = useRef<HTMLDialogElement>(null);
   const hide = () => ref.current?.close();
 
-  // a phone turned to a wide screen: the filters go back into the page
+  // on a wide screen the filters are a plain group in the page, not a dialog; a phone
+  // turned to a wide screen closes the sheet and puts them back
+  const [wide, setWide] = useState(true);
   useEffect(() => {
     const mq = matchMedia("(min-width: 601px)");
-    const on = () => { if (mq.matches) hide(); };
+    const on = () => { setWide(mq.matches); if (mq.matches) hide(); };
+    on();
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
@@ -36,6 +39,7 @@ export function FilterSheet({ label, active, done, close, children }: {
       <dialog
         ref={ref}
         className="fsheet"
+        role={wide ? "group" : undefined}
         aria-label={label}
         onClick={(e) => { if (e.target === e.currentTarget) hide(); }}
       >

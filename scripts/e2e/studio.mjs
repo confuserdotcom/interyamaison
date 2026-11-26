@@ -137,14 +137,13 @@ await sleep(900);
 const s2 = await shot("orbit-after");
 const still = await query();
 check(still.x === after.x && still.y === after.y, "turning the room does not move the mirror");
-check(Math.abs(s1.mean - s2.mean) > 0.3 || Math.abs(s1.sd - s2.sd) > 0.3, "turning the room changes the view");
+// pixel by pixel: a turned room differs by ~12 grey levels on average, a still one by ~0
+const turned = differ(s1, s2);
+check(turned > 3, `turning the room changes the view (${turned.toFixed(1)} grey levels apart)`);
 
-// every piece can be moved, not only mirrors: drag a wall panel and it follows.
-// (Snapping is covered by lib/placement.test.ts. A second drag straight after the
-// first is not checked here: in headless Chrome its press intermittently hits <html>
-// instead of the canvas, at both widths, while the same steps by hand and in a
-// standalone script work; three explanations were ruled out: frame cost, viewport
-// emulation, a page reload.)
+// every piece can be moved, not only mirrors: drag a wall panel and it follows, then
+// drag it back from where the hand let go (the piece moved with the hand, so it is
+// there). Snapping is covered by lib/placement.test.ts.
 {
   await load("type=wood&style=panel&w=120&h=240&r=living");
   const pr = await box();
@@ -158,6 +157,13 @@ check(Math.abs(s1.mean - s2.mean) > 0.3 || Math.abs(s1.sd - s2.sd) > 0.3, "turni
   await sleep(600);
   const p1 = await query();
   check(+p1.x > +(p0.x ?? 0) + 5, `dragging a wall panel right moves it right (x ${p0.x ?? 0} to ${p1.x})`);
+  const qx = px + 96;
+  await mouse("mousePressed", qx, py);
+  for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", qx - i * 8, py); await sleep(30); }
+  await mouse("mouseReleased", qx - 96, py, 0);
+  await sleep(600);
+  const p2 = await query();
+  check(+p2.x < +p1.x - 5, `a second drag straight after moves it back (x ${p1.x} to ${p2.x})`);
 }
 
 // the finish close-up: opening "Cadre et verre" flies to the mirror's corner,
