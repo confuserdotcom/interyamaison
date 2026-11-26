@@ -13,6 +13,17 @@ const arches = bySlug("papier-peint-arches");
 const mirror = (q: string) => fromQuery(new URLSearchParams(q));
 
 describe("priceFor (one price for product page, studio and cart)", () => {
+  it("a made-to-measure mirror ordered several times costs its unit price times the quantity, as the order charges it", () => {
+    for (const q of ["s=rect&w=50&h=70&f=none&q=2", "s=organic&w=95&h=135&f=brass&q=3", "s=round&w=80&h=80&l=back&q=4"]) {
+      const spec = fromQuery(new URLSearchParams(q));
+      const quote = priceFor({ from: "studio", spec });
+      expect(quote.estimate).toBe(true);
+      expect(quote.total).toBe(quote.unit * quote.qty);
+      expect(quote.low).toBeLessThanOrEqual(quote.total);
+      expect(quote.high).toBeGreaterThanOrEqual(quote.total);
+    }
+  });
+
   it("reads variant sizes", () => {
     expect(variantSize("60x90")).toEqual([60, 90]);
     expect(variantSize("80")).toEqual([80, null]);

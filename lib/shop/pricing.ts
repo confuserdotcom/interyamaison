@@ -195,9 +195,9 @@ export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
     return fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id);
   }
   if (isMirror(x)) {
-    const unit = mirrorEstimate({ ...x, qty: 1 }, r).price;
-    const all = mirrorEstimate({ ...x, qty }, r);
-    return { unit, qty, total: all.price, estimate: true, low: all.low, high: all.high };
+    // one mirror, rounded, times the quantity: the order prices each line the same way
+    const one = mirrorEstimate({ ...x, qty: 1 }, r);
+    return { unit: one.price, qty, total: one.price * qty, estimate: true, low: one.low * qty, high: one.high * qty };
   }
   const e = pieceEstimate(x, r);
   return { unit: e.price, qty, total: e.price * qty, estimate: true, low: e.low * qty, high: e.high * qty };

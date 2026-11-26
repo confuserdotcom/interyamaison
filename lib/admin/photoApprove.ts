@@ -9,6 +9,9 @@ const SHOT_ALT: Record<string, { fr: string; en: string }> = {
   scale: { fr: "à l’échelle d’un mur", en: "on a wall, to scale" },
 };
 
+/** the shot names the contact sheet may send; anything else is refused */
+export const isShot = (shot: string) => Object.hasOwn(SHOT_ALT, shot);
+
 /** a picture may only be approved from the product's own folder of the public `products` bucket (eng D9) */
 export function isOwnPhotoUrl(url: string, supabaseUrl: string | undefined, slug: string): boolean {
   if (!supabaseUrl || !/^[a-z0-9-]+$/.test(slug)) return false;

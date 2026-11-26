@@ -7,7 +7,7 @@ import { CATEGORIES, minPrice } from "@/lib/shop/catalog";
 import { getProducts, getShopSettings } from "@/lib/shop/data";
 import { mad } from "@/lib/shop/order";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
-import { mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";
+import { priceFor } from "@/lib/shop/pricing";
 
 const body = z.object({
   lang: z.enum(["fr", "en"]),
@@ -102,9 +102,11 @@ export async function POST(req: Request) {
     if (name === "estimate_custom") {
       const type = input.type as "mirror" | PieceKind;
       const q = new URLSearchParams(String(input.query ?? ""));
-      let query: string, e;
-      if (type === "mirror") { const spec = fromQuery(q); e = mirrorEstimate(spec, s.rates); query = toQuery(spec); }
-      else { const p = pieceFromQuery(type, q); e = pieceEstimate(p, s.rates); query = pieceToQuery(p); }
+      // priced as the studio and the order price it (one rounded piece times the quantity)
+      const spec = type === "mirror" ? fromQuery(q) : pieceFromQuery(type, q);
+      const query = type === "mirror" ? toQuery(spec as ReturnType<typeof fromQuery>) : pieceToQuery(spec as ReturnType<typeof pieceFromQuery>);
+      const quote = priceFor({ from: "studio", spec }, s.rates);
+      const e = { price: quote.total, low: quote.low, high: quote.high };
       const href = `/${lang}/configurateur?${query}`;
       cards.push({ kind: "design", label: lang === "fr" ? "Ouvrir en 3D" : "Open in 3D", price: `≈ ${mad(e.price, lang)}`, href });
       return JSON.stringify({ estimate_dh: e.price, range_dh: [e.low, e.high], opens_in_3d: href, note: "estimate, confirmed by the atelier within 24h" });

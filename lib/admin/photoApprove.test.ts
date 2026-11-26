@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "@/lib/shop/catalog";
-import { approvedImage, isOwnPhotoUrl, withApproved } from "./photoApprove";
+import { approvedImage, isOwnPhotoUrl, isShot, withApproved } from "./photoApprove";
 
 const SB = "https://abc.supabase.co";
 const p = SEED_PRODUCTS.find((x) => x.slug === "miroir-organique-laiton")!;
@@ -32,5 +32,12 @@ describe("photo approval", () => {
     const r = withApproved(p.images, approvedImage(p, "room", 1, 1, "room"));
     expect(r.at(-1)?.src).toBe("room");
     expect(r).toHaveLength(p.images.length + 1);
+  });
+});
+
+describe("isShot", () => {
+  it("knows the six shots and nothing else", () => {
+    for (const s of ["packshot", "angle", "profile", "macro", "room", "scale"]) expect(isShot(s)).toBe(true);
+    for (const s of ["", "toString", "__proto__", "hero", "PACKSHOT"]) expect(isShot(s)).toBe(false);
   });
 });

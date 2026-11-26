@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
-import { approvedImage, isOwnPhotoUrl, withApproved } from "@/lib/admin/photoApprove";
+import { approvedImage, isOwnPhotoUrl, isShot, withApproved } from "@/lib/admin/photoApprove";
 import { requireManager } from "@/lib/auth/session";
 import type { Product } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -11,13 +11,15 @@ const field = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 /**
  * Puts a generated picture live (eng D5, D9): managers only; the picture must sit in the
- * product's own Storage folder; the product row is updated only if nobody changed it since
- * the sheet was opened (version check).
+ * product's own Storage folder; the product row is updated only if nobody changed it between
+ * this read and this write (version check).
  */
 export async function approvePhoto(form: FormData): Promise<SheetResult> {
   await requireManager();
   const slug = field(form, "slug"), url = field(form, "url"), shot = field(form, "shot"), finish = field(form, "finish") || undefined;
-  const w = Number(field(form, "w")) || 1200, h = Number(field(form, "h")) || 1500;
+  const size = (k: string, d: number) => { const n = Math.round(Number(field(form, k))); return n >= 100 && n <= 8000 ? n : d; };
+  const w = size("w", 1200), h = size("h", 1500);
+  if (!isShot(shot)) return { error: "Type de photo inconnu." };
   if (!isOwnPhotoUrl(url, process.env.NEXT_PUBLIC_SUPABASE_URL, slug)) return { error: "Cette image ne vient pas du dossier de ce produit." };
   const sb = await supabaseServer();
   const { data: row, error } = await sb.from("products").select("id, version, data").eq("slug", slug).maybeSingle();
