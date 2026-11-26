@@ -25,6 +25,8 @@ const ok = ({ data, error }) => { if (error) throw error; return data; };
 
 // earlier runs leave clear glass and brass profiles in use: archive them so this run's match
 ok(await svc.from("materials").update({ active: false }).eq("active", true).in("kind", ["glass", "frame"]).in("variant", ["clear", "brass"]));
+// and the screws an earlier run added by hand (one plain fixing may be active at a time)
+ok(await svc.from("materials").update({ active: false }).eq("active", true).eq("kind", "fixing").is("variant", null).like("name", "Vis inox %"));
 const run = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
 
 const screen = async (b, name, scope = "main") => {
