@@ -11,6 +11,7 @@ import { KINDS, PL } from "./studioCopy";
 import { useStudioState } from "./useStudioState";
 import { PiecePanel } from "./PiecePanel";
 import { PositionPanel } from "./PositionPanel";
+import { CameraPanel } from "./CameraPanel";
 import { WallPanel } from "./WallPanel";
 import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
@@ -90,7 +91,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           <Scene
             spec={spec} view={view} piece={piece} pieceImage={pieceImage}
             onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
-            place={place} onPlacePiece={placePiece} guides={shown}
+            place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box}
             fallback={<p className="studio-fallback">{s.noWebgl}</p>}
           />
         )}
@@ -110,6 +111,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         <Group title={pl.advanced} onZoom={setClose}>
           <WallPanel lang={lang} st={st} />
           <PositionPanel lang={lang} st={st} />
+          <CameraPanel lang={lang} st={st} />
         </Group>
       </OrderPanel>
     </div>

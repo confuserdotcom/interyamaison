@@ -7,6 +7,8 @@ import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQu
 import { type Box, pieceHome, pieceSize, placePiece, setBox } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
 import type { View } from "./Scene";
+import type { Aim } from "./CameraRig";
+import type { CameraView } from "@/lib/camera";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
 const noSubscribe = () => () => {};
@@ -81,6 +83,9 @@ export function useStudioState() {
     set({ x: Math.round(spec.x + b.x - box.x), y: spec.mount === "wall" ? Math.round(spec.y + b.y - box.y) : spec.y });
   };
   const [snapOn, setSnapOn] = useState(true);
+  // the camera's ready-made views: each press counts, so the same view can be asked twice
+  const [aim, setAim] = useState<Aim | null>(null);
+  const look = (view: CameraView) => { setClose(false); setAim((a) => ({ view, n: (a?.n ?? 0) + 1 })); };
 
 
   // undo and redo: what the visitor changed, kept as snapshots; a burst of changes (a drag, a
@@ -144,7 +149,7 @@ export function useStudioState() {
     window.history.replaceState(null, "", `?${q}${extra.size ? `&${extra}` : ""}`);
   }, [spec, piece, px, py, linkRead, upload, fromSlug]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, snapOn, setSnapOn, undo, redo, canUndo, canRedo, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
+  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

@@ -238,6 +238,18 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(400);
   q = await query();
   check(+q.x === 40, `Ctrl + Z undoes too (x ${q.x})`);
+  // the camera's ready-made views: "fit the piece" comes close, "starting view" goes back
+  const viewBtn = (v) => `document.querySelector('.studio-panel [data-view=${JSON.stringify(v)}]')`;
+  const atTop = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(700); return shot(name); };
+  const home = await atTop("view-home");
+  check(await clickEl(viewBtn("fit")), "the 'fit the piece' button is there");
+  await sleep(1400);
+  const fit = await atTop("view-fit");
+  check(await clickEl(viewBtn("reset")), "the 'starting view' button is there");
+  await sleep(1400);
+  const back = await atTop("view-back");
+  const moved = differ(home, fit), returned = differ(home, back);
+  check(moved > 6 && returned < moved / 3, `fit flies the camera in, starting view brings it back (moved ${moved.toFixed(1)}, back ${returned.toFixed(1)})`);
 }
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");

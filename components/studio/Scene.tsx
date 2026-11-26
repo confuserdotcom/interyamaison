@@ -10,12 +10,12 @@ import { type V3, closeup } from "@/lib/closeup";
 import { type MirrorSpec, centres, placement } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { ROOM_SIZE, WALLS } from "@/lib/rooms";
-import { CameraRig } from "./CameraRig";
+import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, moodOf } from "./rooms";
 import { type At, PieceModel } from "./PieceModel";
-import type { Guide } from "@/lib/placement";
+import type { Box as WallBox, Guide } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
 
 export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
@@ -236,9 +236,10 @@ function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; 
 type Props = {
   spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
   piece?: PieceSpec | null; pieceImage?: string; place?: At | null; onPlacePiece?: Place; guides?: Guide[];
+  aim?: Aim | null; focus?: WallBox | null;
 };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [] }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null }: Props) {
   const mood = moodOf(spec.room);
   const dusk = view.evening ? 0.32 : 1;
   const xs = centres(spec).map((c) => c / 100);
@@ -292,6 +293,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Closeup spec={spec} on={close} />
         </>
       )}
+      <ViewMove aim={aim} box={focus} />
       <Exporter onReady={onCapture} setHigh={setHigh} />
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && !piece && <Dimensions spec={spec} />}
