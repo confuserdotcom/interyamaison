@@ -309,9 +309,10 @@
   }
   .adm .nav-bar { display: none; }
   .adm .nav-side { display: flex; gap: 20px; }
-  .adm .nav-groups { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 16px; align-content: start; margin: 0 -4px; padding: 0 4px; }
+  .adm .nav-groups { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 10px; align-content: start; margin: 0 -4px; padding: 0 4px; }
   .adm .nav-groups ul { flex: none; gap: 2px; }
-  .adm .nav-side a { min-height: 40px; }
+  .adm .nav-side a { min-height: 36px; }
+  .adm .nav-side { gap: 16px; padding-top: 20px; }
   .adm .nav-brand { display: block; padding: 0 12px; }
   .adm .nav ul { flex-direction: column; justify-content: flex-start; flex: 1; }
   .adm .nav li { max-width: none; flex: none; }
@@ -905,3 +906,26 @@
   .adm .palette-foot { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .adm .palette[open] { animation: none; } }
+
+/* Data tables, from 1024px (docs/ADMIN-DESIGN.md §4); cards below that width */
+.adm .dt-wrap { display: none; }
+@media (min-width: 1024px) {
+  .adm .page > .dt-wrap { display: block; max-width: none; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .adm .page > .dt-cards { display: none; }
+  .adm .page { max-width: 1280px; }
+}
+.adm table.dt { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.adm .dt th { position: sticky; top: 0; z-index: 1; padding: 0 12px; height: 36px; background: var(--a-surface-2); color: var(--ink-2); font-size: 0.8125rem; font-weight: 500; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.adm .dt td { padding: 0 12px; height: 44px; border-top: 1px solid var(--line); vertical-align: middle; }
+.adm .dt tbody tr:first-child td { border-top: 0; }
+.adm .dt tbody tr:hover, .adm .dt tbody tr:focus-within { background: var(--a-surface-2); }
+.adm .dt .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm .dt .ref { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+.adm .dt .main-cell { min-width: 0; }
+.adm .dt a.dt-main { color: inherit; font-weight: 600; text-decoration: none; }
+.adm .dt a.dt-main:hover { text-decoration: underline; text-underline-offset: 3px; }
+.adm .dt .sub { display: block; font-size: 0.8125rem; color: var(--ink-3); font-weight: 400; }
+.adm .dt .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.adm .dt th a { color: inherit; text-decoration: none; }
+.adm .dt th a:hover { color: var(--ink); text-decoration: underline; }
+.adm .dt .dt-clip { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }

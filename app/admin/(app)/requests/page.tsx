@@ -4,6 +4,7 @@ import { formatPhone } from "@/lib/admin/phone";
 import { requireTeam } from "@/lib/auth/session";
 import { SOURCE, STATUS, TABS, type Source, type Status, type Tab, isLate, isTab, searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
+import { TableKeys } from "../TableKeys";
 import { AutoSubmit } from "./AutoSubmit";
 
 export const metadata = { title: "Demandes" };
@@ -106,7 +107,33 @@ export default async function Requests({ searchParams }: { searchParams: Promise
           <span>{tab === "todo" ? "Aucune demande à traiter. Les demandes envoyées depuis le site arrivent ici." : "Aucune demande ici."}</span>
         </p>
       ) : items.length > 0 && (
-        <ul className="list inbox">
+        <>
+        <div className="dt-wrap">
+          <table className="dt" data-requests-table>
+            <caption className="sr-only">Demandes, les plus récentes d'abord</caption>
+            <thead><tr>
+              <th scope="col">Demande</th><th scope="col">Client</th><th scope="col">Source</th><th scope="col">Sujet</th>
+              <th scope="col">Ville</th><th scope="col" className="num">Attente</th>
+            </tr></thead>
+            <tbody>
+              {items.map((r) => {
+                const unanswered = !r.first_reply_at && r.status === "new";
+                const late = unanswered && isLate(r.created_at!, now);
+                return (
+                  <tr key={r.id} data-request-row={r.number}>
+                    <td className="ref"><a className="dt-main" href={`/admin/requests/${r.number}`}>{r.number}</a></td>
+                    <td className="main-cell">{unanswered && <span className="dot" aria-label="Sans réponse" role="img" />}{r.client_name}{r.client_phone && <span className="sub">{formatPhone(r.client_phone)}</span>}</td>
+                    <td><span className="pills"><span className={r.source === "configurator" ? "pill pill-brass" : "pill"}>{SOURCE[r.source as Source]}</span>{(tab === "todo" || filter) && r.status !== "new" && <span className="pill">{STATUS[r.status!]}</span>}{r.duplicate && <span className="pill pill-bad">Doublon possible</span>}</span></td>
+                    <td className="dt-clip">{r.topic ?? "—"}</td>
+                    <td>{r.city ?? "—"}</td>
+                    <td className={late ? "num late" : "num meta"}>{waited(r.created_at!, now)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="list inbox dt-cards">
           {items.map((r) => {
             const unanswered = !r.first_reply_at && r.status === "new";
             const late = unanswered && isLate(r.created_at!, now);
@@ -132,6 +159,8 @@ export default async function Requests({ searchParams }: { searchParams: Promise
             );
           })}
         </ul>
+        <TableKeys />
+        </>
       )}
       {(page > 1 || more) && (
         <nav className="pager" aria-label="Pages">

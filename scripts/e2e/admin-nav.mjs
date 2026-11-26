@@ -34,6 +34,22 @@ if (!phone) {
 }
 check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag}: no sideways scroll`);
 
+// lists: a table on desk, cards on the phone; j/k move between rows
+for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quotes"], ["/admin/requests", "requests"], ["/admin/clients", "clients"]]) {
+  await b.go(`${base}${path}`);
+  const table = await b.ev(`(() => { const t = document.querySelector('[data-${attr}-table]'); return !!t && !!t.offsetParent; })()`);
+  const cards = await b.ev(`(() => { const c = document.querySelector('.dt-cards'); return !!c && !!c.offsetParent; })()`);
+  check(phone ? !table && cards : table && !cards, `${tag} ${attr}: ${phone ? "cards" : "a table"} shown`);
+  if (!phone && table) {
+    check(await b.ev(`[...document.querySelectorAll('[data-${attr}-table] th')].every((th) => th.getAttribute('scope') === 'col')`), `${tag} ${attr}: headers are scoped`);
+    await b.key("j"); await b.key("j");
+    check(await b.ev(`document.activeElement === document.querySelectorAll('[data-${attr}-table] a.dt-main')[1]`), `${tag} ${attr}: j moves to the second row`);
+    await b.key("k");
+    check(await b.ev(`document.activeElement === document.querySelector('[data-${attr}-table] a.dt-main')`), `${tag} ${attr}: k moves back`);
+  }
+  check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} ${attr}: no sideways scroll`);
+}
+
 // search page
 await b.go(`${base}/admin/search?q=C-2026`);
 check(await b.ev(`!!document.querySelector('[data-search-group="order"] a[href^="/admin/orders/"]')`), `${tag}: search page finds orders by number`);
