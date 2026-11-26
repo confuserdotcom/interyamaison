@@ -95,7 +95,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
         <>
         <div className="dt-wrap">
           <table className="dt" data-orders-table>
-            <caption className="sr-only">Commandes, les plus récentes d'abord</caption>
+            <caption className="sr-only">Commandes, les plus récentes d&apos;abord</caption>
             <thead>
               <tr>
                 <th scope="col">Commande</th>

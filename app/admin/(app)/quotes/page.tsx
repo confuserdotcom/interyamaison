@@ -88,10 +88,10 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
         <>
         <div className="dt-wrap">
           <table className="dt" data-quotes-table>
-            <caption className="sr-only">Devis, les plus récents d'abord</caption>
+            <caption className="sr-only">Devis, les plus récents d&apos;abord</caption>
             <thead><tr>
               <th scope="col">Devis</th><th scope="col">Client</th><th scope="col">État</th>
-              <th scope="col" className="num">Montant</th><th scope="col">Valable jusqu'au</th><th scope="col" className="num">Âge</th>
+              <th scope="col" className="num">Montant</th><th scope="col">Valable jusqu&apos;au</th><th scope="col" className="num">Âge</th>
             </tr></thead>
             <tbody>
               {items.map((d) => {

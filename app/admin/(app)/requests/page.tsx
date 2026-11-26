@@ -110,7 +110,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
         <>
         <div className="dt-wrap">
           <table className="dt" data-requests-table>
-            <caption className="sr-only">Demandes, les plus récentes d'abord</caption>
+            <caption className="sr-only">Demandes, les plus récentes d&apos;abord</caption>
             <thead><tr>
               <th scope="col">Demande</th><th scope="col">Client</th><th scope="col">Source</th><th scope="col">Sujet</th>
               <th scope="col">Ville</th><th scope="col" className="num">Attente</th>
