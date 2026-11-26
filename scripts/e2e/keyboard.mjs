@@ -9,6 +9,10 @@
 // - FAQ: Enter opens an answer and closes it again
 // - contact form: sending it empty shows the error; filled by typing, Space
 //   picks a reply option, and sending writes an e-mail holding every field
+// - product photos: Enter opens the lightbox with focus inside, Tab stays inside it,
+//   arrows change the photo and say so, Escape closes it and focus returns to a photo
+// - neon colour: the hue slider moves with the arrow keys and says the colour and
+//   its nearest real tube
 import { checker, open, sleep } from "./browser.mjs";
 
 const [base = "http://localhost:3112", W = "390", H = "844"] = process.argv.slice(2);
@@ -115,6 +119,50 @@ if (mail) {
     check(body.includes(part), `the e-mail holds "${part}"`);
   check(!(await b.ev(`!!document.querySelector("#contact-error")`)), "the error is gone once the form is complete");
 }
+
+// ---- product photos: the lightbox keeps focus while open and gives it back
+await b.go(`${root}/fr/produit/miroir-organique-laiton`);
+await b.ev("document.documentElement.style.scrollBehavior='auto'");
+check(await tabTo(".gal-zoom", 120), "Tab reaches a product photo");
+await b.key("Enter");
+await sleep(600);
+check(await b.ev(`document.querySelector("dialog.lightbox")?.open === true`), "Enter opens the lightbox");
+check(await b.ev(`!!document.activeElement?.closest("dialog.lightbox")`), `focus is inside the lightbox (got ${await focused()})`);
+// a modal dialog lets Tab step out to the browser's own toolbar (the page loses focus), then
+// back into the dialog; it must never land on the page behind
+let inside = true, back = 0;
+for (let i = 0; i < 10; i++) {
+  await b.key("Tab");
+  const where = await b.ev(`document.activeElement?.closest("dialog.lightbox") ? "dialog" : document.hasFocus() ? "page" : "browser"`);
+  if (where === "page") { inside = false; break; }
+  if (where === "dialog") back++;
+}
+check(inside && back >= 6, `Tab stays in the open lightbox (never the page behind; ${back} of 10 in the dialog)`);
+const count0 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
+await b.ev(`document.querySelector("dialog.lightbox").focus()`);
+await b.key("ArrowRight");
+await sleep(700);
+const count1 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
+check(count0 !== count1, `an arrow key shows the next photo and says so (${count0} → ${count1})`);
+await b.key("Escape");
+await sleep(500);
+check(await b.ev(`!document.querySelector("dialog.lightbox")?.open`), "Escape closes the lightbox");
+check(await b.ev(`!!document.activeElement?.matches(".gal-zoom")`), `focus returns to a photo (got ${await focused()})`);
+
+// ---- neon colour: the hue slider by keyboard
+await b.go(`${root}/fr/produit/neon-salam`);
+await b.ev("document.documentElement.style.scrollBehavior='auto'");
+check(await tabTo(".buybox .np-more > summary", 160), "Tab reaches \"all colours\"");
+if (!(await b.ev(`document.querySelector(".buybox .np-more").open`))) await b.key("Enter");
+await sleep(300);
+check(await tabTo(".buybox .np-hue input", 40), "Tab reaches the hue slider");
+const hue0 = await b.ev("[document.activeElement.value, document.activeElement.getAttribute('aria-valuetext')]");
+for (let i = 0; i < 40; i++) await b.key("ArrowRight");
+await sleep(400);
+const hue1 = await b.ev("[document.activeElement.value, document.activeElement.getAttribute('aria-valuetext')]");
+check(+hue1[0] > +hue0[0], `arrow keys move the hue (${hue0[0]} → ${hue1[0]})`);
+check(hue1[1] !== hue0[1] && /Teinte \d+°, tube LED le plus proche : \S/.test(hue1[1]), `the slider says the hue and its nearest tube (${hue1[1]})`);
+check(/^#/.test(await b.ev(`document.querySelector(".buybox [data-neon-label]").textContent`)), "the picked colour becomes the neon's colour");
 
 const errs = b.errors.filter((e) => !/DevTools|_vercel/.test(e));
 check(errs.length === 0, `no script errors${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);

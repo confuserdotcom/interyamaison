@@ -67,7 +67,7 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
       <label className="chip"><input type="radio" name={`${name}-light`} checked={!!evening} onChange={() => onEvening(true)} /><span>{t.night}</span></label>
     </div>
   );
-  const hueText = (h: number) => `${t.hue} ${h}°, ${t.near.toLowerCase()} : ${nearestLed(hueHex(h)).tube.label[lang]}`;
+  const hueText = (h: number) => `${t.hue} ${h}°, ${t.near[0].toLowerCase()}${t.near.slice(1)} : ${nearestLed(hueHex(h)).tube.label[lang]}`;
 
   return (
     <div className="neon-picker" data-neon-picker>
