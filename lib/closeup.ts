@@ -6,7 +6,7 @@
  */
 
 import { FRAME_DEPTH, type MirrorSpec, glassDepth, outline, placement, spots } from "./mirror";
-import { ROOM_SIZE } from "./rooms";
+import { type WallSize, roomBox } from "./rooms";
 
 export type V3 = [number, number, number];
 
@@ -37,7 +37,7 @@ const NEAR = 0.55;
 /** m, from the glass to the vase, along the reflected line of sight */
 const VASE_DIST = 0.95;
 /** m, kept clear of the room's walls, floor and ceiling */
-const CLEAR = 0.15;
+export const CLEAR = 0.15;
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
@@ -45,7 +45,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3) => scale(a, 1 / Math.hypot(...a));
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame"> & Partial<Pick<MirrorSpec, "arr" | "gap">>;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame"> & Partial<Pick<MirrorSpec, "arr" | "gap" | "ww" | "wh">>;
 
 /** Turns a direction in the mirror's own frame (it may lean) into the room's. */
 function tilt(spec: Spec, [x, y, z]: V3): V3 {
@@ -89,8 +89,9 @@ function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: numbe
 }
 
 /** Is a point inside the room, clear of its surfaces? */
-export function inRoom([x, y, z]: V3, clear = CLEAR) {
-  const w = ROOM_SIZE.width / 200, h = ROOM_SIZE.height / 100, d = ROOM_SIZE.depth / 100;
+export function inRoom([x, y, z]: V3, clear = CLEAR, wall?: Partial<WallSize>) {
+  const r = roomBox(wall);
+  const w = r.width / 200, h = r.height / 100, d = r.depth / 100;
   return Math.abs(x) <= w - clear && y >= clear && y <= h - clear && z >= clear && z <= d - clear;
 }
 
@@ -104,14 +105,15 @@ export function closeup(spec: Spec, aspect: number): Shot {
     for (const up of [1, -1] as const)
       for (const side of [1, -1] as const) {
         const s = attempt(spec, side, aspect, up, az);
-        if (inRoom(s.position)) { shot = s; break search; }
+        if (inRoom(s.position, CLEAR, spec)) { shot = s; break search; }
       }
-  return { ...shot, vase: clampToRoom(shot.vase) };
+  return { ...shot, vase: clampToRoom(shot.vase, spec) };
 }
 
-function clampToRoom([x, y, z]: V3): V3 {
-  const w = ROOM_SIZE.width / 200 - 0.3, d = ROOM_SIZE.depth / 100 - 0.3;
-  return [Math.max(-w, Math.min(w, x)), Math.max(0.2, Math.min(ROOM_SIZE.height / 100 - 0.3, y)), Math.max(0.4, Math.min(d, z))];
+function clampToRoom([x, y, z]: V3, wall?: Partial<WallSize>): V3 {
+  const r = roomBox(wall);
+  const w = r.width / 200 - 0.3, d = r.depth / 100 - 0.3;
+  return [Math.max(-w, Math.min(w, x)), Math.max(0.2, Math.min(r.height / 100 - 0.3, y)), Math.max(0.4, Math.min(d, z))];
 }
 
 /** Smooth start and stop over 0..1. */

@@ -30,8 +30,25 @@ export const wallHex = (c: WallColour): string => (c.startsWith("#") ? c : WALLS
 /** How a wall colour goes into a link: the paint name, or the six digits without "#". */
 export const wallParam = (c: WallColour): string => (c.startsWith("#") ? c.slice(1) : c);
 
-/** Every room is the same box, in centimetres. */
+/** Every room is the same box, in centimetres, unless the buyer types their own wall. */
 export const ROOM_SIZE = { width: 600, height: 300, depth: 540 } as const;
+
+/** The buyer's wall, in cm: width 150 to 800, height 200 to 400 (spec D). */
+export type WallSize = { ww: number; wh: number };
+export const WALL_LIMITS = { width: [150, 800], height: [200, 400], step: 5 } as const;
+export const DEFAULT_WALL_SIZE: WallSize = { ww: ROOM_SIZE.width, wh: ROOM_SIZE.height };
+
+const step = (n: number, [min, max]: readonly [number, number], fallback: number) =>
+  Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n / WALL_LIMITS.step) * WALL_LIMITS.step)) : fallback;
+
+/** Any typed wall brought inside the limits, to the nearest 5 cm. */
+export const clampWallSize = (s: Partial<WallSize>): WallSize => ({
+  ww: step(s.ww ?? ROOM_SIZE.width, WALL_LIMITS.width, ROOM_SIZE.width),
+  wh: step(s.wh ?? ROOM_SIZE.height, WALL_LIMITS.height, ROOM_SIZE.height),
+});
+
+/** The room's box for a wall size, in cm: the wall's width and height, the usual depth. */
+export const roomBox = (s?: Partial<WallSize>) => ({ width: s?.ww ?? ROOM_SIZE.width, height: s?.wh ?? ROOM_SIZE.height, depth: ROOM_SIZE.depth });
 
 export type RoomDef = {
   wall: WallId;

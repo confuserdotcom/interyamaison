@@ -1,16 +1,18 @@
 "use client";
 
 import { RoundedBox } from "@react-three/drei";
-import { type ReactNode, useEffect, useMemo } from "react";
+import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
-// Every room is the same box, in metres. The mirror hangs on the wall at
-// z = 0 and reflects what is behind the camera, so each room is furnished at
-// the back too: that is what shows up in the glass.
-const W = ROOM_SIZE.width / 100, H = ROOM_SIZE.height / 100, D = ROOM_SIZE.depth / 100;
+// Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
+// hangs on the wall at z = 0 and reflects what is behind the camera, so each room is
+// furnished at the back too: that is what shows up in the glass.
+export type RoomMetres = { W: number; H: number; D: number };
+export const RoomSize = createContext<RoomMetres>({ W: ROOM_SIZE.width / 100, H: ROOM_SIZE.height / 100, D: ROOM_SIZE.depth / 100 });
+export const useRoomSize = () => useContext(RoomSize);
 
 export const C = {
   white: "#f6f3ee", blush: "#f1c4b8", sage: "#b9cdaa", sky: "#bcd6e6", butter: "#f3dc94",
@@ -160,8 +162,16 @@ function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: num
 }
 
 function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
+  const { W, H, D } = useRoomSize();
   const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
-  const win = WINDOWS[kind];
+  // the window shrinks to the far wall and stays under the ceiling
+  const win = useMemo(() => {
+    const w0 = WINDOWS[kind];
+    const size: [number, number] = [Math.min(w0.size[0], W - 0.6), Math.min(w0.size[1], H - 0.9)];
+    const x = Math.max(-W / 2 + 0.3 + size[0] / 2, Math.min(W / 2 - 0.3 - size[0] / 2, w0.at[0]));
+    const y = Math.min(w0.at[1], H - 0.2 - size[1] / 2);
+    return { at: [x, y] as [number, number], size, bars: size[0] < 1 ? 1 : w0.bars };
+  }, [kind, W, H]);
   const side = (x: number, ry: number) => <Plaster w={D} h={H} color={wall} at={[x, H / 2, D / 2]} ry={ry} />;
   return (
     <group>
@@ -189,9 +199,54 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
         <Box key={i} at={[win.at[0] - win.size[0] / 2 + ((i + 1) * win.size[0]) / win.bars, win.at[1], D - 0.03]} size={[0.045, win.size[1], 0.04]} color={C.white} />
       ))}
       <Box at={[win.at[0], win.at[1], D - 0.03]} size={[win.size[0], 0.045, 0.04]} color={C.white} />
-      {children}
+      <Fit>{children}</Fit>
     </group>
   );
+}
+
+/**
+ * Keeps the furniture inside the room when the wall is not the usual 6 x 3 m: a piece that
+ * fits stays as drawn; a centred one too wide (a console, a counter) is narrowed to the wall;
+ * anything else poking through a side wall or the ceiling is left out.
+ */
+function Fit({ children }: { children?: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  const { W, H, D } = useRoomSize();
+  useLayoutEffect(() => {
+    const g = ref.current;
+    if (!g) return;
+    const box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+    const fit = () => {
+      for (const o of g.children) {
+        // undo the last fit, then measure the piece as drawn
+        const was = o.userData.fit as { x: number; sx: number } | undefined;
+        if (was) { o.position.x = was.x; o.scale.x = was.sx; } else o.userData.fit = { x: o.position.x, sx: o.scale.x };
+        o.visible = true;
+        g.updateWorldMatrix(true, true);
+        box.setFromObject(o);
+        if (box.isEmpty()) continue;
+        box.getCenter(c); box.getSize(sz);
+        const half = W / 2 - 0.02;
+        if (box.max.y > H - 0.02) { o.visible = false; continue; }
+        // in a room narrower than usual the camera stands among the back furniture: anything
+        // tall there (a bookcase, a lamp, a screen), short of the far wall itself, is left out
+        if (W < 5.99 && box.max.z > 3 && box.min.z < D - 0.3 && box.max.y > 1 && box.min.y < 2) { o.visible = false; continue; }
+        // (the same rule as furnitureOf: a centred piece at most the wall less 30 cm)
+        if (Math.abs(c.x) < 0.15 && sz.x > W - 0.3) {
+          const a = (W - 0.3) / sz.x, x0 = o.userData.fit.x;
+          o.scale.x = o.userData.fit.sx * a;
+          o.position.x = a * (x0 - c.x);
+          continue;
+        }
+        if (box.min.x < -half || box.max.x > half) o.visible = false;
+      }
+    };
+    fit();
+    // pieces built a frame later (plants, lathe shapes) are measured again
+    const id = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(id);
+  }, [W, H, D, children]);
+  return <group ref={ref}>{children}</group>;
 }
 
 // ── furniture ───────────────────────────────────────────────
@@ -238,6 +293,7 @@ function Living() {
 }
 
 function Hall() {
+  const { D } = useRoomSize();
   return (
     <>
       <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
@@ -261,6 +317,7 @@ function Hall() {
 
 /** Glazed tiles half-way up the mirror wall, 30 cm each, with a capping strip. */
 function WallTiles() {
+  const { W } = useRoomSize();
   const maps = useSurface("zellige", W, 1.2, 2.4);
   return (
     <group>
@@ -317,6 +374,7 @@ function Bath() {
 }
 
 function Bedroom() {
+  const { D } = useRoomSize();
   return (
     <>
       {/* chest of drawers */}
@@ -344,6 +402,7 @@ function Bedroom() {
 }
 
 function Office() {
+  const { W } = useRoomSize();
   return (
     <>
       {/* sideboard */}
@@ -403,6 +462,7 @@ function Salon({ xs }: { xs: number[] }) {
 }
 
 function Shop() {
+  const { W } = useRoomSize();
   const clothes = [C.blush, C.sky, C.butter, C.sage, C.white, C.ink];
   return (
     <>

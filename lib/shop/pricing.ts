@@ -5,7 +5,7 @@
 // test values until the owner sets the real ones.
 
 import { type MirrorSpec, area, outline, perimeter } from "@/lib/mirror";
-import type { Product, Variant } from "./catalog";
+import { type Product, type Variant, finishOf } from "./catalog";
 import { type PieceSpec, neonTubeM } from "./pieces";
 
 export type Rates = {
@@ -183,7 +183,7 @@ export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
   if (c.from === "product") {
     const p = c.product;
     const v = p.variants.find((x) => x.id === c.variant) ?? p.variants[0];
-    const f = p.finishes?.find((x) => x.id === c.finish);
+    const f = finishOf(p, c.finish);
     return fixed(v.price + (f?.delta ?? 0), Math.max(1, c.qty ?? 1), v.id, f?.id);
   }
   const x = c.spec;
@@ -191,7 +191,7 @@ export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
   const v = c.product ? matchVariant(c.product, x) : undefined;
   if (c.product && v) {
     const want = studioFinishes(x);
-    const f = want.map((id) => c.product!.finishes?.find((y) => y.id === id)).find(Boolean);
+    const f = want.map((id) => finishOf(c.product!, id)).find(Boolean);
     return fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id);
   }
   if (isMirror(x)) {
@@ -224,7 +224,7 @@ export function studioQuery(p: Product, variant: string, finish?: string, qty = 
       if (finish === "antifog") q.set("fog", "1");
       else if (["warm", "neutral", "cool"].includes(finish)) q.set("k", finish);
       else q.set("f", finish);
-    } else q.set({ neon: "color", art: "frame", wood: "wood", wallpaper: "color" }[type], finish);
+    } else q.set({ neon: "color", art: "frame", wood: "wood", wallpaper: "color" }[type], finish.replace(/^#/, ""));
   }
   if (type === "mirror" && qty > 1) q.set("q", String(Math.min(4, qty)));
   q.set("from", p.slug);

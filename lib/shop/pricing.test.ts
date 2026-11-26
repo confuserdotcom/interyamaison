@@ -59,6 +59,26 @@ describe("priceFor (one price for product page, studio and cart)", () => {
     expect(priceFor({ from: "studio", spec, product: salam })).toMatchObject({ unit: 1790 + 250, variant: "90", finish: "rgb" });
   });
 
+  it("prices any tube or colour on a neon product like a plain tube, and keeps it as the finish", () => {
+    for (const color of ["amber", "#12abef", "12abef"]) {
+      const spec = pieceFromQuery("neon", new URLSearchParams(`text=salam&color=${color}&w=90`));
+      const q = priceFor({ from: "studio", spec, product: salam });
+      expect(q).toMatchObject({ unit: 1790, variant: "90", estimate: false });
+      expect(q.finish).toBe(color === "amber" ? "amber" : "#12abef");
+    }
+    expect(priceFor({ from: "product", product: salam, variant: "90", finish: "#12abef" })).toMatchObject({ unit: 1790, finish: "#12abef" });
+    expect(priceFor({ from: "product", product: salam, variant: "90", finish: "rgb" }).unit).toBe(1790 + 250);
+  });
+
+  it("ignores a colour that is not one, and colours on products that are not neon", () => {
+    expect(priceFor({ from: "product", product: salam, variant: "90", finish: "javascript:1" }).finish).toBeUndefined();
+    expect(priceFor({ from: "product", product: sable, variant: sable.variants[0].id, finish: "#12abef" }).finish).toBeUndefined();
+  });
+
+  it("opens the studio with a picked hex colour, without its #", () => {
+    expect(studioQuery(salam, "90", "#12abef")).toContain("color=12abef");
+  });
+
   it("never matches a wallpaper area to a roll", () => {
     const spec = pieceFromQuery("wallpaper", new URLSearchParams(arches.config!.query));
     expect(priceFor({ from: "studio", spec, product: arches }).estimate).toBe(true);

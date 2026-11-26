@@ -1,5 +1,6 @@
 import { PHOTOS, type Photo } from "@/lib/photos";
 import type { RoomSlug } from "@/lib/roomPages";
+import { RGB, colorLabel, neonHex, parseNeonColor, tube } from "@/lib/neon/spectrum";
 
 /**
  * The catalogue: what the atelier sells, in six families.
@@ -58,6 +59,22 @@ export const CATEGORIES: Category[] = [
   { id: "sur-mesure", name: { fr: "Sur mesure", en: "Made to measure" }, line: { fr: "Votre dessin, votre photo, notre atelier", en: "Your drawing, your photo, our atelier" }, config: null, cover: img(PHOTOS.prayerCorner) },
 ];
 
+/**
+ * A product's finish by id. A neon sign can be any tube or any colour, not only
+ * the presets it lists: those are priced like a plain tube (the colour-changing
+ * tube keeps its supplement), and named after the tube or the hex.
+ */
+export function finishOf(p: Product, id: string | undefined): Finish | undefined {
+  if (!id) return undefined;
+  const own = p.finishes?.find((f) => f.id === id);
+  if (own || p.config?.type !== "neon") return own;
+  const c = parseNeonColor(id);
+  if (!c) return undefined;
+  const listed = p.finishes?.find((f) => f.id === c);
+  if (listed) return listed;
+  return { id: c, label: { fr: colorLabel(c, "fr"), en: colorLabel(c, "en") }, swatch: c === "rgb" ? RGB.swatch : neonHex(c), delta: c === "rgb" ? NEON_RGB_DELTA : 0 };
+}
+
 export const category = (id: string) => CATEGORIES.find((c) => c.id === id) ?? null;
 
 const v = (id: string, fr: string, en: string, price: number, dfr: string, den = dfr): Variant => ({ id, label: { fr, en }, price, dims: { fr: dfr, en: den } });
@@ -68,12 +85,11 @@ const frames: Finish[] = [
   { id: "walnut", label: { fr: FR.walnut, en: "Walnut" }, swatch: "#7a5238", delta: 150 },
   { id: "black", label: { fr: FR.black, en: "Matt black" }, swatch: "#2b2420" },
 ];
-const neonColours: Finish[] = [
-  { id: "warm", label: { fr: "Blanc chaud", en: "Warm white" }, swatch: "#ffd49a" },
-  { id: "pink", label: { fr: "Rose", en: "Pink" }, swatch: "#ff5fa2" },
-  { id: "blue", label: { fr: "Bleu glacier", en: "Ice blue" }, swatch: "#62c8ff" },
-  { id: "rgb", label: { fr: "Multicolore (télécommande)", en: "Multicolour (remote)" }, swatch: "linear-gradient(90deg,#ff5fa2,#ffd49a,#62c8ff)", delta: 250 },
-];
+// the neon presets shown first on a product; any other tube or colour can still be picked (finishOf)
+const neonFinish = (id: string, delta?: number): Finish =>
+  id === "rgb" ? { id, label: RGB.label, swatch: RGB.swatch, delta } : { id, label: tube(id)!.label, swatch: tube(id)!.hex, delta };
+const NEON_RGB_DELTA = 250;
+const neonColours: Finish[] = [neonFinish("warm"), neonFinish("pink"), neonFinish("blue"), neonFinish("rgb", NEON_RGB_DELTA)];
 
 export const SEED_PRODUCTS: Product[] = [
   {

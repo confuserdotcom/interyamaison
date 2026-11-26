@@ -3,17 +3,17 @@
 import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { Canvas, type ThreeEvent, useThree } from "@react-three/fiber";
+import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type V3, closeup } from "@/lib/closeup";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
-import { ROOM_SIZE, wallHex } from "@/lib/rooms";
+import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
-import { Box, Room, moodOf } from "./rooms";
+import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
 import { type At, PieceModel } from "./PieceModel";
 import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
@@ -111,9 +111,22 @@ function PieceOnWall({ p, image, at, rot = 0, onPlace }: { p: PieceSpec; image?:
   );
 }
 
+/** The camera never leaves the room, whatever its size: after the orbit and the camera moves, it is kept inside the walls. */
+function KeepInside() {
+  const { W, H, D } = useRoomSize();
+  useFrame(({ camera }) => {
+    const p = camera.position;
+    const x = Math.max(-W / 2 + 0.15, Math.min(W / 2 - 0.15, p.x));
+    const y = Math.max(0.3, Math.min(H - 0.1, p.y));
+    const z = Math.max(0.3, Math.min(D - 0.15, p.z));
+    if (x !== p.x || y !== p.y || z !== p.z) p.set(x, y, z);
+  });
+  return null;
+}
+
 /** The lines a moving piece has snapped to: thin brass lines across the wall, one mesh each. */
 function Guides({ lines }: { lines: Guide[] }) {
-  const w = ROOM_SIZE.width / 100, h = ROOM_SIZE.height / 100;
+  const { W: w, H: h } = useRoomSize();
   return (
     <group position={[0, 0, 0.014]}>
       {lines.map((g) => (
@@ -153,22 +166,25 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
 
 /** Width, height and distance from the floor, drawn on the wall like on a plan. */
 function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
+  const { W } = useRoomSize();
   const w = b.w / 100, h = b.h / 100, base = b.y / 100, x = b.x / 100;
-  const left = x - w / 2 - 0.12, under = base - 0.1;
+  // the height is marked left of the piece, or right of it when the left wall is too close
+  const flip = x - w / 2 - 0.62 < -W / 2 && x + w / 2 + 0.62 <= W / 2;
+  const left = flip ? x + w / 2 + 0.12 : x - w / 2 - 0.12, tag = flip ? left + 0.26 : left - 0.26, under = base - 0.1;
   const line = "#7a5c33";
   return (
     <group position={[0, 0, 0.012]}>
       <Box at={[left, base + h / 2, 0]} size={[0.006, h, 0.002]} color={line} />
       <Box at={[left, base, 0]} size={[0.06, 0.006, 0.002]} color={line} />
       <Box at={[left, base + h, 0]} size={[0.06, 0.006, 0.002]} color={line} />
-      <Label at={[left - 0.26, base + h / 2, 0.001]} text={`${Math.round(b.h)} cm`} />
+      <Label at={[tag, base + h / 2, 0.001]} text={`${Math.round(b.h)} cm`} />
       {onWall && (
         <>
           <Box at={[x, under, 0]} size={[w, 0.006, 0.002]} color={line} />
           <Box at={[x - w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
           <Box at={[x + w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
           <Label at={[x, under - 0.08, 0.001]} text={`${Math.round(b.w)} cm`} />
-          <Label at={[left - 0.26, base / 2, 0.03]} text={`↕ ${Math.round(b.y)} cm`} soft />
+          <Label at={[tag, base / 2, 0.03]} text={`↕ ${Math.round(b.y)} cm`} soft />
         </>
       )}
     </group>
@@ -224,10 +240,10 @@ function Figure({ x }: { x: number }) {
 /** The finish close-up: the camera move and the vase it brings into the reflection. */
 function Closeup({ spec, on }: { spec: MirrorSpec; on: boolean }) {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
-  const { shape, width, height, x, qty, mount, y, frame, arr, gap } = spec;
+  const { shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh } = spec;
   const shot = useMemo(
-    () => closeup({ shape, width, height, x, qty, mount, y, frame, arr, gap }, aspect),
-    [shape, width, height, x, qty, mount, y, frame, arr, gap, aspect],
+    () => closeup({ shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh }, aspect),
+    [shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh, aspect],
   );
   return (
     <>
@@ -265,7 +281,9 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const q = high ? EXPORT_QUALITY : QUALITY[tier];
   const xsCount = spec.qty;
   const resolution = high ? q.reflector : close ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
-  const depth = ROOM_SIZE.depth / 100, width = ROOM_SIZE.width / 100;
+  const rb = roomBox(spec);
+  const depth = rb.depth / 100, width = rb.width / 100;
+  const roomM = useMemo(() => ({ W: rb.width / 100, H: rb.height / 100, D: rb.depth / 100 }), [rb.width, rb.height, rb.depth]);
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
@@ -288,6 +306,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
       camera={{ position: [1.2, 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}
     >
+      <RoomSize.Provider value={roomM}>
       {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
       <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />
       <color attach="background" args={[wallHex(spec.wall)]} />
@@ -328,7 +347,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       {/* the close-up is about the finish: the plan marks would only cut across it */}
       {view.dims && !close && (piece ? focus && <Dimensions b={focus} onWall /> : <Dimensions b={firstMirror(spec)} onWall={spec.mount === "wall"} />)}
       {guides.length > 0 && <Guides lines={guides} />}
-      {view.figure && <Figure x={Math.min(edge + 0.5, 2.6)} />}
+      {view.figure && <Figure x={Math.min(edge + 0.5, width / 2 - 0.3)} />}
+      <KeepInside />
 
       <OrbitControls
         makeDefault enablePan={false} enableDamping dampingFactor={0.08}
@@ -345,6 +365,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         </EffectComposer>
       )}
+      </RoomSize.Provider>
     </Canvas>
   );
 }

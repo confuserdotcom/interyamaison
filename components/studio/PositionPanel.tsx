@@ -2,7 +2,7 @@
 
 import { LIMITS, heightRange, mountIds, slideRange } from "@/lib/mirror";
 import { type Locale, dicts } from "@/lib/site";
-import { type AlignMode, WALL, align, alignModes, arrangements, distances, furnitureOf } from "@/lib/placement";
+import { type AlignMode, align, alignModes, arrangements, distances, furnitureOf, wallOf } from "@/lib/placement";
 import { Choice, Slider, Toggle } from "./controls";
 import { PL } from "./studioCopy";
 import { ROT_MAX, type StudioState } from "./useStudioState";
@@ -13,7 +13,8 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const p = PL[lang].pos;
   const { spec, set, piece, box, moveTo, rot, setRot, snapOn, setSnapOn } = st;
   if (!box) return null;
-  const furniture = furnitureOf(spec.room);
+  const WALL = wallOf(spec);
+  const furniture = furnitureOf(spec.room, WALL);
   const upright = !!piece || spec.mount === "wall";
   // the ranges the box can take: the mirror's own rules, or the wall's margins for a piece
   const [xMin, xMax] = piece ? [-(WALL.width / 2 - WALL.margin - box.w / 2), WALL.width / 2 - WALL.margin - box.w / 2] : [-slideRange(spec), slideRange(spec)];
@@ -21,7 +22,7 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const off = piece ? 0 : box.x - spec.x; // a set of mirrors: the box's middle is not the first mirror's
   const x = Math.round(box.x), y = Math.round(box.y);
   const modes = alignModes.filter((m) => (m === "furniture" ? !!furniture : upright || ["left", "centre", "right"].includes(m)));
-  const d = distances(box, furniture);
+  const d = distances(box, furniture, WALL);
   return (
     <>
       {!piece && (
@@ -43,7 +44,7 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
         <legend>{p.align}</legend>
         <div className="chips align-chips">
           {modes.map((m: AlignMode) => (
-            <button key={m} type="button" className="chip" data-align={m} onClick={() => moveTo(align(box, m, furniture))}>
+            <button key={m} type="button" className="chip" data-align={m} onClick={() => moveTo(align(box, m, furniture, WALL))}>
               <span>{p.modes[m]}</span>
             </button>
           ))}

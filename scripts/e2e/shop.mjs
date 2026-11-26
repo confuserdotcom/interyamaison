@@ -57,6 +57,26 @@ ok(await b.ev("!!document.querySelector('.done-wa a[href^=\"https://wa.me/\"]')"
 ok((await b.ev("document.querySelector('.cart-n').textContent")) === "0", "the order is emptied");
 await snap("done");
 
+// a neon product page: the same colour picker as the studio; any colour costs the plain price,
+// the colour-changing tube its supplement, and "see it in 3D" carries the colour
+await b.go(`${base}/fr/produit/neon-salam`);
+ok(await b.ev("!!document.querySelector('.buybox [data-neon-picker]')"), "a neon product page has the colour picker");
+const plain = await b.ev("document.querySelector('.buy-price-wrap .sr-only').textContent");
+await b.ev("document.querySelector('.buybox .np-more').open = true");
+await b.click(".buybox .np-hex-field input");
+await b.ev("document.querySelector('.buybox .np-hex-field input').select()");
+await b.send("Input.insertText", { text: "12abef" });
+for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+await sleep(600);
+ok(await b.ev("document.querySelector('.buybox [data-neon-label]').textContent") === "#12ABEF", "a typed colour is the chosen colour");
+ok(await b.ev("document.querySelector('.buybox .np-tube').dataset.nearest") === "blue", "its nearest real tube is named");
+ok((await b.ev("document.querySelector('.buy-price-wrap .sr-only').textContent")) === plain, `any colour costs the plain price (${plain})`);
+ok(await b.ev("[...document.querySelectorAll('.buybox a')].some((a) => /configurateur\\?.*color=12abef/.test(a.href))"), "the 3D link carries the colour");
+await b.click(".buybox .np-presets .np-swatch:last-child input");
+await sleep(600);
+ok((await b.ev("document.querySelector('.buy-price-wrap .sr-only').textContent")) !== plain, "the colour-changing tube costs more");
+await snap("product-neon");
+
 // a neon in the studio, priced and added
 await b.go(`${base}/fr/configurateur?type=neon&text=salam&w=90`);
 await sleep(2500);

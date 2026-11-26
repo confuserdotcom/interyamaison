@@ -41,7 +41,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
       type: "object",
       properties: {
         type: { type: "string", enum: ["mirror", "neon", "art", "wood", "wallpaper"] },
-        query: { type: "string", description: "Studio settings as URL query. mirror: s=arch|round|rect|oval|organic|sun&w=<cm>&h=<cm>&f=brass|oak|walnut|black|none&g=clear|bronze|smoked&l=none|back|front&fog=1&b=1. neon: text=<words>&font=script|sans|serif|arabic&color=warm|white|pink|red|blue|green|purple|rgb&w=<cm>&backing=clear|black|cut. art: w=<cm>&h=<cm>&frame=none|black|oak|brass|white. wood: style=slats|screen|panel&wood=oak|walnut|black|white&w=<cm>&h=<cm>&led=1. wallpaper: pattern=arches|zellige|stripes|palms|plain|custom&color=terracotta|sage|sand|green|blue|blush&area=<m2>." },
+        query: { type: "string", description: "Studio settings as URL query. mirror: s=arch|round|rect|oval|organic|sun&w=<cm>&h=<cm>&f=brass|oak|walnut|black|none&g=clear|bronze|smoked&l=none|back|front&fog=1&b=1. neon: text=<words>&font=script|sans|serif|arabic&color=warm|white|pink|red|blue|green|purple|amber|yellow|orange|turquoise|rgb or 6 hex digits (no #)&w=<cm>&backing=clear|black|cut. art: w=<cm>&h=<cm>&frame=none|black|oak|brass|white. wood: style=slats|screen|panel&wood=oak|walnut|black|white&w=<cm>&h=<cm>&led=1. wallpaper: pattern=arches|zellige|stripes|palms|plain|custom&color=terracotta|sage|sand|green|blue|blush&area=<m2>." },
       },
       required: ["type", "query"],
       additionalProperties: false,

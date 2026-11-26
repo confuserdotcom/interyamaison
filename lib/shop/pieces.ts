@@ -3,8 +3,11 @@
 
 export const neonFonts = ["script", "sans", "serif", "arabic"] as const;
 export type NeonFont = (typeof neonFonts)[number];
-export const neonColors = ["warm", "white", "pink", "red", "blue", "green", "purple", "rgb"] as const;
-export type NeonColor = (typeof neonColors)[number];
+import { type NeonColor, TUBES, TUBE_IDS, neonHex, parseNeonColor } from "@/lib/neon/spectrum";
+
+export type { NeonColor };
+/** every named colour (the tubes and the colour-changing one); any "#rrggbb" is allowed too */
+export const neonColors = [...TUBE_IDS, "rgb"] as const;
 export const neonBackings = ["clear", "black", "cut"] as const;
 export type NeonBacking = (typeof neonBackings)[number];
 export const artFrames = ["none", "black", "oak", "brass", "white"] as const;
@@ -18,9 +21,9 @@ export type Pattern = (typeof patterns)[number];
 export const paperColors = ["terracotta", "sage", "sand", "green", "blue", "blush"] as const;
 export type PaperColor = (typeof paperColors)[number];
 
-export const NEON_HEX: Record<NeonColor, string> = {
-  warm: "#ffc27a", white: "#f4f8ff", pink: "#ff4fa0", red: "#ff3b3b", blue: "#4cc3ff", green: "#3dffa0", purple: "#b46bff", rgb: "#ff4fa0",
-};
+/** the colour each named tube is drawn in, from the one list in lib/neon/spectrum */
+export const NEON_HEX: Record<string, string> = { ...Object.fromEntries(TUBES.map((t) => [t.id, t.hex])), rgb: neonHex("rgb") };
+export { neonHex };
 export const WOOD_HEX: Record<Wood, string> = { oak: "#c49a6c", walnut: "#6e4a33", black: "#2a2522", white: "#efe9df" };
 export const PAPER_HEX: Record<PaperColor, string> = {
   terracotta: "#c5734f", sage: "#9caf88", sand: "#dcc7a5", green: "#3f6b5a", blue: "#2f5d8a", blush: "#e8b4a8",
@@ -33,7 +36,8 @@ export const ARTWORKS: Record<string, string> = {
   boat: "/photos/tableau-voilier.jpg", blue: "/photos/tableau-plume-bleue.jpg", flowers: "/photos/tableau-fleurs-or.jpg",
 };
 
-export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; image?: string };
+/** glow: how bright the sign is shown, 20-100 % (a dimmer comes with every sign) */
+export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; glow: number; image?: string };
 export type ArtSpec = { kind: "art"; art: string; image?: string; width: number; height: number; frame: ArtFrame };
 export type WoodSpec = { kind: "wood"; style: WoodStyle; wood: Wood; width: number; height: number; led: boolean };
 export type PaperSpec = { kind: "wallpaper"; pattern: Pattern; color: PaperColor; area: number; hanging: boolean; image?: string };
@@ -41,7 +45,7 @@ export type PieceSpec = NeonSpec | ArtSpec | WoodSpec | PaperSpec;
 export type PieceKind = PieceSpec["kind"];
 
 export const PIECE_LIMITS = {
-  neon: { width: [30, 200] as const, text: 24 },
+  neon: { width: [30, 200] as const, text: 24, glow: [20, 100] as const },
   art: { width: [30, 150] as const, height: [30, 200] as const },
   wood: { width: [30, 400] as const, height: [60, 280] as const },
   wallpaper: { area: [2, 60] as const },
@@ -55,7 +59,7 @@ const safeImage = (v: string | null) => (v && (v === "session" || /^\/[\w\-/.]+$
 
 export function defaultPiece(kind: PieceKind): PieceSpec {
   switch (kind) {
-    case "neon": return { kind, text: "salam", font: "script", color: "pink", width: 90, backing: "clear", outdoor: false };
+    case "neon": return { kind, text: "salam", font: "script", color: "pink", width: 90, backing: "clear", outdoor: false, glow: 100 };
     case "art": return { kind, art: "peony", width: 60, height: 80, frame: "brass" };
     case "wood": return { kind, style: "slats", wood: "oak", width: 120, height: 240, led: false };
     case "wallpaper": return { kind, pattern: "arches", color: "terracotta", area: 10, hanging: true };
@@ -67,8 +71,9 @@ export function pieceFromQuery(kind: PieceKind, q: URLSearchParams): PieceSpec {
   switch (d.kind) {
     case "neon": {
       const text = (q.get("text") ?? d.text).replace(/[\u0000-\u001f<>]/g, "").slice(0, PIECE_LIMITS.neon.text);
-      return { kind: "neon", text: text || d.text, font: pick(q.get("font"), neonFonts, d.font), color: pick(q.get("color"), neonColors, d.color),
-        width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.neon.width), backing: pick(q.get("backing"), neonBackings, d.backing), outdoor: q.get("out") === "1", image: safeImage(q.get("img")) };
+      return { kind: "neon", text: text || d.text, font: pick(q.get("font"), neonFonts, d.font), color: parseNeonColor(q.get("color")) ?? d.color,
+        width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.neon.width), backing: pick(q.get("backing"), neonBackings, d.backing), outdoor: q.get("out") === "1",
+        glow: clamp(num(q.get("glow"), d.glow), PIECE_LIMITS.neon.glow), image: safeImage(q.get("img")) };
     }
     case "art":
       return { kind: "art", art: q.get("art") && ARTWORKS[q.get("art")!] ? q.get("art")! : d.art, image: safeImage(q.get("img")),
@@ -85,7 +90,7 @@ export function pieceFromQuery(kind: PieceKind, q: URLSearchParams): PieceSpec {
 export function pieceToQuery(p: PieceSpec): string {
   const q = new URLSearchParams({ type: p.kind });
   switch (p.kind) {
-    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.image) q.set("img", p.image); break;
+    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color.replace("#", "")); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.glow < 100) q.set("glow", String(p.glow)); if (p.image) q.set("img", p.image); break;
     case "art": q.set("art", p.art); q.set("w", String(p.width)); q.set("h", String(p.height)); q.set("frame", p.frame); if (p.image) q.set("img", p.image); break;
     case "wood": q.set("style", p.style); q.set("wood", p.wood); q.set("w", String(p.width)); q.set("h", String(p.height)); if (p.led) q.set("led", "1"); break;
     case "wallpaper": q.set("pattern", p.pattern); q.set("color", p.color); q.set("area", String(p.area)); if (!p.hanging) q.set("pose", "0"); if (p.image) q.set("img", p.image); break;

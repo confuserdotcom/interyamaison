@@ -329,6 +329,35 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const c = await shot("neon-rgb-b");
   check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
 }
+// any neon colour: a typed code goes into the link, the sign changes, the nearest real tube is named,
+// and "use this tube" swaps to it; a brightness under full is kept in the link
+{
+  await load("type=neon&color=pink&text=salam&r=living");
+  await b.ev("window.scrollTo(0,0)");
+  await sleep(900);
+  const pink = await shot("neon-pink");
+  const hexField = `document.querySelector('[data-neon-picker] .np-hex-field input')`;
+  await b.ev(`document.querySelector('[data-neon-picker] .np-more').open=true`);
+  check(await b.ev(`(()=>{const el=${hexField};if(!el)return false;el.focus();return document.activeElement===el})()`), "the neon picker has a colour code field");
+  await b.ev(`${hexField}.select()`);
+  await b.send("Input.insertText", { text: "#12ABEF" });
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(1200);
+  check((await query()).color === "12abef", `a typed neon colour goes into the link (color ${(await query()).color})`);
+  check(await b.ev(`document.querySelector('.np-tube')?.dataset.nearest`) === "blue", "the nearest real tube is named (ice blue)");
+  await b.ev("window.scrollTo(0,0)");
+  await sleep(1200);
+  const blue = await shot("neon-hex");
+  check(differ(pink, blue) > 0.5, `the sign takes the typed colour (${differ(pink, blue).toFixed(2)})`);
+  check(await b.ev(`(()=>{const s=document.querySelector('[data-neon-picker] input[type=range]');return !!s && /Bleu glacier/.test(s.getAttribute('aria-valuetext')||'')})()`), "the hue slider says the colour and its nearest tube to screen readers");
+  await b.ev(`document.querySelector('.np-tube button')?.click()`);
+  await sleep(800);
+  check((await query()).color === "blue", `"use this tube" picks the real tube (color ${(await query()).color})`);
+  const glow = `[...document.querySelectorAll('[data-neon-picker] .slider input[type=range]')][0]`;
+  await b.ev(`(()=>{const el=${glow};Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'40');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  await sleep(800);
+  check((await query()).glow === "40", `a dimmed sign keeps its brightness in the link (glow ${(await query()).glow})`);
+}
 // any wall colour: six hex digits typed in the Wall tab, carried by the link
 {
   await load("r=living&s=arch&w=80&h=160&f=brass");
@@ -352,6 +381,31 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(600);
   check((await query()).c === "3a5f7d" && (await b.ev(`${hexField}.value`)) === "3a5f7d", "a bad code is put back, the wall keeps its colour");
 }
+// the buyer's own wall: typed in the Wall tab, it goes into the link, the room changes, and the
+// mirror keeps inside it; a link with a narrow wall opens with it
+{
+  await load("r=living&s=arch&w=120&h=160&f=brass");
+  await clickEl(tabBtn("Mur"));
+  await sleep(400);
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(1200); return shot(name); };
+  const usual = await top("wall-600");
+  const wwField = `document.querySelector('.wall-size input[aria-label^="Largeur du mur"]')`;
+  check(await b.ev(`(()=>{const el=${wwField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the Wall tab has a wall width field");
+  await b.ev(`${wwField}.select()`);
+  await b.send("Input.insertText", { text: "130" });
+  for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await sleep(1000);
+  const q = await query();
+  check(q.ww === "150" && q.wh === "300", `a typed wall width goes into the link, kept at 150 cm at least (ww ${q.ww}, wh ${q.wh})`);
+  check(+q.w <= 130, `the mirror narrows to fit the wall (w ${q.w})`);
+  const narrow = await top("wall-150");
+  check(differ(usual, narrow) > 6, `the room changes with the wall (${differ(usual, narrow).toFixed(1)})`);
+  await load("r=bedroom&ww=300&wh=240");
+  await clickEl(tabBtn("Mur"));
+  await sleep(400);
+  check((await b.ev(`${wwField}?.value`)) === "300" && (await b.ev(`document.querySelector('.wall-size input[aria-label^="Hauteur du mur"]')?.value`)) === "240", "a link with a wall size opens with it");
+}
+
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");
 const room = await shot("closeup-room");

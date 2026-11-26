@@ -1,5 +1,6 @@
 "use client";
 
+import { colorLabel, isTube, nearestLed } from "@/lib/neon/spectrum";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { track } from "@vercel/analytics";
@@ -62,7 +63,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const pieceRows = (): [string, string][] => {
     if (!piece) return rows.filter(([k]) => k !== s.room && k !== s.mount);
     switch (piece.kind) {
-      case "neon": return [[pl.neon.text, piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, pl.neon.colors[piece.color]], [s.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]]];
+      case "neon": return [[pl.neon.text, piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, isTube(piece.color) || piece.color === "rgb" ? colorLabel(piece.color, lang) : `${colorLabel(piece.color, lang)} (${nearestLed(piece.color).tube.label[lang]})`], [s.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]]];
       case "art": return [[pl.art.art, piece.image ? pl.art.own : piece.art], [pl.art.size, `${piece.width} × ${piece.height} cm`], [pl.art.frame, pl.art.frames[piece.frame]]];
       case "wood": return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [s.dimensions, `${piece.width} × ${piece.height} cm`]];
       case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`]];

@@ -74,6 +74,12 @@ describe("pieces in links", () => {
     const s = pieceFromQuery("art", new URLSearchParams("img=session"));
     expect(s.kind === "art" && s.image).toBe("session");
   });
+  it("keeps a neon's hex colour and brightness in its link", () => {
+    const p = pieceFromQuery("neon", new URLSearchParams("color=12ABEF&glow=40"));
+    expect(p).toMatchObject({ color: "#12abef", glow: 40 });
+    expect(pieceFromQuery("neon", new URLSearchParams(pieceToQuery(p)))).toEqual(p);
+    expect(pieceFromQuery("neon", new URLSearchParams("color=nope&glow=5"))).toMatchObject({ color: "pink", glow: 20 });
+  });
   it("strips markup from neon text", () => {
     const p = pieceFromQuery("neon", new URLSearchParams("text=<script>hi"));
     expect(p.kind === "neon" && p.text).toBe("scripthi");

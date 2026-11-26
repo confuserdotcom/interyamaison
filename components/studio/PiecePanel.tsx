@@ -3,9 +3,11 @@
 import { LIMITS, isRound, ledIds, studioFrameIds, thicknessIds, toneIds } from "@/lib/mirror";
 import { type Locale, dicts, glassIds, shapeIds } from "@/lib/site";
 import {
-  PIECE_LIMITS, artFrames, neonBackings, neonColors, neonFonts, paperColors, patterns, woodStyles, woods,
-  NEON_HEX, WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
+  PIECE_LIMITS, artFrames, neonBackings, neonFonts, paperColors, patterns, woodStyles, woods,
+  WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
 } from "@/lib/shop/pieces";
+import { PRESETS } from "@/lib/neon/spectrum";
+import { NeonPicker, tubePresets } from "@/components/neon/NeonPicker";
 import { Choice, Group, SWATCH, Slider, Toggle } from "./controls";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
@@ -36,10 +38,10 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
               <Choice name="font" ids={neonFonts} value={piece.font} label={(id) => pl.neon.fonts[id]} onPick={(font) => setPiece({ font })} />
             </fieldset>
           )}
-          <fieldset>
-            <legend>{pl.neon.color}</legend>
-            <Choice name="ncolor" ids={neonColors} value={piece.color} label={(id) => pl.neon.colors[id]} swatch={(id) => (id === "rgb" ? "conic-gradient(#ff3b3b, #ffd23b, #3dffa0, #4cc3ff, #b46bff, #ff3b3b)" : NEON_HEX[id])} onPick={(color) => setPiece({ color })} />
-          </fieldset>
+          <NeonPicker
+            lang={lang} value={piece.color} presets={tubePresets([...PRESETS, "rgb"], lang)} onChange={(color) => setPiece({ color })}
+            glow={piece.glow} onGlow={(glow) => setPiece({ glow })} evening={view.evening} onEvening={(evening) => show({ evening })}
+          />
         </Group>
         <Group title={pl.groups.size} open onZoom={setClose}>
           <Slider label={s.width} value={piece.width} min={PIECE_LIMITS.neon.width[0]} max={PIECE_LIMITS.neon.width[1]} step={5} onChange={(width) => setPiece({ width })} />

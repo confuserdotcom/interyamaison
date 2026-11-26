@@ -1297,3 +1297,60 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: 72px; }
 @media (prefers-reduced-motion: reduce) {
   .wallfill-piece { transform: none; }
 }
+
+/* ---- neon colour picker (studio and neon product pages) ---- */
+.neon-picker { display: grid; gap: 14px; min-width: 0; }
+.np-presets { margin: 0; padding: 0; border: 0; min-width: 0; }
+.np-presets legend { margin-bottom: 10px; padding: 0; font-size: 0.9375rem; color: var(--muted); }
+.np-presets legend b { font-weight: 500; color: var(--ink); }
+.np-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.np-swatch { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.np-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.np-swatch span { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent), 0 0 0 5px transparent; transition: box-shadow 0.2s var(--ease); }
+.np-swatch:hover span { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent), 0 0 0 5px var(--line); }
+.np-swatch input:checked + span { box-shadow: 0 0 0 2px var(--bg, #fff), 0 0 0 4px var(--ink); }
+.np-swatch input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 5px; }
+.np-small span { width: 22px; height: 22px; }
+.np-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 0.9375rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.np-body { display: grid; gap: 12px; padding-top: 4px; }
+.np-hue { display: grid; gap: 6px; font-size: 0.9375rem; }
+.np-hue input { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; }
+.np-hue input::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #ff3333, #ffff33, #33ff33, #33ffff, #3333ff, #ff33ff, #ff3333); }
+.np-hue input::-moz-range-track { height: 14px; border-radius: 7px; background: linear-gradient(90deg, #ff3333, #ffff33, #33ff33, #33ffff, #3333ff, #ff33ff, #ff3333); }
+.np-hue input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -6px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+.np-hue input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); }
+.np-hue input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 8px; }
+.np-hex { display: grid; gap: 6px; font-size: 0.9375rem; }
+.np-hex small { color: var(--muted); font-size: 0.8125rem; }
+.np-hex-field { display: flex; align-items: center; gap: 6px; width: max-content; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-variant-numeric: tabular-nums; }
+.np-hex-field i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+.np-hex-field input { width: 7ch; border: 0; background: none; font: inherit; color: var(--ink); text-transform: lowercase; }
+.np-hex-field input:focus { outline: none; }
+.np-hex-field:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
+.np-hex-field:has(input[aria-invalid="true"]) { border-color: #b3412e; }
+.np-tube { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 0.875rem; }
+.np-tube i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+.np-tube b { font-weight: 500; }
+.np-tube em { font-style: normal; color: var(--muted); }
+.np-tube .text-btn { min-height: 32px; margin-left: auto; font-size: 0.875rem; }
+.np-preview { display: grid; place-items: center; min-height: 112px; padding: 16px; border-radius: 10px; background: #e9e2d6; overflow: hidden; transition: background 0.4s var(--ease); }
+.np-preview[data-night] { background: #17120f; }
+.np-preview span { font: italic 600 clamp(2rem, 5vw, 2.75rem)/1 var(--font-display, Georgia, serif); color: #fff; text-shadow: 0 0 2px #fff, 0 0 8px var(--np-glow), 0 0 22px var(--np-glow), 0 0 44px var(--np-glow); transition: color 0.3s, text-shadow 0.3s; }
+.np-preview:not([data-night]) span { text-shadow: 0 0 1px var(--np-glow), 0 0 6px var(--np-glow); }
+.np-preview span[data-rgb] { color: #fff; animation: np-rgb 9s linear infinite; }
+@keyframes np-rgb {
+  0%, 100% { --np-glow: #ff3b3b; text-shadow: 0 0 2px #fff, 0 0 10px #ff3b3b, 0 0 30px #ff3b3b; }
+  33% { text-shadow: 0 0 2px #fff, 0 0 10px #3dffa0, 0 0 30px #3dffa0; }
+  66% { text-shadow: 0 0 2px #fff, 0 0 10px #4cc3ff, 0 0 30px #4cc3ff; }
+}
+@media (prefers-reduced-motion: reduce) { .np-preview span[data-rgb] { animation: none; text-shadow: 0 0 2px #fff, 0 0 10px #ff4fa0, 0 0 30px #b46bff; } }
+.np-light { display: flex; gap: 8px; }
+/* the picker's own disclosure and day/evening switch, whatever page it sits on */
+.neon-picker .np-more > summary { justify-content: flex-start; padding: 0; border: 0; font: inherit; font-size: 0.9375rem; letter-spacing: normal; text-transform: none; list-style: none; }
+.neon-picker .np-more > summary::-webkit-details-marker { display: none; }
+.neon-picker .np-more > summary::after { content: none; }
+.np-light .chip { position: relative; display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; }
+.np-light .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.np-light .chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: var(--bg); font-size: 0.9375rem; transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.np-light .chip input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.np-light .chip input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 3px; }

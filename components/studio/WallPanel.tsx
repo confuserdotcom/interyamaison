@@ -1,10 +1,10 @@
 "use client";
 
 import { enterRoom } from "@/lib/mirror";
-import { WALLS, type WallId, parseWall, roomIds, wallHex, wallIds } from "@/lib/rooms";
+import { WALLS, WALL_LIMITS, type WallId, parseWall, roomIds, wallHex, wallIds } from "@/lib/rooms";
 import { type Locale, dicts } from "@/lib/site";
 import { useState } from "react";
-import { Choice } from "./controls";
+import { Choice, Slider } from "./controls";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
@@ -15,6 +15,7 @@ export function WallPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const p = PL[lang].pos.paint;
   const custom = spec.wall.startsWith("#");
   const hex = wallHex(spec.wall);
+  const z = PL[lang].pos.size;
   return (
     <>
       <fieldset>
@@ -31,6 +32,12 @@ export function WallPanel({ lang, st }: { lang: Locale; st: StudioState }) {
           </label>
           <HexInput key={hex} value={hex} label={p.hex} onPick={(c) => set({ wall: c })} />
         </div>
+      </fieldset>
+      <fieldset className="wall-size">
+        <legend>{z.title}</legend>
+        <Slider label={z.width} value={spec.ww} min={WALL_LIMITS.width[0]} max={WALL_LIMITS.width[1]} step={WALL_LIMITS.step} typed onChange={(ww) => set({ ww })} />
+        <Slider label={z.height} value={spec.wh} min={WALL_LIMITS.height[0]} max={WALL_LIMITS.height[1]} step={WALL_LIMITS.step} typed onChange={(wh) => set({ wh })} />
+        <p className="studio-note">{z.note}</p>
       </fieldset>
     </>
   );

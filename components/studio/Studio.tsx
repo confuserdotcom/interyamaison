@@ -18,7 +18,7 @@ import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
 import { type SheetSize, SheetHandle } from "./SheetHandle";
 import type { Capture } from "./exportImage";
-import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap } from "@/lib/placement";
+import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -42,7 +42,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const [sheet, setSheet] = useState<SheetSize>("half");
   const snapTo = (b: Box, done?: boolean) => {
     if (!snapOn) { setShown([]); return b; }
-    const res = snap(b, wallGuides(furnitureOf(spec.room)));
+    const wall = wallOf(spec);
+    const res = snap(b, wallGuides(furnitureOf(spec.room, wall), [], wall));
     setShown(done ? [] : res.hit);
     return res.box;
   };
@@ -66,7 +67,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
     if (!move) return;
     e.preventDefault();
-    moveTo(nudge(box, move[0], piece || spec.mount === "wall" ? move[1] : 0));
+    moveTo(nudge(box, move[0], piece || spec.mount === "wall" ? move[1] : 0, wallOf(spec)));
   };
 
   // Ctrl/Cmd + Z undoes, with Shift (or Ctrl + Y) redoes; a text field keeps its own undo

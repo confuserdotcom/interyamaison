@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { type MirrorSpec, fromQuery, normalize, toQuery } from "@/lib/mirror";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
-import { type Box, pieceHome, pieceSize, placePiece, setBox } from "@/lib/placement";
+import { type Box, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
 import type { View } from "./Scene";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
-import { ROOMS, wallParam } from "@/lib/rooms";
+import { DEFAULT_WALL_SIZE, ROOMS, wallParam } from "@/lib/rooms";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
 const noSubscribe = () => () => {};
@@ -38,7 +38,12 @@ export function useStudioState() {
   // where the piece hangs, in cm (centre x, bottom y): the link's, until it is moved; always kept on the wall
   const [ownPlace, setOwnPlace] = useState<{ kind: Kind; x: number; y: number } | null>(null);
   const linkPlace = kindOf(query) === kind && query.has("x") && query.has("y") ? { x: +query.get("x")! || 0, y: +query.get("y")! || 0 } : null;
-  const place = piece ? placePiece(piece, ownPlace?.kind === kind ? ownPlace : linkPlace ?? pieceHome(piece) ?? { x: 0, y: 0 }) : null;
+  // what the visitor changed; until then the mirror is the one in the link
+  const [own, setOwn] = useState<MirrorSpec | null>(null);
+  const spec = own ?? fromLink;
+  // the wall's size lives on the spec, whatever is shown on it
+  const wallSize = { ww: spec.ww, wh: spec.wh };
+  const place = piece ? placePiece(piece, ownPlace?.kind === kind ? ownPlace : linkPlace ?? pieceHome(piece) ?? { x: 0, y: 0 }, wallOf(wallSize)) : null;
   const setPlace = (x: number, y: number) => setOwnPlace({ kind, x, y });
   const px = place?.x ?? null, py = place?.y ?? null;
   // the piece's tilt on the wall, in degrees, clockwise; from the link until changed
@@ -54,9 +59,6 @@ export function useStudioState() {
     if (im !== "session") return im;
     try { return sessionStorage.getItem(UPLOAD_KEY) ?? undefined; } catch { return undefined; }
   }, [piece]);
-  // what the visitor changed; until then the mirror is the one in the link
-  const [own, setOwn] = useState<MirrorSpec | null>(null);
-  const spec = own ?? fromLink;
   const setSpec = useCallback((next: (cur: MirrorSpec) => MirrorSpec) => setOwn((cur) => next(cur ?? fromLink)), [fromLink]);
   // three.js waits until the page is ready to use, so loading it never holds up the first taps
   const [awake, setAwake] = useState(false);
@@ -163,7 +165,8 @@ export function useStudioState() {
   const extra = new URLSearchParams();
   if (upload) extra.set("upload", upload);
   if (fromSlug) extra.set("from", fromSlug);
-  const room = `r=${spec.room}&c=${wallParam(spec.wall)}`;
+  const sized = spec.ww !== DEFAULT_WALL_SIZE.ww || spec.wh !== DEFAULT_WALL_SIZE.wh ? `&ww=${spec.ww}&wh=${spec.wh}` : "";
+  const room = `r=${spec.room}&c=${wallParam(spec.wall)}${sized}`;
   const at = px !== null ? `&x=${px}&y=${py}${rot ? `&rot=${rot}` : ""}` : "";
   const href = `?${piece ? `${pieceToQuery(piece)}&${room}${at}` : toQuery(spec)}${extra.size ? `&${extra}` : ""}`;
   useEffect(() => {

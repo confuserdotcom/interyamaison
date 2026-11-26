@@ -4,7 +4,9 @@ import { Box, Check, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { track } from "@vercel/analytics";
-import type { Product } from "@/lib/shop/catalog";
+import { type Product, finishOf } from "@/lib/shop/catalog";
+import type { NeonColor } from "@/lib/neon/spectrum";
+import { NeonPicker } from "@/components/neon/NeonPicker";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
 import { priceFor, studioQuery } from "@/lib/shop/pricing";
@@ -24,7 +26,9 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const router = useRouter();
   const [added, setAdded] = useState(false);
   const v = p.variants.find((x) => x.id === variant)!;
-  const f = p.finishes?.find((x) => x.id === finish);
+  const f = finishOf(p, finish);
+  const neon = p.config?.type === "neon";
+  const [evening, setEvening] = useState(true);
   const { unit } = priceFor({ from: "product", product: p, variant, finish });
   const total = usePriceCount(unit * qty);
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
@@ -68,7 +72,17 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
         {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
       </p>
 
-      {p.finishes && (
+      {neon && finish && (
+        <div className="opt">
+          <NeonPicker
+            lang={lang} name="finish" value={finish as NeonColor} onChange={pickFinish}
+            presets={(p.finishes ?? []).map((x) => ({ id: x.id as NeonColor, label: x.label[lang], swatch: x.swatch, extra: x.delta ? `+${mad(x.delta, lang)}` : undefined }))}
+            preview={new URLSearchParams(p.config!.query).get("text") ?? p.name} evening={evening} onEvening={setEvening}
+          />
+        </div>
+      )}
+
+      {p.finishes && !neon && (
         <fieldset className="opt">
           <legend>{t.finish} : <b>{f?.label[lang]}</b>{f?.delta ? ` (+${mad(f.delta, lang)})` : ""}</legend>
           <div className="opt-row">

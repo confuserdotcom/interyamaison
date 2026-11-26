@@ -6,7 +6,7 @@
  * A box: `x` is its centre, in cm from the middle of the wall (left is negative);
  * `y` is its bottom edge, in cm from the floor; `w` and `h` its size.
  */
-import { ROOMS, ROOM_SIZE, type RoomId } from "./rooms";
+import { ROOMS, ROOM_SIZE, type RoomId, type WallSize } from "./rooms";
 import { type PieceSpec, neonHeight } from "./shop/pieces";
 
 export type Box = { x: number; y: number; w: number; h: number };
@@ -15,6 +15,8 @@ export type Furniture = { x: number; w: number; top: number };
 export type Wall = { width: number; height: number; margin: number };
 
 export const WALL: Wall = { width: ROOM_SIZE.width, height: ROOM_SIZE.height, margin: 10 };
+/** the wall the buyer typed in (the usual one when none was) */
+export const wallOf = (s?: Partial<WallSize>): Wall => ({ ...WALL, width: s?.ww ?? WALL.width, height: s?.wh ?? WALL.height });
 /** the centre of a piece hung at eye level, in cm from the floor */
 export const EYE_LEVEL = 150;
 /** how close, in cm, a piece has to come to a line before it snaps onto it */
@@ -182,9 +184,10 @@ export function distances(b: Box, furniture: Furniture | null, wall: Wall = WALL
 }
 
 /** the furniture against the wall of a room, for snapping and "centre on the furniture" */
-export function furnitureOf(room: RoomId): Furniture | null {
+export function furnitureOf(room: RoomId, wall: Wall = WALL): Furniture | null {
   const r = ROOMS[room];
-  return r.under ? { x: 0, w: r.under, top: r.surface } : null;
+  // on a narrow wall the furniture is narrower too, leaving 15 cm at each end (as the 3D room draws it)
+  return r.under ? { x: 0, w: Math.min(r.under, wall.width - 30), top: r.surface } : null;
 }
 
 /** a piece's size on the wall, in cm; wallpaper covers the wall and has no place of its own */

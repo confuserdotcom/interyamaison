@@ -5,7 +5,8 @@
  * so the visitor can turn from it without a jump.
  */
 
-import { type V3, FOV, inRoom } from "./closeup";
+import { type V3, CLEAR, FOV, inRoom } from "./closeup";
+import type { WallSize } from "./rooms";
 import type { Box } from "./placement";
 
 export const cameraViews = ["front", "left", "right", "fit", "reset"] as const;
@@ -29,7 +30,7 @@ function around(target: V3, distance: number, azimuth: number, polar: number): P
  * The pose for a view. `box` is what is on the wall (cm: x centre, y bottom), `aspect` the
  * view's width over its height. A pose that would leave the room steps closer until it fits.
  */
-export function cameraPose(view: CameraView, box: Box | null, aspect: number): Pose {
+export function cameraPose(view: CameraView, box: Box | null, aspect: number, wall?: Partial<WallSize>): Pose {
   if (view === "reset") return HOME;
   const at: V3 = box ? [box.x / 100, (box.y + box.h / 2) / 100, 0] : HOME.target;
   // far enough back that the piece (or a 2.4 m stretch of wall) fills about two thirds of the view
@@ -41,7 +42,7 @@ export function cameraPose(view: CameraView, box: Box | null, aspect: number): P
   const azimuth = view === "left" ? -0.6 : view === "right" ? 0.6 : 0;
   const target: V3 = view === "fit" ? at : [at[0] * 0.5, Math.min(1.6, Math.max(1.1, at[1])), 0];
   let pose = around(target, distance, azimuth, Math.PI / 2 - 0.04);
-  for (let i = 0; i < 20 && !inRoom(pose.position); i++) {
+  for (let i = 0; i < 20 && !inRoom(pose.position, CLEAR, wall); i++) {
     distance *= 0.92;
     pose = around(target, distance, azimuth, Math.PI / 2 - 0.04);
   }
