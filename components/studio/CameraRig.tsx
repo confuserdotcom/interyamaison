@@ -4,6 +4,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { FLY, type Shot, ease } from "@/lib/closeup";
+import { type CameraView, cameraPose } from "@/lib/camera";
+import type { Box } from "@/lib/placement";
+import { useRoomSize } from "./rooms";
 
 type Controls = { enabled: boolean; target: THREE.Vector3; update: () => void };
 type Pose = { position: THREE.Vector3; target: THREE.Vector3 };
@@ -67,6 +70,60 @@ export function CameraRig({ on, shot }: { on: boolean; shot: Pick<Shot, "positio
     if (!flight.current && !zoomed.current) {
       // home: the room's orbit takes over from exactly here
       camera.userData.held = false;
+      controls.enabled = true;
+      controls.update();
+    }
+  });
+
+  return null;
+}
+
+export type Aim = { view: CameraView; n: number };
+
+/**
+ * Flies the room camera to a ready-made view (front, three-quarter, fit the piece, back home)
+ * each time a view button is pressed (`aim.n` counts the presses, so the same button works
+ * twice). The orbit is held off on the way and takes over from exactly where it lands.
+ */
+export function ViewMove({ aim, box }: { aim: Aim | null; box: Box | null }) {
+  const get = useThree((s) => s.get);
+  const room = useRoomSize();
+  const flight = useRef<{ from: Pose; to: Pose; t: number } | null>(null);
+  const seen = useRef(0);
+  const boxRef = useRef(box);
+  useEffect(() => { boxRef.current = box; }, [box]);
+
+  useEffect(() => {
+    if (!aim || aim.n === seen.current) return;
+    seen.current = aim.n;
+    const { camera, controls: c, size } = get();
+    const controls = c as unknown as Controls | null;
+    if (!controls || camera.userData.held) return;
+    const to = cameraPose(aim.view, boxRef.current, size.width / Math.max(1, size.height), { ww: room.W * 100, wh: room.H * 100 });
+    flight.current = {
+      from: { position: camera.position.clone(), target: controls.target.clone() },
+      to: { position: new THREE.Vector3(...to.position), target: new THREE.Vector3(...to.target) },
+      t: 0,
+    };
+    camera.userData.held = true;
+    controls.enabled = false;
+    // (the room's size only matters for the next press: the same press never flies twice)
+  }, [aim, get, room.W, room.H]);
+
+  useFrame((state, dt) => {
+    const f = flight.current;
+    const controls = state.controls as unknown as Controls | null;
+    if (!f || !controls) return;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    f.t = reduce ? FLY : f.t + Math.min(dt, 0.05);
+    const k = ease(f.t / FLY);
+    const tgt = f.from.target.clone().lerp(f.to.target, k);
+    state.camera.position.copy(f.from.position.clone().lerp(f.to.position, k));
+    controls.target.copy(tgt);
+    state.camera.lookAt(tgt);
+    if (f.t >= FLY) {
+      flight.current = null;
+      state.camera.userData.held = false;
       controls.enabled = true;
       controls.update();
     }

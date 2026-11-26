@@ -7,8 +7,16 @@ import type { NextConfig } from "next";
 const maintenance = process.env.MAINTENANCE_MODE === "1";
 
 const config: NextConfig = {
-  // one drawn 404 for every address that matches nothing (the root layout sits under [lang])
-  experimental: { globalNotFound: true },
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [390, 640, 828, 1080, 1440, 1920, 2400],
+    qualities: [70, 78],
+    // product photos uploaded later live in Supabase public storage
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
+  },
+  // one drawn 404 for every address that matches nothing (the root layout sits under [lang]);
+  // photos are shrunk in the browser first; Vercel refuses request bodies over 4.5 MB anyway
+  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" } },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer", "web-push"],
   outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"] },

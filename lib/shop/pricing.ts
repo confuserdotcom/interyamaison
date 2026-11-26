@@ -1,0 +1,233 @@
+// What a made-to-measure piece costs. Catalogue items have exact prices;
+// anything drawn in the studio gets an ESTIMATE from these rates, shown as a
+// range, and the atelier confirms the final price. All rates are in dirhams
+// (TTC) and editable from the admin (shop_settings.rates); the defaults are
+// test values until the owner sets the real ones.
+
+import { type MirrorSpec, area, perimeter, shapeOutline } from "@/lib/mirror";
+import { type Product, type Variant, finishOf } from "./catalog";
+import { type PieceSpec, neonTubeM } from "./pieces";
+
+export type Rates = {
+  mirror: {
+    glassM2: { clear: number; bronze: number; smoked: number };
+    frameM: { brass: number; oak: number; walnut: number; black: number; none: number };
+    thickness: { thin: number; regular: number; wide: number };
+    shapeExtra: { arch: number; round: number; rect: number; oval: number; organic: number; sun: number };
+    bevelPct: number;
+    antifogM2: number;
+    ledBase: number;
+    ledM: number;
+    min: number;
+  };
+  neon: { base: number; tubeM: number; rgbPct: number; cutPct: number; blackPct: number; outdoorPct: number; min: number };
+  art: { printM2: number; paintedM2: number; frameM: number; min: number };
+  wood: { slatsM2: number; screenM2: number; panelM2: number; walnutPct: number; ledM: number; min: number };
+  wallpaper: { stockM2: number; customM2: number; hangingM2: number; min: number };
+  /** ± share shown around an estimate (0.1 = ±10 %) */
+  spread: number;
+};
+
+export const DEFAULT_RATES: Rates = {
+  mirror: {
+    glassM2: { clear: 950, bronze: 1200, smoked: 1200 },
+    frameM: { brass: 320, oak: 260, walnut: 300, black: 220, none: 0 },
+    thickness: { thin: 0.85, regular: 1, wide: 1.35 },
+    shapeExtra: { arch: 0.1, round: 0.05, rect: 0, oval: 0.08, organic: 0.2, sun: 0.35 },
+    bevelPct: 0.12,
+    antifogM2: 650,
+    ledBase: 380,
+    ledM: 140,
+    min: 450,
+  },
+  neon: { base: 450, tubeM: 290, rgbPct: 0.25, cutPct: 0.1, blackPct: 0.05, outdoorPct: 0.2, min: 690 },
+  art: { printM2: 1500, paintedM2: 3800, frameM: 180, min: 390 },
+  wood: { slatsM2: 780, screenM2: 950, panelM2: 680, walnutPct: 0.15, ledM: 160, min: 590 },
+  wallpaper: { stockM2: 75, customM2: 140, hangingM2: 45, min: 390 },
+  spread: 0.1,
+};
+
+/** prices end in 0 or 90, like a shop's */
+export const roundPrice = (n: number) => {
+  const r = Math.round(n / 10) * 10;
+  return r >= 300 ? r - 10 : r;
+};
+
+export type Estimate = { price: number; low: number; high: number; lines: { label: string; amount: number }[] };
+
+const est = (raw: number, min: number, spread: number, lines: Estimate["lines"]): Estimate => {
+  const price = roundPrice(Math.max(min, raw));
+  return { price, low: roundPrice(price * (1 - spread)), high: roundPrice(price * (1 + spread)), lines };
+};
+
+export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
+  const m = r.mirror;
+  const pts = shapeOutline(s);
+  const a = area(pts), p = perimeter(pts);
+  // a visitor's own design is cut free-hand like the organic shape, and priced like it
+  const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[s.shape === "custom" ? "organic" : s.shape]) * (s.bevel ? 1 + m.bevelPct : 1);
+  const frame = s.frame === "none" ? 0 : p * m.frameM[s.frame] * m.thickness[s.thickness];
+  const led = s.led === "none" ? 0 : m.ledBase + p * m.ledM;
+  const fog = s.antifog ? Math.max(150, a * m.antifogM2) : 0;
+  const each = Math.max(m.min, glass + frame + led + fog);
+  return est(each * s.qty, m.min, r.spread, [
+    { label: "glass", amount: Math.round(glass) }, { label: "frame", amount: Math.round(frame) },
+    { label: "led", amount: Math.round(led) }, { label: "antifog", amount: Math.round(fog) },
+  ].filter((l) => l.amount > 0));
+}
+
+export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate {
+  switch (p.kind) {
+    case "neon": {
+      const n = r.neon;
+      const tube = neonTubeM(p) * n.tubeM;
+      let raw = n.base + tube;
+      if (p.color === "rgb") raw *= 1 + n.rgbPct;
+      if (p.backing === "cut") raw *= 1 + n.cutPct;
+      if (p.backing === "black") raw *= 1 + n.blackPct;
+      if (p.outdoor) raw *= 1 + n.outdoorPct;
+      // a traced drawing is less predictable than letters
+      return est(raw, n.min, p.image ? r.spread * 2 : r.spread, [{ label: "tube", amount: Math.round(tube) }]);
+    }
+    case "art": {
+      const a = r.art;
+      const m2 = (p.width * p.height) / 10_000;
+      const body = m2 * (p.image ? a.printM2 : a.paintedM2);
+      const frame = p.frame === "none" ? 0 : ((2 * (p.width + p.height)) / 100) * a.frameM;
+      return est(body + frame, a.min, r.spread, [{ label: "art", amount: Math.round(body) }, { label: "frame", amount: Math.round(frame) }]);
+    }
+    case "wood": {
+      const w = r.wood;
+      const m2 = (p.width * p.height) / 10_000;
+      const rate = p.style === "slats" ? w.slatsM2 : p.style === "screen" ? w.screenM2 : w.panelM2;
+      let raw = m2 * rate * (p.wood === "walnut" ? 1 + w.walnutPct : 1);
+      if (p.led) raw += (p.width / 100) * w.ledM;
+      return est(raw, w.min, r.spread, [{ label: "wood", amount: Math.round(raw) }]);
+    }
+    case "wallpaper": {
+      const w = r.wallpaper;
+      const paper = p.area * (p.pattern === "custom" || p.image ? w.customM2 : w.stockM2) * 1.1; // 10 % for pattern matching
+      const hang = p.hanging ? p.area * w.hangingM2 : 0;
+      return est(paper + hang, w.min, r.spread, [{ label: "paper", amount: Math.round(paper) }, { label: "hanging", amount: Math.round(hang) }]);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// One price for one configuration, wherever it is shown (eng D3): the product
+// page, the studio and the cart all ask priceFor. A catalogue piece costs its
+// variant price plus its finish; a studio piece opened from a product keeps
+// that catalogue price while its size is one the product is sold in, and only
+// becomes a rate estimate once the size leaves those.
+
+export type Quote = {
+  unit: number;
+  qty: number;
+  total: number;
+  /** a made-to-measure estimate (shown as a range), not a catalogue price */
+  estimate: boolean;
+  low: number;
+  high: number;
+  /** the catalogue variant and finish the price came from, when it did */
+  variant?: string;
+  finish?: string;
+};
+
+export type PriceConfig =
+  | { from: "product"; product: Product; variant: string; finish?: string; qty?: number }
+  | { from: "studio"; spec: MirrorSpec | PieceSpec; product?: Product | null; qty?: number };
+
+/** "60x90" is 60 × 90 cm, "80" is a round or a width-only piece; "roll" has no size */
+export function variantSize(id: string): [number, number | null] | null {
+  const m = /^(\d+)(?:x(\d+))?$/.exec(id);
+  return m ? [Number(m[1]), m[2] ? Number(m[2]) : null] : null;
+}
+
+const isMirror = (x: MirrorSpec | PieceSpec): x is MirrorSpec => !("kind" in x);
+
+/** the studio piece's size in cm: [width, height], height null when only the width counts */
+function studioSize(x: MirrorSpec | PieceSpec): [number, number | null] | null {
+  if (isMirror(x)) return [x.width, x.height];
+  if (x.kind === "neon") return [x.width, null];
+  if (x.kind === "wallpaper") return null;
+  return [x.width, x.height];
+}
+
+/** the finish ids the studio piece could stand for, in the catalogue's words */
+function studioFinishes(x: MirrorSpec | PieceSpec): string[] {
+  // most specific first: anti-fog is an option on top of a light tone
+  if (isMirror(x)) return [x.antifog ? "antifog" : "", x.tone, x.frame].filter(Boolean);
+  if (x.kind === "neon") return [x.color];
+  if (x.kind === "art") return [x.frame];
+  if (x.kind === "wood") return [x.wood];
+  return [x.color];
+}
+
+/** the product variant a studio piece matches, if its size is one the product is sold in */
+export function matchVariant(p: Product, x: MirrorSpec | PieceSpec): Variant | undefined {
+  const size = studioSize(x);
+  if (!size) return undefined;
+  const [w, h] = size;
+  return p.variants.find((v) => {
+    const vs = variantSize(v.id);
+    if (!vs) return false;
+    const [vw, vh] = vs;
+    // "80" on a mirror is a round: 80 × 80
+    return vw === w && (vh ?? (isMirror(x) ? vw : null)) === h;
+  });
+}
+
+const fixed = (unit: number, qty: number, variant?: string, finish?: string): Quote =>
+  ({ unit, qty, total: unit * qty, estimate: false, low: unit * qty, high: unit * qty, variant, finish });
+
+export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
+  if (c.from === "product") {
+    const p = c.product;
+    const v = p.variants.find((x) => x.id === c.variant) ?? p.variants[0];
+    const f = finishOf(p, c.finish);
+    return fixed(v.price + (f?.delta ?? 0), Math.max(1, c.qty ?? 1), v.id, f?.id);
+  }
+  const x = c.spec;
+  const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
+  const v = c.product ? matchVariant(c.product, x) : undefined;
+  if (c.product && v) {
+    const want = studioFinishes(x);
+    const f = want.map((id) => finishOf(c.product!, id)).find(Boolean);
+    return fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id);
+  }
+  if (isMirror(x)) {
+    // one mirror, rounded, times the quantity: the order prices each line the same way
+    const one = mirrorEstimate({ ...x, qty: 1 }, r);
+    return { unit: one.price, qty, total: one.price * qty, estimate: true, low: one.low * qty, high: one.high * qty };
+  }
+  const e = pieceEstimate(x, r);
+  return { unit: e.price, qty, total: e.price * qty, estimate: true, low: e.low * qty, high: e.high * qty };
+}
+
+/**
+ * The studio link for a product as chosen on its page (journey 6A): its preset,
+ * with the chosen size, finish and quantity written in, and from=<slug> so the
+ * studio shows the same price and a way back.
+ */
+export function studioQuery(p: Product, variant: string, finish?: string, qty = 1): string | null {
+  if (!p.config) return null;
+  const type = p.config.type;
+  const q = new URLSearchParams(p.config.query);
+  const size = variantSize(variant);
+  if (size && type !== "wallpaper") {
+    const [w, h] = size;
+    q.set("w", String(w));
+    if (type === "mirror") q.set("h", String(h ?? w));
+    else if (h != null) q.set("h", String(h));
+  }
+  if (finish) {
+    if (type === "mirror") {
+      if (finish === "antifog") q.set("fog", "1");
+      else if (["warm", "neutral", "cool"].includes(finish)) q.set("k", finish);
+      else q.set("f", finish);
+    } else q.set({ neon: "color", art: "frame", wood: "wood", wallpaper: "color" }[type], finish.replace(/^#/, ""));
+  }
+  if (type === "mirror" && qty > 1) q.set("q", String(Math.min(4, qty)));
+  q.set("from", p.slug);
+  return type === "mirror" ? q.toString() : `type=${type}&${q}`;
+}

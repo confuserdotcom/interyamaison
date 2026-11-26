@@ -1,54 +1,18 @@
 "use client";
 
 import { RoundedBox } from "@react-three/drei";
-import { type ReactNode, createContext, useContext, useEffect, useMemo } from "react";
+import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ROOM_SIZE, type RoomId, type RoomSize } from "@/lib/rooms";
+import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
-// Every room is a box, in metres, as wide and as tall as the visitor's wall.
-// The mirror hangs on the wall at z = 0 and reflects what is behind the
-// camera, so each room is furnished at the back too: that is what shows up in
-// the glass. The furniture is laid out for the usual 6 x 3 m wall; `Fit`
-// moves it for any other wall, or leaves out what cannot fit.
-const BASE_W = ROOM_SIZE.width / 100, BASE_H = ROOM_SIZE.height / 100, D = ROOM_SIZE.depth / 100;
-
-const Size = createContext({ W: BASE_W, H: BASE_H });
-const useSize = () => useContext(Size);
-/** m kept between a piece and a wall or the ceiling */
-const GAP = 0.05;
-
-/**
- * A piece laid out for the usual room, moved for this one. `x` is its centre
- * and `half` half its width, `top` its highest point, in metres.
- * - against a side wall (`side`), it moves with that wall, and is left out
- *   on a wall under 3 m: there the camera stands where it would be;
- * - hung from the ceiling (`ceiling`), it moves with the ceiling;
- * - otherwise it slides in from a side wall that came closer, by at most
- *   `give` (beyond that it would crowd the mirror), and is left out if it
- *   still does not fit, or is too tall for the ceiling.
- */
-function Fit({ x = 0, half, top = 0, side, ceiling = false, give = 0.6, children }: {
-  x?: number; half: number; top?: number; side?: -1 | 1; ceiling?: boolean; give?: number; children: ReactNode;
-}) {
-  const { W, H } = useSize();
-  let dx = 0;
-  if (side) {
-    if (W < 3) return null;
-    dx = (side * (W - BASE_W)) / 2;
-  }
-  else {
-    const reach = W / 2 - half - GAP;
-    if (reach < 0) return null;
-    dx = Math.max(-reach, Math.min(reach, x)) - x;
-    if (Math.abs(dx) > give + 1e-6) return null;
-  }
-  const dy = ceiling ? H - BASE_H : 0;
-  if (!ceiling && top > H - GAP) return null;
-  if (side && Math.abs(x + dx) + half > W / 2 + 1e-6) return null;
-  return dx || dy ? <group position={[dx, dy, 0]}>{children}</group> : <>{children}</>;
-}
+// Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
+// hangs on the wall at z = 0 and reflects what is behind the camera, so each room is
+// furnished at the back too: that is what shows up in the glass.
+export type RoomMetres = { W: number; H: number; D: number };
+export const RoomSize = createContext<RoomMetres>({ W: ROOM_SIZE.width / 100, H: ROOM_SIZE.height / 100, D: ROOM_SIZE.depth / 100 });
+export const useRoomSize = () => useContext(RoomSize);
 
 export const C = {
   white: "#f6f3ee", blush: "#f1c4b8", sage: "#b9cdaa", sky: "#bcd6e6", butter: "#f3dc94",
@@ -180,22 +144,11 @@ const FLOOR_TILE: Record<FloorKind, number> = { wood: 1.1, tile: 1.2, checker: 1
 type WindowKind = "single" | "wide" | "small";
 type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; evening: boolean; children?: ReactNode };
 
-type Win = { at: [number, number]; size: [number, number]; bars: number };
-const WINDOWS: Record<WindowKind, Win> = {
+const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
   single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
   wide: { at: [0, 1.5], size: [4.4, 2.2], bars: 4 },
   small: { at: [1.6, 2.05], size: [0.9, 0.7], bars: 1 },
 };
-
-/** The window on the far wall, kept 20 cm in from the side walls and 15 cm under the ceiling. */
-export function windowFor(kind: WindowKind, W: number, H: number): Win {
-  const { at: [x, y], size: [w, h], bars } = WINDOWS[kind];
-  const width = Math.min(w, W - 0.4);
-  const bottom = Math.min(y - h / 2, H - 0.15 - 0.5);
-  const top = Math.min(y + h / 2, H - 0.15);
-  const reach = W / 2 - 0.2 - width / 2;
-  return { at: [Math.max(-reach, Math.min(reach, x)), (bottom + top) / 2], size: [width, top - bottom], bars: width < 0.8 ? 1 : bars };
-}
 
 /** A painted plaster wall: the paint is the material colour, the plaster its texture. */
 function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
@@ -209,9 +162,16 @@ function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: num
 }
 
 function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
-  const { W, H } = useSize();
+  const { W, H, D } = useRoomSize();
   const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
-  const win = windowFor(kind, W, H);
+  // the window shrinks to the far wall and stays under the ceiling
+  const win = useMemo(() => {
+    const w0 = WINDOWS[kind];
+    const size: [number, number] = [Math.min(w0.size[0], W - 0.6), Math.min(w0.size[1], H - 0.9)];
+    const x = Math.max(-W / 2 + 0.3 + size[0] / 2, Math.min(W / 2 - 0.3 - size[0] / 2, w0.at[0]));
+    const y = Math.min(w0.at[1], H - 0.2 - size[1] / 2);
+    return { at: [x, y] as [number, number], size, bars: size[0] < 1 ? 1 : w0.bars };
+  }, [kind, W, H]);
   const side = (x: number, ry: number) => <Plaster w={D} h={H} color={wall} at={[x, H / 2, D / 2]} ry={ry} />;
   return (
     <group>
@@ -239,9 +199,54 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
         <Box key={i} at={[win.at[0] - win.size[0] / 2 + ((i + 1) * win.size[0]) / win.bars, win.at[1], D - 0.03]} size={[0.045, win.size[1], 0.04]} color={C.white} />
       ))}
       <Box at={[win.at[0], win.at[1], D - 0.03]} size={[win.size[0], 0.045, 0.04]} color={C.white} />
-      {children}
+      <Fit>{children}</Fit>
     </group>
   );
+}
+
+/**
+ * Keeps the furniture inside the room when the wall is not the usual 6 x 3 m: a piece that
+ * fits stays as drawn; a centred one too wide (a console, a counter) is narrowed to the wall;
+ * anything else poking through a side wall or the ceiling is left out.
+ */
+function Fit({ children }: { children?: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  const { W, H, D } = useRoomSize();
+  useLayoutEffect(() => {
+    const g = ref.current;
+    if (!g) return;
+    const box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+    const fit = () => {
+      for (const o of g.children) {
+        // undo the last fit, then measure the piece as drawn
+        const was = o.userData.fit as { x: number; sx: number } | undefined;
+        if (was) { o.position.x = was.x; o.scale.x = was.sx; } else o.userData.fit = { x: o.position.x, sx: o.scale.x };
+        o.visible = true;
+        g.updateWorldMatrix(true, true);
+        box.setFromObject(o);
+        if (box.isEmpty()) continue;
+        box.getCenter(c); box.getSize(sz);
+        const half = W / 2 - 0.02;
+        if (box.max.y > H - 0.02) { o.visible = false; continue; }
+        // in a room narrower than usual the camera stands among the back furniture: anything
+        // tall there (a bookcase, a lamp, a screen), short of the far wall itself, is left out
+        if (W < 5.99 && box.max.z > 3 && box.min.z < D - 0.3 && box.max.y > 1 && box.min.y < 2) { o.visible = false; continue; }
+        // (the same rule as furnitureOf: a centred piece at most the wall less 30 cm)
+        if (Math.abs(c.x) < 0.15 && sz.x > W - 0.3) {
+          const a = (W - 0.3) / sz.x, x0 = o.userData.fit.x;
+          o.scale.x = o.userData.fit.sx * a;
+          o.position.x = a * (x0 - c.x);
+          continue;
+        }
+        if (box.min.x < -half || box.max.x > half) o.visible = false;
+      }
+    };
+    fit();
+    // pieces built a frame later (plants, lathe shapes) are measured again
+    const id = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(id);
+  }, [W, H, D, children]);
+  return <group ref={ref}>{children}</group>;
 }
 
 // ── furniture ───────────────────────────────────────────────
@@ -276,50 +281,43 @@ function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
 function Living() {
   return (
     <>
-      <Fit half={0.65} top={1}>
-        <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
-        <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
-        <Box at={[0.38, 0.83, 0.2]} size={[0.3, 0.05, 0.22]} color={C.sky} />
-      </Fit>
-      <Fit x={0.9} half={1.1} top={0.9} give={9}><Sofa at={[0.9, 0, 4.5]} /></Fit>
-      <Fit x={0.4} half={1.25} give={9}><Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} /></Fit>
-      <Fit x={2.35} half={0.2} top={1.8} give={9}><Lamp at={[2.35, 0, 4.4]} /></Fit>
-      <Fit x={-2.3} half={0.3} top={1.2} give={9}><Plant at={[-2.3, 0, 3.9]} /></Fit>
+      <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
+      <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
+      <Box at={[0.38, 0.83, 0.2]} size={[0.3, 0.05, 0.22]} color={C.sky} />
+      <Sofa at={[0.9, 0, 4.5]} />
+      <Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} />
+      <Lamp at={[2.35, 0, 4.4]} />
+      <Plant at={[-2.3, 0, 3.9]} />
     </>
   );
 }
 
 function Hall() {
+  const { D } = useRoomSize();
   return (
     <>
-      <Fit half={0.55} top={1.05}>
-        <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
-        <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
-        <Cyl at={[0.36, 0.91, 0.17]} r={0.06} h={0.22} color={C.blush} />
-        <Box at={[-0.3, 0.815, 0.17]} size={[0.28, 0.03, 0.18]} color={C.brass} rough={0.4} />
-      </Fit>
+      <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
+      <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
+      <Cyl at={[0.36, 0.91, 0.17]} r={0.06} h={0.22} color={C.blush} />
+      <Box at={[-0.3, 0.815, 0.17]} size={[0.28, 0.03, 0.18]} color={C.brass} rough={0.4} />
       {/* coat pegs, and a coat */}
-      <Fit x={2.1} half={0.55} top={1.8}>
-        <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
-        {[1.7, 2.1, 2.5].map((x) => <Cyl key={x} at={[x, 1.75, 0.07]} r={0.02} h={0.1} color={C.brass} rot={[Math.PI / 2, 0, 0]} metal={0.8} rough={0.4} />)}
-        <Soft at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} r={0.05} />
-      </Fit>
-      <Fit x={2.2} half={0.5} top={0.44}><Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} /></Fit>
+      <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
+      {[1.7, 2.1, 2.5].map((x) => <Cyl key={x} at={[x, 1.75, 0.07]} r={0.02} h={0.1} color={C.brass} rot={[Math.PI / 2, 0, 0]} metal={0.8} rough={0.4} />)}
+      <Soft at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} r={0.05} />
+      <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
       {/* the front door, on the far wall */}
-      <Fit x={1.4} half={0.48} top={2.1} give={9}>
-        <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
-        <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
-      </Fit>
-      <Fit x={0.3} half={0.55} give={9}><Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} /></Fit>
-      <Fit x={2.5} half={0.14} top={0.6} give={9}><Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} /></Fit>
-      <Fit x={-2.3} half={0.3} top={1.1} give={9}><Plant at={[-2.3, 0, 4.6]} s={0.9} /></Fit>
+      <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
+      <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
+      <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />
+      <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
+      <Plant at={[-2.3, 0, 4.6]} s={0.9} />
     </>
   );
 }
 
 /** Glazed tiles half-way up the mirror wall, 30 cm each, with a capping strip. */
 function WallTiles() {
-  const { W } = useSize();
+  const { W } = useRoomSize();
   const maps = useSurface("zellige", W, 1.2, 2.4);
   return (
     <group>
@@ -352,119 +350,90 @@ function Bath() {
       {/* tiles half-way up the mirror wall */}
       <WallTiles />
       {/* vanity, basin and tap */}
-      <Fit half={0.65} top={1.1}>
-        <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
-        <Box at={[0, 0.83, 0.27]} size={[1.3, 0.04, 0.54]} color={C.white} rough={0.3} />
-        <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
-        <Basin at={[0, 0.85, 0.3]} />
-        <Cyl at={[0, 0.965, 0.06]} r={0.014} h={0.23} color={C.brass} metal={1} rough={0.3} />
-        <Box at={[0, 1.07, 0.12]} size={[0.024, 0.02, 0.14]} color={C.brass} rough={0.3} />
-        <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
-      </Fit>
+      <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
+      <Box at={[0, 0.83, 0.27]} size={[1.3, 0.04, 0.54]} color={C.white} rough={0.3} />
+      <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
+      <Basin at={[0, 0.85, 0.3]} />
+      <Cyl at={[0, 0.965, 0.06]} r={0.014} h={0.23} color={C.brass} metal={1} rough={0.3} />
+      <Box at={[0, 1.07, 0.12]} size={[0.024, 0.02, 0.14]} color={C.brass} rough={0.3} />
+      <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
       {/* towel on its rail */}
-      <Fit x={1.35} half={0.25} top={1.22}>
-        <Box at={[1.35, 1.2, 0.05]} size={[0.5, 0.02, 0.02]} color={C.brass} rough={0.4} />
-        <Soft at={[1.35, 0.95, 0.065]} size={[0.4, 0.5, 0.035]} color={C.blush} r={0.015} />
-      </Fit>
+      <Box at={[1.35, 1.2, 0.05]} size={[0.5, 0.02, 0.02]} color={C.brass} rough={0.4} />
+      <Soft at={[1.35, 0.95, 0.065]} size={[0.4, 0.5, 0.035]} color={C.blush} r={0.015} />
       {/* bathtub and shower screen, at the back */}
-      <Fit x={-1.4} half={0.95} top={0.62} give={9}>
-        <Box at={[-1.4, 0.3, 4.75]} size={[1.9, 0.6, 0.85]} color={C.white} rough={0.25} />
-        <Box at={[-1.4, 0.61, 4.75]} size={[1.7, 0.02, 0.66]} color={C.sky} rough={0.1} />
-      </Fit>
-      <Fit x={1.9} half={0.02} top={2.1} give={9}>
-        <mesh position={[1.9, 1.05, 4.5]}>
-          <boxGeometry args={[0.02, 2.1, 1.5]} />
-          <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
-        </mesh>
-      </Fit>
-      <Fit x={0.2} half={0.45} give={9}><Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} /></Fit>
-      <Fit x={2.5} half={0.2} top={0.9} give={9}><Plant at={[2.5, 0, 2.9]} s={0.7} /></Fit>
+      <Box at={[-1.4, 0.3, 4.75]} size={[1.9, 0.6, 0.85]} color={C.white} rough={0.25} />
+      <Box at={[-1.4, 0.61, 4.75]} size={[1.7, 0.02, 0.66]} color={C.sky} rough={0.1} />
+      <mesh position={[1.9, 1.05, 4.5]}>
+        <boxGeometry args={[0.02, 2.1, 1.5]} />
+        <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
+      </mesh>
+      <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />
+      <Plant at={[2.5, 0, 2.9]} s={0.7} />
     </>
   );
 }
 
-/** Curtains either side of the window, from just above the floor to just under the ceiling. */
-function Curtains({ color }: { color: string }) {
-  const { W, H } = useSize();
-  const win = windowFor("single", W, H);
-  const top = Math.min(2.8, H - 0.12), bottom = 0.3, h = top - bottom;
-  const room = W / 2 - 0.25;
-  const xs = [win.at[0] - win.size[0] / 2 - 0.3, win.at[0] + win.size[0] / 2 + 0.3].filter((x) => Math.abs(x) <= room);
-  return <>{xs.map((x) => <Box key={x} at={[x, bottom + h / 2, D - 0.07]} size={[0.5, h, 0.08]} color={color} />)}</>;
-}
-
 function Bedroom() {
+  const { D } = useRoomSize();
   return (
     <>
       {/* chest of drawers */}
-      <Fit half={0.65} top={1.2}>
-        <Box at={[0, 0.42, 0.25]} size={[1.3, 0.8, 0.46]} color={C.oak} rough={0.6} />
-        {[0.22, 0.44, 0.66].map((y) => <Box key={y} at={[0, y, 0.482]} size={[1.22, 0.008, 0.004]} color={C.walnut} />)}
-        {[0.11, 0.33, 0.55, 0.74].map((y) => <Ball key={y} at={[0, y, 0.49]} r={0.016} color={C.brass} />)}
-        <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
-        <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
-        <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
-      </Fit>
+      <Box at={[0, 0.42, 0.25]} size={[1.3, 0.8, 0.46]} color={C.oak} rough={0.6} />
+      {[0.22, 0.44, 0.66].map((y) => <Box key={y} at={[0, y, 0.482]} size={[1.22, 0.008, 0.004]} color={C.walnut} />)}
+      {[0.11, 0.33, 0.55, 0.74].map((y) => <Ball key={y} at={[0, y, 0.49]} r={0.016} color={C.brass} />)}
+      <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
+      <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
+      <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
       {/* bed, at the back */}
-      <Fit x={0.2} half={0.9} top={1.25} give={9}>
-        <Box at={[0.2, 0.2, 4.2]} size={[1.7, 0.3, 2.1]} color={C.oak} />
-        <Soft at={[0.2, 0.42, 4.15]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
-        <Soft at={[0.2, 0.5, 3.75]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
-        <Soft at={[0.2, 0.75, D - 0.08]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
-        <Soft at={[-0.2, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
-        <Soft at={[0.6, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
-      </Fit>
-      <Fit x={-1.05} half={0.21} top={0.8} give={9}>
-        <Box at={[-1.05, 0.25, 4.95]} size={[0.42, 0.5, 0.38]} color={C.oak} />
-        <Ball at={[-1.05, 0.66, 4.95]} r={0.12} color={C.glow} glow />
-      </Fit>
-      <Curtains color={C.sky} />
-      <Fit x={0.2} half={1.1} give={9}><Rug at={[0.2, 0.006, 2.9]} r={1.1} color={C.butter} /></Fit>
+      <Box at={[0.2, 0.2, 4.2]} size={[1.7, 0.3, 2.1]} color={C.oak} />
+      <Soft at={[0.2, 0.42, 4.15]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
+      <Soft at={[0.2, 0.5, 3.75]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
+      <Soft at={[0.2, 0.75, D - 0.08]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
+      <Soft at={[-0.2, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+      <Soft at={[0.6, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+      <Box at={[-1.05, 0.25, 4.95]} size={[0.42, 0.5, 0.38]} color={C.oak} />
+      <Ball at={[-1.05, 0.66, 4.95]} r={0.12} color={C.glow} glow />
+      {/* curtains */}
+      <Box at={[-2.15, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
+      <Box at={[-0.05, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
+      <Rug at={[0.2, 0.006, 2.9]} r={1.1} color={C.butter} />
     </>
   );
 }
 
 function Office() {
+  const { W } = useRoomSize();
   return (
     <>
       {/* sideboard */}
-      <Fit half={0.85} top={0.9}>
-        <Box at={[0, 0.38, 0.23]} size={[1.7, 0.66, 0.42]} color={C.walnut} rough={0.6} />
-        <Box at={[-0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
-        <Box at={[0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
-        <Box at={[0.55, 0.75, 0.23]} size={[0.3, 0.07, 0.22]} color={C.sky} />
-        <Box at={[0.55, 0.81, 0.23]} size={[0.26, 0.05, 0.2]} color={C.butter} />
-        <Plant at={[-0.6, 0.71, 0.23]} s={0.36} kind="snake" pot={C.white} />
-      </Fit>
+      <Box at={[0, 0.38, 0.23]} size={[1.7, 0.66, 0.42]} color={C.walnut} rough={0.6} />
+      <Box at={[-0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
+      <Box at={[0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
+      <Box at={[0.55, 0.75, 0.23]} size={[0.3, 0.07, 0.22]} color={C.sky} />
+      <Box at={[0.55, 0.81, 0.23]} size={[0.26, 0.05, 0.2]} color={C.butter} />
+      <Plant at={[-0.6, 0.71, 0.23]} s={0.36} kind="snake" pot={C.white} />
       {/* desk, chair and screen at the back */}
-      <Fit x={0.3} half={0.85} top={1.25} give={9}>
-        <Table at={[0.3, 0, 4.2]} size={[1.7, 0.74, 0.8]} color={C.oak} />
-        <Box at={[0.3, 1.02, 4.42]} size={[0.62, 0.38, 0.03]} color={C.ink} rough={0.4} />
-        <Cyl at={[0.3, 0.8, 4.42]} r={0.02} h={0.12} color={C.ink} />
-        <Cyl at={[0.3, 0.22, 3.5]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
-        <Soft at={[0.3, 0.47, 3.5]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
-        <Soft at={[0.3, 0.8, 3.27]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
-      </Fit>
+      <Table at={[0.3, 0, 4.2]} size={[1.7, 0.74, 0.8]} color={C.oak} />
+      <Box at={[0.3, 1.02, 4.42]} size={[0.62, 0.38, 0.03]} color={C.ink} rough={0.4} />
+      <Cyl at={[0.3, 0.8, 4.42]} r={0.02} h={0.12} color={C.ink} />
+      <Cyl at={[0.3, 0.22, 3.5]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
+      <Soft at={[0.3, 0.47, 3.5]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
+      <Soft at={[0.3, 0.8, 3.27]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
       {/* bookshelf on the side wall */}
-      <Fit x={BASE_W / 2 - 0.18} half={0.17} top={2} side={1}>
-        <Box at={[BASE_W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
-        {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[BASE_W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
-      </Fit>
-      <Fit x={-2.3} half={0.2} top={1.8} give={9}><Lamp at={[-2.3, 0, 4.6]} /></Fit>
-      <Fit x={0.3} half={1.3} give={9}><Rug at={[0.3, 0.006, 3.6]} r={1.3} color={C.stone} /></Fit>
+      <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
+      {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
+      <Lamp at={[-2.3, 0, 4.6]} />
+      <Rug at={[0.3, 0.006, 3.6]} r={1.3} color={C.stone} />
     </>
   );
 }
 
-/** One styling station per mirror: a chair in front of each. The counter runs the length of the wall. */
+/** One styling station per mirror: a chair in front of each. */
 function Salon({ xs }: { xs: number[] }) {
-  const { W } = useSize();
-  const run = Math.min(W - 0.4, 7.4);
-  const globes = Math.max(1, Math.round(run / 1.1));
   return (
     <>
-      <Box at={[0, 0.8, 0.17]} size={[run, 0.045, 0.32]} color={C.walnut} rough={0.5} />
-      <Box at={[0, 0.5, 0.05]} size={[run, 0.6, 0.06]} color={C.walnut} rough={0.6} />
+      <Box at={[0, 0.8, 0.17]} size={[5.6, 0.045, 0.32]} color={C.walnut} rough={0.5} />
+      <Box at={[0, 0.5, 0.05]} size={[5.6, 0.6, 0.06]} color={C.walnut} rough={0.6} />
       {xs.map((x, i) => (
         <group key={i}>
           <Cyl at={[x - 0.22, 0.9, 0.17]} r={0.035} h={0.16} color={[C.blush, C.sky, C.butter, C.sage][i % 4]} />
@@ -479,56 +448,40 @@ function Salon({ xs }: { xs: number[] }) {
           <Box at={[x + 0.28, 0.66, 1.05]} size={[0.05, 0.05, 0.42]} color={C.brass} rough={0.4} />
         </group>
       ))}
-      {/* globe lights above the stations, hung from the ceiling */}
-      <Fit half={run / 2} ceiling>
-        {Array.from({ length: globes }, (_, i) => (globes === 1 ? 0 : -run / 2 + 0.6 + (i * (run - 1.2)) / (globes - 1))).map((x) => (
-          <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />
-        ))}
-        <Box at={[0, 2.72, 0.2]} size={[run - 0.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
-      </Fit>
+      {/* globe lights above the stations */}
+      {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
+      <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
       {/* waiting bench and reception, at the back */}
-      <Fit x={-1.5} half={0.95} top={0.9} give={9}>
-        <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
-        <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
-      </Fit>
-      <Fit x={1.9} half={0.65} top={1.1} give={9}>
-        <Box at={[1.9, 0.52, 4.5]} size={[1.2, 1.04, 0.5]} color={C.walnut} rough={0.6} />
-        <Box at={[1.9, 1.06, 4.5]} size={[1.3, 0.04, 0.58]} color={C.white} rough={0.3} />
-      </Fit>
-      <Fit x={2.7} half={0.25} top={1.1} give={9}><Plant at={[2.7, 0, 3.4]} s={0.8} /></Fit>
+      <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
+      <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
+      <Box at={[1.9, 0.52, 4.5]} size={[1.2, 1.04, 0.5]} color={C.walnut} rough={0.6} />
+      <Box at={[1.9, 1.06, 4.5]} size={[1.3, 0.04, 0.58]} color={C.white} rough={0.3} />
+      <Plant at={[2.7, 0, 3.4]} s={0.8} />
     </>
   );
 }
 
 function Shop() {
+  const { W } = useRoomSize();
   const clothes = [C.blush, C.sky, C.butter, C.sage, C.white, C.ink];
   return (
     <>
       {/* clothes rail on the mirror wall */}
-      <Fit x={2.05} half={0.75} top={1.62}>
-        <Cyl at={[2.05, 1.6, 0.3]} r={0.014} h={1.5} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
-        <Cyl at={[1.32, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
-        <Cyl at={[2.78, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
-        {clothes.map((color, i) => <Box key={i} at={[1.5 + i * 0.22, 1.16, 0.3]} size={[0.05, 0.8 - (i % 3) * 0.12, 0.42]} color={color} />)}
-      </Fit>
+      <Cyl at={[2.05, 1.6, 0.3]} r={0.014} h={1.5} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
+      <Cyl at={[1.32, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
+      <Cyl at={[2.78, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
+      {clothes.map((color, i) => <Box key={i} at={[1.5 + i * 0.22, 1.16, 0.3]} size={[0.05, 0.8 - (i % 3) * 0.12, 0.42]} color={color} />)}
       {/* a pouf to try shoes on */}
-      <Fit x={-1.5} half={0.3} top={0.4}><Cyl at={[-1.5, 0.2, 0.9]} r={0.3} h={0.4} color={C.blush} /></Fit>
-      <Fit half={1.3} give={9}><Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} /></Fit>
+      <Cyl at={[-1.5, 0.2, 0.9]} r={0.3} h={0.4} color={C.blush} />
+      <Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} />
       {/* fitting room, counter and shelves at the back */}
-      <Fit x={-2.2} half={0.65} top={2.26} give={9}>
-        <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
-        <Box at={[-2.2, 2.24, 4.9]} size={[1.3, 0.04, 0.08]} color={C.brass} rough={0.4} />
-      </Fit>
-      <Fit x={1.7} half={0.8} top={1.04} give={9}>
-        <Box at={[1.7, 0.5, 4.3]} size={[1.5, 1.0, 0.55]} color={C.oak} rough={0.6} />
-        <Box at={[1.7, 1.02, 4.3]} size={[1.6, 0.04, 0.62]} color={C.white} rough={0.3} />
-      </Fit>
-      <Fit x={-BASE_W / 2 + 0.17} half={0.16} top={2.1} side={-1}>
-        {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-BASE_W / 2 + 0.17, y, 2.6]} size={[0.32, 0.035, 1.6]} color={C.oak} />)}
-        {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-BASE_W / 2 + 0.17, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
-      </Fit>
-      {/* between the camera and the mirror: it never slides in front of the glass */}
-      <Fit x={2.6} half={0.25} top={1.1}><Plant at={[2.6, 0, 1.8]} s={0.8} /></Fit>
+      <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
+      <Box at={[-2.2, 2.24, 4.9]} size={[1.3, 0.04, 0.08]} color={C.brass} rough={0.4} />
+      <Box at={[1.7, 0.5, 4.3]} size={[1.5, 1.0, 0.55]} color={C.oak} rough={0.6} />
+      <Box at={[1.7, 1.02, 4.3]} size={[1.6, 0.04, 0.62]} color={C.white} rough={0.3} />
+      {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.17, y, 2.6]} size={[0.32, 0.035, 1.6]} color={C.oak} />)}
+      {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-W / 2 + 0.17, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
+      <Plant at={[2.6, 0, 1.8]} s={0.8} />
     </>
   );
 }
@@ -548,12 +501,10 @@ const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }>
 
 export const moodOf = (room: RoomId) => LOOK[room].mood;
 
-/** The room around the mirror. xs: centre of each mirror, in metres; size: the visitor's wall, in cm. */
-export function Room({ room, wall, evening, xs, size }: { room: RoomId; wall: string; evening: boolean; xs: number[]; size: RoomSize }) {
+/** The room around the mirror. xs: centre of each mirror, in metres. */
+export function Room({ room, wall, evening, xs }: { room: RoomId; wall: string; evening: boolean; xs: number[] }) {
   const look = LOOK[room];
-  const dims = useMemo(() => ({ W: size.width / 100, H: size.height / 100 }), [size.width, size.height]);
   return (
-    <Size.Provider value={dims}>
     <Shell wall={wall} floor={look.floor} window={look.window} evening={evening}>
       {room === "living" && <Living />}
       {room === "hall" && <Hall />}
@@ -563,6 +514,5 @@ export function Room({ room, wall, evening, xs, size }: { room: RoomId; wall: st
       {room === "salon" && <Salon xs={xs} />}
       {room === "shop" && <Shop />}
     </Shell>
-    </Size.Provider>
   );
 }

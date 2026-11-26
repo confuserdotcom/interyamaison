@@ -23,7 +23,7 @@ const ok = ({ data, error }) => { if (error) throw error; return data; };
 
 // ---- an accepted order: a backlit arch (7 steps with LED, no anti-fog: 6) and a delivery line
 const spec = { room: "bathroom", wall: "cream", shape: "arch", custom: null, width: 60, height: 120, frame: "oak", thickness: "regular",
-  glass: "clear", bevel: false, led: "back", tone: "warm", antifog: false, mount: "wall", x: 0, y: 110, qty: 1, wallW: 300, wallH: 260 };
+  glass: "clear", bevel: false, led: "back", tone: "warm", antifog: false, mount: "wall", x: 0, y: 110, qty: 1, ww: 300, wh: 260 };
 const tail = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
 const r = ok(await svc.rpc("submit_request", { p: { source: "configurator", name: "Karim Idrissi", phone: `+2126${tail}`, lang: "fr", design: { v: 1, query: "s=arch", spec } } }))[0];
 const qn = ok(await staff.rpc("create_quote", { p_client: null, p_request: r.id, p_lines: [

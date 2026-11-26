@@ -153,7 +153,7 @@ group("standings and the eye view", () => {
     expect(shot.target[1]).toBeGreaterThan(0.5);
   });
   it("keeps everyone inside a narrow room", () => {
-    const narrow = normalize({ ...DEFAULT_SPEC, wallW: 150, wallH: 220 });
+    const narrow = normalize({ ...DEFAULT_SPEC, ww: 150, wh: 220 });
     for (const at of standings(narrow, 3, 0, 1)) {
       expect(Math.abs(at.x)).toBeLessThanOrEqual(0.75 - 0.3 + 1e-9);
     }

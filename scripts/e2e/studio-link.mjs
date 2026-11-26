@@ -25,7 +25,7 @@ const b = await open(+W, +H);
 const q = (s) => b.ev(s);
 const param = (k) => q(`new URLSearchParams(location.search).get(${JSON.stringify(k)})`);
 const checked = (name) => q(`document.querySelector('input[name=${name}]:checked')?.parentElement.textContent.trim()`);
-const row = (i) => q(`document.querySelectorAll('.sheet-rows dd')[${i}]?.textContent`);
+const rows = () => q(`[...document.querySelectorAll('.sheet-rows dd')].map((d) => d.textContent)`);
 
 // 2. a shared link
 await b.go(`${root}/en/configurateur?r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1`);
@@ -34,7 +34,7 @@ check((await checked("room")) === "Hair salon", `the link's room is picked (${aw
 check((await checked("shape")) === "Round", `the link's shape is picked (${await checked("shape")})`);
 check((await param("s")) === "round" && (await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("b")) === "1" && (await param("q")) === "2",
   `the address keeps the shared mirror (${await q("location.search")})`);
-check(await q(`document.querySelector('input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
+check(await q(`document.querySelector('details.group input[type=checkbox]:checked') !== null`), "the bevel from the link is ticked");
 
 // 3. keyboard only
 async function tabTo(selector, max = 80) {
@@ -47,16 +47,17 @@ async function tabTo(selector, max = 80) {
 check(await tabTo("input[name=shape]:checked"), "Tab reaches the picked shape");
 const before = await param("s");
 await b.key("ArrowDown");
-await sleep(150);
+await sleep(400);
 const after = await param("s");
 check(after && after !== before, `an arrow key picks the next shape (${before} → ${after})`);
 const shapeLabel = await checked("shape");
-check((await row(1)) === shapeLabel, `the summary says so (${await row(1)})`);
+const summary = await rows();
+check(summary?.includes(shapeLabel), `the summary says so (${shapeLabel} in ${JSON.stringify(summary)})`);
 
 check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
 const w0 = +(await q("document.activeElement.value"));
 await b.key("ArrowUp");
-await sleep(150);
+await sleep(400);
 const w1 = +(await q("document.activeElement.value"));
 check(w1 > w0 && +(await param("w")) === w1, `an arrow key moves the slider and the address follows (${w0} → ${w1})`);
 
@@ -65,13 +66,15 @@ const closed = await q(`[...document.querySelectorAll('details.group')].findInde
 check(closed >= 0, "a group starts closed");
 check(await tabTo(`details.group:nth-of-type(${closed + 1}) > summary`), "Tab reaches the closed group's title");
 await b.key("Enter");
-await sleep(150);
+await sleep(400);
 check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "Enter opens it");
 
-check(await tabTo("input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
+check(await tabTo("details.group[open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
 await b.key(" ");
-await sleep(150);
-check((await param("b")) === null, "Space unticks it and the address drops it");
+// the address is written a moment after the change; on a slow runner (CI, 3D view starting) that moment is longer
+for (let i = 0; i < 20 && (await param("b")) !== null; i++) await sleep(200);
+check((await param("b")) === null,
+  `Space unticks it and the address drops it (ticked: ${await q("document.activeElement.checked")}, focus: ${await q("document.activeElement.closest('label')?.textContent.trim()")}, ${await q("location.search")})`);
 
 // 4. the address brings the same mirror back
 const saved = await q("location.search");

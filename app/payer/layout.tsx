@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
 import "../globals.css";
+import "../client.css";
 import "./payer.css";
 
 // a page reached by a private link: never indexed, and no analytics, which would carry the link away

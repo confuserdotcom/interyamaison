@@ -89,13 +89,15 @@ type Props = {
   spec: MirrorSpec;
   /** centre, in metres from the middle of the wall */
   x: number;
+  /** how far above the set's bottom edge this mirror sits, in metres */
+  dy?: number;
   steam: boolean;
   evening: boolean;
   kick: Kick;
   resolution: number;
 };
 
-export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props) {
+export function MirrorModel({ spec, x, dy = 0, steam, evening, kick, resolution }: Props) {
   const h = spec.height / 100;
   const pivot = useRef<THREE.Group>(null);
   const mist = useRef<THREE.MeshBasicMaterial>(null);
@@ -167,7 +169,7 @@ export function MirrorModel({ spec, x, steam, evening, kick, resolution }: Props
   const led = ledLevels(evening);
 
   return (
-    <group position={[x, base, z]} rotation={[lean, 0, 0]}>
+    <group position={[x, base + dy, z]} rotation={[lean, 0, 0]}>
       <group ref={pivot} position={[0, h, 0]}>
         <group position={[0, -h / 2, 0]}>
           {/* the light strip behind the glass washes the wall around the mirror, following its shape */}

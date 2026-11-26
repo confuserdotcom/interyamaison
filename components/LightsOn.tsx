@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { blob, ellipse, line, rect } from "@/lib/sketch";
 import { scrollProgress, scrollTargets, toneColor, toneIndex } from "@/lib/lightsOn";
 import { approach, frameDt } from "@/lib/scrollScene";
-import { Sk } from "./Sk";
+import { Btn } from "@/components/site/Btn";
 
 /**
- * A bathroom drawing that starts in the dark. While the drawing scrolls
+ * A bathroom that starts in the dark (clean shapes, Galerie tokens). While the drawing scrolls
  * through the screen the backlit mirror switches on, then its light moves
  * from cool to warm. Not pinned. The three tones are buttons: picking one
  * lights the mirror in that tone and keeps it, whatever the scroll does, and
@@ -69,7 +68,7 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
   };
 
   return (
-    <section ref={ref} className="page-block lights">
+    <section ref={ref} className="pg-block lights">
       <div className="wrap">
         <div className="lights-copy">
           <h2>{h2}</h2>
@@ -84,30 +83,27 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
               </button>
             ))}
           </div>
-          <a className="btn" href={hrefs[tone]}>{cta} · {tones[tone]}</a>
+          <Btn plain href={hrefs[tone]}>{cta} · {tones[tone]}</Btn>
         </div>
         <svg ref={svgRef} viewBox="0 0 480 360" className="lights-svg" role="img" aria-label={label}>
           <defs>
             <filter id="lights-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22" /></filter>
           </defs>
-          {/* the room */}
-          <rect x="0" y="0" width="480" height="360" rx="18" className="lights-wall" />
+          {/* the room: wall, tiles, a vanity with its basin and tap, a plant pot */}
+          <rect x="0" y="0" width="480" height="360" className="lights-wall" />
           {Array.from({ length: 5 }, (_, k) => <line key={`h${k}`} x1="0" x2="480" y1={60 + k * 50} y2={60 + k * 50} className="lights-tile" />)}
           {Array.from({ length: 7 }, (_, k) => <line key={`v${k}`} x1={60 + k * 60} x2={60 + k * 60} y1="0" y2="260" className="lights-tile" />)}
-          <Sk pts={rect(240, 300, 300, 84, 8, 40)} closed seed={2} fill="var(--butter)" solid w={2.2} />
-          <Sk pts={line([110, 300], [370, 300])} seed={3} w={1.4} double={false} c="var(--muted)" />
-          <Sk pts={ellipse(240, 262, 74, 13, 40)} closed seed={4} fill="var(--paper)" solid w={2} />
-          <Sk pts={line([240, 232], [240, 250])} seed={5} w={3} double={false} />
-          <Sk pts={line([240, 232], [252, 232])} seed={6} w={3} double={false} />
-          <Sk pts={rect(424, 200, 34, 92, 6, 30)} closed seed={7} fill="var(--blush)" solid w={2} />
-          <Sk pts={line([400, 152], [448, 152])} seed={8} w={2.4} double={false} />
+          <rect x="90" y="258" width="300" height="102" className="lights-vanity" />
+          <ellipse cx="240" cy="262" rx="74" ry="13" className="lights-basin" />
+          <path d="M240 234 V252 M240 234 H254" className="lights-tap" />
+          <rect x="408" y="214" width="34" height="78" className="lights-pot" />
+          <path d="M425 214 V176 M425 196 L410 180 M425 188 L440 172" className="lights-tap" />
           {/* the dark */}
-          <rect x="0" y="0" width="480" height="360" rx="18" className="lights-night" />
+          <rect x="0" y="0" width="480" height="360" className="lights-night" />
           {/* the light behind the mirror, then the mirror */}
           <ellipse cx="240" cy="124" rx="112" ry="118" className="lights-glow" filter="url(#lights-blur)" />
-          <Sk pts={blob(240, 124, 84, 94, 60, 9)} closed seed={9} fill="var(--sky)" solid w={2.4} />
-          <ellipse cx="240" cy="124" rx="70" ry="80" className="lights-sheen" />
-          <path d="M200,86 L226,60 M206,108 L246,68" className="lights-glint" />
+          <path d="M166 200 V112 A74 74 0 0 1 314 112 V200 Z" className="lights-mirror" />
+          <path d="M184 190 V114 A56 56 0 0 1 296 114 V190 Z" className="lights-sheen" />
         </svg>
       </div>
     </section>

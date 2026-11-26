@@ -1,13 +1,19 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef } from "react";
-import { blob, ellipse, line, rect, sun } from "@/lib/sketch";
 import { approach, frameDt, scrollProgress } from "@/lib/scrollScene";
 import { WALL_STEPS, wallTargets } from "@/lib/wallFill";
-import { Sk } from "./Sk";
+import { Btn } from "@/components/site/Btn";
+
+/** sixteen rays round the sunburst, as [x1, y1, x2, y2] */
+const RAYS = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+  const [r1, r2] = i % 2 ? [31, 41] : [31, 47];
+  return [240 + c * r1, 132 + s * r1, 240 + c * r2, 132 + s * r2].map((v) => +v.toFixed(1));
+});
 
 /**
- * A living-room wall above a sofa. While the drawing scrolls through the
+ * A living-room wall above a sofa (clean shapes, Galerie tokens). While the drawing scrolls through the
  * screen the pieces go up one after the other: the sunburst mirror in the
  * middle, a painting on each side, then the two measuring guides from the
  * tips. Not pinned; each piece eases into place, so a fast flick still shows
@@ -48,46 +54,43 @@ export function WallFill({ h2, sub, cta, href, label, sofa, height }: {
   }, []);
 
   return (
-    <section ref={ref} className="page-block wallfill" data-done="0">
+    <section ref={ref} className="pg-block wallfill" data-done="0">
       <div className="wrap">
         <div className="wallfill-copy">
           <h2>{h2}</h2>
           <p className="lede">{sub}</p>
-          <a className="btn" href={href}>{cta}</a>
+          <Btn plain href={href}>{cta}</Btn>
         </div>
         <svg ref={svgRef} viewBox="0 0 480 360" className="wallfill-svg" role="img" aria-label={label}>
-          {/* the room: wall, skirting, floor, sofa */}
-          <rect x="0" y="0" width="480" height="360" rx="18" className="wallfill-wall" />
-          <Sk pts={line([0, 306], [480, 306])} seed={1} w={1.6} double={false} c="var(--muted)" />
-          <Sk pts={rect(240, 268, 300, 58, 14, 48)} closed seed={2} fill="var(--sage)" solid w={2.2} />
-          <Sk pts={rect(240, 240, 262, 26, 10, 40)} closed seed={3} fill="var(--sage)" solid w={2} />
-          <Sk pts={rect(160, 254, 52, 26, 8, 30)} closed seed={4} fill="var(--blush)" solid w={1.8} />
-          <Sk pts={rect(320, 254, 52, 26, 8, 30)} closed seed={5} fill="var(--butter)" solid w={1.8} />
-          <Sk pts={line([106, 297], [102, 312])} seed={6} w={2} double={false} />
-          <Sk pts={line([374, 297], [378, 312])} seed={7} w={2} double={false} />
-          <Sk pts={ellipse(436, 290, 16, 14, 30)} closed seed={8} fill="var(--linen)" solid w={1.8} />
-          <Sk pts={blob(436, 254, 20, 30, 30, 4)} closed seed={9} fill="var(--sage)" w={1.6} />
+          {/* the room: wall, skirting, floor, sofa, a plant */}
+          <rect x="0" y="0" width="480" height="360" className="wallfill-wall" />
+          <rect x="0" y="306" width="480" height="54" className="wallfill-floor" />
+          <rect x="90" y="232" width="300" height="72" rx="14" className="wallfill-sofa" />
+          <rect x="108" y="212" width="264" height="40" rx="12" className="wallfill-sofa wallfill-back" />
+          <rect x="134" y="240" width="52" height="26" rx="6" className="wallfill-cushion" />
+          <rect x="294" y="240" width="52" height="26" rx="6" className="wallfill-cushion" />
+          <rect x="424" y="274" width="24" height="32" className="wallfill-pot" />
+          <path d="M436 274 V240 M436 258 L424 246 M436 252 L448 240" className="wallfill-stem" />
 
           {/* 1: the sunburst mirror, in the middle */}
           <g className="wallfill-piece" style={{ "--k": "var(--k0)" } as CSSProperties}>
-            <Sk pts={sun(240, 132, 46)} closed seed={10} fill="var(--brass)" solid w={2.2} />
-            <Sk pts={ellipse(240, 132, 27, 27, 40)} closed seed={11} fill="var(--sky)" solid w={2} />
-            <path d="M226,124 L238,112 M230,138 L248,120" className="wallfill-glint" />
+            {RAYS.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className="wallfill-ray" />)}
+            <circle cx="240" cy="132" r="27" className="wallfill-glass" />
+            <path d="M226 124 L238 112" className="wallfill-glint" />
           </g>
           {/* 2 and 3: a painting on each side */}
           <g className="wallfill-piece" style={{ "--k": "var(--k1)" } as CSSProperties}>
-            <Sk pts={rect(162, 140, 44, 60, 2, 30)} closed seed={12} fill="var(--butter)" solid w={2.2} />
-            <Sk pts={blob(162, 140, 12, 16, 24, 3)} closed seed={13} fill="var(--blush)" w={1.4} />
+            <rect x="140" y="110" width="44" height="60" className="wallfill-frame" />
+            <circle cx="162" cy="138" r="11" className="wallfill-art" />
           </g>
           <g className="wallfill-piece" style={{ "--k": "var(--k2)" } as CSSProperties}>
-            <Sk pts={rect(318, 140, 44, 60, 2, 30)} closed seed={14} fill="var(--sky)" solid w={2.2} />
-            <Sk pts={line([304, 154], [318, 128])} seed={15} w={1.4} double={false} />
-            <Sk pts={line([318, 128], [332, 154])} seed={16} w={1.4} double={false} />
+            <rect x="296" y="110" width="44" height="60" className="wallfill-frame" />
+            <path d="M304 160 L318 128 L332 160 Z" className="wallfill-art" />
           </g>
           {/* 4: the guides from the tips */}
           <g className="wallfill-piece wallfill-guides" style={{ "--k": "var(--k3)" } as CSSProperties}>
-            <path d="M140,200H340 M140,194V206 M340,194V206" className="wallfill-guide" />
-            <text x="240" y="221" textAnchor="middle" className="wallfill-label">{sofa}</text>
+            <path d="M140,186H340 M140,180V192 M340,180V192" className="wallfill-guide" />
+            <text x="240" y="207" textAnchor="middle" className="wallfill-label">{sofa}</text>
             <path d="M470,306V132 M464,132H476 M464,306H476" className="wallfill-guide" />
             <path d="M290,132H462" className="wallfill-guide wallfill-dash" />
             <text x="466" y="118" textAnchor="end" className="wallfill-label">{height}</text>

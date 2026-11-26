@@ -1,0 +1,137 @@
+"use client";
+import Link from "next/link";
+import { Box, Check, Minus, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { track } from "@vercel/analytics";
+import { type Product, finishOf } from "@/lib/shop/catalog";
+import type { NeonColor } from "@/lib/neon/spectrum";
+import { NeonPicker } from "@/components/neon/NeonPicker";
+import { shopCopy } from "@/lib/shop/copy";
+import { mad } from "@/lib/shop/order";
+import { priceFor, studioQuery } from "@/lib/shop/pricing";
+import type { Locale } from "@/lib/site";
+import { Btn } from "@/components/site/Btn";
+import { flyToCart } from "@/components/motion/flyToCart";
+import { usePriceCount } from "@/components/motion/usePriceCount";
+import { cart } from "./cart";
+import { StickyBuy } from "./StickyBuy";
+
+/** size, finish, quantity and the two buttons: the decision, in one place */
+export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsapp: string | null }) {
+  const t = shopCopy[lang].product;
+  const [variant, setVariant] = useState(p.variants[0].id);
+  const [finish, setFinish] = useState(p.finishes?.[0]?.id);
+  const [qty, setQty] = useState(1);
+  const router = useRouter();
+  const [added, setAdded] = useState(false);
+  const v = p.variants.find((x) => x.id === variant)!;
+  const f = finishOf(p, finish);
+  const neon = p.config?.type === "neon";
+  const [evening, setEvening] = useState(true);
+  const { unit } = priceFor({ from: "product", product: p, variant, finish });
+  const total = usePriceCount(unit * qty);
+  // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
+  const studio = studioQuery(p, variant, finish, qty);
+
+  // "Order now" right after "Add" must not put the same piece in twice
+  const lastAdded = useRef<string | null>(null);
+  const key = `${variant}|${finish}|${qty}`;
+  const add = () => {
+    lastAdded.current = key;
+    cart.add({
+      kind: "product", slug: p.slug, variant, finish, title: `${p.name} — ${p.kind[lang]}`,
+      detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", "), image: p.images[0]?.src,
+      qty, unit, estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
+    });
+    track("add_to_cart", { slug: p.slug, value: unit * qty });
+  };
+
+  const onAdd = () => {
+    // the gallery image actually on screen: the first whose box meets the viewport
+    const imgs = [...document.querySelectorAll<HTMLImageElement>(".gal-track img")];
+    const img = imgs.find((i) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }) ?? imgs[0];
+    if (img) void flyToCart(img);
+    add();
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2200);
+  };
+
+  const pickFinish = (id: string) => {
+    setFinish(id);
+    window.dispatchEvent(new CustomEvent("product:finish", { detail: id }));
+  };
+
+  const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${v.label[lang]}${f ? `, ${f.label[lang]}` : ""})`)}` : null;
+
+  return (
+    <div className="buybox">
+      <p className="buy-price-wrap">
+        <span className="sr-only" aria-live="polite">{mad(unit * qty, lang)}</span>
+        <span className="buy-price" aria-hidden="true">{mad(total, lang)}</span>
+        {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
+      </p>
+
+      {neon && finish && (
+        <div className="opt">
+          <NeonPicker
+            lang={lang} name="finish" value={finish as NeonColor} onChange={pickFinish}
+            presets={(p.finishes ?? []).map((x) => ({ id: x.id as NeonColor, label: x.label[lang], swatch: x.swatch, extra: x.delta ? `+${mad(x.delta, lang)}` : undefined }))}
+            preview={new URLSearchParams(p.config!.query).get("text") ?? p.name} evening={evening} onEvening={setEvening}
+          />
+        </div>
+      )}
+
+      {p.finishes && !neon && (
+        <fieldset className="opt">
+          <legend>{t.finish} : <b>{f?.label[lang]}</b>{f?.delta ? ` (+${mad(f.delta, lang)})` : ""}</legend>
+          <div className="opt-row">
+            {p.finishes.map((x) => (
+              <label key={x.id} className="swatch" title={x.label[lang]}>
+                <input type="radio" name="finish" checked={finish === x.id} onChange={() => pickFinish(x.id)} aria-label={x.label[lang]} />
+                <span><i style={{ background: x.swatch }} /></span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {p.variants.length > 1 && (
+        <fieldset className="opt">
+          <legend>{t.size}</legend>
+          <div className="opt-row">
+            {p.variants.map((x) => (
+              <label key={x.id} className="opt-btn">
+                <input type="radio" name="variant" checked={variant === x.id} onChange={() => setVariant(x.id)} />
+                <span>{x.label[lang]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <Btn className="buy-now" onClick={() => { if (lastAdded.current !== key) add(); router.push(`/${lang}/commande`); }}>{t.buy}</Btn>
+      <div className="buy-row">
+        <div className="qty" role="group" aria-label={t.qty}>
+          <button type="button" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="−"><Minus aria-hidden="true" strokeWidth={1.25} /></button>
+          <output>{qty}</output>
+          <button type="button" onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
+        </div>
+        <Btn variant="secondary" className="buy-add" onClick={onAdd}>
+          {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
+        </Btn>
+      </div>
+
+      <div className="buy-links">
+        {studio && (
+          <Link className="link" href={`/${lang}/configurateur?${studio}`}>
+            <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
+          </Link>
+        )}
+        {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
+      </div>
+      <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
+      <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />
+    </div>
+  );
+}

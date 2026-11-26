@@ -1,0 +1,50 @@
+/**
+ * The room camera's ready-made views: straight on, three-quarter from either side, back to
+ * where it started, and "fit" (the piece filling the view). Pure, so it is tested; the move
+ * itself lives in components/studio/CameraRig.tsx. Every pose keeps inside the orbit's limits,
+ * so the visitor can turn from it without a jump.
+ */
+
+import { type V3, CLEAR, FOV, inRoom } from "./closeup";
+import type { WallSize } from "./rooms";
+import type { Box } from "./placement";
+
+export const cameraViews = ["front", "left", "right", "fit", "reset"] as const;
+export type CameraView = (typeof cameraViews)[number];
+export type Pose = { position: V3; target: V3 };
+
+/** the orbit's limits, as set on the room's controls */
+export const ORBIT = { minDistance: 1.6, maxDistance: 3.95, minAzimuth: -0.95, maxAzimuth: 0.95, minPolar: 1.05, maxPolar: 1.62 } as const;
+export const HOME: Pose = { position: [1.2, 1.5, 3.7], target: [0, 1.35, 0] };
+
+/** a pose from where it looks, how far, how far round (azimuth) and how high (polar), in radians */
+function around(target: V3, distance: number, azimuth: number, polar: number): Pose {
+  const d = Math.min(ORBIT.maxDistance, Math.max(ORBIT.minDistance, distance));
+  const az = Math.min(ORBIT.maxAzimuth, Math.max(ORBIT.minAzimuth, azimuth));
+  const po = Math.min(ORBIT.maxPolar, Math.max(ORBIT.minPolar, polar));
+  const s = Math.sin(po);
+  return { position: [target[0] + d * s * Math.sin(az), target[1] + d * Math.cos(po), target[2] + d * s * Math.cos(az)], target };
+}
+
+/**
+ * The pose for a view. `box` is what is on the wall (cm: x centre, y bottom), `aspect` the
+ * view's width over its height. A pose that would leave the room steps closer until it fits.
+ */
+export function cameraPose(view: CameraView, box: Box | null, aspect: number, wall?: Partial<WallSize>): Pose {
+  if (view === "reset") return HOME;
+  const at: V3 = box ? [box.x / 100, (box.y + box.h / 2) / 100, 0] : HOME.target;
+  // far enough back that the piece (or a 2.4 m stretch of wall) fills about two thirds of the view
+  const half = Math.tan((FOV * Math.PI) / 360);
+  const w = box ? box.w / 100 : 2.4, h = box ? box.h / 100 : 1.6;
+  const fill = view === "fit" ? 1.5 : 2.4;
+  let distance = (Math.max(h, w / Math.max(0.3, aspect)) * fill) / (2 * half);
+  if (view !== "fit") distance = Math.max(distance, 3.2);
+  const azimuth = view === "left" ? -0.6 : view === "right" ? 0.6 : 0;
+  const target: V3 = view === "fit" ? at : [at[0] * 0.5, Math.min(1.6, Math.max(1.1, at[1])), 0];
+  let pose = around(target, distance, azimuth, Math.PI / 2 - 0.04);
+  for (let i = 0; i < 20 && !inRoom(pose.position, CLEAR, wall); i++) {
+    distance *= 0.92;
+    pose = around(target, distance, azimuth, Math.PI / 2 - 0.04);
+  }
+  return pose;
+}

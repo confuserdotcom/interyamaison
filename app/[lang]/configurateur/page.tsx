@@ -1,35 +1,30 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Footer, Nav } from "@/components/Sections";
+import { Shell, isLocale } from "@/components/shop/Shell";
 import { Studio } from "@/components/studio/Studio";
-import { seoMeta } from "@/lib/seo";
-import { type Locale, dicts, locales } from "@/lib/site";
 import { getBusiness } from "@/lib/businessFacts";
+import { getProducts, getShopSettings } from "@/lib/shop/data";
+import { seoMeta } from "@/lib/seo";
+import { dicts } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
-  const l = (locales.includes(lang as Locale) ? lang : "fr") as Locale;
+  const l = isLocale(lang) ? lang : "fr";
   const t = dicts[l];
   return seoMeta({ lang: l, path: "/configurateur", title: t.studio.title, description: t.studio.description });
 }
 
 export default async function Page({ params }: Props) {
   const { lang } = await params;
-  const b = await getBusiness();
-  if (!locales.includes(lang as Locale)) notFound();
-  const l = lang as Locale;
-  const t = dicts[l];
-
+  if (!isLocale(lang)) notFound();
+  const [s, b, all] = await Promise.all([getShopSettings(), getBusiness(), getProducts()]);
+  // only what the studio needs to price a piece opened from a product page
+  const products = all.filter((p) => p.config).map((p) => ({ ...p, images: p.images.slice(0, 1), description: { fr: "", en: "" }, materials: [] }));
   return (
-    <>
-      <a className="skip" href="#main">{t.nav.skip}</a>
-      <Nav t={t} lang={l} path="/configurateur" />
-      <main id="main" className="studio-page">
-        <Studio lang={l} whatsapp={b.whatsapp} />
-      </main>
-      <Footer t={t} lang={l} path="/configurateur" />
-    </>
+    <Shell lang={lang} path="/configurateur" className="studio-page" advisor={false}>
+      <Studio lang={lang} rates={s.rates} depositPct={s.depositPct} whatsapp={b.whatsapp} products={products} />
+    </Shell>
   );
 }

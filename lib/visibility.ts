@@ -33,7 +33,7 @@ export function standDistance(room: RoomId): number {
   return room === "salon" ? 1.7 : 1;
 }
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "mount" | "y" | "frame" | "x" | "qty" | "wallW" | "custom">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "mount" | "y" | "frame" | "x" | "qty" | "ww" | "custom">;
 
 /** A point seen from the side: height above the floor and distance from the wall, both in m. */
 export type Side = { y: number; z: number };
@@ -124,7 +124,7 @@ export function standings(spec: Spec, count: number, active: number, distance: n
   const xs = centres(spec);
   const cx = xs[Math.floor((xs.length - 1) / 2)] / 100;
   // nobody stands inside a side wall: half a shoulder width clear of it
-  const reach = Math.max(0, spec.wallW / 200 - 0.3);
+  const reach = Math.max(0, spec.ww / 200 - 0.3);
   const inside = (x: number) => Math.max(-reach, Math.min(reach, x));
   let side = 0;
   return Array.from({ length: count }, (_, i) => {

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { approvedImage, isOwnPhotoUrl, isShot, withApproved } from "./photoApprove";
+
+const SB = "https://abc.supabase.co";
+const p = SEED_PRODUCTS.find((x) => x.slug === "miroir-organique-laiton")!;
+
+describe("photo approval", () => {
+  it("accepts only the product's own folder in the products bucket", () => {
+    expect(isOwnPhotoUrl(`${SB}/storage/v1/object/public/products/${p.slug}/packshot.jpg`, SB, p.slug)).toBe(true);
+    expect(isOwnPhotoUrl(`${SB}/storage/v1/object/public/products/other/packshot.jpg`, SB, p.slug)).toBe(false);
+    expect(isOwnPhotoUrl(`https://evil.example/storage/v1/object/public/products/${p.slug}/packshot.jpg`, SB, p.slug)).toBe(false);
+    expect(isOwnPhotoUrl(`${SB}/storage/v1/object/public/products/${p.slug}/../x.jpg`, SB, p.slug)).toBe(false);
+    expect(isOwnPhotoUrl(`${SB}/storage/v1/object/public/products/${p.slug}/a.jpg`, undefined, p.slug)).toBe(false);
+  });
+  it("labels the image as an illustration, with the finish", () => {
+    const img = approvedImage(p, "u", 896, 1152, "packshot", "oak");
+    expect(img.alt.fr).toContain("visuel d’illustration");
+    expect(img.alt.fr).toContain("Chêne");
+    expect(img).toMatchObject({ shot: "packshot", finish: "oak", w: 896 });
+  });
+  it("puts a new main packshot first and replaces the same shot", () => {
+    const a = approvedImage(p, "u1", 1, 1, "packshot");
+    const b = approvedImage(p, "u2", 1, 1, "packshot");
+    const once = withApproved(p.images, a);
+    expect(once[0].src).toBe("u1");
+    const twice = withApproved(once, b);
+    expect(twice.filter((i) => i.shot === "packshot")).toHaveLength(1);
+    expect(twice[0].src).toBe("u2");
+  });
+  it("adds other shots at the end", () => {
+    const r = withApproved(p.images, approvedImage(p, "room", 1, 1, "room"));
+    expect(r.at(-1)?.src).toBe("room");
+    expect(r).toHaveLength(p.images.length + 1);
+  });
+});
+
+describe("isShot", () => {
+  it("knows the six shots and nothing else", () => {
+    for (const s of ["packshot", "angle", "profile", "macro", "room", "scale"]) expect(isShot(s)).toBe(true);
+    for (const s of ["", "toString", "__proto__", "hero", "PACKSHOT"]) expect(isShot(s)).toBe(false);
+  });
+});

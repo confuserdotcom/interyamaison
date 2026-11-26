@@ -1,0 +1,29 @@
+import { Atelier } from "@/components/home/Atelier";
+import { BestSellers } from "@/components/home/BestSellers";
+import { Families } from "@/components/home/Families";
+import { Hero } from "@/components/home/Hero";
+import { Reviews } from "@/components/home/Reviews";
+import { WallStory } from "@/components/home/WallStory";
+import { getOwnReviews } from "@/lib/publicReviews";
+import { minPrice } from "@/lib/shop/catalog";
+import { getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
+import { mad } from "@/lib/shop/order";
+import type { Locale } from "@/lib/site";
+
+/** The home page (decision 3A): hero, families, studio teaser, best sellers, atelier, reviews; the footer closes it. The rest slides up over the pinned hero like a curtain. */
+export async function Home({ lang }: { lang: Locale }) {
+  const [products, { reviews, sample }, settings, own] = await Promise.all([getProducts(), getReviews(), getShopSettings(), getOwnReviews()]);
+  const from = mad(Math.min(...products.map(minPrice)), lang);
+  return (
+    <>
+      <Hero lang={lang} from={from} />
+      <div className="curtain">
+        <Families lang={lang} products={products} />
+        <WallStory lang={lang} />
+        <BestSellers lang={lang} products={products} />
+        <Atelier lang={lang} promise={settings.promise} />
+        <Reviews lang={lang} reviews={reviews} sample={sample} own={own} />
+      </div>
+    </>
+  );
+}

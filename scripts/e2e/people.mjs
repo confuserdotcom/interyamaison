@@ -54,6 +54,8 @@ const key = async (k, code) => {
   for (const type of ["keyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: k, code, windowsVirtualKeyCode: { ArrowLeft: 37, ArrowRight: 39 }[k] });
 };
 
+// the panel's tabs: the people live under tab 4, "Vue"; the finishes under tab 1, "Pièce"
+const tab = (id) => `document.getElementById('tab-${id}')`;
 const summary = (t) => `[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
 const chipIn = (scope, t) => `[...document.querySelectorAll(${JSON.stringify(scope)})].flatMap(e=>[...e.querySelectorAll('.chip')]).find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
 const people = `[...document.querySelectorAll('fieldset.person')]`;
@@ -69,13 +71,13 @@ check(!(await b.ev(`[...document.querySelectorAll('.studio-quick .chip')].some(c
 const empty = await shot("room");
 
 // opening the panel shows the person and their sentence
-check(await clickEl(summary("Moi devant")), "the 'Moi devant' group opens with the mouse");
+check(await clickEl(tab("view")), "the 'Vue' tab opens with the mouse");
 await sleep(1500);
 const one = await lines();
 check(one.length === 1, `one person to start with (${one.length})`);
 // 1.65 m, eye 1.544 m, arch from 100 to 260 cm: from 2 × 1.00 − 1.544 = 0.456 m, below the hips (0.87 m), above the knees (0.47 m)
 check(one[0] === "À 1,65 m, vous vous voyez de la tête aux genoux.", `the adult's sentence reads right: "${one[0]}"`);
-check(await checked(chipIn(".group-body", "Les voir dans la pièce")), "opening the panel shows the people in the room");
+check(await checked(chipIn("fieldset.people", "Les voir dans la pièce")), "opening the panel shows the people in the room");
 const withPerson = await shot("person");
 check(differ(empty, withPerson) > 1, `the person appears in the room (${differ(empty, withPerson).toFixed(2)})`);
 
@@ -106,7 +108,7 @@ check(await b.ev(`${second}.querySelector('input[name=front]').checked`), "the s
 
 // through their eyes: the camera leaves the room view, and comes back
 const before = await shot("two-people");
-check(await clickEl(chipIn(".group-body", "Voir avec ses yeux")), "the eye view toggle can be clicked");
+check(await clickEl(chipIn("fieldset.people", "Voir avec ses yeux")), "the eye view toggle can be clicked");
 await sleep(reduce ? 400 : 1600);
 const eyes = await shot("eye-view");
 check(differ(before, eyes) > 12, `the view moves to the person's eyes (picture changes by ${differ(before, eyes).toFixed(1)})`);
@@ -121,20 +123,24 @@ check(await clickEl(backBtn, false), "the back button can be clicked");
 await sleep(reduce ? 400 : 1600);
 const home = await shot("eye-home");
 check(differ(before, home) < differ(before, eyes) / 3, `back to the room view (${differ(before, home).toFixed(1)} from before)`);
-check(!(await checked(chipIn(".group-body", "Voir avec ses yeux"))), "the eye view toggle is off again");
+check(!(await checked(chipIn("fieldset.people", "Voir avec ses yeux"))), "the eye view toggle is off again");
 
 // the eye view and the finish close-up never fight over the camera
-await clickEl(chipIn(".group-body", "Voir avec ses yeux"));
+await clickEl(chipIn("fieldset.people", "Voir avec ses yeux"));
 await sleep(reduce ? 400 : 1600);
+await clickEl(tab("piece"));
+await sleep(400);
 check(await clickEl(summary("Cadre et verre")), "the frame group opens while looking through the eyes");
 await sleep(reduce ? 400 : 1600);
-check(!(await checked(chipIn(".group-body", "Voir avec ses yeux"))), "opening the close-up turns the eye view off");
 await clickEl(backBtn, false);
 await sleep(reduce ? 400 : 1600);
+await clickEl(tab("view"));
+await sleep(400);
+check(!(await checked(chipIn("fieldset.people", "Voir avec ses yeux"))), "opening the close-up turns the eye view off");
 
 // removing a person: the frame group opened above, so wait for the panel to settle
 // and make sure the people group is still open before reaching for its button
-if (!(await b.ev(`${summary("Moi devant")}.parentElement.open`))) await clickEl(summary("Moi devant"));
+if (!(await b.ev(`!!document.querySelector('fieldset.people')`))) await clickEl(tab("view"));
 await sleep(reduce ? 300 : 800);
 check(await clickEl(`[...${second}.querySelectorAll('.text-btn')].find(x=>x.textContent==='Retirer')`), "a person can be removed");
 await sleep(400);
@@ -155,7 +161,7 @@ check(!(await b.ev(`[...document.querySelectorAll('.studio-panel .text-btn')].so
 await b.go(`${base}/en/configurateur?r=living&s=arch&w=80&h=160&f=brass&y=100&fresh=1`);
 for (let i = 0; i < 40 && !(await b.ev(`!!${canvas}`)); i++) await sleep(250);
 await sleep(1500);
-await clickEl(summary("Me in front of it"));
+await clickEl(tab("view"));
 await sleep(400);
 const en = (await lines())[0];
 check(en === "At 1.65 m you see yourself from head to knees.", `the English sentence: "${en}"`);

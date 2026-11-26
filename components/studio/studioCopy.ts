@@ -1,0 +1,50 @@
+export const KINDS = ["mirror", "neon", "art", "wood", "wallpaper"] as const;
+export type Kind = (typeof KINDS)[number];
+export const kindOf = (q: URLSearchParams): Kind => (KINDS.includes(q.get("type") as Kind) ? (q.get("type") as Kind) : "mirror");
+
+/** the panel's words for the pieces other than the mirror */
+export const PL = {
+  fr: {
+    neon: { text: "Votre texte", textHelp: "Un mot, un prénom, une phrase (Entrée pour une 2e ligne).", font: "Écriture", fonts: { script: "Manuscrite", sans: "Moderne", serif: "Classique", arabic: "Arabe" }, color: "Couleur", width: "Largeur", backing: "Support", backings: { clear: "Acrylique transparent", black: "Acrylique noir", cut: "Découpé à la forme" }, outdoor: "Usage extérieur (étanche)", drawing: "Votre dessin, tracé en néon" },
+    art: { size: "Format", frame: "Cadre", frames: { none: "Sans cadre", black: "Noir", oak: "Chêne", brass: "Doré", white: "Blanc" }, art: "Œuvre", own: "Votre image" },
+    wood: { style: "Style", styles: { slats: "Tasseaux", screen: "Claustra moucharabieh", panel: "Panneau plein" }, wood: "Bois", woods: { oak: "Chêne", walnut: "Noyer", black: "Noir", white: "Blanc" }, led: "Ruban LED en haut" },
+    paper: { pattern: "Motif", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Rayures", palms: "Palmes", plain: "Uni", custom: "Votre image" }, color: "Couleur", colors: { terracotta: "Terre cuite", sage: "Sauge", sand: "Sable", green: "Vert", blue: "Bleu de Fès", blush: "Rose poudré" }, area: "Surface du mur", hanging: "Pose par l’atelier" },
+    groups: { piece: "La pièce", look: "Finition", size: "Taille" },
+    advanced: "Pièce et mur",
+    tabs: { label: "Étapes", piece: "Modèle", position: "Position", wall: "Mur", view: "Vue" },
+    sheet: { more: "Agrandir le panneau", less: "Réduire le panneau" },
+    cam: { legend: "Point de vue", views: { front: "De face", left: "Trois-quarts gauche", right: "Trois-quarts droite", fit: "Cadrer la pièce", reset: "Vue de départ" } },
+    pos: {
+      align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
+      x: "Depuis le centre", y: "Depuis le sol", snap: "Aimanter aux repères", keys: "Dans la vue 3D : flèches pour 1 cm, Maj + flèches pour 10 cm.",
+      floor: "sol", ceiling: "plafond", furniture: "meuble", undo: "Annuler", redo: "Rétablir", reset: "Remettre en place", retry: "Relancer la vue 3D", tilt: "Inclinaison",
+      paint: { custom: "Autre teinte", hex: "Code couleur" },
+      size: { title: "Taille de votre mur", width: "Largeur du mur", height: "Hauteur du mur", note: "Tapez les mesures de votre mur : la pièce, ses limites et la pièce de mobilier s’y adaptent." },
+      arr: "Disposition", gap: "Écart", arrs: { row: "En ligne", column: "En colonne", grid: "En grille", gallery: "En quinconce" },
+      view: "Vue 3D du mur. Flèches pour déplacer la pièce.",
+      say: (x: number, y: number) => `${y} cm du sol, ${x === 0 ? "centré" : `${Math.abs(x)} cm ${x < 0 ? "à gauche" : "à droite"} du centre`}`,
+    },
+  },
+  en: {
+    neon: { text: "Your text", textHelp: "A word, a name, a phrase (Enter for a second line).", font: "Lettering", fonts: { script: "Handwritten", sans: "Modern", serif: "Classic", arabic: "Arabic" }, color: "Colour", width: "Width", backing: "Backing", backings: { clear: "Clear acrylic", black: "Black acrylic", cut: "Cut to shape" }, outdoor: "Outdoor use (waterproof)", drawing: "Your drawing, traced in neon" },
+    art: { size: "Size", frame: "Frame", frames: { none: "No frame", black: "Black", oak: "Oak", brass: "Gold", white: "White" }, art: "Artwork", own: "Your image" },
+    wood: { style: "Style", styles: { slats: "Slats", screen: "Mashrabiya screen", panel: "Solid panel" }, wood: "Wood", woods: { oak: "Oak", walnut: "Walnut", black: "Black", white: "White" }, led: "LED strip on top" },
+    paper: { pattern: "Pattern", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Stripes", palms: "Palms", plain: "Plain", custom: "Your image" }, color: "Colour", colors: { terracotta: "Terracotta", sage: "Sage", sand: "Sand", green: "Green", blue: "Fez blue", blush: "Blush" }, area: "Wall area", hanging: "Hung by the atelier" },
+    groups: { piece: "The piece", look: "Finish", size: "Size" },
+    advanced: "Room and wall",
+    tabs: { label: "Steps", piece: "Model", position: "Position", wall: "Wall", view: "View" },
+    sheet: { more: "Open the panel further", less: "Make the panel smaller" },
+    cam: { legend: "Viewpoint", views: { front: "Straight on", left: "Three-quarter left", right: "Three-quarter right", fit: "Fit the piece", reset: "Starting view" } },
+    pos: {
+      align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },
+      x: "From the centre", y: "From the floor", snap: "Snap to guides", keys: "In the 3D view: arrows for 1 cm, Shift + arrows for 10 cm.",
+      floor: "floor", ceiling: "ceiling", furniture: "furniture", undo: "Undo", redo: "Redo", reset: "Put it back", retry: "Restart the 3D view", tilt: "Tilt",
+      paint: { custom: "Other colour", hex: "Colour code" },
+      size: { title: "Your wall’s size", width: "Wall width", height: "Wall height", note: "Type in your wall’s measurements: the piece, its limits and the furniture follow." },
+      arr: "Layout", gap: "Gap", arrs: { row: "In a row", column: "In a column", grid: "In a grid", gallery: "Staggered" },
+      view: "3D view of the wall. Arrows move the piece.",
+      say: (x: number, y: number) => `${y} cm from the floor, ${x === 0 ? "centred" : `${Math.abs(x)} cm ${x < 0 ? "left" : "right"} of centre`}`,
+    },
+  },
+};
+export type PanelCopy = (typeof PL)["fr"];

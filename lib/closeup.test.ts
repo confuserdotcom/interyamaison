@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { FLY, FOV, type V3, closeup, ease, inRoom } from "./closeup";
 import { DEFAULT_SPEC, type MirrorSpec, normalize, slideRange } from "./mirror";
 import { makeShape, parseSvg } from "./customOutline";
-import { roomSize } from "./rooms";
 import { shapeIds } from "./site";
 
 /** Where a point lands on screen, -1..1 each way, from a camera at the shot. */
@@ -17,16 +16,16 @@ function project(position: V3, target: V3, aspect: number, p: V3) {
 
 const cases: { name: string; spec: MirrorSpec }[] = [];
 // today's wall, then a narrow 150 x 220 one and a wide 800 x 400 one
-for (const [wallW, wallH] of [[600, 300], [150, 220], [800, 400]])
+for (const [ww, wh] of [[600, 300], [150, 220], [800, 400]])
 for (const shape of shapeIds)
   for (const [width, height] of [[30, 30], [80, 160], [140, 200], [140, 60]])
     for (const mount of ["wall", "floor"] as const)
       for (const frame of ["brass", "none"] as const) {
-        const base = normalize({ ...DEFAULT_SPEC, shape, width, height, mount, frame, y: 300, wallW, wallH });
+        const base = normalize({ ...DEFAULT_SPEC, shape, width, height, mount, frame, y: 300, ww, wh });
         // the mirror pushed hard against each side wall, and three in a row
         for (const [x, qty] of [[0, 1], [999, 1], [-999, 1], [0, 3]] as const) {
           const spec = normalize({ ...base, qty, x: 0 });
-          cases.push({ name: `wall ${wallW}x${wallH} ${shape} ${width}x${height} ${mount} ${frame} x${x} q${qty}`, spec: normalize({ ...spec, x: Math.sign(x) * slideRange(spec) }) });
+          cases.push({ name: `wall ${ww}x${wh} ${shape} ${width}x${height} ${mount} ${frame} x${x} q${qty}`, spec: normalize({ ...spec, x: Math.sign(x) * slideRange(spec) }) });
         }
       }
 
@@ -43,7 +42,7 @@ describe("closeup", () => {
     it(`frames the corner, from inside the room, for every shape, size and spot (aspect ${aspect.toFixed(2)})`, () => {
       for (const { name, spec } of cases) {
         const s = closeup(spec, aspect);
-        expect(inRoom(s.position, undefined, roomSize(spec)), name).toBe(true);
+        expect(inRoom(s.position, undefined, spec), name).toBe(true);
         // in front of the glass, never inside the wall or the mirror
         expect(s.position[2] - s.target[2], name).toBeGreaterThan(0.25);
         for (const p of [s.corner, s.target]) {
@@ -79,7 +78,7 @@ describe("closeup", () => {
   it("puts the vase where the glass reflects it, out of the camera's own view", () => {
     for (const { name, spec } of cases.filter((_, i) => i % 7 === 0)) {
       const s = closeup(spec, 1.6);
-      expect(inRoom(s.vase, 0.2, roomSize(spec)), name).toBe(true);
+      expect(inRoom(s.vase, 0.2, spec), name).toBe(true);
       const v = project(s.position, s.target, 1.6, s.vase);
       const seen = Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1;
       expect(seen, name).toBe(false);

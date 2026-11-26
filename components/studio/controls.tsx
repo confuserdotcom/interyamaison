@@ -1,0 +1,138 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+
+export const SWATCH: Record<string, string> = {
+  brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
+  clear: "var(--sky)", bronze: "#E6CBAA", smoked: "#BDB7B2",
+  warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff",
+};
+
+export function Choice<T extends string>({ name, ids, value, label, swatch, onPick }: {
+  name: string; ids: readonly T[]; value: T; label: (id: T) => string; swatch?: (id: T) => string; onPick: (id: T) => void;
+}) {
+  return (
+    <div className="chips">
+      {ids.map((id) => (
+        <label key={id} className="chip">
+          <input type="radio" name={name} checked={value === id} onChange={() => onPick(id)} />
+          <span>{swatch && <b style={{ background: swatch(id) }} />}{label(id)}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <label className="chip">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export function Slider({ label, value, min, max, step = 1, unit = "cm", typed = false, onChange }: {
+  label: string; value: number; min: number; max: number; step?: number; unit?: string; typed?: boolean; onChange: (n: number) => void;
+}) {
+  return (
+    <div className="slider">
+      <label>
+        {/* the unit is part of the name too: Chrome ignores aria-valuetext on a native slider, Safari reads it */}
+        <span>{label}{unit && <span className="sr-only"> ({unit})</span>}</span>
+        <input
+          type="range" min={min} max={max} step={step} value={value} disabled={min >= max}
+          aria-valuetext={unit ? `${value} ${unit}` : undefined} onChange={(e) => onChange(+e.target.value)}
+        />
+      </label>
+      {/* a screen reader hears the value from the slider itself; the printed one would repeat it */}
+      {typed ? <CmInput label={label} value={value} min={min} max={max} unit={unit} onChange={onChange} /> : <output aria-hidden="true">{value}{unit && ` ${unit}`}</output>}
+    </div>
+  );
+}
+
+/** a number typed in cm: applied on Enter or when the field is left, kept inside its range */
+function CmInput({ label, value, min, max, unit, onChange }: { label: string; value: number; min: number; max: number; unit: string; onChange: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const apply = () => {
+    if (draft === null) return;
+    const n = Math.round(Number(draft.replace(",", ".")));
+    setDraft(null);
+    if (Number.isFinite(n) && draft.trim() !== "") onChange(Math.min(max, Math.max(min, n)));
+  };
+  return (
+    <span className="cm-input">
+      <input
+        type="text" inputMode="numeric" aria-label={`${label} (${unit})`} value={draft ?? String(value)}
+        onChange={(e) => setDraft(e.target.value)} onBlur={apply}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } if (e.key === "Escape") setDraft(null); }}
+      />
+      <span aria-hidden="true">{unit}</span>
+    </span>
+  );
+}
+
+/**
+ * A panel group. A `zoom` group (frame and glass, lighting) asks for the
+ * close-up when it opens or when something in it is picked; it is let go
+ * when no zoom group is left open. Opening any other group asks for the room.
+ */
+export function Group({ title, open = false, zoom = false, onZoom, children }: {
+  title: string; open?: boolean; zoom?: boolean; onZoom?: (on: boolean) => void; children: ReactNode;
+}) {
+  return (
+    <details
+      className="group" open={open} data-zoom={zoom || undefined}
+      onChangeCapture={zoom ? () => onZoom?.(true) : undefined}
+      onToggle={(e) => {
+        const d = e.currentTarget as HTMLDetailsElement;
+        if (zoom) onZoom?.(!!d.parentElement?.querySelector("details[data-zoom][open]"));
+        else if (d.open) onZoom?.(false);
+      }}
+    >
+      <summary>{title}</summary>
+      <div className="group-body">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * Tabs in task order. Every panel stays in the page (hidden when not shown), so what the visitor
+ * set in one is never lost; arrows, Home and End move between tabs, as screen readers expect.
+ */
+export function Tabs<T extends string>({ label, tabs, value, onPick }: {
+  label: string; tabs: { id: T; title: string; body: ReactNode }[]; value: T; onPick: (id: T) => void;
+}) {
+  const go = (i: number) => {
+    const t = tabs[(i + tabs.length) % tabs.length];
+    onPick(t.id);
+    document.getElementById(`tab-${t.id}`)?.focus();
+  };
+  const at = tabs.findIndex((t) => t.id === value);
+  return (
+    <div className="tabs">
+      <div role="tablist" aria-label={label} className="tab-list">
+        {tabs.map((t, i) => (
+          <button
+            key={t.id} id={`tab-${t.id}`} type="button" role="tab" className="tab"
+            aria-selected={t.id === value} aria-controls={`tabpanel-${t.id}`} tabIndex={t.id === value ? 0 : -1}
+            onClick={() => onPick(t.id)}
+            onKeyDown={(e) => {
+              const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+              if (to === undefined) return;
+              e.preventDefault();
+              go(to);
+            }}
+          >
+            <span className="tab-n" aria-hidden="true">{i + 1}</span>{t.title}
+          </button>
+        ))}
+      </div>
+      {tabs.map((t) => (
+        <div key={t.id} id={`tabpanel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} className="tab-panel" hidden={t.id !== value}>
+          {t.body}
+        </div>
+      ))}
+    </div>
+  );
+}

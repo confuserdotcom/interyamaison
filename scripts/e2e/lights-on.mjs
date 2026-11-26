@@ -15,11 +15,12 @@ ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) p.get(d.id)?.(d.
   if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errs.push(d.params.args.map((a) => a.value ?? a.description).join(" ")); };
 const send = (method, params = {}) => new Promise((r) => { p.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result.value;
+const ready = async () => { for (let i = 0; i < 100; i++) { if (await ev("!!document.querySelector('.lights')?.style.getPropertyValue('--glow')")) return; await sleep(200); } };
 let fails = 0; const check = (ok, msg) => { console.log((ok ? "PASS " : "FAIL ") + msg); if (!ok) fails++; };
 await send("Runtime.enable"); await send("Page.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
 if (w < 600) await send("Emulation.setTouchEmulationEnabled", { enabled: false });
-await send("Page.navigate", { url }); await sleep(3000);
+await send("Page.navigate", { url }); await sleep(1000); await ready();
 const state = () => ev(`(()=>{const s=document.querySelector('.lights'),g=s.querySelector('.lights-svg').getBoundingClientRect(),cs=getComputedStyle(s);
  return {y:scrollY,on:+cs.getPropertyValue('--on'),glow:cs.getPropertyValue('--glow').trim(),top:g.top,gh:g.height,
  chips:[...s.querySelectorAll('.lights-tone')].map(b=>({on:b.classList.contains('on'),pressed:b.getAttribute('aria-pressed'),tag:b.tagName})),href:s.querySelector('.lights-copy .btn').getAttribute('href'),cta:s.querySelector('.lights-copy .btn').textContent}})()`);
@@ -45,7 +46,7 @@ if (warm) { const vis = (Math.min(h, warm.top + warm.gh) - Math.max(0, warm.top)
 const ons = samples.map((s) => s.on); check(ons.every((v, i) => i === 0 || v >= ons[i - 1] - 0.001), "light never dims while scrolling down");
 
 // 3. a fast flick from a fresh page: one big wheel throw past the drawing; the light still eases in
-await send("Page.navigate", { url: "about:blank" }); await sleep(300); await send("Page.navigate", { url: url + "?fresh=1" }); await sleep(3000);
+await send("Page.navigate", { url: "about:blank" }); await sleep(300); await send("Page.navigate", { url: url + "?fresh=1" }); await sleep(1000); await ready();
 const s3 = await state();
 check(s3.on === 0 && s3.y === 0, `fresh page starts dark at the top (y=${s3.y}, on=${s3.on})`);
 await send("Input.dispatchMouseEvent", { type: "mouseWheel", x: w / 2, y: h / 2, deltaX: 0, deltaY: Math.round(s3.top + s3.gh) });

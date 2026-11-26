@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, fromQuery, heightRange, measure,
-  normalize, offset, outline, perimeter, rowWidth, slideRange, toQuery,
+  normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
 import { shapeIds } from "./site";
@@ -131,14 +131,42 @@ describe("placement on the wall", () => {
   });
 });
 
+describe("sets", () => {
+  const set = (o: Partial<MirrorSpec>) => normalize({ ...DEFAULT_SPEC, width: 50, height: 70, y: 90, ...o });
+  it("a row with the default gap sits exactly where centres() puts it", () => {
+    const s = set({ qty: 3 });
+    expect(spots(s).map((p) => p.x)).toEqual(centres(s));
+    expect(spots(s).every((p) => p.dy === 0)).toBe(true);
+  });
+  it("a column stacks upwards and its height counts against the ceiling", () => {
+    const s = set({ qty: 3, arr: "column", gap: 10, y: 250 });
+    expect(spots(s).map((p) => p.dy)).toEqual([0, 80, 160]);
+    expect(s.y + setSize(s).h).toBeLessThanOrEqual(ROOM_SIZE.height - 10);
+  });
+  it("drops mirrors a column cannot fit under the ceiling", () => {
+    const s = set({ qty: 4, arr: "column", height: 120, gap: 40 });
+    expect(s.qty).toBeLessThan(4);
+  });
+  it("a wider gap spreads a row", () => {
+    expect(setSize(set({ qty: 2, gap: 80 })).w).toBe(180);
+  });
+  it("floor mirrors always stand in a row", () => {
+    expect(set({ qty: 2, arr: "grid", mount: "floor" }).arr).toBe("row");
+  });
+  it("the slide range follows the set's real width", () => {
+    const grid = set({ qty: 4, arr: "grid" }), row = set({ qty: 4 });
+    expect(slideRange(grid)).toBeGreaterThan(slideRange(row));
+  });
+});
+
 describe("your wall size", () => {
   const WALLS_TO_TRY = [
-    { wallW: 150, wallH: 220, name: "narrow 150 x 220" },
-    { wallW: 800, wallH: 400, name: "wide 800 x 400" },
-    { wallW: 150, wallH: 200, name: "smallest 150 x 200" },
+    { ww: 150, wh: 220, name: "narrow 150 x 220" },
+    { ww: 800, wh: 400, name: "wide 800 x 400" },
+    { ww: 150, wh: 200, name: "smallest 150 x 200" },
   ];
   it("re-checks every limit on a narrow wall and a wide one", () => {
-    for (const { wallW, wallH, name } of WALLS_TO_TRY)
+    for (const { ww, wh, name } of WALLS_TO_TRY)
       for (const room of roomIds)
         for (const shape of shapeIds)
           for (const mount of ["wall", "floor"] as const)
@@ -146,17 +174,17 @@ describe("your wall size", () => {
               for (const qty of [1, 4])
                 for (const x of [-9999, 0, 9999])
                   for (const y of [-500, 900]) {
-                    const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, wallW, wallH }));
+                    const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, ww, wh }));
                     const at = `${name} ${room} ${shape} ${mount} ${width}x${height} q${qty} x${x} y${y}`;
-                    expect([s.wallW, s.wallH], at).toEqual([wallW, wallH]);
+                    expect([s.ww, s.wh], at).toEqual([ww, wh]);
                     // under the ceiling, with its margin, and off the floor
-                    expect(s.y + s.height, at).toBeLessThanOrEqual(wallH - 10);
+                    expect(s.y + s.height, at).toBeLessThanOrEqual(wh - 10);
                     expect(s.y, at).toBeGreaterThanOrEqual(0);
                     // the whole row on the wall, clear of both ends
                     const xs = centres(s);
-                    expect(Math.min(...xs) - s.width / 2, at).toBeGreaterThanOrEqual(-wallW / 2 + 10);
-                    expect(Math.max(...xs) + s.width / 2, at).toBeLessThanOrEqual(wallW / 2 - 10);
-                    expect(rowWidth(s), at).toBeLessThanOrEqual(wallW - 20);
+                    expect(Math.min(...xs) - s.width / 2, at).toBeGreaterThanOrEqual(-ww / 2 + 10);
+                    expect(Math.max(...xs) + s.width / 2, at).toBeLessThanOrEqual(ww / 2 - 10);
+                    expect(rowWidth(s), at).toBeLessThanOrEqual(ww - 20);
                     expect(slideRange(s), at).toBeGreaterThanOrEqual(0);
                     const [low, high] = heightRange(s);
                     expect(low, at).toBeLessThanOrEqual(high);
@@ -169,7 +197,7 @@ describe("your wall size", () => {
   });
   it("keeps any mirror valid when the wall shrinks under it", () => {
     const big = normalize(spec({ shape: "rect", width: 140, height: 200, qty: 3, x: 200, y: 90 }));
-    const s = normalize({ ...big, wallW: 150, wallH: 200 });
+    const s = normalize({ ...big, ww: 150, wh: 200 });
     expect(s.width).toBeLessThanOrEqual(130);
     expect(s.height).toBeLessThanOrEqual(185);
     expect(s.qty).toBe(1);
@@ -179,20 +207,20 @@ describe("your wall size", () => {
   it("lets a long wall take a longer row", () => {
     const row = { shape: "rect" as const, width: 140, height: 100, qty: 4 };
     expect(normalize(spec(row)).qty).toBeLessThan(4);
-    expect(normalize(spec({ ...row, wallW: 800 })).qty).toBe(4);
+    expect(normalize(spec({ ...row, ww: 800 })).qty).toBe(4);
   });
   it("keeps the wall size in bounds and on 5 cm steps", () => {
-    expect(normalize(spec({ wallW: 20, wallH: 9000 }))).toMatchObject({ wallW: 150, wallH: 400 });
-    expect(normalize(spec({ wallW: 433, wallH: 251 }))).toMatchObject({ wallW: 435, wallH: 250 });
-    expect(normalize(spec({ wallW: NaN, wallH: Infinity }))).toMatchObject({ wallW: 600, wallH: 300 });
+    expect(normalize(spec({ ww: 20, wh: 9000 }))).toMatchObject({ ww: 150, wh: 400 });
+    expect(normalize(spec({ ww: 433, wh: 251 }))).toMatchObject({ ww: 435, wh: 250 });
+    expect(normalize(spec({ ww: NaN, wh: Infinity }))).toMatchObject({ ww: 600, wh: 300 });
   });
   it("travels in the link only when it is not the usual wall", () => {
     expect(toQuery(DEFAULT_SPEC)).not.toMatch(/ww=|wh=/);
-    const s = normalize(spec({ wallW: 250, wallH: 240 }));
+    const s = normalize(spec({ ww: 250, wh: 240 }));
     expect(toQuery(s)).toMatch(/ww=250/);
     expect(toQuery(s)).toMatch(/wh=240/);
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
-    expect(fromQuery(new URLSearchParams("ww=abc&wh=-3"))).toMatchObject({ wallW: 600, wallH: 200 });
+    expect(fromQuery(new URLSearchParams("ww=abc&wh=-3"))).toMatchObject({ ww: 600, wh: 200 });
   });
 });
 
@@ -232,7 +260,7 @@ describe("your own design", () => {
     expect(area(pts)).toBeCloseTo(measure(heart).glassArea, 1);
   });
   it("stays on the wall and within its size on a small wall", () => {
-    const small = normalize({ ...heart, width: 140, wallW: 150, wallH: 200 });
+    const small = normalize({ ...heart, width: 140, ww: 150, wh: 200 });
     expect(small.width).toBeLessThanOrEqual(130);
     expect(small.height).toBeLessThanOrEqual(185);
     expect(small.y + small.height).toBeLessThanOrEqual(190);
@@ -248,9 +276,32 @@ describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
       room: "salon", wall: "sage", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
-      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3, wallW: 420, wallH: 260, custom: null,
+      bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
+      arr: "gallery", gap: 25, ww: 420, wh: 260, custom: null,
     });
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
+  });
+  it("leave the wall size out of a link when it is the usual 600 x 300", () => {
+    expect(toQuery(DEFAULT_SPEC)).not.toMatch(/ww=|wh=/);
+    expect(fromQuery(new URLSearchParams("ww=abc&wh=9999"))).toMatchObject({ ww: 600, wh: 400 });
+  });
+  it("leave arr and gap out of a link when they are the defaults", () => {
+    const q = toQuery(normalize({ ...DEFAULT_SPEC, qty: 2 }));
+    expect(q).not.toContain("arr=");
+    expect(q).not.toContain("gap=");
+  });
+  it("carry any wall colour as six hex digits", () => {
+    const s = normalize({ ...DEFAULT_SPEC, wall: "#3a5f7d" });
+    expect(toQuery(s)).toContain("c=3a5f7d");
+    expect(fromQuery(new URLSearchParams(toQuery(s))).wall).toBe("#3a5f7d");
+    expect(fromQuery(new URLSearchParams("c=%233A5F7D")).wall).toBe("#3a5f7d");
+    expect(fromQuery(new URLSearchParams("c=12345g")).wall).toBe(ROOMS.living.wall);
+    expect(fromQuery(new URLSearchParams("c=sage")).wall).toBe("sage");
+  });
+  it("ignore a bad arrangement or gap", () => {
+    const s = fromQuery(new URLSearchParams("q=2&arr=spiral&gap=-9"));
+    expect(s.arr).toBe("row");
+    expect(s.gap).toBe(LIMITS.gap[0]);
   });
   it("fall back to safe values on anything invalid", () => {
     const junk = "r=moon&c=pink&s=<script>&w=abc&h=&f=gold&t=huge&l=laser&k=green&m=ceiling&x=NaN&y=Infinity&q=99&b=yes";
@@ -259,5 +310,40 @@ describe("links", () => {
   });
   it("use the room's own defaults when the link only names a room", () => {
     expect(fromQuery(new URLSearchParams("r=bath"))).toMatchObject({ wall: "mist", y: ROOMS.bath.y });
+  });
+});
+
+describe("the buyer's wall size", () => {
+  const narrow = { ww: 150, wh: 220 }, wide = { ww: 800, wh: 400 };
+  it("clamps a typed wall to 150-800 x 200-400, to the nearest 5 cm", () => {
+    expect(normalize(spec({ ww: 90, wh: 900 }))).toMatchObject({ ww: 150, wh: 400 });
+    expect(normalize(spec({ ww: 333, wh: 251 }))).toMatchObject({ ww: 335, wh: 250 });
+  });
+  it("keeps a mirror narrower than a narrow wall and under its ceiling", () => {
+    const s = normalize(spec({ ...narrow, width: 140, height: 200 }));
+    expect(s.width).toBeLessThanOrEqual(150 - 20);
+    const [, high] = heightRange(s);
+    expect(high + s.height).toBeLessThanOrEqual(220 - 10);
+  });
+  it("drops mirrors of a set that no longer fit a narrow wall", () => {
+    expect(normalize(spec({ ...narrow, width: 50, qty: 4 })).qty).toBe(1);
+    expect(normalize(spec({ ...wide, width: 50, qty: 4 })).qty).toBe(4);
+  });
+  it("lets a mirror slide further and hang higher on a wide, tall wall", () => {
+    const base = normalize(spec()), big = normalize(spec(wide));
+    expect(slideRange(big)).toBeGreaterThan(slideRange(base));
+    expect(heightRange(big)[1]).toBe(heightRange(base)[1] + 100);
+    expect(slideRange(normalize(spec(narrow)))).toBeLessThan(slideRange(base));
+  });
+  it("keeps any spec valid after the wall shrinks", () => {
+    for (const room of roomIds) {
+      const big = normalize(spec({ ...wide, room, mount: ROOMS[room].mount, width: 140, height: 200, x: 300, y: 180, qty: 3 }));
+      const s = normalize({ ...big, ...narrow });
+      const [low, high] = heightRange(s);
+      expect(Math.abs(s.x)).toBeLessThanOrEqual(slideRange(s));
+      if (s.mount === "wall") { expect(s.y).toBeGreaterThanOrEqual(low); expect(s.y).toBeLessThanOrEqual(high); }
+      expect(setSize(s).w).toBeLessThanOrEqual(150 - 20);
+      expect(normalize(s)).toEqual(s);
+    }
   });
 });

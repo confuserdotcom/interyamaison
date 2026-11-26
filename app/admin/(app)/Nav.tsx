@@ -1,5 +1,5 @@
 "use client";
-import { Bell, House, Inbox, LogOut, Package, Settings, Users, type LucideIcon } from "lucide-react";
+import { Bell, House, Inbox, LogOut, Package, Settings, ShoppingBag, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/auth/access";
@@ -7,12 +7,14 @@ import { signOut } from "./signout/actions";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; manager?: boolean; also?: string[] };
 
-/** every place in the admin; five at most, so the phone bar stays readable */
+/** every place in the admin; six at most, so the phone bar stays readable (keep labels short) */
 export const NAV: NavItem[] = [
   { href: "/admin", label: "Aujourd'hui", icon: House, also: ["/admin/calendar", "/admin/dashboard"] },
   { href: "/admin/requests", label: "Demandes", icon: Inbox },
   // quotes live under the same entry: they lead to orders
   { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock"] },
+  // the web shop: its checkout orders, its leads, its catalogue and its settings (see ShopNav)
+  { href: "/admin/commandes", label: "Boutique", icon: ShoppingBag, also: ["/admin/demandes", "/admin/produits", "/admin/boutique"] },
   { href: "/admin/clients", label: "Clients", icon: Users, also: ["/admin/reviews"] },
   { href: "/admin/settings", label: "Réglages", icon: Settings, manager: true },
 ];

@@ -42,17 +42,17 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
 
   if (state.phase === "sent") {
     return (
-      <div className="contact-form card tint-0 request-sent" role="status" data-request-sent={state.number ?? ""}>
+      <div className="contact-form request-sent" role="status" data-request-sent={state.number ?? ""}>
         <SentHeading>{r.sentH}</SentHeading>
         <p className="lede">{r.sent(state.number)}</p>
         <WaFollow whatsapp={whatsapp} number={state.number} lang={lang} />
-        <button type="button" className="btn btn-line" onClick={reset}>{r.again}</button>
+        <button type="button" className="btn btn--secondary" onClick={reset}>{r.again}</button>
       </div>
     );
   }
 
   return (
-    <form ref={form} className="contact-form card tint-0" onSubmit={submit} noValidate>
+    <form ref={form} className="contact-form" onSubmit={submit} noValidate>
       <h2>{c.formH}</h2>
       <ContactFields c={r} bad={bad} city="Oujda" />
       <label>
@@ -78,7 +78,7 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
       <Consent c={r} lang={lang} bad={bad} />
       {state.phase === "invalid" && <p id="contact-error" className="form-error" role="alert">{r.errors[state.fields[0] as keyof typeof r.errors] ?? r.errors.name}</p>}
       {state.phase === "error" && <p className="form-error" role="alert">{state.kind === "rate" ? r.rate : r.failed}</p>}
-      <button className="btn btn-big" type="submit" disabled={state.phase === "sending"}>
+      <button className="btn btn--primary" type="submit" disabled={state.phase === "sending"}>
         {state.phase === "sending" ? r.sending : r.send}
       </button>
       <p className="form-note">{r.note}</p>
@@ -92,7 +92,7 @@ export function WaFollow({ whatsapp, number, lang }: { whatsapp: string | null; 
   const r = requestCopy[lang];
   return (
     <div className="wa-follow">
-      <a className="btn" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(siteMessage({ lang, number }))}`} target="_blank" rel="noopener" data-wa-follow>{r.waFollow}</a>
+      <a className="btn btn--primary" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(siteMessage({ lang, number }))}`} target="_blank" rel="noopener" data-wa-follow>{r.waFollow}</a>
       <p>{r.waFollowNote}</p>
     </div>
   );

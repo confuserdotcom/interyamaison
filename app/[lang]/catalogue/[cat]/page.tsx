@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Catalogue } from "@/components/shop/Catalogue";
+import { Shell, isLocale } from "@/components/shop/Shell";
+import { CATEGORIES, type CategoryId, category } from "@/lib/shop/catalog";
+import { seoMeta } from "@/lib/seo";
+
+type Props = { params: Promise<{ lang: string; cat: string }>; searchParams: Promise<{ room?: string; budget?: string }> };
+
+export const generateStaticParams = () => CATEGORIES.map((c) => ({ cat: c.id }));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang, cat } = await params;
+  const l = isLocale(lang) ? lang : "fr";
+  const c = category(cat);
+  if (!c) return {};
+  return seoMeta({ lang: l, path: `/catalogue/${c.id}`, title: `${c.name[l]} — Interya, Oujda`, description: c.line[l] });
+}
+
+export default async function Page({ params, searchParams }: Props) {
+  const { lang, cat } = await params;
+  if (!isLocale(lang) || !category(cat)) notFound();
+  const { room, budget } = await searchParams;
+  return (
+    <Shell lang={lang} path={`/catalogue/${cat}`}>
+      <Catalogue lang={lang} cat={cat as CategoryId} room={room} budget={budget} />
+    </Shell>
+  );
+}

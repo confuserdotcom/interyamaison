@@ -10,7 +10,8 @@ const state = () => b.ev(`(()=>{const s=document.querySelector('.wallfill'),g=s.
   return {y:scrollY,k:[0,1,2,3].map(i=>+cs.getPropertyValue('--k'+i)),top:g.top,gh:g.height,done:s.dataset.done,
   op:[...s.querySelectorAll('.wallfill-piece')].map(p=>+getComputedStyle(p).opacity),href:s.querySelector('.wallfill-copy .btn').getAttribute('href')}})()`);
 
-await b.go(url);
+const hydrated = async (page) => { for (let i = 0; i < 100; i++) { if (await page.ev("!!document.querySelector('.wallfill')?.style.getPropertyValue('--k0')")) return; await sleep(200); } };
+await b.go(url); await hydrated(b);
 const s0 = await state();
 check(s0.k.every((v) => v === 0) && s0.op.every((v) => v === 0), "bare wall before reaching it");
 
@@ -33,7 +34,7 @@ if (first && full) {
 }
 
 // a fast flick from a fresh page
-await b.go(url + "?fresh=1");
+await b.go(url + "?fresh=1"); await hydrated(b);
 const f0 = await state();
 check(f0.y === 0 && f0.k[0] === 0, "fresh page starts bare at the top");
 await b.wheel(Math.round(f0.top + f0.gh));
@@ -55,7 +56,7 @@ b.close();
 
 // reduced motion: the finished wall straight away
 const r = await open(w, h, { reduce: true });
-await r.go(url);
+await r.go(url); await hydrated(r);
 const rs = await r.ev(`(()=>{const s=document.querySelector('.wallfill'),cs=getComputedStyle(s);return {k:[0,1,2,3].map(i=>+cs.getPropertyValue('--k'+i)),done:s.dataset.done}})()`);
 check(rs.k.every((v) => v === 1) && rs.done === "1", "reduced motion shows the finished wall");
 r.close();

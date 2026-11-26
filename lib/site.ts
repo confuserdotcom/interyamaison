@@ -1,7 +1,7 @@
+import { type Locale, locales } from "./locales";
 import type { Seen } from "./visibility";
 
-export const locales = ["fr", "en"] as const;
-export type Locale = (typeof locales)[number];
+export { type Locale, locales };
 
 /** the address printed on the atelier's own flyers and Facebook page */
 /** the public address of the site; set NEXT_PUBLIC_SITE_URL once the real domain is chosen */
@@ -188,7 +188,7 @@ const fr = {
     subject: "Demande de rendez-vous",
     pay: "Paiement par carte, par virement ou à la livraison.",
   },
-  footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue" },
+  footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue", photos: "Photos d’illustration : Wikimedia Commons et images générées par IA." },
 };
 
 const en: typeof fr = {
@@ -361,7 +361,7 @@ const en: typeof fr = {
     subject: "Appointment request",
     pay: "Pay by card, by bank transfer or on delivery.",
   },
-  footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language" },
+  footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Illustration photos: Wikimedia Commons and AI-generated images." },
 };
 
 export type Dict = typeof fr;

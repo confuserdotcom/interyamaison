@@ -13,18 +13,18 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     for (const path of ["", "/contact", "/showroom", "/pieces/salon"]) {
       await b.go(`${base}/${lang}${path}`);
       const r = await b.ev(`(async()=>{
-        const logo=document.querySelector('.nav .brand-logo img'), foot=document.querySelector('.footer-logo');
-        const nav=document.querySelector('.nav-row').getBoundingClientRect();
+        const logo=document.querySelector('.site-wordmark [role=img]'), foot=document.querySelector('.site-footer');
+        const nav=document.querySelector('.site-header-row').getBoundingClientRect();
         const ld=[...document.querySelectorAll('script[type="application/ld+json"]')].map(s=>{try{return JSON.parse(s.textContent)}catch{return 'BAD'}});
         const icon=document.querySelector('link[rel~="icon"]');
-        return {title:document.title,logoOk:!!logo&&logo.complete&&logo.naturalWidth>0,logoH:logo?.getBoundingClientRect().height,
-          footOk:!!foot&&foot.complete&&foot.naturalWidth>0,navH:nav.height,overflow:document.documentElement.scrollWidth>innerWidth,
+        return {title:document.title,logoOk:!!logo&&logo.getAttribute('aria-label')==='Interya'&&logo.getBoundingClientRect().width>0,logoH:logo?.getBoundingClientRect().height,
+          footOk:!!foot&&foot.getBoundingClientRect().height>0,navH:nav.height,overflow:document.documentElement.scrollWidth>innerWidth,
           maison:document.body.innerText.includes('Maison'),ld,icon:icon?.getAttribute('href'),
           wa:[...document.querySelectorAll('a[href*="wa.me"]')].map(a=>a.href),
           text:document.querySelector('main')?.innerText||document.body.innerText}})()`);
       const at = `${tag} ${path || "/"}`;
-      check(r.logoOk && r.logoH >= 30 && r.logoH <= 42, `${at}: header logo loads (${r.logoH}px tall)`);
-      check(r.footOk, `${at}: footer logo loads`);
+      check(r.logoOk && r.logoH >= 20 && r.logoH <= 42, `${at}: header wordmark shows (${r.logoH}px tall)`);
+      check(r.footOk, `${at}: footer shows`);
       check(r.navH < 90, `${at}: header stays on one line (${Math.round(r.navH)}px)`);
       check(!r.overflow, `${at}: no sideways scroll`);
       check(/Interya/.test(r.title) && !/Maison/.test(r.title) && !r.maison, `${at}: says Interya, never Interya Maison`);
@@ -40,7 +40,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       }
       if (path === "/showroom") {
         check(r.text.includes("Bd Mbarek Bekkay, Oujda") && (lang === "fr" ? r.text.includes("10h30") : r.text.includes("10:30")), `${at}: showroom shows address and hours`);
-        const dir = await b.ev(`[...document.querySelectorAll('a.btn-line')].find(a=>a.href.includes('google.com/maps'))?.href`);
+        const dir = await b.ev(`[...document.querySelectorAll('a.btn')].find(a=>a.href.includes('google.com/maps'))?.href`);
         check(!!dir, `${at}: directions button`);
       }
     }

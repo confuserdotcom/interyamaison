@@ -1,4 +1,4 @@
-import { BarChart3, Bell, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, Store, Truck } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
 import Link from "next/link";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
@@ -6,6 +6,8 @@ import { requireTeam } from "@/lib/auth/session";
 import { emailSender } from "@/lib/integrations/email";
 import { pushSender } from "@/lib/integrations/push";
 import { formatMAD } from "@/lib/money";
+import { ORDER_STATUS as SHOP_STATUS } from "@/lib/admin/orders";
+import { mad } from "@/lib/shop/order";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/lib/visits/plan";
@@ -77,6 +79,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const due = (reminders ?? []).filter((r) =>
     r.requests && !["lost", "spam", "quoted"].includes(r.requests.status) &&
     !(later ?? []).some((l) => l.request_id === r.request_id && l.at > r.at));
+
+  // the web shop: checkout orders to confirm, pieces ready to go, leads to handle
+  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }] = await Promise.all([
+    sb.from("shop_orders").select("ref, created_at, customer_name, total, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(SHOWN),
+    sb.from("shop_orders").select("ref, customer_name, city").eq("status", "ready").order("updated_at", { ascending: false }).limit(SHOWN),
+    sb.from("leads").select("id", { count: "exact", head: true }).eq("handled", false),
+  ]);
 
   // until this person has a device for alerts, a hint to turn them on
   const pushOn = !!pushSender();
@@ -268,6 +277,38 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </p>
         )}
       </section>
+      <section className="card" aria-labelledby="t-shop" data-today-shop={shopNew?.length ?? 0}>
+        <div className="card-head">
+          <h2 id="t-shop">Commandes boutique à confirmer{shopNew?.length ? <span className="count">{shopNew.length}</span> : null}</h2>
+          <Link className="link" href="/admin/commandes">Tout voir</Link>
+        </div>
+        {shopNew?.length ? (
+          <ul className="today-list">
+            {shopNew.map((o) => (
+              <li key={o.ref}>
+                <Link href={`/admin/commandes/${o.ref}`} className="today-row" data-today-shop-order={o.ref}>
+                  <span className="who">
+                    <strong>{o.customer_name}</strong>
+                    <span className="meta">{o.ref}, {mad(o.total)}{o.has_estimate ? ", prix à confirmer" : ""}</span>
+                  </span>
+                  <span className="age">{SHOP_STATUS[o.status].label}</span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty">
+            <ShoppingBag aria-hidden="true" strokeWidth={1.75} />
+            <span>Aucune commande boutique en attente. Les commandes passées en ligne arrivent ici.</span>
+          </p>
+        )}
+        {!!shopReady?.length && (
+          <p className="meta">Prêtes à livrer : {shopReady.map((o, i) => <span key={o.ref}>{i ? ", " : ""}<Link className="link" href={`/admin/commandes/${o.ref}`}>{o.ref}</Link> ({o.customer_name}{o.city ? `, ${o.city}` : ""})</span>)}</p>
+        )}
+        <p><Link className="link" href="/admin/demandes">{shopLeads ? `${shopLeads} demande${shopLeads > 1 ? "s" : ""} boutique à traiter (photos, messages, commandes non terminées)` : "Aucune demande boutique à traiter"}</Link></p>
+      </section>
+
       {(low ?? []).length > 0 && (
         <section className="card" aria-labelledby="t-stock" data-low-stock={low!.length}>
           <div className="card-head">

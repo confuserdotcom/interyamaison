@@ -55,7 +55,7 @@ for (const p of pages) {
     const sized = sliders.filter((n) => /largeur|hauteur|width|height|diam/i.test(n.name));
     // Chrome reads the slider's name and value; it ignores aria-valuetext on a native slider, so the unit is in the name
     check(sized.length >= 2 && sized.every((n) => /\(cm\)$/.test(n.name)), `${p}: sizes are read with their unit (${sized.map((n) => `${n.name}=${n.props.valuetext}`).join(", ")})`);
-    check(await b.ev(`[...document.querySelectorAll('.slider input')].filter(i => /cm/.test(i.closest('.slider').querySelector('output').textContent)).every(i => / cm$/.test(i.getAttribute('aria-valuetext')))`), `${p}: Safari is given the value with its unit too`);
+    check(await b.ev(`[...document.querySelectorAll('.slider input')].filter(i => /cm/.test(i.closest('.slider').querySelector('output')?.textContent ?? '')).every(i => / cm$/.test(i.getAttribute('aria-valuetext')))`), `${p}: Safari is given the value with its unit too`);
     const statuses = nodes.filter((n) => n.role === "status");
     check(statuses.length === 0, `${p}: the printed slider values are not read a second time (${statuses.length} live outputs)`);
     check(!(await b.ev(`!!document.querySelector('.studio-sheet[aria-live], .studio-sheet [aria-live]')`)), `${p}: the summary is not read out on every change`);

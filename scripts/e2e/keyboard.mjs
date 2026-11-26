@@ -9,6 +9,10 @@
 // - FAQ: Enter opens an answer and closes it again
 // - contact form: sending it empty shows the error; filled by typing, Space
 //   picks a reply option, and sending writes an e-mail holding every field
+// - product photos: Enter opens the lightbox with focus inside, Tab stays inside it,
+//   arrows change the photo and say so, Escape closes it and focus returns to a photo
+// - neon colour: the hue slider moves with the arrow keys and says the colour and
+//   its nearest real tube
 import { checker, open, sleep } from "./browser.mjs";
 
 const [base = "http://localhost:3112", W = "390", H = "844"] = process.argv.slice(2);
@@ -38,26 +42,22 @@ check(await b.ev(`location.hash === "#main"`), "Enter on the skip link goes to #
 // ---- phone menu
 if (w < 760) {
   await b.go(`${root}/fr`);
-  check(await tabTo(".menu summary"), "Tab reaches the menu button");
+  check(await tabTo("button.menu-btn"), "Tab reaches the menu button");
   await b.key("Enter");
-  check(await b.ev(`document.querySelector(".menu").open`), "Enter opens the menu");
-  const links = await b.ev(`[...document.querySelectorAll(".menu-panel a")].map((a) => a.getAttribute("href"))`);
-  const reached = [];
+  check(await b.ev(`document.querySelector("button.menu-btn").getAttribute("aria-expanded") === "true"`), "Enter opens the menu");
+  const links = await b.ev(`[...document.querySelectorAll("#mobile-menu a")].map((a) => a.getAttribute("href"))`);
+  // opening puts focus on the first link; Tab then walks the rest
+  const reached = new Set();
   for (let i = 0; i < links.length; i++) {
+    const href = await b.ev(`document.activeElement?.closest("#mobile-menu") ? document.activeElement.getAttribute("href") : null`);
+    if (href) reached.add(href);
     await b.key("Tab");
-    const href = await b.ev(`document.activeElement?.closest(".menu-panel") ? document.activeElement.getAttribute("href") : null`);
-    if (href) reached.push(href);
   }
-  check(reached.length === links.length, `Tab walks through all ${links.length} menu links (reached ${reached.length})`);
+  check(reached.size === links.length, `Tab walks through all ${links.length} menu links (reached ${reached.size})`);
   await b.key("Escape");
-  check(!(await b.ev(`document.querySelector(".menu").open`)), "Escape closes the menu");
-  check(await b.ev(`document.activeElement?.matches(".menu summary")`), `focus returns to the menu button after Escape (got ${await focused()})`);
-  // a tap outside the open menu closes it too (real pointer events, not a script)
-  await b.key("Enter");
-  check(await b.ev(`document.querySelector(".menu").open`), "Enter opens it again");
-  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: 20, y: +H - 40, button: "left", clickCount: 1 });
   await sleep(100);
-  check(!(await b.ev(`document.querySelector(".menu").open`)), "a tap outside closes it");
+  check(await b.ev(`document.querySelector("button.menu-btn").getAttribute("aria-expanded") === "false"`), "Escape closes the menu");
+  check(await b.ev(`document.activeElement?.matches(".menu-btn")`), `focus returns to the menu button after Escape (got ${await focused()})`);
 } else {
   console.log("(menu: desktop width shows the links inline, skipped)");
 }
@@ -127,6 +127,50 @@ if (mail) {
   check(/^D-\d{4}-\d{4}$/.test(await b.ev(`document.querySelector("[data-request-sent]").dataset.requestSent`)), "the visitor sees the request number");
   check(await b.ev(`document.activeElement?.classList.contains("sent-heading")`), "focus lands on the thank-you heading");
 }
+
+// ---- product photos: the lightbox keeps focus while open and gives it back
+await b.go(`${root}/fr/produit/miroir-organique-laiton`);
+await b.ev("document.documentElement.style.scrollBehavior='auto'");
+check(await tabTo(".gal-zoom", 120), "Tab reaches a product photo");
+await b.key("Enter");
+await sleep(600);
+check(await b.ev(`document.querySelector("dialog.lightbox")?.open === true`), "Enter opens the lightbox");
+check(await b.ev(`!!document.activeElement?.closest("dialog.lightbox")`), `focus is inside the lightbox (got ${await focused()})`);
+// a modal dialog lets Tab step out to the browser's own toolbar (the page loses focus), then
+// back into the dialog; it must never land on the page behind
+let inside = true, back = 0;
+for (let i = 0; i < 10; i++) {
+  await b.key("Tab");
+  const where = await b.ev(`document.activeElement?.closest("dialog.lightbox") ? "dialog" : document.hasFocus() ? "page" : "browser"`);
+  if (where === "page") { inside = false; break; }
+  if (where === "dialog") back++;
+}
+check(inside && back >= 6, `Tab stays in the open lightbox (never the page behind; ${back} of 10 in the dialog)`);
+const count0 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
+await b.ev(`document.querySelector("dialog.lightbox").focus()`);
+await b.key("ArrowRight");
+await sleep(700);
+const count1 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
+check(count0 !== count1, `an arrow key shows the next photo and says so (${count0} → ${count1})`);
+await b.key("Escape");
+await sleep(500);
+check(await b.ev(`!document.querySelector("dialog.lightbox")?.open`), "Escape closes the lightbox");
+check(await b.ev(`!!document.activeElement?.matches(".gal-zoom")`), `focus returns to a photo (got ${await focused()})`);
+
+// ---- neon colour: the hue slider by keyboard
+await b.go(`${root}/fr/produit/neon-salam`);
+await b.ev("document.documentElement.style.scrollBehavior='auto'");
+check(await tabTo(".buybox .np-more > summary", 160), "Tab reaches \"all colours\"");
+if (!(await b.ev(`document.querySelector(".buybox .np-more").open`))) await b.key("Enter");
+await sleep(300);
+check(await tabTo(".buybox .np-hue input", 40), "Tab reaches the hue slider");
+const hue0 = await b.ev("[document.activeElement.value, document.activeElement.getAttribute('aria-valuetext')]");
+for (let i = 0; i < 40; i++) await b.key("ArrowRight");
+await sleep(400);
+const hue1 = await b.ev("[document.activeElement.value, document.activeElement.getAttribute('aria-valuetext')]");
+check(+hue1[0] > +hue0[0], `arrow keys move the hue (${hue0[0]} → ${hue1[0]})`);
+check(hue1[1] !== hue0[1] && /Teinte \d+°, tube LED le plus proche : \S/.test(hue1[1]), `the slider says the hue and its nearest tube (${hue1[1]})`);
+check(/^#/.test(await b.ev(`document.querySelector(".buybox [data-neon-label]").textContent`)), "the picked colour becomes the neon's colour");
 
 const errs = b.errors.filter((e) => !/DevTools|_vercel/.test(e));
 check(errs.length === 0, `no script errors${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);

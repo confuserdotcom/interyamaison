@@ -1,0 +1,86 @@
+import { Title } from "@/components/site/Title";
+import { pages } from "@/lib/pages";
+import type { OwnReviews } from "@/lib/publicReviews";
+import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, REVIEWS } from "@/lib/reviews";
+import type { Review as ShopReview } from "@/lib/shop/data";
+import { shopCopy } from "@/lib/shop/copy";
+import type { Locale } from "@/lib/site";
+
+type Quote = {
+  key: string;
+  text: string;
+  /** the language it was written in, when known */
+  lang?: string;
+  /** our translation and where it comes from, when it is not in the page's language */
+  tr?: { text: string; note: string };
+  by: string[];
+  stars?: number;
+  reply?: string | null;
+};
+
+const ONE = (lang: Locale) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/**
+ * Real reviews only, in the order they carry weight: what clients left on their
+ * order page after delivery (approved by the atelier), the reviews the team
+ * entered for the shop, the Google review in its own words, then clients' own
+ * messages shared on Instagram. The shop's example reviews show only when none
+ * of these exist.
+ */
+export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews: ShopReview[]; sample: boolean; own: OwnReviews }) {
+  const c = shopCopy[lang].home.reviews;
+  const h = pages[lang].home;
+  const quote = (o: string) => (lang === "fr" ? `« ${o} »` : `“${o}”`);
+  const real: Quote[] = [
+    ...own.items.map((r) => ({
+      key: `own-${r.at}-${r.author}`, text: r.text, lang: r.lang, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.stars, reply: r.reply,
+    })),
+    ...(sample ? [] : reviews).map((r) => ({
+      key: `shop-${r.author}-${r.body.slice(0, 12)}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating,
+    })),
+    ...REVIEWS.map((r) => ({
+      key: `g-${r.text}`, text: r.text, lang: r.lang, by: [r.author, h.reviewsOn], stars: r.stars,
+      tr: r.lang !== lang ? { text: lang === "fr" ? r.fr : r.en, note: h.reviewsTranslated } : undefined,
+    })),
+    ...MESSAGES.map((m) => ({
+      key: `m-${m.text}`, text: m.text, lang: m.lang, by: [h.messagesBy],
+      tr: m.lang !== lang ? { text: lang === "fr" ? m.fr : m.en, note: h.reviewsFrom[m.lang] } : undefined,
+    })),
+  ];
+  const items: Quote[] = real.length
+    ? real
+    : reviews.map((r) => ({ key: `s-${r.author}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating }));
+  const score = ONE(lang).format(GOOGLE.rating);
+  return (
+    <section className="home-reviews" aria-labelledby="reviews-h">
+      <div className="wrap home-head">
+        <Title id="reviews-h" eyebrow={c.eyebrow} lines={[c.h2]} />
+        {!real.length && <span className="tag">{c.sample}</span>}
+        <p className="home-reviews-score">
+          <span aria-hidden="true">{"★".repeat(Math.round(GOOGLE.rating))}</span> {h.reviewsScore(score, GOOGLE.count)}
+          {own.count > 0 && <span data-own-reviews={own.count}> · {h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</span>}
+        </p>
+      </div>
+      <div className="wrap home-reviews-grid">
+        {items.map((r) => (
+          <figure key={r.key} className="home-quote">
+            <div>
+              <blockquote lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined}>{r.text}</blockquote>
+              {r.tr && <p className="home-quote-tr">{quote(r.tr.text)}<span>{r.tr.note}</span></p>}
+              {r.reply && <p className="home-quote-reply"><span>{h.ownReply}</span>{r.reply}</p>}
+            </div>
+            <figcaption>
+              {r.by.map((b) => <span key={b}><bdi>{b}</bdi></span>)}
+              {r.stars && <span aria-label={`${r.stars} / 5`}>{r.stars} / 5</span>}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="wrap home-reviews-links">
+        <a className="link link--tap" href={GOOGLE.url} target="_blank" rel="noopener noreferrer">{h.reviewsAll}</a>
+        <a className="link link--tap" href={INSTAGRAM_HIGHLIGHT.url} target="_blank" rel="noopener noreferrer">{h.messagesAll}</a>
+        <span>{h.reviewsWrite}</span>
+      </p>
+    </section>
+  );
+}

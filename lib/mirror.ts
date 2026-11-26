@@ -2,14 +2,14 @@
 // weight, and how a configuration travels in a link. No rendering here, so
 // all of it is tested.
 
-import { ROOMS, ROOM_SIZE, type RoomId, type WallId, roomIds, wallIds } from "./rooms";
+import { DEFAULT_WALL_SIZE, ROOMS, type RoomId, type WallColour, type WallSize, clampWallSize, parseWall, roomBox, roomIds, wallParam } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
 import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
+import { ROW_GAP, type Arrangement, arrangements, layout, setBox } from "./placement";
 
-/** the catalogue's shapes, and the visitor's own design */
-export const studioShapeIds = [...shapeIds, "custom"] as const;
-export type StudioShapeId = ShapeId | "custom";
+export { ROW_GAP };
+
 export const mountIds = ["wall", "floor"] as const;
 export type MountId = (typeof mountIds)[number];
 export const studioFrameIds = [...frameIds, "none"] as const;
@@ -21,9 +21,13 @@ export type LedId = (typeof ledIds)[number];
 export const toneIds = ["warm", "neutral", "cool"] as const;
 export type ToneId = (typeof toneIds)[number];
 
+/** the catalogue's shapes, and the visitor's own design */
+export const studioShapeIds = [...shapeIds, "custom"] as const;
+export type StudioShapeId = ShapeId | "custom";
+
 export type MirrorSpec = {
   room: RoomId;
-  wall: WallId;
+  wall: WallColour;
   shape: StudioShapeId;
   /** the visitor's own outline, kept when another shape is picked so it can be picked again */
   custom: CustomShape | null;
@@ -43,27 +47,27 @@ export type MirrorSpec = {
   x: number;
   /** bottom edge, in cm from the floor */
   y: number;
-  /** how many identical mirrors in a row */
+  /** how many identical mirrors in a set */
   qty: number;
-  /** the visitor's wall, in cm: its width and its height (floor to ceiling) */
-  wallW: number;
-  wallH: number;
+  /** how a set of two or more is laid out on the wall */
+  arr: Arrangement;
+  /** cm between two mirrors of a set */
+  gap: number;
+  /** the buyer's wall, in cm: width and height */
+  ww: number;
+  wh: number;
 };
 
-export const LIMITS = {
-  width: [30, 140], height: [30, 200], step: 5, qty: [1, 4],
-  /** the wall typed in, in cm */
-  wallW: [150, 800], wallH: [200, 400],
-} as const;
-/** cm between two mirrors of a row */
-export const ROW_GAP = 40;
+type SetOf = Pick<MirrorSpec, "width" | "height" | "qty"> & Partial<Pick<MirrorSpec, "arr" | "gap" | "mount">>;
+
+export const LIMITS = { width: [30, 140], height: [30, 200], step: 5, qty: [1, 4], gap: [5, 80] } as const;
 /** cm kept free at the ceiling and at each end of the wall */
 const MARGIN = 10;
 
 export const DEFAULT_SPEC: MirrorSpec = {
-  room: "living", wall: "cream", shape: "arch", width: 80, height: 160, frame: "brass", thickness: "regular",
-  custom: null, glass: "clear", bevel: false, led: "none", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1,
-  wallW: ROOM_SIZE.width, wallH: ROOM_SIZE.height,
+  room: "living", wall: "cream", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", thickness: "regular",
+  glass: "clear", bevel: false, led: "none", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1,
+  arr: "row", gap: ROW_GAP, ...DEFAULT_WALL_SIZE,
 };
 
 /** Shapes drawn from a single radius: their height always follows their width. */
@@ -73,64 +77,83 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 const clampStep = (n: number, [min, max]: readonly [number, number]) =>
   clamp(Math.round(n / LIMITS.step) * LIMITS.step, min, max);
 
-export const rowWidth = (spec: Pick<MirrorSpec, "width" | "qty">) => spec.qty * spec.width + (spec.qty - 1) * ROW_GAP;
+export const rowWidth = (spec: Pick<MirrorSpec, "width" | "qty"> & Partial<Pick<MirrorSpec, "gap">>) =>
+  spec.qty * spec.width + (spec.qty - 1) * (spec.gap ?? ROW_GAP);
 
-/** The widest and tallest one mirror can be on this wall, in cm. */
-export function sizeLimits(spec: Pick<MirrorSpec, "wallW" | "wallH">) {
-  return {
-    width: [LIMITS.width[0], Math.min(LIMITS.width[1], spec.wallW - 2 * MARGIN)] as const,
-    // room above it for the ceiling margin, and 5 cm off the floor
-    height: [LIMITS.height[0], Math.min(LIMITS.height[1], spec.wallH - MARGIN - 5)] as const,
-  };
+/** A floor mirror stands on the floor: a set of them can only stand side by side. */
+const arrOf = (spec: SetOf): Arrangement => (spec.mount === "floor" ? "row" : spec.arr ?? "row");
+
+/** Width and height of the whole set, in cm. */
+export function setSize(spec: SetOf): { w: number; h: number } {
+  const b = setBox({ x: 0, y: 0 }, arrOf(spec), spec.qty, spec.width, spec.height, spec.gap ?? ROW_GAP);
+  return { w: b.w, h: b.h };
 }
 
-/** How far the bottom edge of a hung mirror can go, in cm from the floor. */
-export function heightRange(spec: Pick<MirrorSpec, "room" | "height" | "wallH">): [number, number] {
-  const top = spec.wallH - MARGIN - spec.height;
+/** Where each mirror of a set sits: centre x and bottom y, in cm, the set's anchor being (spec.x, spec.y). */
+export function spots(spec: SetOf & Pick<MirrorSpec, "x">): { x: number; dy: number }[] {
+  return layout(arrOf(spec), spec.qty, spec.width, spec.height, spec.gap ?? ROW_GAP).map((p) => ({ x: spec.x + p.dx, dy: p.dy }));
+}
+
+/** How far the bottom edge of a hung mirror (or set) can go, in cm from the floor. */
+export function heightRange(spec: Pick<MirrorSpec, "room" | "height"> & Partial<SetOf> & Partial<WallSize>): [number, number] {
+  const tall = spec.qty && spec.width ? setSize(spec as SetOf).h : spec.height;
+  const top = roomBox(spec).height - MARGIN - tall;
   const low = ROOMS[spec.room].surface + 5;
   // a mirror too tall for the space above the furniture comes down in front of it
   return [Math.max(5, Math.min(low, top)), Math.max(5, top)];
 }
 
 /** How far the centre can slide left or right, in cm. */
-export const slideRange = (spec: Pick<MirrorSpec, "width" | "qty" | "wallW">) =>
-  Math.max(0, Math.floor(spec.wallW / 2 - MARGIN - rowWidth(spec) / 2));
+export const slideRange = (spec: Pick<MirrorSpec, "width" | "qty"> & Partial<SetOf> & Partial<WallSize>) =>
+  Math.max(0, Math.floor(roomBox(spec).width / 2 - MARGIN - setSize({ height: LIMITS.height[0], ...spec }).w / 2));
 
 /** Brings any spec back inside what fits the workshop and the wall. */
-export function normalize(spec: MirrorSpec): MirrorSpec {
-  const wallW = clampStep(Number.isFinite(spec.wallW) ? spec.wallW : ROOM_SIZE.width, LIMITS.wallW);
-  const wallH = clampStep(Number.isFinite(spec.wallH) ? spec.wallH : ROOM_SIZE.height, LIMITS.wallH);
-  const fit = sizeLimits({ wallW, wallH });
-  // the visitor's own design keeps its proportions: its height follows its width
-  const custom = spec.custom ?? null;
-  const shape = spec.shape === "custom" && !custom ? DEFAULT_SPEC.shape : spec.shape;
-  if (shape === "custom" && custom) {
-    const [lo, hi] = widthRange(custom, fit);
-    const width = clamp(Math.round(spec.width), Math.min(lo, hi), hi);
-    const height = clamp(Math.round(width * aspectOf(custom)), fit.height[0], fit.height[1]);
-    return place({ ...spec, shape, custom, width, height, wallW, wallH });
-  }
-  let width = clampStep(spec.width, fit.width);
-  let height = clampStep(spec.height, fit.height);
-  // a round mirror is as tall as it is wide: on a low wall its width gives way
-  if (isRound(spec.shape)) height = width = Math.min(width, fit.height[1]);
-  // an arch is a half circle on top of a rectangle: it cannot be flatter than that half circle
-  if (spec.shape === "arch") height = Math.max(height, clampStep(width / 2 + LIMITS.step, fit.height));
-
-  return place({ ...spec, shape, custom, width, height, wallW, wallH });
+/** The widest and tallest one mirror can be on this wall, in cm: never wider than the wall between its margins, nor taller than the wall allows. */
+export function sizeLimits(spec: Partial<WallSize>) {
+  const wall = clampWallSize(spec);
+  return {
+    width: [LIMITS.width[0], Math.min(LIMITS.width[1], Math.floor((wall.ww - 2 * MARGIN) / LIMITS.step) * LIMITS.step)] as const,
+    // room above it for the ceiling margin, and 5 cm off the floor
+    height: [LIMITS.height[0], Math.min(LIMITS.height[1], Math.floor((wall.wh - MARGIN - 5) / LIMITS.step) * LIMITS.step)] as const,
+  };
 }
 
-/** The row and its spot on the wall, once the mirror's size is settled. */
-function place(spec: MirrorSpec): MirrorSpec {
-  const { width, height, wallW, wallH } = spec;
-  let qty = clamp(Math.round(spec.qty), LIMITS.qty[0], LIMITS.qty[1]);
-  while (qty > 1 && rowWidth({ width, qty }) > wallW - 2 * MARGIN) qty--;
+export function normalize(spec: MirrorSpec): MirrorSpec {
+  const wall = clampWallSize(spec);
+  const fit = sizeLimits(wall);
+  const custom = spec.custom ?? null;
+  // a custom shape without its outline (a broken link) falls back to the usual shape
+  const shape = spec.shape === "custom" && !custom ? DEFAULT_SPEC.shape : spec.shape;
+  let width: number, height: number;
+  if (shape === "custom" && custom) {
+    // the visitor's own design keeps its proportions: its height follows its width
+    const [lo, hi] = widthRange(custom, fit);
+    width = clamp(Math.round(spec.width), Math.min(lo, hi), hi);
+    height = clamp(Math.round(width * aspectOf(custom)), fit.height[0], fit.height[1]);
+  } else {
+    width = clampStep(spec.width, fit.width);
+    height = clampStep(spec.height, fit.height);
+    // a round mirror is as tall as it is wide: on a low wall its width gives way
+    if (isRound(shape)) height = width = Math.min(width, fit.height[1]);
+    // an arch is a half circle on top of a rectangle: it cannot be flatter than that half circle
+    if (shape === "arch") height = Math.max(height, clampStep(width / 2 + LIMITS.step, fit.height));
+  }
 
-  const [low, high] = heightRange({ room: spec.room, height, wallH });
+  const arr: Arrangement = spec.mount === "floor" ? "row" : pick(spec.arr, arrangements, "row");
+  const gap = clampStep(Number.isFinite(spec.gap) ? spec.gap : ROW_GAP, LIMITS.gap);
+  let qty = clamp(Math.round(spec.qty), LIMITS.qty[0], LIMITS.qty[1]);
+  const fits = (n: number) => {
+    const size = setSize({ width, height, qty: n, arr, gap, mount: spec.mount });
+    return size.w <= wall.ww - 2 * MARGIN && size.h <= wall.wh - MARGIN - 5;
+  };
+  while (qty > 1 && !fits(qty)) qty--;
+
+  const set = { width, height, qty, arr, gap, mount: spec.mount, ...wall };
+  const [low, high] = heightRange({ room: spec.room, ...set });
   const y = spec.mount === "floor" ? 0 : clamp(Math.round(spec.y), low, high);
-  const reach = slideRange({ width, qty, wallW });
+  const reach = slideRange(set);
   const x = clamp(Math.round(spec.x), -reach, reach);
-  return { ...spec, qty, x, y };
+  return { ...spec, shape, custom, width, height, qty, arr, gap, x, y, ...wall };
 }
 
 /** Moves the mirror into a room: that room's wall colour, and its usual spot. */
@@ -140,8 +163,8 @@ export function enterRoom(spec: MirrorSpec, room: RoomId): MirrorSpec {
 }
 
 /** Centre of each mirror of the row, in cm from the middle of the wall. */
-export function centres(spec: Pick<MirrorSpec, "x" | "width" | "qty">): number[] {
-  const pitch = spec.width + ROW_GAP;
+export function centres(spec: Pick<MirrorSpec, "x" | "width" | "qty"> & Partial<Pick<MirrorSpec, "gap">>): number[] {
+  const pitch = spec.width + (spec.gap ?? ROW_GAP);
   return Array.from({ length: spec.qty }, (_, i) => spec.x + (i - (spec.qty - 1) / 2) * pitch);
 }
 
@@ -317,16 +340,16 @@ export function measure(spec: MirrorSpec) {
 
 export function toQuery(spec: MirrorSpec): string {
   const q = new URLSearchParams({
-    r: spec.room, c: spec.wall, s: spec.shape, w: String(spec.width), h: String(spec.height),
+    r: spec.room, c: wallParam(spec.wall), s: spec.shape, w: String(spec.width), h: String(spec.height),
     f: spec.frame, t: spec.thickness, g: spec.glass, l: spec.led, k: spec.tone, m: spec.mount,
     x: String(spec.x), y: String(spec.y), q: String(spec.qty),
   });
-  // the wall size only travels when it is not the usual one, so older links stay as they were
-  if (spec.wallW !== ROOM_SIZE.width) q.set("ww", String(spec.wallW));
-  if (spec.wallH !== ROOM_SIZE.height) q.set("wh", String(spec.wallH));
-  if (spec.shape === "custom" && spec.custom) q.set("p", encodeShape(spec.custom));
   if (spec.bevel) q.set("b", "1");
   if (spec.antifog) q.set("fog", "1");
+  if (spec.qty > 1 && spec.arr !== "row") q.set("arr", spec.arr);
+  if (spec.qty > 1 && spec.gap !== ROW_GAP) q.set("gap", String(spec.gap));
+  if (spec.shape === "custom" && spec.custom) q.set("p", encodeShape(spec.custom));
+  if (spec.ww !== DEFAULT_WALL_SIZE.ww || spec.wh !== DEFAULT_WALL_SIZE.wh) { q.set("ww", String(spec.ww)); q.set("wh", String(spec.wh)); }
   return q.toString();
 }
 
@@ -345,7 +368,7 @@ export function fromQuery(q: URLSearchParams): MirrorSpec {
   const place = ROOMS[room];
   return normalize({
     room,
-    wall: pick(q.get("c"), wallIds, place.wall),
+    wall: parseWall(q.get("c")) ?? place.wall,
     shape: pick(q.get("s"), studioShapeIds, d.shape),
     custom: decodeShape(q.get("p")),
     width: num(q.get("w"), d.width),
@@ -361,7 +384,9 @@ export function fromQuery(q: URLSearchParams): MirrorSpec {
     x: num(q.get("x"), 0),
     y: num(q.get("y"), place.y),
     qty: num(q.get("q"), 1),
-    wallW: num(q.get("ww"), ROOM_SIZE.width),
-    wallH: num(q.get("wh"), ROOM_SIZE.height),
+    arr: pick(q.get("arr"), arrangements, d.arr),
+    gap: num(q.get("gap"), d.gap),
+    ww: num(q.get("ww"), d.ww),
+    wh: num(q.get("wh"), d.wh),
   });
 }

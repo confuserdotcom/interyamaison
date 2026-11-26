@@ -5,6 +5,7 @@ import { pageIds } from "./pages";
 import { type Photo, PHOTOS, roomPhotos } from "./photos";
 import { type RoomSlug, roomSlugs } from "./roomPages";
 import { type Locale, SITE_URL, locales } from "./site";
+import { CATEGORIES, SEED_PRODUCTS } from "./shop/catalog";
 
 /**
  * Search and sharing data for every page: the canonical address, the other
@@ -70,6 +71,12 @@ export function seoMeta({ lang, path, title, description, photo = DEFAULT_SHARE_
 export function indexablePaths(): string[] {
   return [
     "",
+    "/catalogue",
+    ...CATEGORIES.map((c) => `/catalogue/${c.id}`),
+    ...SEED_PRODUCTS.map((p) => `/produit/${p.slug}`),
+    "/creer",
+    "/photo",
+    "/conseil",
     "/configurateur",
     "/pieces",
     ...roomSlugs.map((s) => `/pieces/${s}`),

@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
 
-const SECRET_NAMES = ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "SENTRY_AUTH_TOKEN", "CMI_STORE_KEY", "WHATSAPP_TOKEN", "WHATSAPP_APP_SECRET", "VAPID_PRIVATE_KEY", "WHATSAPP_VERIFY_TOKEN", "ANTHROPIC_API_KEY", "CRON_SECRET", "POSTHOG_PERSONAL_KEY"];
+const SECRET_NAMES = ["SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY", "SENTRY_AUTH_TOKEN", "CMI_STORE_KEY", "WHATSAPP_TOKEN", "WHATSAPP_APP_SECRET", "VAPID_PRIVATE_KEY", "WHATSAPP_VERIFY_TOKEN", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "CRON_SECRET", "POSTHOG_PERSONAL_KEY"];
 const bad = Object.keys(process.env).filter((k) => k.startsWith("NEXT_PUBLIC_") && /SERVICE|SECRET|PRIVATE|RESEND|TOKEN|STORE_KEY/.test(k));
 const secrets = SECRET_NAMES.map((k) => process.env[k]).filter((v) => v && v.length > 12);
 
@@ -26,7 +26,9 @@ if (!files.length) { console.log("FAIL no build found: run `next build` first");
 
 const leaks = files.filter((f) => {
   const s = readFileSync(f, "utf8");
-  return secrets.some((v) => s.includes(v)) || (f.startsWith(join(".next", "static")) && SECRET_NAMES.some((n) => s.includes(n)));
+  // the photo scripts (Gemini, service key) run on the atelier's computer only: never in a browser file
+  const photoScript = f.startsWith(join(".next", "static")) && /generativelanguage\.googleapis|scripts\/photos/.test(s);
+  return photoScript || secrets.some((v) => s.includes(v)) || (f.startsWith(join(".next", "static")) && SECRET_NAMES.some((n) => s.includes(n)));
 });
 if (bad.length) console.log("FAIL public env names that look secret:", bad.join(", "));
 if (leaks.length) console.log("FAIL secrets in browser files:", leaks.join(", "));

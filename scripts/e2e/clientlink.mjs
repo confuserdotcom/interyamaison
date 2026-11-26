@@ -23,7 +23,7 @@ const ok = ({ data, error }) => { if (error) throw error; return data; };
 
 // ---- a configurator request with its design, and a sent quote of 2 550 MAD (50 % deposit)
 const spec = { room: "living", wall: "cream", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", thickness: "regular",
-  glass: "clear", bevel: false, led: "back", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1, wallW: 400, wallH: 270 };
+  glass: "clear", bevel: false, led: "back", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1, ww: 400, wh: 270 };
 const tail = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
 const r = ok(await svc.rpc("submit_request", { p: {
   source: "configurator", name: "Yasmine Tazi", phone: `+2126${tail}`, lang: "fr", design: { v: 1, query: "s=arch&w=80&h=160", spec },

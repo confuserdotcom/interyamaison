@@ -1,0 +1,42 @@
+import Image from "next/image";
+import { skipOptimizer } from "@/lib/imageSrc";
+
+type Props = {
+  src: string;
+  alt: string;
+  w: number;
+  h: number;
+  sizes: string;
+  shape?: "rect" | "arch" | "pebble";
+  reveal?: boolean;
+  /** above the fold: preload and fetch with high priority (next/image `preload` since Next 16) */
+  priority?: boolean;
+  ripple?: boolean;
+  className?: string;
+};
+
+/** The one image: next/image with a reserved box (aspect-ratio from w/h), so nothing jumps. */
+export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, ripple, className = "" }: Props) {
+  const cls = ["pic", shape !== "rect" && `shape-${shape}`, className].filter(Boolean).join(" ");
+  return (
+    <span
+      className={cls}
+      style={{ "--r": `${w} / ${h}` } as React.CSSProperties}
+      data-reveal={reveal ? "" : undefined}
+      data-ripple={ripple ? "" : undefined}
+    >
+      <Image
+        src={src}
+        alt={alt}
+        width={w}
+        height={h}
+        sizes={sizes}
+        quality={78}
+        preload={priority}
+        fetchPriority={priority ? "high" : undefined}
+        // SVG and hosts outside next.config remotePatterns (Admin accepts any https URL) bypass the optimizer
+        unoptimized={skipOptimizer(src)}
+      />
+    </span>
+  );
+}

@@ -7,14 +7,14 @@ export function LegalBody({ id, lang }: { id: LegalDocId; lang: Locale }) {
   const c = legalCopy[lang];
   return (
     <>
-      <header className="page-head legal-head">
-        <div className="wrap legal-wrap">
+      <header className="pg-head wrap legal-head">
+        <div className="pg-head-copy legal-wrap">
           <h1>{d.h1}</h1>
           <p className="lede">{d.lede}</p>
           <p className="legal-updated"><time dateTime={LEGAL_UPDATED}>{c.updated(LEGAL_UPDATED)}</time></p>
         </div>
       </header>
-      <section className="page-block legal-block">
+      <section className="pg-block legal-block">
         <div className="wrap legal-wrap">
           {d.sections.map((s) => (
             <section key={s.h} className="legal-section">

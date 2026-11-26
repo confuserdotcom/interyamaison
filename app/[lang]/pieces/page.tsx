@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RoomIndex } from "@/components/RoomPages";
-import { Footer, Nav } from "@/components/Sections";
-import { SmoothScroll } from "@/components/SmoothScroll";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
 import { roomPages } from "@/lib/roomPages";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
@@ -26,13 +26,12 @@ export default async function Page({ params }: Props) {
   const t = dicts[l];
   return (
     <>
-      <SmoothScroll />
       <a className="skip" href="#main">{t.nav.skip}</a>
-      <Nav t={t} lang={l} path="/pieces" />
+      <Header lang={l} path="/pieces" />
       <main id="main" className="content-page">
         <RoomIndex lang={l} />
       </main>
-      <Footer t={t} lang={l} path="/pieces" />
+      <Footer lang={l} />
     </>
   );
 }
