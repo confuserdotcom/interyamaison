@@ -1,0 +1,193 @@
+# Admin design system
+
+Status: 2026-11-26. Source of truth for every screen under `/admin` (D27). Replaces the look in
+`docs/specs/2026-11-18-admin-design.md`; its words rules and pill meanings carry over. The public
+site, the client's private link and the PDFs are out of scope.
+
+The admin is a work tool. It is used all day at a desk in the office and one-handed on a phone in
+the workshop and the van, sometimes in bright light with dusty hands. Every choice below serves
+three things: read the state at a glance, find the next action without thinking, finish it fast.
+
+## 1. Principles
+
+1. **State first.** Status, lateness and money are the loudest things on any screen; decoration is
+   the quietest. Brass appears once per screen at most: the current nav item, the primary progress,
+   focus.
+2. **One next action.** Each page and each detail header has one primary button, named verb + object.
+3. **Density by place.** Desk: 40 px rows, tables, side panels. Phone: 56 px rows, cards, sheets,
+   actions in the thumb half.
+4. **Calm motion.** Motion explains where something came from or went. Nothing animates on load or
+   scroll. Everything is interruptible and off under reduced motion.
+5. **Words over colour.** A status is always a word; colour only reinforces it.
+
+## 2. Tokens
+
+Three layers: primitive values, semantic roles, component tokens. Components use semantic or
+component tokens only; a raw hex in a component is a bug (`node scripts/check-admin-tokens.mjs`,
+added in A0, fails on one). All tokens are prefixed `--a-` and live in `app/admin/tokens.css`.
+
+### 2.1 Colour (semantic, with contrast on the surfaces it sits on)
+
+| Role | Light | Dark | Use | Contrast (light / dark, worst surface) |
+|---|---|---|---|---|
+| `--a-ground` | `#F6F6F4` | `#161311` | page | — |
+| `--a-surface` | `#FFFFFF` | `#1F1B18` | tables, cards, inputs, sheets | — |
+| `--a-surface-2` | `#EFEEEB` | `#27221E` | table header, hover row, chips | — |
+| `--a-line` | `#E4E0DC` | `#3A332E` | borders, dividers | — |
+| `--a-ink` | `#2B211C` | `#F2EEEA` | text, primary button fill | 14.5 / 13.6 |
+| `--a-ink-2` | `#5E534C` | `#C9C0B8` | secondary text | 6.9 / 8.8 |
+| `--a-ink-3` | `#6F665F` | `#A39990` | meta text, 13 px min | 4.8 / 5.6 |
+| `--a-brass` | `#9C7340` | `#C9A06A` | nav marker, progress fill (non-text) | — |
+| `--a-brass-ink` | `#7A5A2E` | `#D9B47E` | brass text, focus ring | 5.8 / 8.1 |
+| `--a-ok` | `#276B3F` | `#7FCB9E` | success text | 6.0 / 8.2 |
+| `--a-warn` | `#92400E` | `#EBAA63` | attention text | 6.6 / 7.8 |
+| `--a-bad` | `#A33A2B` | `#F2907F` | error, late | 6.1 / 6.8 |
+| `--a-info` | `#1E5A8A` | `#93BDE3` | links, info | 6.7 / 8.0 |
+| `--a-practice` | `#B45309` stripe | `#EBAA63` stripe | practice mode bar | non-text |
+
+Visited links: `--a-info` → `--a-ink-2` with underline kept. Selection: brass at 25 % alpha. Caret:
+`--a-brass-ink`. Scrollbars: `--a-line` thumb on transparent track. Dark theme follows the system;
+`[data-theme="light"|"dark"]` on `<html>` forces it (profile setting).
+
+### 2.2 Status pills
+
+Word always present; text on tint ≥ 4.5:1 in both themes (checked: worst 5.6 light, 6.5 dark).
+
+| Status | Light text / tint | Dark text / tint |
+|---|---|---|
+| Nouvelle, Brouillon | `#4A4540` / `#EEECE9` | `#C9C0B8` / `#2E2824` |
+| Devis envoyé | `#1D4ED8` / `#E8EEFC` | `#93BDE3` / `#1B2733` |
+| Confirmée, Acompte payé | `#7A5A2E` / `#F4ECE1` | `#D9B47E` / `#33291D` |
+| En fabrication | `#92400E` / `#FCF0E3` | `#EBAA63` / `#33261A` |
+| Prête | `#0F6B5C` / `#E2F3EF` | `#7FD1BF` / `#18302B` |
+| En livraison | `#1E5A8A` / `#E3EEF7` | `#93BDE3` / `#1B2733` |
+| Livrée, Payée, Émise | `#276B3F` / `#E5F2EA` | `#7FCB9E` / `#1C2E23` |
+| Annulée, Perdue, Avoir | `#5E534C` / `#EEECEA` | `#C9C0B8` / `#2E2824` |
+| En retard (added beside any status) | `#A33A2B` / `#FBE9E6` | `#F2907F` / `#3A1F1A` |
+
+### 2.3 Space, radius, elevation
+
+- Space: 4, 8, 12, 16, 24, 32, 48 (`--a-s1` … `--a-s7`). Gaps between targets ≥ 8.
+- Radius: 6 controls and chips, 10 cards, tables and sheets, 999 pills. Nothing else.
+- Elevation: none on cards (1 px `--a-line`). One shadow for floating layers (menus, palette,
+  sheets, toasts): `0 8px 24px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .08)` light,
+  `0 8px 24px rgb(0 0 0 / .5)` dark plus a 1 px `--a-line` border.
+
+### 2.4 Type
+
+Manrope (already self-hosted, Latin subset, `next/font/local`), weights 400, 500, 600 only.
+`font-variant-numeric: tabular-nums` on every number, money, date, quantity and reference.
+Cormorant Garamond only for the "Interya" wordmark.
+
+| Token | Size / line | Weight | Use |
+|---|---|---|---|
+| `--a-t-meta` | 13 / 18 | 500 | meta, table secondary line, chips |
+| `--a-t-body` | 15 / 22 desk, 16 / 24 phone | 400 | body, table cells, inputs (16 on phone: no iOS zoom) |
+| `--a-t-strong` | same as body | 600 | names, amounts in tables |
+| `--a-t-h3` | 17 / 24 | 600 | panel and card titles |
+| `--a-t-h2` | 20 / 28 | 600 | section titles |
+| `--a-t-h1` | 24 / 32 | 600 | page title |
+| `--a-t-figure` | 28 / 34 | 600 | home money line figures only |
+
+No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case.
+More space above a heading than below it (24 / 8).
+
+### 2.5 Motion
+
+| Thing | Duration | Curve |
+|---|---|---|
+| Hover, press, pill colour | 120 ms | `cubic-bezier(.2,0,0,1)` |
+| Menu, palette open | 160 ms opacity + 4 px rise | same |
+| Sheet (phone) in / out | 240 / 180 ms | spring-like `cubic-bezier(.32,.72,0,1)`; drag to dismiss follows the finger and keeps release velocity |
+| Toast in / out | 180 / 140 ms | ease-out |
+| Row expand | 160 ms height | ease-out |
+
+Every transition starts from the current value (no jumps when interrupted). `prefers-reduced-motion:
+reduce` sets all durations to 0 except opacity fades of 80 ms. Skeletons never shimmer.
+
+## 3. Layout
+
+| Width | Shell | Lists | Detail |
+|---|---|---|---|
+| < 768 | top bar (title, one action) + bottom bar (5 slots by role, D23), safe-area padding | cards, 56 px min height, sticky filter row | one column; sticky bottom action bar (WhatsApp, Appeler, primary) |
+| 768–1023 | same as phone | cards in two columns where content is short | one column, two-column forms |
+| 1024–1439 | sidebar collapsed to 64 px icons with labels on hover/focus | table | main + 320 px side column |
+| ≥ 1440 | sidebar 240 px | table + optional 400 px preview panel (click row: preview; Enter: open) | main + 320 px side column, content max 1280 |
+
+Page anatomy (all widths): h1 + count, primary action right; one toolbar row (search, filter chips,
+saved views, sort); content. Never two tab rows.
+
+## 4. Components
+
+Each has one implementation in `app/admin/ui/`. States listed are required.
+
+**Button.** Primary (ink fill, surface text), secondary (surface, line border), quiet (text only),
+danger (secondary with `--a-bad` text; opens a confirm). Heights: 36 desk, 44 phone, 56 for primary
+actions on workshop and delivery screens. States: hover (surface-2), active (1 px down), focus (2 px
+`--a-brass-ink` outline, 2 px offset), disabled (`--a-ink-3` text, no pointer, `aria-disabled` with the
+reason in a tooltip/description), busy (label becomes "Enregistrement…", width locked).
+
+**Input, select, textarea.** Visible label above, help text under the label, error under the field
+in `--a-bad` with an icon and `aria-describedby`. Height 36 desk / 44 phone. Right `inputmode` and
+`autocomplete`. Money inputs right-aligned with "MAD" suffix; phone inputs show `+212` prefix.
+
+**Table.** `<table>` with `th scope`, sticky header on `--a-surface-2`, 40 px rows, zebra none, hover
+row `--a-surface-2`, selected row brass 8 % tint. Columns: checkbox, reference (tabular), primary name
+(strong) with secondary line, status pill, money right-aligned, date, chevron. Sort: header button
+with `aria-sort`. Keyboard: `j`/`k` or arrows move a focus ring between rows, `x` toggles, `Enter`
+opens, `Shift+click` range. Bulk bar replaces the toolbar when ≥ 1 row is selected: count, actions
+(assign, status, export), "Tout désélectionner". Paging: "Précédent / Suivant" with "1–50 sur 268".
+
+**Card (phone list).** Name (strong), reference + pill row, one line of what matters next, age right.
+Whole card is the link. No coloured fills; lateness = "En retard" pill + red date.
+
+**Filter chip and saved view.** Chip = 32 px desk / 40 px phone, `--a-surface-2`, active = ink border
++ check. Saved views are chips on the left of the toolbar.
+
+**Status pill.** 22 px desk / 26 px phone, radius 999, `--a-t-meta` 500, word required.
+
+**Stepper (production).** Steps as a horizontal list on desk, vertical on phone; done (ink check),
+current (brass ring + label), next (ink-3). Each step tap target ≥ 56 px on phone.
+
+**Sheet.** Phone: from the bottom, grabber, max 92 % height, drag to dismiss, focus trapped, returns
+focus. Desk: side panel 480 px from the right. Esc closes.
+
+**Confirm dialog.** Only for destructive or irreversible actions (cancel order, issue invoice, undo
+import, wipe practice). Title = the action as a question, body = what happens and what can't be
+undone, buttons: danger verb + "Annuler". Focus starts on "Annuler". Typing the reference is required
+only to wipe practice data or undo an import over 500 rows.
+
+**Toast.** Bottom-left desk, top phone; `role="status"`; 4 s; one at a time; past-tense verb
+("Facture émise") with an "Annuler" action when the change is reversible. Errors never go in toasts:
+they stay on the page.
+
+**Empty state.** One sentence on what will appear, one primary action, and on first run a secondary
+link to the matching import preset. No illustration.
+
+**Skeleton.** After 300 ms only; same layout as the content; static `--a-surface-2` blocks.
+
+**Command palette (Cmd/Ctrl+K, phone: "Rechercher").** 640 px centred on desk, full screen on phone.
+Input on top; results grouped (Clients, Commandes, Devis, Factures, Demandes, Matériaux, Actions,
+Aide) with the reference and status; arrows move, Enter opens, Cmd+Enter opens in a new tab;
+recent items when empty; "Aucun résultat pour « … »" with create actions.
+
+**Practice bar.** 4 px `--a-practice` stripe at the very top plus a "Mode entraînement" chip in the
+top bar with "Quitter".
+
+## 5. Accessibility contract
+
+- Text contrast ≥ 4.5:1 both themes (values above); non-text UI ≥ 3:1.
+- Focus visible on every control; skip link to `main`; landmarks `nav`, `main`, `aside`.
+- Dialogs and sheets trap focus and return it to the opener.
+- Saves announced in a polite live region; errors in an assertive one; field errors linked by
+  `aria-describedby`.
+- Targets ≥ 44 px on phone (≥ 56 px for workshop and delivery primary actions), 8 px apart.
+- Every e2e screen check (`screenRules`) asserts no sideways scroll, target size on phone, focus ring
+  and contrast of status pills.
+
+## 6. Words
+
+French first, English second (profile setting). Buttons: verb + object ("Émettre la facture",
+"Annuler l'import"). Toasts: same verb in the past. Errors: what happened + how to fix ("L'ICE a 15
+chiffres."). Page titles name the place ("Réglages · Utilisateurs", not "Réglages"). No arrows in
+buttons, no "A · B · C" strings.
