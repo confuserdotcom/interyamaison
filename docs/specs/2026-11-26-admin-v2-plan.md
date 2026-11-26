@@ -136,12 +136,12 @@ B starts. One commit per sub-phase.
 | B4 | After-sales tickets and warranty | WhatsApp | full |
 | B5 | Appointments: showroom slots, reminders | phone | extend visits |
 | C1 | Rule builder ("quand / si / alors"), recipes, run log | 7 fixed automations | full |
-| C2 | Campaigns: segments, WhatsApp/email, review requests | — | light |
+| C2 | ~~Campaigns~~ deferred (D14); review requests stay as a C1 recipe | — | deferred |
 | C3 | Reports: sales, margin per product, lead time, stock value, late, quote→order | dashboard | extend |
-| C4 | Documents store per client/order, guided tours, help pages FR/EN | Drive folders | full |
+| C4 | Documents store per client/order, help pages FR/EN (tours cut, D15) | Drive folders | full |
 
 **D2. Import presets, in this order:** own spreadsheet (Excel/Sheets), Zoho (CRM, Books, Inventory),
-Sage, Odoo, Shopify, WooCommerce, HubSpot. (Owner uses all of the first six kinds.)
+Sage, Odoo, Shopify, WooCommerce. HubSpot cut (D16): the generic mapping covers it. (Owner uses all six kinds.)
 
 ## 4. Architecture
 
@@ -271,7 +271,7 @@ Production build, `next start`, local, 4× CPU slowdown, Fast 4G:
 
 ## 8. Out of scope
 
-Payroll; multi-business tenancy (D4); Arabic admin (later); a native app; CMI and WhatsApp Cloud
+Payroll and piecework pay (D17: time and pieces per artisan are reported, not paid); segment campaigns (D14); guided tours (D15); HubSpot preset (D16); multi-business tenancy (D4); Arabic admin (later); a native app; CMI and WhatsApp Cloud
 switch-on (accounts still missing; built and faked).
 
 ## 9. Test map
@@ -299,3 +299,295 @@ switch-on (accounts still missing; built and faked).
 - D11 Onboarding wizard + checklist.
 - D12 Rules engine generalises automations (C1).
 - D13 Admin design system separate from the site.
+
+## CEO review (2026-11-26)
+
+Mode: **SCOPE REDUCTION**. The plan touches well over 15 files; D3 already phases it, so reduction
+was applied inside the plan (cuts offered one by one, owner decided). No outside voice: it needs a
+subagent or sending the plan to another AI provider, both excluded by the owner's ground rules.
+
+### Premise (0A)
+
+Real problem: the atelier's work lives in two pipelines, WhatsApp threads, spreadsheets and
+someone's head; money stops at "payment recorded", with no legal invoice. Target: the owner opens
+one admin for every job in section 2 and stops using Excel/Zoho/Sage for clients, invoices and stock.
+Do-nothing cost: shop orders never reach production or stock (`app/[lang]/commande/actions.ts:43`
+writes `shop_orders` only), invoices stay in another tool, and nothing helps a new business start.
+The plan attacks the pain directly (one pipeline, invoices, import), not a proxy.
+
+### Existing code reused (0B)
+
+| Sub-problem | Reuse | Receipt |
+|---|---|---|
+| Doc numbers without gaps | `doc_counters` + `next_number()` pattern, extended with a locked year row | `supabase/migrations/20261120000002_quotes_orders.sql:21,28` |
+| History | `log_activity` triggers on every new table | `20261118000001_foundation.sql` |
+| Version checks | `bump_version` trigger + `expectedVersion` in actions | same |
+| Practice data | `mark_demo` / `purge_demo` | `20261127000001_demo.sql:15,39` |
+| Hourly jobs, idempotence | `automation_claim` / `automation_done`, `lib/automations/run.ts` | `lib/automations/run.ts:40` |
+| PDFs | `@react-pdf/renderer` via `lib/pdf` (quotes, PO, delivery note) | `app/admin/(app)/quotes/[number]/pdf/route.ts` |
+| Phone numbers | `lib/admin/phone.ts` (+212 normalisation) | `lib/admin/phone.ts` |
+| Money | `lib/money.ts` centimes | `lib/money.ts` |
+| Rate limits | `take_rate_limit()` | `20261119000001_requests.sql` |
+| Auth gate | `gate()` aal2 for manager | `lib/auth/access.ts:5` |
+| E2E driver, TOTP | `scripts/e2e/browser.mjs`, `totp.mjs` | — |
+| Product shape for import | `products.data` in catalogue shape; product form keeps only 5 images | learning `products-from-db`, `lib/admin/productForm.ts:26` |
+
+### Dream state (0C)
+
+```
+  TODAY                              THIS PLAN (A, then B, C)              12 MONTHS
+  two pipelines, no invoices,  --->  one pipeline, 5 roles, invoices, --->  owner runs the atelier from
+  no import, phone cards on          import/undo, onboarding, desk          the admin alone; accountant
+  desk, no search                    tables, Cmd+K; then work orders,       pulls month-end herself;
+                                     routes, after-sales, rules, reports    artisans live in "Mon travail"
+```
+
+### Scope decisions
+
+| ID | Item | Decision | Answer |
+|---|---|---|---|
+| D14 | Segment campaigns (C2) | Deferred to TODOS.md; review requests stay as a C1 recipe | owner, AskUserQuestion D1 "Defer to later" |
+| D15 | Guided tours (C4) | Cut | owner, D2 "Cut tours" |
+| D16 | HubSpot preset | Cut; generic mapping covers it | owner, D3 "Cut HubSpot preset" |
+| D17 | Piecework/hourly pay | Report only (pieces and hours per artisan, CSV) | owner, D4 "Report only" |
+
+Implementation choices below were auto-decided under the owner's standing instruction ("just please
+do your thing", 2026-11-26), always taking the recommended option:
+
+- **D18. Public order page and CMI keep working through D1.** `app/[lang]/commande/[ref]/page.tsx:21`
+  and `app/api/cmi/boutique/route.ts:36,51` read and write `shop_orders`. `shop_orders` stays the
+  checkout record; a trigger mirrors `orders.status` and paid total into the linked `shop_orders`
+  row (one direction only, orders win); the CMI boutique callback records a `payments` row on the
+  linked order through `record_cmi_payment` instead of updating `shop_orders.paid` directly.
+- **D19. Phase A order:** A0 shell and design system, A1 roles, A2 one pipeline, A3 onboarding and
+  practice, A4 import/export and opening balances, A5 invoices. Onboarding and import early, as the
+  brief asks; invoices last in A because they need identity (A3) and imported history (A4).
+- **D20. Invoices stay switched off** until company identity is complete and the accountant signs
+  off the numbering and mentions. Morocco's DGI e-invoicing requirements are **unverified** here:
+  checked with the accountant before the switch, the data model keeps a `dgi_ref` column free.
+- **D21. Budgets are targets until measured.** Before A0 code, record the current production-build
+  baseline (JS per admin route, LCP of `/admin`, `/admin/orders`) in `docs/perf/`; budgets in
+  section 7 are then confirmed or adjusted with the numbers.
+- **D22. Rollout behind a per-module switch.** New modules (invoices, import, rules) read an
+  `admin_modules` setting; the old screens stay until the new ones pass e2e, then are removed in
+  the same phase.
+
+### Section 1: Architecture
+
+```
+ browser (desk / phone)
+   │  RSC pages + server actions (requireCan)        Cmd+K island (lazy)   import page (lazy parser)
+   ▼                                                        │                   │
+ Next 16 app/admin/(app)/**  ──── lib/admin/{permissions,invoice,import,search,paging}.ts (pure, tested)
+   │ supabase-js (user JWT, RLS)          │ service key (server-only: cron, checkout, CMI, import fetch)
+   ▼                                       ▼
+ Postgres: role_caps + can() ─ RLS ─ tables (clients, requests, quotes, orders, payments, invoices,
+           import_batches, onboarding, rules...)  ─ RPCs (submit_shop_order, issue_invoice,
+           issue_credit_note, import_commit, import_undo, admin_search) ─ triggers (history, version,
+           orders→shop_orders mirror, events outbox)
+   ▲
+ hourly runner (lib/automations/run.ts) ── email / push / WhatsApp integrations (fakes in tests)
+```
+
+Coupling added: checkout now depends on `submit_shop_order()` (was a direct insert). Justified: one
+transaction creates client, order, items and the `shop_orders` log. Single points of failure:
+Supabase (existing). Scale: 10× orders is fine with paging (D6) and indexes; 100× would need the
+dashboard aggregate cached (existing `dashboard()` function scans; flagged for C3).
+
+State machine, invoice:
+```
+ draft ──issue_invoice()──▶ issued ──issue_credit_note()──▶ credited (full)
+   │                          │                               
+   └─delete (draft only)      └─partial credit note──▶ issued (with credit total)
+ issued → draft: refused by trigger.  issued → edited lines: refused.  number reuse: impossible (counter row).
+```
+State machine, import batch: `previewed → committing → committed → undone`, or `committing → failed`
+(partial chunks rolled back by chunk; failed batch can be undone). `undone → committed` refused.
+
+Findings: (1) D18 above (WARNING, resolved). (2) `dashboard()` full scans at 100× (deferred to C3,
+noted). No other issues.
+
+### Section 2: Error and rescue map (capability rows; eng review adds methods)
+
+```
+ CODEPATH                    | WHAT CAN GO WRONG                     | USER SEES / RESCUE
+ submit_shop_order()         | phone match ambiguous, price changed   | checkout re-prices server-side; ambiguous phone → new client + duplicate flag (existing 7-day rule)
+                             | DB down                               | checkout error page, cart kept (existing)
+ import parse (browser)      | wrong encoding, bad dates, huge file   | preview row errors; >50k rows refused with message; encoding picker
+ import Google Sheets fetch  | not published, 404, >5 MB, redirect   | named error under the link field; nothing written
+ import_commit chunk         | constraint error mid-batch            | chunk rolled back, batch marked failed with row numbers, "Annuler l'import" offered
+ import_undo                 | rows referenced by later records       | refused with the list of blocking records
+ issue_invoice               | identity incomplete, buyer ICE missing | button disabled with the missing field named; RPC also refuses
+                             | concurrent issue                      | counter row lock serialises; second waits, gets next number
+ invoice PDF                 | render fails after issue               | invoice stays issued; "PDF à régénérer" badge, retry button; never re-numbered
+ admin_search                | slow on large text                    | 150 ms debounce, 20 hits cap, statement timeout 2 s → "Recherche lente, réessayez"
+ orders→shop_orders mirror   | missing link                          | trigger no-ops (web orders only); logged to integration_events
+```
+No catch-alls planned; every RPC raises a named SQLSTATE mapped to a French message in
+`lib/admin/errors.ts`. GAPS: none open at this depth.
+
+### Section 3: Security and threat model
+
+| Threat | Likelihood | Impact | Mitigation in plan |
+|---|---|---|---|
+| Staff/artisan calls a manager action directly (server actions are public endpoints) | Med | High | `requireCan()` in every action + `can()` in RLS and RPCs; role-denial tests per route (§6, §9) |
+| Import writes other entities or tables | Low | High | `import_commit` whitelists tables per entity; RLS; test |
+| Import of formulas (CSV injection) into exports | Med | Med | export prefixes `=,+,-,@` cells with `'` |
+| Google Sheets fetch as SSRF | Low | High | host allowlist, no redirects off-host, 5 MB, 10 s timeout |
+| Accountant role reads PII | — | Med | intended (read-only); MFA required; activity logged |
+| Invoice tampering after issue | Low | High | immutability trigger + snapshot jsonb + stored PDF |
+| Login brute force | Med | High | rate limit per IP+email on login and reset (§6) |
+| Practice data leaking into real reports | Med | Med | `demo` filter in every report RPC; test |
+| Root dev account reaching a real project | Low | High | `scripts/db/dev-root.mjs` refuses non-127.0.0.1 URLs |
+
+### Section 4: Data flow and edge cases
+
+```
+ file ─▶ parse (encoding sniff) ─▶ map (preset/remembered) ─▶ validate+normalise ─▶ dedupe ─▶ preview
+   │ empty file → "Fichier vide"     │ unknown headers → manual map   │ row errors listed, row skipped by default
+   │ 0 data rows → nothing to import │ duplicate headers → suffix     │ dup phone/email/ICE → skip|merge|create
+ preview ─▶ commit chunks(500) ─▶ batch committed ─▶ undo (one click, refused if referenced)
+```
+| Interaction | Edge case | Handled |
+|---|---|---|
+| Commit import | double click | batch id idempotent; second call no-ops |
+| Commit import | tab closed mid-commit | chunks already written stay; batch `committing` → resume or undo from history |
+| Issue invoice | double click | counter lock + unique (order, kind) for full invoices |
+| Wizard | leave mid-step | each step saves on "Continuer"; resume where left |
+| Lists | 0 rows / 10k rows | teaching empty state / keyset paging |
+| Cmd+K | typing fast | debounce, abort previous request |
+| Practice toggle | switched mid-form | form keeps its space id; save refused across spaces |
+
+### Section 5: Code quality
+
+Fits existing patterns (pure lib + RPC + thin actions). Watch: `requireTeam/requireStaff/requireManager`
+replaced by one `requireCan`, not added beside them (else two systems). Over-engineering risk: rule
+builder (C1) kept to typed pickers, no expression language. No issues beyond these notes.
+
+### Section 6: Tests
+
+Plan §9 covers the new flows. Added by this review (within approved scope): race test for
+`issue_invoice` (two sessions), CSV-injection export test, mirror trigger test (order status → public
+order page), practice-filter test on dashboard and reports, D18 CMI boutique callback test with the
+fake. Flaky risk: time-based rules; tests inject `now`.
+
+### Section 7: Performance
+
+Indexes: keyset columns `(created_at, id)` on every list; `pg_trgm` GIN for search; `import_batch`
+partial index. Slow paths: import commit (500-row chunks), `dashboard()` (existing), invoice PDF render
+(~300 ms server). Budgets per D21. No N+1: list pages select joined columns in one query.
+
+### Section 8: Observability
+
+`integration_events` (existing) for outside calls; `import_batches` and `rule_runs` are the audit and
+debug trail; history triggers for every row change; Sentry (existing) for exceptions. Add a
+"Journal" settings page listing failed imports, failed rule runs and PDF failures (A4/C1).
+
+### Section 9: Deployment
+
+Migrations additive only; D1 backfill idempotent (`on conflict do nothing`, keyed by `shop_order_id`);
+`app_role` enum values added in their own migration (Postgres needs commit before use, as the repo
+already does with `*_enums.sql`). Order: migrate, then deploy. Rollback: revert deploy; new columns
+and tables are unused by old code; the mirror trigger is dropped by a down script kept in
+`supabase/rollback/`. Post-deploy: smoke e2e (login, order list, checkout) on the testing project.
+
+### Section 10: Trajectory
+
+Reversibility 3/5 (D1 data merge is the one-way part; `shop_orders` kept, so reversible in practice).
+Debt: two role helpers during the switch (removed in A1). New engineer in 12 months: matrix in one
+file, RPCs named by verb. Fits the repo conventions.
+
+### Section 11: Design and UX (UI scope: yes)
+
+First thing seen: "Aujourd'hui" with what needs me now; second: the list for my role; third: Cmd+K.
+| Feature | Loading | Empty | Error | Success | Partial |
+|---|---|---|---|---|---|
+| Lists | skeleton after 300 ms | teaches next action | inline retry | rows | paged "Suivant" |
+| Import | progress per chunk | "Déposez un fichier" | row errors | batch summary + undo | failed batch with undo |
+| Invoices | — | "Complétez l'identité" checklist link | named missing field | PDF + send | PDF retry badge |
+| Wizard | — | step 1 | field errors | checklist ticks | resume |
+```
+ login ─▶ (first run) /admin/setup step 1..8 ─▶ Aujourd'hui (+ checklist card) ─▶ lists ─▶ detail ─▶ action
+                       └ leave anytime ─────────▶ checklist resumes it
+```
+Recommend /plan-design-review next (UI scope is large).
+
+### NOT in scope
+
+- Deferred: segment campaigns (D14, TODOS.md).
+- Cut: guided tours (D15), HubSpot preset (D16), piecework pay (D17), payroll, multi-business, Arabic admin.
+
+### Failure modes registry
+
+```
+ CODEPATH              | FAILURE              | RESCUED | TEST | USER SEES              | LOGGED
+ submit_shop_order     | DB error             | Y       | Y    | checkout error, cart kept | Sentry
+ import_commit         | constraint mid-batch | Y       | Y    | failed batch + undo     | import_batches
+ import_undo           | referenced rows      | Y       | Y    | blocking list           | activity
+ issue_invoice         | concurrent issue     | Y       | Y    | next number, no gap     | activity
+ invoice PDF           | render error         | Y       | Y    | retry badge             | Sentry
+ mirror trigger        | no link              | Y       | Y    | nothing (web only)      | integration_events
+ admin_search          | timeout              | Y       | Y    | "Recherche lente"       | Sentry
+```
+CRITICAL GAPS: 0.
+
+### Implementation tasks (from this review)
+
+- [ ] **T1 (P1, human: ~1h / CC: ~10min)** perf — record baseline before A0 (D21). Files: `docs/perf/2026-11-26-admin-baseline.md`. Verify: numbers from `next build` + Lighthouse run.
+- [ ] **T2 (P1, human: ~1d / CC: ~1h)** pipeline — mirror trigger and CMI boutique via `payments` (D18). Files: new migration, `app/api/cmi/boutique/route.ts`. Verify: e2e shop + paylinks.
+- [ ] **T3 (P1, human: ~2h / CC: ~15min)** modules — `admin_modules` switch (D22). Verify: unit + e2e hidden when off.
+- [ ] **T4 (P2, human: ~2h / CC: ~15min)** export — CSV injection guard. Verify: unit test with `=cmd` cell.
+- [ ] **T5 (P2, human: ~4h / CC: ~30min)** ops — "Journal" page of failed imports, rule runs, PDFs. Verify: e2e error state.
+
+### Decision ledger
+
+| ID | Owner | Current | Status | Approval |
+|---|---|---|---|---|
+| D1–D3 | owner | as written | approved | AskUserQuestion 2026-11-26 (pipeline, tools, scope) |
+| D4–D13 | plan | as written | approved | owner standing instruction "just please do your thing" |
+| D14–D17 | owner | cuts as above | approved | AskUserQuestion D1–D4 2026-11-26 |
+| D18–D22 | CEO review | as above | approved | standing instruction, recommended options |
+
+Approval readiness: PASS (D1–D22).
+
+### Completion summary
+
+```
+  Mode selected        | SCOPE REDUCTION
+  System Audit         | 2 pipelines; no invoices/import/search; public order page + CMI depend on shop_orders
+  Step 0               | reduction inside D3 phasing; 4 cuts decided by owner
+  Section 1  (Arch)    | 2 issues (D18 resolved, dashboard scan deferred to C3)
+  Section 2  (Errors)  | 10 paths mapped, 0 GAPS
+  Section 3  (Security)| 9 threats, 0 unmitigated High
+  Section 4  (Data/UX) | 7 edge cases mapped, 0 unhandled
+  Section 5  (Quality) | 2 notes
+  Section 6  (Tests)   | 5 tests added to map, 0 gaps
+  Section 7  (Perf)    | 0 issues; baseline first (D21)
+  Section 8  (Observ)  | 1 gap → T5
+  Section 9  (Deploy)  | 2 risks (enum commit, backfill) handled
+  Section 10 (Future)  | Reversibility: 3/5, debt items: 1
+  Section 11 (Design)  | 0 issues; design review recommended
+  NOT in scope         | written (6 items)
+  Error/rescue registry| 10 rows, 0 CRITICAL GAPS
+  Failure modes        | 7 total, 0 CRITICAL GAPS
+  TODOS.md updates     | 1 item (campaigns)
+  Outside voice        | unavailable (subagents and external providers excluded by owner)
+  Lake Score           | N/A (cuts differ in kind)
+  Diagrams produced    | architecture, 2 state machines, import data flow, user flow
+  Unresolved decisions | 0
+```
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+|--------|---------|-----|------|--------|----------|
+| CEO Review | `/plan-ceo-review` | Scope & strategy | 1 | CLEAR | mode: SCOPE_REDUCTION, 0 critical gaps |
+| Outside Review | none | Independent 2nd opinion | 0 | unavailable | no completed external review (subagents and external providers excluded by owner) |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
+| Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
+| DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
+
+- **OUTSIDE COVERAGE:** none; unavailable by owner's ground rules (no subagents, plan not sent to other providers).
+- **VERDICT:** CEO CLEARED; eng review required.
+
+NO UNRESOLVED DECISIONS
