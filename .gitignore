@@ -17,6 +17,7 @@ CLAUDE.md
 supabase/.temp/
 supabase/.branches/
 scripts/db/.seed-state.json
+scripts/db/.dev-root.json
 
 # Gemini photo runs (scripts/photos/generate.mjs)
 /.photos-out
