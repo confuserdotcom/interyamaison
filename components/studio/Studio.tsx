@@ -6,7 +6,7 @@ import { type Locale, dicts } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
-import { Choice, Group } from "./controls";
+import { Choice, Tabs } from "./controls";
 import { KINDS, PL } from "./studioCopy";
 import { useStudioState } from "./useStudioState";
 import { PiecePanel } from "./PiecePanel";
@@ -34,6 +34,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
   // while a piece is dragged it snaps to the wall's lines within 3 cm; the lines it found show until it is let go
   const [shown, setShown] = useState<Guide[]>([]);
+  // the panel's tabs, in task order: the piece, where it hangs, the wall, the view
+  const [tab, setTab] = useState<"piece" | "position" | "wall" | "view">("piece");
   const snapTo = (b: Box, done?: boolean) => {
     if (!snapOn) { setShown([]); return b; }
     const res = snap(b, wallGuides(furnitureOf(spec.room)));
@@ -106,13 +108,16 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         </fieldset>
         <h1>{kind === "mirror" ? s.h1 : `${sc.types[kind]} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
 
-        <PiecePanel lang={lang} st={st} />
-
-        <Group title={pl.advanced} onZoom={setClose}>
-          <WallPanel lang={lang} st={st} />
-          <PositionPanel lang={lang} st={st} />
-          <CameraPanel lang={lang} st={st} />
-        </Group>
+        <Tabs
+          label={pl.tabs.label} value={box || tab !== "position" ? tab : "piece"}
+          onPick={(t) => { setTab(t); if (t !== "piece") setClose(false); }}
+          tabs={[
+            { id: "piece", title: pl.tabs.piece, body: <PiecePanel lang={lang} st={st} /> },
+            ...(box ? [{ id: "position" as const, title: pl.tabs.position, body: <PositionPanel lang={lang} st={st} /> }] : []),
+            { id: "wall", title: pl.tabs.wall, body: <WallPanel lang={lang} st={st} /> },
+            { id: "view", title: pl.tabs.view, body: <CameraPanel lang={lang} st={st} /> },
+          ]}
+        />
       </OrderPanel>
     </div>
   );

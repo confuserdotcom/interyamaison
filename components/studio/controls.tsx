@@ -90,3 +90,44 @@ export function Group({ title, open = false, zoom = false, onZoom, children }: {
     </details>
   );
 }
+
+/**
+ * Tabs in task order. Every panel stays in the page (hidden when not shown), so what the visitor
+ * set in one is never lost; arrows, Home and End move between tabs, as screen readers expect.
+ */
+export function Tabs<T extends string>({ label, tabs, value, onPick }: {
+  label: string; tabs: { id: T; title: string; body: ReactNode }[]; value: T; onPick: (id: T) => void;
+}) {
+  const go = (i: number) => {
+    const t = tabs[(i + tabs.length) % tabs.length];
+    onPick(t.id);
+    document.getElementById(`tab-${t.id}`)?.focus();
+  };
+  const at = tabs.findIndex((t) => t.id === value);
+  return (
+    <div className="tabs">
+      <div role="tablist" aria-label={label} className="tab-list">
+        {tabs.map((t, i) => (
+          <button
+            key={t.id} id={`tab-${t.id}`} type="button" role="tab" className="tab"
+            aria-selected={t.id === value} aria-controls={`tabpanel-${t.id}`} tabIndex={t.id === value ? 0 : -1}
+            onClick={() => onPick(t.id)}
+            onKeyDown={(e) => {
+              const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key];
+              if (to === undefined) return;
+              e.preventDefault();
+              go(to);
+            }}
+          >
+            <span className="tab-n" aria-hidden="true">{i + 1}</span>{t.title}
+          </button>
+        ))}
+      </div>
+      {tabs.map((t) => (
+        <div key={t.id} id={`tabpanel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} className="tab-panel" hidden={t.id !== value}>
+          {t.body}
+        </div>
+      ))}
+    </div>
+  );
+}

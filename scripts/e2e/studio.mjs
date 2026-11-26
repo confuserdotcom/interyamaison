@@ -175,6 +175,7 @@ async function clickEl(expr, scroll = true) {
   return true;
 }
 const summary = (t) => `[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
+const tabBtn = (t) => `[...document.querySelectorAll('.studio-panel [role=tab]')].find(s=>s.textContent.includes(${JSON.stringify(t)}))`;
 const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
 
 // the Position group: align buttons, a typed position in cm, arrow keys on the 3D view, and
@@ -183,7 +184,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("type=art&w=60&h=80&r=living");
   const tool = (t) => `document.querySelector('.studio-tools .tool[aria-label=${JSON.stringify(t)}]')`;
   check(await b.ev(`${tool("Annuler")}?.disabled === true && ${tool("Rétablir")}?.disabled === true`), "undo and redo are there and disabled before any change");
-  check(await clickEl(summary("Pièce et mur")), "the room and wall group opens with the mouse (print)");
+  check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse (print)");
   await sleep(500);
   const alignBtn = (t) => `[...document.querySelectorAll('.align-chips .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
   let q;
@@ -240,6 +241,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(+q.x === 40, `Ctrl + Z undoes too (x ${q.x})`);
   // the camera's ready-made views: "fit the piece" comes close, "starting view" goes back
   const viewBtn = (v) => `document.querySelector('.studio-panel [data-view=${JSON.stringify(v)}]')`;
+  check(await clickEl(tabBtn("Vue")), "the View tab opens with the mouse");
+  await sleep(400);
   const atTop = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(700); return shot(name); };
   const home = await atTop("view-home");
   check(await clickEl(viewBtn("fit")), "the 'fit the piece' button is there");
@@ -252,6 +255,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(moved > 6 && returned < moved / 3, `fit flies the camera in, starting view brings it back (moved ${moved.toFixed(1)}, back ${returned.toFixed(1)})`);
   // tilt: typed in degrees, kept at most 15 either way, carried by the link, visible in the view
   const tiltField = `document.querySelector('.cm-input input[aria-label^="Inclinaison"]')`;
+  await clickEl(tabBtn("Position"));
+  await sleep(400);
   check(await clickEl(tiltField), "the tilt field is there for a print");
   await b.ev(`${tiltField}.select()`);
   await b.send("Input.insertText", { text: "40" });
@@ -292,12 +297,12 @@ await sleep(1500);
 const home = await shot("closeup-home");
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
 check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
-// lighting zooms too; opening "Pièce et mur" (room, wall and position) brings the room back
+// lighting zooms too; going to the Position tab brings the room back
 await clickEl(summary("Éclairage"));
 await sleep(1500);
 const lightNear = await shot("closeup-light");
 check(differ(home, lightNear) > 12, `opening lighting flies to the close-up (${differ(home, lightNear).toFixed(1)})`);
-check(await clickEl(summary("Pièce et mur")), "the room and wall group opens with the mouse");
+check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse");
 await sleep(1500);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);

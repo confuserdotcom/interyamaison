@@ -25,7 +25,7 @@ const b = await open(+W, +H);
 const q = (s) => b.ev(s);
 const param = (k) => q(`new URLSearchParams(location.search).get(${JSON.stringify(k)})`);
 const checked = (name) => q(`document.querySelector('input[name=${name}]:checked')?.parentElement.textContent.trim()`);
-const row = (i) => q(`document.querySelectorAll('.sheet-rows dd')[${i}]?.textContent`);
+const rows = () => q(`[...document.querySelectorAll('.sheet-rows dd')].map((d) => d.textContent)`);
 
 // 2. a shared link
 await b.go(`${root}/en/configurateur?r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1`);
@@ -51,7 +51,8 @@ await sleep(150);
 const after = await param("s");
 check(after && after !== before, `an arrow key picks the next shape (${before} → ${after})`);
 const shapeLabel = await checked("shape");
-check((await row(1)) === shapeLabel, `the summary says so (${await row(1)})`);
+const summary = await rows();
+check(summary?.includes(shapeLabel), `the summary says so (${shapeLabel} in ${JSON.stringify(summary)})`);
 
 check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
 const w0 = +(await q("document.activeElement.value"));

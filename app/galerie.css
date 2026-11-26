@@ -674,6 +674,15 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.875rem; color: var(--muted); }
 .studio-panel .tag { color: var(--muted); }
 .kind-switch legend { margin-bottom: 10px; }
+.tabs { display: grid; gap: 8px; }
+.tab-list { position: sticky; top: var(--header-h, 72px); z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-bottom: 1px solid var(--line); }
+.tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font: 500 0.9375rem/1.1 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: color 0.2s var(--ease), border-color 0.3s var(--ease); }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
+.tab:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+.tab-n { font-size: 0.75rem; color: var(--brass); font-variant-numeric: tabular-nums; }
+.tab-panel { display: grid; gap: 20px; padding-top: 12px; }
+.tab-panel[hidden] { display: none; }
 .group { border-top: 1px solid var(--line); }
 .group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); }
 .group summary::-webkit-details-marker { display: none; }
