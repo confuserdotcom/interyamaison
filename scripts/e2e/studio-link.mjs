@@ -71,8 +71,10 @@ check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "En
 
 check(await tabTo("details.group[open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
 await b.key(" ");
-await sleep(400);
-check((await param("b")) === null, "Space unticks it and the address drops it");
+// the address is written a moment after the change; on a slow runner (CI, 3D view starting) that moment is longer
+for (let i = 0; i < 20 && (await param("b")) !== null; i++) await sleep(200);
+check((await param("b")) === null,
+  `Space unticks it and the address drops it (ticked: ${await q("document.activeElement.checked")}, focus: ${await q("document.activeElement.closest('label')?.textContent.trim()")}, ${await q("location.search")})`);
 
 // 4. the address brings the same mirror back
 const saved = await q("location.search");
