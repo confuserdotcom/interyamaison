@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { SettingsTitle, SubNav } from "./SubNav";
 
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
-  await requireManager();
+  await requireCan("automations", "users.manage", "company.manage");
   return (
     <>
       <header className="page-head">

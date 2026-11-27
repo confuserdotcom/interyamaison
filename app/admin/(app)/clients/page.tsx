@@ -1,7 +1,7 @@
 import { ChevronRight, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
 
@@ -10,7 +10,7 @@ export const metadata = { title: "Clients" };
 const PAGE = 40;
 
 export default async function Clients({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
   const q = (sp.q ?? "").replace(/[,()*%\\:"]/g, " ").trim().slice(0, 60);

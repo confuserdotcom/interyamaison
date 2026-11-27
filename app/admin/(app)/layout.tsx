@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { THEME_COOKIE, parseTheme } from "@/lib/admin/theme";
-import { requireManager, requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CommandK } from "./CommandK";
 import { Nav } from "./Nav";
@@ -11,9 +11,8 @@ import { Nav } from "./Nav";
 export const metadata = { manifest: "/admin-manifest.webmanifest", appleWebApp: { capable: true, title: "Interya", statusBarStyle: "default" as const } };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const me = await requireStaff();
+  const me = await requireCan("team");
   // a manager always works with the two-step login done, on every page
-  if (me.role === "manager") await requireManager();
   // requests nobody has answered yet: the badge on "Demandes"
   const { count } = await (await supabaseServer()).from("requests").select("id", { count: "exact", head: true })
     .eq("status", "new").is("first_reply_at", null);

@@ -1,7 +1,8 @@
 import { ChevronLeft, Star } from "lucide-react";
 import Link from "next/link";
 import { formatDateTime } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ReviewActions } from "./ReviewActions";
 
@@ -12,7 +13,7 @@ type Tab = keyof typeof TABS;
 const PAGE = 30;
 
 export default async function Reviews({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("sales.read");
   const sp = await searchParams;
   const tab: Tab = sp.tab && sp.tab in TABS ? (sp.tab as Tab) : "new";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
@@ -27,7 +28,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   const more = (data?.length ?? 0) > PAGE;
   const all = stats.data ?? [];
   const avg = all.length ? all.reduce((n, r) => n + r.stars, 0) / all.length : 0;
-  const manager = me.role === "manager";
+  const manager = can(me.role, "catalogue.write");
   const qs = (t: Tab, p?: number) => {
     const s = new URLSearchParams({ ...(t !== "new" ? { tab: t } : {}), ...(p && p > 1 ? { page: String(p) } : {}) }).toString();
     return `/admin/reviews${s ? `?${s}` : ""}`;

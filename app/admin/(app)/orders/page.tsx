@@ -2,7 +2,7 @@ import { ChevronRight, Package, Search } from "lucide-react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, ORDER_TABS, type OrderStatus, type OrderTab, isOrderTab, orderPill } from "@/lib/quotes/labels";
 import { searchFilter, waited } from "@/lib/requests/labels";
@@ -20,7 +20,7 @@ const href = (cur: Sp, patch: Sp) => {
 };
 
 export default async function Orders({ searchParams }: { searchParams: Promise<Sp> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const tab: OrderTab = isOrderTab(sp.tab) ? sp.tab : "open";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));

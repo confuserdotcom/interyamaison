@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, QUOTE_STATUS, type OrderStatus, type QuoteStatus, orderPill, quotePill } from "@/lib/quotes/labels";
@@ -18,7 +18,7 @@ import { BlockButton, ClientForm } from "./ClientForm";
 export const metadata = { title: "Client" };
 
 export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erreur?: string }> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const { id } = await params;
   const { erreur } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

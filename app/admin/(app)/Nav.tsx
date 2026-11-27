@@ -2,7 +2,7 @@
 import { Bell, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { Role } from "@/lib/auth/access";
+import { ROLE_LABEL as ROLE, type Role } from "@/lib/admin/permissions/matrix";
 import type { Theme } from "@/lib/admin/theme";
 import { currentHref, groupsFor, phoneBarFor } from "@/lib/admin/nav";
 import { ICONS } from "./icons";
@@ -16,8 +16,6 @@ function placeTip(e: { target: EventTarget }) {
   const r = t.getBoundingClientRect();
   t.style.setProperty("--tip-y", `${Math.round(r.top + r.height / 2)}px`);
 }
-
-const ROLE: Record<Role, string> = { manager: "Gérant", staff: "Atelier" };
 
 function Badge({ n }: { n: number }) {
   if (n <= 0) return null;

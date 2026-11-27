@@ -1,11 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { type FormState, requireManager } from "@/lib/auth/session";
+import { requireCan, type FormState } from "@/lib/auth/session";
 import { emailSender } from "@/lib/integrations/email";
 import { supabaseService } from "@/lib/supabase/service";
 
 export async function sendTestEmail(): Promise<FormState> {
-  const me = await requireManager();
+  const me = await requireCan("catalogue.write");
   const sender = emailSender();
   if (!sender) return { error: "Les e-mails ne sont pas encore branchés sur ce site." };
   const log = (row: { ok: boolean; external_id?: string; detail?: { message: string } }) =>

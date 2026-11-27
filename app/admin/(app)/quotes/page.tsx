@@ -1,7 +1,7 @@
 import { ChevronRight, FileText, Search } from "lucide-react";
 import Link from "next/link";
 import { formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { QUOTE_STATUS, QUOTE_TABS, type QuoteStatus, type QuoteTab, isQuoteTab, quotePill } from "@/lib/quotes/labels";
 import { searchFilter, waited } from "@/lib/requests/labels";
@@ -19,7 +19,7 @@ const href = (cur: Sp, patch: Sp) => {
 };
 
 export default async function Quotes({ searchParams }: { searchParams: Promise<Sp> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const tab: QuoteTab = isQuoteTab(sp.tab) ? sp.tab : "open";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));

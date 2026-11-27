@@ -1,6 +1,6 @@
 "use server";
 import { updateTag } from "next/cache";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, mergeDeep, paymentIds } from "@/lib/shop/settings";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -10,7 +10,7 @@ const num = (v: FormDataEntryValue | null, d: number) => (v !== null && v !== ""
 const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 
 export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState> {
-  await requireManager();
+  await requireCan("catalogue.write");
   const seq = prev.seq + 1;
   const zones: Zone[] = str(f.get("zones")).split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     const [id, fr, en, price, a, b, hang] = l.split("|").map((x) => x.trim());

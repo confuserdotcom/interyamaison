@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import type { Role } from "@/lib/auth/access";
-import { type FormState, requireManager } from "@/lib/auth/session";
+import { ROLE_LABEL, type Role, isRole } from "@/lib/admin/permissions/matrix";
+import { requireCan, type FormState } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3112";
 
-/** a one-time link the manager can send by WhatsApp; works without any email service */
+/** a one-time link the owner can send by WhatsApp; works without any email service */
 async function inviteLink(email: string, name: string) {
   const { data, error } = await supabaseService().auth.admin.generateLink({ type: "invite", email, options: { data: { full_name: name } } });
   if (error || !data.user) throw error ?? new Error("no user");
@@ -23,12 +23,14 @@ async function inviteLink(email: string, name: string) {
 }
 
 export async function invite(prev: InviteState, form: FormData): Promise<InviteState> {
-  await requireManager();
+  await requireCan("users.manage");
   const seq = prev.seq + 1;
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const name = String(form.get("name") ?? "").trim();
-  const role: Role = form.get("role") === "manager" ? "manager" : "staff";
-  const values = { name, email, role };
+  const asked = form.get("role");
+  const values = { name, email, role: String(asked ?? "staff") };
+  if (!isRole(asked)) return { seq, values, error: "Choisissez un rôle." };
+  const role: Role = asked;
   if (!name || name.length > 80) return { seq, values, error: "Entrez un nom (80 caractères au plus)." };
   if (!EMAIL.test(email)) return { seq, values, error: "Entrez une adresse e-mail valide." };
   let made: { userId: string; link: string };
@@ -47,22 +49,22 @@ export async function invite(prev: InviteState, form: FormData): Promise<InviteS
 }
 
 function friendly(message: string) {
-  return /active manager/.test(message) ? "Il faut toujours au moins un gérant actif." : "Modification impossible. Réessayez.";
+  return /active owner/.test(message) ? "Il faut toujours au moins un propriétaire actif." : "Modification impossible. Réessayez.";
 }
 
 export async function setRole(id: string, role: Role, version: number): Promise<FormState> {
-  const me = await requireManager();
-  if (!UUID.test(id) || (role !== "manager" && role !== "staff") || !Number.isInteger(version)) return { error: "Demande invalide." };
-  if (id === me.id) return { error: "Un autre gérant doit changer votre rôle." };
+  const me = await requireCan("users.manage");
+  if (!UUID.test(id) || !isRole(role) || !Number.isInteger(version)) return { error: "Demande invalide." };
+  if (id === me.id) return { error: "Un autre propriétaire doit changer votre rôle." };
   const { data, error } = await (await supabaseServer()).from("profiles").update({ role }).eq("id", id).eq("version", version).select("full_name").maybeSingle();
   if (error) return { error: friendly(error.message) };
   if (!data) return { error: "Modifié entre-temps. Rechargez la page." };
   revalidatePath("/admin/settings/users");
-  return { ok: role === "manager" ? `${data.full_name} est maintenant gérant.` : `${data.full_name} passe dans l'équipe.` };
+  return { ok: `${data.full_name} : ${ROLE_LABEL[role]}.` };
 }
 
 export async function setActive(id: string, active: boolean, version: number): Promise<FormState> {
-  const me = await requireManager();
+  const me = await requireCan("users.manage");
   if (!UUID.test(id) || typeof active !== "boolean" || !Number.isInteger(version)) return { error: "Demande invalide." };
   if (id === me.id) return { error: "Vous ne pouvez pas couper votre propre accès." };
   const { data, error } = await (await supabaseServer()).from("profiles").update({ active }).eq("id", id).eq("version", version).select("full_name").maybeSingle();

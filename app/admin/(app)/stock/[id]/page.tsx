@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDateTime } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { toInput } from "@/lib/money";
 import { KIND_LABEL, type MaterialKind, type Unit, qtyLabel } from "@/lib/stock/bom";
 import { MOVE_LABEL, variantLabel } from "@/lib/stock/form";
@@ -17,7 +18,7 @@ export const metadata = { title: "Matériau" };
 
 /** one material: its numbers, the orders holding it, every move; the manager edits it here */
 export default async function Material({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("stock.read");
   const { id } = await params;
   const { ok } = await searchParams;
   if (!UUID.test(id)) notFound();
@@ -28,8 +29,8 @@ export default async function Material({ params, searchParams }: { params: Promi
   const [{ data: moves }, { data: held }, { data: suppliers }, costs] = await Promise.all([
     sb.from("move_list").select("id, kind, qty, reason, created_at, by_name, number").eq("material_id", id).order("created_at", { ascending: false }).limit(60),
     sb.from("reservation_list").select("id, qty, number, item_label").eq("material_id", id).eq("state", "reserved").order("created_at"),
-    me.role === "manager" ? sb.from("suppliers").select("id, name").eq("active", true).order("name") : Promise.resolve({ data: [] }),
-    me.role === "manager" ? sb.rpc("material_costs") : Promise.resolve({ data: null }),
+    can(me.role, "purchasing.write") ? sb.from("suppliers").select("id, name").eq("active", true).order("name") : Promise.resolve({ data: [] }),
+    can(me.role, "purchasing.write") ? sb.rpc("material_costs") : Promise.resolve({ data: null }),
   ]);
   const cost = ((costs.data ?? []) as { id: string; cost_c: number }[]).find((c) => c.id === id)?.cost_c ?? 0;
 
@@ -84,7 +85,7 @@ export default async function Material({ params, searchParams }: { params: Promi
         )}
       </section>
 
-      {me.role === "manager" && (
+      {can(me.role, "purchasing.write") && (
         <section className="stack" aria-labelledby="h-edit">
           <h2 id="h-edit">Modifier</h2>
           <MaterialForm suppliers={suppliers ?? []} v={{

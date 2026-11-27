@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { DEFAULT_SETTINGS, mergeDeep } from "@/lib/shop/settings";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ShopForm } from "./ShopForm";
@@ -7,7 +7,7 @@ import { ShopNav } from "./ShopNav";
 export const metadata = { title: "Réglages boutique" };
 
 export default async function Shop() {
-  await requireManager();
+  await requireCan("catalogue.write");
   const sb = await supabaseServer();
   const { data } = await sb.from("shop_settings").select("data").eq("id", 1).maybeSingle();
   const s = mergeDeep(DEFAULT_SETTINGS, data?.data ?? {});

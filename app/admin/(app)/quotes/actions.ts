@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import type { MirrorSpec } from "@/lib/mirror";
@@ -55,7 +55,7 @@ async function why(sb: Awaited<ReturnType<typeof supabaseServer>>, e: { message?
 
 /** a new draft from a request (its design becomes the first line) or from a client's card */
 export async function newQuote(f: FormData): Promise<void> {
-  await requireTeam();
+  await requireCan("sales.write");
   const sb = await supabaseServer();
   const request = String(f.get("request") ?? ""), client = String(f.get("client") ?? "");
   let lines: unknown[] = [];
@@ -84,7 +84,7 @@ export async function newQuote(f: FormData): Promise<void> {
 }
 
 export async function saveQuote(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Ce devis n'existe plus." };
@@ -107,7 +107,7 @@ export async function saveQuote(_: ActState, f: FormData): Promise<ActState> {
 
 /** WhatsApp, the mail app or by hand: the tap that sends it marks it sent */
 export async function markSent(id: string, version: number, channel: Channel): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (!(channel in CHANNEL)) return { error: "Moyen d'envoi inconnu." };
   const x = await load(id);
   if (!x) return { error: "Ce devis n'existe plus." };
@@ -119,7 +119,7 @@ export async function markSent(id: string, version: number, channel: Channel): P
 
 /** sent from the admin through Resend, then marked sent */
 export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
-  const me = await requireTeam();
+  const me = await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Ce devis n'existe plus." };
@@ -151,7 +151,7 @@ export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
 }
 
 export async function reviseQuote(f: FormData): Promise<void> {
-  await requireTeam();
+  await requireCan("sales.write");
   const x = await load(f.get("id"));
   if (!x) redirect("/admin/quotes");
   const { data: number, error } = await x.sb.rpc("revise_quote", { p_id: x.q.id });
@@ -161,7 +161,7 @@ export async function reviseQuote(f: FormData): Promise<void> {
 }
 
 export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Ce devis n'existe plus." };
@@ -177,7 +177,7 @@ export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
 }
 
 export async function declineQuote(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Ce devis n'existe plus." };

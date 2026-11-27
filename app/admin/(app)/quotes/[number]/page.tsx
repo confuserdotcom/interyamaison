@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { formatMAD } from "@/lib/money";
@@ -24,7 +25,7 @@ import { StockCheck } from "./StockCheck";
 export const metadata = { title: "Devis" };
 
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("sales.read");
   const { number } = await params;
   const { erreur } = await searchParams;
   if (!/^DV-\d{4}-\d{4,}$/.test(number)) notFound();
@@ -96,7 +97,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       {status === "draft" ? (
         <>
         <QuoteEditor
-          id={q.id} version={q.version} manager={me.role === "manager"} lines={lines}
+          id={q.id} version={q.version} manager={can(me.role, "pricing.override")} lines={lines}
           conditions={{ valid_until: q.valid_until ?? "", lead_time: q.lead_time ?? "", deposit_pct: q.deposit_pct, note: q.note ?? "" }}
           send={send}
         />
@@ -119,7 +120,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             {status === "sent" && <SentActions id={q.id} version={q.version} total={t.total} deposit={t.deposit} send={send} />}
             {status === "declined" && !newer && <SentActionsDeclined id={q.id} />}
             {trackLink && !order && (status === "sent" || status === "declined") && (
-              <ClientLink link={trackLink} path={`/admin/quotes/${q.number}`} manager={me.role === "manager"} />
+              <ClientLink link={trackLink} path={`/admin/quotes/${q.number}`} manager={can(me.role, "pricing.override")} />
             )}
             <section className="card" aria-labelledby="h-client">
               <div className="card-head">

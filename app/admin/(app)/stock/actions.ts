@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireManager, requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { parseMAD } from "@/lib/money";
 import { parseQty } from "@/lib/stock/bom";
 import { type MaterialErrors, parseMaterial, stockRefusal } from "@/lib/stock/form";
@@ -31,7 +31,7 @@ const typed = (f: FormData): MaterialTyped => {
 
 /** add a material (with what is on the shelf) or change one: manager only */
 export async function saveMaterial(prev: MaterialState, f: FormData): Promise<MaterialState> {
-  await requireManager();
+  await requireCan("purchasing.write");
   const seq = prev.seq + 1;
   const id = String(f.get("id") ?? "");
   if (id && !UUID.test(id)) return { seq, error: stockRefusal({ message: "not_found" }) };
@@ -46,7 +46,7 @@ export async function saveMaterial(prev: MaterialState, f: FormData): Promise<Ma
 
 /** receive, correct or count: the whole team, from the phone */
 export async function moveStock(id: string, version: number, kind: string, qty: string, cost: string, reason: string): Promise<{ error?: string; ok?: string }> {
-  await requireTeam();
+  await requireCan("stock.move");
   if (!UUID.test(id) || !Number.isInteger(version) || !["receive", "adjust", "count"].includes(kind)) return { error: stockRefusal({ message: "not_found" }) };
   const q = parseQty(qty, { signed: kind === "adjust" });
   if (q === null || (kind !== "count" && q === 0)) return { error: kind === "adjust" ? "Écrivez la différence, par exemple -2 pour deux de moins." : "Écrivez une quantité, par exemple 10 ou 2,5." };
@@ -68,7 +68,7 @@ export type SupplierTyped = { name: string; phone: string; email: string; lead: 
 export type SupplierState = { seq: number; error?: string; ok?: string; values?: SupplierTyped };
 
 export async function saveSupplier(prev: SupplierState, f: FormData): Promise<SupplierState> {
-  await requireManager();
+  await requireCan("purchasing.write");
   const seq = prev.seq + 1;
   const id = String(f.get("id") ?? "");
   if (id && !UUID.test(id)) return { seq, error: stockRefusal({ message: "not_found" }) };
@@ -91,7 +91,7 @@ export async function saveSupplier(prev: SupplierState, f: FormData): Promise<Su
 
 /** an order's materials, worked out again from its designs */
 export async function recalcOrder(number: string): Promise<{ error?: string; ok?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (!ORDER.test(number)) return { error: stockRefusal({ message: "not_found" }) };
   const sb = await supabaseServer();
   const { data: o } = await sb.from("orders").select("id").eq("number", number).maybeSingle();
@@ -103,7 +103,7 @@ export async function recalcOrder(number: string): Promise<{ error?: string; ok?
 }
 
 export async function addByHand(number: string, material: string, qty: string): Promise<{ error?: string; ok?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (!ORDER.test(number) || !UUID.test(material)) return { error: "Choisissez un matériau." };
   const q = parseQty(qty);
   if (!q) return { error: "Écrivez une quantité, par exemple 2 ou 0,5." };
@@ -117,7 +117,7 @@ export async function addByHand(number: string, material: string, qty: string): 
 }
 
 export async function dropReservation(number: string, id: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (!ORDER.test(number) || !UUID.test(id)) return { error: stockRefusal({ message: "not_found" }) };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("drop_reservation", { p_id: id });

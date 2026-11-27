@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { localToUtc } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { OUTCOME, STATUS, type Outcome, type Status } from "@/lib/requests/labels";
@@ -31,7 +31,7 @@ const refresh = (number: string) => {
 
 /** WhatsApp and e-mail written in the staff's own app: the tap is the reply, logged here */
 export async function logReply(id: string, kind: "whatsapp" | "email"): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (kind !== "whatsapp" && kind !== "email") return { error: "Réponse inconnue." };
   const x = await load(id);
   if (!x) return { error: "Cette demande n'existe plus." };
@@ -42,7 +42,7 @@ export async function logReply(id: string, kind: "whatsapp" | "email"): Promise<
 }
 
 export async function logCall(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette demande n'existe plus." };
@@ -64,7 +64,7 @@ export async function logCall(_: ActState, f: FormData): Promise<ActState> {
 }
 
 export async function sendEmail(_: ActState, f: FormData): Promise<ActState> {
-  const me = await requireTeam();
+  const me = await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette demande n'existe plus." };
@@ -93,7 +93,7 @@ export async function sendEmail(_: ActState, f: FormData): Promise<ActState> {
 }
 
 export async function addNote(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette demande n'existe plus." };
@@ -110,7 +110,7 @@ export async function addNote(_: ActState, f: FormData): Promise<ActState> {
  * either in between, nothing is saved and the page says who.
  */
 export async function setStatus(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette demande n'existe plus." };

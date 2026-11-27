@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { getBusiness } from "@/lib/businessFacts";
 import { formatMAD } from "@/lib/money";
 import { purchasePdfName } from "@/lib/pdf/purchase";
@@ -24,8 +25,9 @@ const OK: Record<string, string> = {
 };
 
 export default async function Purchase({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ ok?: string }> }) {
-  const me = await requireTeam();
-  const manager = me.role === "manager";
+  const me = await requireCan("purchasing.read", "stock.move");
+  const manager = can(me.role, "purchasing.write");
+  const seeCost = can(me.role, "purchasing.read");
   const { number } = await params;
   const { ok } = await searchParams;
   if (!PURCHASE_NUMBER.test(number)) notFound();
@@ -34,7 +36,7 @@ export default async function Purchase({ params, searchParams }: { params: Promi
   if (!p?.id) notFound();
   const [{ data: rows }, costs, b] = await Promise.all([
     sb.from("purchase_line_list").select("id, material_id, material_name, qty, received_qty, unit").eq("purchase_id", p.id).order("position"),
-    manager ? sb.rpc("purchase_costs", { p_id: p.id }).then((r) => r.data ?? []) : Promise.resolve([]),
+    seeCost ? sb.rpc("purchase_costs", { p_id: p.id }).then((r) => r.data ?? []) : Promise.resolve([]),
     getBusiness(),
   ]);
   const cost = new Map(costs.map((c) => [c.id, c.unit_cost_c]));
@@ -84,11 +86,11 @@ export default async function Purchase({ params, searchParams }: { params: Promi
                       <strong>{l.name}</strong>
                       <span className="meta"> {l.received_qty > 0 ? `reçu ${qtyLabel(l.received_qty, l.unit)} sur ${qtyLabel(l.qty, l.unit)}` : qtyLabel(l.qty, l.unit)}</span>
                     </span>
-                    {manager && <span className="num">{l.unit_cost_c != null ? formatMAD(Math.round(l.qty * l.unit_cost_c)) : "prix à confirmer"}</span>}
+                    {seeCost && <span className="num">{l.unit_cost_c != null ? formatMAD(Math.round(l.qty * l.unit_cost_c)) : "prix à confirmer"}</span>}
                   </li>
                 ))}
               </ul>
-              {manager && t.total_c > 0 && <p className="num" data-po-total><strong>Total {formatMAD(t.total_c)}</strong>{t.unpriced ? <span className="meta"> ({t.unpriced} ligne{t.unpriced > 1 ? "s" : ""} sans prix)</span> : null}</p>}
+              {seeCost && t.total_c > 0 && <p className="num" data-po-total><strong>Total {formatMAD(t.total_c)}</strong>{t.unpriced ? <span className="meta"> ({t.unpriced} ligne{t.unpriced > 1 ? "s" : ""} sans prix)</span> : null}</p>}
               <dl className="facts">
                 {p.expected_on && <div><dt>Livraison souhaitée</dt><dd>{formatDay(p.expected_on)}</dd></div>}
                 {p.note && <div><dt>Note</dt><dd className="message">{p.note}</dd></div>}

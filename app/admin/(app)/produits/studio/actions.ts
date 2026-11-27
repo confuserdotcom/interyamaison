@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { MODEL, claude } from "@/lib/ai/claude";
 import { PLAN_PROMPT, Plan, type Shot, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { type CategoryId, categoryIds } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -21,7 +21,7 @@ export type StudioPlan = {
 
 /** looks at the photo and plans the shots; without a key, falls back to the templates for the chosen family */
 export async function planShots(form: FormData): Promise<StudioPlan> {
-  await requireStaff();
+  await requireCan("sales.write");
   const file = form.get("photo");
   const chosen = String(form.get("category") ?? "miroirs");
   const category = (categoryIds.includes(chosen as CategoryId) ? chosen : "miroirs") as CategoryId;
@@ -58,7 +58,7 @@ export async function planShots(form: FormData): Promise<StudioPlan> {
  * prompt. The result is stored with the product photos.
  */
 export async function makeShot(form: FormData): Promise<{ url?: string; error?: string }> {
-  await requireStaff();
+  await requireCan("sales.write");
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { error: "Ajoutez GEMINI_API_KEY pour générer les images ici, ou copiez le prompt dans votre outil d’images." };
   const file = form.get("photo");

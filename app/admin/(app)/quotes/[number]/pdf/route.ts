@@ -1,10 +1,10 @@
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { quoteFile } from "../../pdf";
 
 /** the quote as a PDF: opened in the browser, or saved with ?telecharger */
 export async function GET(req: Request, { params }: { params: Promise<{ number: string }> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const { number } = await params;
   if (!/^DV-\d{4}-\d{4,}$/.test(number)) return new Response("Devis introuvable.", { status: 404 });
   const f = await quoteFile(await supabaseServer(), { number });

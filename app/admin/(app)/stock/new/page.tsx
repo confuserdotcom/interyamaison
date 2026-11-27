@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { BackLink } from "../BackLink";
 import { MaterialForm } from "../MaterialForm";
@@ -6,7 +6,7 @@ import { MaterialForm } from "../MaterialForm";
 export const metadata = { title: "Nouveau matériau" };
 
 export default async function NewMaterial() {
-  await requireManager();
+  await requireCan("purchasing.write");
   const sb = await supabaseServer();
   const { data: suppliers } = await sb.from("suppliers").select("id, name").eq("active", true).order("name");
   return (

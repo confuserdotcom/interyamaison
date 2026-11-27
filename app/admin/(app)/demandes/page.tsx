@@ -2,7 +2,7 @@ import { Inbox, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { customerWhatsApp } from "@/lib/admin/orders";
 import { formatDateTime } from "@/lib/admin/time";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { markLead } from "./actions";
 import { ShopNav } from "../boutique/ShopNav";
@@ -12,7 +12,7 @@ export const metadata = { title: "Demandes boutique" };
 const KIND: Record<string, string> = { photo: "Photo à fabriquer", contact: "Message", abandoned: "Commande non terminée", assistant: "Conseiller" };
 
 export default async function Leads({ searchParams }: { searchParams: Promise<{ vu?: string }> }) {
-  await requireStaff();
+  await requireCan("sales.read");
   const { vu } = await searchParams;
   const sb = await supabaseServer();
   const { data: leads } = await sb.from("leads").select("*").eq("handled", vu === "1").order("created_at", { ascending: false }).limit(200);

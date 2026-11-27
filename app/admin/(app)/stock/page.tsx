@@ -1,7 +1,8 @@
 import { Boxes, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit, isKind, qtyLabel } from "@/lib/stock/bom";
 import { variantLabel } from "@/lib/stock/form";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ type Row = {
 
 /** every material: what is free, what orders hold, what is under its minimum (first) */
 export default async function Stock({ searchParams }: { searchParams: Promise<{ type?: string; q?: string; archives?: string; after?: string; vu?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("stock.read");
   const { type = "", q = "", archives = "", after, vu = "" } = await searchParams;
   const sb = await supabaseServer();
   const term = q.trim().slice(0, 60).replace(/[%_,()]/g, " ");
@@ -62,7 +63,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
             {total ? `${total} matériau${total > 1 ? "x" : ""}${low ? `, ${low} sous le minimum` : ""}` : cur ? "Fin de la liste" : "Aucun matériau"}
           </p>
         </div>
-        {me.role === "manager" && <Link className="btn btn-small" href="/admin/stock/new" data-material-new><Plus aria-hidden="true" strokeWidth={1.75} />Ajouter un matériau</Link>}
+        {can(me.role, "purchasing.write") && <Link className="btn btn-small" href="/admin/stock/new" data-material-new><Plus aria-hidden="true" strokeWidth={1.75} />Ajouter un matériau</Link>}
       </header>
       <StockNav here="materials" />
 
@@ -89,7 +90,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
         <p className="card empty">
           <Boxes aria-hidden="true" strokeWidth={1.75} />
           <span>
-            {term || isKind(type) ? "Aucun matériau ne correspond." : me.role === "manager"
+            {term || isKind(type) ? "Aucun matériau ne correspond." : can(me.role, "purchasing.write")
               ? "Ajoutez vos matériaux (verre, profilés, LED…) : chaque commande réservera ce qu'elle utilise."
               : "Le gérant n'a pas encore ajouté de matériaux."}
           </span>
@@ -112,7 +113,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                     {Number(r.min_qty) > 0 ? `, minimum ${qtyLabel(Number(r.min_qty), r.unit)}` : ""}
                   </span>
                   {r.low && <span className="pill pill-bad" data-low-pill>Sous le minimum</span>}
-                  {r.low && me.role === "manager" && r.supplier_id && (
+                  {r.low && can(me.role, "purchasing.write") && r.supplier_id && (
                     <Link className="link" href={`/admin/stock/commandes/new?fournisseur=${r.supplier_id}`} data-order-low>Commander</Link>
                   )}
                 </span>

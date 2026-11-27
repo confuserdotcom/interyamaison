@@ -1,6 +1,6 @@
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDateTime, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { SLOT_LABEL, isSlot } from "@/lib/deliveries/plan";
 import { type DeliveryNoteData, deliveryNotePdf } from "@/lib/pdf/delivery";
@@ -13,7 +13,7 @@ const missing = () => new Response("Livraison introuvable.", { status: 404 });
 
 /** the delivery note (bon de livraison): printed and taped to the parcel, or shown to the client */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  await requireTeam();
+  await requireCan("deliveries.read");
   const { id } = await params;
   if (!UUID.test(id)) return missing();
   const sb = await supabaseServer();

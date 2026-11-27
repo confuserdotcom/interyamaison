@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { DemoPanel } from "./DemoPanel";
 
@@ -8,7 +8,7 @@ export const maxDuration = 60;
 
 /** a week of made-up work to show the panel, removed in one step before real use */
 export default async function Demo() {
-  await requireManager();
+  await requireCan("practice.wipe");
   const sb = await supabaseServer();
   const { data } = await sb.rpc("demo_state");
   const n = (data ?? { clients: 0, orders: 0, materials: 0, suppliers: 0 }) as { clients: number; orders: number; materials: number; suppliers: number };

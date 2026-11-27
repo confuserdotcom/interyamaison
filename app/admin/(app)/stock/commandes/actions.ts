@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireManager, requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { parseQty } from "@/lib/stock/bom";
 import { type LineIn, PURCHASE_NUMBER, parseLines, purchaseRefusal } from "@/lib/stock/purchase";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ export type PurchaseState = { seq: number; error?: string; row?: number; values?
 
 /** a new purchase order, or a draft changed: manager only */
 export async function savePurchase(prev: PurchaseState, f: FormData): Promise<PurchaseState> {
-  await requireManager();
+  await requireCan("purchasing.write");
   const seq = prev.seq + 1;
   const id = String(f.get("id") ?? "");
   const s = (k: string) => String(f.get(k) ?? "").trim();
@@ -52,7 +52,7 @@ async function byNumber(number: string) {
 
 /** the draft went to the supplier */
 export async function sendPurchase(number: string): Promise<{ error?: string }> {
-  await requireManager();
+  await requireCan("purchasing.write");
   const p = await byNumber(number);
   if (!p) return { error: purchaseRefusal({ message: "not_found" }) };
   const { error } = await p.sb.rpc("send_purchase", { p_id: p.id, p_version: p.version });
@@ -62,7 +62,7 @@ export async function sendPurchase(number: string): Promise<{ error?: string }> 
 }
 
 export async function cancelPurchase(number: string): Promise<{ error?: string }> {
-  await requireManager();
+  await requireCan("purchasing.write");
   const p = await byNumber(number);
   if (!p) return { error: purchaseRefusal({ message: "not_found" }) };
   const { error } = await p.sb.rpc("cancel_purchase", { p_id: p.id, p_version: p.version });
@@ -73,7 +73,7 @@ export async function cancelPurchase(number: string): Promise<{ error?: string }
 
 /** what arrived, line by line: the whole team */
 export async function receivePurchase(number: string, got: { line: string; qty: string }[]): Promise<{ error?: string; ok?: string }> {
-  await requireTeam();
+  await requireCan("stock.move");
   const p = await byNumber(number);
   if (!p) return { error: purchaseRefusal({ message: "not_found" }) };
   const lines: { line: string; qty: number }[] = [];
@@ -95,7 +95,7 @@ export type CountResult = { error?: string; diffs?: { material: string; name: st
 
 /** a count session: what is on the shelf, with one reason */
 export async function countStock(counts: { material: string; qty: string }[], reason: string): Promise<CountResult> {
-  await requireTeam();
+  await requireCan("stock.move");
   const list: { material: string; qty: number }[] = [];
   for (const c of counts.slice(0, 500)) {
     if (!c.qty.trim()) continue;

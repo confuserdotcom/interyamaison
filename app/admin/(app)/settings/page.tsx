@@ -1,14 +1,14 @@
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDateTime } from "@/lib/admin/time";
 import type { FactsValues } from "@/lib/admin/factsForm";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { FactsForm } from "./FactsForm";
 
 export const metadata = { title: "Réglages" };
 
 export default async function Settings() {
-  await requireManager();
+  await requireCan("automations", "users.manage", "company.manage");
   const sb = await supabaseServer();
   const { data: row, error } = await sb.from("business_facts").select("*").eq("id", 1).single();
   if (error || !row) throw new Error("business_facts row 1 is missing");

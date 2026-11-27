@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { refusal } from "@/lib/quotes/labels";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -16,7 +16,7 @@ const back = (f: FormData) => {
 
 /** manager: a delivered client's link stays open 90 more days */
 export async function extendClientLink(prev: LinkActState, f: FormData): Promise<LinkActState> {
-  await requireManager();
+  await requireCan("pricing.override");
   const seq = prev.seq + 1;
   const id = String(f.get("link") ?? "");
   if (!UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };
@@ -30,7 +30,7 @@ export async function extendClientLink(prev: LinkActState, f: FormData): Promise
 
 /** manager: the old link stops at once, the thread gets a new one */
 export async function resetClientLink(prev: LinkActState, f: FormData): Promise<LinkActState> {
-  await requireManager();
+  await requireCan("pricing.override");
   const seq = prev.seq + 1;
   const id = String(f.get("link") ?? "");
   if (!UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };

@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
 import { approvedImage, isOwnPhotoUrl, isShot, withApproved } from "@/lib/admin/photoApprove";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import type { Product } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ const field = (f: FormData, k: string) => String(f.get(k) ?? "");
  * this read and this write (version check).
  */
 export async function approvePhoto(form: FormData): Promise<SheetResult> {
-  await requireManager();
+  await requireCan("catalogue.write");
   const slug = field(form, "slug"), url = field(form, "url"), shot = field(form, "shot"), finish = field(form, "finish") || undefined;
   const size = (k: string, d: number) => { const n = Math.round(Number(field(form, k))); return n >= 100 && n <= 8000 ? n : d; };
   const w = size("w", 1200), h = size("h", 1500);
@@ -37,7 +37,7 @@ export async function approvePhoto(form: FormData): Promise<SheetResult> {
 
 /** removes a proposed picture from Storage (and from the product, if it was live) */
 export async function rejectPhoto(form: FormData): Promise<SheetResult> {
-  await requireManager();
+  await requireCan("catalogue.write");
   const slug = field(form, "slug"), url = field(form, "url");
   if (!isOwnPhotoUrl(url, process.env.NEXT_PUBLIC_SUPABASE_URL, slug)) return { error: "Cette image ne vient pas du dossier de ce produit." };
   const sb = await supabaseServer();

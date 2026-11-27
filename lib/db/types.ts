@@ -343,75 +343,19 @@ isOneToOne: false
                   ]
                 },"leads": {
                   Row: {
-                    "id": string,"created_at": string,"kind": string,"name": string | null,"phone": string | null,"message": string | null,"upload": string | null,"analysis": Json | null,"handled": boolean,"version": number,"updated_at": string,"updated_by": string | null
+                    "analysis": Json | null,"created_at": string,"handled": boolean,"id": string,"kind": string,"message": string | null,"name": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"upload": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"created_at"?: string,"kind": string,"name"?: string | null,"phone"?: string | null,"message"?: string | null,"upload"?: string | null,"analysis"?: Json | null,"handled"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "analysis"?: Json | null,"created_at"?: string,"handled"?: boolean,"id"?: string,"kind": string,"message"?: string | null,"name"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"upload"?: string | null,"version"?: number
                   }
                   Update: {
-                    "id"?: string,"created_at"?: string,"kind"?: string,"name"?: string | null,"phone"?: string | null,"message"?: string | null,"upload"?: string | null,"analysis"?: Json | null,"handled"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "analysis"?: Json | null,"created_at"?: string,"handled"?: boolean,"id"?: string,"kind"?: string,"message"?: string | null,"name"?: string | null,"phone"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"upload"?: string | null,"version"?: number
                   }
                   Relationships: [
                     
                   ]
-},"shop_orders": {
-                  Row: {
-                    "id": string,"ref": string,"created_at": string,"status": Database["public"]['Enums']["shop_order_status"],"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"lang": string,"customer_name": string,"phone": string,"email": string | null,"city": string,"address": string | null,"zone": string,"note": string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit": number,"paid": number,"has_estimate": boolean,"source": string | null,"staff_note": string | null,"version": number,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: string,"ref": string,"created_at"?: string,"status"?: Database["public"]['Enums']["shop_order_status"],"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"lang"?: string,"customer_name": string,"phone": string,"email"?: string | null,"city": string,"address"?: string | null,"zone": string,"note"?: string | null,"lines": NonNullable<Json>,"subtotal": number,"delivery": number,"total": number,"deposit"?: number,"paid"?: number,"has_estimate"?: boolean,"source"?: string | null,"staff_note"?: string | null,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "id"?: string,"ref"?: string,"created_at"?: string,"status"?: Database["public"]['Enums']["shop_order_status"],"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"lang"?: string,"customer_name"?: string,"phone"?: string,"email"?: string | null,"city"?: string,"address"?: string | null,"zone"?: string,"note"?: string | null,"lines"?: NonNullable<Json>,"subtotal"?: number,"delivery"?: number,"total"?: number,"deposit"?: number,"paid"?: number,"has_estimate"?: boolean,"source"?: string | null,"staff_note"?: string | null,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-},"products": {
-                  Row: {
-                    "id": string,"slug": string,"category": string,"position": number,"active": boolean,"featured": boolean,"data": NonNullable<Json>,"created_at": string,"version": number,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: string,"slug": string,"category": string,"position"?: number,"active"?: boolean,"featured"?: boolean,"data": NonNullable<Json>,"created_at"?: string,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "id"?: string,"slug"?: string,"category"?: string,"position"?: number,"active"?: boolean,"featured"?: boolean,"data"?: NonNullable<Json>,"created_at"?: string,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-},"shop_reviews": {
-                  Row: {
-                    "id": string,"created_at": string,"author": string,"city": string | null,"rating": number,"body": string,"product_slug": string | null,"photo": string | null,"published": boolean,"version": number,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: string,"created_at"?: string,"author": string,"city"?: string | null,"rating": number,"body": string,"product_slug"?: string | null,"photo"?: string | null,"published"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "id"?: string,"created_at"?: string,"author"?: string,"city"?: string | null,"rating"?: number,"body"?: string,"product_slug"?: string | null,"photo"?: string | null,"published"?: boolean,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-},"shop_settings": {
-                  Row: {
-                    "id": number,"data": NonNullable<Json>,"version": number,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "id"?: number,"data"?: NonNullable<Json>,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "id"?: number,"data"?: NonNullable<Json>,"version"?: number,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
-},"materials": {
+                },"materials": {
                   Row: {
                     "active": boolean,"cost_c": number,"created_at": string,"created_by": string | null,"demo": boolean,"id": string,"kind": Database["public"]['Enums']["material_kind"],"min_qty": number,"name": string,"note": string | null,"on_hand": number,"supplier_id": string | null,"unit": Database["public"]['Enums']["stock_unit"],"updated_at": string,"updated_by": string | null,"variant": string | null,"version": number
                   }
@@ -776,6 +720,20 @@ isOneToOne: false
       referencedRelation: "production_board"
       referencedColumns: ["id"]
     }
+                  ]
+                },"products": {
+                  Row: {
+                    "active": boolean,"category": string,"created_at": string,"data": NonNullable<Json>,"featured": boolean,"id": string,"position": number,"slug": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"category": string,"created_at"?: string,"data": NonNullable<Json>,"featured"?: boolean,"id"?: string,"position"?: number,"slug": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"category"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"featured"?: boolean,"id"?: string,"position"?: number,"slug"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"profiles": {
                   Row: {
@@ -1197,6 +1155,62 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"role_caps": {
+                  Row: {
+                    "cap": string,"mfa": boolean,"role": Database["public"]['Enums']["app_role"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cap": string,"mfa": boolean,"role": Database["public"]['Enums']["app_role"]
+                  }
+                  Update: {
+                    "cap"?: string,"mfa"?: boolean,"role"?: Database["public"]['Enums']["app_role"]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_orders": {
+                  Row: {
+                    "address": string | null,"city": string,"created_at": string,"customer_name": string,"delivery": number,"deposit": number,"email": string | null,"has_estimate": boolean,"id": string,"lang": string,"lines": NonNullable<Json>,"note": string | null,"paid": number,"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source": string | null,"staff_note": string | null,"status": Database["public"]['Enums']["shop_order_status"],"subtotal": number,"total": number,"updated_at": string,"updated_by": string | null,"version": number,"zone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"city": string,"created_at"?: string,"customer_name": string,"delivery": number,"deposit"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines": NonNullable<Json>,"note"?: string | null,"paid"?: number,"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal": number,"total": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone": string
+                  }
+                  Update: {
+                    "address"?: string | null,"city"?: string,"created_at"?: string,"customer_name"?: string,"delivery"?: number,"deposit"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines"?: NonNullable<Json>,"note"?: string | null,"paid"?: number,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone"?: string,"ref"?: string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal"?: number,"total"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_reviews": {
+                  Row: {
+                    "author": string,"body": string,"city": string | null,"created_at": string,"id": string,"photo": string | null,"product_slug": string | null,"published": boolean,"rating": number,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author": string,"body": string,"city"?: string | null,"created_at"?: string,"id"?: string,"photo"?: string | null,"product_slug"?: string | null,"published"?: boolean,"rating": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "author"?: string,"body"?: string,"city"?: string | null,"created_at"?: string,"id"?: string,"photo"?: string | null,"product_slug"?: string | null,"published"?: boolean,"rating"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_settings": {
+                  Row: {
+                    "data": NonNullable<Json>,"id": number,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "data"?: NonNullable<Json>,"id"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "data"?: NonNullable<Json>,"id"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stock_moves": {
                   Row: {
                     "cost_c": number | null,"created_at": string,"created_by": string | null,"id": string,"kind": Database["public"]['Enums']["move_kind"],"material_id": string,"order_id": string | null,"qty": number,"reason": string | null
@@ -1561,11 +1575,6 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_search":
-{ Args: { "lim"?: number,"q": string }; Returns: {
-              "href": string,"id": string,"kind": string,"ref": string,"status": string,"subtitle": string,"title": string
-            }[]
-                           },
             "accept_quote":
 { Args: { "p_id": string,"p_version": number }; Returns: string
                            },
@@ -1580,6 +1589,11 @@ isOneToOne: false
                            },
 "add_order_photo":
 { Args: { "p_item": string,"p_order": string,"p_path": string,"p_step": Database["public"]['Enums']["step_kind"] }; Returns: string
+                           },
+"admin_search":
+{ Args: { "lim"?: number,"q": string }; Returns: {
+              "href": string,"id": string,"kind": string,"ref": string,"status": string,"subtitle": string,"title": string
+            }[]
                            },
 "apply_move":
 { Args: { "p_cost": number,"p_kind": Database["public"]['Enums']["move_kind"],"p_material": string,"p_order": string,"p_qty": number,"p_reason": string }; Returns: undefined
@@ -1608,6 +1622,9 @@ isOneToOne: false
 "automation_due_core":
 { Args: { "p_now"?: string }; Returns: Json
                            },
+"can":
+{ Args: { "p_cap": string }; Returns: boolean
+                           },
 "cancel_order":
 { Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
                            },
@@ -1619,6 +1636,9 @@ isOneToOne: false
                            },
 "change_price":
 { Args: { "p_amount": number,"p_order": string,"p_reason": string,"p_version": number }; Returns: undefined
+                           },
+"check_can":
+{ Args: { "p_cap": string }; Returns: undefined
                            },
 "check_team":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -1752,6 +1772,9 @@ isOneToOne: false
 { Args: { "p_cost": number,"p_kind": string,"p_material": string,"p_qty": number,"p_reason": string,"p_version": number }; Returns: number
                            },
 "my_notify_prefs":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_work":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "new_token":
@@ -1905,7 +1928,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "manager"|"staff","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece"
+            "app_role": "owner"|"manager"|"staff"|"artisan"|"accountant","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2025,7 +2048,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["manager", "staff"],"shop_order_status": ["new","confirmed","deposit_paid","in_production","ready","delivered","cancelled"],"shop_payment_status": ["unpaid","deposit_paid","paid","refunded"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"]
+            "app_role": ["owner", "manager", "staff", "artisan", "accountant"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"shop_order_status": ["new", "confirmed", "deposit_paid", "in_production", "ready", "delivered", "cancelled"],"shop_payment_status": ["unpaid", "deposit_paid", "paid", "refunded"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"]
           }
         }
 } as const

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, todayLocal, utcToLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { whatsappSender } from "@/lib/integrations/whatsapp";
@@ -32,7 +32,7 @@ type VisitMeta = { action?: string; kind?: string; starts_at?: string };
 const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
 
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("sales.read");
   const { number } = await params;
   const { erreur } = await searchParams;
   if (!/^D-\d{4}-\d{4,}$/.test(number)) notFound();

@@ -1,7 +1,7 @@
 import { ChevronRight, Inbox, Search } from "lucide-react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { SOURCE, STATUS, TABS, type Source, type Status, type Tab, isLate, isTab, searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
@@ -20,7 +20,7 @@ const href = (cur: Search, patch: Search) => {
 };
 
 export default async function Requests({ searchParams }: { searchParams: Promise<Search> }) {
-  const me = await requireTeam();
+  const me = await requireCan("sales.read");
   const sp = await searchParams;
   const tab: Tab = isTab(sp.tab) ? sp.tab : "todo";
   const source = sp.source && sp.source in SOURCE ? (sp.source as Source) : undefined;

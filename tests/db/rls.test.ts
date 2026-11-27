@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { type TestUser, anon, makeUser, service, signedIn } from "./clients";
 
-let manager: TestUser, staff: TestUser;
+let owner: TestUser, manager: TestUser, staff: TestUser;
 const facts = async () => (await service().from("business_facts").select("*").eq("id", 1).single()).data!;
 
 beforeAll(async () => {
+  owner = await makeUser("owner", "Propriétaire Test");
   manager = await makeUser("manager", "Gérant Test");
   staff = await makeUser("staff", "Staff Test");
 });
@@ -23,15 +24,22 @@ describe("business facts", () => {
     expect((await facts()).city).toBe(before.city);
   });
 
-  test("the manager can, and version, author and history follow", async () => {
+  test("the manager cannot; only the owner changes them", async () => {
     const before = await facts();
-    const m = await signedIn(manager);
+    const g = await signedIn(manager);
+    await g.from("business_facts").update({ city: "Rabat" }).eq("id", 1);
+    expect((await facts()).city).toBe(before.city);
+  });
+
+  test("the owner can, and version, author and history follow", async () => {
+    const before = await facts();
+    const m = await signedIn(owner);
     const { data } = await m.from("business_facts").update({ street: "Test street" })
       .eq("id", 1).eq("version", before.version).select("version, updated_by, street").single();
-    expect(data).toEqual({ version: before.version + 1, updated_by: manager.id, street: "Test street" });
+    expect(data).toEqual({ version: before.version + 1, updated_by: owner.id, street: "Test street" });
     const { data: log } = await m.from("activity").select("actor, action, before, after")
       .eq("table_name", "business_facts").order("id", { ascending: false }).limit(1).single();
-    expect(log!.actor).toBe(manager.id);
+    expect(log!.actor).toBe(owner.id);
     expect(log!.action).toBe("update");
     expect((log!.before as { street: string }).street).toBe(before.street);
     expect((log!.after as { street: string }).street).toBe("Test street");
@@ -101,14 +109,19 @@ describe("profiles", () => {
     expect(data).toEqual([]);
   });
 
-  test("the last active manager can't be demoted or deactivated", async () => {
-    const a = await makeUser("manager", "A"), b = await makeUser("manager", "B");
+  test("the last active owner can't be demoted or deactivated", async () => {
+    const a = await makeUser("owner", "A"), b = await makeUser("owner", "B");
     const svc = service();
-    await svc.from("profiles").update({ active: false }).eq("role", "manager").not("id", "in", `(${a.id},${b.id})`);
-    expect((await svc.from("profiles").update({ role: "staff" }).eq("id", b.id)).error).toBeNull();
-    const { error } = await svc.from("profiles").update({ active: false }).eq("id", a.id);
-    expect(error?.message).toMatch(/at least one active manager/);
-    await svc.from("profiles").update({ active: true }).eq("role", "manager");
+    const { data: others } = await svc.from("profiles").select("id").eq("role", "owner").eq("active", true).not("id", "in", `(${a.id},${b.id})`);
+    const ids = (others ?? []).map((r) => r.id);
+    try {
+      if (ids.length) await svc.from("profiles").update({ active: false }).in("id", ids);
+      expect((await svc.from("profiles").update({ role: "staff" }).eq("id", b.id)).error).toBeNull();
+      const { error } = await svc.from("profiles").update({ active: false }).eq("id", a.id);
+      expect(error?.message).toMatch(/at least one active owner/);
+    } finally {
+      if (ids.length) await svc.from("profiles").update({ active: true }).in("id", ids);
+    }
   });
 });
 

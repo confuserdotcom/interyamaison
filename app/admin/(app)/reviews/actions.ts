@@ -1,13 +1,13 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
-import { type FormState, requireManager } from "@/lib/auth/session";
+import { requireCan, type FormState } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const STATUS = { approve: "approved", hide: "hidden", reopen: "new" } as const;
 
 /** the manager publishes, hides or reopens a review, or answers it; the site follows at once */
 export async function decideReview(_: FormState, form: FormData): Promise<FormState> {
-  await requireManager();
+  await requireCan("catalogue.write");
   const id = String(form.get("id") ?? ""), version = Number(form.get("version")), act = String(form.get("do") ?? "");
   if (!/^[0-9a-f-]{36}$/.test(id) || !Number.isInteger(version)) return { error: "Avis inconnu." };
   let patch: { status?: string; reply?: string | null };

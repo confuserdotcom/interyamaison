@@ -1,4 +1,4 @@
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { todayLocal, formatDay } from "@/lib/admin/time";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit } from "@/lib/stock/bom";
 import { variantLabel } from "@/lib/stock/form";
@@ -10,7 +10,7 @@ export const metadata = { title: "Inventaire" };
 
 /** the count screen for the phone: type what is on the shelf, by kind */
 export default async function Count() {
-  await requireTeam();
+  await requireCan("stock.move");
   const sb = await supabaseServer();
   const { data, error } = await sb.from("material_list").select("id, name, kind, variant, unit, on_hand").eq("active", true).order("name");
   const rows = (data ?? []).map((m) => ({

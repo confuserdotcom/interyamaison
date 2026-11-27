@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { parseDelivery } from "@/lib/deliveries/plan";
 import { formatMAD } from "@/lib/money";
 import { photoPath, signaturePath, uploadLink } from "@/lib/production/photos";
@@ -24,7 +24,7 @@ export type DeliveryState = { seq: number; ok?: string; error?: string };
 
 /** plan a delivery, or change one not yet delivered */
 export async function saveDelivery(_: DeliveryState, f: FormData): Promise<DeliveryState> {
-  await requireTeam();
+  await requireCan("deliveries.write");
   const seq = Number(f.get("seq") ?? 0) + 1;
   const id = String(f.get("id") ?? ""), order = String(f.get("order") ?? ""), number = String(f.get("number") ?? "");
   if ((id && !UUID.test(id)) || (!id && !UUID.test(order))) return { seq, error: "Cette commande n'existe plus." };
@@ -41,7 +41,7 @@ export async function saveDelivery(_: DeliveryState, f: FormData): Promise<Deliv
 
 /** on its way, delivered (with or without a signature) or cancelled; the order and the client follow */
 export async function moveDelivery(id: string, to: "out" | "delivered" | "cancelled", sign?: { by: string; path: string } | null): Promise<{ error?: string; moved?: string }> {
-  await requireTeam();
+  await requireCan("deliveries.write");
   if (typeof id !== "string" || !UUID.test(id) || !["out", "delivered", "cancelled"].includes(to)) return { error: "Cette livraison n'existe plus." };
   const by = typeof sign?.by === "string" ? sign.by.trim().slice(0, 80) : "";
   const path = typeof sign?.path === "string" ? sign.path : null;
@@ -69,7 +69,7 @@ async function delivery(id: unknown) {
 
 /** a one-time upload link for the client's signature (PNG) or an arrival photo (JPEG) */
 export async function startUpload(deliveryId: string, kind: "signature" | "photo"): Promise<{ error?: string; url?: string; path?: string }> {
-  await requireTeam();
+  await requireCan("deliveries.write");
   const x = await delivery(deliveryId);
   if (!x) return { error: "Cette livraison n'existe plus." };
   if (x.d.status === "cancelled" || (kind === "signature" && x.d.status === "delivered")) return { error: refusal({ message: kind === "signature" ? "bad_move" : "delivery_closed" }, formatMAD) };
@@ -81,7 +81,7 @@ export async function startUpload(deliveryId: string, kind: "signature" | "photo
 
 /** the uploaded arrival photo joins the delivery and the order's photos */
 export async function saveDeliveryPhoto(deliveryId: string, path: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("deliveries.write");
   const x = await delivery(deliveryId);
   if (!x) return { error: "Cette livraison n'existe plus." };
   const { error } = await x.sb.rpc("add_delivery_photo", { p_delivery: x.d.id, p_path: String(path ?? "") });

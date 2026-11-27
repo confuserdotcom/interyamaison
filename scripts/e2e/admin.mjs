@@ -46,21 +46,35 @@ const screenRules = async (b, name) => {
   check(!(await b.ev("[...document.querySelectorAll('nav a')].some(a=>a.textContent.includes('Réglages'))")), `${tag}: staff has no Réglages link`);
   await b.go(`${base}/admin/settings`);
   check((await b.url()).startsWith("/admin?refuse=1"), `${tag}: staff is refused Réglages`);
-  check(await b.ev("document.querySelector('[role=alert]')?.textContent.includes('réservée au gérant')"), `${tag}: staff is told why`);
+  check(await b.ev("document.querySelector('[role=alert]')?.textContent.includes('Votre rôle n’ouvre pas cette page')"), `${tag}: staff is told why`);
   check(b.errors.length === 0, `${tag}: staff, no console errors (${b.errors.slice(0, 2).join(" | ")})`);
   b.close();
 }
 
-// manager
+// manager: two-step login, then no company or team settings
+{
+  const m = await open(w, h);
+  await login(m, team.manager.email, team.manager.password);
+  check((await m.url()) === "/admin/mfa", `${tag}: manager is asked for the code`);
+  await m.fill('input[name="code"]', totp(team.manager.totpSecret));
+  await m.click("[data-verify]");
+  check(await m.wait("location.pathname === '/admin'"), `${tag}: manager is in after the code`);
+  await m.go(`${base}/admin/settings/users`);
+  check((await m.url()).startsWith("/admin?refuse=1"), `${tag}: manager is refused the team page`);
+  check(m.errors.length === 0, `${tag}: manager, no console errors (${m.errors.slice(0, 2).join(" | ")})`);
+  m.close();
+}
+
+// owner
 const b = await open(w, h);
-await login(b, team.manager.email, team.manager.password);
-check((await b.url()) === "/admin/mfa", `${tag}: manager is asked for the code`);
+await login(b, team.owner.email, team.owner.password);
+check((await b.url()) === "/admin/mfa", `${tag}: owner is asked for the code`);
 await b.go(`${base}/admin/settings`);
 check((await b.url()) === "/admin/mfa", `${tag}: no page opens before the code`);
 await b.fill('input[name="code"]', "000000");
 await b.click("[data-verify]");
 check(await b.wait("document.querySelector('[role=alert]')?.textContent.includes('Code incorrect')"), `${tag}: a wrong code is refused`);
-await b.fill('input[name="code"]', totp(team.manager.totpSecret));
+await b.fill('input[name="code"]', totp(team.owner.totpSecret));
 await b.click("[data-verify]");
 check(await b.wait("location.pathname === '/admin'"), `${tag}: correct code opens the admin`);
 await screenRules(b, "today");
@@ -145,7 +159,7 @@ const link = await b.ev("document.querySelector('[data-invite-link]').value");
 await b.go(`${base}/admin/settings/services`);
 await screenRules(b, "services");
 check(await b.ev("document.querySelector('[data-service=supabase]')?.dataset.on === 'true'"), `${tag}: services page shows the database on`);
-check(b.errors.length === 0, `${tag}: manager, no console errors (${b.errors.slice(0, 2).join(" | ")})`);
+check(b.errors.length === 0, `${tag}: owner, no console errors (${b.errors.slice(0, 2).join(" | ")})`);
 b.close();
 
 await sleep(100);

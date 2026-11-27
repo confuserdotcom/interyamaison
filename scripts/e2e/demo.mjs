@@ -44,7 +44,7 @@ const login = async (b, who) => {
 };
 
 const m = await open(w, h);
-await login(m, team.manager);
+await login(m, team.owner);
 await m.go(`${base}/admin/settings/demo`);
 
 // a run that stopped half-way leaves the demo loaded: start from empty

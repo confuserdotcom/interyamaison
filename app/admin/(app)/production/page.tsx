@@ -2,7 +2,7 @@ import { Hammer } from "lucide-react";
 import Link from "next/link";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
 import { formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { BOARD, isLate } from "@/lib/production/steps";
 import { supabaseServer } from "@/lib/supabase/server";
 import { BoardMove } from "./BoardMove";
@@ -22,7 +22,7 @@ type Row = { id: string | null; number: string | null; status: string | null; du
  * (D6). "Voir tout" opens one stage as a paged list, 50 at a time.
  */
 export default async function Production({ searchParams }: { searchParams: Promise<Sp> }) {
-  await requireTeam();
+  await requireCan("production.work");
   const sp = await searchParams;
   const sb = await supabaseServer();
   const today = todayLocal();

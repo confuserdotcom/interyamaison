@@ -2,15 +2,15 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { groupHits } from "@/lib/admin/search/kinds";
 import { searchAll } from "@/lib/admin/search/server";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 
 export const metadata = { title: "Rechercher" };
 
 /** search everything: the phone's "Rechercher", and the page the palette falls back to without JavaScript */
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireStaff();
+  const me = await requireCan("team");
   const q = String((await searchParams).q ?? "").slice(0, 100);
-  const { hits, failed } = await searchAll(q, 50);
+  const { hits, failed } = await searchAll(me.role, q, 50);
   const groups = groupHits(hits);
   return (
     <>

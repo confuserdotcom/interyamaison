@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 import { UsersPanel } from "./UsersPanel";
@@ -11,7 +11,7 @@ const PAGE = 50;
 
 /** the team, newest first (a fresh invitation is on top), 50 at a time (D6) */
 export default async function Users({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
-  const me = await requireManager();
+  const me = await requireCan("users.manage");
   const { after } = await searchParams;
   const cur = decodeCursor(after);
   let q = (await supabaseServer()).from("profiles").select("id, full_name, role, active, version, created_at");

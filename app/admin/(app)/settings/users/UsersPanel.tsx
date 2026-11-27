@@ -1,7 +1,7 @@
 "use client";
 import { Copy, MessageCircle, UserPlus } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
-import type { Role } from "@/lib/auth/access";
+import { ROLES, ROLE_LABEL, type Role } from "@/lib/admin/permissions/matrix";
 import { Alert } from "../../../Alert";
 import { Field } from "../../../Field";
 import { type InviteState, invite, setActive, setRole } from "./actions";
@@ -28,16 +28,16 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
                   <span className="meta">{p.email}</span>
                 </span>
                 <span className="row">
-                  <span className={p.role === "manager" ? "pill pill-brass" : "pill"}>{p.role === "manager" ? "Gérant" : "Atelier"}</span>
+                  <span className={p.role === "owner" ? "pill pill-brass" : "pill"} data-role={p.role}>{ROLE_LABEL[p.role]}</span>
                   {!p.active ? <span className="pill pill-bad">Accès coupé</span> : p.pending && <span className="pill">Invitation envoyée</span>}
                 </span>
               </div>
               {p.id !== me && (
                 <div className="list-actions">
-                  <button type="button" className="btn btn-quiet btn-small" disabled={busy}
-                    onClick={() => run(() => setRole(p.id, p.role === "manager" ? "staff" : "manager", p.version))}>
-                    {p.role === "manager" ? "Passer en atelier" : "Passer gérant"}
-                  </button>
+                  <select aria-label={`Rôle de ${p.full_name}`} data-role-of={p.email} value={p.role} disabled={busy}
+                    onChange={(e) => { const r = e.currentTarget.value as Role; run(() => setRole(p.id, r, p.version)); }}>
+                    {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                  </select>
                   {p.active && confirm !== p.id && (
                     <button type="button" className="btn btn-danger btn-small" data-cut={p.email} disabled={busy} onClick={() => setConfirm(p.id)}>Couper l&apos;accès</button>
                   )}
@@ -65,6 +65,8 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
   );
 }
 
+const ROLE_HELP = "Propriétaire : tout, y compris l'équipe. Gérant : tout sauf l'équipe et la société. Atelier : ventes et production, sans les réglages. Artisan : production, livraisons et stock, sans les prix. Comptable : lecture seule des ventes, achats et rapports.";
+
 function InviteForm() {
   const [state, action, pending] = useActionState<InviteState, FormData>(invite, { seq: 0 });
   const [copied, setCopied] = useState(false);
@@ -82,11 +84,10 @@ function InviteForm() {
           <Field id="i-name" label="Nom">{(a) => <input {...a} name="name" autoComplete="off" maxLength={80} defaultValue={v.name} />}</Field>
           <Field id="i-email" label="E-mail">{(a) => <input {...a} name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="off" defaultValue={v.email} />}</Field>
         </div>
-        <Field id="i-role" label="Rôle" help="Le gérant voit tout, y compris les réglages et l'équipe.">
+        <Field id="i-role" label="Rôle" help={ROLE_HELP}>
           {(a) => (
             <select {...a} name="role" defaultValue={v.role}>
-              <option value="staff">Atelier</option>
-              <option value="manager">Gérant</option>
+              {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
             </select>
           )}
         </Field>

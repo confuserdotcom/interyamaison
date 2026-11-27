@@ -1,4 +1,4 @@
-// A local dev account with every right: root@interya.local / rootrootroot, manager role,
+// A local dev account with every right: root@interya.local / rootrootroot, owner role,
 // two-step login enrolled (secret written to scripts/db/.dev-root.json, gitignored).
 // Refuses to run against anything but the local Supabase.
 import { execFileSync } from "node:child_process";
@@ -20,7 +20,7 @@ if (!user) {
   user = r.data.user;
 }
 else await svc.auth.admin.updateUserById(user.id, { password: ROOT.password });
-const { error: pe } = await svc.from("profiles").upsert({ id: user.id, full_name: ROOT.name, role: "manager", active: true });
+const { error: pe } = await svc.from("profiles").upsert({ id: user.id, full_name: ROOT.name, role: "owner", active: true });
 if (pe) throw pe;
 
 const c = createClient(st.API_URL, st.ANON_KEY, opts);

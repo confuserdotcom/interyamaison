@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { THEME_COOKIE, parseTheme } from "@/lib/admin/theme";
 import { groupsFor } from "@/lib/admin/nav";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { ICONS } from "../icons";
 import { signOut } from "../signout/actions";
 import { ThemeSwitch } from "../ThemeSwitch";
@@ -12,7 +12,7 @@ export const metadata = { title: "Menu" };
 
 /** the phone's "Plus": every place the person can use, grouped as on the desk sidebar */
 export default async function MenuPage() {
-  const me = await requireStaff();
+  const me = await requireCan("team");
   const groups = groupsFor(me.role);
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (

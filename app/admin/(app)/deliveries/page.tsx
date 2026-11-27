@@ -1,7 +1,7 @@
 import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, deliveryPill, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -32,7 +32,7 @@ const OPEN_CAP = 200;
 
 /** the deliveries: what leaves today and this week, what is late, what couriers still carry, what is ready with no delivery yet */
 export default async function Deliveries({ searchParams }: { searchParams: Promise<{ qui?: string }> }) {
-  await requireTeam();
+  await requireCan("deliveries.read");
   const { qui = "" } = await searchParams;
   const sb = await supabaseServer();
   const today = todayLocal();

@@ -1,11 +1,11 @@
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { csvFile } from "@/lib/dashboard/csv";
 import { PARTS, csvParts, isPart } from "@/lib/dashboard/report";
 import { load, loadSite } from "../data";
 
 /** the dashboard as CSV for Excel: one part (?part=money) or every part; manager only */
 export async function GET(req: Request) {
-  await requireManager();
+  await requireCan("reports.read");
   const u = new URL(req.url).searchParams;
   const part = u.get("part");
   if (part && !isPart(part)) return new Response("Partie inconnue.", { status: 404 });
