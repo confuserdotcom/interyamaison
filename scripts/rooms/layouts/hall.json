@@ -1,0 +1,11 @@
+{
+  "$comment": "The hall's set, in the studio's metres (see living.json for the axes). Positions follow components/studio/rooms.tsx Hall(): the console under the mirror, its top at ROOMS.hall's surface; the bench under the coat pegs; the plant by the far corner. The pegs, the coat, the door, the runner and the umbrella stand stay drawn in code.",
+  "room": { "W": 6, "H": 3, "D": 5.4, "window": { "at": [1.6, 2.05], "size": [0.9, 0.7] } },
+  "pieces": [
+    { "id": "console", "model": "ClassicConsole_01", "at": [0, 0, 0.02], "against": "wall", "face": "room", "fit": { "height": 0.8 } },
+    { "id": "vase", "model": "ceramic_vase_04", "at": [0.36, "top:console", 0.2], "face": "room", "fit": { "height": 0.3 } },
+    { "id": "bowl", "model": "wooden_bowl_01", "at": [-0.3, "top:console", 0.2], "face": "room", "fit": { "width": 0.28 } },
+    { "id": "bench", "model": "painted_wooden_bench", "at": [2.2, 0, 0.04], "against": "wall", "face": "room", "fit": { "width": 1.0 } },
+    { "id": "plant", "model": "potted_plant_02", "at": [-2.3, 0, 4.6], "face": "room", "fit": { "height": 0.95 } }
+  ]
+}
