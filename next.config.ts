@@ -23,6 +23,11 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        // the admin app's manifest and icons: re-read by the browser on page changes, so they come from its cache
+        source: "/:file(admin-manifest\\.webmanifest|admin-icon-.*\\.png)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
         source: "/admin/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store" },
