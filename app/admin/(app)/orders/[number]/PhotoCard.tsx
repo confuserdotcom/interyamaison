@@ -1,6 +1,6 @@
 "use client";
 import { Camera, Eye, EyeOff } from "lucide-react";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { STEP_LABEL, type Step } from "@/lib/production/steps";
 import { Alert } from "../../../Alert";
 import { savePhoto, showPhoto, startPhoto } from "../photoActions";
@@ -28,6 +28,8 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
   const [ok, setOk] = useState<string>();
   const [, run] = useTransition();
   const sel = useId();
+  // shown/hidden flips at once; if the server refuses, the transition ends and the photo returns to what the server holds
+  const [list, flip] = useOptimistic(photos, (cur, id: string) => cur.map((p) => (p.id === id ? { ...p, shown: !p.shown } : p)));
 
   async function send(file: File) {
     setBusy(true); setError(undefined); setOk(undefined);
@@ -77,11 +79,11 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
       )}
       {error && <Alert kind="bad">{error}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
-      {photos.length === 0 ? (
+      {list.length === 0 ? (
         <p className="meta">Aucune photo. Une photo prise à l&apos;atelier ou à la livraison apparaît aussi sur le lien du client.</p>
       ) : (
         <ul className="photo-grid">
-          {photos.map((p) => (
+          {list.map((p) => (
             <li key={p.id} data-photo={p.shown ? "shown" : "hidden"}>
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className="photo-frame">
@@ -92,7 +94,7 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
               <span className="meta">{p.delivery ? "Livraison, " : p.step ? `${STEP_LABEL[p.step]}, ` : ""}{p.who}, {p.at}</span>
               {!locked && (
                 <button type="button" className="btn btn-quiet btn-small" aria-pressed={!p.shown} data-photo-toggle
-                  onClick={() => run(async () => { const r = await showPhoto(p.id, !p.shown, number); setError(r.error); })}>
+                  onClick={() => run(async () => { flip(p.id); setError(undefined); const r = await showPhoto(p.id, !p.shown, number); setError(r.error); })}>
                   {p.shown ? <><EyeOff aria-hidden="true" strokeWidth={1.75} />Cacher au client</> : <><Eye aria-hidden="true" strokeWidth={1.75} />Montrer au client</>}
                 </button>
               )}
