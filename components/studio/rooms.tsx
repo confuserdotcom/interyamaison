@@ -560,31 +560,37 @@ function Bath() {
   );
 }
 
-function Bedroom() {
+function Bedroom(props: SetProps) {
   const { D } = useRoomSize();
   return (
-    <>
-      {/* chest of drawers */}
-      <Box at={[0, 0.42, 0.25]} size={[1.3, 0.8, 0.46]} color={C.oak} rough={0.6} />
-      {[0.22, 0.44, 0.66].map((y) => <Box key={y} at={[0, y, 0.482]} size={[1.22, 0.008, 0.004]} color={C.walnut} />)}
-      {[0.11, 0.33, 0.55, 0.74].map((y) => <Ball key={y} at={[0, y, 0.49]} r={0.016} color={C.brass} />)}
-      <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
-      <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
-      <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
-      {/* bed, at the back */}
-      <Box at={[0.2, 0.2, 4.2]} size={[1.7, 0.3, 2.1]} color={C.oak} />
-      <Soft at={[0.2, 0.42, 4.15]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
-      <Soft at={[0.2, 0.5, 3.75]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
-      <Soft at={[0.2, 0.75, D - 0.08]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
-      <Soft at={[-0.2, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
-      <Soft at={[0.6, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
-      <Box at={[-1.05, 0.25, 4.95]} size={[0.42, 0.5, 0.38]} color={C.oak} />
-      <Ball at={[-1.05, 0.66, 4.95]} r={0.12} color={C.glow} glow />
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* chest of drawers */}
+          <Box at={[0, 0.42, 0.25]} size={[1.3, 0.8, 0.46]} color={C.oak} rough={0.6} />
+          {[0.22, 0.44, 0.66].map((y) => <Box key={y} at={[0, y, 0.482]} size={[1.22, 0.008, 0.004]} color={C.walnut} />)}
+          {[0.11, 0.33, 0.55, 0.74].map((y) => <Ball key={y} at={[0, y, 0.49]} r={0.016} color={C.brass} />)}
+          <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
+          <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
+          <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
+          {/* bed, its head on the left wall */}
+          <Box at={[-1.89, 0.2, 3.4]} size={[2.1, 0.3, 1.7]} color={C.oak} />
+          <Soft at={[-1.84, 0.42, 3.4]} size={[2.0, 0.2, 1.64]} color={C.white} r={0.07} />
+          <Soft at={[-1.44, 0.5, 3.4]} size={[1.2, 0.1, 1.7]} color={C.blush} r={0.045} />
+          <Soft at={[-2.92, 0.75, 3.4]} size={[0.1, 1.0, 1.8]} color={C.sage} r={0.045} />
+          <Soft at={[-2.55, 0.6, 3.0]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
+          <Soft at={[-2.55, 0.6, 3.8]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
+          <Box at={[-2.72, 0.25, 4.55]} size={[0.38, 0.5, 0.42]} color={C.oak} />
+        </>
+      }
+    >
+      <Ball at={[-2.72, 0.66, 4.55]} r={0.12} color={C.glow} glow />
       {/* curtains */}
       <Box at={[-2.15, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
       <Box at={[-0.05, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
-      <Rug at={[0.2, 0.006, 2.9]} r={1.1} color={C.butter} />
-    </>
+      <Rug at={[-0.3, 0.006, 3.0]} r={1.1} color={C.butter} />
+    </WithSet>
   );
 }
 
@@ -703,7 +709,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
       {room === "living" && <Living set={set} onSet={onSet} />}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath />}
-      {room === "bedroom" && <Bedroom />}
+      {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
       {room === "office" && <Office />}
       {room === "salon" && <Salon xs={xs} />}
       {room === "shop" && <Shop />}
