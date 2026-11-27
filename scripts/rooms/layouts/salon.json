@@ -1,0 +1,11 @@
+{
+  "$comment": "The salon's set, in the studio's metres (see living.json for the axes). The stations under the mirrors (counter, chairs, globe lights) follow the mirror count, so they stay drawn in code; the set holds the back of the room: the waiting sofa under the wide window, the reception desk with a vase, a lounge chair and a plant. The reception sits right of the studio's default camera (lib/camera.ts HOME, x 0.94, z 4.19), not over it. rooms.tsx Salon() draws the same layout in code.",
+  "room": { "W": 6, "H": 3, "D": 5.4, "window": { "at": [0, 1.5], "size": [4.4, 2.2] } },
+  "pieces": [
+    { "id": "sofa", "model": "sofa_03", "at": [-1.5, 0, 4.95], "face": "wall", "fit": { "width": 1.9 } },
+    { "id": "reception", "model": "painted_wooden_cabinet", "at": [2.2, 0, 4.7], "face": "wall", "fit": { "height": 1.05 } },
+    { "id": "vase", "model": "ceramic_vase_01", "at": [2.4, "top:reception", 4.7], "face": "wall", "fit": { "height": 0.28 } },
+    { "id": "lounge", "model": "mid_century_lounge_chair", "at": [-2.5, 0, 3.4], "rot": 90, "fit": { "height": 0.8 } },
+    { "id": "plant", "model": "potted_plant_02", "at": [2.7, 0, 3.4], "face": "room", "fit": { "height": 0.95 } }
+  ]
+}

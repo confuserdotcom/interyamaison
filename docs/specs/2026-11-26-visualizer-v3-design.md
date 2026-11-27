@@ -252,6 +252,13 @@ current one.
   bookshelf turned against the side wall. The desk and chair moved from the room's middle to
   x -1.4, z 4.85, clear of the start camera. The floor lamp and the rug stay in code. Full set
   plus probe 3.24 MB, lite 1.31 MB; draw calls 161 at tier 0 and 194 at tier 2.
+- **As built (P3, salon set):** the stations (counter, chairs, globe lights) follow the mirror
+  count, so they stay in code. The set holds the back of the room: Poly Haven's sofa 03 as the
+  waiting sofa under the wide window, a painted wooden cabinet as the reception with a ceramic vase,
+  a mid-century lounge chair on the left wall and the hall's potted plant (the first plant pick,
+  potted plant 01, put the lite set at 1.83 MB). The reception moved to x 2.2, z 4.7, clear of the
+  start camera. Full set plus probe 2.89 MB, lite 1.48 MB; draw calls 200 at tier 0 and 232 at
+  tier 2.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.

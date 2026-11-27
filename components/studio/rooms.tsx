@@ -633,9 +633,22 @@ function Office(props: SetProps) {
 }
 
 /** One styling station per mirror: a chair in front of each. */
-function Salon({ xs }: { xs: number[] }) {
+function Salon({ xs, ...props }: SetProps & { xs: number[] }) {
   return (
-    <>
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* waiting sofa under the window, reception, lounge chair, plant */}
+          <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
+          <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
+          <Box at={[2.2, 0.52, 4.7]} size={[1.2, 1.04, 0.55]} color={C.walnut} rough={0.6} />
+          <Soft at={[-2.5, 0.4, 3.4]} size={[0.7, 0.12, 0.7]} color={C.walnut} r={0.04} />
+          <Soft at={[-2.8, 0.7, 3.4]} size={[0.1, 0.6, 0.7]} color={C.walnut} r={0.04} />
+          <Plant at={[2.7, 0, 3.4]} s={0.8} />
+        </>
+      }
+    >
       <Box at={[0, 0.8, 0.17]} size={[5.6, 0.045, 0.32]} color={C.walnut} rough={0.5} />
       <Box at={[0, 0.5, 0.05]} size={[5.6, 0.6, 0.06]} color={C.walnut} rough={0.6} />
       {xs.map((x, i) => (
@@ -655,13 +668,7 @@ function Salon({ xs }: { xs: number[] }) {
       {/* globe lights above the stations */}
       {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
       <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
-      {/* waiting bench and reception, at the back */}
-      <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
-      <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
-      <Box at={[1.9, 0.52, 4.5]} size={[1.2, 1.04, 0.5]} color={C.walnut} rough={0.6} />
-      <Box at={[1.9, 1.06, 4.5]} size={[1.3, 0.04, 0.58]} color={C.white} rough={0.3} />
-      <Plant at={[2.7, 0, 3.4]} s={0.8} />
-    </>
+    </WithSet>
   );
 }
 
@@ -722,7 +729,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
       {room === "bath" && <Bath set={set} onSet={onSet} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
       {room === "office" && <Office set={set} onSet={onSet} />}
-      {room === "salon" && <Salon xs={xs} />}
+      {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} />}
       {room === "shop" && <Shop />}
     </Shell>
     </LightCtx.Provider>
