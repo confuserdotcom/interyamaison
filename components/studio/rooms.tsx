@@ -4,6 +4,8 @@ import { RoundedBox } from "@react-three/drei";
 import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
+import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
@@ -100,13 +102,25 @@ function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: numb
   );
 }
 
+/** The light of the room's time of day, for what in it is lit: the lamps, the window, the ceiling. */
+export type RoomLight = { day: Daylight; sunAt: V3 };
+const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
+const LightCtx = createContext<RoomLight>(DAY_LIGHT);
+
+/** A floor lamp: a frosted shade by day; lit as the light goes, its light falling off as a bulb's does. */
 function Lamp({ at }: { at: V3 }) {
   const [x, y, z] = at;
+  const { lamps } = useContext(LightCtx).day;
   return (
     <group>
       <Cyl at={[x, y + 0.75, z]} r={0.015} h={1.5} color={C.walnut} />
-      <Ball at={[x, y + 1.6, z]} r={0.19} color={C.glow} glow />
-      <pointLight position={[x, y + 1.6, z]} color="#ffe2b0" intensity={2} distance={5} />
+      <mesh position={[x, y + 1.6, z]} castShadow={lamps < 0.05}>
+        <sphereGeometry args={[0.19, 24, 16]} />
+        {lamps > 0.05
+          ? <meshBasicMaterial color={hot(C.glow, 0.9 + 2.1 * lamps)} toneMapped={false} />
+          : <meshStandardMaterial color="#f4efe6" roughness={0.6} emissive="#fff4e0" emissiveIntensity={0.08} />}
+      </mesh>
+      {lamps > 0.05 && <pointLight position={[x, y + 1.6, z]} color="#ffd9a0" intensity={4.5 * lamps} distance={0} decay={2} />}
     </group>
   );
 }
@@ -142,7 +156,7 @@ const FLOOR_TILE: Record<FloorKind, number> = { wood: 1.1, tile: 1.2, checker: 1
 // ── the shell: walls, floor, ceiling, window ────────────────
 
 type WindowKind = "single" | "wide" | "small";
-type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; evening: boolean; children?: ReactNode };
+type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; children?: ReactNode };
 
 const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
   single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
@@ -161,8 +175,58 @@ function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: num
   );
 }
 
-function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
+/** boxes as [centre, size], merged into one mesh: the white woodwork costs one draw */
+function boxes(list: [V3, V3][]) {
+  const parts = list.map(([at, size]) => new THREE.BoxGeometry(...size).translate(...at));
+  const merged = mergeGeometries(parts)!;
+  parts.forEach((g) => g.dispose());
+  return merged;
+}
+
+/** Sky in the window: brighter and warmer at the horizon, deeper above. */
+function Sky({ w, h, day }: { w: number; h: number; day: Daylight }) {
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(w, h, 1, 1);
+    const top = new THREE.Color(day.sky);
+    const low = top.clone().lerp(new THREE.Color(day.elevation > 0 ? "#fff3e2" : "#4a3f58"), day.elevation > 0 ? 0.55 : 0.4);
+    // plane vertices: top-left, top-right, bottom-left, bottom-right
+    const c = [top, top, low, low].flatMap((k) => [k.r, k.g, k.b]);
+    g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
+    return g;
+  }, [w, h, day.sky, day.elevation]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial vertexColors color={new THREE.Color(1, 1, 1).multiplyScalar(day.skyGlow)} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** The sun through the window, lying on the floor (lib/daylight.ts sunPatch). */
+function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, number] }; W: number; D: number }) {
+  const { day, sunAt } = useContext(LightCtx);
+  const geo = useMemo(() => {
+    const n = Math.hypot(...sunAt);
+    // the window seen from inside the room: its left edge is at +x from behind, mirrored here
+    const pts = sunPatch(
+      { x0: win.at[0] - win.size[0] / 2, x1: win.at[0] + win.size[0] / 2, y0: win.at[1] - win.size[1] / 2, y1: win.at[1] + win.size[1] / 2 },
+      { W, D }, [sunAt[0] / n, sunAt[1] / n, sunAt[2] / n],
+    );
+    if (pts.length < 3) return null;
+    return new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))));
+  }, [win.at, win.size, W, D, sunAt]);
+  useEffect(() => () => geo?.dispose(), [geo]);
+  if (!geo || day.sun < 0.02) return null;
+  return (
+    <mesh geometry={geo} position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+      <meshBasicMaterial color={day.sunColor} transparent opacity={0.28 * day.sun} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </mesh>
+  );
+}
+
+function Shell({ wall, floor, window: kind, children }: ShellProps) {
   const { W, H, D } = useRoomSize();
+  const { day } = useContext(LightCtx);
   const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
   // the window shrinks to the far wall and stays under the ceiling
   const win = useMemo(() => {
@@ -172,7 +236,29 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
     const y = Math.min(w0.at[1], H - 0.2 - size[1] / 2);
     return { at: [x, y] as [number, number], size, bars: size[0] < 1 ? 1 : w0.bars };
   }, [kind, W, H]);
+  // skirting, a cornice where the walls meet the ceiling, and the window's frame, sill and bars
+  const trim = useMemo(() => {
+    const [wx, wy] = win.at, [ww, wh] = win.size, f = 0.07, zf = D - 0.035;
+    const list: [V3, V3][] = [
+      [[0, 0.04, 0.008], [W, 0.08, 0.016]],
+      [[0, H - 0.035, 0.03], [W, 0.07, 0.06]],
+      [[-W / 2 + 0.03, H - 0.035, D / 2], [0.06, 0.07, D]],
+      [[W / 2 - 0.03, H - 0.035, D / 2], [0.06, 0.07, D]],
+      [[wx, wy + wh / 2 + f / 2, zf], [ww + 2 * f, f, 0.07]],
+      [[wx, wy - wh / 2 - f / 2, zf], [ww + 2 * f, f, 0.07]],
+      [[wx - ww / 2 - f / 2, wy, zf], [f, wh, 0.07]],
+      [[wx + ww / 2 + f / 2, wy, zf], [f, wh, 0.07]],
+      // the sill, deep enough to hold a pot
+      [[wx, wy - wh / 2 - f - 0.02, D - 0.09], [ww + 2 * f + 0.1, 0.04, 0.18]],
+      [[wx, wy, D - 0.03], [ww, 0.045, 0.04]],
+      ...Array.from({ length: win.bars - 1 }, (_, i): [V3, V3] => [[wx - ww / 2 + ((i + 1) * ww) / win.bars, wy, D - 0.03], [0.045, wh, 0.04]]),
+    ];
+    return boxes(list);
+  }, [win, W, H, D]);
+  useEffect(() => () => trim.dispose(), [trim]);
   const side = (x: number, ry: number) => <Plaster w={D} h={H} color={wall} at={[x, H / 2, D / 2]} ry={ry} />;
+  // the ceiling is lit by what the room bounces up to it, and by the lamps
+  const ceiling = 0.28 * day.ambient + 0.12 * day.lamps;
   return (
     <group>
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, 0]} />
@@ -182,23 +268,24 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
       </mesh>
       <mesh position={[0, H, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[W, D]} />
-        <meshBasicMaterial color={evening ? "#bdb6ab" : "#f3efe8"} />
+        <meshStandardMaterial color="#f3efe8" roughness={1} emissive="#f6efe4" emissiveIntensity={ceiling} />
       </mesh>
       {side(-W / 2, Math.PI / 2)}
       {side(W / 2, -Math.PI / 2)}
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, D]} ry={Math.PI} shadow={false} />
-      {/* skirting board on the mirror wall */}
-      <Box at={[0, 0.04, 0.008]} size={[W, 0.08, 0.016]} color={C.white} />
-
-      {/* the window on the far wall: what the mirror catches first */}
-      <mesh position={[win.at[0], win.at[1], D - 0.01]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={win.size} />
-        <meshBasicMaterial color={evening ? "#2c3a57" : "#fffaf0"} toneMapped={false} />
+      <mesh geometry={trim} castShadow receiveShadow>
+        <meshStandardMaterial color={C.white} roughness={0.6} />
       </mesh>
-      {Array.from({ length: win.bars - 1 }, (_, i) => (
-        <Box key={i} at={[win.at[0] - win.size[0] / 2 + ((i + 1) * win.size[0]) / win.bars, win.at[1], D - 0.03]} size={[0.045, win.size[1], 0.04]} color={C.white} />
-      ))}
-      <Box at={[win.at[0], win.at[1], D - 0.03]} size={[win.size[0], 0.045, 0.04]} color={C.white} />
+
+      {/* the window on the far wall, what the mirror catches first: the sky outside, then the glass */}
+      <group position={[win.at[0], win.at[1], D - 0.01]} rotation={[0, Math.PI, 0]}>
+        <Sky w={win.size[0]} h={win.size[1]} day={day} />
+      </group>
+      <mesh position={[win.at[0], win.at[1], D - 0.045]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={win.size} />
+        <meshStandardMaterial color="#dfe9ee" transparent opacity={0.1} roughness={0.04} metalness={0.2} depthWrite={false} />
+      </mesh>
+      <SunPatch win={win} W={W} D={D} />
       <Fit>{children}</Fit>
     </group>
   );
@@ -502,10 +589,11 @@ const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }>
 export const moodOf = (room: RoomId) => LOOK[room].mood;
 
 /** The room around the mirror. xs: centre of each mirror, in metres. */
-export function Room({ room, wall, evening, xs }: { room: RoomId; wall: string; evening: boolean; xs: number[] }) {
+export function Room({ room, wall, light = DAY_LIGHT, xs }: { room: RoomId; wall: string; light?: RoomLight; xs: number[] }) {
   const look = LOOK[room];
   return (
-    <Shell wall={wall} floor={look.floor} window={look.window} evening={evening}>
+    <LightCtx.Provider value={light}>
+    <Shell wall={wall} floor={look.floor} window={look.window}>
       {room === "living" && <Living />}
       {room === "hall" && <Hall />}
       {room === "bath" && <Bath />}
@@ -514,5 +602,6 @@ export function Room({ room, wall, evening, xs }: { room: RoomId; wall: string; 
       {room === "salon" && <Salon xs={xs} />}
       {room === "shop" && <Shop />}
     </Shell>
+    </LightCtx.Provider>
   );
 }

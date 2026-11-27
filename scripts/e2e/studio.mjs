@@ -81,6 +81,13 @@ async function clickChip(label) {
   return true;
 }
 
+/** picks a time of day in the view's list, as a person choosing from it would */
+async function pickMoment(id) {
+  const ok = await b.ev(`(()=>{const el=document.querySelector('.studio-quick .chip-select select');if(!el||![...el.options].some(o=>o.value===${JSON.stringify(id)}))return false;el.focus();const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(el,${JSON.stringify(id)});el.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  await sleep(1200);
+  return ok;
+}
+
 // the back LED really lights the wall beside the mirror, in the evening most of all
 // (a strip of wall just right of an 80 x 160 arch, measured on the screenshot)
 // on a phone the camera frames the mirror differently, so the strip moves
@@ -98,10 +105,10 @@ await load(`${spec}&l=back&k=warm`);
 const lit = await shot("led-back", besideMirror);
 // in daylight a back light is faint, as in a real room: it only has to show
 check(glow(lit) > glow(dark) + 0.6 && glow(lit) < glow(dark) + 6, `back LED tints the wall beside the mirror, only faintly by day (${glow(dark).toFixed(1)} to ${glow(lit).toFixed(1)} above the far wall)`);
-check(await clickChip("soir"), "the evening chip is there and clickable");
+check(await pickMoment("evening"), "the time of day offers the evening");
 const eveningLit = await shot("led-back-evening", besideMirror);
 await load(`${spec}&l=none`);
-await clickChip("soir");
+await pickMoment("evening");
 const eveningDark = await shot("led-none-evening", besideMirror);
 check(glow(eveningLit) > glow(eveningDark) + 8, `in the evening the LED glow stands out more (${glow(eveningDark).toFixed(1)} to ${glow(eveningLit).toFixed(1)} above the far wall)`);
 await load(`${spec}&l=front&k=cool`);

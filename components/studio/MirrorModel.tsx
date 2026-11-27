@@ -4,7 +4,7 @@ import { MeshReflectorMaterial } from "@react-three/drei";
 import { bevelStrip } from "@/lib/bevel";
 import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
 import { FRONT_BAND, FRONT_GLOW, glowBand, ledLevels, ringBand } from "@/lib/glow";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, offset, placement, shapeOutline } from "@/lib/mirror";
@@ -146,20 +146,28 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, kick, resolution 
 
   // a floor mirror rests against the wall: it does not swing
   useEffect(() => { if (spec.mount === "floor") swing.current = REST; }, [spec.mount]);
-  useEffect(() => { if (kick.id > 0) swing.current = nudge(swing.current, kick.push); }, [kick]);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => { if (kick.id > 0) { swing.current = nudge(swing.current, kick.push); invalidate(); } }, [kick, invalidate]);
 
   const misty = steam && !spec.antifog;
+  // the steam fades in or out over frames: start them
+  useEffect(() => { invalidate(); }, [misty, invalidate]);
   const real = useReal();
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     const t = Math.min(dt, 0.05);
     if (spec.mount === "wall") swing.current = step(swing.current, pendulumLength(h), t);
+    // settled: let the view stop drawing; any swing still visible asks for the next frame
+    const s0 = swing.current;
+    if (Math.abs(s0.angle) < 1e-5 && Math.abs(s0.velocity) < 1e-5) swing.current = REST;
+    else state.invalidate();
     if (pivot.current) pivot.current.rotation.z = swing.current.angle;
     if (mist.current) {
       // steam builds slowly and clears fast
       const target = misty ? 0.72 : 0;
       mist.current.opacity += (target - mist.current.opacity) * Math.min(1, t * (misty ? 1.2 : 4));
       mist.current.visible = mist.current.opacity > 0.005;
+      if (Math.abs(target - mist.current.opacity) > 0.002) state.invalidate();
     }
   });
 

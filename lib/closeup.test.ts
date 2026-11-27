@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { FLY, FOV, type V3, closeup, ease, inRoom } from "./closeup";
+import { FLY, type V3, closeup, ease, inRoom, lensFov } from "./closeup";
 import { DEFAULT_SPEC, type MirrorSpec, normalize, slideRange } from "./mirror";
 import { makeShape, parseSvg } from "./customOutline";
 import { shapeIds } from "./site";
 
 /** Where a point lands on screen, -1..1 each way, from a camera at the shot. */
 function project(position: V3, target: V3, aspect: number, p: V3) {
-  const cam = new THREE.PerspectiveCamera(FOV, aspect, 0.05, 30);
+  const cam = new THREE.PerspectiveCamera(lensFov(aspect), aspect, 0.05, 30);
   cam.position.set(...position);
   cam.lookAt(...target);
   cam.updateMatrixWorld();

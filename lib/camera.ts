@@ -5,7 +5,7 @@
  * so the visitor can turn from it without a jump.
  */
 
-import { type V3, CLEAR, FOV, inRoom } from "./closeup";
+import { type V3, CLEAR, inRoom, lensFov } from "./closeup";
 import type { WallSize } from "./rooms";
 import type { Box } from "./placement";
 
@@ -13,9 +13,13 @@ export const cameraViews = ["front", "left", "right", "fit", "reset"] as const;
 export type CameraView = (typeof cameraViews)[number];
 export type Pose = { position: V3; target: V3 };
 
-/** the orbit's limits, as set on the room's controls */
-export const ORBIT = { minDistance: 1.6, maxDistance: 3.95, minAzimuth: -0.95, maxAzimuth: 0.95, minPolar: 1.05, maxPolar: 1.62 } as const;
-export const HOME: Pose = { position: [1.2, 1.5, 3.7], target: [0, 1.35, 0] };
+/**
+ * the orbit's limits, as set on the room's controls: someone standing in the room, from the
+ * doorway to an arm's length off the wall, never looking down on it from above
+ */
+export const ORBIT = { minDistance: 1.6, maxDistance: 4.6, minAzimuth: -0.95, maxAzimuth: 0.95, minPolar: 1.32, maxPolar: 1.62 } as const;
+/** where the studio opens: standing at the back of the room, eyes at 1.6 m, a little to the right */
+export const HOME: Pose = { position: [0.94, 1.6, 4.19], target: [0, 1.35, 0] };
 
 /** a pose from where it looks, how far, how far round (azimuth) and how high (polar), in radians */
 function around(target: V3, distance: number, azimuth: number, polar: number): Pose {
@@ -34,7 +38,7 @@ export function cameraPose(view: CameraView, box: Box | null, aspect: number, wa
   if (view === "reset") return HOME;
   const at: V3 = box ? [box.x / 100, (box.y + box.h / 2) / 100, 0] : HOME.target;
   // far enough back that the piece (or a 2.4 m stretch of wall) fills about two thirds of the view
-  const half = Math.tan((FOV * Math.PI) / 360);
+  const half = Math.tan((lensFov(aspect) * Math.PI) / 360);
   const w = box ? box.w / 100 : 2.4, h = box ? box.h / 100 : 1.6;
   const fill = view === "fit" ? 1.5 : 2.4;
   let distance = (Math.max(h, w / Math.max(0.3, aspect)) * fill) / (2 * half);
