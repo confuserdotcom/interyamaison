@@ -22,7 +22,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await sb.auth.getUser();
+  // refreshes the session; the token's signature is checked locally (asymmetric keys) or by Supabase Auth (older shared-secret projects)
+  const { data } = await sb.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
   const path = request.nextUrl.pathname;
   if (!user && !OPEN.some((p) => path === p.replace(/\/$/, "") || path.startsWith(p.endsWith("/") ? p : p + "/"))) {
     const to = request.nextUrl.clone();
