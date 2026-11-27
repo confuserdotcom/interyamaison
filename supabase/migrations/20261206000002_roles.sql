@@ -131,7 +131,7 @@ create policy "owner edits facts" on public.business_facts
   for update to authenticated using (public.can('company.manage')) with check (public.can('company.manage'));
 
 -- Function guards: swap one exact line for another, and refuse if the line is not there exactly n times.
-create function pg_temp.swap(p_fn regprocedure, p_old text, p_new text, p_n integer default 1) returns void
+create or replace function pg_temp.swap(p_fn regprocedure, p_old text, p_new text, p_n integer default 1) returns void
 language plpgsql as $$
 declare src text := pg_get_functiondef(p_fn); hits integer;
 begin

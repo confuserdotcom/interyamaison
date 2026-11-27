@@ -1,5 +1,5 @@
 -- A1: the accountant reads material costs, order margins and purchase prices (read-only, D5)
-create function pg_temp.swap(p_fn regprocedure, p_old text, p_new text, p_n integer default 1) returns void
+create or replace function pg_temp.swap(p_fn regprocedure, p_old text, p_new text, p_n integer default 1) returns void
 language plpgsql as $$
 declare src text := pg_get_functiondef(p_fn); hits integer;
 begin

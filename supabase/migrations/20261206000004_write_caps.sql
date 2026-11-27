@@ -1,6 +1,6 @@
 -- A1: every write RPC and policy that only asked "is this a team member" now asks for the capability (D5),
 -- so the accountant (read-only) and the artisan (work only) are refused by the database, not just the screen.
-create function pg_temp.swap(p_fn regprocedure, p_old text, p_new text, p_n integer default 1) returns void
+create or replace function pg_temp.swap(p_fn regprocedure, p_old text, p_new text, p_n integer default 1) returns void
 language plpgsql as $$
 declare src text := pg_get_functiondef(p_fn); hits integer;
 begin
@@ -9,7 +9,7 @@ begin
   execute replace(src, p_old, p_new);
 end $$;
 
-create function pg_temp.need(p_fn regprocedure, p_cap text) returns void language sql as $$
+create or replace function pg_temp.need(p_fn regprocedure, p_cap text) returns void language sql as $$
   select pg_temp.swap(p_fn, 'perform public.check_team();', format('perform public.check_can(%L);', p_cap));
 $$;
 
