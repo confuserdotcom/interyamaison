@@ -47,7 +47,7 @@ added in A0, fails on one). All tokens are prefixed `--a-` and live in `app/admi
 
 Visited links: `--a-info` → `--a-ink-2` with underline kept. Selection: brass at 25 % alpha. Caret:
 `--a-brass-ink`. Scrollbars: `--a-line` thumb on transparent track. Dark theme follows the system;
-`[data-theme="light"|"dark"]` on `<html>` forces it (profile setting).
+`[data-theme="light"|"dark"]` on `<html>` forces it (profile setting). The choice (Auto, Clair, Sombre) lives in the `adm-theme` cookie (path `/admin`, one year; Auto clears it), read by the admin root layout so the first byte already carries the theme and nothing flashes. Desk: three segments in the profile area; on the 64 px rail, one button that cycles them. Phone: an "Affichage" section in Plus (`lib/admin/theme.ts`, `ThemeSwitch.tsx`).
 
 ### 2.2 Status pills
 
@@ -111,7 +111,7 @@ reduce` sets all durations to 0 except opacity fades of 80 ms. Skeletons never s
 |---|---|---|---|
 | < 768 | top bar (title, one action) + bottom bar (5 slots by role, D23), safe-area padding | cards, 56 px min height, sticky filter row | one column; sticky bottom action bar (WhatsApp, Appeler, primary) |
 | 768–1023 | same as phone | cards in two columns where content is short | one column, two-column forms |
-| 1024–1439 | sidebar collapsed to 64 px icons with labels on hover/focus | table | main + 320 px side column |
+| 1024–1439 | sidebar collapsed to 64 px icons; the link list scrolls; each label appears level with its icon on hover or keyboard focus (fixed-position, so the scroll box does not clip it) and stays in the accessibility tree | table | main + 320 px side column |
 | ≥ 1440 | sidebar 240 px | table + optional 400 px preview panel (click row: preview; Enter: open) | main + 320 px side column, content max 1280 |
 
 Page anatomy (all widths): h1 + count, primary action right; one toolbar row (search, filter chips,

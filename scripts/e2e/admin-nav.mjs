@@ -4,7 +4,7 @@ import { checker, open, sleep } from "./browser.mjs";
 import { loginAs } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
-const w = Number(W), h = Number(H), phone = w < 900;
+const w = Number(W), h = Number(H), phone = w < 1024, rail = !phone && w < 1440;
 const { check, done } = checker();
 const tag = `${w}px`;
 const b = await open(w, h);
@@ -33,6 +33,43 @@ if (!phone) {
   check(await b.ev(`document.querySelector('.nav-bar a[aria-current="page"]')?.getAttribute('href')`) === "/admin/menu", `${tag}: Plus is current on the menu`);
 }
 check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag}: no sideways scroll`);
+
+// the 1024–1439 rail: icons only, each label shown beside its icon on keyboard focus
+if (rail) {
+  check(await b.ev(`Math.round(document.querySelector('.nav-side').getBoundingClientRect().width) <= 64`), `${tag}: sidebar folds to a 64px rail`);
+  check(await b.ev(`getComputedStyle(document.querySelector('.nav-side .nav-label')).opacity === '0'`), `${tag}: rail labels hidden at rest`);
+  // a real Tab press, so the browser treats it as keyboard focus (:focus-visible)
+  await b.ev(`(() => { const l = [...document.querySelectorAll('.nav-side a')]; l[l.findIndex((a) => a.getAttribute('href') === '/admin/quotes') - 1].focus(); })()`);
+  await b.key("Tab");
+  check(await b.ev(`document.activeElement?.getAttribute('href')`) === "/admin/quotes", `${tag}: Tab reaches Devis on the rail`);
+  check(await b.wait(`getComputedStyle(document.querySelector('.nav-side a[href="/admin/quotes"] .nav-label')).opacity === '1'`, 2000), `${tag}: focus shows the label`);
+  check(await b.ev(`document.querySelector('.nav-groups').getBoundingClientRect().bottom <= document.querySelector('.nav-me').getBoundingClientRect().top + 1`), `${tag}: links and profile area do not overlap`);
+  const tipOk = await b.ev(`(() => { const a = document.activeElement.getBoundingClientRect(), t = document.activeElement.querySelector('.nav-label').getBoundingClientRect(); return Math.abs((a.top + a.height / 2) - (t.top + t.height / 2)) < 4 && t.left >= a.right; })()`);
+  check(tipOk, `${tag}: the label sits level with its icon`);
+  check(await b.ev(`[...document.querySelectorAll('.nav-me button')].some((x) => x.textContent.includes('Se déconnecter'))`), `${tag}: sign-out keeps its name on the rail`);
+} else if (!phone) {
+  check(await b.ev(`Math.round(document.querySelector('.nav-side').getBoundingClientRect().width) === 240`), `${tag}: full 240px sidebar`);
+}
+
+// theme: force dark, survive a reload, back to following the system
+if (phone) await b.go(`${base}/admin/menu`);
+const sw = phone ? "menu" : "desk";
+const bg = () => b.ev(`getComputedStyle(document.body).backgroundColor`);
+const before = await bg();
+// on the rail one button cycles Auto, Clair, Sombre; elsewhere the three choices are shown
+if (rail) { await b.click("[data-theme-cycle]"); await b.click("[data-theme-cycle]"); }
+else await b.click(`[data-theme-switch="${sw}"] [data-theme-choice="dark"]`);
+check(await b.wait(`document.documentElement.dataset.theme === 'dark'`, 2000), `${tag}: Sombre forces the dark theme`);
+check((await bg()) !== before || (await b.ev(`matchMedia('(prefers-color-scheme: dark)').matches`)), `${tag}: the page turns dark`);
+await b.go(phone ? `${base}/admin/menu` : `${base}/admin/orders`);
+check(await b.ev(`document.documentElement.dataset.theme === 'dark' && document.querySelector('[data-theme-switch="${sw}"] [data-theme-choice="dark"]').checked`), `${tag}: dark is kept after a reload`);
+if (rail) {
+  check(await b.ev(`document.querySelector('[data-theme-cycle]').textContent.includes('Sombre')`), `${tag}: the rail button names the theme`);
+  await b.click("[data-theme-cycle]");
+} else await b.click(`[data-theme-switch="${sw}"] [data-theme-choice="system"]`);
+check(await b.wait(`!('theme' in document.documentElement.dataset)`, 2000), `${tag}: Auto follows the system again`);
+await b.go(phone ? `${base}/admin/menu` : `${base}/admin/orders`);
+check(await b.ev(`!document.documentElement.hasAttribute('data-theme')`), `${tag}: Auto is kept after a reload`);
 
 // lists: a table on desk, cards on the phone; j/k move between rows
 for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quotes"], ["/admin/requests", "requests"], ["/admin/clients", "clients"]]) {

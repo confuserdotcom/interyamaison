@@ -1,7 +1,7 @@
 /*
  * Admin Interya. Tokens: app/admin/tokens.css; rules: docs/ADMIN-DESIGN.md.
  * One button pair, one card, one radius scale; brass only for "you are here"
- * and the next step. Phone first; the desk layout starts at 900px.
+ * and the next step. Phone first; the desk shell starts at 1024px (rail), full sidebar at 1440px.
  */
 .adm {
   --ink: var(--a-ink);
@@ -215,7 +215,7 @@
 }
 .adm .steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--ink-2); }
 
-/* Shell: bottom tab bar on phones, 240px sidebar from 900px */
+/* Shell: bottom tab bar below 1024px, 64px icon rail 1024–1439, 240px sidebar from 1440 (ADMIN-DESIGN §3) */
 .adm .shell { min-height: 100dvh; }
 .adm .topbar {
   position: sticky;
@@ -291,7 +291,7 @@
 .adm .section { display: grid; gap: 12px; margin-top: 8px; }
 .adm .only-desk { display: none; }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .adm .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
   .adm .topbar { display: none; }
   .adm .only-phone { display: none; }
@@ -335,6 +335,75 @@
   .adm .nav-me .who strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .adm .page { padding: 40px 48px 64px; gap: 24px; }
   .adm .page > * { max-width: 880px; }
+}
+
+/* Theme switch: three segments (Auto, Clair, Sombre), native radios so arrows move between them */
+.adm .theme-switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); background: var(--ground); }
+.adm .theme-switch label {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: calc(var(--r) - 2px);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.adm .theme-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.adm .theme-switch svg { width: 18px; height: 18px; }
+.adm .theme-switch label:has(input:checked) { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--a-shadow-sm); }
+.adm .theme-switch label:has(input:focus-visible) { outline: 2px solid var(--a-brass-ink); outline-offset: 1px; }
+.adm .theme-cycle { display: none; }
+.adm .theme-cycle svg { width: 20px; height: 20px; }
+@media (min-width: 1024px) { .adm .nav-me .theme-switch label { min-height: 36px; } }
+
+/* 1024–1439: the sidebar folds to a 64px rail; each label shows beside its icon on hover or keyboard focus */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .adm .shell { grid-template-columns: 64px minmax(0, 1fr); }
+  .adm .nav { padding: 20px 8px; gap: 16px; }
+  .adm .nav-brand { padding: 0; text-align: center; font-size: 0; }
+  .adm .nav-brand::first-letter { font-size: 1.5rem; }
+  .adm .nav-group-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .adm .nav-group + .nav-group { padding-top: 8px; border-top: 1px solid var(--line); }
+  .adm .nav-groups { scrollbar-width: none; }
+  .adm .nav a { justify-content: center; padding: 0; }
+  .adm .nav-side .nav-label, .adm .nav-me-label {
+    position: fixed;
+    left: 72px;
+    top: var(--tip-y, -100px);
+    z-index: 20;
+    padding: 6px 10px;
+    border-radius: var(--r);
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-4px, -50%);
+    transition: opacity 0.12s, transform 0.12s;
+    clip-path: inset(50%);
+  }
+  .adm .nav a:hover .nav-label, .adm .nav a:focus-visible .nav-label,
+  .adm .nav-me .btn:hover .nav-me-label, .adm .nav-me .btn:focus-visible .nav-me-label {
+    opacity: 1;
+    transform: translate(0, -50%);
+    clip-path: none;
+  }
+  .adm .nav-me { padding: 12px 0 0; justify-items: center; }
+  .adm .nav-me .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .adm .nav-me .btn { position: relative; width: 44px; padding: 0; justify-content: center; }
+  .adm .nav-me .theme-switch { display: none; }
+  .adm .nav-me .theme-cycle { display: inline-flex; }
+}
+@media (min-width: 1024px) and (max-width: 1439px) and (prefers-reduced-motion: reduce) {
+  .adm .nav-side .nav-label, .adm .nav-me-label { transition: opacity 0.08s; transform: translate(0, -50%); }
 }
 
 /* Settings: the week editor */
