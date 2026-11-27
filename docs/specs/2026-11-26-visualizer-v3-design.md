@@ -235,6 +235,12 @@ current one.
   in code. The swap is shared: `WithSet` in `rooms.tsx` draws a room's code pieces until its set
   has faded in. Sizes: 2.85 MB full plus a 0.36 MB probe, 1.48 MB lite. Draw calls: 156 at
   tier 0 and 188 at tier 2.
+- **As built (P3, bedroom set):** a carved commode under the mirror (top at 84 cm) with a
+  ceramic vase and an alarm clock, a gothic bed and a nightstand (`layouts/bedroom.json`). The
+  real bed has tall posts and the default camera (`HOME`, z 4.19) stood over the old code bed, so
+  the bed now has its head on the left wall, in code and in the set alike. The lamp glow, the
+  curtains and the rug stay in code. Sizes: 2.24 MB full plus probe, 0.90 MB lite. Draw calls:
+  155 at tier 0 and 190 at tier 2.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.
