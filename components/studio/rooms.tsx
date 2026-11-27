@@ -429,8 +429,13 @@ function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
   );
 }
 
-/** The living room: drawn in code at once, then the real set (scripts/rooms/layouts/living.json) fades in over it. */
-function Living({ set, onSet }: { set: RoomSet | null; onSet?: (shown: boolean) => void }) {
+type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
+
+/**
+ * A room with a set: its code pieces (`code`) draw at once, the real set fades in over them,
+ * and then they go. `children` are drawn either way (what the set does not have yet).
+ */
+function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
   // which set has finished fading in: a new set starts hidden again
   const [shownSet, setShownSet] = useState<RoomSet | null>(null);
   const shown = !!set && shownSet === set;
@@ -438,7 +443,19 @@ function Living({ set, onSet }: { set: RoomSet | null; onSet?: (shown: boolean) 
   useEffect(() => () => onSet?.(false), [onSet]);
   return (
     <>
-      {!shown && (
+      {!shown && code}
+      {set && <SetPieces set={set} onShown={() => setShownSet(set)} />}
+      {children}
+    </>
+  );
+}
+
+/** The living room: drawn in code at once, then the real set (scripts/rooms/layouts/living.json) fades in over it. */
+function Living(props: SetProps) {
+  return (
+    <WithSet
+      {...props}
+      code={
         <>
           <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
           <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
@@ -446,35 +463,42 @@ function Living({ set, onSet }: { set: RoomSet | null; onSet?: (shown: boolean) 
           <Sofa at={[0.9, 0, 4.5]} />
           <Plant at={[-2.3, 0, 3.9]} />
         </>
-      )}
-      {set && <SetPieces set={set} onShown={() => setShownSet(set)} />}
+      }
+    >
       {/* not in the set yet: the rug, and the lamp that lights the evening */}
       <Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} />
       <Lamp at={[2.35, 0, 4.4]} />
-    </>
+    </WithSet>
   );
 }
 
-function Hall() {
+/** The hall: the console, its vase and bowl, the bench and the plant come from the set (layouts/hall.json). */
+function Hall(props: SetProps) {
   const { D } = useRoomSize();
   return (
-    <>
-      <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
-      <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
-      <Cyl at={[0.36, 0.91, 0.17]} r={0.06} h={0.22} color={C.blush} />
-      <Box at={[-0.3, 0.815, 0.17]} size={[0.28, 0.03, 0.18]} color={C.brass} rough={0.4} />
+    <WithSet
+      {...props}
+      code={
+        <>
+          <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
+          <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
+          <Cyl at={[0.36, 0.91, 0.17]} r={0.06} h={0.22} color={C.blush} />
+          <Box at={[-0.3, 0.815, 0.17]} size={[0.28, 0.03, 0.18]} color={C.brass} rough={0.4} />
+          <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
+          <Plant at={[-2.3, 0, 4.6]} s={0.9} />
+        </>
+      }
+    >
       {/* coat pegs, and a coat */}
       <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
       {[1.7, 2.1, 2.5].map((x) => <Cyl key={x} at={[x, 1.75, 0.07]} r={0.02} h={0.1} color={C.brass} rot={[Math.PI / 2, 0, 0]} metal={0.8} rough={0.4} />)}
       <Soft at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} r={0.05} />
-      <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
       {/* the front door, on the far wall */}
       <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
       <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
       <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />
       <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
-      <Plant at={[-2.3, 0, 4.6]} s={0.9} />
-    </>
+    </WithSet>
   );
 }
 
@@ -677,7 +701,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
     <LightCtx.Provider value={light}>
     <Shell wall={wall} floor={look.floor} window={look.window}>
       {room === "living" && <Living set={set} onSet={onSet} />}
-      {room === "hall" && <Hall />}
+      {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath />}
       {room === "bedroom" && <Bedroom />}
       {room === "office" && <Office />}

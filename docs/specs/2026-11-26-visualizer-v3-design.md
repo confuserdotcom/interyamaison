@@ -230,6 +230,11 @@ current one.
     it is drawn in the main view, the mirror's reflection and the contact-shadow pass. To fix in
     P9: keep the set out of the contact-shadow pass on a layer, merge the shadow decals into one
     mesh, and add the e2e budget check to CI once the numbers pass.
+- **As built (P3, hall set):** the console, a ceramic vase, a wooden bowl, a painted bench and a
+  potted plant (`layouts/hall.json`). The coat pegs, coat, door, runner and umbrella stand stay
+  in code. The swap is shared: `WithSet` in `rooms.tsx` draws a room's code pieces until its set
+  has faded in. Sizes: 2.85 MB full plus a 0.36 MB probe, 1.48 MB lite. Draw calls: 156 at
+  tier 0 and 188 at tier 2.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.
