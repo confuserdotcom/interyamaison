@@ -531,19 +531,26 @@ function Basin({ at }: { at: V3 }) {
   );
 }
 
-function Bath() {
+function Bath(props: SetProps) {
   return (
-    <>
+    <WithSet
+      {...props}
+      code={
+        <>
+          <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
+          <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
+          <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
+          <Plant at={[2.5, 0, 2.9]} s={0.7} />
+        </>
+      }
+    >
       {/* tiles half-way up the mirror wall */}
       <WallTiles />
-      {/* vanity, basin and tap */}
-      <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
+      {/* counter slab, basin and tap, on the vanity */}
       <Box at={[0, 0.83, 0.27]} size={[1.3, 0.04, 0.54]} color={C.white} rough={0.3} />
-      <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
       <Basin at={[0, 0.85, 0.3]} />
       <Cyl at={[0, 0.965, 0.06]} r={0.014} h={0.23} color={C.brass} metal={1} rough={0.3} />
       <Box at={[0, 1.07, 0.12]} size={[0.024, 0.02, 0.14]} color={C.brass} rough={0.3} />
-      <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
       {/* towel on its rail */}
       <Box at={[1.35, 1.2, 0.05]} size={[0.5, 0.02, 0.02]} color={C.brass} rough={0.4} />
       <Soft at={[1.35, 0.95, 0.065]} size={[0.4, 0.5, 0.035]} color={C.blush} r={0.015} />
@@ -555,8 +562,7 @@ function Bath() {
         <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
       </mesh>
       <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />
-      <Plant at={[2.5, 0, 2.9]} s={0.7} />
-    </>
+    </WithSet>
   );
 }
 
@@ -708,7 +714,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
     <Shell wall={wall} floor={look.floor} window={look.window}>
       {room === "living" && <Living set={set} onSet={onSet} />}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
-      {room === "bath" && <Bath />}
+      {room === "bath" && <Bath set={set} onSet={onSet} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
       {room === "office" && <Office />}
       {room === "salon" && <Salon xs={xs} />}

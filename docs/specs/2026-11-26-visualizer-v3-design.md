@@ -241,6 +241,11 @@ current one.
   the bed now has its head on the left wall, in code and in the set alike. The lamp glow, the
   curtains and the rug stay in code. Sizes: 2.24 MB full plus probe, 0.90 MB lite. Draw calls:
   155 at tier 0 and 190 at tier 2.
+- **As built (P3, bath set):** Poly Haven has no bath fixtures, so the basin, tap, counter slab,
+  towel rail, bathtub, shower screen and mat stay in code. The set brings a wooden vanity under the
+  slab (its top at 0.81 m), a vase on the slab, a stool by the bathtub, a basket under the towel
+  and a plant (`layouts/bath.json`). Sizes: 3.18 MB full plus probe, 1.48 MB lite. Draw calls:
+  184 at tier 0 and 219 at tier 2.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.
