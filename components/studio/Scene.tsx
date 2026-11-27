@@ -1,19 +1,22 @@
 "use client";
 
 import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
-import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
+import { Bloom, EffectComposer, LUT, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { LookupTexture, ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { type V3, closeup } from "@/lib/closeup";
+import { type V3, closeup, lensFov } from "@/lib/closeup";
+import { HOME, ORBIT } from "@/lib/camera";
+import { daylight } from "@/lib/daylight";
+import { gradeAt, lutData } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
 import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
-import { type Capture, capture } from "./exportImage";
+import { type Capture, type Look, POST, capture } from "./exportImage";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
 import { type At, PieceModel } from "./PieceModel";
@@ -21,7 +24,8 @@ import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
 import { Person } from "./Person";
 
-export type View = { steam: boolean; evening: boolean; figure: boolean; dims: boolean };
+/** what the view shows besides the piece; `hour` is the time of day, 7 to 23 (lib/daylight.ts) */
+export type View = { steam: boolean; hour: number; figure: boolean; dims: boolean };
 /** a move asked for by the hand, in cm; `done` once it lets go (one step for undo) */
 export type Place = (x: number, y: number, done?: boolean) => void;
 /** The people in front of the mirror: their heights in cm, who stands in front, and whether we look through their eyes. */
@@ -95,7 +99,7 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
   return (
     <group {...hand}>
       {at.map((p, i) => (
-        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={view.evening} kick={kick} resolution={resolution} />
+        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} kick={kick} resolution={resolution} />
       ))}
     </group>
   );
@@ -257,12 +261,12 @@ function Shots({ spec, close, eye }: { spec: MirrorSpec; close: boolean; eye: Ey
 }
 
 /** Hands the page a way to make the downloadable image, once the scene is there. */
-function Exporter({ onReady, setHigh }: { onReady: (c: Capture | null) => void; setHigh: (on: boolean) => void }) {
+function Exporter({ onReady, setHigh, look }: { onReady: (c: Capture | null) => void; setHigh: (on: boolean) => void; look: Look }) {
   const get = useThree((s) => s.get);
   useEffect(() => {
-    onReady(({ strip }) => capture(get, setHigh, strip));
+    onReady(({ strip }) => capture(get, setHigh, strip, look));
     return () => onReady(null);
-  }, [get, onReady, setHigh]);
+  }, [get, onReady, setHigh, look]);
   return null;
 }
 
@@ -302,6 +306,55 @@ function Budget({ tier }: { tier: number }) {
   return null;
 }
 
+/**
+ * The lens follows the view's shape: about a 35 mm lens on a wide screen, wider on a tall
+ * phone so the wall still fits across (lib/closeup.ts lensFov).
+ */
+function Lens() {
+  const get = useThree((s) => s.get);
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  useEffect(() => {
+    const { camera, invalidate } = get();
+    const fov = lensFov(aspect);
+    if (!(camera instanceof THREE.PerspectiveCamera) || Math.abs(camera.fov - fov) < 0.01) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [get, aspect]);
+  return null;
+}
+
+/** The room's colour grade as a lookup table, rebuilt only when the room or the light changes. */
+export function useGradeLut(room: MirrorSpec["room"], evening: boolean) {
+  const lut = useMemo(() => {
+    const t = new LookupTexture(lutData(gradeAt(room, evening)), 16);
+    t.name = `${room}${evening ? "-evening" : ""}`;
+    return t;
+  }, [room, evening]);
+  useEffect(() => () => lut.dispose(), [lut]);
+  return lut;
+}
+
+/**
+ * What a photographer does after the shot: shade where surfaces meet (N8AO, half size on
+ * the middle step), the glow of lights brighter than white, the tone curve, the room's grade,
+ * a soft vignette, and edge smoothing. exportImage.ts builds the same chain for the download.
+ */
+function Post({ ao, msaa, room, evening }: { ao: "off" | "half" | "full"; msaa: boolean; room: MirrorSpec["room"]; evening: boolean }) {
+  const lut = useGradeLut(room, evening);
+  return (
+    <EffectComposer multisampling={msaa ? 4 : 0}>
+      {ao !== "off" && <N8AO halfRes={ao === "half"} quality={ao === "half" ? "low" : "medium"} {...POST.ao} />}
+      {/* only colours brighter than white glow: lamps and LEDs, never the walls */}
+      <Bloom {...POST.bloom} />
+      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+      <LUT lut={lut} />
+      <Vignette {...POST.vignette} />
+      {!msaa && <SMAA />}
+    </EffectComposer>
+  );
+}
+
 type Props = {
   spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
   piece?: PieceSpec | null; pieceImage?: string; place?: At | null; onPlacePiece?: Place; guides?: Guide[];
@@ -316,7 +369,12 @@ type Props = {
 
 export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label }: Props) {
   const mood = moodOf(spec.room);
-  const dusk = view.evening ? 0.32 : 1;
+  const day = useMemo(() => daylight(view.hour), [view.hour]);
+  // the sun comes in through the window behind the camera; its height in the room is kept
+  // gentler than in the sky, so the wall in front never goes to a grazing light at midday
+  const light = useMemo(() => ({ day, sunAt: [day.sunDir[0] * 6, 0.6 + day.sunDir[1] * 3.2, 4.4] as V3 }), [day]);
+  const { sunAt } = light;
+  const look = useMemo<Look>(() => ({ grade: gradeAt(spec.room, day.evening) }), [spec.room, day.evening]);
   // the people stand in front of a mirror; a piece on the wall keeps the room to itself
   const stand = standings(spec, people.heights.length, people.active, standDistance(spec.room));
   const showPeople = !piece && (view.figure || people.eye);
@@ -333,7 +391,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const rb = roomBox(spec);
   const depth = rb.depth / 100, width = rb.width / 100;
   // the orbit turns only as far as keeps the camera inside the side walls, at its furthest
-  const turn = Math.min(0.95, Math.asin(Math.min(1, Math.max(0, width / 2 - 0.15) / 3.95)));
+  const turn = Math.min(ORBIT.maxAzimuth, Math.asin(Math.min(1, Math.max(0, width / 2 - 0.15) / ORBIT.maxDistance)));
   const half = Math.max(3.2, width / 2 + 0.2);
   const roomM = useMemo(() => ({ W: rb.width / 100, H: rb.height / 100, D: rb.depth / 100 }), [rb.width, rb.height, rb.depth]);
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
@@ -362,32 +420,33 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       }}
       shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
-      camera={{ position: [Math.min(1.2, width / 2 - 0.3), 1.5, 3.7], fov: 52, near: 0.05, far: 30 }}
+      camera={{ position: [Math.min(HOME.position[0], width / 2 - 0.3), HOME.position[1], Math.min(HOME.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
     >
       <RoomSize.Provider value={roomM}>
       {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
       {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
       <color attach="background" args={[wallHex(spec.wall)]} />
-      <ambientLight intensity={mood.ambient * (view.evening ? 0.45 : 1)} color={view.evening ? "#ffe6c4" : mood.tint} />
+      <Lens />
+      <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
       <directionalLight
         key={q.shadow}
-        position={[-1.4, 2.6, 4.4]} intensity={mood.sun * dusk} color={view.evening ? "#ffd9a8" : mood.tint} castShadow
+        position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow
         shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0004} shadow-normalBias={0.004} shadow-radius={6}
         shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={Math.max(3, rb.height / 100)} shadow-camera-bottom={-1}
       />
 
       {/* a fill from the mirror's side: it lights what the glass looks at */}
-      <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * dusk + 0.25} color={view.evening ? "#ffd9a8" : "#ffffff"} />
+      <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * day.ambient * (1 - 0.6 * day.lamps) + 0.25} color={day.lamps > 0.5 ? "#ffd9a8" : "#ffffff"} />
 
       {/* studio lights that only exist in reflections: they make brass read as metal */}
-      <Environment resolution={256} frames={1} environmentIntensity={view.evening ? 0.4 : 1}>
+      <Environment resolution={256} frames={1} environmentIntensity={day.env}>
         <color attach="background" args={["#7d776f"]} />
         <Lightformer form="rect" intensity={2} position={[0, 4, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} />
         <Lightformer form="rect" intensity={1.2} color="#fff1dc" position={[-4, 1.6, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={wallHex(spec.wall)} evening={view.evening} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} />
+      <Room room={spec.room} wall={wallHex(spec.wall)} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
         key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
@@ -401,7 +460,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </>
       )}
       <ViewMove aim={aim} box={focus} />
-      <Exporter onReady={onCapture} setHigh={setHigh} />
+      <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
       <Budget tier={tier} />
       {label && <Described label={label} />}
       {/* the close-up is about the finish: the plan marks would only cut across it */}
@@ -412,19 +471,13 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
 
       <OrbitControls
         makeDefault enablePan={false} enableDamping dampingFactor={0.08}
-        target={[0, 1.35, 0]}
-        minDistance={1.6} maxDistance={3.95}
+        target={HOME.target}
+        minDistance={ORBIT.minDistance} maxDistance={ORBIT.maxDistance}
         minAzimuthAngle={-turn} maxAzimuthAngle={turn}
-        minPolarAngle={1.05} maxPolarAngle={1.62}
+        minPolarAngle={ORBIT.minPolar} maxPolarAngle={ORBIT.maxPolar}
       />
 
-      {/* only colours brighter than white glow: lamps and LEDs, never the walls */}
-      {q.post && (
-        <EffectComposer multisampling={4}>
-          <Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={0.3} intensity={0.7} radius={0.7} />
-          <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-        </EffectComposer>
-      )}
+      {q.post && <Post ao={q.ao} msaa={q.ao === "full"} room={spec.room} evening={day.evening} />}
       </RoomSize.Provider>
     </Canvas>
   );

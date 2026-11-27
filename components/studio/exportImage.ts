@@ -1,16 +1,24 @@
 "use client";
 
 import type { RootState } from "@react-three/fiber";
-import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { BloomEffect, EffectComposer, EffectPass, LUT3DEffect, LookupTexture, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
+import { N8AOPostPass } from "n8ao";
 import * as THREE from "three";
 import { exportSize, jitter } from "@/lib/exportSize";
+import { type Grade, lutData } from "@/lib/grade";
 
 /** What the cream strip under the picture says. */
 export type Strip = { lines: string[]; link: string };
 export type Capture = (o: { strip: Strip | null }) => Promise<Blob>;
 
-/** The same glow and tone as on screen (Scene.tsx), so the file matches the view. */
-const bloom = () => new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.6, luminanceSmoothing: 0.3, intensity: 0.7, radius: 0.7 });
+/** The post chain's settings, shared with the screen (Scene.tsx Post), so the file matches the view. */
+export const POST = {
+  ao: { aoRadius: 0.45, distanceFalloff: 0.6, intensity: 2.2, color: "#2a2018" },
+  bloom: { mipmapBlur: true, luminanceThreshold: 1.6, luminanceSmoothing: 0.3, intensity: 0.7, radius: 0.7 },
+  vignette: { offset: 0.32, darkness: 0.42 },
+} as const;
+/** The room's grade at the moment of the export */
+export type Look = { grade: Grade };
 
 const frames = (n: number) => new Promise<void>((done) => {
   const step = (k: number) => (k <= 0 ? done() : requestAnimationFrame(() => step(k - 1)));
@@ -25,7 +33,7 @@ const frames = (n: number) => new Promise<void>((done) => {
  * put back, then the normal view is drawn again before the browser shows
  * anything, so the screen never flickers.
  */
-function render(state: RootState, retry: number) {
+function render(state: RootState, retry: number, look: Look) {
   const { gl, scene } = state;
   const camera = state.camera as THREE.PerspectiveCamera;
   const ctx = gl.getContext();
@@ -33,6 +41,7 @@ function render(state: RootState, retry: number) {
   const gpuMax = Math.min(gl.capabilities.maxTextureSize, ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE) as number, dims[0], dims[1]);
   const { width, height } = exportSize(state.size.width, state.size.height, gpuMax, retry);
   const ratio = gl.getPixelRatio(), old = gl.getSize(new THREE.Vector2());
+  let lut: LookupTexture | null = null;
   const composer = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, gl.capabilities.maxSamples) });
   try {
     gl.setPixelRatio(1);
@@ -40,7 +49,18 @@ function render(state: RootState, retry: number) {
     // a browser short of memory quietly gives a smaller canvas than asked: treat it as too big
     if (ctx.drawingBufferWidth !== width || ctx.drawingBufferHeight !== height) throw new Error("canvas too big");
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new EffectPass(camera, bloom(), new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL })));
+    const ao = new N8AOPostPass(scene, camera, width, height);
+    Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
+    ao.setQualityMode("High");
+    composer.addPass(ao);
+    lut = new LookupTexture(lutData(look.grade), 16);
+    composer.addPass(new EffectPass(
+      camera,
+      new BloomEffect(POST.bloom),
+      new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
+      new LUT3DEffect(lut),
+      new VignetteEffect(POST.vignette),
+    ));
     composer.setSize(width, height);
     const sum = new Uint16Array(width * height * 4), buf = new Uint8Array(width * height * 4);
     const nudges = jitter();
@@ -55,6 +75,7 @@ function render(state: RootState, retry: number) {
   } finally {
     camera.clearViewOffset();
     composer.dispose();
+    lut?.dispose();
     gl.setPixelRatio(ratio);
     gl.setSize(old.x, old.y, false);
     // draw the normal view now, so the resized-and-back canvas is never shown blank
@@ -151,14 +172,14 @@ function drawStrip(g: CanvasRenderingContext2D, top: number, width: number, plan
  * Makes the downloadable picture. `setHigh` switches the view to its
  * export quality (bigger shadow map, sharper reflection, glow on) and back.
  */
-export async function capture(get: () => RootState, setHigh: (on: boolean) => void, strip: Strip | null): Promise<Blob> {
+export async function capture(get: () => RootState, setHigh: (on: boolean) => void, strip: Strip | null, look: Look): Promise<Blob> {
   setHigh(true);
   let shot: ReturnType<typeof render> | null = null;
   try {
     // let the sharper shadows and reflection take effect
     await frames(4);
     for (let retry = 0; retry < 3 && !shot; retry++) {
-      try { shot = render(get(), retry); } catch (e) { if (retry === 2) throw e; await frames(2); }
+      try { shot = render(get(), retry, look); } catch (e) { if (retry === 2) throw e; await frames(2); }
     }
   } finally {
     setHigh(false);

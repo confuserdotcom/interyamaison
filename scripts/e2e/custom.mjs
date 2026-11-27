@@ -38,6 +38,9 @@ const differ = (a, c) => a.reduce((t, v, i) => t + Math.abs(v - c[i]), 0) / a.le
 async function aim(expr) {
   // the free part of the screen: under the view on a phone, all of it beside the panel on a desktop
   const ok = await b.ev(`(()=>{const e=${expr};if(!e)return false;
+    // on a phone the panel is a sheet that scrolls inside itself: bring the control into it first,
+    // below its sticky tab bar
+    const sheet=e.closest('.studio-panel');if(sheet&&sheet.scrollHeight>sheet.clientHeight){const pr=sheet.getBoundingClientRect(),er=e.getBoundingClientRect();const tl=sheet.querySelector('[role=tablist]'),bar=tl?Math.min(120,Math.max(0,tl.getBoundingClientRect().bottom-pr.top)):0;sheet.scrollTop+=er.top-pr.top-Math.max(bar+8,(pr.height-er.height)/2);}
     const v=document.querySelector('.studio-view').getBoundingClientRect(), p=document.querySelector('.studio-panel').getBoundingClientRect();
     const top=v.right<=p.left+1?0:Math.max(0,v.bottom), free=innerHeight-top;
     const r=e.getBoundingClientRect();

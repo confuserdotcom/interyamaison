@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DAY_HOUR, EVENING_HOUR, daylight } from "@/lib/daylight";
 import { LIMITS, isRound, ledIds, sizeLimits, studioFrameIds, studioShapeIds, thicknessIds, toneIds } from "@/lib/mirror";
 import { widthRange } from "@/lib/customOutline";
 import { type Locale, dicts, glassIds, shapeName } from "@/lib/site";
@@ -49,7 +50,7 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
           )}
           <NeonPicker
             lang={lang} value={piece.color} presets={tubePresets([...PRESETS, "rgb"], lang)} onChange={(color) => setPiece({ color })}
-            glow={piece.glow} onGlow={(glow) => setPiece({ glow })} evening={view.evening} onEvening={(evening) => show({ evening })}
+            glow={piece.glow} onGlow={(glow) => setPiece({ glow })} evening={daylight(view.hour).evening} onEvening={(evening) => show({ hour: evening ? EVENING_HOUR : DAY_HOUR })}
           />
         </Group>
         <Group title={pl.groups.size} open onZoom={setClose}>

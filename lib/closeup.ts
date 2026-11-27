@@ -23,8 +23,17 @@ export type Shot = {
   vase: V3;
 };
 
-/** vertical field of view, degrees: the room camera's */
-export const FOV = 52;
+/** vertical field of view, degrees, on a landscape view: about a 35 mm lens, as a photographer shoots a room */
+export const FOV = 40;
+/** degrees: the least a view shows across; a tall phone screen widens the lens up to `MAX_FOV` to keep it */
+const MIN_ACROSS = 32, MAX_FOV = 62;
+
+/** The room camera's vertical field of view for a view `aspect` wide over high, in degrees. */
+export function lensFov(aspect: number): number {
+  const across = Math.tan((MIN_ACROSS * Math.PI) / 360) / Math.max(0.2, aspect);
+  const need = (2 * Math.atan(across) * 180) / Math.PI;
+  return Math.min(MAX_FOV, Math.max(FOV, need));
+}
 /** degrees round from straight on, best first: a row against both side walls leaves less room,
  *  and a narrow wall may only leave room to look almost straight on */
 const AZIMUTHS = [50, 35, 20, 8].map((d) => (d * Math.PI) / 180);
@@ -76,7 +85,7 @@ function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: numbe
   const k = INSET / Math.SQRT2;
   const target = toRoom(spec, cx, [best[0] - side * k, best[1] - k, glassDepth(framed)], dy);
   const corner = toRoom(spec, cx, [best[0], best[1], front], dy);
-  const half = Math.tan(((FOV / 2) * Math.PI) / 180);
+  const half = Math.tan(((lensFov(aspect) / 2) * Math.PI) / 180);
   const dist = Math.max(NEAR, HALF_WIDTH / (half * Math.min(1, aspect)));
   const e = up * ELEVATION;
   const dir = tilt(spec, [side * Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)]);
