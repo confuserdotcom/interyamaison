@@ -1,6 +1,5 @@
 "use client";
 import { Camera, Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { STEP_LABEL, type Step } from "@/lib/production/steps";
 import { Alert } from "../../../Alert";
@@ -22,7 +21,6 @@ export async function shrink(file: File): Promise<Blob> {
 
 /** workshop photos: taken on the phone, sent straight to storage, shown to the client unless hidden */
 export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId: string; number: string; photos: Photo[]; steps: Step[]; locked: boolean }) {
-  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<string>("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +45,6 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
       const r = await savePhoto(orderId, s.path, step || null);
       if (r.error) return setError(r.error);
       setOk("Photo ajoutée.");
-      router.refresh();
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";

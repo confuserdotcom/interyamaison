@@ -1,6 +1,5 @@
 "use client";
 import { Mail, MessageCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Alert } from "../../../../Alert";
 import { PdfButtons } from "../../../quotes/PdfButtons";
@@ -12,11 +11,10 @@ export function SendPanel({ number, draft, pdf, whatsapp, mail }: {
 }) {
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const router = useRouter();
   const markSent = () => start(async () => {
     const r = await sendPurchase(number);
     setError(r.error);
-    if (!r.error) router.refresh();
+   
   });
   return (
     <section className="card stack" aria-labelledby="h-send" data-send-panel>
@@ -41,7 +39,6 @@ export function CancelPurchase({ number }: { number: string }) {
   const [sure, setSure] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
-  const router = useRouter();
   return (
     <div className="stack-s" data-cancel>
       {!sure ? (
@@ -51,7 +48,7 @@ export function CancelPurchase({ number }: { number: string }) {
           <p>Le reste ne sera plus attendu. Ce qui est déjà reçu reste en stock.</p>
           <div className="row">
             <button type="button" className="btn btn-danger" disabled={pending} data-cancel-confirm
-              onClick={() => start(async () => { const r = await cancelPurchase(number); setError(r.error); if (!r.error) router.refresh(); })}>
+              onClick={() => start(async () => { const r = await cancelPurchase(number); setError(r.error); })}>
               {pending ? "Annulation…" : "Oui, annuler le bon"}
             </button>
             <button type="button" className="btn btn-quiet" onClick={() => setSure(false)}>Garder le bon</button>

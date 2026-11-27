@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { type Unit, UNIT_LABEL, parseQty, qtyLabel } from "@/lib/stock/bom";
 import { Alert } from "../../../Alert";
@@ -16,12 +15,11 @@ export function CountForm({ groups, reason: start }: { groups: { kind: string; l
   const [reason, setReason] = useState(start);
   const [res, setRes] = useState<CountResult>({});
   const [pending, start2] = useTransition();
-  const router = useRouter();
   const typed = Object.values(qty).filter((v) => v.trim()).length;
   const submit = () => start2(async () => {
     const r = await countStock(Object.entries(qty).map(([material, q]) => ({ material, qty: q })), reason);
     setRes(r);
-    if (!r.error) { setQty({}); router.refresh(); }
+    if (!r.error) setQty({});
   });
   return (
     <form action={submit} className="stack" noValidate data-count-form>

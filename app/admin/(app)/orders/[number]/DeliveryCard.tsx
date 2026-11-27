@@ -1,6 +1,5 @@
 "use client";
 import { Camera, Check, FileText, PackageCheck, Pencil, Plus, Truck, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { formatDay } from "@/lib/admin/time";
 import {
@@ -205,7 +204,6 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
 }
 
 function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [signing, setSigning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -225,7 +223,6 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
       if (r.error) return setError(r.error);
       setSigning(false); setCancelling(false);
       setOk(to === "out" ? (van ? "En route : le client est prévenu." : "Remis au coursier : le client est prévenu.") : to === "delivered" ? "Livraison notée." : "Livraison annulée.");
-      router.refresh();
     });
 
   async function sendPhoto(file: File) {
@@ -239,7 +236,6 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
       const r = await saveDeliveryPhoto(d.id, s.path);
       if (r.error) return setError(r.error);
       setOk("Photo ajoutée.");
-      router.refresh();
     } finally {
       setBusy(false);
       if (photo.current) photo.current.value = "";

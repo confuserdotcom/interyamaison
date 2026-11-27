@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { UNIT_LABEL, type Unit } from "@/lib/stock/bom";
 import { Alert } from "../../../Alert";
@@ -11,11 +10,10 @@ export function MaterialsActions({ number, materials, drop }: { number: string; 
   const [adding, setAdding] = useState(false);
   const [pick, setPick] = useState("");
   const [pending, start] = useTransition();
-  const router = useRouter();
   const run = (f: () => Promise<{ ok?: string; error?: string }>) => start(async () => {
     const r = await f();
     setMsg(r);
-    if (!r.error) { setAdding(false); router.refresh(); }
+    if (!r.error) setAdding(false);
   });
 
   if (drop) {

@@ -1,6 +1,5 @@
 "use client";
 import { CalendarCheck, Camera, Check, MessageCircle, Pencil, Plus, Ruler, Store, Trash2, UserX, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
   DEFAULT_MINUTES, DURATIONS, KIND_LABEL, type Kind, type Measure, type VisitStatus, durationLabel, mmToCm, sizeLabel, visitLabel, visitPill,
@@ -152,7 +151,6 @@ type Row = { label: string; w: string; h: string; note: string };
 const blank = (): Row => ({ label: "", w: "", h: "", note: "" });
 
 function VisitRow({ v, ...p }: Props & { v: Visit }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<"done" | "missed" | "cancel" | null>(null);
   const [error, setError] = useState<string>();
@@ -170,7 +168,6 @@ function VisitRow({ v, ...p }: Props & { v: Visit }) {
       if (r.error) return setError(r.error);
       setPanel(null);
       setOk(to === "done" ? (measure ? "Mesures enregistrées." : "Visite notée.") : to === "missed" ? "Absence notée." : "Rendez-vous annulé.");
-      router.refresh();
     });
 
   async function sendPhoto(file: File) {
@@ -184,7 +181,6 @@ function VisitRow({ v, ...p }: Props & { v: Visit }) {
       const r = await saveVisitPhoto(v.id, s.path);
       if (r.error) return setError(r.error);
       setOk("Photo ajoutée.");
-      router.refresh();
     } finally {
       setBusy(false);
       if (photo.current) photo.current.value = "";
