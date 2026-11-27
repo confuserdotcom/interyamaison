@@ -246,6 +246,12 @@ current one.
   slab (its top at 0.81 m), a vase on the slab, a stool by the bathtub, a basket under the towel
   and a plant (`layouts/bath.json`). Sizes: 3.18 MB full plus probe, 1.48 MB lite. Draw calls:
   184 at tier 0 and 219 at tier 2.
+- **As built (P3, office set):** Poly Haven's modern wooden cabinet (fitted to 0.71 m high, so
+  about 2.55 m wide) with a potted plant and a brass vase on top, a painted wooden table as the
+  desk under the window with a classic laptop, a dining chair facing it, and a worn wooden
+  bookshelf turned against the side wall. The desk and chair moved from the room's middle to
+  x -1.4, z 4.85, clear of the start camera. The floor lamp and the rug stay in code. Full set
+  plus probe 3.24 MB, lite 1.31 MB; draw calls 161 at tier 0 and 194 at tier 2.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.
