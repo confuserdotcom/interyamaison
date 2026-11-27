@@ -1007,3 +1007,14 @@
   .adm a.link:not(p:not(.row) a, td a) { display: inline-flex; align-items: center; min-height: 44px; }
   .adm details > summary, .adm .chart-table > summary { min-height: 44px; display: flex; align-items: center; }
 }
+
+/* Page loading (loading.tsx): hidden for 300 ms, then quiet bars that breathe */
+.adm .skel { display: grid; gap: 24px; animation: skel-wait 0.3s step-end; }
+.adm .skel-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.adm .skel-rows { display: grid; gap: 10px; }
+.adm .skel-bar { display: block; border-radius: var(--r); background: var(--a-neutral-tint); animation: skel-breathe 1.4s ease-in-out 0.3s infinite; }
+.adm .skel-title { width: min(220px, 50%); height: 30px; }
+.adm .skel-btn { width: 120px; height: 44px; }
+.adm .skel-row { height: 52px; }
+@keyframes skel-wait { from { opacity: 0; } }
+@keyframes skel-breathe { 50% { opacity: 0.55; } }
