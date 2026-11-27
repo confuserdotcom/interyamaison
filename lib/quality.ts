@@ -18,21 +18,23 @@ export type Quality = {
   ao: "off" | "half" | "full";
   /** the mirror's reflection is redrawn only once the camera stops, not while it moves */
   reflectStatic: boolean;
+  /** which download of a room's furniture set: the lite one has lighter meshes and 512 px textures */
+  setLod: "lite" | "full";
   /** what the scene may cost per frame (renderer.info), checked by the browser test */
   maxTris: number;
   maxCalls: number;
 };
 
 export const QUALITY: readonly Quality[] = [
-  { dpr: 1, shadow: 512, reflector: 256, post: false, ao: "off", reflectStatic: true, maxTris: 120_000, maxCalls: 80 },
-  { dpr: 1.5, shadow: 1024, reflector: 512, post: true, ao: "half", reflectStatic: false, maxTris: 300_000, maxCalls: 120 },
-  { dpr: 2, shadow: 2048, reflector: 1024, post: true, ao: "full", reflectStatic: false, maxTris: 600_000, maxCalls: 150 },
+  { dpr: 1, shadow: 512, reflector: 256, post: false, ao: "off", reflectStatic: true, setLod: "lite", maxTris: 120_000, maxCalls: 80 },
+  { dpr: 1.5, shadow: 1024, reflector: 512, post: true, ao: "half", reflectStatic: false, setLod: "full", maxTris: 300_000, maxCalls: 120 },
+  { dpr: 2, shadow: 2048, reflector: 1024, post: true, ao: "full", reflectStatic: false, setLod: "full", maxTris: 600_000, maxCalls: 150 },
 ];
 
 export const START_TIER = 1;
 
 /** For the downloaded image only: drawn once, so it can afford the most. */
-export const EXPORT_QUALITY: Quality = { dpr: 2, shadow: 4096, reflector: 2048, post: true, ao: "full", reflectStatic: false, maxTris: Infinity, maxCalls: Infinity };
+export const EXPORT_QUALITY: Quality = { dpr: 2, shadow: 4096, reflector: 2048, post: true, ao: "full", reflectStatic: false, setLod: "full", maxTris: Infinity, maxCalls: Infinity };
 
 export const stepDown = (tier: number) => Math.max(0, tier - 1);
 export const stepUp = (tier: number) => Math.min(QUALITY.length - 1, tier + 1);

@@ -3,7 +3,9 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 /**
  * The real finishes: scanned oak and walnut veneer, brushed metal and a
@@ -66,4 +68,48 @@ export function useReal(): Real | null {
     };
   }, [gl]);
   return real;
+}
+
+/**
+ * A room's furniture set (lib/roomSet.ts names the file): real models with their light and
+ * floor shadows baked in Blender, and the room's light probe for reflections. Fetched when the
+ * page is idle, once per file per visit; null until it lands, so the code room stands in.
+ */
+export type RoomSet = { scene: THREE.Group; probe: THREE.Texture | null };
+
+const sets = new Map<string, Promise<RoomSet>>();
+
+function loadSet(gl: THREE.WebGLRenderer, url: string, probeUrl: string | null): Promise<RoomSet> {
+  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  const probe = probeUrl
+    ? new HDRLoader().loadAsync(probeUrl).then((hdr) => {
+        hdr.mapping = THREE.EquirectangularReflectionMapping;
+        const pmrem = new THREE.PMREMGenerator(gl);
+        const env = pmrem.fromEquirectangular(hdr).texture;
+        hdr.dispose();
+        pmrem.dispose();
+        return env;
+      }, () => null)
+    : Promise.resolve(null);
+  return Promise.all([gltf, probe]).then(([g, p]) => ({ scene: g.scene, probe: p }));
+}
+
+export function useRoomSet(url: string | null, probeUrl: string | null): RoomSet | null {
+  const gl = useThree((s) => s.gl);
+  const [set, setSet] = useState<{ url: string; set: RoomSet } | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    const start = () => {
+      let p = sets.get(url);
+      if (!p) { p = loadSet(gl, url, probeUrl); sets.set(url, p); }
+      p.then((s) => { if (live) setSet({ url, set: s }); }, () => { sets.delete(url); });
+    };
+    const idle = typeof requestIdleCallback === "function" ? requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
+    return () => {
+      live = false;
+      if (typeof cancelIdleCallback === "function") cancelIdleCallback(idle as number); else clearTimeout(idle as number);
+    };
+  }, [gl, url, probeUrl]);
+  return set && set.url === url ? set.set : null;
 }

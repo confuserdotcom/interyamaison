@@ -177,6 +177,13 @@ current one.
 - The KTX2 transcoder goes in `public/basis/`. A loader hook in `components/studio/materials.ts`
   sits next to `useReal` and follows the same pattern (idle fetch, shared once per visit).
 - Licences are listed in `public/materials/LICENSES.md`.
+- **As built (P2):** `toktx` (the KTX2 encoder) is not installable here, so `pack.mjs` writes WebP
+  textures (1024 px full, 512 px lite) and meshopt geometry; `public/basis/` waits for KTX2. The
+  ambient-occlusion bake is one atlas per room on the second UV set, attached by `pack.mjs` as
+  every material's occlusion map. Each piece is capped in triangles (12k full, 4k lite). The
+  living set: 3.06 MB full plus a 0.5 MB probe, 1.21 MB lite. `lib/roomSet.ts` (tested) picks the
+  file per tier and holds back on Save-Data or 2G/3G; `useRoomSet` loads it. Swapping it into the
+  room is P3.
 - The layout JSON reuses today's positions from `rooms.tsx`, so `Fit`, `furnitureOf` and the
   under-mirror surface heights (`ROOMS` in `lib/rooms.ts`) stay true.
 
