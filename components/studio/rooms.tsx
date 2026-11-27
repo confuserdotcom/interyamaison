@@ -600,30 +600,35 @@ function Bedroom(props: SetProps) {
   );
 }
 
-function Office() {
+function Office(props: SetProps) {
   const { W } = useRoomSize();
   return (
-    <>
-      {/* sideboard */}
-      <Box at={[0, 0.38, 0.23]} size={[1.7, 0.66, 0.42]} color={C.walnut} rough={0.6} />
-      <Box at={[-0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
-      <Box at={[0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
-      <Box at={[0.55, 0.75, 0.23]} size={[0.3, 0.07, 0.22]} color={C.sky} />
-      <Box at={[0.55, 0.81, 0.23]} size={[0.26, 0.05, 0.2]} color={C.butter} />
-      <Plant at={[-0.6, 0.71, 0.23]} s={0.36} kind="snake" pot={C.white} />
-      {/* desk, chair and screen at the back */}
-      <Table at={[0.3, 0, 4.2]} size={[1.7, 0.74, 0.8]} color={C.oak} />
-      <Box at={[0.3, 1.02, 4.42]} size={[0.62, 0.38, 0.03]} color={C.ink} rough={0.4} />
-      <Cyl at={[0.3, 0.8, 4.42]} r={0.02} h={0.12} color={C.ink} />
-      <Cyl at={[0.3, 0.22, 3.5]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
-      <Soft at={[0.3, 0.47, 3.5]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
-      <Soft at={[0.3, 0.8, 3.27]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
-      {/* bookshelf on the side wall */}
-      <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
-      {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
-      <Lamp at={[-2.3, 0, 4.6]} />
-      <Rug at={[0.3, 0.006, 3.6]} r={1.3} color={C.stone} />
-    </>
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* sideboard */}
+          <Box at={[0, 0.38, 0.29]} size={[2.5, 0.66, 0.54]} color={C.walnut} rough={0.6} />
+          <Box at={[-0.42, 0.38, 0.562]} size={[0.008, 0.6, 0.004]} color={C.ink} />
+          <Box at={[0.42, 0.38, 0.562]} size={[0.008, 0.6, 0.004]} color={C.ink} />
+          <Box at={[0.55, 0.75, 0.27]} size={[0.3, 0.07, 0.22]} color={C.sky} />
+          <Box at={[0.55, 0.81, 0.27]} size={[0.26, 0.05, 0.2]} color={C.butter} />
+          <Plant at={[-0.6, 0.71, 0.27]} s={0.36} kind="snake" pot={C.white} />
+          {/* desk under the window, chair facing it */}
+          <Table at={[-1.4, 0, 4.85]} size={[1.6, 0.75, 0.8]} color={C.oak} />
+          <Box at={[-1.4, 0.92, 4.95]} size={[0.34, 0.24, 0.02]} color={C.ink} rough={0.4} />
+          <Cyl at={[-1.4, 0.22, 4.05]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
+          <Soft at={[-1.4, 0.47, 4.05]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
+          <Soft at={[-1.4, 0.8, 3.82]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
+          {/* bookshelf on the side wall */}
+          <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
+          {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
+        </>
+      }
+    >
+      <Lamp at={[-2.6, 0, 3.7]} />
+      <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />
+    </WithSet>
   );
 }
 
@@ -716,7 +721,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
-      {room === "office" && <Office />}
+      {room === "office" && <Office set={set} onSet={onSet} />}
       {room === "salon" && <Salon xs={xs} />}
       {room === "shop" && <Shop />}
     </Shell>

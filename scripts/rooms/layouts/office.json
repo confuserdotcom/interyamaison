@@ -1,0 +1,13 @@
+{
+  "$comment": "The office's set, in the studio's metres (see living.json for the axes). A low sideboard under the mirror, its top at 0.71 m like the code one, with a succulent and a brass vase; the desk under the window with its chair and a laptop, kept clear of the studio's default camera (lib/camera.ts HOME); the bookshelf on the right wall. rooms.tsx Office() draws the same layout in code. The floor lamp and the rug stay drawn in code.",
+  "room": { "W": 6, "H": 3, "D": 5.4, "window": { "at": [-1.1, 1.65], "size": [1.5, 1.7] } },
+  "pieces": [
+    { "id": "sideboard", "model": "modern_wooden_cabinet", "at": [0, 0, 0.02], "against": "wall", "face": "room", "fit": { "height": 0.71 } },
+    { "id": "plant", "model": "potted_plant_04", "at": [-0.6, "top:sideboard", 0.27], "face": "room", "fit": { "height": 0.3 } },
+    { "id": "vase", "model": "brass_vase_03", "at": [0.55, "top:sideboard", 0.27], "face": "room", "fit": { "height": 0.2 } },
+    { "id": "desk", "model": "painted_wooden_table", "at": [-1.4, 0, 4.85], "face": "wall", "fit": { "height": 0.75 } },
+    { "id": "laptop", "model": "classic_laptop", "at": [-1.4, "top:desk", 4.8], "face": "wall", "fit": { "width": 0.34 } },
+    { "id": "chair", "model": "dining_chair_02", "at": [-1.4, 0, 4.05], "face": "room", "fit": { "height": 0.9 } },
+    { "id": "bookshelf", "model": "wooden_bookshelf_worn", "at": [2.69, 0, 3.6], "rot": -90, "fit": { "height": 2.0 } }
+  ]
+}
