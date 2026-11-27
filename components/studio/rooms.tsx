@@ -1,12 +1,15 @@
 "use client";
 
 import { RoundedBox } from "@react-three/drei";
-import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
 import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
+import { roomProbeUrl } from "@/lib/roomSet";
+import { type RoomSet, useRoomSet } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
@@ -296,9 +299,14 @@ function Shell({ wall, floor, window: kind, children }: ShellProps) {
  * fits stays as drawn; a centred one too wide (a console, a counter) is narrowed to the wall;
  * anything else poking through a side wall or the ceiling is left out.
  */
+/** asks Fit to measure again: a piece that lands later (the loaded set) */
+const Refit = createContext<() => void>(() => {});
+
 function Fit({ children }: { children?: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   const { W, H, D } = useRoomSize();
+  const [round, setRound] = useState(0);
+  const refit = useMemo(() => () => setRound((n) => n + 1), []);
   useLayoutEffect(() => {
     const g = ref.current;
     if (!g) return;
@@ -332,8 +340,64 @@ function Fit({ children }: { children?: ReactNode }) {
     // pieces built a frame later (plants, lathe shapes) are measured again
     const id = requestAnimationFrame(fit);
     return () => cancelAnimationFrame(id);
-  }, [W, H, D, children]);
-  return <group ref={ref}>{children}</group>;
+  }, [W, H, D, children, round]);
+  return <Refit.Provider value={refit}><group ref={ref}>{children}</group></Refit.Provider>;
+}
+
+const FADE_MS = 300;
+
+type Fading = { m: THREE.Material; opacity: number; transparent: boolean }[];
+
+/** every material of the pieces once, with the opacity it came with */
+function materialsOf(pieces: THREE.Object3D[]): Fading {
+  const list: Fading = [];
+  for (const o of pieces) o.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    for (const m of Array.isArray(c.material) ? c.material : [c.material]) if (!list.some((e) => e.m === m)) list.push({ m, opacity: m.opacity, transparent: m.transparent });
+  });
+  return list;
+}
+
+/** k = 0 hidden .. 1 as loaded; blended only while fading */
+function fadeTo(list: Fading, k: number) {
+  for (const e of list) {
+    e.m.opacity = e.opacity * k;
+    const transparent = e.transparent || k < 1;
+    if (e.m.transparent !== transparent) { e.m.transparent = transparent; e.m.needsUpdate = true; }
+  }
+}
+
+/**
+ * The loaded set's pieces, each a direct child of Fit (so a narrow wall slides or hides them
+ * one by one), faded in over the code pieces they replace; at once with reduced motion.
+ * onShown: the fade is over and the code pieces can go.
+ */
+function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
+  const refit = useContext(Refit);
+  const invalidate = useThree((s) => s.invalidate);
+  const pieces = set.pieces;
+  const mats = useMemo(() => materialsOf(pieces), [pieces]);
+  const fade = useRef<{ t0: number | null; done: boolean }>({ t0: null, done: false });
+  useLayoutEffect(() => {
+    refit();
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fade.current = { t0: null, done: reduce };
+    fadeTo(mats, reduce ? 1 : 0);
+    if (reduce) onShown();
+    invalidate();
+    // left mid-fade (a room change): the shared materials go back as they came
+    return () => fadeTo(mats, 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mats]);
+  useFrame(({ clock }) => {
+    const f = fade.current;
+    if (f.done) return;
+    f.t0 ??= clock.elapsedTime;
+    const k = Math.min(1, ((clock.elapsedTime - f.t0) * 1000) / FADE_MS);
+    fadeTo(mats, k * k * (3 - 2 * k));
+    if (k >= 1) { f.done = true; onShown(); } else invalidate();
+  });
+  return <>{pieces.map((o) => <primitive key={o.uuid} object={o} />)}</>;
 }
 
 // ── furniture ───────────────────────────────────────────────
@@ -365,16 +429,28 @@ function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
   );
 }
 
-function Living() {
+/** The living room: drawn in code at once, then the real set (scripts/rooms/layouts/living.json) fades in over it. */
+function Living({ set, onSet }: { set: RoomSet | null; onSet?: (shown: boolean) => void }) {
+  // which set has finished fading in: a new set starts hidden again
+  const [shownSet, setShownSet] = useState<RoomSet | null>(null);
+  const shown = !!set && shownSet === set;
+  useEffect(() => { onSet?.(shown); }, [shown, onSet]);
+  useEffect(() => () => onSet?.(false), [onSet]);
   return (
     <>
-      <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
-      <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
-      <Box at={[0.38, 0.83, 0.2]} size={[0.3, 0.05, 0.22]} color={C.sky} />
-      <Sofa at={[0.9, 0, 4.5]} />
+      {!shown && (
+        <>
+          <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
+          <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
+          <Box at={[0.38, 0.83, 0.2]} size={[0.3, 0.05, 0.22]} color={C.sky} />
+          <Sofa at={[0.9, 0, 4.5]} />
+          <Plant at={[-2.3, 0, 3.9]} />
+        </>
+      )}
+      {set && <SetPieces set={set} onShown={() => setShownSet(set)} />}
+      {/* not in the set yet: the rug, and the lamp that lights the evening */}
       <Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} />
       <Lamp at={[2.35, 0, 4.4]} />
-      <Plant at={[-2.3, 0, 3.9]} />
     </>
   );
 }
@@ -588,13 +664,19 @@ const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }>
 
 export const moodOf = (room: RoomId) => LOOK[room].mood;
 
-/** The room around the mirror. xs: centre of each mirror, in metres. */
-export function Room({ room, wall, light = DAY_LIGHT, xs }: { room: RoomId; wall: string; light?: RoomLight; xs: number[] }) {
+/**
+ * The room around the mirror. xs: centre of each mirror, in metres. setUrl: the room's real
+ * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
+ */
+export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }: {
+  room: RoomId; wall: string; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
+}) {
   const look = LOOK[room];
+  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room) : null);
   return (
     <LightCtx.Provider value={light}>
     <Shell wall={wall} floor={look.floor} window={look.window}>
-      {room === "living" && <Living />}
+      {room === "living" && <Living set={set} onSet={onSet} />}
       {room === "hall" && <Hall />}
       {room === "bath" && <Bath />}
       {room === "bedroom" && <Bedroom />}

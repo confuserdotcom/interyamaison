@@ -12,7 +12,8 @@ import { daylight } from "@/lib/daylight";
 import { gradeAt, lutData } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
-import { EXPORT_QUALITY, QUALITY, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
+import { EXPORT_QUALITY, QUALITY, type Quality, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
+import { type Network, roomSetUrl } from "@/lib/roomSet";
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
@@ -385,6 +386,11 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // while the image is being made the view runs at export quality
   const [high, setHigh] = useState(false);
   const q = high ? EXPORT_QUALITY : QUALITY[tier];
+  // the real furniture set: its size is chosen once, from the step the device starts on, so the
+  // frame-rate monitor stepping up or down never downloads the room again
+  const [setLod, setSetLod] = useState<Quality["setLod"] | null>(null);
+  const setUrl = setLod && roomSetUrl(spec.room, { setLod }, (navigator as Navigator & { connection?: Network }).connection);
+  const [setShown, setSetShown] = useState(false);
   const xsCount = spec.qty;
   // up close, or through someone's eyes, the glass fills the view: it gets the sharp reflection
   const resolution = high ? q.reflector : close || eye ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
@@ -414,7 +420,10 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         // start on the step this device can hold, before the first frame; the monitor moves it from there
         // a test can pin a step before the page loads (window.__studioTier, scripts/e2e/budget.mjs)
         const pin = (window as unknown as { __studioTier?: number }).__studioTier;
-        if (pin === 0 || pin === 1 || pin === 2) { setPinned(true); setTier(pin); } else setTier(startTier(readDevice(gl.getContext())));
+        const start = pin === 0 || pin === 1 || pin === 2 ? pin : startTier(readDevice(gl.getContext()));
+        if (start === pin) setPinned(true);
+        setTier(start);
+        setSetLod(QUALITY[start].setLod);
         const c = gl.domElement;
         c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
       }}
@@ -446,12 +455,13 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={wallHex(spec.wall)} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} />
+      <Room room={spec.room} wall={wallHex(spec.wall)} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} setUrl={setUrl} onSet={setSetShown} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
-        key={`${spec.room}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
+        // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
+        key={`${spec.room}-${setShown}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
         position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
-        blur={2.4} far={0.9} opacity={0.5} color="#3b2c20"
+        blur={2.4} far={0.9} opacity={setShown ? 0.25 : 0.5} color="#3b2c20"
       />
       {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
         <>

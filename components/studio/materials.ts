@@ -75,7 +75,11 @@ export function useReal(): Real | null {
  * floor shadows baked in Blender, and the room's light probe for reflections. Fetched when the
  * page is idle, once per file per visit; null until it lands, so the code room stands in.
  */
-export type RoomSet = { scene: THREE.Group; probe: THREE.Texture | null };
+export type RoomSet = {
+  /** the set's top-level pieces (each with its baked floor shadow), taken once at load: mounting them moves them out of the scene */
+  pieces: THREE.Object3D[];
+  probe: THREE.Texture | null;
+};
 
 const sets = new Map<string, Promise<RoomSet>>();
 
@@ -91,7 +95,20 @@ function loadSet(gl: THREE.WebGLRenderer, url: string, probeUrl: string | null):
         return env;
       }, () => null)
     : Promise.resolve(null);
-  return Promise.all([gltf, probe]).then(([g, p]) => ({ scene: g.scene, probe: p }));
+  return Promise.all([gltf, probe]).then(([g, p]) => {
+    g.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      // each piece brings its own floor shadow, baked: it stays out of the live shadow map (a
+      // whole extra pass of draw calls), only catching the sun and the mirror's shadow
+      o.castShadow = false;
+      o.receiveShadow = !o.name.endsWith("-shadow");
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        // the room's own light probe in the reflections, so brass and glaze show this room
+        if (p && m instanceof THREE.MeshStandardMaterial) m.envMap = p;
+      }
+    });
+    return { pieces: [...g.scene.children], probe: p };
+  });
 }
 
 export function useRoomSet(url: string | null, probeUrl: string | null): RoomSet | null {
