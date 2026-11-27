@@ -177,8 +177,20 @@ current one.
 - The KTX2 transcoder goes in `public/basis/`. A loader hook in `components/studio/materials.ts`
   sits next to `useReal` and follows the same pattern (idle fetch, shared once per visit).
 - Licences are listed in `public/materials/LICENSES.md`.
-- **As built (P2):** `toktx` (the KTX2 encoder) is not installable here, so `pack.mjs` writes WebP
-  textures (1024 px full, 512 px lite) and meshopt geometry; `public/basis/` waits for KTX2. The
+- **As built (P2):** `pack.mjs` writes WebP textures (1024 px full, 512 px lite) and meshopt
+  geometry. KTX2 was tried with KTX-Software 4.4.2 on the living set and lost on both size and
+  quality (PSNR against the 1K sources, worst texture):
+
+  | | full | lite | colour | normal |
+  |---|---|---|---|---|
+  | WebP q80 (shipped) | 3.27 MB | 1.21 MB | 34.8 dB | 34.0 dB |
+  | KTX2 ETC1S q128 | 4.99 MB | 1.94 MB | 29.2 dB | 26.8 dB |
+  | KTX2 ETC1S q255 | 6.69 MB | 2.61 MB | 29.9 dB | 27.9 dB |
+  | KTX2 UASTC normals (λ 8) + ETC1S | 11.3 MB | 3.62 MB | | |
+
+  Its one win is GPU memory (about 8× less once uploaded). That is checked against the tier
+  budgets with `renderer.info` in P3; if a tier goes over, the fix is smaller textures for that
+  tier, not KTX2. The
   ambient-occlusion bake is one atlas per room on the second UV set, attached by `pack.mjs` as
   every material's occlusion map. Each piece is capped in triangles (12k full, 4k lite). The
   living set: 3.06 MB full plus a 0.5 MB probe, 1.21 MB lite. `lib/roomSet.ts` (tested) picks the
@@ -201,6 +213,23 @@ current one.
   with reduced motion). `Fit` runs on the GLB's top-level children unchanged.
 - Order: living first, then a review with the user (screenshots compared with P0), then hall,
   bedroom, bath, office, salon, shop.
+- **As built (P3, living set):**
+  - `Room` takes `setUrl` from `Scene`. The set size (full or lite) is chosen once, from the tier
+    the device starts on, so the frame-rate monitor never triggers a second download.
+  - The set fades in over the code console, sofa and plant, then those code pieces unmount. The
+    rug and lamp stay in code because the set has none yet.
+  - Each GLB top-level node is a direct child of `Fit`, so `Fit` slides or hides it like a code
+    piece.
+  - Set meshes stay out of the live shadow map: each piece carries its own baked floor shadow.
+    The contact shadow drops to half strength once the set shows.
+  - Cost (`scripts/e2e/budget.mjs`, draw calls by tier 0 / 1 / 2):
+    | | tier 0 | tier 1 | tier 2 |
+    | living with set | 177 | 217 | 214 |
+    | code rooms | 75–102 | 108–136 | 105–133 |
+    Every room was already over the call budgets before P3. The set is only 17 primitives, but
+    it is drawn in the main view, the mirror's reflection and the contact-shadow pass. To fix in
+    P9: keep the set out of the contact-shadow pass on a layer, merge the shadow decals into one
+    mesh, and add the e2e budget check to CI once the numbers pass.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.
