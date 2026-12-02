@@ -3,21 +3,26 @@ import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/Journal";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { articles } from "@/lib/journal";
+import { getArticle, getArticles } from "@/lib/journalData";
 import { roomSharePhoto, seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
-export const dynamicParams = false;
-export const generateStaticParams = () => locales.flatMap((lang) => articles.map((a) => ({ lang, slug: a.slug })));
+// articles written in the admin after the build are made on their first visit
+export const dynamicParams = true;
+export const revalidate = 3600;
+export async function generateStaticParams() {
+  const all = await getArticles();
+  return locales.flatMap((lang) => all.map((a) => ({ lang, slug: a.slug })));
+}
 
-const find = (lang: string, slug: string) =>
-  locales.includes(lang as Locale) ? articles.find((a) => a.slug === slug) : undefined;
+const find = async (lang: string, slug: string) =>
+  locales.includes(lang as Locale) ? getArticle(slug) : null;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
-  const a = find(lang, slug);
+  const a = await find(lang, slug);
   if (!a) return {};
   const l = lang as Locale;
   return seoMeta({
@@ -34,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { lang, slug } = await params;
-  const a = find(lang, slug);
+  const a = await find(lang, slug);
   if (!a) notFound();
   const l = lang as Locale;
   const t = dicts[l];

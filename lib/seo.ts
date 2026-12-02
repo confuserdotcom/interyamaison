@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { articles } from "./journal";
+import type { Article } from "./journal";
 import { legalDocIds } from "./legal";
 import { pageIds } from "./pages";
 import { type Photo, PHOTOS, roomPhotos } from "./photos";
@@ -67,8 +67,10 @@ export function seoMeta({ lang, path, title, description, photo = DEFAULT_SHARE_
   };
 }
 
+type Listed = Pick<Article, "slug" | "reviewed" | "date">;
+
 /** every page search engines should know about; drafts and the maintenance page stay out */
-export function indexablePaths(): string[] {
+export function indexablePaths(articles: Listed[]): string[] {
   return [
     "",
     "/catalogue",
@@ -108,9 +110,9 @@ export type SitemapEntry = {
   alternates: { languages: Record<string, string> };
 };
 
-export function sitemapEntries(base: string = SITE_URL): SitemapEntry[] {
+export function sitemapEntries(articles: Listed[], base: string = SITE_URL): SitemapEntry[] {
   const dated = new Map(articles.map((a) => [`/journal/${a.slug}`, a.date]));
-  return indexablePaths().flatMap((path) =>
+  return indexablePaths(articles).flatMap((path) =>
     locales.map((lang) => ({
       url: `${base}${localePath(lang, path)}`,
       ...(dated.has(path) ? { lastModified: dated.get(path) } : {}),

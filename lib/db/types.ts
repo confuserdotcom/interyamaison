@@ -509,6 +509,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+},"journal_articles": {
+                  Row: {
+                    "body_en": string,"body_fr": string,"created_at": string,"created_by": string | null,"description_en": string,"description_fr": string,"id": string,"published_on": string,"room": string | null,"slug": string,"status": string,"title_en": string,"title_fr": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_en"?: string,"body_fr": string,"created_at"?: string,"created_by"?: string | null,"description_en"?: string,"description_fr": string,"id"?: string,"published_on"?: string,"room"?: string | null,"slug": string,"status"?: string,"title_en"?: string,"title_fr": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "body_en"?: string,"body_fr"?: string,"created_at"?: string,"created_by"?: string | null,"description_en"?: string,"description_fr"?: string,"id"?: string,"published_on"?: string,"room"?: string | null,"slug"?: string,"status"?: string,"title_en"?: string,"title_fr"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
 },"gallery_photos": {
                   Row: {
                     "caption_en": string | null,"caption_fr": string | null,"created_at": string,"created_by": string | null,"height": number,"id": string,"order_id": string,"path": string,"photo_id": string,"width": number

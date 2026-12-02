@@ -13,8 +13,8 @@ export const NAV: NavItem[] = [
   { href: "/admin/requests", label: "Demandes", icon: Inbox },
   // quotes live under the same entry: they lead to orders
   { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock"] },
-  // the web shop: its checkout orders, its leads, its catalogue and its settings (see ShopNav)
-  { href: "/admin/commandes", label: "Boutique", icon: ShoppingBag, also: ["/admin/demandes", "/admin/produits", "/admin/boutique"] },
+  // the website: shop orders, leads, catalogue, settings and journal articles (see ShopNav)
+  { href: "/admin/commandes", label: "Boutique", icon: ShoppingBag, also: ["/admin/demandes", "/admin/produits", "/admin/boutique", "/admin/journal"] },
   { href: "/admin/clients", label: "Clients", icon: Users, also: ["/admin/reviews"] },
   { href: "/admin/settings", label: "Réglages", icon: Settings, manager: true },
 ];
