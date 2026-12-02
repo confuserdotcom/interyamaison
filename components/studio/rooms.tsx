@@ -247,7 +247,7 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
 }
 
 /** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx, minimal.tsx), null for the plain shell */
-function Shell({ wall, floor, window: kind, dress = null, room = "living", children }: ShellProps & { dress?: "riad" | "japandi" | "minimal" | null; room?: RoomId }) {
+function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps & { dress?: "riad" | "japandi" | "minimal" | null }) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
   const fl = FLOORS[floor];
@@ -313,8 +313,8 @@ function Shell({ wall, floor, window: kind, dress = null, room = "living", child
       </mesh>
       <SunPatch win={win} W={W} D={D} />
       {dress === "riad" && <RiadShell win={win} />}
-      {dress === "japandi" && <JapandiShell win={win} room={room} />}
-      {dress === "minimal" && <MinimalShell room={room} />}
+      {dress === "japandi" && <JapandiShell win={win} />}
+      {dress === "minimal" && <MinimalShell />}
       <Fit>{children}</Fit>
     </group>
   );
@@ -344,7 +344,11 @@ function Fit({ children }: { children?: ReactNode }) {
         if (was) { o.position.x = was.x; o.scale.x = was.sx; } else o.userData.fit = { x: o.position.x, sx: o.scale.x };
         o.visible = true;
         g.updateWorldMatrix(true, true);
-        box.setFromObject(o);
+        // a baked piece's contact shadow spreads past the piece: measure the piece alone
+        if (o.children.some((k) => k.name.endsWith("-shadow"))) {
+          box.makeEmpty();
+          for (const k of o.children) if (!k.name.endsWith("-shadow")) box.expandByObject(k);
+        } else box.setFromObject(o);
         if (box.isEmpty()) continue;
         box.getCenter(c); box.getSize(sz);
         const half = W / 2 - 0.02;
@@ -617,12 +621,12 @@ function Bedroom({ dress = null, ...props }: SetProps & { dress?: keyof typeof B
         code={
           <>
             <Box at={[0, 0.42, 0.22]} size={[1.2, 0.84, 0.4]} color={t.wood} rough={0.6} />
-            <Box at={[-0.8, 0.003, 3.4]} size={[2.4, 0.006, 1.6]} color={t.rug} rough={1} />
-            <Box at={[-1.86, 0.15, 3.4]} size={[2.1, 0.3, 1.7]} color={t.wood} />
-            <Soft at={[-1.86, 0.4, 3.4]} size={[2.0, 0.22, 1.6]} color={t.sheet} r={0.07} />
-            <Soft at={[-1.2, 0.5, 3.4]} size={[0.5, 0.06, 1.7]} color={t.throw} r={0.025} />
-            <Box at={[-2.92, 0.6, 3.4]} size={[0.06, 1.2, 1.7]} color={t.head} />
-            <Box at={[-2.76, 0.25, 4.55]} size={[0.4, 0.5, 0.45]} color={t.wood} />
+            <Box at={[-1.6, 0.003, 1.75]} size={[2.4, 0.006, 1.6]} color={t.rug} rough={1} />
+            <Box at={[-1.72, 0.15, 1.1]} size={[1.7, 0.3, 2.1]} color={t.wood} />
+            <Soft at={[-1.72, 0.4, 1.15]} size={[1.6, 0.22, 2.0]} color={t.sheet} r={0.07} />
+            <Soft at={[-1.72, 0.5, 1.8]} size={[1.7, 0.06, 0.5]} color={t.throw} r={0.025} />
+            <Box at={[-1.72, 0.6, 0.03]} size={[1.7, 1.2, 0.06]} color={t.head} />
+            <Box at={[-2.68, 0.25, 0.24]} size={[0.45, 0.5, 0.4]} color={t.wood} />
           </>
         }
       />
@@ -640,22 +644,22 @@ function Bedroom({ dress = null, ...props }: SetProps & { dress?: keyof typeof B
           <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
           <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
           <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
-          {/* bed, its head on the left wall */}
-          <Box at={[-1.89, 0.2, 3.4]} size={[2.1, 0.3, 1.7]} color={C.oak} />
-          <Soft at={[-1.84, 0.42, 3.4]} size={[2.0, 0.2, 1.64]} color={C.white} r={0.07} />
-          <Soft at={[-1.44, 0.5, 3.4]} size={[1.2, 0.1, 1.7]} color={C.blush} r={0.045} />
-          <Soft at={[-2.92, 0.75, 3.4]} size={[0.1, 1.0, 1.8]} color={C.sage} r={0.045} />
-          <Soft at={[-2.55, 0.6, 3.0]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
-          <Soft at={[-2.55, 0.6, 3.8]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
-          <Box at={[-2.72, 0.25, 4.55]} size={[0.38, 0.5, 0.42]} color={C.oak} />
+          {/* bed, its head on the mirror wall */}
+          <Box at={[-1.72, 0.2, 1.12]} size={[1.7, 0.3, 2.1]} color={C.oak} />
+          <Soft at={[-1.72, 0.42, 1.17]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
+          <Soft at={[-1.72, 0.5, 1.57]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
+          <Soft at={[-1.72, 0.75, 0.05]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
+          <Soft at={[-2.12, 0.6, 0.4]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+          <Soft at={[-1.32, 0.6, 0.4]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+          <Box at={[-2.68, 0.25, 0.24]} size={[0.42, 0.5, 0.38]} color={C.oak} />
         </>
       }
     >
-      <Ball at={[-2.72, 0.66, 4.55]} r={0.12} color={C.glow} glow />
+      <Ball at={[-2.68, 0.66, 0.24]} r={0.12} color={C.glow} glow />
       {/* curtains */}
       <Box at={[-2.15, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
       <Box at={[-0.05, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
-      <Rug at={[-0.3, 0.006, 3.0]} r={1.1} color={C.butter} />
+      <Rug at={[-1.2, 0.006, 2.55]} r={1.1} color={C.butter} />
     </WithSet>
   );
 }
@@ -792,7 +796,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
   return (
     <LightCtx.Provider value={light}>
     <DecorCtx.Provider value={decor}>
-    <Shell wall={wall} floor={floor} window={look.window} dress={dress} room={room}>
+    <Shell wall={wall} floor={floor} window={look.window} dress={dress}>
       {room === "living" && (dress === "riad" ? <RiadLiving set={set} onSet={onSet} />
         : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
         : dress === "minimal" ? <MinimalLiving set={set} onSet={onSet} />

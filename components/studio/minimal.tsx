@@ -3,7 +3,6 @@
 import { useContext } from "react";
 import * as THREE from "three";
 import { Box, Cyl, LightCtx, type SetProps, Soft, Table, WithSet, hot, useRoomSize, type V3 } from "./rooms";
-import type { RoomId } from "@/lib/rooms";
 
 /**
  * The Minimal style. The room's shell gets what is drawn here so it follows the wall the buyer
@@ -19,10 +18,10 @@ const CANVAS = "#ece7de";
 const OCHRE = "#b59a74";
 
 /** The walls' Minimal dress. */
-export function MinimalShell({ room = "living" }: { room?: RoomId }) {
+export function MinimalShell() {
   return (
     <group>
-      <WallCanvas bed={room === "bedroom"} />
+      <WallCanvas />
       <GlobeLamp at={[2.25, 0, 4.8]} />
     </group>
   );
@@ -31,17 +30,16 @@ export function MinimalShell({ room = "living" }: { room?: RoomId }) {
 /**
  * A large canvas on the left wall, unframed and a little proud of it: off-white with a block of
  * ochre in its lower half, the way a colour-field painting sits. Shrinks with a short wall or a
- * low ceiling, and goes without on a wall too small for it. In the bedroom it hangs landscape over
- * the bed's head, above the headboard.
+ * low ceiling, and goes without on a wall too small for it.
  */
-function WallCanvas({ bed }: { bed: boolean }) {
+function WallCanvas() {
   const { W, H, D } = useRoomSize();
-  const w = bed ? Math.min(1.5, D - 2.2) : Math.min(1.2, D - 2.2);
-  const h = bed ? Math.min(0.8, H - 1.65) : Math.min(1.5, H - 1.2);
-  if (w < 0.5 || h < (bed ? 0.4 : 0.6)) return null;
+  const w = Math.min(1.2, D - 2.2);
+  const h = Math.min(1.5, H - 1.2);
+  if (w < 0.5 || h < 0.6) return null;
   const x = -W / 2 + 0.025;
-  const cz = bed ? Math.min(3.4, D - 0.6 - w / 2) : Math.min(2.6, D - 1.2 - w / 2);
-  const cy = bed ? Math.min(1.25 + h / 2 + 0.1, H - 0.3 - h / 2) : Math.min(1.55, H - 0.35 - h / 2);
+  const cz = Math.min(2.6, D - 1.2 - w / 2);
+  const cy = Math.min(1.55, H - 0.35 - h / 2);
   return (
     <group position={[x, cy, cz]} rotation={[0, Math.PI / 2, 0]}>
       <mesh castShadow receiveShadow>

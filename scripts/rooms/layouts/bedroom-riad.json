@@ -1,5 +1,5 @@
 {
-  "$comment": "The bedroom as a Riad, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a carved cedar commode under the mirror with its top at ROOMS.bedroom's surface (84 cm), a cedar bed with a carved headboard, its head on the left wall, a small cedar cabinet at its head, a kilim and a pouf at its foot. The zellige wainscot, cedar frieze, mashrabiya and lanterns are the studio's own (riad.tsx).",
+  "$comment": "The bedroom as a Riad, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a carved cedar commode under the mirror with its top at ROOMS.bedroom's surface (84 cm), a cedar bed with a carved headboard, its head on the mirror wall, a small cedar cabinet at its head, a kilim and a pouf at its foot. The zellige wainscot, cedar frieze, mashrabiya and lanterns are the studio's own (riad.tsx).",
   "room": {
     "W": 6,
     "H": 3,
@@ -66,21 +66,20 @@
         "depth": 1.6
       },
       "at": [
-        -0.55,
+        -1.6,
         0,
-        3.4
-      ],
-      "rot": 90
+        1.75
+      ]
     },
     {
       "id": "bed",
       "proc": "riad_bed",
       "at": [
-        -1.89,
+        -1.72,
         0,
-        3.4
+        1.1
       ],
-      "rot": 90
+      "rot": 0
     },
     {
       "id": "nightstand",
@@ -91,19 +90,19 @@
         "height": 0.55
       },
       "at": [
-        -2.78,
+        -2.68,
         0,
-        4.55
+        0.24
       ],
-      "rot": 90
+      "rot": 0
     },
     {
       "id": "brass",
       "model": "brass_pot_02",
       "at": [
-        -2.78,
+        -2.68,
         "top:nightstand",
-        4.55
+        0.24
       ],
       "face": "room",
       "fit": {
@@ -114,9 +113,9 @@
       "id": "pouf",
       "proc": "pouf",
       "at": [
-        -0.4,
+        -0.45,
         0,
-        3.0
+        2.6
       ]
     },
     {

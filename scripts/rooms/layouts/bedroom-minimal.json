@@ -1,5 +1,5 @@
 {
-  "$comment": "The bedroom as Minimal, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a limestone console under the mirror with its top at ROOMS.bedroom's surface (84 cm), an upholstered linen bed, its head on the left wall, a limestone block at its head, on a cream wool rug. The canvas over the bed and the black floor lamp are the studio's own (minimal.tsx).",
+  "$comment": "The bedroom as Minimal, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a limestone console under the mirror with its top at ROOMS.bedroom's surface (84 cm), an upholstered linen bed, its head on the mirror wall, a limestone block at its head, on a cream wool rug. The canvas over the bed and the black floor lamp are the studio's own (minimal.tsx).",
   "room": {
     "W": 6,
     "H": 3,
@@ -67,21 +67,20 @@
         "depth": 2.2
       },
       "at": [
-        -1.0,
+        -1.6,
         0,
-        3.4
-      ],
-      "rot": 90
+        1.75
+      ]
     },
     {
       "id": "bed",
       "proc": "minimal_bed",
       "at": [
-        -1.84,
+        -1.72,
         0,
-        3.4
+        1.1
       ],
-      "rot": 90
+      "rot": 0
     },
     {
       "id": "nightstand",
@@ -92,19 +91,19 @@
         "height": 0.48
       },
       "at": [
-        -2.78,
+        -2.68,
         0,
-        4.55
+        0.24
       ],
-      "rot": 90
+      "rot": 0
     },
     {
       "id": "lived-binder",
       "model": "binder_notebook",
       "at": [
-        -2.78,
+        -2.68,
         "top:nightstand",
-        4.55
+        0.24
       ],
       "face": "room",
       "rot": -20,

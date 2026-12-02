@@ -1,5 +1,5 @@
 {
-  "$comment": "The bedroom as Japandi, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a fluted oak sideboard under the mirror with its top at ROOMS.bedroom's surface (84 cm), a low oak platform bed, its head on the left wall, a low oak side table at its head, and a jute rug at its foot. The shoji screens, oak slat wall and paper lanterns are the studio's own (japandi.tsx).",
+  "$comment": "The bedroom as Japandi, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a fluted oak sideboard under the mirror with its top at ROOMS.bedroom's surface (84 cm), a low oak platform bed, its head on the mirror wall, a low oak side table at its head, and a jute rug at its foot. The shoji screens, oak slat wall and paper lanterns are the studio's own (japandi.tsx).",
   "room": {
     "W": 6,
     "H": 3,
@@ -80,21 +80,20 @@
         "depth": 1.6
       },
       "at": [
-        -0.6,
+        -1.6,
         0,
-        3.4
-      ],
-      "rot": 90
+        1.75
+      ]
     },
     {
       "id": "bed",
       "proc": "japandi_bed",
       "at": [
-        -1.84,
+        -1.72,
         0,
-        3.4
+        1.1
       ],
-      "rot": 90
+      "rot": 0
     },
     {
       "id": "nightstand",
@@ -105,11 +104,11 @@
         "height": 0.36
       },
       "at": [
-        -2.76,
+        -2.68,
         0,
-        4.6
+        0.24
       ],
-      "rot": 90
+      "rot": 0
     },
     {
       "id": "stool",
@@ -141,9 +140,9 @@
       "id": "lived-tea",
       "model": "tea_set_01",
       "at": [
-        -2.76,
+        -2.68,
         "top:nightstand",
-        4.6
+        0.24
       ],
       "face": "room",
       "rot": -20,

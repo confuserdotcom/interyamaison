@@ -4,7 +4,6 @@ import { useContext, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Box, Cyl, LightCtx, type SetProps, Soft, Table, WithSet, boxes, hot, useRoomSize, type V3 } from "./rooms";
-import type { RoomId } from "@/lib/rooms";
 
 /**
  * The Japandi style. The room's shell gets what is drawn here so it follows the wall the buyer
@@ -29,16 +28,14 @@ const SLAT_GAP = 0.018;
 const SLAT_PANEL = 1.6;
 
 /** The walls' Japandi dress. `win` is the window as Shell placed it. */
-export function JapandiShell({ win, room = "living" }: { win: Win; room?: RoomId }) {
+export function JapandiShell({ win }: { win: Win }) {
   const { H } = useRoomSize();
-  const bed = room === "bedroom";
   return (
     <group>
       <Shoji win={win} />
-      {/* in the bedroom the slats frame the bed's head, and the floor lantern leaves its side for the far corner */}
-      <SlatWall at={bed ? 3.4 : 3.0} />
+      <SlatWall at={3.0} />
       <Akari at={[0.7, H - 0.85, 3.35]} />
-      <AkariFloor at={bed ? [2.3, 0, 4.7] : [-2.35, 0, 4.6]} />
+      <AkariFloor at={[-2.35, 0, 4.6]} />
     </group>
   );
 }
