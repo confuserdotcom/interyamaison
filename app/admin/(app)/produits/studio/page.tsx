@@ -4,6 +4,8 @@ import { ContactSheet } from "./ContactSheet";
 import { PhotoStudio } from "./PhotoStudio";
 
 export const metadata = { title: "Studio photo" };
+/** the photos are made after the answer (next/server after), within this limit */
+export const maxDuration = 300;
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   await requireStaff();

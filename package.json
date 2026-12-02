@@ -39,6 +39,7 @@
     "e2e:invoices": "npm run db:seed-users && node scripts/e2e/invoices.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/invoices.mjs http://localhost:3112 390 844",
     "e2e:pro": "npm run db:seed-users && node scripts/e2e/pro.mjs http://localhost:3112 1440 900 && node scripts/e2e/pro.mjs http://localhost:3112 390 844",
     "e2e:stock": "npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 390 844",
+    "e2e:aftersales": "npm run db:seed-users && node scripts/e2e/aftersales.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/aftersales.mjs http://localhost:3112 390 844",
     "e2e:budget": "node scripts/e2e/budget.mjs http://localhost:3112"
   },
   "repository": {

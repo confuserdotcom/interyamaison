@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /** orders, quotes, the workshop board, deliveries and stock share one place in the menu; this switches between them */
-export function SalesNav({ here }: { here: "orders" | "quotes" | "invoices" | "production" | "deliveries" | "stock" }) {
+export function SalesNav({ here }: { here: "orders" | "quotes" | "invoices" | "production" | "deliveries" | "stock" | "sav" }) {
   const cur = (x: typeof here) => (here === x ? "page" : undefined);
   return (
     <nav aria-label="Ventes">
@@ -12,6 +12,7 @@ export function SalesNav({ here }: { here: "orders" | "quotes" | "invoices" | "p
         <li><Link href="/admin/production" aria-current={cur("production")}>Atelier</Link></li>
         <li><Link href="/admin/deliveries" aria-current={cur("deliveries")}>Livraisons</Link></li>
         <li><Link href="/admin/stock" aria-current={cur("stock")} data-to-stock>Stock</Link></li>
+        <li><Link href="/admin/sav" aria-current={cur("sav")}>SAV</Link></li>
       </ul>
     </nav>
   );
