@@ -889,3 +889,8 @@
 .adm .req-file__warn { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .adm .req-file__warn li { display: flex; gap: 8px; align-items: flex-start; }
 .adm .req-file__warn svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: #9a6a12; }
+
+/* "Our work": the client's answer, then the photos that go on the site */
+.adm .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm .icon-inline { width: 16px; height: 16px; vertical-align: -3px; }
+.adm [data-gallery-photo="live"] .photo-frame { box-shadow: 0 0 0 2px var(--ink); }

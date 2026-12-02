@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/Legal";
 import { whatsappLink, mailto } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
+import { galleryCopy } from "@/lib/gallery/words";
 import { journalCopy } from "@/lib/journal";
 import { pages } from "@/lib/pages";
 import { CATEGORIES } from "@/lib/shop/catalog";
@@ -49,6 +50,7 @@ export async function Footer({ lang }: { lang: Locale }) {
             <Link href={`${home}/creer`}>{lang === "fr" ? "Créer en 3D" : "Design in 3D"}</Link>
             <Link href={`${home}/photo`}>{c.photo}</Link>
             <Link href={`${home}/conseil`}>{c.guide}</Link>
+            <Link href={`${home}/realisations`}>{galleryCopy[lang].nav}</Link>
             <Link href={`${home}/journal`}>{journalCopy[lang].title}</Link>
           </nav>
           <nav aria-label={lang === "fr" ? "Aide" : "Help"}>

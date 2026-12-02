@@ -22,6 +22,7 @@ import { QuoteDoc } from "../../quotes/QuoteDoc";
 import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, VoidPayment } from "./OrderActions";
 import { PayLinks } from "./PayLinks";
 import { type WorkItem, WorkCard } from "./WorkCard";
+import { type GalleryPhoto, GalleryCard } from "./GalleryCard";
 import { type Photo, PhotoCard } from "./PhotoCard";
 import { type Delivery, DeliveryCard } from "./DeliveryCard";
 import { MaterialsCard } from "./MaterialsCard";
@@ -37,6 +38,13 @@ const ICON = {
   payment: Banknote, payment_void: Undo2, courier_paid: Truck, price: CircleDollarSign, cancel: Ban,
   pay_link: CreditCard, pay_link_cancel: CreditCard, step: Hammer, photo: Camera, delivery: Truck, invoice: FileText, credit_note: FileMinus,
 } as const;
+
+/** the client's answer about the site, as the history tells it */
+function galleryText(ok: boolean, client: boolean, removed: number): string {
+  const what = ok ? "accepte que les photos de sa commande soient montrées sur le site" : "refuse que les photos de sa commande soient montrées sur le site";
+  const gone = removed ? ` (${removed} photo${removed > 1 ? "s" : ""} retirée${removed > 1 ? "s" : ""})` : "";
+  return client ? `${what.replace(/^accepte/, "a accepté").replace(/^refuse/, "a refusé")}, sur son lien de suivi${gone}` : `a noté que le client ${what}${gone}`;
+}
 
 export default async function OrderPage({ params }: { params: Promise<{ number: string }> }) {
   const me = await requireTeam();
@@ -61,11 +69,12 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     sb.from("deliveries").select("*, delivery_items(item_id)").eq("order_id", o.id).order("created_at"),
     sb.from("reviews").select("stars, text, status, reply").eq("order_id", o.id).maybeSingle(),
   ]);
-  const [{ data: invRows }, { data: ready }, { data: lastBuyer }] = await Promise.all([
+  const [{ data: invRows }, { data: ready }, { data: lastBuyer }, { data: onSite }] = await Promise.all([
     sb.from("invoices").select("id, number, kind, ttc_c, issued_on, payment_id, credits, reason").eq("order_id", o.id).order("created_at"),
     sb.rpc("invoicing_ready"),
     // what this client's last invoice carried: a company's ICE and address are asked once
     sb.from("invoices").select("buyer, orders!inner(client_id)").eq("orders.client_id", c.id).eq("kind", "invoice").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    sb.from("gallery_photos").select("photo_id, caption_fr, caption_en").eq("order_id", o.id),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
@@ -73,6 +82,11 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const urls = await viewLinks([...(shots ?? []).map((p) => p.path), ...(dels ?? []).flatMap((d) => (d.signature_path ? [d.signature_path] : []))]);
   const photos: Photo[] = (shots ?? []).map((p) => ({
     id: p.id, url: urls.get(p.path) ?? null, step: p.step as Step | null, delivery: !!p.delivery_id, shown: p.shown, at: formatDateTime(p.created_at), who: by(p.created_by),
+  }));
+  const site = new Map((onSite ?? []).map((g) => [g.photo_id, g]));
+  const galleryPhotos: GalleryPhoto[] = (shots ?? []).map((p) => ({
+    id: p.id, url: urls.get(p.path) ?? null, published: site.has(p.id), fr: site.get(p.id)?.caption_fr ?? null, en: site.get(p.id)?.caption_en ?? null,
+    label: p.delivery_id ? "Photo de la livraison" : `Photo de l'atelier${p.step ? `, ${STEP_LABEL[p.step as Step]}` : ""}`,
   }));
   const deliveries: Delivery[] = (dels ?? []).map((d) => ({
     id: d.id, version: d.version, mode: d.mode, status: d.status, planned_on: d.planned_on, slot: d.slot as Delivery["slot"],
@@ -212,6 +226,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
               team={(team ?? []).map((t) => ({ id: t.id, name: t.full_name }))} city={c.city} left={Math.max(0, left)} />
           )}
           {!cancelled && <PhotoCard orderId={o.id} number={o.number} photos={photos} steps={photoSteps} locked={false} />}
+          {delivered && (
+            <GalleryCard orderId={o.id} number={o.number} ok={o.gallery_ok} by={o.gallery_ok_by as "client" | "team" | null}
+              at={o.gallery_ok_at ? formatDateTime(o.gallery_ok_at) : null} photos={galleryPhotos} />
+          )}
           <section className="card stack" aria-labelledby="h-items">
             <h2 id="h-items">Ce qui est commandé</h2>
             <QuoteDoc lines={(items ?? []) as Line[]} total={o.agreed_c} deposit={o.deposit_c} />
@@ -247,6 +265,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                   : e.kind === "invoice" ? `a émis la facture ${m.number} (${formatMAD(Number(m.ttc_c))})`
                   : e.kind === "credit_note" ? `a annulé la facture ${m.number} par l'avoir ${m.credit_number}`
                   : e.kind === "cancel" ? "a annulé la commande"
+                  : e.kind === "note" && "gallery_ok" in m ? galleryText(m.gallery_ok as unknown === true, client, Number(m.removed) || 0)
                   : e.kind === "whatsapp" ? "a écrit sur WhatsApp"
                   : e.kind === "call" ? "a appelé"
                   : e.kind === "email" ? "a envoyé un e-mail"
