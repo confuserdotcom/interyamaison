@@ -158,6 +158,7 @@
 .adm .stack { display: grid; gap: 16px; }
 .adm .stack-s { display: grid; gap: 8px; }
 .adm .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; padding: 0; list-style: none; }
+.adm .month-title { margin: 0 8px; font-size: 1.125rem; text-transform: capitalize; min-width: 9ch; text-align: center; }
 .adm .grid-2 { display: grid; gap: 16px; }
 @media (min-width: 640px) { .adm .grid-2 { grid-template-columns: 1fr 1fr; } }
 
