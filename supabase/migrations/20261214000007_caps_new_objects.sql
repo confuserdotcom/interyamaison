@@ -27,10 +27,10 @@ select pg_temp.swap('public.cancel_invoice(uuid, text)', 'if not public.is_manag
 alter policy "team reads invoices" on public.invoices using (public.is_team() or public.can('invoices.read'));
 alter policy "team reads invoice lines" on public.invoice_lines using (public.is_team() or public.can('invoices.read'));
 alter policy "team reads invoice settings" on public.invoice_settings using (public.is_team() or public.can('invoices.read'));
--- the seller's legal identity on every invoice belongs to the owner, like the company facts
+-- the legal mentions on every invoice: owner and manager, with the second step
 drop policy "manager edits invoice settings" on public.invoice_settings;
-create policy "owner edits invoice settings" on public.invoice_settings for update to authenticated
-  using (public.can('company.manage')) with check (public.can('company.manage'));
+create policy "invoice writers edit invoice settings" on public.invoice_settings for update to authenticated
+  using (public.can('invoices.write')) with check (public.can('invoices.write'));
 
 -- Files sent with a request ---------------------------------------------------------------------
 alter policy "team reads request files" on public.request_files using (public.is_team() or public.can('sales.read'));

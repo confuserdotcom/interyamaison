@@ -51,7 +51,7 @@ const GROUPS: NavGroup[] = [
     label: null,
     items: [
       { href: "/admin/dashboard", label: "Tableau de bord", icon: "chart", cap: "reports.read" },
-      { href: "/admin/settings", label: "Réglages", icon: "settings", cap: ["automations", "users.manage", "company.manage"] },
+      { href: "/admin/settings", label: "Réglages", icon: "settings", cap: ["automations", "users.manage", "company.manage", "invoices.write"] },
     ],
   },
 ];

@@ -115,7 +115,7 @@ describe("invoices, after-sales, gallery, journal and reminders follow the roles
     }
   });
 
-  test("staff work cases but leave the journal and the seller's legal identity to owner and manager", async () => {
+  test("staff work cases but leave the journal and the invoice mentions to owner and manager", async () => {
     const s = await signedIn(staff);
     denied((await s.from("journal_articles").insert(article("staff-essai"))).error);
     const { data } = await s.from("invoice_settings").update({ patente: "1" }).eq("id", 1).select("id");

@@ -7,7 +7,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 export type BillingState = { seq: number; values?: BillingValues; version?: number; ok?: string; error?: string; errors?: Record<string, string> };
 
 export async function saveBilling(prev: BillingState, form: FormData): Promise<BillingState> {
-  await requireCan("company.manage");
+  await requireCan("invoices.write");
   const seq = prev.seq + 1;
   const values = billingValues(form);
   const version = Number(form.get("version"));

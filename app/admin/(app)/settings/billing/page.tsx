@@ -7,7 +7,7 @@ import { BillingForm } from "./BillingForm";
 export const metadata = { title: "Facturation" };
 
 export default async function Billing() {
-  await requireCan("company.manage");
+  await requireCan("invoices.write");
   const sb = await supabaseServer();
   const { data: row, error } = await sb.from("invoice_settings").select("*").eq("id", 1).single();
   // before the invoices migration reaches this database, say so rather than crash
