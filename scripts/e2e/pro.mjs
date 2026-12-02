@@ -80,6 +80,8 @@ check(await b.ev(`(() => { const r = document.getElementById('devis').getBoundin
 await screen(b, "pro form", "[data-pro-form]");
 
 // sent empty: name, phone, business and message are marked
+// (wait past MIN_OPEN_MS first: a send in the first seconds is taken for a robot and silently "succeeds")
+await sleep(3000);
 await b.click("[data-pro-form] button[type=submit]");
 check(await b.wait(`!!document.querySelector('[data-pro-form] select[name=business][aria-invalid=true]')`), `${tag} pros: no business type, the field is marked`);
 check(await b.ev(`!!document.querySelector('[data-pro-form] textarea[name=message][aria-invalid=true]')`), `${tag} pros: no message, the field is marked`);
