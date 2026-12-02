@@ -2,10 +2,20 @@
 import { useActionState } from "react";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
+import { OPTION_GROUPS, optionGroups } from "@/lib/shop/options";
+import { dicts, shapeName } from "@/lib/site";
 import { Alert } from "../../Alert";
 import { type ShopState, saveShop } from "./actions";
 
 const PAY: Record<string, string> = { cod: "À la livraison", card: "Carte en ligne (CMI)", transfer: "Virement bancaire", cashplus: "CashPlus", wafacash: "Wafacash", paypal: "PayPal (clients à l’étranger)", showroom: "Au showroom" };
+
+const fr = dicts.fr;
+const GROUP: Record<string, string> = { shape: "Formes", frame: "Cadres", glass: "Verres", led: "Éclairage" };
+const optionLabel = (g: string, id: string): string =>
+  g === "shape" ? shapeName(fr, id as Parameters<typeof shapeName>[1])
+    : g === "frame" ? (id === "none" ? fr.studio.noFrame : fr.config.frames[id as keyof typeof fr.config.frames])
+    : g === "glass" ? fr.config.glasses[id as keyof typeof fr.config.glasses]
+    : fr.studio.leds[id as keyof typeof fr.studio.leds];
 
 export function ShopForm({ s }: { s: ShopSettings }) {
   const [state, action, pending] = useActionState<ShopState, FormData>(saveShop, { seq: 0 });
@@ -53,6 +63,20 @@ export function ShopForm({ s }: { s: ShopSettings }) {
           <div className="field"><label className="label" htmlFor="guarantee">Garantie (années)</label><input id="guarantee" name="guarantee" type="number" defaultValue={s.promise.guaranteeYears} /></div>
         </div>
         <input type="hidden" name="returns" defaultValue={s.promise.returnDays} />
+      </section>
+      <section className="card stack" data-options>
+        <h2>Configurateur</h2>
+        <p className="help">Décochez un choix qui ne peut pas être fabriqué pour le moment (rupture, matière absente). Il disparaît du configurateur ; un lien partagé qui l’utilise passe au premier choix encore proposé. Gardez au moins un choix par groupe.</p>
+        {optionGroups.map((g) => (
+          <fieldset key={g} className="stack">
+            <legend className="label">{GROUP[g]}</legend>
+            <div className="row">
+              {(OPTION_GROUPS[g] as readonly string[]).map((id) => (
+                <label key={id} className="check"><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} /> {optionLabel(g, id)}</label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
       </section>
       <section className="card stack">
         <h2>Tarifs du sur-mesure</h2>

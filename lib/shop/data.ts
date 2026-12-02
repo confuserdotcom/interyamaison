@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
 import { type Product, SEED_PRODUCTS } from "./catalog";
+import { cleanOff } from "./options";
 import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
 
 export type Review = { author: string; city: string | null; rating: number; body: string; product: string | null; photo: string | null };
@@ -48,7 +49,8 @@ const settingsFromDb = unstable_cache(
     if (!sb) return DEFAULT_SETTINGS;
     const { data, error } = await sb.from("shop_settings").select("data").eq("id", 1).abortSignal(TIMEOUT(4000)).maybeSingle();
     if (error) throw new Error(`shop_settings: ${error.message}`);
-    return mergeDeep(DEFAULT_SETTINGS, data?.data ?? {});
+    const s = mergeDeep(DEFAULT_SETTINGS, data?.data ?? {});
+    return { ...s, off: cleanOff(s.off) };
   },
   ["shop-settings"],
   { tags: ["shop"], revalidate: 600 },

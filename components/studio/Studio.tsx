@@ -9,6 +9,7 @@ import { type Locale, dicts, shapeName } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
+import { NO_OPTIONS_OFF, type OptionsOff, offPatch } from "@/lib/shop/options";
 import { Choice, Tabs } from "./controls";
 import { KINDS, PL } from "./studioCopy";
 import { useStudioState } from "./useStudioState";
@@ -30,7 +31,7 @@ const Scene = dynamic(() => import("./Scene"), { ssr: false });
  * The 3D studio: the view on one side, the panel on the other. The state lives in
  * `useStudioState` (the link is its source); each panel edits one part of it.
  */
-export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp = null, products = [] }: { lang: Locale; rates?: Rates; depositPct?: number; whatsapp?: string | null; products?: Product[] }) {
+export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp = null, products = [], off = NO_OPTIONS_OFF }: { lang: Locale; rates?: Rates; depositPct?: number; whatsapp?: string | null; products?: Product[]; off?: OptionsOff }) {
   const s = dicts[lang].studio;
   const sc = shopCopy[lang].studio;
   const pl = PL[lang];
@@ -39,6 +40,15 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
 
   // while a piece is dragged it snaps to the wall's lines within 3 cm; the lines it found show until it is let go
   const [shown, setShown] = useState<Guide[]>([]);
+  // a link, a product page or the defaults may name a choice the atelier has switched off: move to the first one still on
+  // (only once the link is read: before that the spec is the defaults, and changing it would drop the link)
+  const { linkRead } = st;
+  useEffect(() => {
+    if (!linkRead) return;
+    const patch = offPatch(spec, off);
+    if (Object.keys(patch).length) set(patch);
+  }, [linkRead, spec, off, set]);
+
   // the panel's tabs, in task order: the piece, where it hangs, the wall, the view
   const [tab, setTab] = useState<"piece" | "position" | "wall" | "view">("piece");
   // on a phone the panel is a bottom sheet over the view: peek, half or full height
@@ -141,7 +151,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
             if (sheet === "peek") setSheet("half");
           }}
           tabs={[
-            { id: "piece", title: pl.tabs.piece, body: <PiecePanel lang={lang} st={st} /> },
+            { id: "piece", title: pl.tabs.piece, body: <PiecePanel lang={lang} st={st} off={off} /> },
             ...(box ? [{ id: "position" as const, title: pl.tabs.position, body: <PositionPanel lang={lang} st={st} /> }] : []),
             { id: "wall", title: pl.tabs.wall, body: <WallPanel lang={lang} st={st} /> },
             { id: "view", title: pl.tabs.view, body: <CameraPanel lang={lang} st={st} /> },

@@ -1,3 +1,4 @@
+import { NO_OPTIONS_OFF, type OptionsOff } from "./options";
 import { DEFAULT_RATES, type Rates } from "./pricing";
 
 export const paymentIds = ["cod", "card", "transfer", "cashplus", "wafacash", "paypal", "showroom"] as const;
@@ -23,6 +24,8 @@ export type ShopSettings = {
   paypal: { link: string; eurRate: number };
   /** what is promised next to every buy button */
   promise: { callbackHours: number; guaranteeYears: number; returnDays: number };
+  /** configurator choices switched off (out of stock, can't be made for now) */
+  off: OptionsOff;
 };
 
 export const DEFAULT_SETTINGS: ShopSettings = {
@@ -40,6 +43,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   transfer: { name: "Nom du gérant (à renseigner)", cin: "", city: "Oujda" },
   paypal: { link: "", eurRate: 10.9 },
   promise: { callbackHours: 2, guaranteeYears: 2, returnDays: 7 },
+  off: NO_OPTIONS_OFF,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
