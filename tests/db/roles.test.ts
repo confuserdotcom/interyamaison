@@ -90,3 +90,44 @@ describe("staff and owner", () => {
     for (const cap of Object.keys(CAPS)) expect((await o.rpc("can", { p_cap: cap })).data, cap).toBe(true);
   });
 });
+
+describe("invoices, after-sales, gallery, journal and reminders follow the roles", () => {
+  const none = "00000000-0000-0000-0000-000000000000";
+  const article = (slug: string) => ({ slug, title_fr: "Titre", description_fr: "Description", body_fr: "Texte" });
+
+  test("the accountant reads the reminders but sends, invoices and publishes nothing", async () => {
+    const c = await signedIn(accountant);
+    expect((await c.rpc("reminders_todo")).error).toBeNull();
+    denied((await c.rpc("reminder_sent_by_hand", { p_key: "x", p_subject: "x" })).error);
+    denied((await c.rpc("issue_invoice", { p_order: none, p_payment: none, p_buyer: {} })).error);
+    denied((await c.rpc("cancel_invoice", { p_invoice: none, p_reason: "x" })).error);
+    denied((await c.rpc("set_gallery_ok", { p_order: none, p_ok: true })).error);
+    denied((await c.rpc("publish_gallery_photo", { p_photo: none, p_path: "x", p_width: 1, p_height: 1, p_caption_fr: "x", p_caption_en: "x" })).error);
+    denied((await c.rpc("add_case_photo", { p_case: none, p_path: "x" })).error);
+  });
+
+  test("the artisan sees no reminders, invoices or invoice settings", async () => {
+    const a = await signedIn(artisan);
+    denied((await a.rpc("reminders_todo")).error);
+    for (const t of ["invoices", "invoice_lines", "invoice_settings", "aftersales_cases", "gallery_photos", "request_files"]) {
+      const { data } = await a.from(t).select("id").limit(1);
+      expect(data ?? [], t).toEqual([]);
+    }
+  });
+
+  test("staff work cases but leave the journal and the seller's legal identity to owner and manager", async () => {
+    const s = await signedIn(staff);
+    denied((await s.from("journal_articles").insert(article("staff-essai"))).error);
+    const { data } = await s.from("invoice_settings").update({ patente: "1" }).eq("id", 1).select("id");
+    expect(data ?? []).toEqual([]);
+    expect((await s.rpc("can", { p_cap: "sales.write" })).data).toBe(true);
+  });
+
+  test("the owner writes and deletes a journal article", async () => {
+    const o = await signedIn(owner);
+    const { data, error } = await o.from("journal_articles").insert(article("owner-essai")).select("id").single();
+    expect(error).toBeNull();
+    const del = await o.from("journal_articles").delete().eq("id", data!.id).select("id");
+    expect(del.data ?? []).toHaveLength(1);
+  });
+});
