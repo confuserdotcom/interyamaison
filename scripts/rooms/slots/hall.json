@@ -1,0 +1,90 @@
+{
+  "$comment": "The hall: a console under the mirror, its top at ROOMS.hall's surface (84 cm), a bench under the code-drawn coat pegs, a runner down the hall, a seat by the bench and a plant in the far corner. Pegs, coat, door and umbrella stand stay drawn in code (rooms.tsx Hall()).",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        1.6,
+        2.05
+      ],
+      "size": [
+        0.9,
+        0.7
+      ]
+    }
+  },
+  "slots": [
+    {
+      "id": "console",
+      "role": "case",
+      "size": [
+        1.1,
+        0.36,
+        0.84
+      ],
+      "at": [
+        0,
+        0,
+        0.02
+      ]
+    },
+    {
+      "id": "top",
+      "role": "top",
+      "on": "console"
+    },
+    {
+      "id": "bench",
+      "role": "side",
+      "size": [
+        1.0,
+        0.36,
+        0.44
+      ],
+      "at": [
+        2.2,
+        0,
+        0.04
+      ]
+    },
+    {
+      "id": "bench-top",
+      "role": "side-top",
+      "on": "bench",
+      "dx": 0.25
+    },
+    {
+      "id": "rug",
+      "role": "rug",
+      "size": [
+        1.1,
+        3.0
+      ],
+      "at": [
+        0.3,
+        0,
+        2.9
+      ]
+    },
+    {
+      "id": "seat",
+      "role": "seat",
+      "at": [
+        1.3,
+        0,
+        0.55
+      ]
+    },
+    {
+      "id": "plant",
+      "role": "plant",
+      "at": [
+        -2.3,
+        0,
+        4.6
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "$comment": "The bathroom: a vanity under the code-drawn counter slab (its top at 0.81 m, the slab's underside), decor on the slab either side of the basin, a mat, a seat by the bathtub, a basket under the towel and a plant. Basin, tap, slab, towel rail, bathtub and shower screen stay drawn in code (rooms.tsx Bath()).",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        1.6,
+        2.05
+      ],
+      "size": [
+        0.9,
+        0.7
+      ]
+    }
+  },
+  "slots": [
+    {
+      "id": "vanity",
+      "role": "case",
+      "size": [
+        1.25,
+        0.48,
+        0.81
+      ],
+      "at": [
+        0,
+        0,
+        0.02
+      ]
+    },
+    {
+      "id": "top",
+      "role": "top",
+      "on": "vanity",
+      "y": 0.85,
+      "spread": 0.46,
+      "scale": 0.62
+    },
+    {
+      "id": "mat",
+      "role": "rug",
+      "size": [
+        0.9,
+        0.6
+      ],
+      "at": [
+        0.2,
+        0,
+        3.4
+      ]
+    },
+    {
+      "id": "seat",
+      "role": "seat",
+      "at": [
+        -0.15,
+        0,
+        4.7
+      ],
+      "only": [
+        "riad"
+      ]
+    },
+    {
+      "id": "basket",
+      "role": "basket",
+      "at": [
+        1.35,
+        0,
+        0.3
+      ],
+      "scale": 0.64
+    },
+    {
+      "id": "plant",
+      "role": "plant",
+      "at": [
+        2.5,
+        0,
+        2.9
+      ],
+      "scale": 0.85
+    }
+  ]
+}
