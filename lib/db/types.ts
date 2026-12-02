@@ -1603,6 +1603,15 @@ isOneToOne: false
 "automation_due_core":
 { Args: { "p_now"?: string }; Returns: Json
                            },
+"client_reminders":
+{ Args: { "p_now": string }; Returns: Json
+                           },
+"reminder_sent_by_hand":
+{ Args: { "p_key": string,"p_subject": string }; Returns: boolean
+                           },
+"reminders_todo":
+{ Args: never; Returns: Json
+                           },
 "cancel_order":
 { Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
                            },
