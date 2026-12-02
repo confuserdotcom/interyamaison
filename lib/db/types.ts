@@ -1869,6 +1869,9 @@ isOneToOne: false
 "next_invoice_number":
 { Args: { "p_kind": Database["public"]['Enums']["invoice_kind"],"p_on": string }; Returns: string
                            },
+"orphan_files":
+{ Args: { "p_bucket": string,"p_limit"?: number,"p_older"?: unknown }; Returns: string[]
+                           },
 "reminder_sent_by_hand":
 { Args: { "p_key": string,"p_subject": string }; Returns: boolean
                            },
