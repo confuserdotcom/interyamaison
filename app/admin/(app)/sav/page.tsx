@@ -1,0 +1,88 @@
+import { ChevronRight, LifeBuoy } from "lucide-react";
+import Link from "next/link";
+import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
+import { formatDay, todayLocal } from "@/lib/admin/time";
+import { requireTeam } from "@/lib/auth/session";
+import { formatMAD } from "@/lib/money";
+import { supabaseServer } from "@/lib/supabase/server";
+import { SalesNav } from "../quotes/SalesNav";
+
+export const metadata = { title: "Service après-vente" };
+
+const TABS = { open: { label: "À traiter", statuses: ["open", "in_progress"] }, resolved: { label: "Réglés", statuses: ["resolved"] } } as const;
+type Tab = keyof typeof TABS;
+const PAGE = 50;
+
+export default async function SavPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await requireTeam();
+  const sp = await searchParams;
+  const tab: Tab = sp.tab === "resolved" ? "resolved" : "open";
+  const sb = await supabaseServer();
+  const [{ data: rows, error }, open] = await Promise.all([
+    sb.from("aftersales_cases")
+      .select("id, number, kind, status, created_at, warranty_until, cost_c, orders(number, clients(name))")
+      .in("status", [...TABS[tab].statuses])
+      // to treat: oldest first, the longest wait on top; settled: newest first
+      .order("created_at", { ascending: tab === "open" }).limit(PAGE),
+    sb.from("aftersales_cases").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"]),
+  ]);
+  const today = todayLocal();
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>Service après-vente</h1>
+          <p className="meta">{open.count ? `${open.count} dossier${open.count > 1 ? "s" : ""} à traiter` : "Aucun dossier à traiter"}</p>
+        </div>
+      </header>
+      <SalesNav here="sav" />
+      <nav aria-label="État des dossiers">
+        <ul className="subnav tabs">
+          {(Object.keys(TABS) as Tab[]).map((t) => (
+            <li key={t}>
+              <Link href={t === "open" ? "/admin/sav" : `/admin/sav?tab=${t}`} aria-current={t === tab ? "page" : undefined}>
+                {TABS[t].label}{t === "open" && open.count ? <span className="count">{open.count}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {error ? (
+        <p className="alert alert-bad" role="alert">La liste n&apos;a pas pu être lue. Rechargez la page.</p>
+      ) : !rows?.length ? (
+        <p className="card empty">
+          <LifeBuoy aria-hidden="true" strokeWidth={1.75} />
+          <span>{tab === "open" ? "Aucun dossier à traiter. Un dossier s'ouvre depuis la page d'une commande livrée." : "Aucun dossier réglé pour l'instant."}</span>
+        </p>
+      ) : (
+        <ul className="list inbox">
+          {rows.map((r) => {
+            const status = r.status as CaseStatus;
+            const ok = covered(r.warranty_until, today);
+            return (
+              <li key={r.id} data-case={r.number} data-case-status={status}>
+                <Link href={`/admin/sav/${r.number}`} className="inbox-row">
+                  <span className="inbox-top">
+                    <strong>{r.orders?.clients?.name ?? "Client"}</strong>
+                    <span className="age">{formatDay(r.created_at.slice(0, 10))}</span>
+                  </span>
+                  <span className="inbox-sub">
+                    <span>{r.number}</span>
+                    <span className={casePill(status)}>{CASE_STATUS[status]}</span>
+                    <span className="meta">{CASE_KIND[r.kind as CaseKind]}</span>
+                    <span className={ok ? "pill pill-ok" : "pill"}>{ok ? "Sous garantie" : "Hors garantie"}</span>
+                    {r.cost_c > 0 && <span className="meta">{formatMAD(r.cost_c)}</span>}
+                    {r.orders && <span className="meta">{r.orders.number}</span>}
+                  </span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}

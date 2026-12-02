@@ -1,5 +1,6 @@
 import { BarChart3, Bell, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
 import Link from "next/link";
+import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill } from "@/lib/aftersales/labels";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { requireTeam } from "@/lib/auth/session";
@@ -11,7 +12,9 @@ import { mad } from "@/lib/shop/order";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/lib/visits/plan";
+import { getBusiness } from "@/lib/businessFacts";
 import { Alert } from "../Alert";
+import { RemindersCard, type Todo } from "./reminders/RemindersCard";
 import { signOut } from "./signout/actions";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
 
@@ -48,11 +51,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   ]);
   // quotes to follow up by hand: the client has no e-mail, or e-mails are not on yet
   const monthAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
-  const [{ data: follow }, { data: sentQuotes }, { data: fresh }] = await Promise.all([
+  const [{ data: follow }, { data: sentQuotes }, { data: fresh }, { data: todo }, business] = await Promise.all([
     sb.from("automations").select("enabled, wait").eq("id", "quote_followup").maybeSingle(),
     sb.from("quotes").select("number, sent_at, valid_until, request_id, total_c, clients(name, email, demo)")
       .eq("status", "sent").gte("sent_at", monthAgo).order("sent_at").limit(60),
     sb.from("reviews").select("id, stars, created_at, orders(number), clients(name)").eq("status", "new").order("created_at", { ascending: false }).limit(SHOWN + 1),
+    sb.rpc("reminders_todo"),
+    getBusiness(),
   ]);
   const mailOn = !!emailSender();
   const cutoff = new Date(now.getTime() - (follow?.wait ?? 3) * 86_400_000).toISOString();
@@ -66,6 +71,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     (!mailOn || !q.clients?.email) &&
     // someone already wrote or called after the quote went out
     !(contacts ?? []).some((c) => c.request_id === q.request_id && new Date(c.at).getTime() > new Date(q.sent_at!).getTime() + 3_600_000));
+  // client reminders the hourly job cannot send: no e-mail address, or e-mails not on yet
+  const toRemind = ((todo ?? []) as unknown as Todo[]).filter((r) => !mailOn || !r.has_email);
+  const place = [business.street, business.city].filter(Boolean).join(", ") || null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const hour = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).replace(":", " h ");
   type Trip = { id: string; number: string; client_name: string; mode: Mode; status: DeliveryStatus; planned_on: string | null; slot: string | null; city: string | null; client_city: string | null; courier: string | null; install: boolean };
@@ -81,10 +89,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     !(later ?? []).some((l) => l.request_id === r.request_id && l.at > r.at));
 
   // the web shop: checkout orders to confirm, pieces ready to go, leads to handle
-  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }] = await Promise.all([
+  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }, { data: sav, count: savOpen }] = await Promise.all([
     sb.from("shop_orders").select("ref, created_at, customer_name, total, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(SHOWN),
     sb.from("shop_orders").select("ref, customer_name, city").eq("status", "ready").order("updated_at", { ascending: false }).limit(SHOWN),
     sb.from("leads").select("id", { count: "exact", head: true }).eq("handled", false),
+    sb.from("aftersales_cases").select("number, kind, status, created_at, orders(clients(name))", { count: "exact" }).in("status", ["open", "in_progress"]).order("created_at").limit(SHOWN),
   ]);
 
   // until this person has a device for alerts, a hint to turn them on
@@ -161,6 +170,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </ul>
         </section>
       )}
+
+      <RemindersCard rows={toRemind} atelier={business.name} place={place} />
 
       {(fresh?.length ?? 0) > 0 && (
         <section className="card" aria-labelledby="t-reviews" data-reviews-card={fresh!.length}>
@@ -308,6 +319,29 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         )}
         <p><Link className="link" href="/admin/demandes">{shopLeads ? `${shopLeads} demande${shopLeads > 1 ? "s" : ""} boutique à traiter (photos, messages, commandes non terminées)` : "Aucune demande boutique à traiter"}</Link></p>
       </section>
+
+      {!!savOpen && (
+        <section className="card" aria-labelledby="t-sav" data-sav-open={savOpen}>
+          <div className="card-head">
+            <h2 id="t-sav">Service après-vente<span className="count">{savOpen}</span></h2>
+            <Link className="link" href="/admin/sav">Tout voir</Link>
+          </div>
+          <ul className="today-list">
+            {(sav ?? []).map((k) => (
+              <li key={k.number}>
+                <Link href={`/admin/sav/${k.number}`} className="today-row">
+                  <span className="who">
+                    <strong>{k.orders?.clients?.name ?? k.number}</strong>
+                    <span className="meta">{CASE_KIND[k.kind as CaseKind]}, ouvert le {formatDay(k.created_at.slice(0, 10))}</span>
+                  </span>
+                  <span className={casePill(k.status as CaseStatus)}>{CASE_STATUS[k.status as CaseStatus]}</span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {(low ?? []).length > 0 && (
         <section className="card" aria-labelledby="t-stock" data-low-stock={low!.length}>

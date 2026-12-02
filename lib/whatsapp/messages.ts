@@ -1,3 +1,5 @@
+import { dayOf, timeAt } from "@/lib/automations/reminders";
+import { formatMAD } from "@/lib/money";
 import { firstName } from "@/lib/requests/templates";
 
 /** what the site's button writes for the client, so the webhook finds the request */
@@ -26,4 +28,10 @@ export const TEMPLATES = {
   order_update: (client: string, number: string, stage: string) => ({ name: "order_update", params: [firstName(client), number, stage] }),
   quote_followup: (client: string, number: string) => ({ name: "quote_followup", params: [firstName(client), number] }),
   review_request: (client: string, number: string) => ({ name: "review_request", params: [firstName(client), number] }),
+  balance_reminder: (client: string, number: string, owed_c: number) => ({ name: "balance_reminder", params: [firstName(client), number, formatMAD(owed_c)] }),
+  delivery_reminder: (client: string, number: string, on: string, lang: string) => ({ name: "delivery_reminder", params: [firstName(client), number, dayOf(on, lang)] }),
+  visit_reminder: (client: string, startsAt: string, lang: string) => ({
+    name: "visit_reminder",
+    params: [firstName(client), new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { timeZone: "Africa/Casablanca", weekday: "long", day: "numeric", month: "long" }).format(new Date(startsAt)), timeAt(startsAt)],
+  }),
 };

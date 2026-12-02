@@ -4,7 +4,7 @@ import { formatPhone } from "@/lib/admin/phone";
 import type { EmailSender } from "@/lib/integrations/email";
 import { SITE_URL } from "@/lib/site";
 import type { CleanRequest } from "./parse";
-import { SOURCE } from "./labels";
+import { SOURCE, briefRows } from "./labels";
 import { fill, textToHtml } from "./templates";
 
 export type SendResult =
@@ -41,6 +41,8 @@ export async function notifyNewRequest(
     v.email && `E-mail : ${v.email}`,
     v.city && `Ville : ${v.city}`,
     v.topic && `Sujet : ${v.topic}`,
+    ...briefRows(v.brief).map(([k, x]) => `${k} : ${x}`),
+    v.files.length > 0 && `Fichiers joints : ${v.files.length}`,
     v.reply_by && `Répondre par : ${v.reply_by === "phone" ? "téléphone" : "e-mail"}`,
     v.message && `\n${v.message}`,
     `\nOuvrir la demande : ${SITE_URL}/admin/requests/${r.number}`,

@@ -2,6 +2,8 @@
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cmiConfig } from "@/lib/payments/cmi";
+import { updateTag } from "next/cache";
+import { dropCopies } from "@/lib/gallery/publish";
 import { supabasePublic } from "@/lib/supabase/public";
 import { reserveByNumber } from "@/lib/stock/reserve";
 import { sendAcceptedNotice, sendReviewNotice, sendStageUpdate } from "@/lib/track/send";
@@ -70,4 +72,19 @@ export async function reviewOnLink(prev: TrackState, f: FormData): Promise<Track
     await notifyNow("review_new", reviewPush({ order, stars }));
   });
   redirect(`/suivi/${token}?ok=avis#avis`);
+}
+
+/** the client says whether photos of their piece may go on the site; a no takes them down at once */
+export async function galleryOnLink(prev: TrackState, f: FormData): Promise<TrackState> {
+  const seq = prev.seq + 1;
+  const token = String(f.get("token") ?? ""), answer = f.get("ok");
+  if (!TOKEN.test(token)) return { seq, error: say(f, "other") };
+  if (answer !== "yes" && answer !== "no") return { seq, error: say(f, "bad_answer") };
+  const sb = supabasePublic();
+  if (!sb) return { seq, error: say(f, "other") };
+  const { data: gone, error } = await sb.rpc("client_gallery", { p_token: token, p_ok: answer === "yes" });
+  if (error) return { seq, error: say(f, error.message) };
+  await dropCopies(gone ?? []);
+  updateTag("gallery");
+  redirect(`/suivi/${token}?ok=photos#photos-site`);
 }

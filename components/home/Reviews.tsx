@@ -8,6 +8,8 @@ import type { Locale } from "@/lib/site";
 
 type Quote = {
   key: string;
+  /** where it comes from: a client's order page, the shop, Google, a message */
+  from: "own" | "shop" | "google" | "message" | "sample";
   text: string;
   /** the language it was written in, when known */
   lang?: string;
@@ -33,23 +35,23 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
   const quote = (o: string) => (lang === "fr" ? `« ${o} »` : `“${o}”`);
   const real: Quote[] = [
     ...own.items.map((r) => ({
-      key: `own-${r.at}-${r.author}`, text: r.text, lang: r.lang, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.stars, reply: r.reply,
+      from: "own" as const, key: `own-${r.at}-${r.author}`, text: r.text, lang: r.lang, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.stars, reply: r.reply,
     })),
     ...(sample ? [] : reviews).map((r) => ({
-      key: `shop-${r.author}-${r.body.slice(0, 12)}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating,
+      from: "shop" as const, key: `shop-${r.author}-${r.body.slice(0, 12)}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating,
     })),
     ...REVIEWS.map((r) => ({
-      key: `g-${r.text}`, text: r.text, lang: r.lang, by: [r.author, h.reviewsOn], stars: r.stars,
+      from: "google" as const, key: `g-${r.text}`, text: r.text, lang: r.lang, by: [r.author, h.reviewsOn], stars: r.stars,
       tr: r.lang !== lang ? { text: lang === "fr" ? r.fr : r.en, note: h.reviewsTranslated } : undefined,
     })),
     ...MESSAGES.map((m) => ({
-      key: `m-${m.text}`, text: m.text, lang: m.lang, by: [h.messagesBy],
+      from: "message" as const, key: `m-${m.text}`, text: m.text, lang: m.lang, by: [h.messagesBy],
       tr: m.lang !== lang ? { text: lang === "fr" ? m.fr : m.en, note: h.reviewsFrom[m.lang] } : undefined,
     })),
   ];
   const items: Quote[] = real.length
     ? real
-    : reviews.map((r) => ({ key: `s-${r.author}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating }));
+    : reviews.map((r) => ({ from: "sample" as const, key: `s-${r.author}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating }));
   const score = ONE(lang).format(GOOGLE.rating);
   return (
     <section className="home-reviews" aria-labelledby="reviews-h">
@@ -63,15 +65,15 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
       </div>
       <div className="wrap home-reviews-grid">
         {items.map((r) => (
-          <figure key={r.key} className="home-quote">
+          <figure key={r.key} className="home-quote" data-quote={r.from}>
             <div>
               <blockquote lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined}>{r.text}</blockquote>
               {r.tr && <p className="home-quote-tr">{quote(r.tr.text)}<span>{r.tr.note}</span></p>}
-              {r.reply && <p className="home-quote-reply"><span>{h.ownReply}</span>{r.reply}</p>}
+              {r.reply && <p className="home-quote-reply" data-quote-reply><span>{h.ownReply}</span>{r.reply}</p>}
             </div>
             <figcaption>
               {r.by.map((b) => <span key={b}><bdi>{b}</bdi></span>)}
-              {r.stars && <span aria-label={`${r.stars} / 5`}>{r.stars} / 5</span>}
+              {r.stars && <span data-quote-stars={r.stars} aria-label={`${r.stars} / 5`}>{r.stars} / 5</span>}
             </figcaption>
           </figure>
         ))}

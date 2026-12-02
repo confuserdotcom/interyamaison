@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articles } from "./journal";
+import { SEED_ARTICLES } from "./journal";
 import { legalDocIds } from "./legal";
 import { pageIds, pages } from "./pages";
 import { roomSlugs } from "./roomPages";
@@ -46,7 +46,7 @@ describe("roomSharePhoto", () => {
 });
 
 describe("indexablePaths", () => {
-  const paths = indexablePaths();
+  const paths = indexablePaths(SEED_ARTICLES);
 
   it("lists the home, configurator, every room and every content page once", () => {
     expect(paths).toContain("");
@@ -58,16 +58,16 @@ describe("indexablePaths", () => {
   });
 
   it("leaves out unreviewed articles and the maintenance page", () => {
-    for (const a of articles.filter((x) => !x.reviewed)) expect(paths).not.toContain(`/journal/${a.slug}`);
+    for (const a of SEED_ARTICLES.filter((x) => !x.reviewed)) expect(paths).not.toContain(`/journal/${a.slug}`);
     expect(paths.some((p) => p.includes("maintenance"))).toBe(false);
   });
 });
 
 describe("sitemapEntries", () => {
-  const entries = sitemapEntries("https://example.ma");
+  const entries = sitemapEntries(SEED_ARTICLES, "https://example.ma");
 
   it("has one absolute url per page and language, each with its translations", () => {
-    expect(entries).toHaveLength(indexablePaths().length * locales.length);
+    expect(entries).toHaveLength(indexablePaths(SEED_ARTICLES).length * locales.length);
     for (const e of entries) {
       expect(e.url).toMatch(/^https:\/\/example\.ma\/(fr|en)(\/|$)/);
       expect(Object.keys(e.alternates.languages).sort()).toEqual([...locales].sort());

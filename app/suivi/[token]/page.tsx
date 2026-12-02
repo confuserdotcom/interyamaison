@@ -11,7 +11,7 @@ import { designPicture, designRows } from "@/lib/requests/design";
 import { supabasePublic } from "@/lib/supabase/public";
 import { clientMoney, clientStages } from "@/lib/track/stages";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
-import { AcceptQuote, PayButton, Refresh, ReviewForm } from "./TrackButtons";
+import { AcceptQuote, GalleryAnswer, PayButton, Refresh, ReviewForm } from "./TrackButtons";
 
 type View = {
   state: "open" | "expired";
@@ -34,6 +34,7 @@ type View = {
     }[];
   } | null;
   can_review?: boolean;
+  gallery?: { ok: boolean | null };
   review?: { stars: number; text: string | null; publish: boolean; status: "new" | "approved" | "hidden"; reply: string | null; at: string } | null;
 };
 
@@ -273,6 +274,15 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
               <p>{v.review.reply}</p>
             </div>
           )}
+        </section>
+      )}
+
+      {v.gallery && (
+        <section className="track-card" id="photos-site" aria-labelledby="h-gallery" data-track-gallery-ok={v.gallery.ok === null ? "unasked" : v.gallery.ok ? "yes" : "no"}>
+          <h2 id="h-gallery">{w.gallery.h}</h2>
+          {ok === "photos" && <p className="track-status" role="status" data-track-gallery-thanks>{w.gallery.thanks}</p>}
+          <p className="track-meta">{v.gallery.ok === true ? w.gallery.saidYes : v.gallery.ok === false ? w.gallery.saidNo : w.gallery.ask}</p>
+          <GalleryAnswer token={token} lang={lang} ok={v.gallery.ok} words={{ yes: w.gallery.yes, no: w.gallery.no }} />
         </section>
       )}
 
