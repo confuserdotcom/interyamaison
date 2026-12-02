@@ -49,7 +49,7 @@ function pieces(slots, kit) {
         const hx = slots.find((o) => o.id === sl.on).at[0];
         const reach = sl.spread ?? 0.63 * (w / 2);
         const y = sl.y ?? `top:${sl.on}`;
-        for (const it of k.filter((it) => !sl.drop?.includes(it.id))) {
+        for (const it of k.filter((it) => !sl.drop?.includes(it.id) && !(sl.clear === "right" && it.x > 0))) {
           // on a back-wall piece the arrangement is mirrored: its front faces -z
           const at = back ? [r3(hx - it.x * reach), y, r3(bz + d / 2 - 0.02 + it.dz)] : [r3(hx + it.x * reach), y, r3(bz + d / 2 + 0.02 - it.dz)];
           out.push({ id: it.id, model: it.model, at, face: back ? "wall" : "room", ...(it.rot ? { rot: it.rot } : {}), fit: fit(it, s) });

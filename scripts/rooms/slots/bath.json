@@ -1,5 +1,5 @@
 {
-  "$comment": "The bathroom: a vanity under the code-drawn counter slab (its top at 0.81 m, the slab's underside), decor on the slab either side of the basin, a mat, a seat by the bathtub, a basket under the towel and a plant. Basin, tap, slab, towel rail, bathtub and shower screen stay drawn in code (rooms.tsx Bath()).",
+  "$comment": "The bathroom: a vanity under the code-drawn counter slab (its top at 0.81 m, the slab's underside), decor on the slab left of the basin and brass candles right of it, a mat, a seat by the bathtub, a basket under the towel and a plant. Basin, tap, slab, towel rail, bathtub and shower screen stay drawn in code (rooms.tsx Bath()).",
   "room": {
     "W": 6,
     "H": 3,
@@ -36,7 +36,26 @@
       "on": "vanity",
       "y": 0.85,
       "spread": 0.46,
-      "scale": 0.62
+      "scale": 0.62,
+      "clear": "right"
+    },
+    {
+      "id": "candles",
+      "role": "fixed",
+      "piece": {
+        "id": "candles",
+        "model": "brass_candleholders",
+        "part": "brass_candleholder_02",
+        "at": [
+          0.45,
+          0.85,
+          0.22
+        ],
+        "face": "room",
+        "fit": {
+          "height": 0.22
+        }
+      }
     },
     {
       "id": "mat",
