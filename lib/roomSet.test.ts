@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { QUALITY } from "./quality";
 import { ROOM_SETS, roomProbeUrl, roomSetUrl, slowNetwork } from "./roomSet";
+import { ROOMS, type RoomId } from "./rooms";
 
 describe("room sets", () => {
   it("the lowest step downloads the lite set, the others the full one", () => {
@@ -11,9 +12,12 @@ describe("room sets", () => {
     expect(roomSetUrl("living", QUALITY[2])).toBe("/rooms/living.glb");
   });
 
-  it("a room without a built set stays in code", () => {
-    expect(roomSetUrl("shop", QUALITY[2])).toBeNull();
-    expect(roomProbeUrl("shop")).toBeNull();
+  it("every room has a built set and a probe", () => {
+    for (const room of Object.keys(ROOMS) as RoomId[]) {
+      expect(ROOM_SETS, room).toContain(room);
+      expect(roomSetUrl(room, QUALITY[2])).toBe(`/rooms/${room}.glb`);
+      expect(roomProbeUrl(room)).toBe(`/rooms/${room}-probe.hdr`);
+    }
   });
 
   it("a slow connection waits to be asked, then gets the lite set", () => {

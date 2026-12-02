@@ -8,7 +8,7 @@ import type { Quality } from "./quality";
 import type { RoomId } from "./rooms";
 
 /** rooms whose set is built (public/rooms/); the rest are still drawn in code */
-export const ROOM_SETS: readonly RoomId[] = ["living", "hall", "bedroom", "bath", "office", "salon"];
+export const ROOM_SETS: readonly RoomId[] = ["living", "hall", "bedroom", "bath", "office", "salon", "shop"];
 
 export const ROOM_BASE = "/rooms/";
 

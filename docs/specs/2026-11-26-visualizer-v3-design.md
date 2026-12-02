@@ -259,6 +259,13 @@ current one.
   potted plant 01, put the lite set at 1.83 MB). The reception moved to x 2.2, z 4.7, clear of the
   start camera. Full set plus probe 2.89 MB, lite 1.48 MB; draw calls 200 at tier 0 and 232 at
   tier 2.
+- **As built (P3, shop set):** the clothes rail on the mirror wall, the fitting-room curtain, the
+  folded clothes and the rug stay in code. The set brings a wooden stool to try shoes on (it
+  replaces the code pouf), Poly Haven's worn metal rack as the open shelving on the left wall, a
+  drawer cabinet as the counter with a brass vase, and the potted calathea (`layouts/shop.json`).
+  The counter moved to x 2.1, z 4.75, right of and behind the start camera. Full set plus probe
+  2.38 MB, lite 0.85 MB; draw calls 165 at tier 0 and 197 at tier 2. With the shop, every room has
+  a set, so P3 is done; the over-budget draw calls carry to P9.
 
 ### P4. More choices that help the client picture it
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.

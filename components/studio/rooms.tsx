@@ -672,28 +672,34 @@ function Salon({ xs, ...props }: SetProps & { xs: number[] }) {
   );
 }
 
-function Shop() {
+function Shop(props: SetProps) {
   const { W } = useRoomSize();
   const clothes = [C.blush, C.sky, C.butter, C.sage, C.white, C.ink];
   return (
-    <>
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* a stool to try shoes on */}
+          <Cyl at={[-1.5, 0.22, 0.9]} r={0.2} h={0.45} color={C.walnut} />
+          {/* counter at the back, shelving on the left wall, plant */}
+          <Box at={[2.1, 0.5, 4.75]} size={[0.6, 1.0, 0.45]} color={C.oak} rough={0.6} />
+          {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.25, y, 2.6]} size={[0.45, 0.035, 1.5]} color={C.ink} rough={0.5} />)}
+          {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-W / 2 + 0.25, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
+          <Plant at={[2.6, 0, 1.8]} s={0.8} />
+        </>
+      }
+    >
       {/* clothes rail on the mirror wall */}
       <Cyl at={[2.05, 1.6, 0.3]} r={0.014} h={1.5} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
       <Cyl at={[1.32, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
       <Cyl at={[2.78, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
       {clothes.map((color, i) => <Box key={i} at={[1.5 + i * 0.22, 1.16, 0.3]} size={[0.05, 0.8 - (i % 3) * 0.12, 0.42]} color={color} />)}
-      {/* a pouf to try shoes on */}
-      <Cyl at={[-1.5, 0.2, 0.9]} r={0.3} h={0.4} color={C.blush} />
       <Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} />
-      {/* fitting room, counter and shelves at the back */}
+      {/* fitting room curtain at the back */}
       <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
       <Box at={[-2.2, 2.24, 4.9]} size={[1.3, 0.04, 0.08]} color={C.brass} rough={0.4} />
-      <Box at={[1.7, 0.5, 4.3]} size={[1.5, 1.0, 0.55]} color={C.oak} rough={0.6} />
-      <Box at={[1.7, 1.02, 4.3]} size={[1.6, 0.04, 0.62]} color={C.white} rough={0.3} />
-      {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.17, y, 2.6]} size={[0.32, 0.035, 1.6]} color={C.oak} />)}
-      {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-W / 2 + 0.17, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
-      <Plant at={[2.6, 0, 1.8]} s={0.8} />
-    </>
+    </WithSet>
   );
 }
 
@@ -730,7 +736,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
       {room === "office" && <Office set={set} onSet={onSet} />}
       {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} />}
-      {room === "shop" && <Shop />}
+      {room === "shop" && <Shop set={set} onSet={onSet} />}
     </Shell>
     </LightCtx.Provider>
   );
