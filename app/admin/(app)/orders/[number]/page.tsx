@@ -1,4 +1,4 @@
-import { Ban, Banknote, Camera, Hammer, ChevronLeft, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
+import { Ban, Banknote, Camera, FileText, FileMinus, Hammer, ChevronLeft, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
@@ -25,6 +25,7 @@ import { type WorkItem, WorkCard } from "./WorkCard";
 import { type Photo, PhotoCard } from "./PhotoCard";
 import { type Delivery, DeliveryCard } from "./DeliveryCard";
 import { MaterialsCard } from "./MaterialsCard";
+import { type OrderInvoice, type Payable, InvoiceCard } from "./InvoiceCard";
 import { MODE_LABEL } from "@/lib/deliveries/plan";
 import { viewLinks } from "@/lib/production/photos";
 import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
@@ -34,7 +35,7 @@ export const metadata = { title: "Commande" };
 const ICON = {
   created: PackageCheck, note: StickyNote, whatsapp: MessageCircle, call: Phone, email: Mail, status: Flag, due: CalendarDays,
   payment: Banknote, payment_void: Undo2, courier_paid: Truck, price: CircleDollarSign, cancel: Ban,
-  pay_link: CreditCard, pay_link_cancel: CreditCard, step: Hammer, photo: Camera, delivery: Truck,
+  pay_link: CreditCard, pay_link_cancel: CreditCard, step: Hammer, photo: Camera, delivery: Truck, invoice: FileText, credit_note: FileMinus,
 } as const;
 
 export default async function OrderPage({ params }: { params: Promise<{ number: string }> }) {
@@ -42,7 +43,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const { number } = await params;
   if (!/^C-\d{4}-\d{4,}$/.test(number)) notFound();
   const sb = await supabaseServer();
-  const { data: o } = await sb.from("orders").select("*, clients(id, name, phone, email, city, lang), quotes(number, deposit_pct), requests(number)").eq("number", number).maybeSingle();
+  const { data: o } = await sb.from("orders").select("*, clients(id, name, phone, email, city, lang, kind), quotes(number, deposit_pct), requests(number)").eq("number", number).maybeSingle();
   if (!o || !o.clients) notFound();
   const c = o.clients;
 
@@ -59,6 +60,12 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     sb.from("order_photos").select("id, path, step, delivery_id, shown, created_at, created_by").eq("order_id", o.id).order("created_at"),
     sb.from("deliveries").select("*, delivery_items(item_id)").eq("order_id", o.id).order("created_at"),
     sb.from("reviews").select("stars, text, status, reply").eq("order_id", o.id).maybeSingle(),
+  ]);
+  const [{ data: invRows }, { data: ready }, { data: lastBuyer }] = await Promise.all([
+    sb.from("invoices").select("id, number, kind, ttc_c, issued_on, payment_id, credits, reason").eq("order_id", o.id).order("created_at"),
+    sb.rpc("invoicing_ready"),
+    // what this client's last invoice carried: a company's ICE and address are asked once
+    sb.from("invoices").select("buyer, orders!inner(client_id)").eq("orders.client_id", c.id).eq("kind", "invoice").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
@@ -95,6 +102,25 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     : null;
   const reviewAsked = (events ?? []).some((e) => (e.kind === "whatsapp" && (e.body === "Avis demandé sur WhatsApp" || ((e.meta as { auto?: boolean } | null)?.auto && e.body?.includes("#avis"))))
     || (e.kind === "email" && (e.meta as { review?: boolean } | null)?.review));
+  const invs = invRows ?? [];
+  const creditOf = new Map(invs.filter((i) => i.credits).map((i) => [i.credits!, i.number]));
+  const numberOf = new Map(invs.map((i) => [i.id, i.number]));
+  const invoices: OrderInvoice[] = invs.map((i) => ({
+    id: i.id, number: i.number, kind: i.kind, ttc_c: Number(i.ttc_c), issued_on: i.issued_on, payment: i.payment_id,
+    link: i.kind === "credit" ? numberOf.get(i.credits!) ?? null : creditOf.get(i.id) ?? null, reason: i.reason,
+  }));
+  const live = invoices.filter((i) => i.kind === "invoice" && !i.link);
+  const payables: Payable[] = (pays ?? [])
+    .filter((p) => !p.voided_at && p.kind !== "refund" && p.state === "received" && !live.some((i) => i.payment === p.id))
+    .map((p) => ({ id: p.id, label: `${PAY_KIND[p.kind as PayKind]} de ${formatMAD(p.amount_c)}, ${formatDay(p.received_on)}` }));
+  const wholeOpen = !cancelled && live.length === 0;
+  const lastDelivery = [...deliveries].reverse().find((d) => d.address);
+  const prev = (lastBuyer?.buyer ?? null) as { name?: string; address?: string; ice?: string } | null;
+  const buyer = {
+    name: prev?.name ?? c.name,
+    address: prev?.address ?? (lastDelivery ? [lastDelivery.address, lastDelivery.city].filter(Boolean).join(", ") : c.city ?? ""),
+    ice: prev?.ice ?? "",
+  };
   const reminder = c.phone
     ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(paymentReminder({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, left, depositLeft }))}`
     : null;
@@ -218,6 +244,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                   : e.kind === "payment_void" ? `a barré un paiement de ${amount}`
                   : e.kind === "courier_paid" ? `a noté que le coursier a remis ${amount}`
                   : e.kind === "price" ? `a changé le prix : ${formatMAD(Number(m.from))} devient ${formatMAD(Number(m.to))}`
+                  : e.kind === "invoice" ? `a émis la facture ${m.number} (${formatMAD(Number(m.ttc_c))})`
+                  : e.kind === "credit_note" ? `a annulé la facture ${m.number} par l'avoir ${m.credit_number}`
                   : e.kind === "cancel" ? "a annulé la commande"
                   : e.kind === "whatsapp" ? "a écrit sur WhatsApp"
                   : e.kind === "call" ? "a appelé"
@@ -251,6 +279,9 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
               {c.city && <div><dt>Ville</dt><dd>{c.city}</dd></div>}
             </dl>
           </section>
+          <InvoiceCard orderId={o.id} ready={!!ready} manager={me.role === "manager"} invoices={invoices}
+            payables={live.some((i) => !i.payment) ? [] : payables} whole={wholeOpen} buyer={buyer} pro={c.kind === "pro"}
+            email={c.email} lang={c.lang} atelier={b.name} />
           {trackLink && !cancelled && (
             <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={me.role === "manager"} orderId={o.id}
               whatsapp={c.phone && trackText ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null} />
