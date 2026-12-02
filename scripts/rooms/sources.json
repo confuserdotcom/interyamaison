@@ -210,6 +210,42 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/drawer_cabinet"
+    },
+    "binder_notebook": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/binder_notebook"
+    },
+    "book_encyclopedia_set_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/book_encyclopedia_set_01"
+    },
+    "brass_candleholders": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/brass_candleholders"
+    },
+    "cardboard_box_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/cardboard_box_01"
+    },
+    "tea_set_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/tea_set_01"
+    },
+    "wicker_basket_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/wicker_basket_01"
     }
   }
 }

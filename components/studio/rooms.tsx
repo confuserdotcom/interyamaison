@@ -4,12 +4,12 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
+import { type DecorId, type FloorId, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
 import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl } from "@/lib/roomSet";
-import { type RoomSet, useRoomSet } from "./materials";
+import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
@@ -109,6 +109,8 @@ function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: numb
 export type RoomLight = { day: Daylight; sunAt: V3 };
 const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
 const LightCtx = createContext<RoomLight>(DAY_LIGHT);
+/** how furnished the room is (lib/rooms.ts decorIds): bare draws no furniture, styled leaves out the set's "lived-" pieces */
+const DecorCtx = createContext<DecorId>("styled");
 
 /** A floor lamp: a frosted shade by day; lit as the light goes, its light falling off as a bulb's does. */
 function Lamp({ at }: { at: V3 }) {
@@ -144,7 +146,6 @@ function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; 
 
 // ── surfaces ────────────────────────────────────────────────
 
-type FloorKind = "wood" | "tile" | "checker" | "concrete";
 
 /** A surface repeated across a plane of w × h metres, `tile` metres per repeat. */
 function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
@@ -153,13 +154,25 @@ function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
   return maps;
 }
 
-/** metres covered by one repeat of each floor */
-const FLOOR_TILE: Record<FloorKind, number> = { wood: 1.1, tile: 1.2, checker: 1.6, concrete: 2.4 };
+/**
+ * Each floor: its scan (none for zellige, drawn in code), the metres one repeat of the scan
+ * covers on the floor, and the drawn surface that stands in until the scan arrives.
+ */
+const FLOORS: Record<FloorId, { scan: ShellScan | null; tile: number; drawn: SurfaceId; drawnTile: number }> = {
+  herringbone: { scan: "floor-herringbone", tile: 3.4, drawn: "wood", drawnTile: 1.1 },
+  oak: { scan: "floor-oak", tile: 1.7, drawn: "wood", drawnTile: 1.1 },
+  terrazzo: { scan: "floor-terrazzo", tile: 1, drawn: "concrete", drawnTile: 2.4 },
+  travertine: { scan: "floor-travertine", tile: 2, drawn: "tile", drawnTile: 1.2 },
+  zellige: { scan: null, tile: 1.2, drawn: "zellige", drawnTile: 1.2 },
+  concrete: { scan: "floor-concrete", tile: 2.4, drawn: "concrete", drawnTile: 2.4 },
+};
+/** metres one repeat of the plaster scan covers */
+const PLASTER_TILE = 3.2;
 
 // ── the shell: walls, floor, ceiling, window ────────────────
 
 type WindowKind = "single" | "wide" | "small";
-type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; children?: ReactNode };
+type ShellProps = { wall: string; floor: FloorId; window: WindowKind; children?: ReactNode };
 
 const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
   single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
@@ -169,11 +182,14 @@ const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]
 
 /** A painted plaster wall: the paint is the material colour, the plaster its texture. */
 function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
-  const maps = useSurface("plaster", w, h, 1.6);
+  const drawn = useSurface("plaster", w, h, 1.6);
+  // the lime plaster scan, once here, gives the wall its trowel marks; the drawn grain stays as colour
+  const scan = useShellScan("plaster", w / PLASTER_TILE, h / PLASTER_TILE);
+  const maps = scan ? { map: drawn.map, roughnessMap: scan.roughnessMap, normalMap: scan.normalMap } : drawn;
   return (
     <mesh position={at} rotation={[0, ry, 0]} receiveShadow={shadow}>
       <planeGeometry args={[w, h]} />
-      <meshStandardMaterial color={color} {...maps} roughness={1} normalScale={new THREE.Vector2(0.18, 0.18)} />
+      <meshStandardMaterial color={color} {...maps} roughness={1} normalScale={new THREE.Vector2(scan ? 0.35 : 0.18, scan ? 0.35 : 0.18)} />
     </mesh>
   );
 }
@@ -230,7 +246,10 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
 function Shell({ wall, floor, window: kind, children }: ShellProps) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
-  const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
+  const fl = FLOORS[floor];
+  const drawnFloor = useSurface(fl.drawn, W, D, fl.drawnTile);
+  const scanFloor = useShellScan(fl.scan, W / fl.tile, D / fl.tile);
+  const floorMaps = scanFloor ?? drawnFloor;
   // the window shrinks to the far wall and stays under the ceiling
   const win = useMemo(() => {
     const w0 = WINDOWS[kind];
@@ -267,7 +286,7 @@ function Shell({ wall, floor, window: kind, children }: ShellProps) {
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, 0]} />
       <mesh position={[0, 0, D / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <meshStandardMaterial {...floorMaps} roughness={1} normalScale={new THREE.Vector2(0.5, 0.5)} />
+        <meshStandardMaterial key={scanFloor ? floor : fl.drawn} {...floorMaps} roughness={1} normalScale={new THREE.Vector2(0.5, 0.5)} />
       </mesh>
       <mesh position={[0, H, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[W, D]} />
@@ -375,7 +394,10 @@ function fadeTo(list: Fading, k: number) {
 function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
   const refit = useContext(Refit);
   const invalidate = useThree((s) => s.invalidate);
+  const decor = useContext(DecorCtx);
   const pieces = set.pieces;
+  // every piece fades in with the set; the everyday "lived-" ones only draw when the room is lived in
+  const drawn = useMemo(() => (decor === "lived" ? pieces : pieces.filter((o) => !o.name.startsWith("lived-"))), [pieces, decor]);
   const mats = useMemo(() => materialsOf(pieces), [pieces]);
   const fade = useRef<{ t0: number | null; done: boolean }>({ t0: null, done: false });
   useLayoutEffect(() => {
@@ -389,6 +411,8 @@ function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
     return () => fadeTo(mats, 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mats]);
+  // a change of décor: the narrow-wall fit measures again what is drawn
+  useLayoutEffect(() => { refit(); invalidate(); }, [drawn, refit, invalidate]);
   useFrame(({ clock }) => {
     const f = fade.current;
     if (f.done) return;
@@ -397,7 +421,7 @@ function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
     fadeTo(mats, k * k * (3 - 2 * k));
     if (k >= 1) { f.done = true; onShown(); } else invalidate();
   });
-  return <>{pieces.map((o) => <primitive key={o.uuid} object={o} />)}</>;
+  return <>{drawn.map((o) => <primitive key={o.uuid} object={o} />)}</>;
 }
 
 // ── furniture ───────────────────────────────────────────────
@@ -436,11 +460,14 @@ type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
  * and then they go. `children` are drawn either way (what the set does not have yet).
  */
 function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
+  const bare = useContext(DecorCtx) === "bare";
   // which set has finished fading in: a new set starts hidden again
   const [shownSet, setShownSet] = useState<RoomSet | null>(null);
-  const shown = !!set && shownSet === set;
+  const shown = !bare && !!set && shownSet === set;
   useEffect(() => { onSet?.(shown); }, [shown, onSet]);
   useEffect(() => () => onSet?.(false), [onSet]);
+  // an empty room: only the shell (the set still loads, for when the furniture comes back)
+  if (bare) return null;
   return (
     <>
       {!shown && code}
@@ -706,14 +733,14 @@ function Shop(props: SetProps) {
 // ── one entry per room ──────────────────────────────────────
 
 type Mood = { ambient: number; sun: number; tint: string };
-const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }> = {
-  living: { floor: "wood", window: "single", mood: { ambient: 0.6, sun: 1.8, tint: "#fff4e2" } },
-  hall: { floor: "wood", window: "small", mood: { ambient: 0.65, sun: 1.5, tint: "#fff1dc" } },
-  bath: { floor: "tile", window: "small", mood: { ambient: 0.7, sun: 1.6, tint: "#f1f6fb" } },
-  bedroom: { floor: "wood", window: "single", mood: { ambient: 0.55, sun: 1.5, tint: "#ffeeda" } },
-  office: { floor: "wood", window: "single", mood: { ambient: 0.65, sun: 1.8, tint: "#fbf7ef" } },
-  salon: { floor: "checker", window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#ffffff" } },
-  shop: { floor: "concrete", window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#fffaf2" } },
+const LOOK: Record<RoomId, { window: WindowKind; mood: Mood }> = {
+  living: { window: "single", mood: { ambient: 0.6, sun: 1.8, tint: "#fff4e2" } },
+  hall: { window: "small", mood: { ambient: 0.65, sun: 1.5, tint: "#fff1dc" } },
+  bath: { window: "small", mood: { ambient: 0.7, sun: 1.6, tint: "#f1f6fb" } },
+  bedroom: { window: "single", mood: { ambient: 0.55, sun: 1.5, tint: "#ffeeda" } },
+  office: { window: "single", mood: { ambient: 0.65, sun: 1.8, tint: "#fbf7ef" } },
+  salon: { window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#ffffff" } },
+  shop: { window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#fffaf2" } },
 };
 
 export const moodOf = (room: RoomId) => LOOK[room].mood;
@@ -722,14 +749,15 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
  * The room around the mirror. xs: centre of each mirror, in metres. setUrl: the room's real
  * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
  */
-export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }: {
-  room: RoomId; wall: string; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, setUrl = null, onSet }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
 }) {
   const look = LOOK[room];
-  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room) : null);
+  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
   return (
     <LightCtx.Provider value={light}>
-    <Shell wall={wall} floor={look.floor} window={look.window}>
+    <DecorCtx.Provider value={decor}>
+    <Shell wall={wall} floor={floor} window={look.window}>
       {room === "living" && <Living set={set} onSet={onSet} />}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}
@@ -738,6 +766,7 @@ export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }
       {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} />}
       {room === "shop" && <Shop set={set} onSet={onSet} />}
     </Shell>
+    </DecorCtx.Provider>
     </LightCtx.Provider>
   );
 }

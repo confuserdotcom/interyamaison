@@ -2,7 +2,7 @@
 // weight, and how a configuration travels in a link. No rendering here, so
 // all of it is tested.
 
-import { DEFAULT_WALL_SIZE, ROOMS, type RoomId, type WallColour, type WallSize, clampWallSize, parseWall, roomBox, roomIds, wallParam } from "./rooms";
+import { DEFAULT_WALL_SIZE, ROOMS, type DecorId, type FloorId, type StyleId, type RoomId, type WallColour, type WallSize, clampWallSize, decorIds, floorIds, styleIds, parseWall, roomBox, roomIds, wallParam } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
 import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
@@ -28,6 +28,11 @@ export type StudioShapeId = ShapeId | "custom";
 export type MirrorSpec = {
   room: RoomId;
   wall: WallColour;
+  floor: FloorId;
+  /** how furnished the room is; kept from room to room */
+  decor: DecorId;
+  /** the room's style (kept from room to room) */
+  style: StyleId;
   shape: StudioShapeId;
   /** the visitor's own outline, kept when another shape is picked so it can be picked again */
   custom: CustomShape | null;
@@ -65,7 +70,7 @@ export const LIMITS = { width: [30, 140], height: [30, 200], step: 5, qty: [1, 4
 const MARGIN = 10;
 
 export const DEFAULT_SPEC: MirrorSpec = {
-  room: "living", wall: "cream", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", thickness: "regular",
+  room: "living", wall: "cream", floor: "herringbone", decor: "styled", style: "moderne", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", thickness: "regular",
   glass: "clear", bevel: false, led: "none", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1,
   arr: "row", gap: ROW_GAP, ...DEFAULT_WALL_SIZE,
 };
@@ -159,7 +164,7 @@ export function normalize(spec: MirrorSpec): MirrorSpec {
 /** Moves the mirror into a room: that room's wall colour, and its usual spot. */
 export function enterRoom(spec: MirrorSpec, room: RoomId): MirrorSpec {
   const r = ROOMS[room];
-  return normalize({ ...spec, room, wall: r.wall, mount: r.mount, x: 0, y: r.y });
+  return normalize({ ...spec, room, wall: r.wall, floor: r.floor, mount: r.mount, x: 0, y: r.y });
 }
 
 /** Centre of each mirror of the row, in cm from the middle of the wall. */
@@ -344,6 +349,9 @@ export function toQuery(spec: MirrorSpec): string {
     f: spec.frame, t: spec.thickness, g: spec.glass, l: spec.led, k: spec.tone, m: spec.mount,
     x: String(spec.x), y: String(spec.y), q: String(spec.qty),
   });
+  if (spec.floor !== ROOMS[spec.room].floor) q.set("fl", spec.floor);
+  if (spec.decor !== "styled") q.set("dc", spec.decor);
+  if (spec.style !== "moderne") q.set("st", spec.style);
   if (spec.bevel) q.set("b", "1");
   if (spec.antifog) q.set("fog", "1");
   if (spec.qty > 1 && spec.arr !== "row") q.set("arr", spec.arr);
@@ -369,6 +377,9 @@ export function fromQuery(q: URLSearchParams): MirrorSpec {
   return normalize({
     room,
     wall: parseWall(q.get("c")) ?? place.wall,
+    floor: pick(q.get("fl"), floorIds, place.floor),
+    decor: pick(q.get("dc"), decorIds, d.decor),
+    style: pick(q.get("st"), styleIds, d.style),
     shape: pick(q.get("s"), studioShapeIds, d.shape),
     custom: decodeShape(q.get("p")),
     width: num(q.get("w"), d.width),

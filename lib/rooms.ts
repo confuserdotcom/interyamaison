@@ -11,6 +11,19 @@ export const WALLS: Record<WallId, string> = {
   cream: "#efe9df", linen: "#e2d6c2", sage: "#c9d3bf", clay: "#d9a98f", mist: "#c3ced6", charcoal: "#4a4643",
 };
 
+/** The floors to choose from: real scans (public/materials), zellige drawn in code. */
+export const floorIds = ["herringbone", "oak", "terrazzo", "travertine", "zellige", "concrete"] as const;
+export type FloorId = (typeof floorIds)[number];
+
+/** how furnished the room is: empty, styled (its set), or lived-in (the set plus everyday things) */
+export const decorIds = ["bare", "styled", "lived"] as const;
+export type DecorId = (typeof decorIds)[number];
+
+/** the room's style: each is its own furniture set per room (lib/roomSet.ts); moderne is today's sets */
+export const styleIds = ["moderne", "riad", "japandi", "minimal"] as const;
+export type StyleId = (typeof styleIds)[number];
+export const DEFAULT_STYLE: StyleId = "moderne";
+
 /** A wall colour: one of the named paints, or any colour as "#rrggbb". */
 export type WallColour = WallId | `#${string}`;
 
@@ -54,6 +67,7 @@ export const roomBox = (s?: Partial<WallSize>): RoomSize => ({ width: s?.ww ?? R
 
 export type RoomDef = {
   wall: WallId;
+  floor: FloorId;
   /** top of whatever stands under the mirror, in cm: a hung mirror starts above it */
   surface: number;
   /** where a hung mirror's bottom edge starts, in cm from the floor */
@@ -64,11 +78,11 @@ export type RoomDef = {
 };
 
 export const ROOMS: Record<RoomId, RoomDef> = {
-  living: { wall: "cream", surface: 84, y: 100, mount: "wall", under: 130 },
-  hall: { wall: "linen", surface: 84, y: 100, mount: "wall", under: 110 },
-  bath: { wall: "mist", surface: 108, y: 115, mount: "wall", under: 130 },
-  bedroom: { wall: "linen", surface: 84, y: 98, mount: "wall", under: 130 },
-  office: { wall: "sage", surface: 74, y: 92, mount: "wall", under: 170 },
-  salon: { wall: "cream", surface: 84, y: 96, mount: "wall" },
-  shop: { wall: "cream", surface: 0, y: 40, mount: "floor" },
+  living: { floor: "herringbone", wall: "cream", surface: 84, y: 100, mount: "wall", under: 130 },
+  hall: { floor: "oak", wall: "linen", surface: 84, y: 100, mount: "wall", under: 110 },
+  bath: { floor: "zellige", wall: "mist", surface: 108, y: 115, mount: "wall", under: 130 },
+  bedroom: { floor: "oak", wall: "linen", surface: 84, y: 98, mount: "wall", under: 130 },
+  office: { floor: "oak", wall: "sage", surface: 74, y: 92, mount: "wall", under: 170 },
+  salon: { floor: "terrazzo", wall: "cream", surface: 84, y: 96, mount: "wall" },
+  shop: { floor: "concrete", wall: "cream", surface: 0, y: 40, mount: "floor" },
 };

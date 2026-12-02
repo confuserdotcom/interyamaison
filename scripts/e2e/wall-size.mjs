@@ -16,7 +16,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const b = await open(w, h);
 
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
-const field = (label) => `[...document.querySelectorAll('.measures label')].find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector('input')`;
+const field = (label) => `[...document.querySelectorAll('.wall-size .slider')].find(l=>l.textContent.includes(${JSON.stringify(label)}))?.querySelector('.cm-input input')`;
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
 const canvasBox = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 
@@ -39,13 +39,17 @@ async function load(q) {
   await b.go(`${base}/fr/configurateur?${q}`);
   for (let i = 0; i < 40 && !(await canvasBox()); i++) await sleep(250);
   await sleep(2500);
+  // the wall's size sits in the "Mur" step
+  await b.ev(`[...document.querySelectorAll('.studio-panel [role=tab]')].find(s=>s.textContent.includes("Mur"))?.click()`);
+  await sleep(400);
 }
 
 /** a person clicks in the field, selects what is there, types and leaves it with Tab or Enter */
 async function typeIn(label, text, leave = "Tab") {
   // on a phone the view stays stuck at the top: bring the field into the part of the screen below it
-  // (the page scrolls smoothly: wait for it to stop before aiming)
-  if (!(await b.ev(`(()=>{const e=${field(label)};if(!e)return false;const r=e.getBoundingClientRect();scrollTo({top:scrollY+r.bottom-innerHeight+140,behavior:'instant'});return true})()`))) return false;
+  // (the page scrolls smoothly: wait for it to stop before aiming). On a desktop the panel scrolls
+  // on its own and the wall's size sits below the floor and décor choices: bring it up there first
+  if (!(await b.ev(`(()=>{const e=${field(label)};if(!e)return false;e.scrollIntoView({block:'nearest',behavior:'instant'});const r=e.getBoundingClientRect();scrollTo({top:scrollY+r.bottom-innerHeight+140,behavior:'instant'});return true})()`))) return false;
   await sleep(500);
   const box = await b.ev(`(()=>{const e=${field(label)};const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hit:document.elementFromPoint(x,y)===e}})()`);
   if (!box || !box.hit) return false;
@@ -66,8 +70,8 @@ const sliderMax = (label) => b.ev(`[...document.querySelectorAll('.slider')].fin
 
 // ── typing the wall in ──
 await load("r=living&w=140&h=200&q=3&fresh=1");
-check(await b.ev(`!!${field("Largeur")} && !!${field("Hauteur sous plafond")}`), "the place group shows the wall's width and height fields");
-check((await valueOf("Largeur")) === "600" && (await valueOf("Hauteur sous plafond")) === "300", "they start at today's 600 x 300");
+check(await b.ev(`!!${field("Largeur")} && !!${field("Hauteur du mur")}`), "the place group shows the wall's width and height fields");
+check((await valueOf("Largeur")) === "600" && (await valueOf("Hauteur du mur")) === "300", "they start at today's 600 x 300");
 const before = await shot("wall-600x300");
 
 // part way through typing, nothing is pulled up yet
@@ -81,7 +85,7 @@ check(q.ww === "150", `leaving the field puts the width in the link (ww=${q.ww})
 check(+q.w <= 130 && q.q === "1", `the mirror shrinks to fit the narrow wall, one in the row (w=${q.w}, q=${q.q})`);
 check(+(await sliderMax("Largeur")) <= 130, `the width slider now stops at what the wall takes (${await sliderMax("Largeur")})`);
 
-check(await typeIn("Hauteur sous plafond", "220", "Enter"), "the height field can be typed in");
+check(await typeIn("Hauteur du mur", "220", "Enter"), "the height field can be typed in");
 q = await query();
 check(q.wh === "220", `Enter puts the height in the link (wh=${q.wh})`);
 check(+q.y + +q.h <= 210, `the mirror stays under the ceiling (top at ${+q.y + +q.h} cm)`);
@@ -92,14 +96,14 @@ check(narrow.sd > 8 && narrow.mean > 40 && narrow.mean < 235, `the narrow room s
 // out of range is held within it, and the field says so
 await typeIn("Largeur", "9000");
 check((await valueOf("Largeur")) === "800" && (await query()).ww === "800", "9000 cm is held at the longest wall, 800");
-await typeIn("Hauteur sous plafond", "12");
-check((await valueOf("Hauteur sous plafond")) === "200" && (await query()).wh === "200", "12 cm is held at the lowest ceiling, 200");
+await typeIn("Hauteur du mur", "12");
+check((await valueOf("Hauteur du mur")) === "200" && (await query()).wh === "200", "12 cm is held at the lowest ceiling, 200");
 await typeIn("Largeur", "");
 check((await valueOf("Largeur")) === "800", "an emptied field goes back to what it was");
 
 // the link opens the same wall again
 await load("ww=250&wh=240&fresh=1");
-check((await valueOf("Largeur")) === "250" && (await valueOf("Hauteur sous plafond")) === "240", "a link with ww and wh opens on that wall");
+check((await valueOf("Largeur")) === "250" && (await valueOf("Hauteur du mur")) === "240", "a link with ww and wh opens on that wall");
 await load("fresh=1");
 q = await query();
 check(!("ww" in q) && !("wh" in q), "today's wall keeps links as they were, without ww or wh");

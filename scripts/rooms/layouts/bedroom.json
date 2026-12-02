@@ -56,6 +56,25 @@
       "fit": {
         "height": 0.54
       }
+    },
+    {
+      "id": "lived-binder",
+      "model": "binder_notebook",
+      "at": [-2.72, "top:nightstand", 4.55],
+      "face": "room",
+      "rot": -20,
+      "fit": {
+        "width": 0.24
+      }
+    },
+    {
+      "id": "lived-basket",
+      "model": "wicker_basket_02",
+      "at": [-0.6, 0, 4.85],
+      "face": "room",
+      "fit": {
+        "width": 0.42
+      }
     }
   ]
 }

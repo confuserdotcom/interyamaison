@@ -265,13 +265,35 @@ current one.
   drawer cabinet as the counter with a brass vase, and the potted calathea (`layouts/shop.json`).
   The counter moved to x 2.1, z 4.75, right of and behind the start camera. Full set plus probe
   2.38 MB, lite 0.85 MB; draw calls 165 at tier 0 and 197 at tier 2. With the shop, every room has
-  a set, so P3 is done; the over-budget draw calls carry to P9.
+  a set; the over-budget draw calls carry to P9. P3's shell part (scanned walls and floors,
+  mouldings) was not built with the sets: the floors and the plaster came with P4 (below); the
+  profiled skirting, door frame, cornice and ceiling rose are still to do.
 
 ### P4. More choices that help the client picture it
+- **As built (P4, floors):** six floors in the spec and the link (`fl`, written only when not the
+  room's own; each room's own floor is in `ROOMS`): oak herringbone, wide oak planks, terrazzo,
+  travertine, zellige and polished concrete. Five are CC0 scans (Poly Haven, ambientCG; 1024 px
+  WebP, 796 KB for all five plus the plaster), fetched when idle, only the floor on show; zellige
+  has no CC0 scan and stays drawn. The walls get a scanned lime plaster's roughness and normal under
+  their paint. Picker in the wall tab with 64 px swatches; FR/EN copy in `studioCopy.ts`.
+- **As built (P4, décor):** three levels in the spec and the link (`dc`, written only when not
+  "styled", kept from room to room): empty room (no set drawn), furnished (the set without its
+  "lived-" pieces) and lived-in (all of it). The lived-in props (a tea set, books, a binder, a
+  basket, candles, a box; Poly Haven CC0) are named `lived-*` in each layout and ship in the same
+  GLB, so switching levels downloads nothing. `build.py` bakes them into the AO in a second pass and
+  keeps them out of the probe, so furnished stays lit as before. The lite sets leave them out
+  (`pack.mjs`): with them, five of seven went over 1.5 MB, so on slow phones lived-in looks like
+  furnished. `pack.mjs` also loosens its simplification error step by step (to 0.016 full, 0.032
+  lite) and caps the lived props at a third of a piece's triangles.
 - **Style axis:** Moderne, Riad (zellige wainscot, carved cedar, brass lanterns), Japandi, Minimal.
-  Each style is a set variant per room, shipped in the same GLB as named groups so one download
-  covers all styles. This adds `style` to the spec and the link (`st`), written only when it isn't
-  the default.
+  Each style is its own set per room, one file per style (`<room>-<style>.glb`, its lite twin and
+  its probe), so a buyer downloads only the style they look at. Moderne is today's sets
+  (`<room>.glb`). A room not yet built in a style shows its moderne set, and the style chips appear
+  only once a second style is built somewhere (lib/roomSet.ts `STYLE_SETS`). This adds `style` to
+  the spec and the link (`st`), written only when it isn't moderne, and kept from room to room.
+  Riad: the zellige wainscot, brass lanterns and mashrabiya are drawn in code; the carved cedar
+  panels are code geometry with one carving normal texture baked in Blender; the soft furniture
+  (poufs, low sofa, rug, tray table) comes from free models.
 - **Floor choice** (the six scanned floors), **décor level** (bare, styled, lived-in) and wall
   paint kept as it is.
 - The panel lives in `WallPanel.tsx` / `ViewPanel.tsx`, with copy in `studioCopy.ts` (FR and EN).

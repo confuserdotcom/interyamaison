@@ -3,12 +3,16 @@ Builds one room's furniture set in Blender, headless:
 
     blender -b --factory-startup -P scripts/rooms/build.py -- living [--samples 128] [--preview]
 
-1. Opens every model of layouts/<room>.json from scripts/rooms/.cache (fetch.mjs first),
+1. Opens every model of layouts/<room>.json from scripts/rooms/.cache (fetch.mjs first);
+   a style other than moderne is its own layout, built as its own room: `-- living-riad`
+   reads layouts/living-riad.json and writes out/living-riad.* (one file per style),
    joins each into one object, scales and places it in the studio's room.
 2. Puts up the room's shell (floor, walls with the window, ceiling) for the bake only.
 3. Gives the set a second UV set ("lightmap") packed into one atlas and bakes ambient
    occlusion into it with Cycles: the furniture darkens where it meets the floor, the wall
    and itself. The atlas becomes each material's occlusion texture (texCoord 1).
+   Pieces whose id starts "lived-" are the lived-in décor level's extras: the rest is baked
+   without them, then they are baked with everything in place.
 4. Bakes a soft contact shadow under each piece standing on the floor, on a plane that is a
    child of the piece, so the studio's Fit can move or hide piece and shadow together.
 5. Renders a 360° light probe from where the mirror hangs (rooms/<room>-probe.hdr).
@@ -274,8 +278,19 @@ for ob in set_obs:
 
 ao = bpy.data.images.new(f"{ROOM}-ao", ATLAS, ATLAS, alpha=False, float_buffer=False)
 ao.colorspace_settings.name = "Non-Color"
+# The lived-in pieces (ids "lived-…": books, a tea set, a basket) show only at the studio's
+# "lived-in" décor level, so the rest of the set is baked without them (no shadow of a book that
+# is not there), then they are baked into their own islands of the same atlas with all in place.
+lived = [ob for ob in set_obs if ob.name.startswith("lived-")]
+styled = [ob for ob in set_obs if ob not in lived]
 print("baking AO …")
-bake_into(set_obs, ao, distance=0.6)
+for ob in lived:
+    ob.hide_render = True
+bake_into(styled, ao, distance=0.6)
+for ob in lived:
+    ob.hide_render = False
+if lived:
+    bake_into(lived, ao, use_clear=False, distance=0.6)
 ao.filepath_raw = os.path.join(OUT, f"{ROOM}-ao.png")
 ao.file_format = "PNG"
 ao.save()
@@ -381,8 +396,12 @@ scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "HDR"
 scene.render.filepath = os.path.join(OUT, f"{ROOM}-probe.hdr")
 cy.samples = max(64, SAMPLES // 2)
+for ob in lived:  # the probe shows the room as furnished, the default level
+    ob.hide_render = True
 print("rendering probe …")
 bpy.ops.render.render(write_still=True)
+for ob in lived:
+    ob.hide_render = False
 
 if PREVIEW:
     # a look from the mirror into the room, to check the placement by eye
