@@ -14,7 +14,7 @@ export const ROOM_SETS: readonly RoomId[] = ["living", "hall", "bedroom", "bath"
  * Rooms built in each other style, one file per style per room (`<room>-<style>.glb`). A room
  * not built in a style yet shows its moderne set.
  */
-export const STYLE_SETS: Readonly<Record<StyleId, readonly RoomId[]>> = { moderne: ROOM_SETS, riad: ["living", "bedroom"], japandi: ["living", "bedroom"], minimal: ["living", "bedroom"] };
+export const STYLE_SETS: Readonly<Record<StyleId, readonly RoomId[]>> = { moderne: ROOM_SETS, riad: ["living", "bedroom", "hall"], japandi: ["living", "bedroom", "hall"], minimal: ["living", "bedroom", "hall"] };
 
 /** the style a room is drawn in: the one asked for once it is built there, else moderne */
 export const setStyle = (room: RoomId, style: StyleId): StyleId =>

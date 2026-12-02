@@ -511,12 +511,26 @@ function Living(props: SetProps) {
 }
 
 /** The hall: the console, its vase and bowl, the bench and the plant come from the set (layouts/hall.json). */
-function Hall(props: SetProps) {
+/** the hall's stand-in shapes in each style: console, bench, runner */
+const HALL_TONES = {
+  riad: { wood: "#6b3f24", rug: "#8c2f1f" },
+  japandi: { wood: "#b89770", rug: "#c2a77f" },
+  minimal: { wood: "#d6cdbd", rug: "#ddd5c8" },
+} as const;
+
+function Hall({ dress = null, ...props }: SetProps & { dress?: keyof typeof HALL_TONES | null }) {
   const { D } = useRoomSize();
+  const t = dress ? HALL_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[0, 0.42, 0.19]} size={[1.1, 0.84, 0.36]} color={t.wood} rough={0.6} />
+          <Box at={[2.2, 0.22, 0.22]} size={[1.0, 0.44, 0.36]} color={t.wood} rough={0.6} />
+          <Box at={[0.3, 0.003, 2.9]} size={[1.1, 0.006, 3.0]} color={t.rug} rough={1} />
+        </>
+      ) : (
         <>
           <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
           <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
@@ -525,7 +539,7 @@ function Hall(props: SetProps) {
           <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
           <Plant at={[-2.3, 0, 4.6]} s={0.9} />
         </>
-      }
+      )}
     >
       {/* coat pegs, and a coat */}
       <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
@@ -534,7 +548,8 @@ function Hall(props: SetProps) {
       {/* the front door, on the far wall */}
       <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
       <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
-      <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />
+      {/* the runner: baked with the set in a style */}
+      {!dress && <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />}
       <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
     </WithSet>
   );
@@ -801,7 +816,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
         : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
         : dress === "minimal" ? <MinimalLiving set={set} onSet={onSet} />
         : <Living set={set} onSet={onSet} />)}
-      {room === "hall" && <Hall set={set} onSet={onSet} />}
+      {room === "hall" && <Hall set={set} onSet={onSet} dress={dress} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
       {room === "office" && <Office set={set} onSet={onSet} />}
