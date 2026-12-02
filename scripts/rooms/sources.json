@@ -290,6 +290,24 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/japanese_cedar_planks"
+    },
+    "white_oak_veneer": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/white_oak_veneer"
+    },
+    "rough_linen": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/rough_linen"
+    },
+    "hessian_380": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/hessian_380"
     }
   }
 }

@@ -1,6 +1,7 @@
 """
 The pieces build.py draws itself, for the styles whose furniture no free model library has
-(a Riad's seddari banquette, leather poufs, a brass tray table, a kilim, a carved cedar console).
+(a Riad's seddari banquette, leather poufs, a brass tray table, a kilim, a carved cedar console;
+a Japandi fluted oak sideboard, low linen sofa, low oak table, floor cushions and jute rug).
 
 A layout piece with "proc": "<name>" (and its "args") is built here instead of loaded. Each
 builder returns one mesh object in Blender units (metres), its footprint centred on the origin,
@@ -66,7 +67,7 @@ def recoloured(scan, name, rgb, contrast=1.0):
 
 
 def scan_map(scan, which):
-    img = bpy.data.images.load(os.path.join(TEX, scan, f"{which}.jpg"))
+    img = bpy.data.images.load(os.path.join(TEX, scan, f"{which}.jpg"), check_existing=True)
     img.colorspace_settings.name = "Non-Color"
     return img
 
@@ -209,6 +210,12 @@ def mats():
             "brass": textured("brass", rgb=(0.80, 0.60, 0.30), rough=0.3, metal=1.0, normal=carving_normal(), normal_strength=0.25),
             "brass-plain": textured("brass-plain", rgb=(0.80, 0.60, 0.30), rough=0.35, metal=1.0),
             "kilim": textured("kilim", color=kilim(), rough=1.0, normal=scan_map("quatrefoil_jacquard_fabric", "normal"), normal_strength=0.5),
+            # Japandi: pale oak, oatmeal linen, a charcoal linen, a jute weave
+            "oak": scanned("oak", "white_oak_veneer", (0.74, 0.60, 0.44), 0.8, 0.6),
+            "oak-dark": scanned("oak-dark", "white_oak_veneer", (0.30, 0.22, 0.16), 0.9, 0.6),
+            "linen": scanned("linen", "rough_linen", (0.78, 0.73, 0.64), 0.8),
+            "linen-charcoal": scanned("linen-charcoal", "rough_linen", (0.36, 0.33, 0.30), 0.8),
+            "jute": scanned("jute", "hessian_380", (0.62, 0.52, 0.38), 1.1),
         }
     return _cache["mats"]
 
@@ -420,7 +427,97 @@ def kilim_rug(width=2.6, depth=1.7):
     return p.finish()
 
 
-BUILDERS = {"cedar_console": cedar_console, "seddari": seddari, "pouf": pouf, "tray_table": tray_table, "kilim": kilim_rug}
+# ── Japandi ──────────────────────────────────────────────────
+
+def oak_sideboard(width=1.3, depth=0.4, height=0.84):
+    """A pale oak sideboard on slender legs, its doors fluted: a row of rounded vertical
+    slats, with a dark oak shadow gap where the two doors meet."""
+    m = mats()
+    p = Part("oak_sideboard")
+    top, legs = 0.03, 0.2
+    p.box((0, 0, height - top / 2), (width, depth, top), m["oak"], tile=1.2, bevel=0.004)
+    body_w, body_d = width - 0.02, depth - 0.02
+    zb = height - top
+    p.box((0, 0.01, (legs + zb) / 2), (body_w, body_d - 0.02, zb - legs), m["oak"], tile=1.2)
+    fy = -body_d / 2 + 0.01 - 0.008
+    slat, gap = 0.028, 0.006
+    n = int((body_w - 0.04) / (slat + gap))
+    x0 = -(n * (slat + gap) - gap) / 2 + slat / 2
+    for i in range(n):
+        x = x0 + i * (slat + gap)
+        if abs(x) < (slat + gap) / 2:
+            continue
+        p.box((x, fy, (legs + zb) / 2), (slat, 0.016, zb - legs - 0.02), m["oak"], tile=0.9, bevel=0.006, segments=2)
+    p.box((0, fy + 0.004, (legs + zb) / 2), (slat + gap, 0.012, zb - legs - 0.02), m["oak-dark"], tile=0.5)
+    # the legs, a little in from the corners, slightly splayed
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            rot = Matrix.Rotation(math.radians(4 * sx), 3, "Y") @ Matrix.Rotation(math.radians(-4 * sy), 3, "X")
+            p.box((sx * (body_w / 2 - 0.06), 0.01 + sy * (body_d / 2 - 0.05), legs / 2 + 0.002), (0.034, 0.034, legs + 0.004), m["oak"], tile=0.6, rot=rot)
+    return p.finish()
+
+
+def low_sofa(length=2.2, depth=0.9):
+    """A low sofa: an oak plinth frame on short legs, oatmeal linen seat and back cushions,
+    rolled linen arms, and a charcoal linen cushion."""
+    m = mats()
+    p = Part("low_sofa")
+    frame_h, legs = 0.1, 0.08
+    p.box((0, 0, legs + frame_h / 2), (length, depth, frame_h), m["oak"], tile=1.2, bevel=0.01)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box((sx * (length / 2 - 0.08), sy * (depth / 2 - 0.08), legs / 2), (0.05, 0.05, legs), m["oak"], tile=0.6)
+    z = legs + frame_h
+    # the base under the cushions, and the back, wrapped in linen
+    p.box((0, 0.02, z + 0.06), (length - 0.04, depth - 0.04, 0.12), m["linen"], tile=0.7, bevel=0.03, segments=3)
+    p.box((0, depth / 2 - 0.1, z + 0.3), (length - 0.04, 0.18, 0.48), m["linen"], tile=0.7, bevel=0.06, segments=3)
+    for sx in (-1, 1):
+        p.box((sx * (length / 2 - 0.1), 0.02, z + 0.2), (0.18, depth - 0.06, 0.34), m["linen"], tile=0.7, bevel=0.07, segments=3)
+    seat_w = (length - 0.42) / 2
+    for sx in (-1, 1):
+        p.box((sx * (seat_w / 2 + 0.005), -0.06, z + 0.2), (seat_w - 0.01, depth - 0.3, 0.16), m["linen"], tile=0.7, bevel=0.06, segments=3)
+        tilt = Matrix.Rotation(math.radians(-10), 3, "X")
+        p.box((sx * (seat_w / 2 + 0.005), depth / 2 - 0.26, z + 0.45), (seat_w - 0.02, 0.16, 0.38), m["linen"], tile=0.7, bevel=0.07, segments=3, rot=tilt)
+    tilt = Matrix.Rotation(math.radians(-18), 3, "X") @ Matrix.Rotation(math.radians(12), 3, "Z")
+    p.box((-length / 2 + 0.45, depth / 2 - 0.38, z + 0.42), (0.42, 0.13, 0.4), m["linen-charcoal"], tile=0.35, bevel=0.08, segments=3, rot=tilt)
+    return p.finish(smooth=True)
+
+
+def low_table(width=1.1, depth=0.6, height=0.34):
+    """A low oak table: a thick top with softened edges on four block legs."""
+    m = mats()
+    p = Part("low_table")
+    top = 0.05
+    p.box((0, 0, height - top / 2), (width, depth, top), m["oak"], tile=1.2, bevel=0.012, segments=3)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            p.box((sx * (width / 2 - 0.09), sy * (depth / 2 - 0.09), (height - top) / 2), (0.07, 0.07, height - top), m["oak"], tile=0.6, bevel=0.004)
+    return p.finish()
+
+
+def zabuton(size=0.6, height=0.09):
+    """A floor cushion in charcoal linen, plump and square."""
+    m = mats()
+    p = Part("zabuton")
+    p.box((0, 0, height / 2), (size, size, height), m["linen-charcoal"], tile=0.6, bevel=0.035, segments=4)
+    return p.finish(smooth=True)
+
+
+def jute_rug(width=2.6, depth=1.8):
+    """A flat jute rug with a linen border."""
+    m = mats()
+    p = Part("jute_rug")
+    b = 0.07
+    p.box((0, 0, 0.004), (width - 2 * b, depth - 2 * b, 0.008), m["jute"], tile=0.5)
+    for sy in (-1, 1):
+        p.box((0, sy * (depth / 2 - b / 2), 0.004), (width, b, 0.008), m["linen"], tile=0.5)
+    for sx in (-1, 1):
+        p.box((sx * (width / 2 - b / 2), 0, 0.004), (b, depth - 2 * b, 0.008), m["linen"], tile=0.5)
+    return p.finish()
+
+
+BUILDERS = {"cedar_console": cedar_console, "seddari": seddari, "pouf": pouf, "tray_table": tray_table, "kilim": kilim_rug,
+            "oak_sideboard": oak_sideboard, "low_sofa": low_sofa, "low_table": low_table, "zabuton": zabuton, "jute_rug": jute_rug}
 
 
 def build(name, args=None):

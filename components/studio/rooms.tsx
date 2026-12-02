@@ -11,6 +11,7 @@ import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant"
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
+import { JapandiLiving, JapandiShell } from "./japandi";
 import { RiadLiving, RiadShell } from "./riad";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
@@ -244,7 +245,8 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
   );
 }
 
-function Shell({ wall, floor, window: kind, riad = false, children }: ShellProps & { riad?: boolean }) {
+/** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx), null for the plain shell */
+function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps & { dress?: "riad" | "japandi" | null }) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
   const fl = FLOORS[floor];
@@ -309,7 +311,8 @@ function Shell({ wall, floor, window: kind, riad = false, children }: ShellProps
         <meshStandardMaterial color="#dfe9ee" transparent opacity={0.1} roughness={0.04} metalness={0.2} depthWrite={false} />
       </mesh>
       <SunPatch win={win} W={W} D={D} />
-      {riad && <RiadShell win={win} />}
+      {dress === "riad" && <RiadShell win={win} />}
+      {dress === "japandi" && <JapandiShell win={win} />}
       <Fit>{children}</Fit>
     </group>
   );
@@ -756,12 +759,15 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
-  const riad = room === "living" && setStyle(room, style) === "riad";
+  const shown = room === "living" ? setStyle(room, style) : "moderne";
+  const dress = shown === "riad" || shown === "japandi" ? shown : null;
   return (
     <LightCtx.Provider value={light}>
     <DecorCtx.Provider value={decor}>
-    <Shell wall={wall} floor={floor} window={look.window} riad={riad}>
-      {room === "living" && (riad ? <RiadLiving set={set} onSet={onSet} /> : <Living set={set} onSet={onSet} />)}
+    <Shell wall={wall} floor={floor} window={look.window} dress={dress}>
+      {room === "living" && (dress === "riad" ? <RiadLiving set={set} onSet={onSet} />
+        : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
+        : <Living set={set} onSet={onSet} />)}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
