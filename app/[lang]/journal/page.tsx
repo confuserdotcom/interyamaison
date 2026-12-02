@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import { JournalIndex } from "@/components/Journal";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { articles, journalCopy } from "@/lib/journal";
+import { journalCopy } from "@/lib/journal";
+import { getArticles } from "@/lib/journalData";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export const dynamicParams = false;
+export const revalidate = 3600;
 export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -22,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${c.title} — Interya`,
     description: c.description,
     // an index of drafts only stays out of search engines too
-    noindex: !articles.some((a) => a.reviewed),
+    noindex: !(await getArticles()).some((a) => a.reviewed),
   });
 }
 
@@ -35,7 +37,7 @@ export default async function Page({ params }: Props) {
     <>
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path="/journal" />
-      <main id="main" className="content-page"><JournalIndex lang={l} /></main>
+      <main id="main" className="content-page"><JournalIndex lang={l} articles={await getArticles()} /></main>
       <Footer lang={l} />
     </>
   );

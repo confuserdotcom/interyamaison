@@ -3,8 +3,11 @@ import type { RoomSlug } from "./roomPages";
 
 /**
  * The ideas journal: short, practical articles that answer what people
- * search for. An article stays out of search engines (noindex, no sitemap)
- * until someone at the atelier has read it and set `reviewed: true`.
+ * search for. The articles live in the database (table journal_articles) and
+ * are written in the admin; the ones below are the first four, copied there by
+ * the migration, and shown only when the database can't be reached.
+ * An article stays out of search engines (noindex, no sitemap) until someone
+ * at the atelier has read it and marked it "reviewed".
  */
 export type Article = {
   slug: string;
@@ -14,10 +17,46 @@ export type Article = {
   room?: RoomSlug;
   title: Record<Locale, string>;
   description: Record<Locale, string>;
-  body: Record<Locale, { h?: string; p: string[] }[]>;
+  body: Record<Locale, Section[]>;
 };
 
-export const articles: Article[] = [
+/** a part of an article: an optional heading, then its paragraphs */
+export type Section = { h?: string; p: string[] };
+
+/** hidden: not on the site; draft: on the site, kept out of Google; reviewed: read by the atelier, in Google */
+export const journalStatuses = ["hidden", "draft", "reviewed"] as const;
+export type JournalStatus = (typeof journalStatuses)[number];
+
+/**
+ * An article body as the team types it: a line starting with "## " is a
+ * heading, a blank line ends a paragraph, lines in between join into one.
+ */
+export function parseBody(text: string): Section[] {
+  const out: Section[] = [];
+  let cur: Section | null = null;
+  let para: string[] = [];
+  const flush = () => {
+    if (!para.length) return;
+    if (!cur) { cur = { p: [] }; out.push(cur); }
+    cur.p.push(para.join(" "));
+    para = [];
+  };
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const line = raw.trim();
+    const m = /^##\s+(.+)$/.exec(line);
+    if (m) { flush(); cur = { h: m[1].trim(), p: [] }; out.push(cur); }
+    else if (!line) flush();
+    else para.push(line.replace(/\s+/g, " "));
+  }
+  flush();
+  return out;
+}
+
+/** the body back as text, for the admin form */
+export const bodyText = (body: Section[]) =>
+  body.map((s) => [s.h ? `## ${s.h}` : "", ...s.p].filter(Boolean).join("\n\n")).join("\n\n");
+
+export const SEED_ARTICLES: Article[] = [
   {
     slug: "hauteur-miroir-salle-de-bain",
     reviewed: false,
