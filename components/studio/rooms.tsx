@@ -12,6 +12,7 @@ import { roomProbeUrl, setStyle } from "@/lib/roomSet";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 import { JapandiLiving, JapandiShell } from "./japandi";
+import { MinimalLiving, MinimalShell } from "./minimal";
 import { RiadLiving, RiadShell } from "./riad";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
@@ -245,8 +246,8 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
   );
 }
 
-/** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx), null for the plain shell */
-function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps & { dress?: "riad" | "japandi" | null }) {
+/** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx, minimal.tsx), null for the plain shell */
+function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps & { dress?: "riad" | "japandi" | "minimal" | null }) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
   const fl = FLOORS[floor];
@@ -313,6 +314,7 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
       <SunPatch win={win} W={W} D={D} />
       {dress === "riad" && <RiadShell win={win} />}
       {dress === "japandi" && <JapandiShell win={win} />}
+      {dress === "minimal" && <MinimalShell />}
       <Fit>{children}</Fit>
     </group>
   );
@@ -760,13 +762,14 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
   const shown = room === "living" ? setStyle(room, style) : "moderne";
-  const dress = shown === "riad" || shown === "japandi" ? shown : null;
+  const dress = shown === "moderne" ? null : shown;
   return (
     <LightCtx.Provider value={light}>
     <DecorCtx.Provider value={decor}>
     <Shell wall={wall} floor={floor} window={look.window} dress={dress}>
       {room === "living" && (dress === "riad" ? <RiadLiving set={set} onSet={onSet} />
         : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
+        : dress === "minimal" ? <MinimalLiving set={set} onSet={onSet} />
         : <Living set={set} onSet={onSet} />)}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}

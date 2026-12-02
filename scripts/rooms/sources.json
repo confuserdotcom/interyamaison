@@ -264,6 +264,18 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/brass_pot_02"
+    },
+    "modern_arm_chair_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/modern_arm_chair_01"
+    },
+    "coffee_table_round_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/coffee_table_round_01"
     }
   },
   "textures": {
@@ -308,6 +320,12 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/hessian_380"
+    },
+    "clay_plaster": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/clay_plaster"
     }
   }
 }

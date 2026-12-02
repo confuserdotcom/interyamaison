@@ -216,6 +216,12 @@ def mats():
             "linen": scanned("linen", "rough_linen", (0.78, 0.73, 0.64), 0.8),
             "linen-charcoal": scanned("linen-charcoal", "rough_linen", (0.36, 0.33, 0.30), 0.8),
             "jute": scanned("jute", "hessian_380", (0.62, 0.52, 0.38), 1.1),
+            # Minimal: pale limestone, warm white linen, a stone-grey linen, cream wool, matte black steel
+            "stone": scanned("stone", "clay_plaster", (0.84, 0.80, 0.73), 0.5, 0.5),
+            "linen-white": scanned("linen-white", "rough_linen", (0.90, 0.87, 0.81), 0.7),
+            "linen-stone": scanned("linen-stone", "rough_linen", (0.66, 0.62, 0.56), 0.8),
+            "wool": scanned("wool", "rough_linen", (0.86, 0.83, 0.77), 0.5, 0.6),
+            "steel": textured("steel", rgb=(0.035, 0.035, 0.035), rough=0.5, metal=0.6),
         }
     return _cache["mats"]
 
@@ -516,8 +522,54 @@ def jute_rug(width=2.6, depth=1.8):
     return p.finish()
 
 
+# ── Minimal ──────────────────────────────────────────────────
+
+def stone_console(width=1.3, depth=0.38, height=0.8):
+    """A limestone console, one block on a black plinth set back into a shadow gap, with a
+    thin vertical reveal where its two doors meet."""
+    m = mats()
+    p = Part("stone_console")
+    plinth = 0.07
+    p.box((0, 0.02, plinth / 2), (width - 0.08, depth - 0.08, plinth), m["steel"], tile=0.6)
+    p.box((0, 0, (plinth + height) / 2), (width, depth, height - plinth), m["stone"], tile=1.4, bevel=0.003)
+    p.box((0, -depth / 2 - 0.001, (plinth + height) / 2 - 0.02), (0.008, 0.004, height - plinth - 0.08), m["steel"], tile=0.5)
+    return p.finish()
+
+
+def block_sofa(length=2.3, depth=0.95):
+    """A low, square-armed sofa in warm white linen on a recessed black plinth: a deep seat,
+    loose back cushions, and one stone-grey cushion."""
+    m = mats()
+    p = Part("block_sofa")
+    plinth = 0.06
+    p.box((0, 0.02, plinth / 2), (length - 0.1, depth - 0.1, plinth), m["steel"], tile=0.6)
+    z = plinth
+    p.box((0, 0, z + 0.12), (length, depth, 0.24), m["linen-white"], tile=0.7, bevel=0.025, segments=3)
+    p.box((0, depth / 2 - 0.09, z + 0.42), (length, 0.18, 0.4), m["linen-white"], tile=0.7, bevel=0.03, segments=3)
+    arm = 0.2
+    for sx in (-1, 1):
+        p.box((sx * (length / 2 - arm / 2), 0, z + 0.31), (arm, depth, 0.38), m["linen-white"], tile=0.7, bevel=0.03, segments=3)
+    seat_w = (length - 2 * arm) / 2
+    for sx in (-1, 1):
+        p.box((sx * seat_w / 2, -0.07, z + 0.32), (seat_w - 0.01, depth - 0.2, 0.16), m["linen-white"], tile=0.7, bevel=0.05, segments=3)
+        tilt = Matrix.Rotation(math.radians(-8), 3, "X")
+        p.box((sx * seat_w / 2, depth / 2 - 0.27, z + 0.58), (seat_w - 0.02, 0.18, 0.42), m["linen-white"], tile=0.7, bevel=0.06, segments=3, rot=tilt)
+    tilt = Matrix.Rotation(math.radians(-15), 3, "X") @ Matrix.Rotation(math.radians(-10), 3, "Z")
+    p.box((length / 2 - arm - 0.3, depth / 2 - 0.42, z + 0.52), (0.45, 0.13, 0.45), m["linen-stone"], tile=0.35, bevel=0.08, segments=3, rot=tilt)
+    return p.finish(smooth=True)
+
+
+def wool_rug(width=2.8, depth=2.0):
+    """A flat cream wool rug, no border."""
+    m = mats()
+    p = Part("wool_rug")
+    p.box((0, 0, 0.005), (width, depth, 0.01), m["wool"], tile=0.4, bevel=0.003)
+    return p.finish()
+
+
 BUILDERS = {"cedar_console": cedar_console, "seddari": seddari, "pouf": pouf, "tray_table": tray_table, "kilim": kilim_rug,
-            "oak_sideboard": oak_sideboard, "low_sofa": low_sofa, "low_table": low_table, "zabuton": zabuton, "jute_rug": jute_rug}
+            "oak_sideboard": oak_sideboard, "low_sofa": low_sofa, "low_table": low_table, "zabuton": zabuton, "jute_rug": jute_rug,
+            "stone_console": stone_console, "block_sofa": block_sofa, "wool_rug": wool_rug}
 
 
 def build(name, args=None):

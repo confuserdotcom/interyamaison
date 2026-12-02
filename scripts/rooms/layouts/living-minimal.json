@@ -1,0 +1,14 @@
+{
+  "$comment": "The living room as Minimal, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a limestone console under the mirror with its top at ROOMS.living's surface (84 cm), a square-armed linen sofa facing the mirror on a cream wool rug. The canvas and black floor lamp are the studio's own (minimal.tsx), so they follow the wall size.",
+  "room": { "W": 6, "H": 3, "D": 5.4, "window": { "at": [-1.1, 1.65], "size": [1.5, 1.7] } },
+  "pieces": [
+    { "id": "console", "proc": "stone_console", "args": { "width": 1.3, "depth": 0.38, "height": 0.84 }, "at": [0, 0, 0.02], "against": "wall", "face": "room" },
+    { "id": "vase", "model": "ceramic_vase_02", "at": [-0.42, "top:console", 0.19], "face": "room", "fit": { "height": 0.36 } },
+    { "id": "vase-b", "model": "ceramic_vase_04", "at": [0.4, "top:console", 0.18], "face": "room", "rot": -15, "fit": { "height": 0.15 } },
+    { "id": "rug", "proc": "wool_rug", "args": { "width": 2.8, "depth": 2.0 }, "at": [0.5, 0, 3.6], "face": "room" },
+    { "id": "sofa", "proc": "block_sofa", "args": { "length": 2.3, "depth": 0.95 }, "at": [0.6, 0, 4.65], "face": "wall" },
+    { "id": "table", "model": "coffee_table_round_01", "at": [0.6, 0, 3.4], "face": "wall", "fit": { "width": 0.9 } },
+    { "id": "chair", "model": "modern_arm_chair_01", "at": [-1.55, 0, 3.4], "face": "wall", "rot": -65, "fit": { "height": 0.8 } },
+    { "id": "lived-tea", "model": "tea_set_01", "at": [0.5, "top:table", 3.4], "face": "wall", "fit": { "width": 0.34 } }
+  ]
+}
