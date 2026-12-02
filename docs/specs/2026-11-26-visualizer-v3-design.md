@@ -294,6 +294,16 @@ current one.
   Riad: the zellige wainscot, brass lanterns and mashrabiya are drawn in code; the carved cedar
   panels are code geometry with one carving normal texture baked in Blender; the soft furniture
   (poufs, low sofa, rug, tray table) comes from free models.
+- **As built (P4, styles, living room):** Riad, Japandi and Minimal living rooms, each its own
+  set (`living-<style>.glb`, lite, probe), all within budget (full + probe under 3.1 MB of 5, lite
+  under 0.8 MB of 1.5). Furniture Poly Haven lacks is built in Blender by `scripts/rooms/proc.py`
+  under CC0 scanned textures: Riad's cedar console, seddari, kilim, poufs and tray table;
+  Japandi's fluted oak sideboard, low sofa, low table, zabuton and jute rug; Minimal's limestone
+  console, square-armed linen sofa and wool rug. Each style's dress on the walls is drawn in code
+  so it follows the wall the buyer types: `riad.tsx` (zellige wainscot, cedar frieze, mashrabiya,
+  brass lanterns), `japandi.tsx` (shoji, oak slat wall, paper lanterns), `minimal.tsx` (one
+  colour-field canvas, a black globe floor lamp); their lights come on with the evening lamps.
+  The other rooms show their moderne set in these styles until they are built.
 - **Floor choice** (the six scanned floors), **décor level** (bare, styled, lived-in) and wall
   paint kept as it is.
 - The panel lives in `WallPanel.tsx` / `ViewPanel.tsx`, with copy in `studioCopy.ts` (FR and EN).
