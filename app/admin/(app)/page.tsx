@@ -11,7 +11,9 @@ import { mad } from "@/lib/shop/order";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/lib/visits/plan";
+import { getBusiness } from "@/lib/businessFacts";
 import { Alert } from "../Alert";
+import { RemindersCard, type Todo } from "./reminders/RemindersCard";
 import { signOut } from "./signout/actions";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
 
@@ -48,11 +50,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   ]);
   // quotes to follow up by hand: the client has no e-mail, or e-mails are not on yet
   const monthAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
-  const [{ data: follow }, { data: sentQuotes }, { data: fresh }] = await Promise.all([
+  const [{ data: follow }, { data: sentQuotes }, { data: fresh }, { data: todo }, business] = await Promise.all([
     sb.from("automations").select("enabled, wait").eq("id", "quote_followup").maybeSingle(),
     sb.from("quotes").select("number, sent_at, valid_until, request_id, total_c, clients(name, email, demo)")
       .eq("status", "sent").gte("sent_at", monthAgo).order("sent_at").limit(60),
     sb.from("reviews").select("id, stars, created_at, orders(number), clients(name)").eq("status", "new").order("created_at", { ascending: false }).limit(SHOWN + 1),
+    sb.rpc("reminders_todo"),
+    getBusiness(),
   ]);
   const mailOn = !!emailSender();
   const cutoff = new Date(now.getTime() - (follow?.wait ?? 3) * 86_400_000).toISOString();
@@ -66,6 +70,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     (!mailOn || !q.clients?.email) &&
     // someone already wrote or called after the quote went out
     !(contacts ?? []).some((c) => c.request_id === q.request_id && new Date(c.at).getTime() > new Date(q.sent_at!).getTime() + 3_600_000));
+  // client reminders the hourly job cannot send: no e-mail address, or e-mails not on yet
+  const toRemind = ((todo ?? []) as unknown as Todo[]).filter((r) => !mailOn || !r.has_email);
+  const place = [business.street, business.city].filter(Boolean).join(", ") || null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
   const hour = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso)).replace(":", " h ");
   type Trip = { id: string; number: string; client_name: string; mode: Mode; status: DeliveryStatus; planned_on: string | null; slot: string | null; city: string | null; client_city: string | null; courier: string | null; install: boolean };
@@ -161,6 +168,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </ul>
         </section>
       )}
+
+      <RemindersCard rows={toRemind} atelier={business.name} place={place} />
 
       {(fresh?.length ?? 0) > 0 && (
         <section className="card" aria-labelledby="t-reviews" data-reviews-card={fresh!.length}>

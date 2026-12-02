@@ -80,6 +80,7 @@ describe("runAutomations", () => {
       unanswered: { due: 2, sent: 2, failed: 0 }, late_orders: { due: 1, sent: 1, failed: 0 }, balance_due: { due: 1, sent: 1, failed: 0 },
       weekly_summary: { due: 1, sent: 1, failed: 0 }, quote_followup: { due: 1, sent: 1, failed: 0 },
       review_request: { due: 1, sent: 1, failed: 0 },
+      balance_reminder: { due: 0, sent: 0, failed: 0 }, delivery_reminder: { due: 0, sent: 0, failed: 0 }, visit_reminder: { due: 0, sent: 0, failed: 0 },
     });
     const [un, late, bal, week, fu, rv] = sender.sent;
     expect(un).toMatchObject({ to: "atelier@example.com", subject: "2 demandes sans réponse depuis 24 h" });
@@ -105,6 +106,42 @@ describe("runAutomations", () => {
     // the quote with no e-mail is left for the home page's list
     expect(db.ledger.has("quote_followup:q2")).toBe(false);
     expect([...db.ledger.values()].every((v) => v === true)).toBe(true);
+  });
+
+  test("client reminders: e-mail with the client's own page, WhatsApp inside the window, phone-only given back, a visit with no request is e-mail only", async () => {
+    const due = DUE() as Due & { automations: Settings } & Record<string, unknown>;
+    const to = { lang: "fr", token: "t".repeat(64) };
+    due.balance_reminder = [
+      { ...to, subject: "o1:1", nth: 1, order: "o1", number: "C-2026-0001", client: "Leila Amrani", email: "leila@example.com", phone: null, owed_c: 120000, delivered_at: "2026-11-19T10:00:00Z" },
+      { ...to, subject: "o2:2", nth: 2, order: "o2", number: "C-2026-0002", client: "Hamid", email: null, phone: "+212600000009", owed_c: 50000, delivered_at: "2026-11-10T10:00:00Z" },
+    ];
+    due.delivery_reminder = [
+      { ...to, subject: "d1:2026-11-24", order: "o3", number: "C-2026-0003", client: "Rim", email: null, phone: "+212600000010", on: "2026-11-24", slot: "morning", city: "Oujda", install: true, owed_c: 0 },
+    ];
+    due.visit_reminder = [
+      { ...to, token: null, subject: "a1:2026-11-24T10:00", request: null, number: null, client: "Yassine", email: "yassine@example.com", phone: "+212600000011", kind: "showroom", starts_at: "2026-11-24T10:00:00Z", address: null, city: null },
+    ];
+    const db = memoryDb(due), sender = fakeSender();
+    const wa: { phone: string; text: string }[] = [];
+    db.whatsapp = async (p) => { if (p.phone === "+212600000010") { wa.push(p); return true; } return false; };
+    const r = await runAutomations({ ...deps(db, sender), atelier: { name: "Interya", email: "atelier@example.com", place: "Bd Mbarek Bekkay, Oujda" } });
+    expect(r.balance_reminder).toEqual({ due: 2, sent: 1, failed: 0 });
+    expect(r.delivery_reminder).toEqual({ due: 1, sent: 1, failed: 0 });
+    expect(r.visit_reminder).toEqual({ due: 1, sent: 1, failed: 0 });
+    const bal = sender.sent.find((m) => m.to === "leila@example.com")!;
+    expect(bal.subject).toBe("Solde à régler : C-2026-0001");
+    expect(bal.text).toContain(`https://interya.ma/suivi/${"t".repeat(64)}`);
+    expect(bal.text).toContain("Bonjour Leila,");
+    // the phone-only second reminder stays for the home page's card
+    expect(db.ledger.has("balance_reminder:o2:2")).toBe(false);
+    expect(wa[0].text).toContain("Nous livrons votre commande C-2026-0003 demain, mardi 24 novembre, dans la matinée, à Oujda. Nous la posons sur place.");
+    const visit = sender.sent.find((m) => m.to === "yassine@example.com")!;
+    expect(visit.subject).toBe("Votre visite au showroom demain à 10h00");
+    expect(visit.text).toContain("au showroom (Bd Mbarek Bekkay, Oujda)");
+    expect(visit.text).not.toContain("/suivi/");
+    expect(db.notes).toContainEqual({ order: "o1" });
+    // a WhatsApp send is in the conversation already; a visit with no request has nowhere to note
+    expect(db.notes).toEqual([{ quote: "q1" }, { order: "o5" }, { order: "o1" }]);
   });
 
   test("a second run at once sends nothing again", async () => {

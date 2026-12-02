@@ -18,7 +18,9 @@ export function automationDb(): AutomationDb {
   };
   return {
     async due(now) {
-      return must(await svc.rpc("automation_due", { p_now: now.toISOString() })) as never;
+      const p_now = now.toISOString();
+      const [base, reminders] = await Promise.all([svc.rpc("automation_due", { p_now }), svc.rpc("client_reminders", { p_now })]);
+      return { ...(must(base) as object), ...(must(reminders) as object) } as never;
     },
     async claim(key, subjects) {
       return (must(await svc.rpc("automation_claim", { p_key: key, p_subjects: subjects })) ?? []) as string[];
@@ -30,9 +32,14 @@ export function automationDb(): AutomationDb {
       const l = must(await svc.rpc("link_of_quote", { p_quote: quoteId })) as { token?: string } | null;
       return l?.token ?? null;
     },
-    async note(on, text, emailId) {
+    async note(on, text, emailId, key) {
       if ("order" in on) {
-        must(await svc.from("order_events").insert({ order_id: on.order, kind: "email", body: text, meta: { auto: true, review: true, email_id: emailId } }));
+        const meta = key === "review_request" ? { auto: true, review: true, email_id: emailId } : { auto: true, reminder: key, email_id: emailId };
+        must(await svc.from("order_events").insert({ order_id: on.order, kind: "email", body: text, meta }));
+        return;
+      }
+      if ("request" in on) {
+        must(await svc.from("request_events").insert({ request_id: on.request, kind: "email", body: text, meta: { auto: true, reminder: key, email_id: emailId } }));
         return;
       }
       const q = must(await svc.from("quotes").select("request_id, number").eq("id", on.quote).maybeSingle());
@@ -44,6 +51,7 @@ export function automationDb(): AutomationDb {
     async whatsapp({ on, ...p }) {
       let target: { request: string } | { order: string };
       if ("order" in on) target = { order: on.order };
+      else if ("request" in on) target = { request: on.request };
       else {
         const q = must(await svc.from("quotes").select("request_id").eq("id", on.quote).maybeSingle());
         if (!q?.request_id) return false;
@@ -57,5 +65,6 @@ export function automationDb(): AutomationDb {
 /** one run with this deployment's keys */
 export async function runNow(now = new Date()): Promise<Report> {
   const b = await getBusiness();
-  return runAutomations({ db: automationDb(), sender: emailSender(), notify: pushSender() ? notifyNow : null, now, atelier: { name: b.name, email: b.email }, admin: SITE_URL, track: trackUrl });
+  const place = [b.street, b.city].filter(Boolean).join(", ") || null;
+  return runAutomations({ db: automationDb(), sender: emailSender(), notify: pushSender() ? notifyNow : null, now, atelier: { name: b.name, email: b.email, place }, admin: SITE_URL, track: trackUrl });
 }
