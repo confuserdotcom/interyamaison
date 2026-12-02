@@ -1,0 +1,102 @@
+{
+  "$comment": "The bathroom as Japandi, in the studio's metres (see living.json for the axes and keys): a pale oak vanity, a jute mat, a ceramic vase and a wooden bowl on the slab, an oak stool by the bathtub and a plant. The basin, tap, counter slab, towel rail, bathtub and shower screen stay drawn in code (rooms.tsx Bath()); the vanity's top meets the slab's underside at 0.81 m.",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        1.6,
+        2.05
+      ],
+      "size": [
+        0.9,
+        0.7
+      ]
+    }
+  },
+  "pieces": [
+    {
+      "id": "vanity",
+      "proc": "oak_sideboard",
+      "args": {
+        "width": 1.25,
+        "depth": 0.48,
+        "height": 0.81
+      },
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "against": "wall",
+      "face": "room"
+    },
+    {
+      "id": "vase",
+      "model": "ceramic_vase_02",
+      "at": [
+        0.47,
+        0.85,
+        0.22
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.22
+      }
+    },
+    {
+      "id": "bowl",
+      "model": "wooden_bowl_01",
+      "at": [
+        -0.45,
+        0.85,
+        0.22
+      ],
+      "face": "room",
+      "fit": {
+        "width": 0.18
+      }
+    },
+    {
+      "id": "mat",
+      "proc": "jute_rug",
+      "args": {
+        "width": 0.9,
+        "depth": 0.6
+      },
+      "at": [
+        0.2,
+        0,
+        3.4
+      ]
+    },
+    {
+      "id": "stool",
+      "model": "wooden_stool_02",
+      "at": [
+        -0.15,
+        0,
+        4.7
+      ],
+      "face": "room",
+      "rot": 20,
+      "fit": {
+        "width": 0.42
+      }
+    },
+    {
+      "id": "plant",
+      "model": "potted_plant_04",
+      "at": [
+        2.5,
+        0,
+        2.9
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.8
+      }
+    }
+  ]
+}

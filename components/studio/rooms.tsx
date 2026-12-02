@@ -584,18 +584,31 @@ function Basin({ at }: { at: V3 }) {
   );
 }
 
-function Bath(props: SetProps) {
+/** the bathroom's stand-in shapes in each style: vanity, mat */
+const BATH_TONES = {
+  riad: { wood: "#6b3f24", mat: "#8c2f1f" },
+  japandi: { wood: "#b89770", mat: "#c2a77f" },
+  minimal: { wood: "#d6cdbd", mat: "#ddd5c8" },
+} as const;
+
+function Bath({ dress = null, ...props }: SetProps & { dress?: keyof typeof BATH_TONES | null }) {
+  const t = dress ? BATH_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[0, 0.405, 0.26]} size={[1.25, 0.81, 0.48]} color={t.wood} rough={0.6} />
+          <Box at={[0.2, 0.003, 3.4]} size={[0.9, 0.006, 0.6]} color={t.mat} rough={1} />
+        </>
+      ) : (
         <>
           <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
           <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
           <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
           <Plant at={[2.5, 0, 2.9]} s={0.7} />
         </>
-      }
+      )}
     >
       {/* tiles half-way up the mirror wall */}
       <WallTiles />
@@ -614,7 +627,8 @@ function Bath(props: SetProps) {
         <boxGeometry args={[0.02, 2.1, 1.5]} />
         <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
       </mesh>
-      <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />
+      {/* the mat: baked with the set in a style */}
+      {!dress && <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />}
     </WithSet>
   );
 }
@@ -817,7 +831,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
         : dress === "minimal" ? <MinimalLiving set={set} onSet={onSet} />
         : <Living set={set} onSet={onSet} />)}
       {room === "hall" && <Hall set={set} onSet={onSet} dress={dress} />}
-      {room === "bath" && <Bath set={set} onSet={onSet} />}
+      {room === "bath" && <Bath set={set} onSet={onSet} dress={dress} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
       {room === "office" && <Office set={set} onSet={onSet} />}
       {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} />}
