@@ -875,3 +875,17 @@
 .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 .sheet-card { margin: 0; }
 .sheet-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #efe9df; }
+
+/* files sent with a request: a preview beside what the server read */
+.adm .req-files { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.adm .req-file { display: grid; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.adm .req-file:first-child { border-top: 0; padding-top: 0; }
+@media (min-width: 640px) { .adm .req-file { grid-template-columns: 160px minmax(0, 1fr); align-items: start; } }
+.adm .req-file__pic { display: grid; place-items: center; aspect-ratio: 4 / 3; max-width: 240px; background: var(--ground); border-radius: var(--r); overflow: hidden; color: var(--ink); }
+.adm .req-file__pic svg, .adm .req-file__pic img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+.adm .req-file__kind { font-size: 0.875rem; color: var(--ink-3); letter-spacing: 0.04em; }
+.adm .req-file__body { display: grid; gap: 8px; min-width: 0; }
+.adm .req-file__name { margin: 0; overflow-wrap: anywhere; }
+.adm .req-file__warn { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.adm .req-file__warn li { display: flex; gap: 8px; align-items: flex-start; }
+.adm .req-file__warn svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: #9a6a12; }

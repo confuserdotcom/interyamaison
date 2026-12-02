@@ -6,13 +6,13 @@ import { sendRequest } from "@/app/actions/request";
 import type { RequestInput } from "@/lib/requests/parse";
 
 export type RequestState =
-  | { phase: "idle" | "sending" }
+  | { phase: "idle" | "sending" | "uploading" }
   | { phase: "sent"; number: string | null }
   | { phase: "invalid"; fields: string[] }
-  | { phase: "error"; kind: "rate" | "failed" };
+  | { phase: "error"; kind: "rate" | "failed" | "upload" };
 
 /** the order fields appear in, so focus goes to the first one to fix */
-const ORDER = ["name", "phone", "contact", "email", "message", "consent"];
+const ORDER = ["name", "phone", "contact", "email", "business", "message", "consent"];
 
 /**
  * Sends a request to the atelier. When this site has no database yet ("off"),
@@ -23,12 +23,23 @@ export function useRequest(form: React.RefObject<HTMLFormElement | null>) {
   const opened = useRef(0);
   useEffect(() => { opened.current = Date.now(); }, []);
 
-  async function send(input: Omit<RequestInput, "openMs">, fallback: () => void) {
-    if (state.phase === "sending") return;
+  /**
+   * `upload`, when given, runs first (sending the attached files) and returns
+   * what to add to the request; null means it failed and nothing is sent.
+   */
+  async function send(input: Omit<RequestInput, "openMs">, fallback: () => void, upload?: () => Promise<Partial<RequestInput> | null>) {
+    if (state.phase === "sending" || state.phase === "uploading") return;
+    let extra: Partial<RequestInput> = {};
+    if (upload) {
+      setState({ phase: "uploading" });
+      const got = await upload().catch(() => null);
+      if (!got) { setState({ phase: "error", kind: "upload" }); return; }
+      extra = got;
+    }
     setState({ phase: "sending" });
     let r: Awaited<ReturnType<typeof sendRequest>>;
     try {
-      r = await sendRequest({ ...input, openMs: Date.now() - opened.current });
+      r = await sendRequest({ ...input, ...extra, openMs: Date.now() - opened.current });
     } catch {
       r = { ok: false, error: "failed" };
     }

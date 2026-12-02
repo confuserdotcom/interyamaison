@@ -10,7 +10,7 @@ describe("parseRequest", () => {
       ok: true,
       value: {
         source: "contact", lang: "en", name: "Salma Benali", phone: "+212612345678", email: "salma@example.com",
-        city: "Berkane", topic: null, message: "Un miroir arche", reply_by: "email", design: null,
+        city: "Berkane", topic: null, message: "Un miroir arche", reply_by: "email", design: null, brief: null, files: [],
       },
     });
   });
@@ -62,5 +62,42 @@ describe("designFromQuery", () => {
     expect(d.spec.shape).toBe("arch");
     expect(d.spec.width).toBeLessThan(99999);
     expect(d.query).not.toContain("evil");
+  });
+});
+
+describe("the pro form", () => {
+  const F = "0b8f2c1e-3a4d-4e5f-8a9b-0c1d2e3f4a5b";
+  const pro = { ...base, source: "pro", brief: { business: "hotel", company: " Riad Nour ", pieces: "12", deadline: "quarter", budget: "unknown" } };
+
+  test("a brief comes out clean, with its files", () => {
+    const r = parseRequest({ ...pro, files: [{ path: `req/${F}/0.dxf`, name: "C:\\plans\\salle.dxf" }, { path: `req/${F}/0.dxf`, name: "again" }] });
+    expect(r.ok && "value" in r && r.value).toMatchObject({
+      source: "pro",
+      brief: { business: "hotel", company: "Riad Nour", pieces: 12, deadline: "quarter", budget: "unknown" },
+      files: [{ path: `req/${F}/0.dxf`, name: "salle.dxf" }],
+    });
+  });
+
+  test("the kind of business is needed; odd values are dropped", () => {
+    expect(parseRequest({ ...pro, brief: { business: "casino" } })).toEqual({ ok: false, errors: { business: true } });
+    const r = parseRequest({ ...pro, brief: { business: "other", pieces: -3, deadline: "yesterday", budget: 1e9 } });
+    expect(r.ok && "value" in r && r.value.brief).toEqual({ business: "other", company: null, pieces: null, deadline: null, budget: null });
+  });
+
+  test("files: bad paths, other folders and the sixth are left out", () => {
+    const other = "1b8f2c1e-3a4d-4e5f-8a9b-0c1d2e3f4a5b";
+    const files = [
+      { path: "req/../etc/0.dxf", name: "x" }, { path: `req/${F}/1.png`, name: "a.png" },
+      { path: `req/${other}/2.png`, name: "b.png" }, { path: `req/${F}/9.png`, name: "c.png" }, "nope",
+    ];
+    const r = parseRequest({ ...pro, files });
+    expect(r.ok && "value" in r && r.value.files).toEqual([{ path: `req/${F}/1.png`, name: "a.png" }]);
+  });
+
+  test("a contact request has no brief, a configurator one no files", () => {
+    const c = parseRequest({ ...base, brief: { business: "hotel" } });
+    expect(c.ok && "value" in c && c.value.brief).toBeNull();
+    const d = parseRequest({ ...base, source: "configurator", files: [{ path: `req/${F}/0.png`, name: "a" }] });
+    expect(d.ok && "value" in d && d.value.files).toEqual([]);
   });
 });
