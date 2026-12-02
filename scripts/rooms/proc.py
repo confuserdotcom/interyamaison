@@ -567,9 +567,86 @@ def wool_rug(width=2.8, depth=2.0):
     return p.finish()
 
 
+# ── beds (bedroom) ───────────────────────────────────────────
+# Each bed is built with its head at +y and its foot towards -y (Blender's front), width
+# across x; the layout turns it so its head is on the room's left wall.
+
+def _bedding(p, m, width, length, z, duvet, pillow, accent, throw):
+    """A made bed on a deck at height z: a mattress, a duvet turned back at the head, two
+    sleeping pillows and two accent pillows leaning on them, and a throw across the foot."""
+    head = length / 2 - 0.06
+    mw, ml, mh = width - 0.04, length - 0.12, 0.22
+    p.box((0, -0.03, z + mh / 2), (mw, ml, mh), m["linen-white"], tile=0.8, bevel=0.04, segments=3)
+    zt = z + mh
+    # the duvet over the lower three quarters, falling a little over the sides and the foot
+    dl = ml * 0.74
+    dy = -0.03 - ml / 2 + dl / 2 - 0.02
+    p.box((0, dy, zt - 0.06), (mw + 0.06, dl + 0.04, 0.14), m[duvet], tile=0.8, bevel=0.05, segments=3)
+    # the turned-back fold
+    p.box((0, dy + dl / 2 - 0.12, zt + 0.025), (mw + 0.05, 0.24, 0.05), m[duvet], tile=0.8, bevel=0.022, segments=3)
+    tilt = Matrix.Rotation(math.radians(22), 3, "X")
+    pw = (mw - 0.1) / 2
+    for sx in (-1, 1):
+        p.box((sx * (pw / 2 + 0.02), head - 0.2, zt + 0.1), (pw, 0.16, 0.42), m["linen-white"], tile=0.6, bevel=0.07, segments=3, rot=tilt)
+    tilt = Matrix.Rotation(math.radians(16), 3, "X")
+    for sx in (-1, 1):
+        p.box((sx * (pw / 2 - 0.02), head - 0.38, zt + 0.12), (pw * 0.72, 0.13, 0.36), m[accent], tile=0.4, bevel=0.06, segments=3, rot=tilt)
+    # the throw across the foot, hanging over its end
+    fy = -0.03 - ml / 2
+    p.box((0, fy + 0.25, zt + 0.08 - 0.06 + 0.012), (mw + 0.1, 0.5, 0.03), m[throw], tile=0.5, bevel=0.012, segments=2)
+    p.box((0, fy - 0.015, zt - 0.1), (mw + 0.1, 0.03, 0.34), m[throw], tile=0.5, bevel=0.012, segments=2)
+
+
+def riad_bed(width=1.6, length=2.1):
+    """A cedar bed: a deep plinth, a tall carved cedar headboard between two posts under a
+    moulded crest rail; white linen with a velvet throw and saffron jacquard pillows."""
+    m = mats()
+    p = Part("riad_bed")
+    base = 0.32
+    p.box((0, -0.02, 0.06), (width - 0.06, length - 0.1, 0.12), m["cedar"], tile=0.6)
+    p.box((0, -0.02, 0.12 + (base - 0.12) / 2), (width + 0.04, length - 0.04, base - 0.12), m["cedar"], tile=0.8, bevel=0.008)
+    hy, hh = length / 2 - 0.03, 1.25
+    p.box((0, hy, 0.12 + (hh - 0.12) / 2), (width - 0.04, 0.03, hh - 0.12), m["carved"], tile=0.32)
+    for sx in (-1, 1):
+        p.box((sx * (width / 2 + 0.01), hy, hh / 2 + 0.03), (0.08, 0.08, hh + 0.06), m["cedar"], tile=0.6, bevel=0.006)
+    p.box((0, hy, hh + 0.02), (width + 0.14, 0.1, 0.07), m["cedar"], tile=0.8, bevel=0.012, segments=2)
+    p.box((0, hy, hh + 0.075), (width + 0.06, 0.07, 0.04), m["cedar"], tile=0.8, bevel=0.008)
+    _bedding(p, m, width, length, base, "linen-white", "linen-white", "jacquard", "velvet")
+    return p.finish(smooth=False)
+
+
+def japandi_bed(width=1.6, length=2.1):
+    """A low oak platform bed, its deck a hand wider than the mattress all round, with a low
+    oak headboard panel; oatmeal linen and a charcoal throw."""
+    m = mats()
+    p = Part("japandi_bed")
+    deck, rim = 0.2, 0.09
+    p.box((0, 0, 0.04), (width - 0.1, length - 0.1, 0.08), m["oak-dark"], tile=0.6)
+    p.box((0, -0.01, 0.08 + (deck - 0.08) / 2), (width + 2 * rim, length + rim, deck - 0.08), m["oak"], tile=1.2, bevel=0.01, segments=2)
+    hy = length / 2 + rim / 2 - 0.02
+    p.box((0, hy, deck + 0.36), (width + 2 * rim, 0.05, 0.72), m["oak"], tile=1.2, bevel=0.01, segments=2)
+    _bedding(p, m, width, length, deck, "linen", "linen-white", "linen-charcoal", "linen-charcoal")
+    return p.finish(smooth=False)
+
+
+def minimal_bed(width=1.6, length=2.1):
+    """An upholstered bed in stone-grey linen on a recessed black plinth, with a tall, plain
+    headboard; white linen and a cream wool throw."""
+    m = mats()
+    p = Part("minimal_bed")
+    plinth, base = 0.06, 0.34
+    p.box((0, 0, plinth / 2), (width - 0.12, length - 0.14, plinth), m["steel"], tile=0.6)
+    p.box((0, -0.02, plinth + (base - plinth) / 2), (width + 0.06, length - 0.02, base - plinth), m["linen-stone"], tile=0.8, bevel=0.025, segments=3)
+    hy, hh = length / 2 + 0.02, 1.1
+    p.box((0, hy, hh / 2 + 0.02), (width + 0.1, 0.1, hh), m["linen-stone"], tile=0.8, bevel=0.035, segments=3)
+    _bedding(p, m, width, length, base, "linen-white", "linen-white", "linen-stone", "wool")
+    return p.finish(smooth=False)
+
+
 BUILDERS = {"cedar_console": cedar_console, "seddari": seddari, "pouf": pouf, "tray_table": tray_table, "kilim": kilim_rug,
             "oak_sideboard": oak_sideboard, "low_sofa": low_sofa, "low_table": low_table, "zabuton": zabuton, "jute_rug": jute_rug,
-            "stone_console": stone_console, "block_sofa": block_sofa, "wool_rug": wool_rug}
+            "stone_console": stone_console, "block_sofa": block_sofa, "wool_rug": wool_rug,
+            "riad_bed": riad_bed, "japandi_bed": japandi_bed, "minimal_bed": minimal_bed}
 
 
 def build(name, args=None):

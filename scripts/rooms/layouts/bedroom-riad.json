@@ -1,0 +1,163 @@
+{
+  "$comment": "The bedroom as a Riad, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a carved cedar commode under the mirror with its top at ROOMS.bedroom's surface (84 cm), a cedar bed with a carved headboard, its head on the left wall, a small cedar cabinet at its head, a kilim and a pouf at its foot. The zellige wainscot, cedar frieze, mashrabiya and lanterns are the studio's own (riad.tsx).",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        -1.1,
+        1.65
+      ],
+      "size": [
+        1.5,
+        1.7
+      ]
+    }
+  },
+  "pieces": [
+    {
+      "id": "commode",
+      "proc": "cedar_console",
+      "args": {
+        "width": 1.2,
+        "depth": 0.4,
+        "height": 0.84
+      },
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "against": "wall",
+      "face": "room"
+    },
+    {
+      "id": "jug",
+      "model": "brass_vase_04",
+      "at": [
+        -0.38,
+        "top:commode",
+        0.22
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.34
+      }
+    },
+    {
+      "id": "vase",
+      "model": "antique_ceramic_vase_01",
+      "at": [
+        0.38,
+        "top:commode",
+        0.22
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.24
+      }
+    },
+    {
+      "id": "rug",
+      "proc": "kilim",
+      "args": {
+        "width": 2.4,
+        "depth": 1.6
+      },
+      "at": [
+        -0.55,
+        0,
+        3.4
+      ],
+      "rot": 90
+    },
+    {
+      "id": "bed",
+      "proc": "riad_bed",
+      "at": [
+        -1.89,
+        0,
+        3.4
+      ],
+      "rot": 90
+    },
+    {
+      "id": "nightstand",
+      "proc": "cedar_console",
+      "args": {
+        "width": 0.5,
+        "depth": 0.38,
+        "height": 0.55
+      },
+      "at": [
+        -2.78,
+        0,
+        4.55
+      ],
+      "rot": 90
+    },
+    {
+      "id": "brass",
+      "model": "brass_pot_02",
+      "at": [
+        -2.78,
+        "top:nightstand",
+        4.55
+      ],
+      "face": "room",
+      "fit": {
+        "width": 0.22
+      }
+    },
+    {
+      "id": "pouf",
+      "proc": "pouf",
+      "at": [
+        -0.4,
+        0,
+        3.0
+      ]
+    },
+    {
+      "id": "pot",
+      "model": "planter_pot_clay",
+      "at": [
+        2.35,
+        0,
+        4.85
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.38
+      }
+    },
+    {
+      "id": "plant",
+      "model": "calathea_orbifolia_01",
+      "part": "calathea_orbifolia_01_a",
+      "at": [
+        2.35,
+        "top:pot",
+        4.85
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.62
+      }
+    },
+    {
+      "id": "lived-basket",
+      "model": "wicker_basket_01",
+      "at": [
+        -0.4,
+        0,
+        4.6
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.36
+      }
+    }
+  ]
+}

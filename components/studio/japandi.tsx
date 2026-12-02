@@ -4,6 +4,7 @@ import { useContext, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Box, Cyl, LightCtx, type SetProps, Soft, Table, WithSet, boxes, hot, useRoomSize, type V3 } from "./rooms";
+import type { RoomId } from "@/lib/rooms";
 
 /**
  * The Japandi style. The room's shell gets what is drawn here so it follows the wall the buyer
@@ -28,14 +29,16 @@ const SLAT_GAP = 0.018;
 const SLAT_PANEL = 1.6;
 
 /** The walls' Japandi dress. `win` is the window as Shell placed it. */
-export function JapandiShell({ win }: { win: Win }) {
+export function JapandiShell({ win, room = "living" }: { win: Win; room?: RoomId }) {
   const { H } = useRoomSize();
+  const bed = room === "bedroom";
   return (
     <group>
       <Shoji win={win} />
-      <SlatWall />
+      {/* in the bedroom the slats frame the bed's head, and the floor lantern leaves its side for the far corner */}
+      <SlatWall at={bed ? 3.4 : 3.0} />
       <Akari at={[0.7, H - 0.85, 3.35]} />
-      <AkariFloor at={[-2.35, 0, 4.6]} />
+      <AkariFloor at={bed ? [2.3, 0, 4.7] : [-2.35, 0, 4.6]} />
     </group>
   );
 }
@@ -91,18 +94,18 @@ function Shoji({ win }: { win: Win }) {
  * Vertical oak slats on the left wall, floor to a little under the ceiling, over a dark
  * backing so the gaps read; centred along the wall and as wide as the wall allows.
  */
-function SlatWall() {
+function SlatWall({ at }: { at: number }) {
   const { W, H, D } = useRoomSize();
   const { geo, span, cz, top } = useMemo(() => {
     const span = Math.min(SLAT_PANEL, D - 1.6);
-    const top = H - 0.25, cz = Math.min(D - 0.8 - span / 2, 3.0);
+    const top = H - 0.25, cz = Math.min(D - 0.8 - span / 2, at);
     const n = Math.floor((span + SLAT_GAP) / (SLAT + SLAT_GAP));
     const used = n * (SLAT + SLAT_GAP) - SLAT_GAP;
     const x = -W / 2 + 0.03;
     const list: [V3, V3][] = Array.from({ length: n }, (_, i): [V3, V3] =>
       [[x, top / 2, cz - used / 2 + SLAT / 2 + i * (SLAT + SLAT_GAP)], [0.03, top, SLAT]]);
     return { geo: span > 0.4 && n > 2 ? boxes(list) : null, span: used, cz, top };
-  }, [W, H, D]);
+  }, [W, H, D, at]);
   useEffect(() => () => geo?.dispose(), [geo]);
   if (!geo) return null;
   return (

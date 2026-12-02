@@ -247,7 +247,7 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
 }
 
 /** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx, minimal.tsx), null for the plain shell */
-function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps & { dress?: "riad" | "japandi" | "minimal" | null }) {
+function Shell({ wall, floor, window: kind, dress = null, room = "living", children }: ShellProps & { dress?: "riad" | "japandi" | "minimal" | null; room?: RoomId }) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
   const fl = FLOORS[floor];
@@ -313,8 +313,8 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
       </mesh>
       <SunPatch win={win} W={W} D={D} />
       {dress === "riad" && <RiadShell win={win} />}
-      {dress === "japandi" && <JapandiShell win={win} />}
-      {dress === "minimal" && <MinimalShell />}
+      {dress === "japandi" && <JapandiShell win={win} room={room} />}
+      {dress === "minimal" && <MinimalShell room={room} />}
       <Fit>{children}</Fit>
     </group>
   );
@@ -600,8 +600,34 @@ function Bath(props: SetProps) {
   );
 }
 
-function Bedroom(props: SetProps) {
+/** the bedroom's stand-in shapes in each style: chest, bed frame, headboard, bedding, throw */
+const BED_TONES = {
+  riad: { wood: "#6b3f24", head: "#5a3420", sheet: "#efe9df", throw: "#7a2c1f", rug: "#8c2f1f" },
+  japandi: { wood: "#b89770", head: "#b89770", sheet: "#e4dccd", throw: "#3a3836", rug: "#c2a77f" },
+  minimal: { wood: "#d6cdbd", head: "#bdb4a6", sheet: "#f1ede6", throw: "#e6dfd3", rug: "#ddd5c8" },
+} as const;
+
+function Bedroom({ dress = null, ...props }: SetProps & { dress?: keyof typeof BED_TONES | null }) {
   const { D } = useRoomSize();
+  if (dress) {
+    const t = BED_TONES[dress];
+    return (
+      <WithSet
+        {...props}
+        code={
+          <>
+            <Box at={[0, 0.42, 0.22]} size={[1.2, 0.84, 0.4]} color={t.wood} rough={0.6} />
+            <Box at={[-0.8, 0.003, 3.4]} size={[2.4, 0.006, 1.6]} color={t.rug} rough={1} />
+            <Box at={[-1.86, 0.15, 3.4]} size={[2.1, 0.3, 1.7]} color={t.wood} />
+            <Soft at={[-1.86, 0.4, 3.4]} size={[2.0, 0.22, 1.6]} color={t.sheet} r={0.07} />
+            <Soft at={[-1.2, 0.5, 3.4]} size={[0.5, 0.06, 1.7]} color={t.throw} r={0.025} />
+            <Box at={[-2.92, 0.6, 3.4]} size={[0.06, 1.2, 1.7]} color={t.head} />
+            <Box at={[-2.76, 0.25, 4.55]} size={[0.4, 0.5, 0.45]} color={t.wood} />
+          </>
+        }
+      />
+    );
+  }
   return (
     <WithSet
       {...props}
@@ -761,19 +787,19 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
-  const shown = room === "living" ? setStyle(room, style) : "moderne";
+  const shown = setStyle(room, style);
   const dress = shown === "moderne" ? null : shown;
   return (
     <LightCtx.Provider value={light}>
     <DecorCtx.Provider value={decor}>
-    <Shell wall={wall} floor={floor} window={look.window} dress={dress}>
+    <Shell wall={wall} floor={floor} window={look.window} dress={dress} room={room}>
       {room === "living" && (dress === "riad" ? <RiadLiving set={set} onSet={onSet} />
         : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
         : dress === "minimal" ? <MinimalLiving set={set} onSet={onSet} />
         : <Living set={set} onSet={onSet} />)}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}
-      {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
+      {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
       {room === "office" && <Office set={set} onSet={onSet} />}
       {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} />}
       {room === "shop" && <Shop set={set} onSet={onSet} />}
