@@ -1,10 +1,15 @@
 "use client";
 
 import { RoundedBox } from "@react-three/drei";
-import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
+import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
+import { roomProbeUrl } from "@/lib/roomSet";
+import { type RoomSet, useRoomSet } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
@@ -100,13 +105,25 @@ function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: numb
   );
 }
 
+/** The light of the room's time of day, for what in it is lit: the lamps, the window, the ceiling. */
+export type RoomLight = { day: Daylight; sunAt: V3 };
+const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
+const LightCtx = createContext<RoomLight>(DAY_LIGHT);
+
+/** A floor lamp: a frosted shade by day; lit as the light goes, its light falling off as a bulb's does. */
 function Lamp({ at }: { at: V3 }) {
   const [x, y, z] = at;
+  const { lamps } = useContext(LightCtx).day;
   return (
     <group>
       <Cyl at={[x, y + 0.75, z]} r={0.015} h={1.5} color={C.walnut} />
-      <Ball at={[x, y + 1.6, z]} r={0.19} color={C.glow} glow />
-      <pointLight position={[x, y + 1.6, z]} color="#ffe2b0" intensity={2} distance={5} />
+      <mesh position={[x, y + 1.6, z]} castShadow={lamps < 0.05}>
+        <sphereGeometry args={[0.19, 24, 16]} />
+        {lamps > 0.05
+          ? <meshBasicMaterial color={hot(C.glow, 0.9 + 2.1 * lamps)} toneMapped={false} />
+          : <meshStandardMaterial color="#f4efe6" roughness={0.6} emissive="#fff4e0" emissiveIntensity={0.08} />}
+      </mesh>
+      {lamps > 0.05 && <pointLight position={[x, y + 1.6, z]} color="#ffd9a0" intensity={4.5 * lamps} distance={0} decay={2} />}
     </group>
   );
 }
@@ -142,7 +159,7 @@ const FLOOR_TILE: Record<FloorKind, number> = { wood: 1.1, tile: 1.2, checker: 1
 // ── the shell: walls, floor, ceiling, window ────────────────
 
 type WindowKind = "single" | "wide" | "small";
-type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; evening: boolean; children?: ReactNode };
+type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; children?: ReactNode };
 
 const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
   single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
@@ -161,8 +178,58 @@ function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: num
   );
 }
 
-function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
+/** boxes as [centre, size], merged into one mesh: the white woodwork costs one draw */
+function boxes(list: [V3, V3][]) {
+  const parts = list.map(([at, size]) => new THREE.BoxGeometry(...size).translate(...at));
+  const merged = mergeGeometries(parts)!;
+  parts.forEach((g) => g.dispose());
+  return merged;
+}
+
+/** Sky in the window: brighter and warmer at the horizon, deeper above. */
+function Sky({ w, h, day }: { w: number; h: number; day: Daylight }) {
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(w, h, 1, 1);
+    const top = new THREE.Color(day.sky);
+    const low = top.clone().lerp(new THREE.Color(day.elevation > 0 ? "#fff3e2" : "#4a3f58"), day.elevation > 0 ? 0.55 : 0.4);
+    // plane vertices: top-left, top-right, bottom-left, bottom-right
+    const c = [top, top, low, low].flatMap((k) => [k.r, k.g, k.b]);
+    g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
+    return g;
+  }, [w, h, day.sky, day.elevation]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial vertexColors color={new THREE.Color(1, 1, 1).multiplyScalar(day.skyGlow)} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** The sun through the window, lying on the floor (lib/daylight.ts sunPatch). */
+function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, number] }; W: number; D: number }) {
+  const { day, sunAt } = useContext(LightCtx);
+  const geo = useMemo(() => {
+    const n = Math.hypot(...sunAt);
+    // the window seen from inside the room: its left edge is at +x from behind, mirrored here
+    const pts = sunPatch(
+      { x0: win.at[0] - win.size[0] / 2, x1: win.at[0] + win.size[0] / 2, y0: win.at[1] - win.size[1] / 2, y1: win.at[1] + win.size[1] / 2 },
+      { W, D }, [sunAt[0] / n, sunAt[1] / n, sunAt[2] / n],
+    );
+    if (pts.length < 3) return null;
+    return new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))));
+  }, [win.at, win.size, W, D, sunAt]);
+  useEffect(() => () => geo?.dispose(), [geo]);
+  if (!geo || day.sun < 0.02) return null;
+  return (
+    <mesh geometry={geo} position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+      <meshBasicMaterial color={day.sunColor} transparent opacity={0.28 * day.sun} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </mesh>
+  );
+}
+
+function Shell({ wall, floor, window: kind, children }: ShellProps) {
   const { W, H, D } = useRoomSize();
+  const { day } = useContext(LightCtx);
   const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
   // the window shrinks to the far wall and stays under the ceiling
   const win = useMemo(() => {
@@ -172,7 +239,29 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
     const y = Math.min(w0.at[1], H - 0.2 - size[1] / 2);
     return { at: [x, y] as [number, number], size, bars: size[0] < 1 ? 1 : w0.bars };
   }, [kind, W, H]);
+  // skirting, a cornice where the walls meet the ceiling, and the window's frame, sill and bars
+  const trim = useMemo(() => {
+    const [wx, wy] = win.at, [ww, wh] = win.size, f = 0.07, zf = D - 0.035;
+    const list: [V3, V3][] = [
+      [[0, 0.04, 0.008], [W, 0.08, 0.016]],
+      [[0, H - 0.035, 0.03], [W, 0.07, 0.06]],
+      [[-W / 2 + 0.03, H - 0.035, D / 2], [0.06, 0.07, D]],
+      [[W / 2 - 0.03, H - 0.035, D / 2], [0.06, 0.07, D]],
+      [[wx, wy + wh / 2 + f / 2, zf], [ww + 2 * f, f, 0.07]],
+      [[wx, wy - wh / 2 - f / 2, zf], [ww + 2 * f, f, 0.07]],
+      [[wx - ww / 2 - f / 2, wy, zf], [f, wh, 0.07]],
+      [[wx + ww / 2 + f / 2, wy, zf], [f, wh, 0.07]],
+      // the sill, deep enough to hold a pot
+      [[wx, wy - wh / 2 - f - 0.02, D - 0.09], [ww + 2 * f + 0.1, 0.04, 0.18]],
+      [[wx, wy, D - 0.03], [ww, 0.045, 0.04]],
+      ...Array.from({ length: win.bars - 1 }, (_, i): [V3, V3] => [[wx - ww / 2 + ((i + 1) * ww) / win.bars, wy, D - 0.03], [0.045, wh, 0.04]]),
+    ];
+    return boxes(list);
+  }, [win, W, H, D]);
+  useEffect(() => () => trim.dispose(), [trim]);
   const side = (x: number, ry: number) => <Plaster w={D} h={H} color={wall} at={[x, H / 2, D / 2]} ry={ry} />;
+  // the ceiling is lit by what the room bounces up to it, and by the lamps
+  const ceiling = 0.28 * day.ambient + 0.12 * day.lamps;
   return (
     <group>
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, 0]} />
@@ -182,23 +271,24 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
       </mesh>
       <mesh position={[0, H, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[W, D]} />
-        <meshBasicMaterial color={evening ? "#bdb6ab" : "#f3efe8"} />
+        <meshStandardMaterial color="#f3efe8" roughness={1} emissive="#f6efe4" emissiveIntensity={ceiling} />
       </mesh>
       {side(-W / 2, Math.PI / 2)}
       {side(W / 2, -Math.PI / 2)}
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, D]} ry={Math.PI} shadow={false} />
-      {/* skirting board on the mirror wall */}
-      <Box at={[0, 0.04, 0.008]} size={[W, 0.08, 0.016]} color={C.white} />
-
-      {/* the window on the far wall: what the mirror catches first */}
-      <mesh position={[win.at[0], win.at[1], D - 0.01]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={win.size} />
-        <meshBasicMaterial color={evening ? "#2c3a57" : "#fffaf0"} toneMapped={false} />
+      <mesh geometry={trim} castShadow receiveShadow>
+        <meshStandardMaterial color={C.white} roughness={0.6} />
       </mesh>
-      {Array.from({ length: win.bars - 1 }, (_, i) => (
-        <Box key={i} at={[win.at[0] - win.size[0] / 2 + ((i + 1) * win.size[0]) / win.bars, win.at[1], D - 0.03]} size={[0.045, win.size[1], 0.04]} color={C.white} />
-      ))}
-      <Box at={[win.at[0], win.at[1], D - 0.03]} size={[win.size[0], 0.045, 0.04]} color={C.white} />
+
+      {/* the window on the far wall, what the mirror catches first: the sky outside, then the glass */}
+      <group position={[win.at[0], win.at[1], D - 0.01]} rotation={[0, Math.PI, 0]}>
+        <Sky w={win.size[0]} h={win.size[1]} day={day} />
+      </group>
+      <mesh position={[win.at[0], win.at[1], D - 0.045]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={win.size} />
+        <meshStandardMaterial color="#dfe9ee" transparent opacity={0.1} roughness={0.04} metalness={0.2} depthWrite={false} />
+      </mesh>
+      <SunPatch win={win} W={W} D={D} />
       <Fit>{children}</Fit>
     </group>
   );
@@ -209,9 +299,14 @@ function Shell({ wall, floor, window: kind, evening, children }: ShellProps) {
  * fits stays as drawn; a centred one too wide (a console, a counter) is narrowed to the wall;
  * anything else poking through a side wall or the ceiling is left out.
  */
+/** asks Fit to measure again: a piece that lands later (the loaded set) */
+const Refit = createContext<() => void>(() => {});
+
 function Fit({ children }: { children?: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   const { W, H, D } = useRoomSize();
+  const [round, setRound] = useState(0);
+  const refit = useMemo(() => () => setRound((n) => n + 1), []);
   useLayoutEffect(() => {
     const g = ref.current;
     if (!g) return;
@@ -245,8 +340,64 @@ function Fit({ children }: { children?: ReactNode }) {
     // pieces built a frame later (plants, lathe shapes) are measured again
     const id = requestAnimationFrame(fit);
     return () => cancelAnimationFrame(id);
-  }, [W, H, D, children]);
-  return <group ref={ref}>{children}</group>;
+  }, [W, H, D, children, round]);
+  return <Refit.Provider value={refit}><group ref={ref}>{children}</group></Refit.Provider>;
+}
+
+const FADE_MS = 300;
+
+type Fading = { m: THREE.Material; opacity: number; transparent: boolean }[];
+
+/** every material of the pieces once, with the opacity it came with */
+function materialsOf(pieces: THREE.Object3D[]): Fading {
+  const list: Fading = [];
+  for (const o of pieces) o.traverse((c) => {
+    if (!(c instanceof THREE.Mesh)) return;
+    for (const m of Array.isArray(c.material) ? c.material : [c.material]) if (!list.some((e) => e.m === m)) list.push({ m, opacity: m.opacity, transparent: m.transparent });
+  });
+  return list;
+}
+
+/** k = 0 hidden .. 1 as loaded; blended only while fading */
+function fadeTo(list: Fading, k: number) {
+  for (const e of list) {
+    e.m.opacity = e.opacity * k;
+    const transparent = e.transparent || k < 1;
+    if (e.m.transparent !== transparent) { e.m.transparent = transparent; e.m.needsUpdate = true; }
+  }
+}
+
+/**
+ * The loaded set's pieces, each a direct child of Fit (so a narrow wall slides or hides them
+ * one by one), faded in over the code pieces they replace; at once with reduced motion.
+ * onShown: the fade is over and the code pieces can go.
+ */
+function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
+  const refit = useContext(Refit);
+  const invalidate = useThree((s) => s.invalidate);
+  const pieces = set.pieces;
+  const mats = useMemo(() => materialsOf(pieces), [pieces]);
+  const fade = useRef<{ t0: number | null; done: boolean }>({ t0: null, done: false });
+  useLayoutEffect(() => {
+    refit();
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fade.current = { t0: null, done: reduce };
+    fadeTo(mats, reduce ? 1 : 0);
+    if (reduce) onShown();
+    invalidate();
+    // left mid-fade (a room change): the shared materials go back as they came
+    return () => fadeTo(mats, 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mats]);
+  useFrame(({ clock }) => {
+    const f = fade.current;
+    if (f.done) return;
+    f.t0 ??= clock.elapsedTime;
+    const k = Math.min(1, ((clock.elapsedTime - f.t0) * 1000) / FADE_MS);
+    fadeTo(mats, k * k * (3 - 2 * k));
+    if (k >= 1) { f.done = true; onShown(); } else invalidate();
+  });
+  return <>{pieces.map((o) => <primitive key={o.uuid} object={o} />)}</>;
 }
 
 // ── furniture ───────────────────────────────────────────────
@@ -278,40 +429,76 @@ function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
   );
 }
 
-function Living() {
+type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
+
+/**
+ * A room with a set: its code pieces (`code`) draw at once, the real set fades in over them,
+ * and then they go. `children` are drawn either way (what the set does not have yet).
+ */
+function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
+  // which set has finished fading in: a new set starts hidden again
+  const [shownSet, setShownSet] = useState<RoomSet | null>(null);
+  const shown = !!set && shownSet === set;
+  useEffect(() => { onSet?.(shown); }, [shown, onSet]);
+  useEffect(() => () => onSet?.(false), [onSet]);
   return (
     <>
-      <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
-      <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
-      <Box at={[0.38, 0.83, 0.2]} size={[0.3, 0.05, 0.22]} color={C.sky} />
-      <Sofa at={[0.9, 0, 4.5]} />
-      <Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} />
-      <Lamp at={[2.35, 0, 4.4]} />
-      <Plant at={[-2.3, 0, 3.9]} />
+      {!shown && code}
+      {set && <SetPieces set={set} onShown={() => setShownSet(set)} />}
+      {children}
     </>
   );
 }
 
-function Hall() {
+/** The living room: drawn in code at once, then the real set (scripts/rooms/layouts/living.json) fades in over it. */
+function Living(props: SetProps) {
+  return (
+    <WithSet
+      {...props}
+      code={
+        <>
+          <Table at={[0, 0, 0.19]} size={[1.3, 0.8, 0.34]} />
+          <Cyl at={[-0.42, 0.9, 0.2]} r={0.07} h={0.2} color={C.butter} />
+          <Box at={[0.38, 0.83, 0.2]} size={[0.3, 0.05, 0.22]} color={C.sky} />
+          <Sofa at={[0.9, 0, 4.5]} />
+          <Plant at={[-2.3, 0, 3.9]} />
+        </>
+      }
+    >
+      {/* not in the set yet: the rug, and the lamp that lights the evening */}
+      <Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} />
+      <Lamp at={[2.35, 0, 4.4]} />
+    </WithSet>
+  );
+}
+
+/** The hall: the console, its vase and bowl, the bench and the plant come from the set (layouts/hall.json). */
+function Hall(props: SetProps) {
   const { D } = useRoomSize();
   return (
-    <>
-      <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
-      <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
-      <Cyl at={[0.36, 0.91, 0.17]} r={0.06} h={0.22} color={C.blush} />
-      <Box at={[-0.3, 0.815, 0.17]} size={[0.28, 0.03, 0.18]} color={C.brass} rough={0.4} />
+    <WithSet
+      {...props}
+      code={
+        <>
+          <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
+          <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
+          <Cyl at={[0.36, 0.91, 0.17]} r={0.06} h={0.22} color={C.blush} />
+          <Box at={[-0.3, 0.815, 0.17]} size={[0.28, 0.03, 0.18]} color={C.brass} rough={0.4} />
+          <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
+          <Plant at={[-2.3, 0, 4.6]} s={0.9} />
+        </>
+      }
+    >
       {/* coat pegs, and a coat */}
       <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
       {[1.7, 2.1, 2.5].map((x) => <Cyl key={x} at={[x, 1.75, 0.07]} r={0.02} h={0.1} color={C.brass} rot={[Math.PI / 2, 0, 0]} metal={0.8} rough={0.4} />)}
       <Soft at={[2.1, 1.28, 0.1]} size={[0.42, 0.9, 0.12]} color={C.sage} r={0.05} />
-      <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
       {/* the front door, on the far wall */}
       <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
       <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
       <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />
       <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
-      <Plant at={[-2.3, 0, 4.6]} s={0.9} />
-    </>
+    </WithSet>
   );
 }
 
@@ -344,19 +531,26 @@ function Basin({ at }: { at: V3 }) {
   );
 }
 
-function Bath() {
+function Bath(props: SetProps) {
   return (
-    <>
+    <WithSet
+      {...props}
+      code={
+        <>
+          <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
+          <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
+          <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
+          <Plant at={[2.5, 0, 2.9]} s={0.7} />
+        </>
+      }
+    >
       {/* tiles half-way up the mirror wall */}
       <WallTiles />
-      {/* vanity, basin and tap */}
-      <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
+      {/* counter slab, basin and tap, on the vanity */}
       <Box at={[0, 0.83, 0.27]} size={[1.3, 0.04, 0.54]} color={C.white} rough={0.3} />
-      <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
       <Basin at={[0, 0.85, 0.3]} />
       <Cyl at={[0, 0.965, 0.06]} r={0.014} h={0.23} color={C.brass} metal={1} rough={0.3} />
       <Box at={[0, 1.07, 0.12]} size={[0.024, 0.02, 0.14]} color={C.brass} rough={0.3} />
-      <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
       {/* towel on its rail */}
       <Box at={[1.35, 1.2, 0.05]} size={[0.5, 0.02, 0.02]} color={C.brass} rough={0.4} />
       <Soft at={[1.35, 0.95, 0.065]} size={[0.4, 0.5, 0.035]} color={C.blush} r={0.015} />
@@ -368,63 +562,73 @@ function Bath() {
         <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
       </mesh>
       <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />
-      <Plant at={[2.5, 0, 2.9]} s={0.7} />
-    </>
+    </WithSet>
   );
 }
 
-function Bedroom() {
+function Bedroom(props: SetProps) {
   const { D } = useRoomSize();
   return (
-    <>
-      {/* chest of drawers */}
-      <Box at={[0, 0.42, 0.25]} size={[1.3, 0.8, 0.46]} color={C.oak} rough={0.6} />
-      {[0.22, 0.44, 0.66].map((y) => <Box key={y} at={[0, y, 0.482]} size={[1.22, 0.008, 0.004]} color={C.walnut} />)}
-      {[0.11, 0.33, 0.55, 0.74].map((y) => <Ball key={y} at={[0, y, 0.49]} r={0.016} color={C.brass} />)}
-      <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
-      <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
-      <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
-      {/* bed, at the back */}
-      <Box at={[0.2, 0.2, 4.2]} size={[1.7, 0.3, 2.1]} color={C.oak} />
-      <Soft at={[0.2, 0.42, 4.15]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
-      <Soft at={[0.2, 0.5, 3.75]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
-      <Soft at={[0.2, 0.75, D - 0.08]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
-      <Soft at={[-0.2, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
-      <Soft at={[0.6, 0.6, 4.85]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
-      <Box at={[-1.05, 0.25, 4.95]} size={[0.42, 0.5, 0.38]} color={C.oak} />
-      <Ball at={[-1.05, 0.66, 4.95]} r={0.12} color={C.glow} glow />
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* chest of drawers */}
+          <Box at={[0, 0.42, 0.25]} size={[1.3, 0.8, 0.46]} color={C.oak} rough={0.6} />
+          {[0.22, 0.44, 0.66].map((y) => <Box key={y} at={[0, y, 0.482]} size={[1.22, 0.008, 0.004]} color={C.walnut} />)}
+          {[0.11, 0.33, 0.55, 0.74].map((y) => <Ball key={y} at={[0, y, 0.49]} r={0.016} color={C.brass} />)}
+          <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
+          <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
+          <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
+          {/* bed, its head on the left wall */}
+          <Box at={[-1.89, 0.2, 3.4]} size={[2.1, 0.3, 1.7]} color={C.oak} />
+          <Soft at={[-1.84, 0.42, 3.4]} size={[2.0, 0.2, 1.64]} color={C.white} r={0.07} />
+          <Soft at={[-1.44, 0.5, 3.4]} size={[1.2, 0.1, 1.7]} color={C.blush} r={0.045} />
+          <Soft at={[-2.92, 0.75, 3.4]} size={[0.1, 1.0, 1.8]} color={C.sage} r={0.045} />
+          <Soft at={[-2.55, 0.6, 3.0]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
+          <Soft at={[-2.55, 0.6, 3.8]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
+          <Box at={[-2.72, 0.25, 4.55]} size={[0.38, 0.5, 0.42]} color={C.oak} />
+        </>
+      }
+    >
+      <Ball at={[-2.72, 0.66, 4.55]} r={0.12} color={C.glow} glow />
       {/* curtains */}
       <Box at={[-2.15, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
       <Box at={[-0.05, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
-      <Rug at={[0.2, 0.006, 2.9]} r={1.1} color={C.butter} />
-    </>
+      <Rug at={[-0.3, 0.006, 3.0]} r={1.1} color={C.butter} />
+    </WithSet>
   );
 }
 
-function Office() {
+function Office(props: SetProps) {
   const { W } = useRoomSize();
   return (
-    <>
-      {/* sideboard */}
-      <Box at={[0, 0.38, 0.23]} size={[1.7, 0.66, 0.42]} color={C.walnut} rough={0.6} />
-      <Box at={[-0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
-      <Box at={[0.28, 0.38, 0.442]} size={[0.008, 0.6, 0.004]} color={C.ink} />
-      <Box at={[0.55, 0.75, 0.23]} size={[0.3, 0.07, 0.22]} color={C.sky} />
-      <Box at={[0.55, 0.81, 0.23]} size={[0.26, 0.05, 0.2]} color={C.butter} />
-      <Plant at={[-0.6, 0.71, 0.23]} s={0.36} kind="snake" pot={C.white} />
-      {/* desk, chair and screen at the back */}
-      <Table at={[0.3, 0, 4.2]} size={[1.7, 0.74, 0.8]} color={C.oak} />
-      <Box at={[0.3, 1.02, 4.42]} size={[0.62, 0.38, 0.03]} color={C.ink} rough={0.4} />
-      <Cyl at={[0.3, 0.8, 4.42]} r={0.02} h={0.12} color={C.ink} />
-      <Cyl at={[0.3, 0.22, 3.5]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
-      <Soft at={[0.3, 0.47, 3.5]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
-      <Soft at={[0.3, 0.8, 3.27]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
-      {/* bookshelf on the side wall */}
-      <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
-      {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
-      <Lamp at={[-2.3, 0, 4.6]} />
-      <Rug at={[0.3, 0.006, 3.6]} r={1.3} color={C.stone} />
-    </>
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* sideboard */}
+          <Box at={[0, 0.38, 0.29]} size={[2.5, 0.66, 0.54]} color={C.walnut} rough={0.6} />
+          <Box at={[-0.42, 0.38, 0.562]} size={[0.008, 0.6, 0.004]} color={C.ink} />
+          <Box at={[0.42, 0.38, 0.562]} size={[0.008, 0.6, 0.004]} color={C.ink} />
+          <Box at={[0.55, 0.75, 0.27]} size={[0.3, 0.07, 0.22]} color={C.sky} />
+          <Box at={[0.55, 0.81, 0.27]} size={[0.26, 0.05, 0.2]} color={C.butter} />
+          <Plant at={[-0.6, 0.71, 0.27]} s={0.36} kind="snake" pot={C.white} />
+          {/* desk under the window, chair facing it */}
+          <Table at={[-1.4, 0, 4.85]} size={[1.6, 0.75, 0.8]} color={C.oak} />
+          <Box at={[-1.4, 0.92, 4.95]} size={[0.34, 0.24, 0.02]} color={C.ink} rough={0.4} />
+          <Cyl at={[-1.4, 0.22, 4.05]} r={0.03} h={0.44} color={C.ink} metal={0.6} />
+          <Soft at={[-1.4, 0.47, 4.05]} size={[0.5, 0.07, 0.5]} color={C.sage} r={0.03} />
+          <Soft at={[-1.4, 0.8, 3.82]} size={[0.48, 0.52, 0.06]} color={C.sage} r={0.025} />
+          {/* bookshelf on the side wall */}
+          <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
+          {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
+        </>
+      }
+    >
+      <Lamp at={[-2.6, 0, 3.7]} />
+      <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />
+    </WithSet>
   );
 }
 
@@ -501,18 +705,26 @@ const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }>
 
 export const moodOf = (room: RoomId) => LOOK[room].mood;
 
-/** The room around the mirror. xs: centre of each mirror, in metres. */
-export function Room({ room, wall, evening, xs }: { room: RoomId; wall: string; evening: boolean; xs: number[] }) {
+/**
+ * The room around the mirror. xs: centre of each mirror, in metres. setUrl: the room's real
+ * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
+ */
+export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }: {
+  room: RoomId; wall: string; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
+}) {
   const look = LOOK[room];
+  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room) : null);
   return (
-    <Shell wall={wall} floor={look.floor} window={look.window} evening={evening}>
-      {room === "living" && <Living />}
-      {room === "hall" && <Hall />}
-      {room === "bath" && <Bath />}
-      {room === "bedroom" && <Bedroom />}
-      {room === "office" && <Office />}
+    <LightCtx.Provider value={light}>
+    <Shell wall={wall} floor={look.floor} window={look.window}>
+      {room === "living" && <Living set={set} onSet={onSet} />}
+      {room === "hall" && <Hall set={set} onSet={onSet} />}
+      {room === "bath" && <Bath set={set} onSet={onSet} />}
+      {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
+      {room === "office" && <Office set={set} onSet={onSet} />}
       {room === "salon" && <Salon xs={xs} />}
       {room === "shop" && <Shop />}
     </Shell>
+    </LightCtx.Provider>
   );
 }

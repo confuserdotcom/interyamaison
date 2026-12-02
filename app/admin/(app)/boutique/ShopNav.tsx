@@ -5,12 +5,13 @@ const PLACES = [
   { href: "/admin/demandes", label: "Demandes boutique" },
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/boutique", label: "Réglages boutique" },
+  { href: "/admin/journal", label: "Journal" },
 ] as const;
 
-/** the web shop's own places: checkout orders, leads, catalogue, settings (quote-based orders live under Commandes) */
+/** the website's own places: checkout orders, leads, catalogue, settings, articles (quote-based orders live under Commandes) */
 export function ShopNav({ here }: { here: (typeof PLACES)[number]["href"] }) {
   return (
-    <nav aria-label="Boutique en ligne">
+    <nav aria-label="Site et boutique">
       <ul className="subnav">
         {PLACES.map((p) => (
           <li key={p.href}>

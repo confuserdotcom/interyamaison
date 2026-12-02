@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
-import { type Article, articles, journalCopy } from "@/lib/journal";
+import { type Article, journalCopy } from "@/lib/journal";
 import { pages } from "@/lib/pages";
 import { PHOTOS, type Photo, roomPhotos } from "@/lib/photos";
 import { roomPages } from "@/lib/roomPages";
@@ -14,7 +14,7 @@ const date = (iso: string, lang: Locale) =>
 /** an article's picture: its room's first photograph, else the showroom */
 const cover = (a: Article): Photo => (a.room ? roomPhotos[a.room][0] : undefined) ?? PHOTOS.showroom;
 
-export function JournalIndex({ lang }: { lang: Locale }) {
+export function JournalIndex({ lang, articles }: { lang: Locale; articles: Article[] }) {
   const c = journalCopy[lang];
   return (
     <>

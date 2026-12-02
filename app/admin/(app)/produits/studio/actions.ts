@@ -1,17 +1,22 @@
 "use server";
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, claude } from "@/lib/ai/claude";
-import { PLAN_PROMPT, Plan, type Shot, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
+import { after } from "next/server";
+import { getPrompt } from "@/lib/ai/getPrompt";
+import { AIError, imageAI, textAI } from "@/lib/ai/index";
+import { runJob } from "@/lib/ai/jobs";
+import { Plan, type Shot, planPrompt, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
 import { requireCan } from "@/lib/auth/session";
 import { type CategoryId, categoryIds } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+const MAX_BYTES = 8 * 1024 * 1024;
 
 export type StudioPlan = {
   ai: boolean;
+  /** an image key is set: shots can be made here */
   canGenerate: boolean;
+  /** the source photo, stored once so every shot reuses it */
+  source?: string;
   product: string;
   name?: string; kind?: string; description?: string; category: CategoryId;
   issues: string[];
@@ -19,71 +24,74 @@ export type StudioPlan = {
   error?: string;
 };
 
-/** looks at the photo and plans the shots; without a key, falls back to the templates for the chosen family */
+/**
+ * Stores the photo, then asks the text AI (whichever key is set) to look at it and plan the
+ * shots. Without a text key, or if it fails, the templates for the chosen family are used:
+ * the studio never stops because a provider is down.
+ */
 export async function planShots(form: FormData): Promise<StudioPlan> {
   await requireCan("sales.write");
   const file = form.get("photo");
   const chosen = String(form.get("category") ?? "miroirs");
   const category = (categoryIds.includes(chosen as CategoryId) ? chosen : "miroirs") as CategoryId;
-  const canGenerate = !!process.env.GEMINI_API_KEY;
-  const fallback = (error?: string): StudioPlan => ({ ai: false, canGenerate, product: "the product in the reference photo", category, issues: [], shots: templateShots(category), error });
+  const canGenerate = !!imageAI();
+  const style = await getPrompt("studio");
+  const fallback = (error?: string, source?: string): StudioPlan => ({ ai: false, canGenerate, source, product: "the product in the reference photo", category, issues: [], shots: templateShots(category, undefined, style), error });
   if (!(file instanceof File) || !TYPES.includes(file.type as (typeof TYPES)[number])) return fallback("Choisissez une photo JPG, PNG ou WebP.");
-  const ai = claude();
-  if (!ai) return fallback();
-  try {
-    const bytes = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const r = await ai.messages.parse({
-      model: MODEL,
-      max_tokens: 8000,
-      output_config: { effort: "medium", format: zodOutputFormat(Plan) },
-      messages: [{ role: "user", content: [
-        { type: "image", source: { type: "base64", media_type: file.type as (typeof TYPES)[number], data: bytes } },
-        { type: "text", text: `${PLAN_PROMPT}\nThe team filed it under: ${category}.` },
-      ] }],
-    });
-    const p = r.parsed_output;
-    if (!p) return fallback("L’IA n’a pas pu analyser la photo : voici les prises de vue standard.");
-    return {
-      ai: true, canGenerate, product: p.product, name: p.name_fr, kind: p.kind_fr, description: p.description_fr, category: p.category, issues: p.photo_issues,
-      shots: p.shots.slice(0, 6).map((s) => ({ id: s.id, angle: s.angle, purpose: s.purpose, prompt: shotPrompt(p.product, s.scene) })),
-    };
-  } catch (e) {
-    console.error("[photo studio]", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
-    return fallback("L’IA ne répond pas : voici les prises de vue standard.");
-  }
+  if (file.size > MAX_BYTES) return fallback("Photo trop lourde (8 Mo au plus).");
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const sb = await supabaseServer();
+  const path = `studio/${new Date().toISOString().slice(0, 10)}/src-${crypto.randomUUID()}.${file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg"}`;
+  const ai = textAI();
+  // the upload and the AI's look at the photo run side by side: the slower one sets the wait
+  const [up, plan] = await Promise.all([
+    canGenerate ? sb.storage.from("products").upload(path, bytes, { contentType: file.type, cacheControl: "31536000" }) : Promise.resolve(null),
+    ai
+      ? ai.json({ name: "shot_plan", schema: Plan, maxTokens: 6000, images: [{ bytes, mime: file.type }], prompt: `${planPrompt(style)}\nThe team filed it under: ${category}.` })
+          .catch((e: unknown) => {
+            console.error("[photo studio]", e instanceof AIError ? `${e.service}: ${e.message}` : e);
+            return null;
+          })
+      : Promise.resolve(null),
+  ]);
+  const source = up && !up.error ? sb.storage.from("products").getPublicUrl(path).data.publicUrl : undefined;
+  if (up?.error) console.error("[photo studio] source upload", up.error.message);
+  if (!ai) return fallback(undefined, source);
+  if (!plan) return fallback("L’IA ne répond pas : voici les prises de vue standard.", source);
+  return {
+    ai: true, canGenerate, source, product: plan.product, name: plan.name_fr, kind: plan.kind_fr, description: plan.description_fr, category: plan.category, issues: plan.photo_issues,
+    shots: plan.shots.slice(0, 6).map((s) => ({ id: s.id, angle: s.angle, purpose: s.purpose, prompt: shotPrompt(plan.product, s.scene, style) })),
+  };
 }
 
+export type QueuedShot = { job?: string; error?: string };
+
 /**
- * One picture: Gemini's image model, given the original photo and the shot's
- * prompt. The result is stored with the product photos.
+ * Queues one picture and returns at once; the picture is made after the answer is sent
+ * (and by the hourly sweep if this server is stopped first). The page polls `shotStatus`.
  */
-export async function makeShot(form: FormData): Promise<{ url?: string; error?: string }> {
-  await requireCan("sales.write");
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return { error: "Ajoutez GEMINI_API_KEY pour générer les images ici, ou copiez le prompt dans votre outil d’images." };
-  const file = form.get("photo");
-  const prompt = String(form.get("prompt") ?? "").slice(0, 4000);
-  if (!(file instanceof File) || !prompt) return { error: "Photo ou prompt manquant." };
-  const model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
-  const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    signal: AbortSignal.timeout(120_000),
-    body: JSON.stringify({
-      contents: [{ parts: [{ inline_data: { mime_type: file.type, data } }, { text: prompt }] }],
-      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:5" } },
-    }),
-  }).catch((e) => ({ ok: false, status: 0, text: async () => String(e) }) as Response);
-  if (!res.ok) return { error: `Génération impossible (${res.status}) : ${(await res.text()).slice(0, 200)}` };
-  const json = await res.json();
-  const part = json?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: { data: string; mimeType: string } }) => p.inlineData);
-  if (!part) return { error: "Le modèle n’a pas renvoyé d’image (contenu refusé ou prompt à reformuler)." };
-  const bytes = Buffer.from(part.inlineData.data, "base64");
-  const mime = part.inlineData.mimeType || "image/png";
+export async function queueShot(source: string, prompt: string, angle: string): Promise<QueuedShot> {
+  const me = await requireCan("sales.write");
+  if (!imageAI()) return { error: "Aucune clé d’images : copiez le prompt dans votre outil d’images." };
+  if (!source.startsWith("https://") && !source.startsWith("http://")) return { error: "La photo de départ n’a pas été enregistrée : rechargez-la." };
+  const p = prompt.trim().slice(0, 6000);
+  if (!p) return { error: "Prompt vide." };
   const sb = await supabaseServer();
-  const path = `studio/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${mime.includes("jpeg") ? "jpg" : "png"}`;
-  const { error } = await sb.storage.from("products").upload(path, bytes, { contentType: mime });
-  if (error) return { error: `Image créée mais non enregistrée : ${error.message}` };
-  return { url: sb.storage.from("products").getPublicUrl(path).data.publicUrl };
+  const { data, error } = await sb.from("ai_jobs").insert({ kind: "studio_shot", input: { prompt: p, source, angle: angle.slice(0, 120) }, created_by: me.id }).select("id").single();
+  if (error || !data) return { error: `File d’attente indisponible : ${error?.message ?? "inconnu"}` };
+  after(() => runJob(data.id));
+  return { job: data.id };
+}
+
+export type ShotStatus = { id: string; status: "queued" | "running" | "done" | "failed"; url?: string; error?: string; provider?: string };
+
+/** the state of a few jobs, for the page's poll; cheap: one indexed read */
+export async function shotStatus(ids: string[]): Promise<ShotStatus[]> {
+  await requireCan("sales.write");
+  const list = ids.filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 20);
+  if (!list.length) return [];
+  const sb = await supabaseServer();
+  const { data } = await sb.from("ai_jobs").select("id, status, result_url, error, provider").in("id", list);
+  return (data ?? []).map((j) => ({ id: j.id, status: j.status as ShotStatus["status"], url: j.result_url ?? undefined, error: j.error ?? undefined, provider: j.provider ?? undefined }));
 }

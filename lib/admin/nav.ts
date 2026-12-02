@@ -6,7 +6,7 @@ import { type Cap, type Role, can } from "@/lib/admin/permissions/matrix";
 
 export type Icon =
   | "house" | "inbox" | "file-text" | "package" | "hammer" | "truck" | "calendar" | "boxes" | "clipboard-list"
-  | "factory" | "users" | "tag" | "store" | "chart" | "settings" | "search" | "menu";
+  | "factory" | "users" | "tag" | "store" | "chart" | "settings" | "search" | "menu" | "receipt" | "life-buoy" | "newspaper";
 export type NavItem = { href: string; label: string; icon: Icon; cap?: Cap | Cap[]; also?: string[] };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
@@ -18,6 +18,8 @@ const GROUPS: NavGroup[] = [
       { href: "/admin/requests", label: "Demandes", icon: "inbox", cap: "sales.read", also: ["/admin/demandes"] },
       { href: "/admin/quotes", label: "Devis", icon: "file-text", cap: "sales.read" },
       { href: "/admin/orders", label: "Commandes", icon: "package", cap: "sales.read", also: ["/admin/commandes"] },
+      { href: "/admin/invoices", label: "Factures", icon: "receipt", cap: "invoices.read" },
+      { href: "/admin/sav", label: "SAV", icon: "life-buoy", cap: "sales.read" },
     ],
   },
   {
@@ -42,6 +44,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/produits", label: "Produits", icon: "tag", cap: "sales.read" },
       { href: "/admin/boutique", label: "Boutique", icon: "store", cap: "catalogue.write" },
+      { href: "/admin/journal", label: "Journal", icon: "newspaper", cap: "catalogue.write" },
     ],
   },
   {

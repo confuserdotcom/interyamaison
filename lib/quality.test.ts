@@ -9,6 +9,14 @@ describe("quality tiers", () => {
       expect(QUALITY[i].reflector).toBeGreaterThan(QUALITY[i - 1].reflector);
     }
   });
+  it("each step up may cost more per frame, and only the lowest holds the reflection still", () => {
+    for (let i = 1; i < QUALITY.length; i++) {
+      expect(QUALITY[i].maxTris).toBeGreaterThan(QUALITY[i - 1].maxTris);
+      expect(QUALITY[i].maxCalls).toBeGreaterThan(QUALITY[i - 1].maxCalls);
+    }
+    expect(QUALITY.map((q) => q.reflectStatic)).toEqual([true, false, false]);
+    expect(QUALITY.map((q) => q.ao)).toEqual(["off", "half", "full"]);
+  });
   it("sizes are powers of two, as GPUs like", () => {
     for (const q of QUALITY) for (const n of [q.shadow, q.reflector]) expect(Math.log2(n) % 1).toBe(0);
   });

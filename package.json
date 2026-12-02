@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run -s gen:caps -- --check && npm run -s check:tokens",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run -s gen:caps -- --check && npm run -s check:tokens && node scripts/rooms/budget.mjs",
     "e2e:lights": "node scripts/e2e/lights-on.mjs http://localhost:3112/fr/pieces/salle-de-bain 1440 900 && node scripts/e2e/lights-on.mjs http://localhost:3112/en/pieces/salle-de-bain 390 844",
     "e2e:wall": "node scripts/e2e/wall-fill.mjs http://localhost:3112/fr/pieces/salon 1440 900 && node scripts/e2e/wall-fill.mjs http://localhost:3112/en/pieces/salon 390 844",
     "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
@@ -38,7 +38,11 @@
     "e2e:reviews": "node scripts/e2e/reviews.mjs http://localhost:3112",
     "e2e:wall-size": "node scripts/e2e/wall-size.mjs http://localhost:3112 1440 900 && node scripts/e2e/wall-size.mjs http://localhost:3112 390 844",
     "e2e:custom": "node scripts/e2e/custom.mjs http://localhost:3112 1440 900 && node scripts/e2e/custom.mjs http://localhost:3112 390 844",
-    "e2e:stock": "npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 390 844"
+    "e2e:invoices": "npm run db:seed-users && node scripts/e2e/invoices.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/invoices.mjs http://localhost:3112 390 844",
+    "e2e:pro": "npm run db:seed-users && node scripts/e2e/pro.mjs http://localhost:3112 1440 900 && node scripts/e2e/pro.mjs http://localhost:3112 390 844",
+    "e2e:stock": "npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 390 844",
+    "e2e:aftersales": "npm run db:seed-users && node scripts/e2e/aftersales.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/aftersales.mjs http://localhost:3112 390 844",
+    "e2e:budget": "node scripts/e2e/budget.mjs http://localhost:3112"
   },
   "repository": {
     "type": "git",
@@ -73,6 +77,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -80,6 +87,7 @@
     "@types/web-push": "^3.6.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
+    "meshoptimizer": "^1.1.1",
     "sharp": "^0.35.5",
     "supabase": "^3.2.0",
     "typescript": "^5.9.3",

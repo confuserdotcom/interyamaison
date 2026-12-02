@@ -40,6 +40,7 @@ export function CameraRig({ on, shot }: { on: boolean; shot: Pick<Shot, "positio
     }
     camera.userData.held = true;
     controls.enabled = false;
+    get().invalidate();
   }, [on, get]);
 
   useFrame((state, dt) => {
@@ -64,6 +65,8 @@ export function CameraRig({ on, shot }: { on: boolean; shot: Pick<Shot, "positio
       pos = camera.position.clone().lerp(live.position, k);
       tgt = controls.target.clone().lerp(live.target, k);
     }
+    // the view is drawn on demand: ask for the next frame while it still moves
+    if (flight.current || pos.distanceToSquared(camera.position) > 1e-10 || tgt.distanceToSquared(controls.target) > 1e-10) state.invalidate();
     camera.position.copy(pos);
     controls.target.copy(tgt);
     camera.lookAt(tgt);
@@ -107,6 +110,7 @@ export function ViewMove({ aim, box }: { aim: Aim | null; box: Box | null }) {
     };
     camera.userData.held = true;
     controls.enabled = false;
+    get().invalidate();
     // (the room's size only matters for the next press: the same press never flies twice)
   }, [aim, get, room.W, room.H]);
 
@@ -121,6 +125,7 @@ export function ViewMove({ aim, box }: { aim: Aim | null; box: Box | null }) {
     state.camera.position.copy(f.from.position.clone().lerp(f.to.position, k));
     controls.target.copy(tgt);
     state.camera.lookAt(tgt);
+    state.invalidate();
     if (f.t >= FLY) {
       flight.current = null;
       state.camera.userData.held = false;

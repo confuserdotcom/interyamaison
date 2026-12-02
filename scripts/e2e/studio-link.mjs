@@ -47,7 +47,8 @@ async function tabTo(selector, max = 80) {
 check(await tabTo("input[name=shape]:checked"), "Tab reaches the picked shape");
 const before = await param("s");
 await b.key("ArrowDown");
-await sleep(400);
+// the link is written a moment after the choice (it trails by 120 ms); give a slow runner time
+for (let i = 0; i < 20 && (await param("s")) === before; i++) await sleep(200);
 const after = await param("s");
 check(after && after !== before, `an arrow key picks the next shape (${before} → ${after})`);
 const shapeLabel = await checked("shape");
@@ -57,8 +58,9 @@ check(summary?.includes(shapeLabel), `the summary says so (${shapeLabel} in ${JS
 check(await tabTo(".slider input[type=range]"), "Tab reaches the first slider");
 const w0 = +(await q("document.activeElement.value"));
 await b.key("ArrowUp");
-await sleep(400);
+await sleep(200);
 const w1 = +(await q("document.activeElement.value"));
+for (let i = 0; i < 20 && +(await param("w")) !== w1; i++) await sleep(200);
 check(w1 > w0 && +(await param("w")) === w1, `an arrow key moves the slider and the address follows (${w0} → ${w1})`);
 
 // the finish group starts closed: Enter on its title opens it
@@ -71,8 +73,10 @@ check(await q(`document.querySelectorAll('details.group')[${closed}].open`), "En
 
 check(await tabTo("details.group[open] input[type=checkbox]:checked"), "Tab reaches the ticked bevel");
 await b.key(" ");
-await sleep(400);
-check((await param("b")) === null, "Space unticks it and the address drops it");
+// the address is written a moment after the change; on a slow runner (CI, 3D view starting) that moment is longer
+for (let i = 0; i < 20 && (await param("b")) !== null; i++) await sleep(200);
+check((await param("b")) === null,
+  `Space unticks it and the address drops it (ticked: ${await q("document.activeElement.checked")}, focus: ${await q("document.activeElement.closest('label')?.textContent.trim()")}, ${await q("location.search")})`);
 
 // 4. the address brings the same mirror back
 const saved = await q("location.search");

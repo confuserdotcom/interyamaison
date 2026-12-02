@@ -116,8 +116,10 @@ function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image
   const tube = useRef<THREE.MeshBasicMaterial>(null);
   const lamp = useRef<THREE.PointLight>(null);
   // RGB: one slow turn of the colour wheel every 12 s, tube and the light it throws together
-  useFrame(({ clock }) => {
+  useFrame(({ clock, invalidate }) => {
     if (p.color !== "rgb" || !tube.current || !lamp.current) return;
+    // the colour keeps turning: the only piece that asks for every frame
+    invalidate();
     const hue = (clock.elapsedTime / 12) % 1;
     tube.current.color.setHSL(hue, 1, 0.6).multiplyScalar(2.4 * k);
     lamp.current.color.setHSL(hue, 1, 0.6);

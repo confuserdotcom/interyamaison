@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { DAY_HOUR } from "@/lib/daylight";
 import { type MirrorSpec, fromQuery, normalize, toQuery } from "@/lib/mirror";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
@@ -73,7 +74,7 @@ export function useStudioState() {
     const id = ric(() => setAwake(true), { timeout: 1500 });
     return () => window.cancelIdleCallback(id);
   }, [linkRead]);
-  const [view, setView] = useState<View>({ steam: false, evening: false, figure: false, dims: true });
+  const [view, setView] = useState<View>({ steam: false, hour: DAY_HOUR, figure: false, dims: true });
 
   // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
   // any other group, moving the mirror, or the button brings the room back
@@ -199,7 +200,7 @@ export function useStudioState() {
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
+  return { linkRead, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

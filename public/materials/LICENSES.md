@@ -13,3 +13,14 @@ them from the downloads with `scripts/materials.sh`.
 
 Maps are 1024 px WebP. The brass colour itself comes from code; only its
 brushing (roughness and normal) is scanned.
+
+# Room sets (`public/rooms/`)
+
+Built by `scripts/rooms/build.py` from the CC0 models listed in
+`scripts/rooms/sources.json`, placed by `scripts/rooms/layouts/<room>.json`, with
+light, shadows and the probe baked in Blender. Packed by `scripts/rooms/pack.mjs`
+(meshopt geometry, WebP textures; KTX2 once `toktx` is available).
+
+| File | Models (Poly Haven, 1k glTF) | Licence |
+|---|---|---|
+| living.glb, living-lite.glb, living-probe.hdr | `ClassicConsole_01`, `ceramic_vase_01`, `brass_vase_01`, `standing_picture_frame_01`, `sofa_02`, `throw_pillows_01`, `modern_coffee_table_01`, `side_table_01`, `calathea_orbifolia_01`, `planter_pot_clay` — https://polyhaven.com/models | CC0 |

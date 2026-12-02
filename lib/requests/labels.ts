@@ -66,3 +66,29 @@ export function searchFilter(q: string): string | null {
   if (digits.length >= 4 && /^[\d\s+.-]+$/.test(s)) parts.push(`client_phone.ilike.*${digits.replace(/^0+/, "")}*`);
   return parts.join(",");
 }
+
+/** the pro form's brief, in French for the atelier */
+export const BUSINESS = {
+  hotel: "Hôtel ou riad", salon: "Salon (coiffure, beauté)", restaurant: "Café ou restaurant",
+  office: "Bureau ou commerce", architect: "Architecte ou décorateur", other: "Autre",
+} as const;
+export const DEADLINE = { month: "Moins d'un mois", quarter: "1 à 3 mois", later: "Plus de 3 mois", none: "Pas pressé" } as const;
+export const BUDGET = {
+  lt20: "Moins de 20 000 DH", "20to50": "20 000 à 50 000 DH", "50to150": "50 000 à 150 000 DH", gt150: "Plus de 150 000 DH", unknown: "Ne sait pas",
+} as const;
+
+type BriefLike = { business?: unknown; company?: unknown; pieces?: unknown; deadline?: unknown; budget?: unknown };
+const pick = <T extends Record<string, string>>(m: T, k: unknown) => (typeof k === "string" && Object.hasOwn(m, k) ? m[k as keyof T] : null);
+
+/** the brief as label/value rows; tolerant of whatever the database holds */
+export function briefRows(b: BriefLike | null | undefined): [string, string][] {
+  if (!b || typeof b !== "object") return [];
+  const rows: [string, string | null][] = [
+    ["Société", typeof b.company === "string" ? b.company : null],
+    ["Activité", pick(BUSINESS, b.business)],
+    ["Pièces", typeof b.pieces === "number" ? String(b.pieces) : null],
+    ["Délai", pick(DEADLINE, b.deadline)],
+    ["Budget", pick(BUDGET, b.budget)],
+  ];
+  return rows.filter((r): r is [string, string] => !!r[1]);
+}

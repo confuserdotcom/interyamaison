@@ -6,7 +6,7 @@ import { TestEmail } from "./TestEmail";
 
 export const metadata = { title: "Services externes" };
 
-const NAMES: Record<string, string> = { email: "E-mail", supabase: "Base de données", sentry: "Erreurs", whatsapp: "WhatsApp", cmi: "Paiement", posthog: "Statistiques", ai: "IA" };
+const NAMES: Record<string, string> = { email: "E-mail", supabase: "Base de données", sentry: "Erreurs", whatsapp: "WhatsApp", cmi: "Paiement", posthog: "Statistiques", ai: "IA", images: "Images IA", advisor: "Assistant", anthropic: "IA (Anthropic)", openai: "IA (OpenAI)", gemini: "IA (Gemini)", higgsfield: "Images (Higgsfield)", studio: "Studio photo" };
 
 export default async function Services() {
   await requireCan("catalogue.write");

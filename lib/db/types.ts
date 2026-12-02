@@ -37,6 +37,78 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"aftersales_cases": {
+                  Row: {
+                    "cost_c": number,"created_at": string,"created_by": string | null,"delivered_on": string,"description": string,"id": string,"kind": string,"number": string,"order_id": string,"photos": (string)[],"resolution": string | null,"resolved_at": string | null,"status": string,"updated_at": string,"updated_by": string | null,"version": number,"warranty_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_c"?: number,"created_at"?: string,"created_by"?: string | null,"delivered_on": string,"description": string,"id"?: string,"kind": string,"number": string,"order_id": string,"photos"?: (string)[],"resolution"?: string | null,"resolved_at"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"warranty_until": string
+                  }
+                  Update: {
+                    "cost_c"?: number,"created_at"?: string,"created_by"?: string | null,"delivered_on"?: string,"description"?: string,"id"?: string,"kind"?: string,"number"?: string,"order_id"?: string,"photos"?: (string)[],"resolution"?: string | null,"resolved_at"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"warranty_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aftersales_cases_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aftersales_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aftersales_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aftersales_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_jobs": {
+                  Row: {
+                    "attempts": number,"created_at": string,"created_by": string | null,"error": string | null,"finished_at": string | null,"id": string,"input": NonNullable<Json>,"kind": string,"model": string | null,"provider": string | null,"result_url": string | null,"started_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input": NonNullable<Json>,"kind": string,"model"?: string | null,"provider"?: string | null,"result_url"?: string | null,"started_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"kind"?: string,"model"?: string | null,"provider"?: string | null,"result_url"?: string | null,"started_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_jobs_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_prompts": {
+                  Row: {
+                    "body": string,"id": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"id": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"appointment_photos": {
                   Row: {
                     "appointment_id": string,"created_at": string,"created_by": string | null,"id": string,"path": string
@@ -341,6 +413,104 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"invoice_counters": {
+                  Row: {
+                    "kind": Database["public"]['Enums']["invoice_kind"],"last": number,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": Database["public"]['Enums']["invoice_kind"],"last": number,"year": number
+                  }
+                  Update: {
+                    "kind"?: Database["public"]['Enums']["invoice_kind"],"last"?: number,"year"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invoice_lines": {
+                  Row: {
+                    "detail": string | null,"discount_ht_c": number,"ht_c": number,"invoice_id": string,"label": string,"position": number,"qty": number,"ttc_c": number,"unit_ht_c": number,"vat_bp": number,"vat_c": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "detail"?: string | null,"discount_ht_c"?: number,"ht_c": number,"invoice_id": string,"label": string,"position": number,"qty": number,"ttc_c": number,"unit_ht_c": number,"vat_bp": number,"vat_c": number
+                  }
+                  Update: {
+                    "detail"?: string | null,"discount_ht_c"?: number,"ht_c"?: number,"invoice_id"?: string,"label"?: string,"position"?: number,"qty"?: number,"ttc_c"?: number,"unit_ht_c"?: number,"vat_bp"?: number,"vat_c"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoice_lines_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"invoice_settings": {
+                  Row: {
+                    "address": string | null,"footer": string | null,"ice": string | null,"id": number,"if_number": string | null,"legal_form": string | null,"legal_name": string | null,"patente": string | null,"rc": string | null,"updated_at": string,"updated_by": string | null,"vat_bp": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"footer"?: string | null,"ice"?: string | null,"id"?: number,"if_number"?: string | null,"legal_form"?: string | null,"legal_name"?: string | null,"patente"?: string | null,"rc"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_bp"?: number,"version"?: number
+                  }
+                  Update: {
+                    "address"?: string | null,"footer"?: string | null,"ice"?: string | null,"id"?: number,"if_number"?: string | null,"legal_form"?: string | null,"legal_name"?: string | null,"patente"?: string | null,"rc"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"vat_bp"?: number,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"invoices": {
+                  Row: {
+                    "buyer": NonNullable<Json>,"created_at": string,"created_by": string | null,"credits": string | null,"ht_c": number,"id": string,"issued_on": string,"kind": Database["public"]['Enums']["invoice_kind"],"lang": string,"number": string,"order_id": string,"paid_c": number,"payment_id": string | null,"pdf_path": string | null,"reason": string | null,"seller": NonNullable<Json>,"ttc_c": number,"vat_c": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "buyer": NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"credits"?: string | null,"ht_c": number,"id"?: string,"issued_on": string,"kind": Database["public"]['Enums']["invoice_kind"],"lang": string,"number": string,"order_id": string,"paid_c"?: number,"payment_id"?: string | null,"pdf_path"?: string | null,"reason"?: string | null,"seller": NonNullable<Json>,"ttc_c": number,"vat_c": number
+                  }
+                  Update: {
+                    "buyer"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"credits"?: string | null,"ht_c"?: number,"id"?: string,"issued_on"?: string,"kind"?: Database["public"]['Enums']["invoice_kind"],"lang"?: string,"number"?: string,"order_id"?: string,"paid_c"?: number,"payment_id"?: string | null,"pdf_path"?: string | null,"reason"?: string | null,"seller"?: NonNullable<Json>,"ttc_c"?: number,"vat_c"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_credits_fkey"
+      columns: ["credits"]
+isOneToOne: true
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"leads": {
                   Row: {
                     "analysis": Json | null,"created_at": string,"handled": boolean,"id": string,"kind": string,"message": string | null,"name": string | null,"phone": string | null,"updated_at": string,"updated_by": string | null,"upload": string | null,"version": number
@@ -354,6 +524,58 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+},"journal_articles": {
+                  Row: {
+                    "body_en": string,"body_fr": string,"created_at": string,"created_by": string | null,"description_en": string,"description_fr": string,"id": string,"published_on": string,"room": string | null,"slug": string,"status": string,"title_en": string,"title_fr": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body_en"?: string,"body_fr": string,"created_at"?: string,"created_by"?: string | null,"description_en"?: string,"description_fr": string,"id"?: string,"published_on"?: string,"room"?: string | null,"slug": string,"status"?: string,"title_en"?: string,"title_fr": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "body_en"?: string,"body_fr"?: string,"created_at"?: string,"created_by"?: string | null,"description_en"?: string,"description_fr"?: string,"id"?: string,"published_on"?: string,"room"?: string | null,"slug"?: string,"status"?: string,"title_en"?: string,"title_fr"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+},"gallery_photos": {
+                  Row: {
+                    "caption_en": string | null,"caption_fr": string | null,"created_at": string,"created_by": string | null,"height": number,"id": string,"order_id": string,"path": string,"photo_id": string,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caption_en"?: string | null,"caption_fr"?: string | null,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"order_id": string,"path": string,"photo_id": string,"width": number
+                  }
+                  Update: {
+                    "caption_en"?: string | null,"caption_fr"?: string | null,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"order_id"?: string,"path"?: string,"photo_id"?: string,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gallery_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_photos_photo_id_fkey"
+      columns: ["photo_id"]
+isOneToOne: true
+      referencedRelation: "order_photos"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"materials": {
                   Row: {
@@ -529,14 +751,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
+                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"gallery_ok": boolean | null,"gallery_ok_at": string | null,"gallery_ok_by": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -987,16 +1209,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"requests": {
+                },"request_files": {
                   Row: {
-                    "assigned_to": string | null,"city": string | null,"client_id": string,"created_at": string,"design": Json | null,"duplicate_of": string | null,"first_reply_at": string | null,"id": string,"lang": string,"message": string | null,"number": string,"reply_by": string | null,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                    "checks": Json | null,"created_at": string,"id": string,"kind": string,"mime": string,"name": string,"path": string,"request_id": string,"size": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_to"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number": string,"reply_by"?: string | null,"source": Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "checks"?: Json | null,"created_at"?: string,"id"?: string,"kind": string,"mime": string,"name": string,"path": string,"request_id": string,"size": number
                   }
                   Update: {
-                    "assigned_to"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number"?: string,"reply_by"?: string | null,"source"?: Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "checks"?: Json | null,"created_at"?: string,"id"?: string,"kind"?: string,"mime"?: string,"name"?: string,"path"?: string,"request_id"?: string,"size"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_files_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"requests": {
+                  Row: {
+                    "assigned_to": string | null,"city": string | null,"client_id": string,"created_at": string,"brief": Json | null,"design": Json | null,"duplicate_of": string | null,"first_reply_at": string | null,"id": string,"lang": string,"message": string | null,"number": string,"reply_by": string | null,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"brief"?: Json | null,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number": string,"reply_by"?: string | null,"source": Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"brief"?: Json | null,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number"?: string,"reply_by"?: string | null,"source"?: Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1584,6 +1826,9 @@ isOneToOne: false
 "add_appointment_photo":
 { Args: { "p_appointment": string,"p_path": string }; Returns: string
                            },
+"add_case_photo":
+{ Args: { "p_case": string,"p_path": string }; Returns: undefined
+                           },
 "add_delivery_photo":
 { Args: { "p_delivery": string,"p_path": string }; Returns: string
                            },
@@ -1624,6 +1869,36 @@ isOneToOne: false
                            },
 "can":
 { Args: { "p_cap": string }; Returns: boolean
+                           },
+"cancel_invoice":
+{ Args: { "p_invoice": string,"p_reason": string }; Returns: string
+                           },
+"client_reminders":
+{ Args: { "p_now": string }; Returns: Json
+                           },
+"ht_of":
+{ Args: { "p_bp": number,"p_ttc": number }; Returns: number
+                           },
+"invoice_seller":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"invoicing_ready":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"issue_invoice":
+{ Args: { "p_buyer": Json,"p_order": string,"p_payment": string }; Returns: string
+                           },
+"next_invoice_number":
+{ Args: { "p_kind": Database["public"]['Enums']["invoice_kind"],"p_on": string }; Returns: string
+                           },
+"orphan_files":
+{ Args: { "p_bucket": string,"p_limit"?: number,"p_older"?: unknown }; Returns: string[]
+                           },
+"reminder_sent_by_hand":
+{ Args: { "p_key": string,"p_subject": string }; Returns: boolean
+                           },
+"reminders_todo":
+{ Args: never; Returns: Json
                            },
 "cancel_order":
 { Args: { "p_order": string,"p_outcome": string,"p_reason": string,"p_version": number }; Returns: undefined
@@ -1826,6 +2101,30 @@ isOneToOne: false
               "id": string,"unit_cost_c": number
             }[]
                            },
+"client_gallery":
+{ Args: { "p_ok": boolean,"p_token": string }; Returns: (string)[]
+                           },
+"gallery_answer":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']>,"p_by": string,"p_ok": boolean }; Returns: (string)[]
+                           },
+"public_gallery":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"publish_gallery_photo":
+{ Args: { "p_caption_en": string,"p_caption_fr": string,"p_height": number,"p_path": string,"p_photo": string,"p_width": number }; Returns: string
+                           },
+"set_gallery_ok":
+{ Args: { "p_ok": boolean,"p_order": string }; Returns: (string)[]
+                           },
+"unpublish_gallery_photo":
+{ Args: { "p_photo": string }; Returns: string
+                           },
+"client_view_reviews":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"purge_demo_reviews":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "purge_demo":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1928,7 +2227,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"staff"|"artisan"|"accountant","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece"
+            "app_role": "owner"|"manager"|"staff"|"artisan"|"accountant","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery"|"invoice"|"credit_note","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece","invoice_kind": "invoice"|"credit"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2048,7 +2347,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["owner", "manager", "staff", "artisan", "accountant"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"shop_order_status": ["new", "confirmed", "deposit_paid", "in_production", "ready", "delivered", "cancelled"],"shop_payment_status": ["unpaid", "deposit_paid", "paid", "refunded"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"]
+            "app_role": ["owner", "manager", "staff", "artisan", "accountant"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery", "invoice", "credit_note"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"shop_order_status": ["new", "confirmed", "deposit_paid", "in_production", "ready", "delivered", "cancelled"],"shop_payment_status": ["unpaid", "deposit_paid", "paid", "refunded"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"],"invoice_kind": ["invoice", "credit"]
           }
         }
 } as const

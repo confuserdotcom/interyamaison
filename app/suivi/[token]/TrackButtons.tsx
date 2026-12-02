@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { acceptOnLink, payOnLink, reviewOnLink, type TrackState } from "./actions";
+import { acceptOnLink, galleryOnLink, payOnLink, reviewOnLink, type TrackState } from "./actions";
 
 const start: TrackState = { seq: 0 };
 
@@ -85,6 +85,20 @@ export function ReviewForm({ token, lang, words, starNames, initial }: {
         <span>{words.publish}</span>
       </label>
       <button className="btn btn-big" disabled={busy || !stars} data-track-review-send>{initial ? words.update : words.send}</button>
+      {state.error && <p className="track-status track-status-bad" role="alert">{state.error}</p>}
+    </form>
+  );
+}
+
+/** yes or no to photos of the piece on the site; the current answer is pressed */
+export function GalleryAnswer({ token, lang, ok, words }: { token: string; lang: string; ok: boolean | null; words: { yes: string; no: string } }) {
+  const [state, act, busy] = useActionState(galleryOnLink, start);
+  return (
+    <form action={act} className="track-actions track-answer" data-track-gallery-form>
+      <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="lang" value={lang} />
+      <button className={ok === true ? "btn btn-big" : "btn btn-line"} name="ok" value="yes" aria-pressed={ok === true} disabled={busy} data-track-gallery="yes">{words.yes}</button>
+      <button className={ok === false ? "btn btn-big" : "btn btn-line"} name="ok" value="no" aria-pressed={ok === false} disabled={busy} data-track-gallery="no">{words.no}</button>
       {state.error && <p className="track-status track-status-bad" role="alert">{state.error}</p>}
     </form>
   );

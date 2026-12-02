@@ -21,3 +21,9 @@ scripts/db/.dev-root.json
 
 # Gemini photo runs (scripts/photos/generate.mjs)
 /.photos-out
+
+# room set sources (scripts/rooms/fetch.mjs)
+scripts/rooms/.cache/
+
+# room set build output (scripts/rooms/build.py; pack.mjs writes public/rooms/)
+scripts/rooms/out/
