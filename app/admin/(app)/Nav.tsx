@@ -12,7 +12,7 @@ export const NAV: NavItem[] = [
   { href: "/admin", label: "Aujourd'hui", icon: House, also: ["/admin/calendar", "/admin/dashboard"] },
   { href: "/admin/requests", label: "Demandes", icon: Inbox },
   // quotes live under the same entry: they lead to orders
-  { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock"] },
+  { href: "/admin/orders", label: "Commandes", icon: Package, also: ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock", "/admin/sav"] },
   // the website: shop orders, leads, catalogue, settings and journal articles (see ShopNav)
   { href: "/admin/commandes", label: "Boutique", icon: ShoppingBag, also: ["/admin/demandes", "/admin/produits", "/admin/boutique", "/admin/journal"] },
   { href: "/admin/clients", label: "Clients", icon: Users, also: ["/admin/reviews"] },

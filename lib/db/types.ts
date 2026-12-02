@@ -37,6 +37,78 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"aftersales_cases": {
+                  Row: {
+                    "cost_c": number,"created_at": string,"created_by": string | null,"delivered_on": string,"description": string,"id": string,"kind": string,"number": string,"order_id": string,"photos": (string)[],"resolution": string | null,"resolved_at": string | null,"status": string,"updated_at": string,"updated_by": string | null,"version": number,"warranty_until": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_c"?: number,"created_at"?: string,"created_by"?: string | null,"delivered_on": string,"description": string,"id"?: string,"kind": string,"number": string,"order_id": string,"photos"?: (string)[],"resolution"?: string | null,"resolved_at"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"warranty_until": string
+                  }
+                  Update: {
+                    "cost_c"?: number,"created_at"?: string,"created_by"?: string | null,"delivered_on"?: string,"description"?: string,"id"?: string,"kind"?: string,"number"?: string,"order_id"?: string,"photos"?: (string)[],"resolution"?: string | null,"resolved_at"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"warranty_until"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "aftersales_cases_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aftersales_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aftersales_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "aftersales_cases_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_jobs": {
+                  Row: {
+                    "attempts": number,"created_at": string,"created_by": string | null,"error": string | null,"finished_at": string | null,"id": string,"input": NonNullable<Json>,"kind": string,"model": string | null,"provider": string | null,"result_url": string | null,"started_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input": NonNullable<Json>,"kind": string,"model"?: string | null,"provider"?: string | null,"result_url"?: string | null,"started_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"kind"?: string,"model"?: string | null,"provider"?: string | null,"result_url"?: string | null,"started_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_jobs_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ai_prompts": {
+                  Row: {
+                    "body": string,"id": string,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"id": string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"appointment_photos": {
                   Row: {
                     "appointment_id": string,"created_at": string,"created_by": string | null,"id": string,"path": string
@@ -1739,6 +1811,9 @@ isOneToOne: false
                            },
 "add_appointment_photo":
 { Args: { "p_appointment": string,"p_path": string }; Returns: string
+                           },
+"add_case_photo":
+{ Args: { "p_case": string,"p_path": string }; Returns: undefined
                            },
 "add_delivery_photo":
 { Args: { "p_delivery": string,"p_path": string }; Returns: string

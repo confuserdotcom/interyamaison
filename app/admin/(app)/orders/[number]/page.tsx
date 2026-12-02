@@ -2,7 +2,9 @@ import { Ban, Banknote, Camera, FileText, FileMinus, Hammer, ChevronLeft, Circle
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
-import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
+import { dayKey, formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
+import type { CaseKind, CaseStatus } from "@/lib/aftersales/labels";
+import { AfterSalesCard } from "./AfterSalesCard";
 import { requireTeam } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { formatMAD } from "@/lib/money";
@@ -69,12 +71,13 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
     sb.from("deliveries").select("*, delivery_items(item_id)").eq("order_id", o.id).order("created_at"),
     sb.from("reviews").select("stars, text, status, reply").eq("order_id", o.id).maybeSingle(),
   ]);
-  const [{ data: invRows }, { data: ready }, { data: lastBuyer }, { data: onSite }] = await Promise.all([
+  const [{ data: invRows }, { data: ready }, { data: lastBuyer }, { data: onSite }, { data: cases }] = await Promise.all([
     sb.from("invoices").select("id, number, kind, ttc_c, issued_on, payment_id, credits, reason").eq("order_id", o.id).order("created_at"),
     sb.rpc("invoicing_ready"),
     // what this client's last invoice carried: a company's ICE and address are asked once
     sb.from("invoices").select("buyer, orders!inner(client_id)").eq("orders.client_id", c.id).eq("kind", "invoice").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     sb.from("gallery_photos").select("photo_id, caption_fr, caption_en").eq("order_id", o.id),
+    sb.from("aftersales_cases").select("id, number, kind, status, created_at").eq("order_id", o.id).order("created_at", { ascending: false }),
   ]);
   const openLink = links?.[0] ? { id: links[0].id, url: `${SITE_URL}/payer/${links[0].token}`, kind: links[0].kind, amount_c: links[0].amount_c, expires_at: links[0].expires_at } : null;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
@@ -111,6 +114,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
   const trackLink = tl ? { id: tl.id, url: trackUrl(tl.token), expires_at: tl.expires_at, expired: !!tl.expires_at && tl.expires_at <= new Date().toISOString() } : null;
   const trackText = trackLink ? linkMessage({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, status, url: trackLink.url }) : null;
   const delivered = status === "delivered" || status === "done";
+  // the warranty runs from the first delivery that reached the client
+  const firstDelivered = deliveries.map((d) => (d.status === "delivered" && d.delivered_at ? dayKey(d.delivered_at) : null)).filter((x): x is string => !!x).sort()[0] ?? null;
   const reviewAsk = delivered && !review && c.phone && trackLink && !trackLink.expired
     ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(reviewWhatsApp({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, url: trackLink.url }))}`
     : null;
@@ -304,6 +309,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
           {trackLink && !cancelled && (
             <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={me.role === "manager"} orderId={o.id}
               whatsapp={c.phone && trackText ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null} />
+          )}
+          {firstDelivered && (
+            <AfterSalesCard orderId={o.id} deliveredOn={firstDelivered} today={today}
+              cases={(cases ?? []).map((k) => ({ number: k.number, kind: k.kind as CaseKind, status: k.status as CaseStatus, at: k.created_at }))} />
           )}
           {delivered && <ReviewCard id={o.id} review={(review as OrderReview | null) ?? null} ask={reviewAsk} asked={reviewAsked} />}
           {!cancelled && (

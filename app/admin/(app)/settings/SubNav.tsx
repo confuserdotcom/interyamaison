@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin/settings/billing", label: "Facturation" },
   { href: "/admin/settings/automations", label: "Automatisations" },
   { href: "/admin/settings/services", label: "Services externes" },
+  { href: "/admin/settings/ai", label: "IA" },
   { href: "/admin/settings/demo", label: "Démo" },
 ];
 

@@ -21,6 +21,8 @@ import { loadVisits } from "../../visits/load";
 import { VisitCard } from "../../visits/VisitCard";
 import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
 import { WhatsAppReply } from "./WhatsAppReply";
+import { DraftReply } from "./DraftReply";
+import { textAI } from "@/lib/ai/index";
 import { FilesCard } from "./FilesCard";
 
 export const metadata = { title: "Demande" };
@@ -111,6 +113,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           body={fill("emailBody", r.lang, vars)}
           callBack={`${utcToLocal(new Date(now.getTime() + 86_400_000).toISOString()).slice(0, 10)}T10:00`}
         />
+        {(c.phone || c.email) && <DraftReply id={r.id} wa={c.phone ? waDigits(c.phone) : null} email={c.email} subject={fill("emailSubject", r.lang, vars)} ai={!!textAI()} />}
       </section>
 
       {closes > now.getTime() && (

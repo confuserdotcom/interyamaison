@@ -3,10 +3,11 @@ import type { CategoryId } from "@/lib/shop/catalog";
 
 /**
  * The photo studio: from one phone photo of a new piece, a set of catalogue
- * pictures from the angles a shopper needs. Claude looks at the photo and
- * writes one prompt per shot; an image model (Gemini, if GEMINI_API_KEY is
- * set) makes each picture with the original photo as its reference. Without
- * keys, the templates below still give the team ready-to-paste prompts.
+ * pictures from the angles a shopper needs. A text model (lib/ai textAI) looks at
+ * the photo and writes one prompt per shot; an image model (lib/ai imageAI: Gemini,
+ * Higgsfield or OpenAI) makes each picture in the background, with the original photo
+ * as its reference. Without keys, the templates below still give the team
+ * ready-to-paste prompts.
  */
 
 export const HOUSE_STYLE =
@@ -57,8 +58,9 @@ const T: Record<CategoryId, { id: string; angle: string; purpose: string; scene:
   ],
 };
 
-export function templateShots(category: CategoryId, product = "the product"): Shot[] {
-  return T[category].map((s) => ({ id: s.id, angle: s.angle, purpose: s.purpose, prompt: `${KEEP_IDENTICAL} Product: ${product}. Shot: ${s.scene} ${HOUSE_STYLE}` }));
+/** `style` is the house style from Réglages › IA (the default is HOUSE_STYLE) */
+export function templateShots(category: CategoryId, product = "the product", style = HOUSE_STYLE): Shot[] {
+  return T[category].map((s) => ({ id: s.id, angle: s.angle, purpose: s.purpose, prompt: shotPrompt(product, s.scene, style) }));
 }
 
 export const Plan = z.object({
@@ -75,11 +77,12 @@ export const Plan = z.object({
 });
 export type Plan = z.infer<typeof Plan>;
 
-export const PLAN_PROMPT = `You are the art director of Interya, a décor atelier in Oujda, Morocco. The team took this phone photo of a new piece for the online catalogue.
+export const planPrompt = (style = HOUSE_STYLE) => `You are the art director of Interya, a décor atelier in Oujda, Morocco. The team took this phone photo of a new piece for the online catalogue.
 1. Describe the object precisely so an image model can reproduce it exactly (shape, proportions, materials, colours, finish, details).
 2. Plan the catalogue shots a buyer needs before paying for THIS object (4 to 5): first a clean front "hero" shot, then the angles that show depth, material and real use. Use these as a starting point and adapt to the object:
 ${Object.entries(T).map(([c, list]) => `- ${c}: ${list.map((s) => s.id).join(", ")}`).join("\n")}
 3. Point out any problem with the source photo.
-Keep scenes in the house style: ${HOUSE_STYLE}`;
+Keep scenes in the house style: ${style}`;
+export const PLAN_PROMPT = planPrompt();
 
-export const shotPrompt = (product: string, scene: string) => `${KEEP_IDENTICAL} Product: ${product}. Shot: ${scene} ${HOUSE_STYLE}`;
+export const shotPrompt = (product: string, scene: string, style = HOUSE_STYLE) => `${KEEP_IDENTICAL} Product: ${product}. Shot: ${scene} ${style}`;

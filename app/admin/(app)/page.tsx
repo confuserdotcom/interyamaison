@@ -1,5 +1,6 @@
 import { BarChart3, Bell, CalendarDays, ChevronRight, FileText, Inbox, LogOut, PhoneCall, Ruler, ShoppingBag, Store, Truck } from "lucide-react";
 import Link from "next/link";
+import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill } from "@/lib/aftersales/labels";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { requireTeam } from "@/lib/auth/session";
@@ -88,10 +89,11 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     !(later ?? []).some((l) => l.request_id === r.request_id && l.at > r.at));
 
   // the web shop: checkout orders to confirm, pieces ready to go, leads to handle
-  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }] = await Promise.all([
+  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }, { data: sav, count: savOpen }] = await Promise.all([
     sb.from("shop_orders").select("ref, created_at, customer_name, total, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(SHOWN),
     sb.from("shop_orders").select("ref, customer_name, city").eq("status", "ready").order("updated_at", { ascending: false }).limit(SHOWN),
     sb.from("leads").select("id", { count: "exact", head: true }).eq("handled", false),
+    sb.from("aftersales_cases").select("number, kind, status, created_at, orders(clients(name))", { count: "exact" }).in("status", ["open", "in_progress"]).order("created_at").limit(SHOWN),
   ]);
 
   // until this person has a device for alerts, a hint to turn them on
@@ -317,6 +319,29 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         )}
         <p><Link className="link" href="/admin/demandes">{shopLeads ? `${shopLeads} demande${shopLeads > 1 ? "s" : ""} boutique à traiter (photos, messages, commandes non terminées)` : "Aucune demande boutique à traiter"}</Link></p>
       </section>
+
+      {!!savOpen && (
+        <section className="card" aria-labelledby="t-sav" data-sav-open={savOpen}>
+          <div className="card-head">
+            <h2 id="t-sav">Service après-vente<span className="count">{savOpen}</span></h2>
+            <Link className="link" href="/admin/sav">Tout voir</Link>
+          </div>
+          <ul className="today-list">
+            {(sav ?? []).map((k) => (
+              <li key={k.number}>
+                <Link href={`/admin/sav/${k.number}`} className="today-row">
+                  <span className="who">
+                    <strong>{k.orders?.clients?.name ?? k.number}</strong>
+                    <span className="meta">{CASE_KIND[k.kind as CaseKind]}, ouvert le {formatDay(k.created_at.slice(0, 10))}</span>
+                  </span>
+                  <span className={casePill(k.status as CaseStatus)}>{CASE_STATUS[k.status as CaseStatus]}</span>
+                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {(low ?? []).length > 0 && (
         <section className="card" aria-labelledby="t-stock" data-low-stock={low!.length}>
