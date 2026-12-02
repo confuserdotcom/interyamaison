@@ -7,6 +7,8 @@ import { type PageId, type PagesDict, pages } from "@/lib/pages";
 import { PHOTOS, type Photo } from "@/lib/photos";
 import type { Locale } from "@/lib/site";
 import { ContactForm } from "./ContactForm";
+import { ProForm } from "./ProForm";
+import { proCopy } from "@/lib/proCopy";
 
 type Item = { t: string; d: string };
 
@@ -143,16 +145,23 @@ async function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
 async function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
   const b = await getBusiness();
   const c = p.pages.professionnels;
+  const f = proCopy[lang];
   return (
     <>
       <Head h1={c.h1} lede={c.lede} photo={PHOTOS.organicBrass} lang={lang}>
         <div className="actions">
-          <Btn href={mailto(b, c.subject, c.body)}>{c.ask}</Btn>
+          <Btn href="#devis">{c.ask}</Btn>
         </div>
       </Head>
       <Cards h2={c.forH} items={c.for} />
       <Cards h2={c.whyH} items={c.why} numbered tint />
-      <Cta p={p} lang={lang} subject={c.subject} body={c.body} primary={c.ask} />
+      <section className="pg-block" id="devis" aria-labelledby="devis-h">
+        <div className="wrap pro-form-wrap">
+          <h2 id="devis-h">{f.formH}</h2>
+          <p className="lede">{f.formLede}</p>
+          <ProForm email={b.email} lang={lang} whatsapp={b.whatsapp} />
+        </div>
+      </section>
     </>
   );
 }

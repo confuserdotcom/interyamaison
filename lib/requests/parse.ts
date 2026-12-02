@@ -1,24 +1,36 @@
 import { toE164 } from "@/lib/admin/phone";
 import { fromQuery, toQuery, type MirrorSpec } from "@/lib/mirror";
+import { BUDGETS, BUSINESSES, DEADLINES } from "./brief";
+import { MAX_FILES, PATH_RE, cleanName } from "./files";
 
 /** what a public form sends; nothing in it is trusted */
 export type RequestInput = {
   source?: unknown; lang?: unknown; name?: unknown; phone?: unknown; email?: unknown; city?: unknown;
   topic?: unknown; message?: unknown; replyBy?: unknown; consent?: unknown; design?: unknown;
+  /** the pro form: what the project is, and the files already uploaded for it */
+  brief?: unknown; files?: unknown;
   /** honeypot: a field people never see, so only robots fill it */
   website?: unknown;
   /** ms the form was open before sending; robots send at once */
   openMs?: unknown;
 };
 
-export type RequestField = "name" | "contact" | "phone" | "email" | "message" | "consent";
+export type RequestField = "name" | "contact" | "phone" | "email" | "message" | "consent" | "business";
 
 /** a configurator design, frozen as it was sent: its format version, the link, the parsed mirror */
 export type Design = { v: 1; query: string; spec: MirrorSpec };
 
+/** a professional project, as the pro form describes it */
+export type Brief = {
+  business: (typeof BUSINESSES)[number]; company: string | null; pieces: number | null;
+  deadline: (typeof DEADLINES)[number] | null; budget: (typeof BUDGETS)[number] | null;
+};
+export type UploadedFile = { path: string; name: string };
+
 export type CleanRequest = {
-  source: "contact" | "configurator"; lang: "fr" | "en"; name: string; phone: string | null; email: string | null;
+  source: "contact" | "configurator" | "pro"; lang: "fr" | "en"; name: string; phone: string | null; email: string | null;
   city: string | null; topic: string | null; message: string | null; reply_by: "phone" | "email" | null; design: Design | null;
+  brief: Brief | null; files: UploadedFile[];
 };
 
 export type Parsed =
@@ -36,10 +48,44 @@ export function designFromQuery(q: string): Design {
   return { v: 1, query: toQuery(spec), spec };
 }
 
+const oneOf = <T extends readonly string[]>(list: T, x: unknown): T[number] | null =>
+  typeof x === "string" && (list as readonly string[]).includes(x) ? (x as T[number]) : null;
+
+export function parseBrief(x: unknown): Brief | null {
+  const b = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const business = oneOf(BUSINESSES, b.business);
+  if (!business) return null;
+  const n = typeof b.pieces === "number" ? b.pieces : typeof b.pieces === "string" ? Number(b.pieces.trim() || NaN) : NaN;
+  return {
+    business,
+    company: str(b.company, 120) || null,
+    pieces: Number.isInteger(n) && n >= 1 && n <= 10000 ? n : null,
+    deadline: oneOf(DEADLINES, b.deadline),
+    budget: oneOf(BUDGETS, b.budget),
+  };
+}
+
+/** uploaded files the form says it sent: well-formed paths only, each once, at most five */
+export function parseFiles(x: unknown): UploadedFile[] {
+  if (!Array.isArray(x)) return [];
+  const seen = new Set<string>();
+  const out: UploadedFile[] = [];
+  for (const f of x.slice(0, MAX_FILES)) {
+    const path = f && typeof f === "object" ? (f as Record<string, unknown>).path : null;
+    const name = f && typeof f === "object" ? (f as Record<string, unknown>).name : null;
+    if (typeof path !== "string" || !PATH_RE.test(path) || seen.has(path)) continue;
+    seen.add(path);
+    out.push({ path, name: cleanName(typeof name === "string" ? name : "") });
+  }
+  // all from one form: one folder
+  const folder = out[0]?.path.split("/")[1];
+  return out.filter((f) => f.path.split("/")[1] === folder);
+}
+
 export function parseRequest(input: RequestInput): Parsed {
   if (str(input.website, 200) || typeof input.openMs !== "number" || input.openMs < MIN_OPEN_MS) return { ok: true, robot: true };
 
-  const source = input.source === "configurator" ? "configurator" : "contact";
+  const source = input.source === "configurator" ? "configurator" : input.source === "pro" ? "pro" : "contact";
   const lang = input.lang === "en" ? "en" : "fr";
   const name = str(input.name, 120);
   const phoneRaw = str(input.phone, 40);
@@ -56,7 +102,9 @@ export function parseRequest(input: RequestInput): Parsed {
   if (!phoneRaw && !emailRaw) errors.contact = true;
   if (replyBy === "phone" && !phoneRaw) errors.phone = true;
   if (replyBy === "email" && !emailRaw) errors.email = true;
-  if (source === "contact" && !message) errors.message = true;
+  if (source !== "configurator" && !message) errors.message = true;
+  const brief = source === "pro" ? parseBrief(input.brief) : null;
+  if (source === "pro" && !brief) errors.business = true;
   if (input.consent !== true) errors.consent = true;
   if (Object.keys(errors).length) return { ok: false, errors };
 
@@ -69,6 +117,8 @@ export function parseRequest(input: RequestInput): Parsed {
       message: message || null,
       reply_by: replyBy,
       design: source === "configurator" && typeof input.design === "string" ? designFromQuery(input.design) : null,
+      brief,
+      files: source === "configurator" ? [] : parseFiles(input.files),
     },
   };
 }

@@ -9,7 +9,7 @@ import { emailSender } from "@/lib/integrations/email";
 import { whatsappSender } from "@/lib/integrations/whatsapp";
 import type { MirrorSpec } from "@/lib/mirror";
 import { designLink, designPicture, designRows } from "@/lib/requests/design";
-import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, isLate, waitedFor } from "@/lib/requests/labels";
+import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, briefRows, isLate, waitedFor } from "@/lib/requests/labels";
 import { fill } from "@/lib/requests/templates";
 import { formatMAD } from "@/lib/money";
 import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus, quotePill } from "@/lib/quotes/labels";
@@ -21,6 +21,7 @@ import { loadVisits } from "../../visits/load";
 import { VisitCard } from "../../visits/VisitCard";
 import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
 import { WhatsAppReply } from "./WhatsAppReply";
+import { FilesCard } from "./FilesCard";
 
 export const metadata = { title: "Demande" };
 
@@ -41,7 +42,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   if (!r || !r.clients) notFound();
   const c = r.clients;
 
-  const [{ data: events }, { data: team }, { data: others }, dup, b, { data: quotes }, { data: orders }] = await Promise.all([
+  const [{ data: events }, { data: team }, { data: others }, dup, b, { data: quotes }, { data: orders }, { data: files }] = await Promise.all([
     sb.from("request_events").select("id, at, actor, kind, outcome, body, remind_at, meta").eq("request_id", r.id).order("at").order("id"),
     sb.from("profiles").select("id, full_name, active").order("full_name"),
     sb.from("requests").select("number, created_at, status").eq("client_id", c.id).neq("id", r.id).order("created_at", { ascending: false }).limit(5),
@@ -49,6 +50,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     getBusiness(),
     sb.from("quotes").select("id, number, status, total_c, created_at").eq("request_id", r.id).order("created_at"),
     sb.from("orders").select("number").eq("request_id", r.id),
+    sb.from("request_files").select("id, path, name, kind, size, checks").eq("request_id", r.id).order("path"),
   ]);
   // the free WhatsApp window: 24 h after the client's last message, when this deployment has the keys
   const { data: wc } = c.phone && whatsappSender() ? await sb.from("whatsapp_contacts").select("last_in_at").eq("phone", c.phone).maybeSingle() : { data: null };
@@ -62,6 +64,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const vars = { name: c.name, number: r.number, atelier: b.name };
   const design = r.design as { v: number; query: string; spec: MirrorSpec } | null;
   const pic = design ? designPicture(design.spec) : null;
+  const brief = briefRows(r.brief as Parameters<typeof briefRows>[0]);
   const firstReply = events?.find((e) => e.kind === "whatsapp" || e.kind === "call" || e.kind === "email");
 
   return (
@@ -167,6 +170,15 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             </section>
           )}
 
+          {brief.length > 0 && (
+            <section className="card" aria-labelledby="h-brief" data-brief>
+              <h2 id="h-brief">Le projet</h2>
+              <dl className="facts">
+                {brief.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+            </section>
+          )}
+
           {(r.message || r.topic) && (
             <section className="card" aria-labelledby="h-msg">
               <h2 id="h-msg">{r.topic ?? "Message"}</h2>
@@ -174,12 +186,14 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             </section>
           )}
 
+          <FilesCard files={files ?? []} />
+
           <section className="card" aria-labelledby="h-time">
             <h2 id="h-time">Historique</h2>
             <ol className="timeline">
               <li>
                 <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
-                <span className="t-body"><strong>Demande reçue</strong> {r.source === "whatsapp" ? "sur WhatsApp" : r.source === "configurator" ? "depuis le configurateur" : "depuis la page contact"}</span>
+                <span className="t-body"><strong>Demande reçue</strong> {r.source === "whatsapp" ? "sur WhatsApp" : r.source === "configurator" ? "depuis le configurateur" : r.source === "pro" ? "depuis la page Professionnels" : "depuis la page contact"}</span>
                 <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
               </li>
               {(events ?? []).map((e) => {

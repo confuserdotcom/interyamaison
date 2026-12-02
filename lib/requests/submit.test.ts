@@ -5,7 +5,7 @@ import { clientIp, ipHash, notifyNewRequest } from "./submit";
 
 const v: CleanRequest = {
   source: "configurator", lang: "fr", name: "Salma Benali", phone: "+212612345678", email: "salma@example.com",
-  city: "Berkane", topic: null, message: "Pour l'entrée", reply_by: "phone", design: null,
+  city: "Berkane", topic: null, message: "Pour l'entrée", reply_by: "phone", design: null, brief: null, files: [],
 };
 const saved = { id: "r1", number: "D-2026-0007", spam: false };
 const atelier = { name: "Interya", email: "atelier@example.com" };
