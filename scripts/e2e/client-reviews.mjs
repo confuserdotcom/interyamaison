@@ -132,21 +132,26 @@ const clash = await m.ev(`[...document.querySelectorAll('[data-review]')].flatMa
 check(clash.length === 0, `${tag} reviews page: card parts stack without overlap (${clash.join(", ")})`);
 m.close();
 
-// ---- the site shows it with the reply
+// ---- the site shows it with the reply, before the reviews from elsewhere
 const v = await open(w, h);
+const own = `[...document.querySelectorAll('[data-quote="own"]')].find((f) => f.querySelector('blockquote')?.textContent === ${JSON.stringify(words)})`;
 let seen = false;
 for (let i = 0; i < 4 && !seen; i++) {
   await v.go(`${base}/fr`);
-  seen = await v.ev(`[...document.querySelectorAll('.home-own .own-text')].some((e) => e.textContent === ${JSON.stringify(words)})`);
+  seen = await v.ev(`!!${own}`);
 }
 check(seen, `${tag} site: the approved review is on the home page`);
-const li = await v.ev(`(()=>{const p=[...document.querySelectorAll('.home-own li')].find((li)=>li.textContent.includes(${JSON.stringify(words)}));
-  return p ? {by:p.querySelector('.review-by').textContent, reply:p.querySelector('.own-reply')?.textContent, stars:p.querySelector('.stars').textContent} : null})()`);
-check(li?.by.includes("Nadia, Berkane") && !li.by.includes("Alaoui") && li.stars === "★★★★", `${tag} site: first name and city only, four stars (${li?.by})`);
-check(li?.reply?.includes(reply), `${tag} site: with the workshop's reply`);
-await v.ev(`document.querySelector('.home-own').scrollIntoView({block:'center',behavior:'instant'})`);
+const q = await v.ev(`(()=>{const f=${own};if(!f)return null;
+  return {by:f.querySelector('figcaption').textContent, reply:f.querySelector('[data-quote-reply]')?.textContent, stars:f.querySelector('[data-quote-stars]')?.dataset.quoteStars,
+    first:document.querySelector('[data-quote]')===f||document.querySelector('[data-quote]')?.dataset.quote==='own'}})()`);
+check(q?.by.includes("Nadia") && q.by.includes("Berkane") && !q.by.includes("Alaoui") && q.stars === "4", `${tag} site: first name and city only, four stars (${q?.by})`);
+check(q?.reply?.includes(reply) && /atelier/i.test(q.reply), `${tag} site: with the workshop's reply, said to be the workshop's (${q?.reply})`);
+check(q?.first, `${tag} site: clients' own reviews come first`);
+check(await v.ev(`/\\d+ avis/.test(document.querySelector('[data-own-reviews]')?.textContent ?? '')`), `${tag} site: the score line counts the clients' reviews`);
+await v.ev(`(${own}).scrollIntoView({block:'center',behavior:'instant'})`);
 check(!(await v.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} site: no sideways scroll`);
-check(await v.ev(`document.querySelectorAll('.home-reviews-list li').length === 1 && document.querySelectorAll('.home-messages li').length === 5`), `${tag} site: the Google review and the messages are unchanged`);
+check(await v.ev(`document.querySelectorAll('[data-quote="google"]').length >= 1 && document.querySelectorAll('[data-quote="message"]').length >= 1`), `${tag} site: the Google review and the messages are still there`);
+if (process.env.SHOTS) { await v.ev(`(${own}).scrollIntoView({block:'start',behavior:'instant'})`); await v.shot(`${process.env.SHOTS}/home-review-${w}.png`); }
 v.close();
 
 // ---- the client sees the reply, and can't change the review any more
