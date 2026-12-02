@@ -1,5 +1,5 @@
 {
-  "$comment": "Every model the room sets are built from. All CC0 (public domain). fetch.mjs downloads the glTF at `res` into scripts/rooms/.cache/<id>/.",
+  "$comment": "Every model the room sets are built from. All CC0 (public domain). fetch.mjs downloads the glTF at `res` into scripts/rooms/.cache/<id>/. `textures` are surface scans (1k colour, OpenGL normal and roughness JPGs) for the pieces build.py draws itself (proc.py), into .cache/tex/<id>/.",
   "models": {
     "ClassicConsole_01": {
       "from": "polyhaven",
@@ -246,6 +246,50 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/wicker_basket_01"
+    },
+    "brass_vase_04": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/brass_vase_04"
+    },
+    "antique_ceramic_vase_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/antique_ceramic_vase_01"
+    },
+    "brass_pot_02": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/brass_pot_02"
+    }
+  },
+  "textures": {
+    "velour_velvet": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/velour_velvet"
+    },
+    "quatrefoil_jacquard_fabric": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/quatrefoil_jacquard_fabric"
+    },
+    "fabric_leather_02": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/fabric_leather_02"
+    },
+    "japanese_cedar_planks": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/japanese_cedar_planks"
     }
   }
 }

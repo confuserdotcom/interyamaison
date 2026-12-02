@@ -8,9 +8,10 @@ import { type DecorId, type FloorId, ROOM_SIZE, type RoomId, type StyleId } from
 import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
-import { roomProbeUrl } from "@/lib/roomSet";
+import { roomProbeUrl, setStyle } from "@/lib/roomSet";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
+import { RiadLiving, RiadShell } from "./riad";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
 // hangs on the wall at z = 0 and reflects what is behind the camera, so each room is
@@ -24,7 +25,7 @@ export const C = {
   walnut: "#6f4a33", oak: "#c9a77c", ink: "#2b2420", brass: "#b8935a", stone: "#d9d5ce", glow: "#ffe7b3",
 };
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 /** Furniture in oak or walnut gets the wood grain, not a flat colour. */
 const GRAIN: Record<string, SurfaceId> = { [C.oak]: "oak", [C.walnut]: "walnut" };
@@ -78,7 +79,7 @@ const POT = new THREE.LatheGeometry(potProfile(POT_R, POT_H), 40);
  * snake plant's upright swords, in a lathe-turned pot with soil. The same
  * plant each time for a given spot.
  */
-function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: number; kind?: PlantKind; pot?: string }) {
+export function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: number; kind?: PlantKind; pot?: string }) {
   const [x, y, z] = at;
   const seed = Math.round((x * 31 + z * 17) * 100) >>> 0;
   const plant = useMemo(() => buildPlant(kind, seed, soilHeight(POT_H)), [kind, seed]);
@@ -108,7 +109,7 @@ function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: numb
 /** The light of the room's time of day, for what in it is lit: the lamps, the window, the ceiling. */
 export type RoomLight = { day: Daylight; sunAt: V3 };
 const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
-const LightCtx = createContext<RoomLight>(DAY_LIGHT);
+export const LightCtx = createContext<RoomLight>(DAY_LIGHT);
 /** how furnished the room is (lib/rooms.ts decorIds): bare draws no furniture, styled leaves out the set's "lived-" pieces */
 const DecorCtx = createContext<DecorId>("styled");
 
@@ -131,7 +132,7 @@ function Lamp({ at }: { at: V3 }) {
 }
 
 /** A table: top at the given height, four legs. */
-function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; top?: number; color?: string }) {
+export function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; top?: number; color?: string }) {
   const [x, y, z] = at, [w, h, d] = size;
   const lx = w / 2 - 0.04, lz = d / 2 - 0.04;
   return (
@@ -148,7 +149,7 @@ function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; 
 
 
 /** A surface repeated across a plane of w × h metres, `tile` metres per repeat. */
-function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
+export function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
   const maps = useMemo(() => repeated(id, w / tile, h / tile), [id, w, h, tile]);
   useEffect(() => () => Object.values(maps).forEach((t) => t.dispose()), [maps]);
   return maps;
@@ -195,7 +196,7 @@ function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: num
 }
 
 /** boxes as [centre, size], merged into one mesh: the white woodwork costs one draw */
-function boxes(list: [V3, V3][]) {
+export function boxes(list: [V3, V3][]) {
   const parts = list.map(([at, size]) => new THREE.BoxGeometry(...size).translate(...at));
   const merged = mergeGeometries(parts)!;
   parts.forEach((g) => g.dispose());
@@ -243,7 +244,7 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
   );
 }
 
-function Shell({ wall, floor, window: kind, children }: ShellProps) {
+function Shell({ wall, floor, window: kind, riad = false, children }: ShellProps & { riad?: boolean }) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
   const fl = FLOORS[floor];
@@ -308,6 +309,7 @@ function Shell({ wall, floor, window: kind, children }: ShellProps) {
         <meshStandardMaterial color="#dfe9ee" transparent opacity={0.1} roughness={0.04} metalness={0.2} depthWrite={false} />
       </mesh>
       <SunPatch win={win} W={W} D={D} />
+      {riad && <RiadShell win={win} />}
       <Fit>{children}</Fit>
     </group>
   );
@@ -453,13 +455,13 @@ function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
   );
 }
 
-type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
+export type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
 
 /**
  * A room with a set: its code pieces (`code`) draw at once, the real set fades in over them,
  * and then they go. `children` are drawn either way (what the set does not have yet).
  */
-function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
+export function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
   const bare = useContext(DecorCtx) === "bare";
   // which set has finished fading in: a new set starts hidden again
   const [shownSet, setShownSet] = useState<RoomSet | null>(null);
@@ -754,11 +756,12 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
+  const riad = room === "living" && setStyle(room, style) === "riad";
   return (
     <LightCtx.Provider value={light}>
     <DecorCtx.Provider value={decor}>
-    <Shell wall={wall} floor={floor} window={look.window}>
-      {room === "living" && <Living set={set} onSet={onSet} />}
+    <Shell wall={wall} floor={floor} window={look.window} riad={riad}>
+      {room === "living" && (riad ? <RiadLiving set={set} onSet={onSet} /> : <Living set={set} onSet={onSet} />)}
       {room === "hall" && <Hall set={set} onSet={onSet} />}
       {room === "bath" && <Bath set={set} onSet={onSet} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}

@@ -31,3 +31,9 @@ for n in herringbone oak terrazzo travertine concrete; do cwebp -quiet -q 70 -re
 w plastered_wall_04_rough.jpg plaster-rough 70
 w plastered_wall_04_nor_gl.jpg plaster-normal 88
 ffmpeg -v error -y -i "$src/brown_photostudio_02_1k.hdr" -vf scale=512:256 "$out/studio.hdr"
+# the Riad's carved cedar: the cedar scan as recoloured by scripts/rooms/proc.py, and its carving
+# normal (drawn there); run a room build first (blender ... build.py -- living-riad)
+r="$(dirname "$0")/rooms"
+cwebp -quiet -q 80 -resize 512 512 "$r/out/tex/cedar-carved-color.png" -o "$out/cedar-color.webp"
+cwebp -quiet -q 70 -resize 512 512 "$r/.cache/tex/japanese_cedar_planks/rough.jpg" -o "$out/cedar-rough.webp"
+cwebp -quiet -q 90 -resize 512 512 "$r/out/tex/cedar-carving-normal.png" -o "$out/cedar-normal.webp"

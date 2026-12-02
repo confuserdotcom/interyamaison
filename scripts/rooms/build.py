@@ -79,6 +79,9 @@ bg = world.node_tree.nodes["Background"]
 bg.inputs["Color"].default_value = (0.75, 0.82, 0.9, 1)
 bg.inputs["Strength"].default_value = 1.6
 
+sys.path.insert(0, HERE)
+import proc  # noqa: E402  (after the factory reset: it holds on to this scene)
+
 
 def material(name, color, rough=0.9):
     m = bpy.data.materials.new(name)
@@ -187,7 +190,8 @@ def load(model, part=None):
 
 pieces = {}
 for p in layout["pieces"]:
-    ob = load(p["model"], p.get("part"))
+    # "proc": a piece drawn by proc.py at its real size; else a model from .cache
+    ob = proc.build(p["proc"], p.get("args")) if p.get("proc") else load(p["model"], p.get("part"))
     ob.name = p["id"]
     ob.data.name = p["id"]
     if p.get("turn"):  # a model built facing sideways: turn it to face -y (Blender's front) first
@@ -200,7 +204,7 @@ for p in layout["pieces"]:
     size = hi - lo
     # Blender x = width, y = depth, z = height
     dim = {"width": size.x, "depth": size.y, "height": size.z}
-    key, target = next(iter(p["fit"].items()))
+    key, target = next(iter(p["fit"].items())) if p.get("fit") else ("height", dim["height"])
     s = target / dim[key]
     # pivot at the footprint centre, on the ground
     pivot = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
@@ -218,7 +222,7 @@ for p in layout["pieces"]:
         z = z + (hi.y - lo.y) / 2
     ob.location = bl(x, y, z)
     pieces[p["id"]] = ob
-    print(f"{p['id']}: {p['model']} x{s:.3f} -> {[round(v, 3) for v in (hi - lo)]}")
+    print(f"{p['id']}: {p.get('model') or p['proc']} x{s:.3f} -> {[round(v, 3) for v in (hi - lo)]}")
 
 set_obs = list(pieces.values())
 

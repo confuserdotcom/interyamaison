@@ -137,7 +137,7 @@ export function useRoomSet(url: string | null, probeUrl: string | null): RoomSet
  * page is idle, once a visit; until it lands the drawn surface (surfaces.ts) stands in. The
  * plaster scan has no colour map: the wall keeps its paint.
  */
-export type ShellScan = "floor-herringbone" | "floor-oak" | "floor-terrazzo" | "floor-travertine" | "floor-concrete" | "plaster";
+export type ShellScan = "floor-herringbone" | "floor-oak" | "floor-terrazzo" | "floor-travertine" | "floor-concrete" | "plaster" | "cedar";
 const scans = new Map<ShellScan, Promise<Finish>>();
 
 function loadScan(gl: THREE.WebGLRenderer, id: ShellScan): Promise<Finish> {
