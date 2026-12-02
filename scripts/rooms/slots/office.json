@@ -1,0 +1,163 @@
+{
+  "$comment": "The office: a low cabinet under the mirror with its top at ROOMS.office's surface (74 cm), the Moderne desk, chair and bookshelf kept in every style (fixed), a rug under the desk, a plant by the mirror wall and a basket by the desk. The floor lamp stays drawn in code (rooms.tsx Office()).",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        -1.1,
+        1.65
+      ],
+      "size": [
+        1.5,
+        1.7
+      ]
+    }
+  },
+  "slots": [
+    {
+      "id": "sideboard",
+      "role": "case",
+      "size": [
+        1.6,
+        0.44,
+        0.74
+      ],
+      "at": [
+        0,
+        0,
+        0.02
+      ]
+    },
+    {
+      "id": "top",
+      "role": "top",
+      "on": "sideboard",
+      "drop": [
+        "bowl"
+      ]
+    },
+    {
+      "id": "rug",
+      "role": "rug",
+      "size": [
+        2.2,
+        1.6
+      ],
+      "at": [
+        -1.4,
+        0,
+        4.35
+      ]
+    },
+    {
+      "id": "desk",
+      "role": "fixed",
+      "piece": {
+        "id": "desk",
+        "model": "painted_wooden_table",
+        "at": [
+          -1.4,
+          0,
+          4.85
+        ],
+        "face": "wall",
+        "fit": {
+          "height": 0.75
+        }
+      }
+    },
+    {
+      "id": "laptop",
+      "role": "fixed",
+      "piece": {
+        "id": "laptop",
+        "model": "classic_laptop",
+        "at": [
+          -1.4,
+          "top:desk",
+          4.8
+        ],
+        "face": "wall",
+        "fit": {
+          "width": 0.34
+        }
+      }
+    },
+    {
+      "id": "chair",
+      "role": "fixed",
+      "piece": {
+        "id": "chair",
+        "model": "dining_chair_02",
+        "at": [
+          -1.4,
+          0,
+          4.05
+        ],
+        "face": "room",
+        "fit": {
+          "height": 0.9
+        }
+      }
+    },
+    {
+      "id": "bookshelf",
+      "role": "fixed",
+      "piece": {
+        "id": "bookshelf",
+        "model": "wooden_bookshelf_worn",
+        "at": [
+          2.69,
+          0,
+          3.6
+        ],
+        "rot": -90,
+        "fit": {
+          "height": 2.0
+        }
+      }
+    },
+    {
+      "id": "lived-binder",
+      "role": "fixed",
+      "piece": {
+        "id": "lived-binder",
+        "model": "binder_notebook",
+        "at": [
+          -1.0,
+          "top:desk",
+          4.75
+        ],
+        "face": "wall",
+        "rot": -15,
+        "fit": {
+          "width": 0.25
+        }
+      }
+    },
+    {
+      "id": "plant",
+      "role": "plant",
+      "at": [
+        2.45,
+        0,
+        0.6
+      ],
+      "only": [
+        "riad"
+      ]
+    },
+    {
+      "id": "basket",
+      "role": "basket",
+      "at": [
+        -0.3,
+        0,
+        4.95
+      ],
+      "scale": 0.9
+    }
+  ]
+}

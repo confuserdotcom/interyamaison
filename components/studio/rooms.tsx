@@ -511,16 +511,20 @@ function Living(props: SetProps) {
 }
 
 /** The hall: the console, its vase and bowl, the bench and the plant come from the set (layouts/hall.json). */
-/** the hall's stand-in shapes in each style: console, bench, runner */
-const HALL_TONES = {
-  riad: { wood: "#6b3f24", rug: "#8c2f1f" },
-  japandi: { wood: "#b89770", rug: "#c2a77f" },
-  minimal: { wood: "#d6cdbd", rug: "#ddd5c8" },
+/**
+ * One stand-in palette per style, shared by every room: the shapes drawn while a style's baked
+ * set loads (wood: cases and frames; head: headboard; sheet, throw: bedding; rug: rugs and mats).
+ */
+const STYLE_TONES = {
+  riad: { wood: "#6b3f24", head: "#5a3420", sheet: "#efe9df", throw: "#7a2c1f", rug: "#8c2f1f" },
+  japandi: { wood: "#b89770", head: "#b89770", sheet: "#e4dccd", throw: "#3a3836", rug: "#c2a77f" },
+  minimal: { wood: "#d6cdbd", head: "#bdb4a6", sheet: "#f1ede6", throw: "#e6dfd3", rug: "#ddd5c8" },
 } as const;
+type Dress = keyof typeof STYLE_TONES | null;
 
-function Hall({ dress = null, ...props }: SetProps & { dress?: keyof typeof HALL_TONES | null }) {
+function Hall({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   const { D } = useRoomSize();
-  const t = dress ? HALL_TONES[dress] : null;
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
@@ -584,22 +588,15 @@ function Basin({ at }: { at: V3 }) {
   );
 }
 
-/** the bathroom's stand-in shapes in each style: vanity, mat */
-const BATH_TONES = {
-  riad: { wood: "#6b3f24", mat: "#8c2f1f" },
-  japandi: { wood: "#b89770", mat: "#c2a77f" },
-  minimal: { wood: "#d6cdbd", mat: "#ddd5c8" },
-} as const;
-
-function Bath({ dress = null, ...props }: SetProps & { dress?: keyof typeof BATH_TONES | null }) {
-  const t = dress ? BATH_TONES[dress] : null;
+function Bath({ dress = null, ...props }: SetProps & { dress?: Dress }) {
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
       code={t ? (
         <>
           <Box at={[0, 0.405, 0.26]} size={[1.25, 0.81, 0.48]} color={t.wood} rough={0.6} />
-          <Box at={[0.2, 0.003, 3.4]} size={[0.9, 0.006, 0.6]} color={t.mat} rough={1} />
+          <Box at={[0.2, 0.003, 3.4]} size={[0.9, 0.006, 0.6]} color={t.rug} rough={1} />
         </>
       ) : (
         <>
@@ -633,17 +630,11 @@ function Bath({ dress = null, ...props }: SetProps & { dress?: keyof typeof BATH
   );
 }
 
-/** the bedroom's stand-in shapes in each style: chest, bed frame, headboard, bedding, throw */
-const BED_TONES = {
-  riad: { wood: "#6b3f24", head: "#5a3420", sheet: "#efe9df", throw: "#7a2c1f", rug: "#8c2f1f" },
-  japandi: { wood: "#b89770", head: "#b89770", sheet: "#e4dccd", throw: "#3a3836", rug: "#c2a77f" },
-  minimal: { wood: "#d6cdbd", head: "#bdb4a6", sheet: "#f1ede6", throw: "#e6dfd3", rug: "#ddd5c8" },
-} as const;
 
-function Bedroom({ dress = null, ...props }: SetProps & { dress?: keyof typeof BED_TONES | null }) {
+function Bedroom({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   const { D } = useRoomSize();
   if (dress) {
-    const t = BED_TONES[dress];
+    const t = STYLE_TONES[dress];
     return (
       <WithSet
         {...props}
@@ -693,12 +684,20 @@ function Bedroom({ dress = null, ...props }: SetProps & { dress?: keyof typeof B
   );
 }
 
-function Office(props: SetProps) {
+function Office({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   const { W } = useRoomSize();
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[0, 0.37, 0.24]} size={[1.6, 0.74, 0.44]} color={t.wood} rough={0.6} />
+          <Box at={[-1.4, 0.003, 4.35]} size={[2.2, 0.006, 1.6]} color={t.rug} rough={1} />
+          <Table at={[-1.4, 0, 4.85]} size={[1.6, 0.75, 0.8]} color={C.oak} />
+          <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
+        </>
+      ) : (
         <>
           {/* sideboard */}
           <Box at={[0, 0.38, 0.29]} size={[2.5, 0.66, 0.54]} color={C.walnut} rough={0.6} />
@@ -717,20 +716,28 @@ function Office(props: SetProps) {
           <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
           {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
         </>
-      }
+      )}
     >
       <Lamp at={[-2.6, 0, 3.7]} />
-      <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />
+      {/* the rug: baked with the set in a style */}
+      {!dress && <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />}
     </WithSet>
   );
 }
 
 /** One styling station per mirror: a chair in front of each. */
-function Salon({ xs, ...props }: SetProps & { xs: number[] }) {
+function Salon({ xs, dress = null, ...props }: SetProps & { xs: number[]; dress?: Dress }) {
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[-1.4, 0.3, 4.95]} size={[2.0, 0.6, 0.85]} color={t.sheet} rough={0.9} />
+          <Box at={[-1.4, 0.003, 4.0]} size={[2.4, 0.006, 1.6]} color={t.rug} rough={1} />
+          <Box at={[2.2, 0.5, 5.12]} size={[1.2, 1.0, 0.5]} color={t.wood} rough={0.6} />
+        </>
+      ) : (
         <>
           {/* waiting sofa under the window, reception, lounge chair, plant */}
           <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
@@ -740,7 +747,7 @@ function Salon({ xs, ...props }: SetProps & { xs: number[] }) {
           <Soft at={[-2.8, 0.7, 3.4]} size={[0.1, 0.6, 0.7]} color={C.walnut} r={0.04} />
           <Plant at={[2.7, 0, 3.4]} s={0.8} />
         </>
-      }
+      )}
     >
       <Box at={[0, 0.8, 0.17]} size={[5.6, 0.045, 0.32]} color={C.walnut} rough={0.5} />
       <Box at={[0, 0.5, 0.05]} size={[5.6, 0.6, 0.06]} color={C.walnut} rough={0.6} />
@@ -833,8 +840,8 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
       {room === "hall" && <Hall set={set} onSet={onSet} dress={dress} />}
       {room === "bath" && <Bath set={set} onSet={onSet} dress={dress} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
-      {room === "office" && <Office set={set} onSet={onSet} />}
-      {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} />}
+      {room === "office" && <Office set={set} onSet={onSet} dress={dress} />}
+      {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} dress={dress} />}
       {room === "shop" && <Shop set={set} onSet={onSet} />}
     </Shell>
     </DecorCtx.Provider>
