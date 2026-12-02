@@ -1417,3 +1417,12 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .person-seen { margin: 0; }
 .studio-request { display: grid; gap: 16px; padding-top: 24px; border-top: 1px solid var(--ink); scroll-margin-top: 90px; }
 .studio-request h2 { margin: 0; font: 500 1.75rem/1.1 var(--font-display), Georgia, serif; }
+
+/* "Our work": clients' photos, each at its own shape, in columns */
+.work-grid { columns: 3 280px; column-gap: var(--gutter); margin: 0; padding: 0; list-style: none; }
+.work-grid li { break-inside: avoid; margin-bottom: var(--gutter); }
+.work-grid figure { display: grid; gap: 10px; margin: 0; }
+.work-grid img { display: block; width: 100%; height: auto; background: var(--surface); }
+.work-grid figcaption { color: var(--muted); font-size: 1rem; }
+.work-empty { display: grid; gap: 20px; max-width: 60ch; }
+.work-actions { display: flex; flex-wrap: wrap; gap: 12px; }

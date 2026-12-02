@@ -509,7 +509,45 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-},"materials": {
+},"gallery_photos": {
+                  Row: {
+                    "caption_en": string | null,"caption_fr": string | null,"created_at": string,"created_by": string | null,"height": number,"id": string,"order_id": string,"path": string,"photo_id": string,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caption_en"?: string | null,"caption_fr"?: string | null,"created_at"?: string,"created_by"?: string | null,"height": number,"id"?: string,"order_id": string,"path": string,"photo_id": string,"width": number
+                  }
+                  Update: {
+                    "caption_en"?: string | null,"caption_fr"?: string | null,"created_at"?: string,"created_by"?: string | null,"height"?: number,"id"?: string,"order_id"?: string,"path"?: string,"photo_id"?: string,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gallery_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "order_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_photos_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gallery_photos_photo_id_fkey"
+      columns: ["photo_id"]
+isOneToOne: true
+      referencedRelation: "order_photos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"materials": {
                   Row: {
                     "active": boolean,"cost_c": number,"created_at": string,"created_by": string | null,"demo": boolean,"id": string,"kind": Database["public"]['Enums']["material_kind"],"min_qty": number,"name": string,"note": string | null,"on_hand": number,"supplier_id": string | null,"unit": Database["public"]['Enums']["stock_unit"],"updated_at": string,"updated_by": string | null,"variant": string | null,"version": number
                   }
@@ -683,14 +721,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
+                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"gallery_ok": boolean | null,"gallery_ok_at": string | null,"gallery_ok_by": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1942,6 +1980,30 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: {
               "id": string,"unit_cost_c": number
             }[]
+                           },
+"client_gallery":
+{ Args: { "p_ok": boolean,"p_token": string }; Returns: (string)[]
+                           },
+"gallery_answer":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']>,"p_by": string,"p_ok": boolean }; Returns: (string)[]
+                           },
+"public_gallery":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"publish_gallery_photo":
+{ Args: { "p_caption_en": string,"p_caption_fr": string,"p_height": number,"p_path": string,"p_photo": string,"p_width": number }; Returns: string
+                           },
+"set_gallery_ok":
+{ Args: { "p_ok": boolean,"p_order": string }; Returns: (string)[]
+                           },
+"unpublish_gallery_photo":
+{ Args: { "p_photo": string }; Returns: string
+                           },
+"client_view_reviews":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"purge_demo_reviews":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "purge_demo":
 { Args: Record<PropertyKey, never>; Returns: Json
