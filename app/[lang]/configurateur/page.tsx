@@ -24,7 +24,7 @@ export default async function Page({ params }: Props) {
   const products = all.filter((p) => p.config).map((p) => ({ ...p, images: p.images.slice(0, 1), description: { fr: "", en: "" }, materials: [] }));
   return (
     <Shell lang={lang} path="/configurateur" className="studio-page" advisor={false}>
-      <Studio lang={lang} rates={s.rates} depositPct={s.depositPct} whatsapp={b.whatsapp} products={products} />
+      <Studio lang={lang} rates={s.rates} depositPct={s.depositPct} whatsapp={b.whatsapp} products={products} off={s.off} />
     </Shell>
   );
 }

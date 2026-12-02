@@ -2,6 +2,7 @@
 import { updateTag } from "next/cache";
 import { requireManager } from "@/lib/auth/session";
 import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, mergeDeep, paymentIds } from "@/lib/shop/settings";
+import { type OptionsOff, OPTION_GROUPS, cleanOff, optionGroups } from "@/lib/shop/options";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type ShopState = { seq: number; ok?: string; error?: string };
@@ -22,6 +23,11 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   catch { return { seq, error: "Les tarifs avancés ne sont pas un JSON valide." }; }
   const depositPct = num(f.get("deposit"), 30) / 100;
   if (!(depositPct >= 0 && depositPct <= 1)) return { seq, error: "L’acompte est un pourcentage entre 0 et 100." };
+  // the form sends the choices that are ON; what is stored is what is OFF
+  const offRaw = Object.fromEntries(optionGroups.map((g) => [g, (OPTION_GROUPS[g] as readonly string[]).filter((id) => f.get(`on_${g}_${id}`) !== "on")]));
+  const emptied = optionGroups.find((g) => offRaw[g].length === OPTION_GROUPS[g].length);
+  if (emptied) return { seq, error: "Configurateur : gardez au moins un choix dans chaque groupe." };
+  const off: OptionsOff = cleanOff(offRaw);
   const data: ShopSettings = {
     rates, depositPct, zones, fragileExtra: num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra),
     payments: Object.fromEntries(paymentIds.map((id) => [id, f.get(`pay_${id}`) === "on"])) as Record<PaymentId, boolean>,
@@ -29,6 +35,7 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
     transfer: { name: str(f.get("tname")), cin: str(f.get("tcin")), city: str(f.get("tcity")) },
     paypal: { link: str(f.get("paypal")), eurRate: num(f.get("eurRate"), 10.9) },
     promise: { callbackHours: num(f.get("callback"), 2), guaranteeYears: num(f.get("guarantee"), 2), returnDays: num(f.get("returns"), 7) },
+    off,
   };
   if (data.paypal.link && !/^https:\/\/(www\.)?paypal\.me\//.test(data.paypal.link)) return { seq, error: "Le lien PayPal doit commencer par https://paypal.me/" };
   if (!Object.values(data.payments).some(Boolean)) return { seq, error: "Gardez au moins un moyen de paiement." };

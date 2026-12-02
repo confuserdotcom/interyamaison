@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { DAY_HOUR, EVENING_HOUR, daylight } from "@/lib/daylight";
-import { LIMITS, isRound, ledIds, sizeLimits, studioFrameIds, studioShapeIds, thicknessIds, toneIds } from "@/lib/mirror";
+import { LIMITS, isRound, sizeLimits, thicknessIds, toneIds } from "@/lib/mirror";
 import { widthRange } from "@/lib/customOutline";
-import { type Locale, dicts, glassIds, shapeName } from "@/lib/site";
+import { type Locale, dicts, shapeName } from "@/lib/site";
 import {
   PIECE_LIMITS, artFrames, neonBackings, neonFonts, paperColors, patterns, woodStyles, woods,
   WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
@@ -15,9 +15,10 @@ import { Choice, Group, SWATCH, Slider, Toggle } from "./controls";
 import { CustomShape } from "./CustomShape";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
+import { NO_OPTIONS_OFF, type OptionsOff, allowed } from "@/lib/shop/options";
 
 /** what the piece is: its words or picture, size, finish and light (tab 1, "Pièce") */
-export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
+export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; st: StudioState; off?: OptionsOff }) {
   const t = dicts[lang];
   const s = t.studio;
   const pl = PL[lang];
@@ -123,7 +124,7 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
         <fieldset>
           <legend>{t.config.shape}</legend>
           <Choice
-            name="shape" ids={studioShapeIds} value={ownOpen && !spec.custom ? "custom" : spec.shape} label={(id) => shapeName(t, id)}
+            name="shape" ids={allowed("shape", off)} value={ownOpen && !spec.custom ? "custom" : spec.shape} label={(id) => shapeName(t, id)}
             onPick={(shape) => {
               // the visitor's own design: picked again if there is one, else the way to make one opens
               setOwnOpen(shape === "custom");
@@ -171,7 +172,7 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
         <fieldset>
           <legend>{t.config.frame}</legend>
           <Choice
-            name="frame" ids={studioFrameIds} value={spec.frame} swatch={(id) => SWATCH[id]}
+            name="frame" ids={allowed("frame", off)} value={spec.frame} swatch={(id) => SWATCH[id]}
             label={(id) => (id === "none" ? s.noFrame : t.config.frames[id])} onPick={(frame) => set({ frame })}
           />
         </fieldset>
@@ -183,7 +184,7 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
         )}
         <fieldset>
           <legend>{t.config.glass}</legend>
-          <Choice name="glass" ids={glassIds} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
+          <Choice name="glass" ids={allowed("glass", off)} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
           <div className="chips gap-top">
             <Toggle on={spec.bevel} label={s.bevel} onChange={(bevel) => set({ bevel })} />
             <Toggle on={spec.antifog} label={t.config.fog} onChange={(antifog) => set({ antifog })} />
@@ -195,7 +196,7 @@ export function PiecePanel({ lang, st }: { lang: Locale; st: StudioState }) {
       <Group title={s.groups.light} zoom onZoom={setClose}>
         <fieldset>
           <legend>{t.config.led}</legend>
-          <Choice name="led" ids={ledIds} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
+          <Choice name="led" ids={allowed("led", off)} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
         </fieldset>
         {spec.led !== "none" && (
           <fieldset>
