@@ -1,22 +1,26 @@
-import { MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { can } from "@/lib/admin/permissions/matrix";
 import { ORDER_STATUS, PAYMENT_LABEL, customerWhatsApp } from "@/lib/admin/orders";
 import { formatDateTime } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import type { CartLine } from "@/lib/shop/order";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
+import { ConvertForm } from "./ConvertForm";
 import { OrderForm } from "./OrderForm";
 
 export const metadata = { title: "Commande" };
 
 export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
-  await requireCan("sales.read");
+  const me = await requireCan("sales.read");
   const { ref } = await params;
   const sb = await supabaseServer();
   const { data: o } = await sb.from("shop_orders").select("*").eq("ref", ref).maybeSingle();
   if (!o) notFound();
+  // the atelier order made from this one, if any (CON-24)
+  const { data: atelier } = await sb.from("orders").select("number").eq("shop_order_id", o.id).maybeSingle();
   const lines = o.lines as unknown as CartLine[];
   const first = o.customer_name.split(" ")[0];
   const msg = o.lang === "en"
@@ -60,6 +64,16 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
         <p>Sous-total {mad(o.subtotal)} · Livraison {mad(o.delivery)} · <strong>Total {mad(o.total)}</strong>{o.deposit ? ` · Acompte ${mad(o.deposit)}` : ""}</p>
         <p className="meta">Paiement choisi : {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}{o.has_estimate ? " · Prix estimé : confirmez le prix final au client avant fabrication." : ""}</p>
       </section>
+      {atelier ? (
+        <section className="card stack" aria-labelledby="atelier-title">
+          <h2 id="atelier-title">Commande atelier</h2>
+          <p>Transformée en commande atelier <strong style={{ whiteSpace: "nowrap" }}>{atelier.number}</strong> : production, livraison, facture et SAV se suivent là-bas.</p>
+          {o.paid > 0 && <p className="help">{mad(o.paid)} déjà encaissés sur la boutique : enregistrez-les dans les paiements de la commande atelier, avec le moyen et la date.</p>}
+          <p><Link className="btn btn-quiet" href={`/admin/orders/${atelier.number}`}>Ouvrir {atelier.number} <ArrowRight aria-hidden="true" strokeWidth={1.75} /></Link></p>
+        </section>
+      ) : (
+        o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm o={{ ref: o.ref, version: o.version, total: mad(o.total), paid: o.paid > 0 ? mad(o.paid) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
+      )}
       <OrderForm o={{ ref: o.ref, version: o.version, status: o.status, payment_status: o.payment_status, paid: o.paid, staff_note: o.staff_note }} />
     </>
   );
