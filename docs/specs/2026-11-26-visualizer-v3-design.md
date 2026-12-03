@@ -295,15 +295,29 @@ current one.
   panels are code geometry with one carving normal texture baked in Blender; the soft furniture
   (poufs, low sofa, rug, tray table) comes from free models.
 - **As built (P4, styles, living room):** Riad, Japandi and Minimal living rooms, each its own
-  set (`living-<style>.glb`, lite, probe), all within budget (full + probe under 3.1 MB of 5, lite
-  under 0.8 MB of 1.5). Furniture Poly Haven lacks is built in Blender by `scripts/rooms/proc.py`
+  set (`living-<style>.glb`, lite, probe), all within budget (full + probe 2.97 to 4.64 MB of 5
+  once the lived-in props were added, lite at most 1.14 MB of 1.5). Furniture Poly Haven lacks is built in Blender by `scripts/rooms/proc.py`
   under CC0 scanned textures: Riad's cedar console, seddari, kilim, poufs and tray table;
   Japandi's fluted oak sideboard, low sofa, low table, zabuton and jute rug; Minimal's limestone
   console, square-armed linen sofa and wool rug. Each style's dress on the walls is drawn in code
   so it follows the wall the buyer types: `riad.tsx` (zellige wainscot, cedar frieze, mashrabiya,
   brass lanterns), `japandi.tsx` (shoji, oak slat wall, paper lanterns), `minimal.tsx` (one
   colour-field canvas, a black globe floor lamp); their lights come on with the evening lamps.
-  The other rooms show their moderne set in these styles until they are built.
+- **As built (P4, styles, every room):** the hall, bedroom, bath, office and salon followed, made
+  by a generator instead of by hand. `scripts/rooms/slots/<room>.json` names each room's places
+  (under the mirror, the seat, the rug, the plant corner) and the role each place plays;
+  `scripts/rooms/kits.json` says which piece plays each role in each style; `gen.mjs` writes
+  `layouts/<room>-<style>.json` from the two (the living room's three stay hand-written). A slot
+  can be kept to some styles (`only`), drop a kit item (`drop`) or keep one side of a surface
+  clear (`clear: "right"`), and a `fixed` slot places the same piece in every style. All 24 sets are within budget: full plus probe from 2.01 MB (salon, Minimal) to 4.86 MB
+  (bedroom, Riad), lite at most 1.49 MB (bath, Japandi). `lib/roomSet.ts` lists the rooms each style
+  is built for (`STYLE_SETS`); the link keeps `st` when it isn't the default.
+  - The bath candles were a lived-in prop in the Moderne bath only, so they never showed in the
+    default décor and were missing from the generated styles. They are now a `fixed` slot (one
+    brass candleholder, `part` of the Poly Haven model: the whole set of three put two baths over
+    budget) on the right of the basin, in all four styles.
+  - The shop keeps its Moderne set in every style, by choice (2026-12-03): a shop is fitted to its
+    brand, not to a home style. Picking another style there shows the Moderne shop.
 - **Floor choice** (the six scanned floors), **décor level** (bare, styled, lived-in) and wall
   paint kept as it is.
 - The panel lives in `WallPanel.tsx` / `ViewPanel.tsx`, with copy in `studioCopy.ts` (FR and EN).
@@ -359,6 +373,19 @@ current one.
 - `lib/quality.ts` gains `ao`, `grade` and `setLod`. Tier 0 drops N8AO and uses the low-poly LOD
   of the set.
 - Recheck the context-lost fallback (`FlatView`) and reduced motion.
+- **Draw calls, measured again (2026-12-03).** The 155 to 232 calls quoted in P3 were one-off
+  frames: `budget.mjs` read the last frame drawn, and with a draw-on-change view that was the frame
+  where the set faded in and the contact shadow, the environment and the probe were rebuilt. A
+  steady frame at tier 0 is the mirror's reflection (40 to 51 calls), the sun's shadow map (15 to
+  23) and the main view (27 to 40). `budget.mjs` now holds a frame drawn while the camera moves
+  (a zoom) to the budget, and prints the still frame beside it.
+
+  Skipping the shadow map while only the camera moves was tried (it saves its 15 to 23 calls) and
+  dropped: it broke the LED glow and camera-return checks, and the shadows are being redone with
+  the lighting (3D review, 2026-12-03). Per-room numbers are measured again after that. Still to
+  try: `quality.reflectStatic` (tier 0) is declared but nothing reads it, because drei's
+  `MeshReflectorMaterial` draws every frame; merge the code room's static meshes that share a
+  material (the bath's tiles and fittings, the salon's stations); then put `budget.mjs` in CI.
 
 ## Critical files
 - `components/studio/Scene.tsx`: lights, post effects, environment, camera props, time of day.
