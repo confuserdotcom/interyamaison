@@ -7,8 +7,8 @@ The database is Supabase Postgres. Its shape lives in `supabase/migrations/`, on
 | Database | What it is for | Who may change it |
 |---|---|---|
 | Local (Docker) | Your own work and tests | anyone, freely |
-| Demo / test (`interya-test`) | Vercel previews and the owner's demo | **owner's yes each time** |
-| Live (`interya-live`) | Real clients and real money | **owner's yes each time** |
+| Demo (Supabase project "interya-demo") | The owner's demo. Its history has diverged from `main`: see CON-54 | **owner's yes each time** |
+| Live (Supabase project "Interya") | Real clients and real money | **owner's yes each time** |
 
 ## Everyday local commands
 
@@ -45,16 +45,25 @@ Client links (`client_links`) and saved designs (`designs`) follow one pattern. 
 - Public functions that write are rate-limited with `public.take_rate_limit`. Give each visitor a key from a hash of their address (`lib/requests/submit.ts` `ipHash`; never the raw address), and add a site-wide key as well.
 - A check function used in a `check (...)` constraint must return false, never null: wrap it in `coalesce(..., false)`. A null check passes the constraint.
 
-## Applying migrations to demo or live (owner only)
+## Applying migrations to demo or live (owner's yes each time)
+
+Run these from a clean checkout of `origin/main`, so only merged migrations go out. A separate worktree keeps the link out of your own work:
 
 ```bash
-npx supabase link --project-ref <ref>
-npx supabase db push
+git worktree add --detach ../site-migrate origin/main
+cd ../site-migrate
+npx supabase link --project-ref <ref>          # the ref is in the Supabase dashboard URL
+npx supabase migration list --linked           # local and remote columns must match up to the new files
+npx supabase db push --linked --dry-run        # lists exactly what would run
+npx supabase db push --linked --yes            # only if the dry run lists only the new files
+npx supabase migration list --linked           # check: every row now has both columns
 ```
 
-- Do it on the demo database first, and check the preview.
-- On live: do it before merging the code that needs the new shape.
+- If the dry run lists anything you did not expect, or `migration list` shows a remote-only version, stop and ask. It means the database and `main` have diverged.
+- Two migrations with the same version number break `db push`. Check `ls supabase/migrations | tail` before naming a new one.
+- For when to apply (before or after the merge), see `release.md`, step 8.
 - There is no automatic undo. A mistake is fixed with a new migration.
+- When done, remove the worktree: `git worktree remove ../site-migrate`.
 
 ## Never
 

@@ -8,23 +8,30 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Room sets out of git, step 1: manifest, bucket, publish script | PR #121, merged into `main` as `0744339` | CON-14 | Merged; #129 then switched the site to load room sets from the live storage bucket. |
-| Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | PR #118, merged into `main` as `1502fec` | CON-39 | Merged. |
-| Design document type and address codec | PR #122, merged into `main` as `42c17de` | CON-17 | Merged. |
-| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | Owner said yes to merge (2026-12-03). The 3 new `living` files are published to storage. Merging PR #130 once CI is green. |
-| Studio: the salon room and style sets | PR #103, merged into `main` as `3d26533` | CON-26 | Merged. Linear still showed In Review; moved to Done on 2026-12-03. |
-| Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
-| Web order to atelier order: link column | `alaerattale001/con-23-link-column-from-orders-to-shop_orders`, PR (see Linear CON-23) | CON-23 | In review. Local only; demo and live are the owner's step. |
-| Web order to atelier order: the button | `alaerattale001/con-24-convert-to-atelier-order-action-on`, PR (see Linear CON-24), stacked on CON-23 | CON-24 | In review. Local only; demo and live are the owner's step. |
-| Web order to atelier order: browser test in CI | `alaerattale001/con-25-e2e-test-web-order-converted-to`, PR (see Linear CON-25), stacked on CON-24 | CON-25 | In review. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
+| Admin redesign, one area per PR | PR #120 (CON-40 shell), PR #125 (CON-46 UI SDK) | CON-40 onwards | Worked on by the admin redesign sessions. See their Linear issues. |
+
+Merged on 2026-12-03, with the owner's yes:
+
+| What | PR, merge commit | Linear | Live database |
+|---|---|---|---|
+| Room sets: manifest, bucket, publish script | #121, `0744339` | CON-14 | `20261215000001_room_sets_bucket` applied |
+| Room sets load from the live storage bucket | #129, `aa51d53` | CON-14 | 75 set files published |
+| Design document type and address codec | #122, `42c17de` | CON-17 | none needed |
+| Saved designs: `designs` table and private-token functions | #123, `dd0b285` | CON-18 | `20261215000002_designs` applied |
+| Link column `orders.shop_order_id` | #124, `9f6ee51` | CON-23 | `20261216000001_orders_shop_link` applied |
+| "Convert to atelier order" | #127, `37086ad` | CON-24 | `20261216000002_convert_shop_order` applied |
+| Browser test of the conversion, in CI | #128, `357be28` | CON-25 | none needed |
+| Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
+
+The live database ("Interya") now has every migration in `main`, up to `20261216000002`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
 0. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-40 shell, CON-46 UI SDK, then CON-41 Inbox, CON-42 Orders, CON-43 the rest.
-1. CON-14: owner merges the PR. Then the owner (a) applies `20261215000001_room_sets_bucket.sql` to the remote project and (b) runs `publish.mjs --yes` (`docs/runbooks/assets.md`, "Moving the sets to storage"). Then a follow-up removes the files from the working tree.
-2. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
-3. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+1. CON-19: "Save my design" and "Share" in the studio. The live database is ready for it.
+2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
+3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 4. CON-9: measure the studio in the field.
 
 ## Linear map
@@ -48,6 +55,16 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (night): merge, migrate, clean up
+
+- With the owner's yes: merged #126, #121, #122, #129, #123, #124, #127 and #128, each with CI green. Each migration went to live right after its code merged, dry run first (`npx supabase db push --linked --dry-run`, then `--yes`). `npx supabase migration list --linked` on live now matches `main`.
+- Room sets: `node scripts/rooms/publish.mjs --yes` uploaded all 75 files (112 MB) to the live `room-sets` bucket. #129 points the manifest there. Spot check: right content type, one-year cache, size and sha256 match.
+- Demo not changed: it holds admin-v2 migrations that `main` lacks and misses `main`'s `20261207*` to `20261216*`. Logged as CON-54.
+- Lesson: `gh pr merge --delete-branch` on the base of a stacked PR **closes** the PR stacked on it. #127 was closed that way and reopened. Retarget stacked PRs to `main` before merging their base. Added to `docs/runbooks/release.md`.
+- Flaky `e2e:quotes`: it read the order page as soon as the address changed, before the page had drawn. Now waits for the page (in #128).
+- `docs/runbooks/db.md`: real project names, and the order of steps used tonight.
+- Next step: CON-19.
 
 ### 2026-12-03 (studio, evening)
 
@@ -82,7 +99,6 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - How it was tested: the Mac disk was nearly full, so there was no room for a second local Supabase. The migration was applied to the shared local database for the test run, then dropped again, so the shared DB is as before.
 - `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
 - Next step: CON-19, the studio's "save my design" button (server action, `ipHash`, `parseDocument`). It needs CON-17 (PR #122) merged first.
-### 2026-12-03 (late night, CON-23)
 ### 2026-12-03 (late night, CON-24)
 - CON-24: "Créer la commande atelier" on `/admin/commandes/[ref]`. One database function, `convert_shop_order`, creates or finds the client, the atelier order, its lines (plus delivery) and the "created" event, all or nothing. Amounts are copied as charged, never re-priced; lines that do not add up are refused. A second call returns the same atelier order. Once converted, the web order shows a link to it instead of the button.
 - Money taken on the website is not copied into payments (no method or date exists for it); both screens say to record it by hand. Follow-up: CON-52 (needs the owner's yes: payment flows).
@@ -92,6 +108,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-25: `npm run e2e:bridge` (`scripts/e2e/bridge.mjs`) runs in the CI "database e2e" job and is listed in `docs/runbooks/testing.md`. It writes a web order into the local database (checkout itself is proven by `e2e:shop`), converts it with real clicks as staff, and checks client, lines, total, deposit, the money-taken-online notice and event, the link back, and that a second tab converting the same old page lands on the same atelier order. Both sizes, 44 px targets, no sideways scroll.
 - Checks: passes at 1440×900 and 390×844 on a production build.
 - Next step: owner merges #124, #127, then this PR, in that order.
+### 2026-12-03 (late night, CON-23)
 - CON-23: new column `orders.shop_order_id`, unique, with a foreign key to `shop_orders` (`on delete restrict`). Only the server can set it: `authenticated` may update only status, due date and note on orders. Test `tests/db/shoplink.test.ts`: 5 cases pass.
 - Tested the same way as CON-18: the migration was applied to the shared local DB for the run, then dropped again.
 - On the shared local DB, 3 tests in `tests/db/roles.test.ts` fail with or without this column. The likely cause is the schema of other branches on that DB. CI runs a clean DB.
