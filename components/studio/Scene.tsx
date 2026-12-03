@@ -389,7 +389,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // the real furniture set: its size is chosen once, from the step the device starts on, so the
   // frame-rate monitor stepping up or down never downloads the room again
   const [setLod, setSetLod] = useState<Quality["setLod"] | null>(null);
-  const setUrl = setLod && roomSetUrl(spec.room, { setLod }, (navigator as Navigator & { connection?: Network }).connection);
+  const setUrl = setLod && roomSetUrl(spec.room, { setLod }, (navigator as Navigator & { connection?: Network }).connection, false, spec.style);
   const [setShown, setSetShown] = useState(false);
   const xsCount = spec.qty;
   // up close, or through someone's eyes, the glass fills the view: it gets the sharp reflection
@@ -455,7 +455,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
       </Environment>
 
-      <Room room={spec.room} wall={wallHex(spec.wall)} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} setUrl={setUrl} onSet={setSetShown} />
+      <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} setUrl={setUrl} onSet={setSetShown} />
       {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
       <ContactShadows
         // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)

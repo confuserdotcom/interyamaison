@@ -1,14 +1,18 @@
 "use client";
 
 import { enterRoom } from "@/lib/mirror";
-import { WALLS, WALL_LIMITS, type WallId, parseWall, roomIds, wallHex, wallIds } from "@/lib/rooms";
+import { pickableStyles } from "@/lib/roomSet";
+import { type FloorId, WALLS, decorIds, WALL_LIMITS, type WallId, floorIds, parseWall, roomIds, wallHex, wallIds } from "@/lib/rooms";
 import { type Locale, dicts } from "@/lib/site";
 import { useState } from "react";
 import { Choice, Slider } from "./controls";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
-/** the room and the colour of its wall (tab 3, "Mur") */
+/** a small picture of each floor for its chip; zellige is drawn in code, so it gets its glaze */
+const floorSwatch = (id: FloorId) => (id === "zellige" ? "#ebe5da" : `url(/materials/floor-${id}-swatch.webp) center / cover`);
+
+/** the room, the colour of its wall and its floor (tab 3, "Mur") */
 export function WallPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
   const { spec, set, setSpec } = st;
@@ -16,6 +20,10 @@ export function WallPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const custom = spec.wall.startsWith("#");
   const hex = wallHex(spec.wall);
   const z = PL[lang].pos.size;
+  const f = PL[lang].pos.flooring;
+  const dc = PL[lang].pos.decor;
+  const sy = PL[lang].pos.style;
+  const styles = pickableStyles();
   return (
     <>
       <fieldset>
@@ -33,6 +41,21 @@ export function WallPanel({ lang, st }: { lang: Locale; st: StudioState }) {
           <HexInput key={hex} value={hex} label={p.hex} onPick={(c) => set({ wall: c })} />
         </div>
       </fieldset>
+      <fieldset>
+        <legend>{f.title}</legend>
+        <Choice name="floor" ids={floorIds} value={spec.floor} label={(id) => f.floors[id]} swatch={floorSwatch} onPick={(floor) => set({ floor })} />
+      </fieldset>
+      <fieldset>
+        <legend>{dc.title}</legend>
+        <Choice name="decor" ids={decorIds} value={spec.decor} label={(id) => dc.levels[id]} onPick={(decor) => set({ decor })} />
+      </fieldset>
+      {/* only once a second style is built somewhere: no choice that changes nothing */}
+      {styles.length > 1 && (
+        <fieldset>
+          <legend>{sy.title}</legend>
+          <Choice name="style" ids={styles} value={spec.style} label={(id) => sy.styles[id]} onPick={(style) => set({ style })} />
+        </fieldset>
+      )}
       <fieldset className="wall-size">
         <legend>{z.title}</legend>
         <Slider label={z.width} value={spec.ww} min={WALL_LIMITS.width[0]} max={WALL_LIMITS.width[1]} step={WALL_LIMITS.step} typed onChange={(ww) => set({ ww })} />

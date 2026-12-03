@@ -4,13 +4,16 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { ROOM_SIZE, type RoomId } from "@/lib/rooms";
+import { type DecorId, type FloorId, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
 import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
-import { roomProbeUrl } from "@/lib/roomSet";
-import { type RoomSet, useRoomSet } from "./materials";
+import { roomProbeUrl, setStyle } from "@/lib/roomSet";
+import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
+import { JapandiLiving, JapandiShell } from "./japandi";
+import { MinimalLiving, MinimalShell } from "./minimal";
+import { RiadLiving, RiadShell } from "./riad";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
 // hangs on the wall at z = 0 and reflects what is behind the camera, so each room is
@@ -24,7 +27,7 @@ export const C = {
   walnut: "#6f4a33", oak: "#c9a77c", ink: "#2b2420", brass: "#b8935a", stone: "#d9d5ce", glow: "#ffe7b3",
 };
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 /** Furniture in oak or walnut gets the wood grain, not a flat colour. */
 const GRAIN: Record<string, SurfaceId> = { [C.oak]: "oak", [C.walnut]: "walnut" };
@@ -78,7 +81,7 @@ const POT = new THREE.LatheGeometry(potProfile(POT_R, POT_H), 40);
  * snake plant's upright swords, in a lathe-turned pot with soil. The same
  * plant each time for a given spot.
  */
-function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: number; kind?: PlantKind; pot?: string }) {
+export function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: number; kind?: PlantKind; pot?: string }) {
   const [x, y, z] = at;
   const seed = Math.round((x * 31 + z * 17) * 100) >>> 0;
   const plant = useMemo(() => buildPlant(kind, seed, soilHeight(POT_H)), [kind, seed]);
@@ -108,7 +111,9 @@ function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s?: numb
 /** The light of the room's time of day, for what in it is lit: the lamps, the window, the ceiling. */
 export type RoomLight = { day: Daylight; sunAt: V3 };
 const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
-const LightCtx = createContext<RoomLight>(DAY_LIGHT);
+export const LightCtx = createContext<RoomLight>(DAY_LIGHT);
+/** how furnished the room is (lib/rooms.ts decorIds): bare draws no furniture, styled leaves out the set's "lived-" pieces */
+const DecorCtx = createContext<DecorId>("styled");
 
 /** A floor lamp: a frosted shade by day; lit as the light goes, its light falling off as a bulb's does. */
 function Lamp({ at }: { at: V3 }) {
@@ -129,7 +134,7 @@ function Lamp({ at }: { at: V3 }) {
 }
 
 /** A table: top at the given height, four legs. */
-function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; top?: number; color?: string }) {
+export function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; top?: number; color?: string }) {
   const [x, y, z] = at, [w, h, d] = size;
   const lx = w / 2 - 0.04, lz = d / 2 - 0.04;
   return (
@@ -144,22 +149,33 @@ function Table({ at, size, top = 0.035, color = C.walnut }: { at: V3; size: V3; 
 
 // ── surfaces ────────────────────────────────────────────────
 
-type FloorKind = "wood" | "tile" | "checker" | "concrete";
 
 /** A surface repeated across a plane of w × h metres, `tile` metres per repeat. */
-function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
+export function useSurface(id: SurfaceId, w: number, h: number, tile: number) {
   const maps = useMemo(() => repeated(id, w / tile, h / tile), [id, w, h, tile]);
   useEffect(() => () => Object.values(maps).forEach((t) => t.dispose()), [maps]);
   return maps;
 }
 
-/** metres covered by one repeat of each floor */
-const FLOOR_TILE: Record<FloorKind, number> = { wood: 1.1, tile: 1.2, checker: 1.6, concrete: 2.4 };
+/**
+ * Each floor: its scan (none for zellige, drawn in code), the metres one repeat of the scan
+ * covers on the floor, and the drawn surface that stands in until the scan arrives.
+ */
+const FLOORS: Record<FloorId, { scan: ShellScan | null; tile: number; drawn: SurfaceId; drawnTile: number }> = {
+  herringbone: { scan: "floor-herringbone", tile: 3.4, drawn: "wood", drawnTile: 1.1 },
+  oak: { scan: "floor-oak", tile: 1.7, drawn: "wood", drawnTile: 1.1 },
+  terrazzo: { scan: "floor-terrazzo", tile: 1, drawn: "concrete", drawnTile: 2.4 },
+  travertine: { scan: "floor-travertine", tile: 2, drawn: "tile", drawnTile: 1.2 },
+  zellige: { scan: null, tile: 1.2, drawn: "zellige", drawnTile: 1.2 },
+  concrete: { scan: "floor-concrete", tile: 2.4, drawn: "concrete", drawnTile: 2.4 },
+};
+/** metres one repeat of the plaster scan covers */
+const PLASTER_TILE = 3.2;
 
 // ── the shell: walls, floor, ceiling, window ────────────────
 
 type WindowKind = "single" | "wide" | "small";
-type ShellProps = { wall: string; floor: FloorKind; window: WindowKind; children?: ReactNode };
+type ShellProps = { wall: string; floor: FloorId; window: WindowKind; children?: ReactNode };
 
 const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]; bars: number }> = {
   single: { at: [-1.1, 1.65], size: [1.5, 1.7], bars: 2 },
@@ -169,17 +185,20 @@ const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]
 
 /** A painted plaster wall: the paint is the material colour, the plaster its texture. */
 function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
-  const maps = useSurface("plaster", w, h, 1.6);
+  const drawn = useSurface("plaster", w, h, 1.6);
+  // the lime plaster scan, once here, gives the wall its trowel marks; the drawn grain stays as colour
+  const scan = useShellScan("plaster", w / PLASTER_TILE, h / PLASTER_TILE);
+  const maps = scan ? { map: drawn.map, roughnessMap: scan.roughnessMap, normalMap: scan.normalMap } : drawn;
   return (
     <mesh position={at} rotation={[0, ry, 0]} receiveShadow={shadow}>
       <planeGeometry args={[w, h]} />
-      <meshStandardMaterial color={color} {...maps} roughness={1} normalScale={new THREE.Vector2(0.18, 0.18)} />
+      <meshStandardMaterial color={color} {...maps} roughness={1} normalScale={new THREE.Vector2(scan ? 0.35 : 0.18, scan ? 0.35 : 0.18)} />
     </mesh>
   );
 }
 
 /** boxes as [centre, size], merged into one mesh: the white woodwork costs one draw */
-function boxes(list: [V3, V3][]) {
+export function boxes(list: [V3, V3][]) {
   const parts = list.map(([at, size]) => new THREE.BoxGeometry(...size).translate(...at));
   const merged = mergeGeometries(parts)!;
   parts.forEach((g) => g.dispose());
@@ -227,10 +246,14 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
   );
 }
 
-function Shell({ wall, floor, window: kind, children }: ShellProps) {
+/** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx, minimal.tsx), null for the plain shell */
+function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps & { dress?: "riad" | "japandi" | "minimal" | null }) {
   const { W, H, D } = useRoomSize();
   const { day } = useContext(LightCtx);
-  const floorMaps = useSurface(floor, W, D, FLOOR_TILE[floor]);
+  const fl = FLOORS[floor];
+  const drawnFloor = useSurface(fl.drawn, W, D, fl.drawnTile);
+  const scanFloor = useShellScan(fl.scan, W / fl.tile, D / fl.tile);
+  const floorMaps = scanFloor ?? drawnFloor;
   // the window shrinks to the far wall and stays under the ceiling
   const win = useMemo(() => {
     const w0 = WINDOWS[kind];
@@ -267,7 +290,7 @@ function Shell({ wall, floor, window: kind, children }: ShellProps) {
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, 0]} />
       <mesh position={[0, 0, D / 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[W, D]} />
-        <meshStandardMaterial {...floorMaps} roughness={1} normalScale={new THREE.Vector2(0.5, 0.5)} />
+        <meshStandardMaterial key={scanFloor ? floor : fl.drawn} {...floorMaps} roughness={1} normalScale={new THREE.Vector2(0.5, 0.5)} />
       </mesh>
       <mesh position={[0, H, D / 2]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[W, D]} />
@@ -289,6 +312,9 @@ function Shell({ wall, floor, window: kind, children }: ShellProps) {
         <meshStandardMaterial color="#dfe9ee" transparent opacity={0.1} roughness={0.04} metalness={0.2} depthWrite={false} />
       </mesh>
       <SunPatch win={win} W={W} D={D} />
+      {dress === "riad" && <RiadShell win={win} />}
+      {dress === "japandi" && <JapandiShell win={win} />}
+      {dress === "minimal" && <MinimalShell />}
       <Fit>{children}</Fit>
     </group>
   );
@@ -318,7 +344,11 @@ function Fit({ children }: { children?: ReactNode }) {
         if (was) { o.position.x = was.x; o.scale.x = was.sx; } else o.userData.fit = { x: o.position.x, sx: o.scale.x };
         o.visible = true;
         g.updateWorldMatrix(true, true);
-        box.setFromObject(o);
+        // a baked piece's contact shadow spreads past the piece: measure the piece alone
+        if (o.children.some((k) => k.name.endsWith("-shadow"))) {
+          box.makeEmpty();
+          for (const k of o.children) if (!k.name.endsWith("-shadow")) box.expandByObject(k);
+        } else box.setFromObject(o);
         if (box.isEmpty()) continue;
         box.getCenter(c); box.getSize(sz);
         const half = W / 2 - 0.02;
@@ -375,7 +405,10 @@ function fadeTo(list: Fading, k: number) {
 function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
   const refit = useContext(Refit);
   const invalidate = useThree((s) => s.invalidate);
+  const decor = useContext(DecorCtx);
   const pieces = set.pieces;
+  // every piece fades in with the set; the everyday "lived-" ones only draw when the room is lived in
+  const drawn = useMemo(() => (decor === "lived" ? pieces : pieces.filter((o) => !o.name.startsWith("lived-"))), [pieces, decor]);
   const mats = useMemo(() => materialsOf(pieces), [pieces]);
   const fade = useRef<{ t0: number | null; done: boolean }>({ t0: null, done: false });
   useLayoutEffect(() => {
@@ -389,6 +422,8 @@ function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
     return () => fadeTo(mats, 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mats]);
+  // a change of décor: the narrow-wall fit measures again what is drawn
+  useLayoutEffect(() => { refit(); invalidate(); }, [drawn, refit, invalidate]);
   useFrame(({ clock }) => {
     const f = fade.current;
     if (f.done) return;
@@ -397,7 +432,7 @@ function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
     fadeTo(mats, k * k * (3 - 2 * k));
     if (k >= 1) { f.done = true; onShown(); } else invalidate();
   });
-  return <>{pieces.map((o) => <primitive key={o.uuid} object={o} />)}</>;
+  return <>{drawn.map((o) => <primitive key={o.uuid} object={o} />)}</>;
 }
 
 // ── furniture ───────────────────────────────────────────────
@@ -429,18 +464,21 @@ function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
   );
 }
 
-type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
+export type SetProps = { set: RoomSet | null; onSet?: (shown: boolean) => void };
 
 /**
  * A room with a set: its code pieces (`code`) draw at once, the real set fades in over them,
  * and then they go. `children` are drawn either way (what the set does not have yet).
  */
-function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
+export function WithSet({ set, onSet, code, children }: SetProps & { code: ReactNode; children?: ReactNode }) {
+  const bare = useContext(DecorCtx) === "bare";
   // which set has finished fading in: a new set starts hidden again
   const [shownSet, setShownSet] = useState<RoomSet | null>(null);
-  const shown = !!set && shownSet === set;
+  const shown = !bare && !!set && shownSet === set;
   useEffect(() => { onSet?.(shown); }, [shown, onSet]);
   useEffect(() => () => onSet?.(false), [onSet]);
+  // an empty room: only the shell (the set still loads, for when the furniture comes back)
+  if (bare) return null;
   return (
     <>
       {!shown && code}
@@ -473,12 +511,30 @@ function Living(props: SetProps) {
 }
 
 /** The hall: the console, its vase and bowl, the bench and the plant come from the set (layouts/hall.json). */
-function Hall(props: SetProps) {
+/**
+ * One stand-in palette per style, shared by every room: the shapes drawn while a style's baked
+ * set loads (wood: cases and frames; head: headboard; sheet, throw: bedding; rug: rugs and mats).
+ */
+const STYLE_TONES = {
+  riad: { wood: "#6b3f24", head: "#5a3420", sheet: "#efe9df", throw: "#7a2c1f", rug: "#8c2f1f" },
+  japandi: { wood: "#b89770", head: "#b89770", sheet: "#e4dccd", throw: "#3a3836", rug: "#c2a77f" },
+  minimal: { wood: "#d6cdbd", head: "#bdb4a6", sheet: "#f1ede6", throw: "#e6dfd3", rug: "#ddd5c8" },
+} as const;
+type Dress = keyof typeof STYLE_TONES | null;
+
+function Hall({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   const { D } = useRoomSize();
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[0, 0.42, 0.19]} size={[1.1, 0.84, 0.36]} color={t.wood} rough={0.6} />
+          <Box at={[2.2, 0.22, 0.22]} size={[1.0, 0.44, 0.36]} color={t.wood} rough={0.6} />
+          <Box at={[0.3, 0.003, 2.9]} size={[1.1, 0.006, 3.0]} color={t.rug} rough={1} />
+        </>
+      ) : (
         <>
           <Table at={[0, 0, 0.17]} size={[1.1, 0.8, 0.3]} color={C.oak} />
           <Box at={[0, 0.66, 0.17]} size={[1.02, 0.12, 0.26]} color={C.oak} rough={0.6} />
@@ -487,7 +543,7 @@ function Hall(props: SetProps) {
           <Box at={[2.2, 0.22, 0.3]} size={[1.0, 0.44, 0.38]} color={C.oak} />
           <Plant at={[-2.3, 0, 4.6]} s={0.9} />
         </>
-      }
+      )}
     >
       {/* coat pegs, and a coat */}
       <Box at={[2.1, 1.75, 0.02]} size={[1.1, 0.07, 0.03]} color={C.walnut} />
@@ -496,7 +552,8 @@ function Hall(props: SetProps) {
       {/* the front door, on the far wall */}
       <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
       <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
-      <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />
+      {/* the runner: baked with the set in a style */}
+      {!dress && <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />}
       <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
     </WithSet>
   );
@@ -531,18 +588,24 @@ function Basin({ at }: { at: V3 }) {
   );
 }
 
-function Bath(props: SetProps) {
+function Bath({ dress = null, ...props }: SetProps & { dress?: Dress }) {
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[0, 0.405, 0.26]} size={[1.25, 0.81, 0.48]} color={t.wood} rough={0.6} />
+          <Box at={[0.2, 0.003, 3.4]} size={[0.9, 0.006, 0.6]} color={t.rug} rough={1} />
+        </>
+      ) : (
         <>
           <Box at={[0, 0.45, 0.27]} size={[1.25, 0.72, 0.5]} color={C.oak} rough={0.6} />
           <Box at={[0, 0.45, 0.525]} size={[0.012, 0.6, 0.006]} color={C.walnut} />
           <Cyl at={[0.45, 0.92, 0.2]} r={0.035} h={0.14} color={C.sage} />
           <Plant at={[2.5, 0, 2.9]} s={0.7} />
         </>
-      }
+      )}
     >
       {/* tiles half-way up the mirror wall */}
       <WallTiles />
@@ -561,13 +624,34 @@ function Bath(props: SetProps) {
         <boxGeometry args={[0.02, 2.1, 1.5]} />
         <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
       </mesh>
-      <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />
+      {/* the mat: baked with the set in a style */}
+      {!dress && <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />}
     </WithSet>
   );
 }
 
-function Bedroom(props: SetProps) {
+
+function Bedroom({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   const { D } = useRoomSize();
+  if (dress) {
+    const t = STYLE_TONES[dress];
+    return (
+      <WithSet
+        {...props}
+        code={
+          <>
+            <Box at={[0, 0.42, 0.22]} size={[1.2, 0.84, 0.4]} color={t.wood} rough={0.6} />
+            <Box at={[-1.6, 0.003, 1.75]} size={[2.4, 0.006, 1.6]} color={t.rug} rough={1} />
+            <Box at={[-1.72, 0.15, 1.1]} size={[1.7, 0.3, 2.1]} color={t.wood} />
+            <Soft at={[-1.72, 0.4, 1.15]} size={[1.6, 0.22, 2.0]} color={t.sheet} r={0.07} />
+            <Soft at={[-1.72, 0.5, 1.8]} size={[1.7, 0.06, 0.5]} color={t.throw} r={0.025} />
+            <Box at={[-1.72, 0.6, 0.03]} size={[1.7, 1.2, 0.06]} color={t.head} />
+            <Box at={[-2.68, 0.25, 0.24]} size={[0.45, 0.5, 0.4]} color={t.wood} />
+          </>
+        }
+      />
+    );
+  }
   return (
     <WithSet
       {...props}
@@ -580,32 +664,40 @@ function Bedroom(props: SetProps) {
           <Cyl at={[-0.42, 0.92, 0.25]} r={0.05} h={0.2} color={C.walnut} />
           <Ball at={[-0.42, 1.08, 0.25]} r={0.11} color={C.glow} glow />
           <Box at={[0.36, 0.85, 0.25]} size={[0.26, 0.06, 0.2]} color={C.blush} />
-          {/* bed, its head on the left wall */}
-          <Box at={[-1.89, 0.2, 3.4]} size={[2.1, 0.3, 1.7]} color={C.oak} />
-          <Soft at={[-1.84, 0.42, 3.4]} size={[2.0, 0.2, 1.64]} color={C.white} r={0.07} />
-          <Soft at={[-1.44, 0.5, 3.4]} size={[1.2, 0.1, 1.7]} color={C.blush} r={0.045} />
-          <Soft at={[-2.92, 0.75, 3.4]} size={[0.1, 1.0, 1.8]} color={C.sage} r={0.045} />
-          <Soft at={[-2.55, 0.6, 3.0]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
-          <Soft at={[-2.55, 0.6, 3.8]} size={[0.36, 0.16, 0.6]} color={C.white} r={0.07} />
-          <Box at={[-2.72, 0.25, 4.55]} size={[0.38, 0.5, 0.42]} color={C.oak} />
+          {/* bed, its head on the mirror wall */}
+          <Box at={[-1.72, 0.2, 1.12]} size={[1.7, 0.3, 2.1]} color={C.oak} />
+          <Soft at={[-1.72, 0.42, 1.17]} size={[1.64, 0.2, 2.0]} color={C.white} r={0.07} />
+          <Soft at={[-1.72, 0.5, 1.57]} size={[1.7, 0.1, 1.2]} color={C.blush} r={0.045} />
+          <Soft at={[-1.72, 0.75, 0.05]} size={[1.8, 1.0, 0.1]} color={C.sage} r={0.045} />
+          <Soft at={[-2.12, 0.6, 0.4]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+          <Soft at={[-1.32, 0.6, 0.4]} size={[0.6, 0.16, 0.36]} color={C.white} r={0.07} />
+          <Box at={[-2.68, 0.25, 0.24]} size={[0.42, 0.5, 0.38]} color={C.oak} />
         </>
       }
     >
-      <Ball at={[-2.72, 0.66, 4.55]} r={0.12} color={C.glow} glow />
+      <Ball at={[-2.68, 0.66, 0.24]} r={0.12} color={C.glow} glow />
       {/* curtains */}
       <Box at={[-2.15, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
       <Box at={[-0.05, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
-      <Rug at={[-0.3, 0.006, 3.0]} r={1.1} color={C.butter} />
+      <Rug at={[-1.2, 0.006, 2.55]} r={1.1} color={C.butter} />
     </WithSet>
   );
 }
 
-function Office(props: SetProps) {
+function Office({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   const { W } = useRoomSize();
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
     <WithSet
       {...props}
-      code={
+      code={t ? (
+        <>
+          <Box at={[0, 0.37, 0.24]} size={[1.6, 0.74, 0.44]} color={t.wood} rough={0.6} />
+          <Box at={[-1.4, 0.003, 4.35]} size={[2.2, 0.006, 1.6]} color={t.rug} rough={1} />
+          <Table at={[-1.4, 0, 4.85]} size={[1.6, 0.75, 0.8]} color={C.oak} />
+          <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
+        </>
+      ) : (
         <>
           {/* sideboard */}
           <Box at={[0, 0.38, 0.29]} size={[2.5, 0.66, 0.54]} color={C.walnut} rough={0.6} />
@@ -624,18 +716,39 @@ function Office(props: SetProps) {
           <Box at={[W / 2 - 0.18, 1.0, 3.6]} size={[0.34, 2.0, 1.2]} color={C.walnut} rough={0.7} />
           {[0.5, 1.0, 1.5].map((y, i) => <Box key={y} at={[W / 2 - 0.36, y + 0.16, 3.6]} size={[0.02, 0.3, 1.0]} color={[C.blush, C.sky, C.butter][i]} />)}
         </>
-      }
+      )}
     >
       <Lamp at={[-2.6, 0, 3.7]} />
-      <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />
+      {/* the rug: baked with the set in a style */}
+      {!dress && <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />}
     </WithSet>
   );
 }
 
 /** One styling station per mirror: a chair in front of each. */
-function Salon({ xs }: { xs: number[] }) {
+function Salon({ xs, dress = null, ...props }: SetProps & { xs: number[]; dress?: Dress }) {
+  const t = dress ? STYLE_TONES[dress] : null;
   return (
-    <>
+    <WithSet
+      {...props}
+      code={t ? (
+        <>
+          <Box at={[-1.4, 0.3, 4.95]} size={[2.0, 0.6, 0.85]} color={t.sheet} rough={0.9} />
+          <Box at={[-1.4, 0.003, 4.0]} size={[2.4, 0.006, 1.6]} color={t.rug} rough={1} />
+          <Box at={[2.2, 0.5, 5.12]} size={[1.2, 1.0, 0.5]} color={t.wood} rough={0.6} />
+        </>
+      ) : (
+        <>
+          {/* waiting sofa under the window, reception, lounge chair, plant */}
+          <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
+          <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
+          <Box at={[2.2, 0.52, 4.7]} size={[1.2, 1.04, 0.55]} color={C.walnut} rough={0.6} />
+          <Soft at={[-2.5, 0.4, 3.4]} size={[0.7, 0.12, 0.7]} color={C.walnut} r={0.04} />
+          <Soft at={[-2.8, 0.7, 3.4]} size={[0.1, 0.6, 0.7]} color={C.walnut} r={0.04} />
+          <Plant at={[2.7, 0, 3.4]} s={0.8} />
+        </>
+      )}
+    >
       <Box at={[0, 0.8, 0.17]} size={[5.6, 0.045, 0.32]} color={C.walnut} rough={0.5} />
       <Box at={[0, 0.5, 0.05]} size={[5.6, 0.6, 0.06]} color={C.walnut} rough={0.6} />
       {xs.map((x, i) => (
@@ -655,52 +768,52 @@ function Salon({ xs }: { xs: number[] }) {
       {/* globe lights above the stations */}
       {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
       <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
-      {/* waiting bench and reception, at the back */}
-      <Soft at={[-1.5, 0.24, 4.85]} size={[1.9, 0.3, 0.6]} color={C.blush} r={0.06} />
-      <Soft at={[-1.5, 0.62, 5.12]} size={[1.9, 0.5, 0.14]} color={C.blush} r={0.06} />
-      <Box at={[1.9, 0.52, 4.5]} size={[1.2, 1.04, 0.5]} color={C.walnut} rough={0.6} />
-      <Box at={[1.9, 1.06, 4.5]} size={[1.3, 0.04, 0.58]} color={C.white} rough={0.3} />
-      <Plant at={[2.7, 0, 3.4]} s={0.8} />
-    </>
+    </WithSet>
   );
 }
 
-function Shop() {
+function Shop(props: SetProps) {
   const { W } = useRoomSize();
   const clothes = [C.blush, C.sky, C.butter, C.sage, C.white, C.ink];
   return (
-    <>
+    <WithSet
+      {...props}
+      code={
+        <>
+          {/* a stool to try shoes on */}
+          <Cyl at={[-1.5, 0.22, 0.9]} r={0.2} h={0.45} color={C.walnut} />
+          {/* counter at the back, shelving on the left wall, plant */}
+          <Box at={[2.1, 0.5, 4.75]} size={[0.6, 1.0, 0.45]} color={C.oak} rough={0.6} />
+          {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.25, y, 2.6]} size={[0.45, 0.035, 1.5]} color={C.ink} rough={0.5} />)}
+          {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-W / 2 + 0.25, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
+          <Plant at={[2.6, 0, 1.8]} s={0.8} />
+        </>
+      }
+    >
       {/* clothes rail on the mirror wall */}
       <Cyl at={[2.05, 1.6, 0.3]} r={0.014} h={1.5} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
       <Cyl at={[1.32, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
       <Cyl at={[2.78, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
       {clothes.map((color, i) => <Box key={i} at={[1.5 + i * 0.22, 1.16, 0.3]} size={[0.05, 0.8 - (i % 3) * 0.12, 0.42]} color={color} />)}
-      {/* a pouf to try shoes on */}
-      <Cyl at={[-1.5, 0.2, 0.9]} r={0.3} h={0.4} color={C.blush} />
       <Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} />
-      {/* fitting room, counter and shelves at the back */}
+      {/* fitting room curtain at the back */}
       <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
       <Box at={[-2.2, 2.24, 4.9]} size={[1.3, 0.04, 0.08]} color={C.brass} rough={0.4} />
-      <Box at={[1.7, 0.5, 4.3]} size={[1.5, 1.0, 0.55]} color={C.oak} rough={0.6} />
-      <Box at={[1.7, 1.02, 4.3]} size={[1.6, 0.04, 0.62]} color={C.white} rough={0.3} />
-      {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.17, y, 2.6]} size={[0.32, 0.035, 1.6]} color={C.oak} />)}
-      {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-W / 2 + 0.17, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
-      <Plant at={[2.6, 0, 1.8]} s={0.8} />
-    </>
+    </WithSet>
   );
 }
 
 // ── one entry per room ──────────────────────────────────────
 
 type Mood = { ambient: number; sun: number; tint: string };
-const LOOK: Record<RoomId, { floor: FloorKind; window: WindowKind; mood: Mood }> = {
-  living: { floor: "wood", window: "single", mood: { ambient: 0.6, sun: 1.8, tint: "#fff4e2" } },
-  hall: { floor: "wood", window: "small", mood: { ambient: 0.65, sun: 1.5, tint: "#fff1dc" } },
-  bath: { floor: "tile", window: "small", mood: { ambient: 0.7, sun: 1.6, tint: "#f1f6fb" } },
-  bedroom: { floor: "wood", window: "single", mood: { ambient: 0.55, sun: 1.5, tint: "#ffeeda" } },
-  office: { floor: "wood", window: "single", mood: { ambient: 0.65, sun: 1.8, tint: "#fbf7ef" } },
-  salon: { floor: "checker", window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#ffffff" } },
-  shop: { floor: "concrete", window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#fffaf2" } },
+const LOOK: Record<RoomId, { window: WindowKind; mood: Mood }> = {
+  living: { window: "single", mood: { ambient: 0.6, sun: 1.8, tint: "#fff4e2" } },
+  hall: { window: "small", mood: { ambient: 0.65, sun: 1.5, tint: "#fff1dc" } },
+  bath: { window: "small", mood: { ambient: 0.7, sun: 1.6, tint: "#f1f6fb" } },
+  bedroom: { window: "single", mood: { ambient: 0.55, sun: 1.5, tint: "#ffeeda" } },
+  office: { window: "single", mood: { ambient: 0.65, sun: 1.8, tint: "#fbf7ef" } },
+  salon: { window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#ffffff" } },
+  shop: { window: "wide", mood: { ambient: 0.75, sun: 1.9, tint: "#fffaf2" } },
 };
 
 export const moodOf = (room: RoomId) => LOOK[room].mood;
@@ -709,22 +822,29 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
  * The room around the mirror. xs: centre of each mirror, in metres. setUrl: the room's real
  * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
  */
-export function Room({ room, wall, light = DAY_LIGHT, xs, setUrl = null, onSet }: {
-  room: RoomId; wall: string; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, setUrl = null, onSet }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
 }) {
   const look = LOOK[room];
-  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room) : null);
+  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
+  const shown = setStyle(room, style);
+  const dress = shown === "moderne" ? null : shown;
   return (
     <LightCtx.Provider value={light}>
-    <Shell wall={wall} floor={look.floor} window={look.window}>
-      {room === "living" && <Living set={set} onSet={onSet} />}
-      {room === "hall" && <Hall set={set} onSet={onSet} />}
-      {room === "bath" && <Bath set={set} onSet={onSet} />}
-      {room === "bedroom" && <Bedroom set={set} onSet={onSet} />}
-      {room === "office" && <Office set={set} onSet={onSet} />}
-      {room === "salon" && <Salon xs={xs} />}
-      {room === "shop" && <Shop />}
+    <DecorCtx.Provider value={decor}>
+    <Shell wall={wall} floor={floor} window={look.window} dress={dress}>
+      {room === "living" && (dress === "riad" ? <RiadLiving set={set} onSet={onSet} />
+        : dress === "japandi" ? <JapandiLiving set={set} onSet={onSet} />
+        : dress === "minimal" ? <MinimalLiving set={set} onSet={onSet} />
+        : <Living set={set} onSet={onSet} />)}
+      {room === "hall" && <Hall set={set} onSet={onSet} dress={dress} />}
+      {room === "bath" && <Bath set={set} onSet={onSet} dress={dress} />}
+      {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
+      {room === "office" && <Office set={set} onSet={onSet} dress={dress} />}
+      {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} dress={dress} />}
+      {room === "shop" && <Shop set={set} onSet={onSet} />}
     </Shell>
+    </DecorCtx.Provider>
     </LightCtx.Provider>
   );
 }

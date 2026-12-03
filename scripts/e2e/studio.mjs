@@ -418,6 +418,30 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(400);
   check((await b.ev(`${wwField}?.value`)) === "300" && (await b.ev(`document.querySelector('.wall-size input[aria-label^="Hauteur du mur"]')?.value`)) === "240", "a link with a wall size opens with it");
 }
+// the floor and how furnished the room is: chips in the Wall tab, carried by the link and kept from room to room
+{
+  await load("r=living&s=arch&w=80&h=160&f=brass");
+  await clickEl(tabBtn("Mur"));
+  await sleep(400);
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(1200); return shot(name); };
+  const furnished = await top("decor-styled");
+  check(!(await query()).dc, "a furnished room leaves the décor out of the link");
+  await clickEl(option("Terrazzo"));
+  await sleep(800);
+  check((await query()).fl === "terrazzo", `a floor chip goes into the link (fl ${(await query()).fl})`);
+  await clickEl(option("Pièce vide"));
+  await sleep(1000);
+  check((await query()).dc === "bare", `the empty room goes into the link (dc ${(await query()).dc})`);
+  const empty = await top("decor-bare");
+  check(differ(furnished, empty) > 3, `the furniture leaves the room (${differ(furnished, empty).toFixed(1)})`);
+  await clickEl(option("Habitée"));
+  await sleep(1000);
+  check((await query()).dc === "lived", `the lived-in room goes into the link (dc ${(await query()).dc})`);
+  await load("r=bedroom&dc=bare");
+  await clickEl(tabBtn("Mur"));
+  await sleep(400);
+  check(await b.ev(`document.querySelector('.studio-panel input[name=decor]:checked')?.closest('.chip')?.textContent.trim()==='Pièce vide'`), "a link with dc=bare opens on the empty room");
+}
 
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");

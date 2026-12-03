@@ -8,6 +8,9 @@
     { "id": "desk", "model": "painted_wooden_table", "at": [-1.4, 0, 4.85], "face": "wall", "fit": { "height": 0.75 } },
     { "id": "laptop", "model": "classic_laptop", "at": [-1.4, "top:desk", 4.8], "face": "wall", "fit": { "width": 0.34 } },
     { "id": "chair", "model": "dining_chair_02", "at": [-1.4, 0, 4.05], "face": "room", "fit": { "height": 0.9 } },
-    { "id": "bookshelf", "model": "wooden_bookshelf_worn", "at": [2.69, 0, 3.6], "rot": -90, "fit": { "height": 2.0 } }
+    { "id": "bookshelf", "model": "wooden_bookshelf_worn", "at": [2.69, 0, 3.6], "rot": -90, "fit": { "height": 2.0 } },
+    { "id": "lived-binder", "model": "binder_notebook", "at": [-1.0, "top:desk", 4.75], "face": "wall", "rot": -15, "fit": { "width": 0.25 } },
+    { "id": "lived-books", "model": "book_encyclopedia_set_01", "part": "book_encyclopedia_set_01_book0", "at": [0.05, "top:sideboard", 0.2], "face": "room", "fit": { "height": 0.24 } },
+    { "id": "lived-tea", "model": "tea_set_01", "at": [-1.8, "top:desk", 4.8], "face": "wall", "fit": { "width": 0.3 } }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "$comment": "Every model the room sets are built from. All CC0 (public domain). fetch.mjs downloads the glTF at `res` into scripts/rooms/.cache/<id>/.",
+  "$comment": "Every model the room sets are built from. All CC0 (public domain). fetch.mjs downloads the glTF at `res` into scripts/rooms/.cache/<id>/. `textures` are surface scans (1k colour, OpenGL normal and roughness JPGs) for the pieces build.py draws itself (proc.py), into .cache/tex/<id>/.",
   "models": {
     "ClassicConsole_01": {
       "from": "polyhaven",
@@ -174,6 +174,158 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/wooden_bookshelf_worn"
+    },
+    "sofa_03": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/sofa_03"
+    },
+    "painted_wooden_cabinet": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/painted_wooden_cabinet"
+    },
+    "mid_century_lounge_chair": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/mid_century_lounge_chair"
+    },
+    "wooden_stool_02": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/wooden_stool_02"
+    },
+    "worn_metal_rack": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/worn_metal_rack"
+    },
+    "drawer_cabinet": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/drawer_cabinet"
+    },
+    "binder_notebook": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/binder_notebook"
+    },
+    "book_encyclopedia_set_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/book_encyclopedia_set_01"
+    },
+    "brass_candleholders": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/brass_candleholders"
+    },
+    "cardboard_box_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/cardboard_box_01"
+    },
+    "tea_set_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/tea_set_01"
+    },
+    "wicker_basket_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/wicker_basket_01"
+    },
+    "brass_vase_04": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/brass_vase_04"
+    },
+    "antique_ceramic_vase_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/antique_ceramic_vase_01"
+    },
+    "brass_pot_02": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/brass_pot_02"
+    },
+    "modern_arm_chair_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/modern_arm_chair_01"
+    },
+    "coffee_table_round_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/coffee_table_round_01"
+    }
+  },
+  "textures": {
+    "velour_velvet": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/velour_velvet"
+    },
+    "quatrefoil_jacquard_fabric": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/quatrefoil_jacquard_fabric"
+    },
+    "fabric_leather_02": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/fabric_leather_02"
+    },
+    "japanese_cedar_planks": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/japanese_cedar_planks"
+    },
+    "white_oak_veneer": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/white_oak_veneer"
+    },
+    "rough_linen": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/rough_linen"
+    },
+    "hessian_380": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/hessian_380"
+    },
+    "clay_plaster": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/clay_plaster"
     }
   }
 }

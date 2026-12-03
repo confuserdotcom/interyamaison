@@ -1,0 +1,18 @@
+{
+  "$comment": "The living room as Japandi, in the studio's metres (see living.json for the axes and keys). `proc` pieces are drawn by proc.py at their real size (no `fit`): a fluted oak sideboard under the mirror with its top at ROOMS.living's surface (84 cm), a low linen sofa facing the mirror, a low oak table and floor cushions on a jute rug. The shoji screens, oak slat wall and paper lanterns are the studio's own (japandi.tsx), so they follow the wall size.",
+  "room": { "W": 6, "H": 3, "D": 5.4, "window": { "at": [-1.1, 1.65], "size": [1.5, 1.7] } },
+  "pieces": [
+    { "id": "console", "proc": "oak_sideboard", "args": { "width": 1.3, "depth": 0.4, "height": 0.84 }, "at": [0, 0, 0.02], "against": "wall", "face": "room" },
+    { "id": "vase", "model": "ceramic_vase_02", "at": [-0.4, "top:console", 0.2], "face": "room", "fit": { "height": 0.34 } },
+    { "id": "vase-b", "model": "ceramic_vase_04", "at": [-0.2, "top:console", 0.16], "face": "room", "rot": 20, "fit": { "height": 0.18 } },
+    { "id": "bowl", "model": "wooden_bowl_01", "at": [0.38, "top:console", 0.2], "face": "room", "fit": { "width": 0.26 } },
+    { "id": "rug", "proc": "jute_rug", "args": { "width": 2.6, "depth": 1.8 }, "at": [0.6, 0, 3.6], "face": "room" },
+    { "id": "sofa", "proc": "low_sofa", "args": { "length": 2.2, "depth": 0.9 }, "at": [0.8, 0, 4.6], "face": "wall" },
+    { "id": "table", "proc": "low_table", "args": { "width": 1.1, "depth": 0.6, "height": 0.34 }, "at": [0.7, 0, 3.35], "face": "room" },
+    { "id": "cushion-a", "proc": "zabuton", "args": { "size": 0.6 }, "at": [-0.3, 0, 3.0], "face": "room", "rot": 8 },
+    { "id": "cushion-b", "proc": "zabuton", "args": { "size": 0.6 }, "at": [0.95, 0, 2.55], "face": "room", "rot": -6 },
+    { "id": "stool", "model": "wooden_stool_02", "at": [2.2, 0, 4.7], "face": "wall", "fit": { "height": 0.45 } },
+    { "id": "plant", "model": "potted_plant_04", "at": [2.2, "top:stool", 4.7], "face": "wall", "fit": { "height": 0.4 } },
+    { "id": "lived-tea", "model": "tea_set_01", "at": [0.7, "top:table", 3.35], "face": "wall", "fit": { "width": 0.34 } }
+  ]
+}
