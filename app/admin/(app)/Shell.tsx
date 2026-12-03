@@ -1,12 +1,11 @@
 "use client";
-import { Bell, Check, LogOut, Search } from "lucide-react";
+import { Bell, LogOut, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
-import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import {
@@ -25,6 +24,18 @@ import {
   primaryFor,
   type NavItem,
 } from "@/lib/admin/nav";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@/components/admin/ui/menu";
+import type { Theme } from "@/lib/admin/theme";
 import { useThemeChoice } from "../Providers";
 import { ICONS } from "./icons";
 import { openPalette } from "./CommandK";
@@ -70,52 +81,41 @@ function Item({
 
 function UserMenu({ name, role }: { name: string; role: Role }) {
   const { theme, setTheme } = useThemeChoice();
+  // a UI SDK menu (ADR 0005): arrows, typeahead and Esc built in; a sheet on a phone
   return (
-    <DropdownMenu
-      alignment="end"
-      menuWidth={240}
-      renderTrigger={(p) => (
-        <button
-          {...p}
-          type="button"
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-full md:min-h-9 md:min-w-9"
-          aria-label={`${name}, ${ROLE_LABEL[role]} : menu du compte`}
-          data-user-menu
-        >
-          <Avatar name={name} size="sm" tooltip={false} />
-        </button>
-      )}
-      header={
-        <div className="px-3 pt-2 pb-1">
+    <Menu>
+      <MenuTrigger
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-full md:min-h-9 md:min-w-9"
+        aria-label={`${name}, ${ROLE_LABEL[role]} : menu du compte`}
+        data-user-menu
+      >
+        <Avatar name={name} size="sm" tooltip={false} />
+      </MenuTrigger>
+      <MenuContent align="end" className="w-60">
+        <div className="px-2.5 pt-2 pb-1">
           <p className="text-sm font-semibold">{name}</p>
-          <p className="text-xs opacity-70">{ROLE_LABEL[role]}</p>
+          <p className="text-xs text-[var(--color-text-secondary)]">{ROLE_LABEL[role]}</p>
         </div>
-      }
-      items={[
-        {
-          type: "section",
-          title: "Thème",
-          items: THEME_CHOICES.map(({ v, label, I }) => ({
-            id: `theme-${v}`,
-            label,
-            icon: <I aria-hidden="true" strokeWidth={1.75} size={16} />,
-            endContent:
-              theme === v ? (
-                <Check aria-label="choisi" strokeWidth={2} size={16} />
-              ) : undefined,
-            onClick: () => setTheme(v),
-            hasCloseOnSelect: false,
-          })),
-        },
-        { type: "divider" },
-        {
-          id: "signout",
-          label: "Se déconnecter",
-          icon: <LogOut aria-hidden="true" strokeWidth={1.75} size={16} />,
-          onClick: () => void signOut(),
-        },
-      ]}
-    />
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuGroupLabel>Thème</MenuGroupLabel>
+          <MenuRadioGroup<Theme> name="Thème" value={theme} onValueChange={(v) => v && setTheme(v)}>
+            {THEME_CHOICES.map(({ v, label, I }) => (
+              <MenuRadioItem key={v} value={v} label={label} closeOnSelect={false} data-theme-choice={v}>
+                <I aria-hidden="true" strokeWidth={1.75} size={16} />
+                {label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        {/* ends the person's session: an agent may not press it (data-agent-confirm) */}
+        <MenuItem value="signout" label="Se déconnecter" onSelect={() => void signOut()} data-agent-confirm data-signout>
+          <LogOut aria-hidden="true" strokeWidth={1.75} size={16} />
+          Se déconnecter
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   );
 }
 

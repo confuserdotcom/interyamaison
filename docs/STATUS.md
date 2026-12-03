@@ -9,8 +9,8 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | PR #120 (CON-40 shell), PR #125 (CON-46 UI SDK, stacked on #120) | CON-40 onwards | Owner said yes to merge #120 then #125 (2026-12-03). #118 (CON-39) merged as `1502fec`. |
-| "Save and share" in the studio | `alaerattale001/con-19-save-my-design-and-share-in-the-studio`, PR (see CON-19) | CON-19 | In review. Needs no migration: live already has `20261215000002_designs`. Merge needs the owner's yes. |
+| Admin redesign, one area per PR | PR #125 (CON-46 UI SDK) | CON-46, then CON-41 to CON-43 | Owner said yes to merge #125 (2026-12-03). Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`. |
+| "Save and share" in the studio | `alaerattale001/con-19-save-my-design-and-share-in-the-studio`, PR #132 | CON-19 | In review. Needs no migration: live already has `20261215000002_designs`. Merge needs the owner's yes. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -56,6 +56,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (late night): UI SDK and the agent bridge (CON-46)
+
+- Done: `@ui-sdk/core` and `@ui-sdk/react` 0.1.0-beta.24 pinned (ADR 0005). Kit `components/admin/ui/` (Segmented, Menu). Theme switch and the account menu moved to it. `window.agent` bridge in dev and preview only; sign-out has `data-agent-confirm` and is refused to an agent.
+- Checks: `npm run check` green; `npm run build` green; `check:secrets` ok; a `next start` build has no `window.agent` and never fetches the bridge chunk. e2e `admin-agent.mjs` (bridge, keyboard, refusal) and `admin-nav.mjs` pass at 1440 and 390.
+- #120 (CON-40) merged as `732a17d`; `main` merged into #125 and #125 retargeted to `main`.
+- Next: each area PR (CON-41 Inbox first, then CON-42, CON-43) moves its controls to the kit and marks write controls `data-agent-confirm`.
 
 ### 2026-12-03 (night): admin redesign, shell (CON-40)
 
