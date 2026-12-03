@@ -67,6 +67,17 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
 
+**Admin walk-through audit** (local only; it loads demo data into the local database):
+
+```
+npm run db:seed-users
+npm run audit:admin -- http://localhost:3114 1440 900 audit/1440
+npm run audit:admin -- http://localhost:3114 390 844 audit/390
+```
+
+It signs in as the seeded owner, opens every admin page at one size, and writes a screenshot and a
+metrics line per page. The redesign spec uses it for before and after.
+
 **After any build:** `npm run check:secrets` fails if a server key could reach the browser.
 
 ## Which tests to run for a change
@@ -81,6 +92,7 @@ What each admin test walks through is described in `../admin-setup.md`, under "T
 | A room set | `node scripts/rooms/budget.mjs`, `e2e:studio` |
 | A migration or RLS | `npm run test:db`, then the e2e for that admin area |
 | An admin area | its `e2e:<area>` |
+| The admin kit (`components/admin/ui/`) or `app/admin/astryx.css` | `e2e:admin`, `audit:admin`, `e2e:shop` (proves the admin styles did not reach the public site) |
 
 ## Reading a failure
 

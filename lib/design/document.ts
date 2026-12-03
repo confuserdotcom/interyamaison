@@ -1,0 +1,130 @@
+// The design document (CON-17, ADR 0001): everything a client designed in the studio, as one
+// versioned value. Today it holds the room and one piece; `items` is a list so several pieces
+// on a wall (and, later, a saved design) need no new format.
+//
+// The studio address (?r=living&s=arch&w=80…) is one way to write a document down:
+//   fromAddress(query) reads any studio address, old or new, into a document
+//   toAddress(doc)     writes the address the studio puts in the browser bar
+// parseDocument(json) checks a document kept as JSON (a saved design, an order snapshot) and
+// brings every value back within the same limits as an address, through the same codecs in
+// lib/mirror.ts and lib/shop/pieces.ts, so there is one set of rules for both.
+//
+// Prices are never kept here: the server prices a document's pieces with priceFor.
+import { z } from "zod";
+import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
+import { type PieceKind, type PieceSpec, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { pieceHome, placePiece, wallOf } from "@/lib/placement";
+import { DEFAULT_STYLE, DEFAULT_WALL_SIZE, ROOMS, decorIds, floorIds, parseWall, roomIds, styleIds, wallParam } from "@/lib/rooms";
+
+/** The document format's version. Raise it, with an upgrade step in parseDocument, when the shape changes. */
+export const DOC_VERSION = 1;
+
+/** a piece tilts at most 15 degrees either way, in whole degrees */
+export const ROT_MAX = 15;
+export const clampRot = (r: number) => (Number.isFinite(r) ? Math.max(-ROT_MAX, Math.min(ROT_MAX, Math.round(r))) : 0);
+
+const PIECE_KINDS = ["neon", "art", "wood", "wallpaper"] as const satisfies readonly PieceKind[];
+
+/** The room around the pieces: kept from piece to piece. */
+export type RoomFields = Pick<MirrorSpec, "room" | "wall" | "floor" | "decor" | "style" | "ww" | "wh">;
+
+/** A mirror (or a set of identical mirrors), without the room it hangs in or its place. */
+export type MirrorPiece = { kind: "mirror" } & Omit<MirrorSpec, keyof RoomFields | "x" | "y">;
+
+export type DesignItem = {
+  piece: MirrorPiece | PieceSpec;
+  /** where it hangs, in cm: x from the middle of the wall, y from the floor to its bottom edge; null for wallpaper, which covers the wall */
+  at: { x: number; y: number } | null;
+  /** tilt in degrees, clockwise, within ±ROT_MAX */
+  rot: number;
+};
+
+export type DesignDocument = { v: typeof DOC_VERSION } & RoomFields & { items: DesignItem[] };
+
+/** the fields of a MirrorSpec that are the room or the place, not the mirror */
+const NOT_PIECE = new Set<string>(["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y"]);
+
+const roomOf = (s: RoomFields): RoomFields => ({ room: s.room, wall: s.wall, floor: s.floor, decor: s.decor, style: s.style, ww: s.ww, wh: s.wh });
+
+/** The document for a mirror spec as the studio keeps it: the room, and the mirror on its wall. */
+export function mirrorDocument(spec: MirrorSpec): DesignDocument {
+  const mirror = Object.fromEntries(Object.entries(spec).filter(([k]) => !NOT_PIECE.has(k))) as Omit<MirrorPiece, "kind">;
+  return { v: DOC_VERSION, ...roomOf(spec), items: [{ piece: { kind: "mirror", ...mirror }, at: { x: spec.x, y: spec.y }, rot: 0 }] };
+}
+
+/** The document for a non-mirror piece in the room described by spec. */
+export function pieceDocument(spec: RoomFields, piece: PieceSpec, at: { x: number; y: number } | null, rot: number): DesignDocument {
+  return { v: DOC_VERSION, ...roomOf(spec), items: [{ piece, at, rot: at ? clampRot(rot) : 0 }] };
+}
+
+/** Reads a studio address, from any version, into a document. Anything missing or invalid falls back to a safe value. */
+export function fromAddress(query: URLSearchParams): DesignDocument {
+  // the room, and the mirror if the address holds one, through the mirror codec
+  const spec = fromQuery(query);
+  const kind = query.get("type") as PieceKind;
+  if (!PIECE_KINDS.includes(kind)) return mirrorDocument(spec);
+  const piece = pieceFromQuery(kind, query);
+  const asked = query.has("x") && query.has("y") ? { x: +query.get("x")! || 0, y: +query.get("y")! || 0 } : null;
+  const at = placePiece(piece, asked ?? pieceHome(piece) ?? { x: 0, y: 0 }, wallOf({ ww: spec.ww, wh: spec.wh }));
+  return pieceDocument(spec, piece, at, +(query.get("rot") ?? 0));
+}
+
+/** The room part of a piece's address; the same rules as the mirror's (lib/mirror.ts toQuery). */
+function roomQuery(d: RoomFields): string {
+  const q = new URLSearchParams({ r: d.room, c: wallParam(d.wall) });
+  if (d.floor !== ROOMS[d.room].floor) q.set("fl", d.floor);
+  if (d.decor !== "styled") q.set("dc", d.decor);
+  if (d.style !== DEFAULT_STYLE) q.set("st", d.style);
+  if (d.ww !== DEFAULT_WALL_SIZE.ww || d.wh !== DEFAULT_WALL_SIZE.wh) { q.set("ww", String(d.ww)); q.set("wh", String(d.wh)); }
+  return q.toString();
+}
+
+/**
+ * Writes a document as a studio address (without "?"). An address holds one piece, so only the
+ * first item is written; several pieces will need a saved design (ADR 0001).
+ */
+export function toAddress(doc: DesignDocument): string {
+  const [item] = doc.items;
+  if (item.piece.kind === "mirror") {
+    // toQuery reads the fields it knows; "kind" is not one of them
+    return toQuery({ ...item.piece, ...roomOf(doc), x: item.at?.x ?? 0, y: item.at?.y ?? ROOMS[doc.room].y });
+  }
+  const at = item.at ? `&x=${item.at.x}&y=${item.at.y}${item.rot ? `&rot=${item.rot}` : ""}` : "";
+  return `${pieceToQuery(item.piece)}&${roomQuery(doc)}${at}`;
+}
+
+// ── a document kept as JSON ─────────────────────────────────
+// The schema checks the shape and the types; the values are then brought within limits by
+// writing each item as an address and reading it back, so a stored design obeys exactly the
+// rules a link does. Unknown named values (a frame that no longer exists…) fall back to the
+// default, as in a link.
+
+const n = z.number().finite();
+const s = z.string().max(2000);
+const image = s.optional();
+const pieceSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("mirror"), shape: s, custom: z.object({ mm: z.array(z.tuple([n, n])).max(2000) }).nullable(),
+    width: n, height: n, frame: s, thickness: s, glass: s, bevel: z.boolean(), led: s, tone: s, antifog: z.boolean(),
+    mount: s, qty: n, arr: s, gap: n,
+  }),
+  z.object({ kind: z.literal("neon"), text: s, font: s, color: s, width: n, backing: s, outdoor: z.boolean(), glow: n, image }),
+  z.object({ kind: z.literal("art"), art: s, image, width: n, height: n, frame: s }),
+  z.object({ kind: z.literal("wood"), style: s, wood: s, width: n, height: n, led: z.boolean() }),
+  z.object({ kind: z.literal("wallpaper"), pattern: s, color: s, area: n, hanging: z.boolean(), image }),
+]);
+const documentSchema = z.object({
+  v: z.literal(DOC_VERSION),
+  room: z.enum(roomIds), wall: s.refine((w) => parseWall(w) !== null), floor: z.enum(floorIds), decor: z.enum(decorIds), style: z.enum(styleIds),
+  ww: n, wh: n,
+  items: z.array(z.object({ piece: pieceSchema, at: z.object({ x: n, y: n }).nullable(), rot: n })).min(1).max(50),
+});
+
+/** Checks a document kept as JSON. Returns it within limits, or null when it is not a design document. */
+export function parseDocument(input: unknown): DesignDocument | null {
+  const r = documentSchema.safeParse(input);
+  if (!r.success) return null;
+  const doc = { ...r.data, wall: parseWall(r.data.wall)! } as DesignDocument;
+  const read = doc.items.map((item) => fromAddress(new URLSearchParams(toAddress({ ...doc, items: [item] }))));
+  return { ...read[0], items: read.map((d) => d.items[0]) };
+}

@@ -108,10 +108,12 @@
 .adm .field { display: grid; gap: 6px; min-width: 0; }
 .adm .field > span:first-child, .adm .label { font-weight: 500; font-size: 0.9375rem; }
 .adm .help { font-size: 0.8125rem; color: var(--ink-3); margin-top: -2px; }
-.adm label { display: grid; gap: 6px; font-weight: 500; }
-.adm input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-.adm select,
-.adm textarea {
+/* Old form controls only. This file is unlayered, so it would beat Astryx's own field styles
+   (ADR 0004): anything inside an Astryx component (class astryx-*) is left alone. */
+.adm label:not([class*="astryx-"] *) { display: grid; gap: 6px; font-weight: 500; }
+.adm input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="astryx-"] *),
+.adm select:not([class*="astryx-"] *),
+.adm textarea:not([class*="astryx-"] *) {
   font: 400 1rem/1.4 var(--font-text);
   font-variant-numeric: tabular-nums;
   min-height: 44px;
@@ -124,8 +126,8 @@
   transition: border-color 0.15s;
 }
 .adm textarea { resize: vertical; min-height: 88px; }
-.adm input:hover, .adm select:hover, .adm textarea:hover { border-color: var(--ink-3); }
-.adm input:focus-visible, .adm select:focus-visible, .adm textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.adm :is(input, select, textarea):not([class*="astryx-"] *):hover { border-color: var(--ink-3); }
+.adm :is(input, select, textarea):not([class*="astryx-"] *):focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
 .adm [aria-invalid="true"] { border-color: var(--bad) !important; }
 .adm .code-input { font-size: 1.5rem !important; letter-spacing: 0.3em; text-align: center; }
 .adm .msg-error, .adm .field-error { color: var(--bad); font-size: 0.875rem; font-weight: 500; }
