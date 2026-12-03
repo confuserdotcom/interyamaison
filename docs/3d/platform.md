@@ -1,0 +1,60 @@
+# The 3D studio: how it works and where it is going
+
+The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a wall in a furnished room and change it. The detailed design of the current version is in `../specs/2026-11-26-visualizer-v3-design.md`.
+
+## How it works today
+
+| Part | Where | Notes |
+|---|---|---|
+| State | `components/studio/useStudioState.ts` | Everything is in the page address: piece, sizes, room, style, décor level. Copying the address shares the design. |
+| Piece specs | `lib/mirror.ts`, `lib/shop/pieces.ts` | Mirror, neon, art, wood, wallpaper. Each has a typed spec and an address format. |
+| Scene | `components/studio/Scene.tsx`, `rooms.tsx` | three.js through @react-three/fiber and drei. |
+| Placement | `lib/placement.ts`, wall fill, wall sizes | One piece, one wall. |
+| Quality | `lib/deviceTier.ts`, `lib/quality.ts` | Tier 0–2 from the device. Steps down while running if frames drop. |
+| Failure | `components/studio/FlatView.tsx`, used by `Studio.tsx`; `Scene.tsx` listens for `webglcontextlost` | If WebGL is lost, a flat picture replaces the 3D. |
+| Export | `lib/exportSize.ts` | Saves a picture of the scene. |
+| Room sets | `public/rooms/`, built by `scripts/rooms/` | Full and lite version per room, plus a light probe. Size budget enforced. See `../runbooks/assets.md`. |
+| Price | `lib/shop/pricing.ts` | If the piece's size matches a catalogue variant, the catalogue price applies. Otherwise the studio shows an estimate, and the atelier quotes. |
+
+## Strengths
+
+- One price function, shared with the server.
+- Quality adapts to the device.
+- There is a fallback when 3D fails.
+- Room sets are rebuilt from scripts, and their size is checked on every `npm run check`.
+
+## Gaps, by area
+
+| Area | State | What is missing |
+|---|---|---|
+| Saving | Missing | Nothing is saved. An order keeps only the address, at most 600 characters. → ADR 0001 |
+| Several pieces | Missing | The state holds one piece. |
+| Versioning | Missing | The address format has no version, so a change can break old links and orders. |
+| Assets in git | Weak | Room sets are committed. → ADR 0003 |
+| Performance in the field | Not measured | No frame rate or time-to-visible numbers from real phones. → `../quality/METRICS.md` |
+| Online order to workshop | Missing | → ADR 0002 |
+
+## Direction
+
+1. **A design document** (ADR 0001).
+   - Contents: a versioned JSON with room, style, décor, wall, and `items[]`. Each item holds a piece spec and its placement.
+   - The studio reads and writes it.
+   - The address becomes one way to store it.
+   - Old addresses keep loading.
+   - Saved by private link; copied into orders and quotes.
+2. **Remaining visualizer v3 phases** (see the spec):
+   - close-up
+   - photo HD
+   - AR
+   - the client's own wall from a photo
+   - polish
+3. **Several pieces on a wall**, once the document holds a list.
+4. **A room designer** for whole rooms, later. It reuses the same document, scene, pricing and assets. It is not started until 1 and 3 are done.
+
+## Open questions, to check when the work starts
+
+- AR on iPhone and Android: which format, and which phones.
+- Phone heat and battery over a long session.
+- Can someone else rebuild every room set on another machine? Blender version, sources still online.
+- Caching of room sets once they move out of git.
+- Accessibility of the 3D canvas itself: what a screen reader user gets.

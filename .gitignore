@@ -10,8 +10,6 @@ out/
 next-env.d.ts
 *.tsbuildinfo
 shots/
-AGENTS.md
-CLAUDE.md
 .vercel
 !.env.example
 supabase/.temp/
