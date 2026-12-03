@@ -14,6 +14,7 @@ Last updated: 2026-12-03
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
 | Web order to atelier order: link column | `alaerattale001/con-23-link-column-from-orders-to-shop_orders`, PR (see Linear CON-23) | CON-23 | In review. Local only; demo and live are the owner's step. |
+| Web order to atelier order: the button | `alaerattale001/con-24-convert-to-atelier-order-action-on`, PR (see Linear CON-24), stacked on CON-23 | CON-24 | In review. Local only; demo and live are the owner's step. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
@@ -66,6 +67,11 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
 - Next step: CON-19, the studio's "save my design" button (server action, `ipHash`, `parseDocument`). It needs CON-17 (PR #122) merged first.
 ### 2026-12-03 (late night, CON-23)
+### 2026-12-03 (late night, CON-24)
+- CON-24: "Créer la commande atelier" on `/admin/commandes/[ref]`. One database function, `convert_shop_order`, creates or finds the client, the atelier order, its lines (plus delivery) and the "created" event, all or nothing. Amounts are copied as charged, never re-priced; lines that do not add up are refused. A second call returns the same atelier order. Once converted, the web order shows a link to it instead of the button.
+- Money taken on the website is not copied into payments (no method or date exists for it); both screens say to record it by hand. Follow-up: CON-52 (needs the owner's yes: payment flows).
+- Checks: `tests/db/convert.test.ts` 6 pass, `tests/db/shoplink.test.ts` 5 pass (migrations applied to the local DB for the run, then removed again); `lib/admin/convert.test.ts` 4 pass; `npm run check` exit 0, 870 tests; the browser walk `scripts/e2e/bridge.mjs` passes at 1440×900 and 390×844 on a production build (it ships with CON-25).
+- Next step: CON-25, put `scripts/e2e/bridge.mjs` in `package.json` and CI.
 - CON-23: new column `orders.shop_order_id`, unique, with a foreign key to `shop_orders` (`on delete restrict`). Only the server can set it: `authenticated` may update only status, due date and note on orders. Test `tests/db/shoplink.test.ts`: 5 cases pass.
 - Tested the same way as CON-18: the migration was applied to the shared local DB for the run, then dropped again.
 - On the shared local DB, 3 tests in `tests/db/roles.test.ts` fail with or without this column. The likely cause is the schema of other branches on that DB. CI runs a clean DB.

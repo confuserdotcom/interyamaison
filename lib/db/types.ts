@@ -1961,6 +1961,9 @@ isOneToOne: false
 "client_view_core":
 { Args: { "p_token": string }; Returns: Json
                            },
+"convert_shop_order":
+{ Args: { "p_phone": string,"p_ref": string,"p_version": number }; Returns: string
+                           },
 "count_stock":
 { Args: { "p_counts": Json,"p_reason": string }; Returns: Json
                            },
