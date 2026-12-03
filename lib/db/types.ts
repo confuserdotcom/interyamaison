@@ -303,6 +303,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"designs": {
+                  Row: {
+                    "contact": string | null,"created_at": string,"document": Json,"id": string,"token": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contact"?: string | null,"created_at"?: string,"document": Json,"id"?: string,"token": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "contact"?: string | null,"created_at"?: string,"document"?: Json,"id"?: string,"token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"deliveries": {
                   Row: {
                     "address": string | null,"cancelled_at": string | null,"city": string | null,"cod_c": number,"cod_payment": string | null,"courier": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"driver_id": string | null,"fee_c": number,"id": string,"install": boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note": string | null,"order_id": string,"out_at": string | null,"planned_on": string | null,"signature_path": string | null,"signed_by": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"updated_at": string,"updated_by": string | null,"version": number
@@ -1964,6 +1978,15 @@ isOneToOne: false
                            },
 "delivery_step":
 { Args: { "p_id": string,"p_signature"?: string,"p_signed_by"?: string,"p_to": Database["public"]['Enums']["delivery_status"] }; Returns: Json
+                           },
+"open_design":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"save_design":
+{ Args: { "p_contact"?: string,"p_doc": Json,"p_ip_hash"?: string }; Returns: string
+                           },
+"update_design":
+{ Args: { "p_doc": Json,"p_ip_hash"?: string,"p_token": string }; Returns: boolean
                            },
 "demo_state":
 { Args: Record<PropertyKey, never>; Returns: Json
