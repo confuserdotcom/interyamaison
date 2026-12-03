@@ -804,7 +804,7 @@ function Shop(props: SetProps) {
       code={
         <>
           {/* a stool to try shoes on */}
-          <Cyl at={[-1.5, 0.22, 0.9]} r={0.2} h={0.45} color={C.walnut} />
+          <Cyl at={[0.85, 0.22, 0.9]} r={0.2} h={0.45} color={C.walnut} />
           {/* counter at the back, shelving on the left wall, plant */}
           <Box at={[2.1, 0.5, 4.75]} size={[0.6, 1.0, 0.45]} color={C.oak} rough={0.6} />
           {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.25, y, 2.6]} size={[0.45, 0.035, 1.5]} color={C.ink} rough={0.5} />)}

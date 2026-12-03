@@ -1,5 +1,5 @@
 {
-  "$comment": "The shop's set, in the studio's metres (see living.json for the axes). The floor mirror stands alone on the mirror wall; the clothes rail beside it, the fitting-room curtain, the folded clothes and the rug stay drawn in code. The set holds a stool to try shoes on, the open shelving on the left wall, the counter with a vase at the back and a plant. The counter sits right of and behind the studio's default camera (lib/camera.ts HOME, x 0.94, z 4.19), not over it. rooms.tsx Shop() draws the same layout in code.",
+  "$comment": "The shop's set, in the studio's metres (see living.json for the axes). The floor mirror stands alone on the mirror wall; the clothes rail beside it, the fitting-room curtain, the folded clothes and the rug stay drawn in code. The set holds a stool to try shoes on, beside the mirror where the first view shows it (lived in: a jacket left on it), the open shelving on the left wall, the counter with a vase at the back and a plant. The counter sits right of and behind the studio's default camera (lib/camera.ts HOME, x 0.94, z 4.19), not over it. rooms.tsx Shop() draws the same layout in code.",
   "room": {
     "W": 6,
     "H": 3,
@@ -20,7 +20,7 @@
       "id": "stool",
       "model": "wooden_stool_02",
       "at": [
-        -1.5,
+        0.85,
         0,
         0.9
       ],
@@ -135,6 +135,25 @@
       "fit": {
         "width": 0.4
       }
+    },
+    {
+      "id": "lived-jacket",
+      "cloth": {
+        "size": [
+          0.42,
+          0.55
+        ],
+        "mat": "linen-rust",
+        "frames": 80,
+        "on": "stool",
+        "hang": 0.28
+      },
+      "at": [
+        0.85,
+        0,
+        0
+      ],
+      "rot": -8
     }
   ]
 }

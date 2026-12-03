@@ -109,6 +109,25 @@
       "fit": {
         "width": 0.42
       }
+    },
+    {
+      "id": "lived-throw",
+      "cloth": {
+        "size": [
+          0.28,
+          0.75
+        ],
+        "mat": "linen-rust",
+        "frames": 80,
+        "on": "commode",
+        "hang": 0.42
+      },
+      "at": [
+        0.01,
+        0,
+        0
+      ],
+      "rot": 4
     }
   ]
 }

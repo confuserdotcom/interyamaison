@@ -9,6 +9,7 @@
     { "id": "sofa", "proc": "block_sofa", "args": { "length": 2.3, "depth": 0.95 }, "at": [0.6, 0, 4.65], "face": "wall" },
     { "id": "table", "model": "coffee_table_round_01", "at": [0.6, 0, 3.4], "face": "wall", "fit": { "width": 0.9 } },
     { "id": "chair", "model": "modern_arm_chair_01", "at": [-1.55, 0, 3.4], "face": "wall", "rot": -65, "fit": { "height": 0.8 } },
-    { "id": "lived-tea", "model": "tea_set_01", "at": [0.5, "top:table", 3.4], "face": "wall", "fit": { "width": 0.34 } }
+    { "id": "lived-tea", "model": "tea_set_01", "at": [0.5, "top:table", 3.4], "face": "wall", "fit": { "width": 0.34 } },
+    { "id": "lived-throw", "cloth": { "size": [0.36, 0.75], "mat": "linen-stone", "frames": 80, "on": "console", "hang": 0.42 }, "at": [0, 0, 0], "rot": -4 }
   ]
 }
