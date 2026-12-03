@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Role } from "@/lib/auth/access";
-import { groupsFor } from "@/lib/admin/nav";
+import { placesFor } from "@/lib/admin/nav";
 import { type Hit, groupHits } from "@/lib/admin/search/kinds";
 import { searchAction } from "./search/actions";
 
@@ -50,7 +50,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
 
   const rows: Row[] = useMemo(() => {
     const term = q.trim().toLowerCase();
-    const places = groupsFor(role).flatMap((g) => g.items)
+    const places = placesFor(role)
       .filter((i) => !term || i.label.toLowerCase().includes(term))
       .map((i) => ({ key: `p-${i.href}`, group: "Aller à", title: i.label, meta: "", href: i.href }));
     const found = groupHits(hits).flatMap((g) => g.hits.map((h) => ({

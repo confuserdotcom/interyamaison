@@ -66,7 +66,7 @@ async function browser(id, { iphone = false } = {}) {
 const id = `e2e-${w}-${Date.now()}`;
 const b = await browser(id);
 check(await b.ev("!!document.querySelector('[data-push-hint]')"), `${tag} home: a hint to turn phone alerts on`);
-await b.click(w >= 900 ? "[data-notif-link-desk]" : "[data-notif-link]");
+await b.click("[data-notif-link]");
 check(await b.wait("location.pathname === '/admin/notifications'"), `${tag} bell: opens the notifications page`);
 check(await b.wait("!!document.querySelector('[data-push-state=\"ready\"]')"), `${tag} page: this device is ready to be turned on (${await b.ev("document.querySelector('[data-push-state]')?.dataset.pushState")}; ${b.errors.slice(0, 2).join(" | ")})`);
 await b.click("[data-push-on]");
@@ -132,7 +132,7 @@ check(!!(await until(async () => !(await svc.from("push_subscriptions").select("
 // ---- layout
 await b.go(`${base}/admin/notifications`);
 check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} page: no sideways scroll`);
-const small = await b.ev(`[...document.querySelectorAll('main button, main .check-row, .icon-btn, [data-notif-link-desk]')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim() || e.className).slice(0, 3)`);
+const small = await b.ev(`[...document.querySelectorAll('[role=main] button, [role=main] .check-row, .icon-btn, [data-notif-link]')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim() || e.className).slice(0, 3)`);
 check(small.length === 0, `${tag} page: every control is at least 44px (${small.join(" | ")})`);
 check(b.errors.length === 0, `${tag} page: no console errors (${b.errors.slice(0, 3).join(" | ")})`);
 

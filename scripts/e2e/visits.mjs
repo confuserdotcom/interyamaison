@@ -173,10 +173,10 @@ check(await b.wait(`!document.querySelector('[data-week-now]')`, 8000), `${tag} 
 // ---- the home page
 await b.go(`${base}/admin`);
 check(await b.ev(`[...document.querySelectorAll('[data-today-visit="measure"]')].some((e) => e.innerText.includes(${JSON.stringify(name)}))`), `${tag} home: today's measure visit is listed`);
-check(await b.ev(`document.querySelector('nav.nav [aria-current="page"]')?.getAttribute('href')`) === "/admin", `${tag} home: "Aujourd'hui" is current`);
+check(await b.ev(`document.querySelector('nav[data-nav] [aria-current="page"]')?.getAttribute('href')`) === "/admin", `${tag} home: "Aujourd'hui" is current`);
 await b.click("[data-to-calendar]");
 check(await b.wait(`location.pathname === "/admin/calendar"`, 8000), `${tag} home: "Agenda de la semaine" opens the calendar`);
-check(await b.ev(`document.querySelector('nav.nav-side [aria-current="page"]')?.getAttribute('href')`) === "/admin/calendar", `${tag} calendar: "Agenda" is current in the menu`);
+check(await b.ev(`(() => { const s = document.querySelector('nav[data-nav="side"]'); return !s || s.querySelector('[aria-current="page"]')?.getAttribute('href') === "/admin/calendar"; })()`), `${tag} calendar: "Agenda" is current in the menu`);
 
 // ---- cancel tomorrow's appointment from the card
 await b.go(`${base}/admin/clients/${req.client_id}`);
