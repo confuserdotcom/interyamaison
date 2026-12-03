@@ -10,6 +10,7 @@ Last updated: 2026-12-03
 |---|---|---|---|
 | Database e2e in CI | `alaerattale001/con-7-run-database-e2e-tests-in-ci`, PR #119 | CON-7 | In review, CI green. Needs the owner's yes to merge. |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
+| Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
@@ -41,6 +42,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (late night, CON-18)
+
+- New migration `20261215000001_designs.sql`. Visitors reach a design only by its 64-hex token, through `save_design`, `open_design` and `update_design`. The team can read designs but not write them. Saves are rate-limited per visitor and site-wide.
+- `tests/db/designs.test.ts`: 8 cases, all pass. They caught a real hole: the shape check returned null for a document with no `items`, and a null check lets the row in. Fixed with `coalesce(…, false)`, and the rule is now in `docs/runbooks/db.md`.
+- How it was tested: the Mac disk was nearly full, so there was no room for a second local Supabase. The migration was applied to the shared local database for the test run, then dropped again, so the shared DB is as before.
+- `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
+- Next step: CON-19, the studio's "save my design" button (server action, `ipHash`, `parseDocument`). It needs CON-17 (PR #122) merged first.
 
 ### 2026-12-03 (night)
 

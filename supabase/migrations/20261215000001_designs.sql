@@ -13,11 +13,15 @@
 -- the shape of a design document, version 1: an object with v = 1 and 1 to 50 items, at most 64 KB
 create function public.design_ok(p_doc jsonb) returns boolean
 language sql immutable set search_path = '' as $$
-  select jsonb_typeof(p_doc) = 'object'
-     and p_doc -> 'v' = '1'::jsonb
-     and jsonb_typeof(p_doc -> 'items') = 'array'
-     and jsonb_array_length(p_doc -> 'items') between 1 and 50
-     and octet_length(p_doc::text) <= 65536
+  -- coalesce: a missing key makes the test null, and a null check passes a constraint and
+  -- slips past "if not"; it must be a plain false
+  select coalesce(
+       jsonb_typeof(p_doc) = 'object'
+       and p_doc -> 'v' = '1'::jsonb
+       and jsonb_typeof(p_doc -> 'items') = 'array'
+       and jsonb_array_length(p_doc -> 'items') between 1 and 50
+       and octet_length(p_doc::text) <= 65536,
+     false)
 $$;
 
 create table public.designs (

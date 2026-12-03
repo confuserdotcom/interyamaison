@@ -37,6 +37,14 @@ npm run db:stop           # stop it
 
 A migration that changes or removes data, or locks a large table, needs an ADR first.
 
+### Data a visitor reaches by a private link
+
+Client links (`client_links`) and saved designs (`designs`) follow one pattern. Copy it for anything new of that kind:
+- The token is `public.new_token()`: 64 hex characters, 256 bits. The column has `check (token ~ '^[0-9a-f]{64}$')` and `unique`.
+- Visitors have no select policy on the table. They go through `security definer set search_path = ''` functions that take the token and return nothing for a wrong one.
+- Public functions that write are rate-limited with `public.take_rate_limit`. Give each visitor a key from a hash of their address (`lib/requests/submit.ts` `ipHash`; never the raw address), and add a site-wide key as well.
+- A check function used in a `check (...)` constraint must return false, never null: wrap it in `coalesce(..., false)`. A null check passes the constraint.
+
 ## Applying migrations to demo or live (owner only)
 
 ```bash
