@@ -45,9 +45,10 @@ export function glowBand(outline: Pt[], rings = 10, reach = GLOW_REACH) {
  * - the front strip blooms only in the evening, softly.
  */
 export const BLOOM_FROM = 1.6;
-export function ledLevels(evening: boolean) {
+export function ledLevels(evening: boolean, night = 0) {
+  // deep in the night the LEDs carry the room alone: they read stronger still
   return evening
-    ? { halo: 1.05, strip: 2.1, stripGlow: 0.26 }
+    ? { halo: 1.05 + 0.45 * night, strip: 2.1 + 0.6 * night, stripGlow: 0.26 + 0.12 * night }
     : { halo: 0.35, strip: 1.25, stripGlow: 0.1 };
 }
 

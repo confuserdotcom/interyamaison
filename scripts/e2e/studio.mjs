@@ -488,6 +488,24 @@ check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse"
 await sleep(1500);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
+// another kind of piece taken from the close-up, then the mirror again: the room view is back
+// (the close-up used to stay put, with the orbit held off, until the page was loaded again)
+{
+  const kindLabel = (t) => `[...document.querySelectorAll('label')].find((l) => l.textContent.trim() === ${JSON.stringify(t)})`;
+  await clickEl(tabBtn("Modèle"));
+  // the lighting group stays open from before; picking in it is what flies to the close-up
+  if (!(await b.ev(`!!${summary("Éclairage")}?.parentElement.open`))) await clickEl(summary("Éclairage"));
+  await clickEl(option("En façade"));
+  await sleep(1500);
+  const lightAgain = await shot("closeup-light2");
+  check(differ(home2, lightAgain) > 12, `lighting flies to the close-up again (${differ(home2, lightAgain).toFixed(1)})`);
+  check(await clickEl(kindLabel("Néon")), "the neon can be picked from the close-up");
+  await sleep(1200);
+  check(await clickEl(kindLabel("Miroir")), "and the mirror again");
+  await sleep(1500);
+  const home3 = await shot("closeup-home3");
+  check(differ(home2, home3) < differ(home2, lightAgain) / 4, `leaving the close-up for another piece brings the room back (${differ(home2, home3).toFixed(1)})`);
+}
 
 // the real finishes arrive in the background, every file of them, and nothing fails
 const files = ["oak-color", "oak-rough", "oak-normal", "walnut-color", "walnut-rough", "walnut-normal", "brushed-rough", "brushed-normal"].map((f) => `${f}.webp`).concat("studio.hdr");

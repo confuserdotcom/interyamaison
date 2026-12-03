@@ -82,7 +82,7 @@ group("visibleRange on a leaning floor mirror", () => {
   });
 
   it("depends on the distance, unlike a hung mirror", () => {
-    const short = spec({ shape: "rect", width: 60, height: 100, mount: "floor" });
+    const short = spec({ room: "salon", shape: "rect", width: 60, height: 100, mount: "floor" });
     const near = visibleRange(short, 165, 0.8)!, far = visibleRange(short, 165, 2.5)!;
     expect(Math.abs(near.to - far.to)).toBeGreaterThan(1);
   });

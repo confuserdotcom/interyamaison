@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, fromQuery, heightRange, measure,
+  DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, floorStand, fromQuery, heightRange, measure, placement,
   normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
 import { shapeIds } from "./site";
 import { makeShape, parseSvg } from "./customOutline";
+import { furnitureOf, wallOf } from "./placement";
 
 const spec = (patch: Partial<MirrorSpec> = {}): MirrorSpec => ({ ...DEFAULT_SPEC, ...patch });
 
@@ -86,6 +87,41 @@ describe("normalize", () => {
   });
   it("puts a floor mirror on the floor", () => {
     expect(normalize(spec({ mount: "floor", y: 120 })).y).toBe(0);
+  });
+});
+
+describe("a floor mirror and the furniture", () => {
+  const floor = (o: Partial<MirrorSpec>) => normalize(spec({ mount: "floor", shape: "rect", x: 0, ...o }));
+  it("stands on the furniture when the row fits on it and under the ceiling", () => {
+    const s = floor({ room: "bedroom", width: 60, height: 120 });
+    expect(floorStand(s).at).toBe("on");
+    expect(placement(s).base).toBeCloseTo(ROOMS.bedroom.surface / 100, 2);
+  });
+  it("goes beside the furniture, on the floor, when too tall, too wide or by a basin", () => {
+    for (const o of [{ room: "bedroom", width: 60, height: 200, wh: 260 }, { room: "hall", width: 130, height: 160 }, { room: "bath", width: 50, height: 120 }] as const) {
+      const s = floor(o);
+      const f = furnitureOf(s.room, wallOf(s))!;
+      expect(floorStand(s).at, o.room).not.toBe("on");
+      expect(placement(s).base, o.room).toBeLessThan(0.05);
+      // never through the furniture
+      const half = setSize(s).w / 2;
+      expect(s.x - half >= f.x + f.w / 2 || s.x + half <= f.x - f.w / 2, o.room).toBe(true);
+    }
+  });
+  it("stays where it is where there is no furniture", () => {
+    expect(floor({ room: "salon", width: 60, height: 160, x: 20 }).x).toBe(20);
+    expect(placement(floor({ room: "shop", width: 60, height: 160 })).base).toBeLessThan(0.05);
+  });
+  it("never ends up in the furniture, whatever the size, room or wall", () => {
+    for (const room of roomIds) for (const width of [40, 80, 140]) for (const height of [60, 140, 200]) for (const x of [-200, -40, 0, 40, 200]) for (const ww of [180, 300, 600]) {
+      const s = floor({ room, width, height, x, ww });
+      const f = furnitureOf(room, wallOf(s));
+      if (!f) continue;
+      const half = setSize(s).w / 2;
+      const clear = s.x - half >= f.x + f.w / 2 || s.x + half <= f.x - f.w / 2;
+      // where no side has room for it (a narrow wall), it is the one case left on the floor in front
+      if (!clear && floorStand(s).at !== "on") expect(slideRange(s), `${room} ${width}x${height} on ${ww}`).toBeLessThan(f.w / 2 + half + 3);
+    }
   });
 });
 

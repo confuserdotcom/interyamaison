@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Packs a room set built by build.py (scripts/rooms/out/<room>.glb) for the web:
 //   public/rooms/<room>.glb       full: 1K textures, every triangle
-//   public/rooms/<room>-lite.glb  low tier: 512 textures, about half the triangles, no "lived-" props
+//   public/rooms/<room>-lite.glb  low tier: 512 textures, about half the triangles, only the draped "lived-" cloths
 //   public/rooms/<room>-probe.hdr the light seen from the mirror, unchanged
 // Geometry is meshopt-compressed (EXT_meshopt_compression, decoded by three's GLTFLoader through
 // drei's useGLTF). Textures are WebP (EXT_texture_webp): KTX2 needs toktx, which is not packaged
@@ -59,11 +59,13 @@ function capTriangles(maxTris, maxError) {
  * occlusion texture; the contact-shadow planes have no second UV set and keep their own texture.
  */
 /**
- * Drops the "lived-" props and their contact shadows. The lite set is for slow phones and
- * connections, which see the room furnished: on them, lived-in looks the same as furnished.
+ * Drops the small "lived-" props and their contact shadows: the lite set is for slow phones and
+ * connections. The draped cloths (a throw, a towel: one sheet, a texture the set mostly has
+ * already) stay, so lived-in still reads as lived in there.
  */
+const SOFT = /^lived-(throw|towel|jacket)/;
 function dropLived(doc) {
-  for (const node of doc.getRoot().listNodes()) if (node.getName().startsWith("lived-")) node.dispose();
+  for (const node of doc.getRoot().listNodes()) if (node.getName().startsWith("lived-") && !SOFT.test(node.getName())) node.dispose();
 }
 
 function attachOcclusion(doc, room, png) {

@@ -53,9 +53,16 @@ Then open http://localhost:3112/fr/pieces/<room> on a phone-sized window and a d
   node scripts/rooms/publish.mjs --local
 
   # the real project: the owner runs this. Keys come from the shell, never from a file in the repo.
-  ROOMS_SUPABASE_URL=https://<project>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<service key> \
+  # read -s keeps the key off the screen and out of the shell history.
+  read -s "KEY?Paste the secret key, then Enter: "; echo
+  ROOMS_SUPABASE_URL=https://bsbenywrlxxrfmuewcfw.supabase.co SUPABASE_SERVICE_ROLE_KEY=$KEY \
     node scripts/rooms/publish.mjs --yes
+  unset KEY
   ```
+
+  The key: Supabase dashboard, the project, Project Settings, API Keys. Use the **secret** key
+  (it starts `sb_secret_`). The older "service_role" key under Legacy API keys works too.
+  Never paste it into a chat, a file or a commit.
 
   Then commit `lib/roomFiles.json`. A file already uploaded is skipped; sets you did not re-pack stay as they were.
 
