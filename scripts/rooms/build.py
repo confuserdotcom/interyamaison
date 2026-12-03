@@ -257,7 +257,7 @@ def drape(p):
     ob.matrix_world = Matrix.Translation(bl(x, y, z)) @ Matrix.Rotation(math.radians(p.get("rot", 0)), 4, "Z") @ Matrix.Rotation(math.radians(c.get("tilt", 0)), 4, "X")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     ob.data.materials.append(proc.mats()[c["mat"]])
-    colliders = list(pieces.values()) + [bpy.data.objects["floor"], bpy.data.objects["mirror-wall"], bpy.data.objects["left"], bpy.data.objects["right"]]
+    colliders = list(pieces.values()) + stops
     for o in colliders:
         if not any(m.type == "COLLISION" for m in o.modifiers):
             o.modifiers.new("collision", "COLLISION")
@@ -296,8 +296,30 @@ def drape(p):
     return ob
 
 
+def stop(name, centre, size):
+    """A solid block for the cloth to land on, never exported. The shell's floor and walls are
+    single faces that face away from the room (quad()'s winding), and Blender's cloth passes
+    straight through a face from its back: a throw that hangs past the sofa arm would fall
+    through the floor and drag the rest with it."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=centre)
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    ob.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return ob
+
+
+T = 0.3  # the blocks' thickness, behind each surface
+stops = [
+    stop("stop-floor", bl(0, -T / 2, D / 2), (W + 2 * T, D + 2 * T, T)),
+    stop("stop-mirror-wall", bl(0, H / 2, -T / 2), (W + 2 * T, T, H)),
+    stop("stop-left", bl(-W / 2 - T / 2, H / 2, D / 2), (T, D, H)),
+    stop("stop-right", bl(W / 2 + T / 2, H / 2, D / 2), (T, D, H)),
+] if cloths else []
 for p in cloths:
     pieces[p["id"]] = drape(p)
+for o in stops:
+    bpy.data.objects.remove(o, do_unlink=True)
 for o in list(pieces.values()) + list(bpy.data.objects):
     for m in [m for m in o.modifiers if m.type == "COLLISION"]:
         o.modifiers.remove(m)
