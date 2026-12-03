@@ -15,6 +15,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extension
 import { dedup, meshopt, prune, simplifyPrimitive, textureCompress, weld } from "@gltf-transform/functions";
 import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
+import { LOCAL_BASE, readManifest, scan, writeManifest } from "./manifest.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = join(here, "out");
@@ -104,3 +105,14 @@ for (const room of rooms) {
   }
   await copyFile(join(OUT, `${room}-probe.hdr`), join(PUBLIC, `${room}-probe.hdr`));
 }
+
+// Point lib/roomFiles.json at what was just packed (ADR 0003). While the sets are served from the
+// site, that is the whole manifest; once they live in storage, publish.mjs uploads and rewrites it.
+const m = await readManifest().catch(() => ({ base: LOCAL_BASE }));
+if (m.base === LOCAL_BASE) {
+  await writeManifest(LOCAL_BASE, (await scan()).map((f) => ({ ...f, path: f.file })));
+  console.log("lib/roomFiles.json updated");
+} else {
+  console.log(`the sets are served from ${m.base}: run node scripts/rooms/publish.mjs to upload them (docs/runbooks/assets.md)`);
+}
+
