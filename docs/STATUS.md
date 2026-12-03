@@ -58,7 +58,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Merged `origin/main` again: CON-14 (#129) now loads room sets from the live storage bucket, so the manifest takes main's storage addresses. The new `living.glb`, `living-lite.glb` and `living-probe.hdr` must be published before the merge, or production keeps the old living room.
 - Owner checked the preview and said yes to merge.
 - The owner ran `publish.mjs --yes` with the new secret key (`sb_secret_`, it works in place of the legacy service_role key). The 3 new `living` files are in storage, and each one's hash matches its file in `public/rooms/`. `docs/runbooks/assets.md` now says where to find the key.
-- Next step: merge PR #130 once CI is green, then CON-48 Then CON-48 room by room, in worktree `../site-con-48`.
+- Next step: merge PR #130 once CI is green. Then CON-48 room by room, in worktree `../site-con-48`.
 
 ### 2026-12-03 (late night)
 
