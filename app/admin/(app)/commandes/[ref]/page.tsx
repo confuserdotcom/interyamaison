@@ -19,8 +19,9 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
   const sb = await supabaseServer();
   const { data: o } = await sb.from("shop_orders").select("*").eq("ref", ref).maybeSingle();
   if (!o) notFound();
-  // the atelier order made from this one, if any (CON-24)
-  const { data: atelier } = await sb.from("orders").select("number").eq("shop_order_id", o.id).maybeSingle();
+  // the atelier order made from this one, if any (CON-24). If the lookup fails (e.g. the link
+  // column is not migrated yet), offer nothing rather than a button that cannot work.
+  const { data: atelier, error: linkError } = await sb.from("orders").select("number").eq("shop_order_id", o.id).maybeSingle();
   const lines = o.lines as unknown as CartLine[];
   const first = o.customer_name.split(" ")[0];
   const msg = o.lang === "en"
@@ -72,7 +73,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
           <p><Link className="btn btn-quiet" href={`/admin/orders/${atelier.number}`}>Ouvrir {atelier.number} <ArrowRight aria-hidden="true" strokeWidth={1.75} /></Link></p>
         </section>
       ) : (
-        o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm o={{ ref: o.ref, version: o.version, total: mad(o.total), paid: o.paid > 0 ? mad(o.paid) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
+        !linkError && o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm o={{ ref: o.ref, version: o.version, total: mad(o.total), paid: o.paid > 0 ? mad(o.paid) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
       )}
       <OrderForm o={{ ref: o.ref, version: o.version, status: o.status, payment_status: o.payment_status, paid: o.paid, staff_note: o.staff_note }} />
     </>
