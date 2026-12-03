@@ -12,6 +12,7 @@ Last updated: 2026-12-03
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Web order to atelier order: link column | `alaerattale001/con-23-link-column-from-orders-to-shop_orders`, PR (see Linear CON-23) | CON-23 | In review. Local only; demo and live are the owner's step. |
 | Web order to atelier order: the button | `alaerattale001/con-24-convert-to-atelier-order-action-on`, PR (see Linear CON-24), stacked on CON-23 | CON-24 | In review. Local only; demo and live are the owner's step. |
+| Web order to atelier order: browser test in CI | `alaerattale001/con-25-e2e-test-web-order-converted-to`, PR (see Linear CON-25), stacked on CON-24 | CON-25 | In review. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
@@ -43,6 +44,12 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (late night, CON-25)
+
+- CON-25: `npm run e2e:bridge` (`scripts/e2e/bridge.mjs`) runs in the CI "database e2e" job and is listed in `docs/runbooks/testing.md`. It writes a web order into the local database (checkout itself is proven by `e2e:shop`), converts it with real clicks as staff, and checks client, lines, total, deposit, the money-taken-online notice and event, the link back, and that a second tab converting the same old page lands on the same atelier order. Both sizes, 44 px targets, no sideways scroll.
+- Checks: passes at 1440×900 and 390×844 on a production build.
+- Next step: owner merges #124, #127, then this PR, in that order.
 
 ### 2026-12-03 (late night, CON-24)
 
