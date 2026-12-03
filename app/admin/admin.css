@@ -361,7 +361,11 @@
 .adm .theme-switch label:has(input:focus-visible) { outline: 2px solid var(--a-brass-ink); outline-offset: 1px; }
 .adm .theme-cycle { display: none; }
 .adm .theme-cycle svg { width: 20px; height: 20px; }
-@media (min-width: 1024px) { .adm .nav-me .theme-switch label { min-height: 36px; } }
+/* the sidebar is too narrow for three icon-and-word segments side by side: the word goes under its icon */
+@media (min-width: 1024px) {
+  .adm .nav-me .theme-switch label { flex-direction: column; gap: 2px; min-width: 0; min-height: 48px; padding: 4px 2px; font-size: 0.75rem; }
+  .adm .nav-me .theme-switch svg { width: 16px; height: 16px; }
+}
 
 /* 1024–1439: the sidebar folds to a 64px rail; each label shows beside its icon on hover or keyboard focus */
 @media (min-width: 1024px) and (max-width: 1439px) {

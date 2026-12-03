@@ -1,6 +1,7 @@
 import { Download, FileText } from "lucide-react";
 import Link from "next/link";
 import { todayLocal } from "@/lib/admin/time";
+import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
 import { monthRange } from "@/lib/invoices/csv";
 import { formatMAD } from "@/lib/money";
@@ -18,7 +19,7 @@ const shift = (m: string, by: number) => {
 const day = (d: string) => d.split("-").reverse().join("/");
 
 export default async function Invoices({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
-  await requireCan("invoices.read");
+  const me = await requireCan("invoices.read");
   const sp = await searchParams;
   const now = todayLocal().slice(0, 7);
   const m = monthRange(sp.mois) ?? monthRange(now)!;
@@ -54,12 +55,14 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
           <section className="card stack-s" aria-label="Totaux du mois" data-totals>
             <p><strong>{formatMAD(sum("ttc_c"))} TTC</strong> <span className="meta">dont TVA {formatMAD(sum("vat_c"))}, HT {formatMAD(sum("ht_c"))}</span></p>
             <p className="meta">{invoices} facture{invoices > 1 ? "s" : ""}{credits ? `, ${credits} avoir${credits > 1 ? "s" : ""} déduit${credits > 1 ? "s" : ""}` : ""}.</p>
-            <div className="row">
-              <a className="btn btn-small" href={`/admin/invoices/export?mois=${m.month}&zip`} data-export-zip>
-                <Download aria-hidden="true" strokeWidth={1.75} /> PDF et tableau (ZIP)
-              </a>
-              <a className="btn btn-quiet btn-small" href={`/admin/invoices/export?mois=${m.month}`} data-export-csv>Tableau seul (CSV)</a>
-            </div>
+            {can(me.role, "export") && (
+              <div className="row">
+                <a className="btn btn-small" href={`/admin/invoices/export?mois=${m.month}&zip`} data-export-zip>
+                  <Download aria-hidden="true" strokeWidth={1.75} /> PDF et tableau (ZIP)
+                </a>
+                <a className="btn btn-quiet btn-small" href={`/admin/invoices/export?mois=${m.month}`} data-export-csv>Tableau seul (CSV)</a>
+              </div>
+            )}
           </section>
           <ul className="list">
             {rows.map((r) => (
