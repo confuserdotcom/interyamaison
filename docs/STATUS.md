@@ -8,24 +8,23 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Docs foundations: AGENTS.md, this docs tree, first ADRs | `docs/foundations`, PR #115 | CON-5, CON-38 | PR open, waiting for the owner |
-| Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | PR open, waiting for the owner |
+| Docs foundations: AGENTS.md, this docs tree, first ADRs | `docs/foundations`, PR #115 | CON-5, CON-38 | Owner approved the merge on 2026-12-03 |
+| Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
 
-1. CON-8: the room budget fails a PR in CI. No owner decision needed.
-2. CON-16: put a version in the piece address format. No owner decision needed.
-3. Owner decisions, each unblocks a chain of work:
-   - CON-15: ADR 0001, saved designs by private link → unblocks CON-17 to CON-21.
-   - CON-22: ADR 0002, shop-to-atelier bridge → unblocks CON-23 to CON-25.
-   - CON-11: ADR 0003, room sets out of git → unblocks CON-14.
-   - CON-7: run the database e2e tests in CI (CI gets slower).
-4. CON-9: measure the studio in the field.
+1. CON-8: the room budget fails a PR in CI.
+2. CON-16: put a version in the piece address format.
+3. CON-7: run the database e2e tests in CI (accepted).
+4. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
+5. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
+6. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+7. CON-9: measure the studio in the field.
 
 ## Linear map
 
-All work is in Linear, team `CON`. Projects (to be grouped under the initiative "Interya platform", which the owner creates in the Linear app):
+All work is in Linear, team `CON`. Projects:
 
 | Project | Issues |
 |---|---|
@@ -40,14 +39,22 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Blocked, or waiting for the owner
 
-- ADR 0001 (CON-15), 0002 (CON-22), 0003 (CON-11): status Proposed, need a yes.
-- Rewriting git history to drop the old GLBs: needs a yes, and is not required.
 - Admin v2 (CON-34): frozen; its uncommitted changes are the owner's to decide.
-- Create the Linear initiative "Interya platform" and add the six projects (the Linear tool cannot do it).
-- Rename the Linear team to "Interya", and archive its onboarding issues CON-1 to CON-4: need a yes.
-- 16 merged local branches could be deleted (CON-12). Needs a yes. Nothing was deleted.
+- Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
+- Linear app chores the Linear tool cannot do: create the initiative "Interya platform" with the six projects, and rename the team to "Interya" (keep the key `CON`). They need the Claude browser extension connected, or two minutes in the Linear app.
 
 ## Session log
+
+### 2026-12-03 (later)
+
+- Owner decisions:
+  - Merge PR #115. PR #103 waits.
+  - ADR 0001, 0002 and 0003 accepted. Database e2e in CI (CON-7) accepted.
+- Done:
+  - Deleted 39 local branches whose work is on GitHub (CON-12). The list with their last commits is in `.git/deleted-branches-2026-12-03.txt`.
+  - Onboarding issues CON-1 to CON-4 cancelled.
+- Not done: the Linear initiative and team rename (browser extension not connected).
+- Next step: CON-8, on a new branch from `origin/main`.
 
 ### 2026-12-03
 
@@ -56,8 +63,5 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
   - Git safety check (CON-6):
     - `feat/visualizer-salon` is pushed and matches the remote.
     - Local `main` is fast-forwarded to `origin/main`.
-    - All 16 local branches that are ahead of `main` belong to merged PRs.
   - `docs/foundations`: AGENTS.md is the one rules file for every AI and person, CLAUDE.md points to it, this docs tree exists. PR #115.
   - Linear setup (CON-38): labels, six projects with milestones, issues CON-5 to CON-37 with "blocked by" links, three documents. `docs/TODO.md` now points to Linear.
-- Not done: the initiative (owner, in the Linear app).
-- Next step: CON-8 (room budget in CI), on a new branch from `origin/main`.

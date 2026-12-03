@@ -1,6 +1,6 @@
 # 0001. Saved designs: a versioned document reached by a private link, no client accounts
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-03)
 - Date: 2026-12-03
 - Decided by: the owner (pending)
 - Linear: project "Design persistence and configurator"

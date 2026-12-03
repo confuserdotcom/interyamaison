@@ -1,6 +1,6 @@
 # 0002. Website orders reach the atelier through a "convert to atelier order" action
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-03)
 - Date: 2026-12-03
 - Decided by: the owner (pending)
 - Linear: project "Commerce to atelier bridge"

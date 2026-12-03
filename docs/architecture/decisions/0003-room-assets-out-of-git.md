@@ -1,6 +1,6 @@
 # 0003. Room sets are stored outside git
 
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-03)
 - Date: 2026-12-03
 - Decided by: the owner (pending)
 - Linear: project "Foundations"
