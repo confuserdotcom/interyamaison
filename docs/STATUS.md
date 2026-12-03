@@ -8,11 +8,12 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Room sets out of git, step 1: manifest, bucket, publish script | PR #121, merged into `main` as `0744339` | CON-14 | Merged. Files still in git; nothing changes for visitors until the owner publishes. |
+| Room sets out of git, step 1: manifest, bucket, publish script | PR #121, merged into `main` as `0744339` | CON-14 | Merged; #129 then switched the site to load room sets from the live storage bucket. |
 | Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | PR #118, merged into `main` as `1502fec` | CON-39 | Merged. |
 | Design document type and address codec | PR #122, merged into `main` as `42c17de` | CON-17 | Merged. |
-| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | In review: PR #130. Checks green. Waiting on the owner's eye check, then the merge. |
+| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | Owner checked the preview and said yes to merge (2026-12-03). Waits on the owner publishing the 3 new `living` files to storage, then the merge. |
 | Studio: the salon room and style sets | PR #103, merged into `main` as `3d26533` | CON-26 | Merged. Linear still showed In Review; moved to Done on 2026-12-03. |
+| Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
@@ -54,7 +55,9 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checks: `npm run check` green. Studio e2e 112/112 at 1440 and 117/117 at 390; studio-link and lights-on also pass. Under heavy CPU load some timing-based checks fail now and then: evidence added to CON-45.
 - PR #130 opened for CON-47, now In Review.
 - Merged `origin/main` (CON-14, CON-17, CON-39) into `chore/close-p4`. The new room manifest `lib/roomFiles.json` had the old `living` hashes: regenerated with `node scripts/rooms/manifest.mjs`, `--check` passes.
-- Next step: the owner checks the floor mirror and the shadows by eye and gives a yes to merge PR #130. Then CON-48 room by room, in worktree `../site-con-48`.
+- Merged `origin/main` again: CON-14 (#129) now loads room sets from the live storage bucket, so the manifest takes main's storage addresses. The new `living.glb`, `living-lite.glb` and `living-probe.hdr` must be published before the merge, or production keeps the old living room.
+- Owner checked the preview and said yes to merge.
+- Next step: the owner runs `publish.mjs --yes` in `../site-close-p4` (see docs/runbooks/assets.md); then commit `lib/roomFiles.json`, merge PR #130 Then CON-48 room by room, in worktree `../site-con-48`.
 
 ### 2026-12-03 (late night)
 
@@ -69,6 +72,12 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checks: `npm run check` green (60 link and document tests, room budget ok), build ok; studio e2e, studio-link e2e and price parity pass at 1440×900 and 390×844 on a local production build.
 - Flaky: the first studio e2e run failed 4 camera and LED-glow checks at both sizes; the rerun passed all. Logged as CON-45 (Backlog).
 - Next step: owner merges the CON-17 PR; then CON-18.
+### 2026-12-03 (late night, CON-18)
+- New migration `20261215000002_designs.sql`. Visitors reach a design only by its 64-hex token, through `save_design`, `open_design` and `update_design`. The team can read designs but not write them. Saves are rate-limited per visitor and site-wide.
+- `tests/db/designs.test.ts`: 8 cases, all pass. They caught a real hole: the shape check returned null for a document with no `items`, and a null check lets the row in. Fixed with `coalesce(…, false)`, and the rule is now in `docs/runbooks/db.md`.
+- How it was tested: the Mac disk was nearly full, so there was no room for a second local Supabase. The migration was applied to the shared local database for the test run, then dropped again, so the shared DB is as before.
+- `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
+- Next step: CON-19, the studio's "save my design" button (server action, `ipHash`, `parseDocument`). It needs CON-17 (PR #122) merged first.
 
 ### 2026-12-03 (night)
 
