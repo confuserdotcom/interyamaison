@@ -16,6 +16,18 @@
 @import "@astryxdesign/core/tailwind-theme.css";
 /* utilities only for admin code, so public-site class names never land here */
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+/* Tailwind's dark: variant follows the admin's own theme choice (data-theme on <html>, or the
+   system when the choice is "system"), not shadcn's .dark class. Used by the Bklit tooltips. */
+@custom-variant dark {
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
 @source "../admin";
 @source "../../components/admin";
 @source "../../lib/admin";
@@ -31,4 +43,108 @@
       --size-element-lg: 48px;
     }
   }
+}
+
+/* Phones: the top bar's "Interya" link (back to Today) is a tap target like any other. Astryx
+   draws it at text height; give it the house 44 px without changing how it looks. */
+@layer components {
+  @media (max-width: 767px) {
+    nav[aria-label="Barre du haut"] a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+}
+
+/*
+ * Bklit charts (components/admin/charts, ADR 0004). Bklit reads shadcn-style tokens; here they
+ * point at the Astryx theme so charts match the admin in light and dark. tokens.css sets
+ * color-scheme on <html> for every theme choice, so light-dark() picks the right side.
+ *
+ * Series colours were checked with the dataviz palette validator (lightness band, chroma floor,
+ * colour-blind separation, contrast) against the card surface in each mode:
+ *   light  #9c640d brass, #0268a5 blue   on #ffffff  ALL PASS
+ *   dark   #c98e3d brass, #469bd1 blue   on #1f1b18  ALL PASS
+ * Brass is series 1 (the measure the chart is about), blue is series 2. A previous-period
+ * comparison is not a series of its own: it is drawn in neutral gray (--chart-previous).
+ */
+@theme inline {
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+}
+:root {
+  --foreground: var(--color-text-primary);
+  --background: var(--color-background-surface);
+  --muted: var(--color-background-muted);
+  --muted-foreground: var(--color-text-secondary);
+  --border: var(--color-border);
+  --popover: var(--color-background-popover);
+  --popover-foreground: var(--color-text-primary);
+
+  --chart-1: light-dark(#9c640d, #c98e3d);
+  --chart-2: light-dark(#0268a5, #469bd1);
+  --chart-3: var(--chart-1);
+  --chart-4: var(--chart-2);
+  --chart-5: var(--color-text-primary);
+  --chart-previous: light-dark(#a39d97, #6f665f);
+  --chart-positive: var(--color-success);
+  --chart-negative: var(--color-error);
+  --chart-background: var(--color-background-surface);
+  --chart-foreground: var(--color-text-primary);
+  --chart-foreground-muted: var(--color-text-secondary);
+  --chart-label: var(--color-text-secondary);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: var(--color-border-emphasized);
+  --chart-grid: var(--color-border);
+  --chart-brush-border: var(--chart-grid);
+  --chart-tooltip-background: var(--color-background-popover);
+  --chart-tooltip-foreground: var(--color-text-primary);
+  --chart-tooltip-muted: var(--color-text-secondary);
+  --chart-marker-background: var(--color-background-muted);
+  --chart-marker-border: var(--color-border-emphasized);
+  --chart-marker-foreground: var(--color-text-primary);
+  --chart-marker-badge-background: var(--color-background-inverted);
+  --chart-marker-badge-foreground: var(--color-background-surface);
+  --chart-indicator-color: var(--color-text-primary);
+  --chart-indicator-secondary-color: var(--color-border);
+  --chart-segment-background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+  --chart-segment-line: var(--color-border-emphasized);
+}
+
+/* ---- Motion (plan: under 250 ms, none when the system asks for reduced motion) ----
+   CSS, not JS: a page that has not hydrated yet still shows, and admin.css already turns every
+   admin animation off under prefers-reduced-motion. */
+@keyframes adm-page-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes adm-row-in { from { opacity: 0; transform: translateY(6px); } }
+/* the page area is re-keyed on every page change (Shell), so the new page rises in once */
+[data-page] { animation: adm-page-in 150ms ease-out backwards; }
+/* rows of a list arrive one after the other, 20 ms apart, the ninth and later together */
+[data-stagger] > * { animation: adm-row-in 200ms ease-out backwards; animation-delay: 160ms; }
+[data-stagger] > :nth-child(1) { animation-delay: 0ms; }
+[data-stagger] > :nth-child(2) { animation-delay: 20ms; }
+[data-stagger] > :nth-child(3) { animation-delay: 40ms; }
+[data-stagger] > :nth-child(4) { animation-delay: 60ms; }
+[data-stagger] > :nth-child(5) { animation-delay: 80ms; }
+[data-stagger] > :nth-child(6) { animation-delay: 100ms; }
+[data-stagger] > :nth-child(7) { animation-delay: 120ms; }
+[data-stagger] > :nth-child(8) { animation-delay: 140ms; }
+/* press feedback on the admin's own buttons and links-as-buttons */
+@media (hover: none) { [data-page] :is(button, .btn, [role="button"]):active { transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-page], [data-stagger] > * { animation: none; }
+  [data-page] :is(button, .btn, [role="button"]):active { transform: none; }
+}
+
+/* the palette on a phone takes the whole screen, like a search page: room for the keyboard and
+   the results together */
+@media (max-width: 767px) {
+  dialog[data-palette] { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  dialog[data-palette] { --palette-max: calc(100dvh - 1px); }
 }

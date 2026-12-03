@@ -1,25 +1,60 @@
 import { describe, expect, it } from "vitest";
-import { currentHref, groupsFor, phoneBarFor } from "./nav";
+import { currentHref, moreFor, phoneBarFor, primaryFor, placesFor } from "./nav";
 
 import type { Role } from "@/lib/admin/permissions/matrix";
 
-const hrefs = (role: Role) => groupsFor(role).flatMap((g) => g.items.map((i) => i.href));
+const ROLES = ["owner", "manager", "staff", "artisan", "accountant"] as const;
+const hrefs = (role: Role) => placesFor(role).map((i) => i.href);
+const labels = (items: { label: string }[]) => items.map((i) => i.label);
 
-describe("groupsFor", () => {
-  it("groups the manager's places by job, in the D23 order", () => {
-    expect(groupsFor("owner").map((g) => g.label)).toEqual([null, "Ventes", "Atelier", "Stock", null, "Catalogue", null]);
+describe("primaryFor (the four entries every page shows first)", () => {
+  it("gives the sales team Today, Inbox, Orders, Clients", () => {
+    for (const r of ["owner", "manager", "staff"] as const)
+      expect(labels(primaryFor(r))).toEqual(["Aujourd'hui", "Boîte de réception", "Commandes", "Clients"]);
   });
 
-  it("hides manager-only places from staff instead of greying them", () => {
-    expect(hrefs("manager")).toContain("/admin/settings");
-    expect(hrefs("manager")).toContain("/admin/dashboard");
-    expect(hrefs("staff")).not.toContain("/admin/settings");
-    expect(hrefs("staff")).not.toContain("/admin/dashboard");
-    expect(hrefs("staff")).not.toContain("/admin/boutique");
+  it("gives the artisan the work and the accountant the books", () => {
+    expect(labels(primaryFor("artisan"))).toEqual(["Aujourd'hui", "Production", "Livraisons", "Matériaux"]);
+    expect(labels(primaryFor("accountant"))).toEqual(["Aujourd'hui", "Commandes", "Factures", "Tableau de bord"]);
+  });
+
+  it("only lists places the role may open", () => {
+    for (const r of ROLES) for (const i of primaryFor(r)) expect(hrefs(r), `${r} ${i.href}`).toContain(i.href);
+  });
+
+  it("has an English label for every entry", () => {
+    for (const r of ROLES) for (const i of [...primaryFor(r), ...moreFor(r).flatMap((g) => g.items)]) expect(i.en, i.href).toBeTruthy();
+  });
+});
+
+describe("moreFor (everything else, grouped by job)", () => {
+  it("never repeats a primary entry", () => {
+    for (const r of ROLES) {
+      const first = new Set(primaryFor(r).map((i) => i.href));
+      for (const g of moreFor(r)) for (const i of g.items) expect(first.has(i.href), `${r} ${i.href}`).toBe(false);
+    }
+  });
+
+  it("with the primaries, reaches every place the role may open: nothing is hidden", () => {
+    for (const r of ROLES) {
+      const shown = [...primaryFor(r), ...moreFor(r).flatMap((g) => g.items)].map((i) => i.href).sort();
+      expect(shown).toEqual([...hrefs(r)].sort());
+    }
   });
 
   it("drops a group left empty for a role", () => {
-    for (const g of groupsFor("staff")) expect(g.items.length).toBeGreaterThan(0);
+    for (const r of ROLES) for (const g of moreFor(r)) expect(g.items.length).toBeGreaterThan(0);
+  });
+
+  it("groups the owner's other places by job", () => {
+    expect(moreFor("owner").map((g) => g.label)).toEqual(["Ventes", "Atelier", "Stock", "Catalogue", "Pilotage"]);
+  });
+});
+
+describe("placesFor (permissions)", () => {
+  it("hides manager-only places from staff instead of greying them", () => {
+    expect(hrefs("manager")).toEqual(expect.arrayContaining(["/admin/settings", "/admin/dashboard"]));
+    for (const h of ["/admin/settings", "/admin/dashboard", "/admin/boutique"]) expect(hrefs("staff")).not.toContain(h);
   });
 
   it("gives the owner every place", () => {
@@ -36,42 +71,21 @@ describe("groupsFor", () => {
     expect(hrefs("accountant")).toEqual(expect.arrayContaining(["/admin/orders", "/admin/quotes", "/admin/stock/commandes", "/admin/stock/suppliers", "/admin/dashboard"]));
     for (const h of ["/admin/production", "/admin/deliveries", "/admin/boutique", "/admin/settings"]) expect(hrefs("accountant")).not.toContain(h);
   });
-
-  it("gives quotes, production, deliveries and stock their own entries", () => {
-    for (const h of ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock"]) expect(hrefs("staff")).toContain(h);
-  });
 });
 
 describe("phoneBarFor", () => {
-  it("has five slots ending with Plus", () => {
-    for (const r of ["owner", "manager", "staff", "artisan", "accountant"] as const) {
+  it("is the four primaries then Plus, for every role", () => {
+    for (const r of ROLES) {
       const bar = phoneBarFor(r);
       expect(bar).toHaveLength(5);
+      expect(bar.slice(0, 4)).toEqual(primaryFor(r));
       expect(bar.at(-1)!.href).toBe("/admin/menu");
-    }
-  });
-
-  it("gives staff Livraisons where the manager has Rechercher", () => {
-    expect(phoneBarFor("staff").map((i) => i.label)).toEqual(["Aujourd'hui", "Demandes", "Commandes", "Livraisons", "Plus"]);
-    expect(phoneBarFor("manager").map((i) => i.label)).toEqual(["Aujourd'hui", "Demandes", "Commandes", "Rechercher", "Plus"]);
-    expect(phoneBarFor("owner").map((i) => i.label)).toEqual(["Aujourd'hui", "Demandes", "Commandes", "Rechercher", "Plus"]);
-  });
-
-  it("gives the artisan the work and the accountant the books", () => {
-    expect(phoneBarFor("artisan").map((i) => i.label)).toEqual(["Aujourd'hui", "Production", "Livraisons", "Matériaux", "Plus"]);
-    expect(phoneBarFor("accountant").map((i) => i.label)).toEqual(["Aujourd'hui", "Commandes", "Tableau de bord", "Rechercher", "Plus"]);
-  });
-
-  it("only puts places on the bar that the role may open", () => {
-    for (const r of ["owner", "manager", "staff", "artisan", "accountant"] as const) {
-      const open = new Set([...hrefs(r), "/admin/menu", "/admin/search"]);
-      for (const i of phoneBarFor(r)) expect(open.has(i.href), `${r} ${i.href}`).toBe(true);
     }
   });
 });
 
 describe("currentHref", () => {
-  const items = groupsFor("manager").flatMap((g) => g.items);
+  const items = placesFor("manager");
 
   it("matches the deepest place that contains the path", () => {
     expect(currentHref("/admin/stock/commandes/BC-2026-0049", items)).toBe("/admin/stock/commandes");
@@ -90,5 +104,7 @@ describe("currentHref", () => {
 
   it("counts a place's extra paths as that place", () => {
     expect(currentHref("/admin/reviews", items)).toBe("/admin/clients");
+    expect(currentHref("/admin/demandes/12", items)).toBe("/admin/requests");
+    expect(currentHref("/admin/commandes/W-1", items)).toBe("/admin/orders");
   });
 });

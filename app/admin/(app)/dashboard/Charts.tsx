@@ -9,47 +9,6 @@ export function Csv({ href, label }: { href: string; label: string }) {
   );
 }
 
-/**
- * One measure over time as columns (one series, one hue: the title names it). Each column
- * shows its value on hover or focus; the same figures sit in a table under "Voir les chiffres".
- */
-export function Columns({ id, title, points, format }: {
-  id: string; title: string; points: { label: string; value: number }[]; format: (n: number) => string;
-}) {
-  const max = Math.max(0, ...points.map((p) => p.value));
-  const total = points.reduce((s, p) => s + p.value, 0);
-  const dense = points.length > 14;
-  return (
-    <figure className="cols-chart" data-chart={id}>
-      <figcaption>
-        <span className="label">{title}</span>
-        <strong className="num" data-chart-total>{format(total)}</strong>
-      </figcaption>
-      <div className={dense ? "cols dense" : "cols"} role="img" aria-label={`${title} : ${points.map((p) => `${p.label} ${format(p.value)}`).join(", ")}`}>
-        {points.map((p) => (
-          <span key={p.label} className="col" data-tip={`${p.label} : ${format(p.value)}`} data-value={p.value}>
-            <span className="bar" style={{ height: max ? `${Math.max((p.value / max) * 100, p.value ? 3 : 0)}%` : 0 }} />
-          </span>
-        ))}
-      </div>
-      <div className="cols-axis" aria-hidden="true">
-        <span>{points[0]?.label}</span>
-        {points.length > 1 && <span>{points[points.length - 1].label}</span>}
-      </div>
-      <details className="chart-table">
-        <summary>Voir les chiffres</summary>
-        <table>
-          <tbody>
-            {points.map((p) => (
-              <tr key={p.label}><th scope="row">{p.label}</th><td className="num">{format(p.value)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </figure>
-  );
-}
-
 /** a ranked list as bars: magnitude in one hue, the number in ink beside it */
 export function Bars({ rows, max: top }: { rows: { key: string; label: string; value: number; note?: string }[]; max?: number }) {
   const max = top ?? Math.max(0, ...rows.map((r) => r.value));

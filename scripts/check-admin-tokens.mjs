@@ -7,7 +7,11 @@ import { join, relative } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const dirs = ["app/admin", "components/admin"].map((d) => join(root, d));
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
-const skip = new Set([join(root, "app/admin/tokens.css")]);
+// The token homes (ADR 0004): tokens.css for the old admin.css, astryx.css for the Astryx theme
+// layer and chart colours. components/admin/charts is Bklit's vendored code with its upstream
+// default colours; Interya screens give it --chart-* tokens from astryx.css.
+const skip = new Set([join(root, "app/admin/tokens.css"), join(root, "app/admin/astryx.css")]);
+const skipDirs = [join(root, "components/admin/charts")];
 
 const files = [];
 const walk = (d) => {
@@ -15,7 +19,7 @@ const walk = (d) => {
   try { names = readdirSync(d); } catch { return; }
   for (const n of names) {
     const p = join(d, n);
-    if (statSync(p).isDirectory()) walk(p);
+    if (statSync(p).isDirectory()) { if (!skipDirs.includes(p)) walk(p); }
     else if (/\.(css|tsx|ts)$/.test(n) && !/\.test\.tsx?$/.test(n) && !skip.has(p)) files.push(p);
   }
 };

@@ -59,7 +59,8 @@ await b.click("[data-login]");
 await b.wait("!location.pathname.startsWith('/admin/login')");
 await b.go(`${base}/admin/deliveries`);
 check(await b.ev(`!!document.querySelector('[data-col="waiting"] [data-waiting="${on}"]')`), `${tag} deliveries: the ready order waits in "Prêtes, à livrer"`);
-check(await b.ev(`document.querySelector('.nav [aria-current="page"]')?.getAttribute('href')`) === "/admin/deliveries", `${tag} deliveries: Livraisons is current in the menu`);
+// desk: the sidebar marks it; phone: Livraisons lives in the Plus drawer, so the sidebar is not drawn
+check(await b.ev(`(() => { const s = document.querySelector('nav[data-nav="side"]'); return !s || s.querySelector('[aria-current="page"]')?.getAttribute('href') === "/admin/deliveries"; })()`), `${tag} deliveries: Livraisons is current in the menu`);
 await screen(b, "deliveries page (waiting)");
 await b.click(`[data-waiting="${on}"] a.btn`);
 check(await b.wait(`location.pathname === "/admin/orders/${on}"`, 10000), `${tag} deliveries: "Prévoir la livraison" opens the order`);

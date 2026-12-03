@@ -1,127 +1,108 @@
 "use client";
-import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
+import { CommandPalette, CommandPaletteFooter, CommandPaletteInput } from "@astryxdesign/core/CommandPalette";
+import { Kbd } from "@astryxdesign/core/Kbd";
+import type { SearchableItem, SearchSource } from "@astryxdesign/core/Typeahead";
 import type { Role } from "@/lib/auth/access";
-import { groupsFor } from "@/lib/admin/nav";
-import { type Hit, groupHits } from "@/lib/admin/search/kinds";
+import { placesFor } from "@/lib/admin/nav";
+import { groupHits } from "@/lib/admin/search/kinds";
 import { searchAction } from "./search/actions";
 
-type Row = { key: string; group: string; title: string; meta: string; href: string };
+/** a row: its id is the page it opens, so selecting it is just going there */
+type Row = SearchableItem<{ group: string; meta: string }>;
 
-/** the command palette (docs/ADMIN-DESIGN.md §4): places and search hits, arrows + Enter, Esc closes */
+const row = (href: string, group: string, title: string, meta = ""): Row => ({ id: href, label: title, auxiliaryData: { group, meta } });
+
+/**
+ * The command palette (docs/ADMIN-DESIGN.md §4), on Astryx: places to go and search hits.
+ * Arrows + Enter open, Cmd/Ctrl+Enter opens in a new tab, Esc closes. Typing two letters or
+ * more asks the server; the last row always offers the full search page for that text, so a
+ * search that finds nothing here still has somewhere to go.
+ */
 export default function Palette({ open, role, onClose }: { open: boolean; role: Role; onClose: () => void }) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[]>([]);
-  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
-  const [active, setActive] = useState(0);
-  const seq = useRef(0);
-  const id = useId();
 
-  useEffect(() => {
-    const d = dialog.current;
-    if (!d) return;
-    if (open && !d.open) { d.showModal(); input.current?.select(); }
-    if (!open && d.open) d.close();
-  }, [open]);
+  const source: SearchSource<Row> = useMemo(() => {
+    const places = (term: string) =>
+      placesFor(role)
+        .filter((i) => !term || i.label.toLowerCase().includes(term))
+        .slice(0, term ? 5 : 8)
+        .map((i) => row(i.href, "Aller à", i.label));
+    return {
+      bootstrap: () => places(""),
+      async search(q) {
+        const term = q.trim();
+        const go = places(term.toLowerCase());
+        if (term.length < 2) return go;
+        const all = row(`/admin/search?q=${encodeURIComponent(term)}`, "Recherche", `Tous les résultats pour « ${term} »`);
+        try {
+          const r = await searchAction(term);
+          const found = groupHits(r.hits).flatMap((g) =>
+            g.hits.map((h) => row(h.href, g.label, h.title, [h.ref, h.subtitle].filter(Boolean).join(", "))));
+          return [...found, ...go, all];
+        } catch {
+          // the search page says what went wrong and lets them retry
+          return [...go, all];
+        }
+      },
+    };
+  }, [role]);
 
-  // search 150 ms after typing stops; a slower older answer never replaces a newer one
-  useEffect(() => {
-    const term = q.trim();
-    if (term.length < 2) return;
-    const mine = ++seq.current;
-    const t = setTimeout(async () => {
-      setState("busy");
-      try {
-        const r = await searchAction(term);
-        if (mine !== seq.current) return;
-        setHits(r.hits);
-        setActive(0);
-        setState(r.failed ? "failed" : "idle");
-      } catch {
-        if (mine === seq.current) setState("failed");
-      }
-    }, 150);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const rows: Row[] = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const places = groupsFor(role).flatMap((g) => g.items)
-      .filter((i) => !term || i.label.toLowerCase().includes(term))
-      .map((i) => ({ key: `p-${i.href}`, group: "Aller à", title: i.label, meta: "", href: i.href }));
-    const found = groupHits(hits).flatMap((g) => g.hits.map((h) => ({
-      key: `${h.kind}-${h.id}`, group: g.label, title: h.title, meta: [h.ref, h.subtitle].filter(Boolean).join(", "), href: h.href,
-    })));
-    return [...found, ...places.slice(0, term ? 5 : 8)];
-  }, [q, hits, role]);
-
-  const change = (v: string) => {
-    setQ(v);
-    setActive(0);
-    if (v.trim().length < 2) { setHits([]); setState("idle"); }
-  };
-
-  const go = (r: Row | undefined) => {
-    if (!r) return;
-    onClose();
-    router.push(r.href);
-  };
-  const onKey = (e: React.KeyboardEvent) => {
-    // a search field eats the first Esc to clear itself; the palette closes on the first one
-    if (e.key === "Escape") { e.preventDefault(); onClose(); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, rows.length - 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-    else if (e.key === "Enter") {
-      e.preventDefault();
-      const r = rows[active];
-      if (r && (e.metaKey || e.ctrlKey)) window.open(r.href, "_blank", "noopener");
-      else if (r) go(r);
-      else if (q.trim().length >= 2) go({ key: "all", group: "", title: "", meta: "", href: `/admin/search?q=${encodeURIComponent(q.trim())}` });
-    }
-  };
-
-  let last = "";
   return (
-    <dialog ref={dialog} className="palette" aria-label="Rechercher et aller à" onClose={onClose} onClick={(e) => e.target === dialog.current && onClose()}>
-      <div className="palette-box" onKeyDown={onKey}>
-        <label className="search palette-input">
-          <span className="sr-only">Rechercher un client, une commande, un devis, ou une page</span>
-          <Search aria-hidden="true" strokeWidth={1.75} />
-          <input
-            ref={input} type="search" value={q} onChange={(e) => change(e.target.value)} placeholder="Nom, téléphone, C-2026-…, page"
-            role="combobox" aria-expanded={rows.length > 0} aria-controls={`${id}-list`} aria-activedescendant={rows[active] ? `${id}-${active}` : undefined}
-            autoComplete="off" enterKeyHint="go" data-palette-input
-          />
-        </label>
-        <p className="sr-only" role="status" aria-live="polite">
-          {state === "busy" ? "Recherche…" : state === "failed" ? "Recherche indisponible" : q.trim().length >= 2 ? `${hits.length} résultat${hits.length > 1 ? "s" : ""}` : ""}
-        </p>
-        {state === "failed" && <p className="palette-note" role="alert">Recherche indisponible. Réessayez.</p>}
-        {state === "idle" && q.trim().length >= 2 && hits.length === 0 && <p className="palette-note">Aucun résultat pour « {q.trim()} ».</p>}
-        <ul className="palette-list" id={`${id}-list`} role="listbox" aria-label="Résultats">
-          {rows.map((r, i) => {
-            const head = r.group !== last ? r.group : null;
-            last = r.group;
-            return (
-              <li key={r.key} role="presentation">
-                {head && <p className="palette-group" aria-hidden="true">{head}</p>}
-                <a
-                  id={`${id}-${i}`} role="option" aria-selected={i === active} href={r.href} className="palette-row"
-                  onMouseMove={() => setActive(i)} onClick={(e) => { e.preventDefault(); go(r); }} data-palette-row={r.href}
-                >
-                  <span className="palette-title">{r.title}</span>
-                  {r.meta && <span className="meta">{r.meta}</span>}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="palette-foot meta">↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer</p>
-      </div>
-    </dialog>
+    <CommandPalette<Row>
+      isOpen={open}
+      onOpenChange={(o) => { if (!o) onClose(); }}
+      searchSource={source}
+      value=""
+      onValueChange={(href) => { if (href) router.push(href); }}
+      label="Rechercher et aller à"
+      width={640}
+      // 480 px on a desk; the phone rule in astryx.css raises it to the whole screen
+      maxHeight="var(--palette-max, 480px)"
+      data-palette
+      // Enter with nothing highlighted yet (Astryx waits for an arrow key) opens the first row,
+      // so "type, Enter" works. Cmd/Ctrl+Enter opens the row in a new tab and keeps the palette.
+      onKeyDownCapture={(e: React.KeyboardEvent) => {
+        if (e.key !== "Enter") return;
+        const lit = (e.target as HTMLElement).getAttribute("aria-activedescendant");
+        const el = lit ? document.getElementById(lit) : (e.currentTarget as HTMLElement).querySelector("[role=option]");
+        const href = el?.getAttribute("data-value");
+        if (!href || (lit && !(e.metaKey || e.ctrlKey))) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
+        else { onClose(); router.push(href); }
+      }}
+      input={
+        <div className="flex items-center gap-1 pr-2">
+          <div className="min-w-0 flex-1">
+            <CommandPaletteInput placeholder="Nom, téléphone, C-2026-…, page" aria-label="Rechercher un client, une commande, un devis, ou une page" data-palette-input />
+          </div>
+          {/* a phone has no Esc key and the palette fills the screen: this is the way out */}
+          <button type="button" onClick={onClose} className="min-h-11 shrink-0 px-2 text-sm font-medium text-[var(--color-text-secondary)] md:hidden" data-palette-close>
+            Annuler
+          </button>
+        </div>
+      }
+      renderItem={(item) => (
+        <span className="flex min-w-0 flex-col py-0.5">
+          <span className="truncate">{item.label}</span>
+          {item.auxiliaryData?.meta && <span className="truncate text-xs text-[var(--color-text-secondary)]">{item.auxiliaryData.meta}</span>}
+        </span>
+      )}
+      emptySearchText="Rien ici. Entrée ouvre la recherche complète."
+      footer={
+        // the keys are no use on a phone: the footer shows from tablet up
+        <CommandPaletteFooter className="hidden md:flex">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--color-text-secondary)]">
+            <span><Kbd keys="up" /> <Kbd keys="down" /> choisir</span>
+            <span><Kbd keys="enter" /> ouvrir</span>
+            <span className="hidden md:inline"><Kbd keys="mod+enter" /> nouvel onglet</span>
+            <span><Kbd keys="escape" /> fermer</span>
+          </span>
+        </CommandPaletteFooter>
+      }
+    />
   );
 }

@@ -21,7 +21,13 @@ const login = async (b, email, password) => {
 /** the design rules every admin screen must keep */
 const screenRules = async (b, name) => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll('main button, main a.btn, main input:not([type=hidden]), main select, nav a, nav button')]
+  // the shell clips overflow, so a too-wide page doesn't scroll: it hides. Every block must end on screen.
+  const out = await b.ev(`[...document.querySelectorAll('[data-page] > *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.tagName + (e.id ? '#' + e.id : ''))`);
+  check(out.length === 0, `${tag} ${name}: nothing sticks out past the screen (${out.join(", ")})`);
+  // the page's controls at every size; the navigation on phone only (44 px is the touch rule,
+  // the desk sidebar's denser rows are mouse targets)
+  const sel = `:is(main, [role=main]) :is(button, a.btn, input:not([type=hidden]), select)${w < 768 ? ", nav a, nav button" : ""}`;
+  const small = await b.ev(`[...document.querySelectorAll('${sel}')]
     .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44)
     .map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
@@ -85,7 +91,7 @@ await screenRules(b, "settings");
 const original = await b.ev(`document.querySelector('textarea[name="phones"]').value`);
 await b.fill('textarea[name="phones"]', "07 13 52 06 15\n06 11 22 33 44");
 await b.click("[data-save]");
-check(await b.wait("document.querySelector('[role=status]')?.textContent.includes('Enregistré')"), `${tag}: facts saved`);
+check(await b.wait("document.querySelector('[data-page] [role=status]')?.textContent.includes('Enregistré')"), `${tag}: facts saved`);
 check((await b.ev(`document.querySelector('textarea[name="phones"]').value`)).includes("06 11 22 33 44"), `${tag}: the form shows what was saved`);
 {
   const site = await open(w, h);
@@ -101,7 +107,7 @@ check((await b.ev(`document.querySelector('textarea[name="phones"]').value`)).in
   await other.go(`${base}/admin/settings`);
   await b.fill('textarea[name="phones"]', original);
   await b.click("[data-save]");
-  await b.wait("document.querySelector('[role=status]')?.textContent.includes('Enregistré')");
+  await b.wait("document.querySelector('[data-page] [role=status]')?.textContent.includes('Enregistré')");
   await other.fill('input[name="city"]', "Oujda");
   await other.click("[data-save]");
   check(await other.wait("document.querySelector('[role=alert]')?.textContent.includes('Modifié entre-temps')"), `${tag}: a stale tab is told someone changed it`);

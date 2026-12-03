@@ -109,11 +109,13 @@
 .adm .field > span:first-child, .adm .label { font-weight: 500; font-size: 0.9375rem; }
 .adm .help { font-size: 0.8125rem; color: var(--ink-3); margin-top: -2px; }
 /* Old form controls only. This file is unlayered, so it would beat Astryx's own field styles
-   (ADR 0004): anything inside an Astryx component (class astryx-*) is left alone. */
-.adm label:not([class*="astryx-"] *) { display: grid; gap: 6px; font-weight: 500; }
-.adm input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([class*="astryx-"] *),
-.adm select:not([class*="astryx-"] *),
-.adm textarea:not([class*="astryx-"] *) {
+   (ADR 0004): anything inside an Astryx component (class astryx-*) is left alone. The admin
+   shell is itself Astryx, so inside the page ([data-page]) only an Astryx component within the
+   page counts; outside it (overlays, login pages) any Astryx ancestor does. */
+.adm label:not([data-page] [class*="astryx-"] *):where([data-page] *, :not([class*="astryx-"] *)) { display: grid; gap: 6px; font-weight: 500; }
+.adm input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([data-page] [class*="astryx-"] *):where([data-page] *, :not([class*="astryx-"] *)),
+.adm select:not([data-page] [class*="astryx-"] *):where([data-page] *, :not([class*="astryx-"] *)),
+.adm textarea:not([data-page] [class*="astryx-"] *):where([data-page] *, :not([class*="astryx-"] *)) {
   font: 400 1rem/1.4 var(--font-text);
   font-variant-numeric: tabular-nums;
   min-height: 44px;
@@ -126,8 +128,8 @@
   transition: border-color 0.15s;
 }
 .adm textarea { resize: vertical; min-height: 88px; }
-.adm :is(input, select, textarea):not([class*="astryx-"] *):hover { border-color: var(--ink-3); }
-.adm :is(input, select, textarea):not([class*="astryx-"] *):focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.adm :is(input, select, textarea):not([data-page] [class*="astryx-"] *):where([data-page] *, :not([class*="astryx-"] *)):hover { border-color: var(--ink-3); }
+.adm :is(input, select, textarea):not([data-page] [class*="astryx-"] *):where([data-page] *, :not([class*="astryx-"] *)):focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
 .adm [aria-invalid="true"] { border-color: var(--bad) !important; }
 .adm .code-input { font-size: 1.5rem !important; letter-spacing: 0.3em; text-align: center; }
 .adm .msg-error, .adm .field-error { color: var(--bad); font-size: 0.875rem; font-weight: 500; }
@@ -967,29 +969,6 @@
 .sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 .sheet-card { margin: 0; }
 .sheet-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--a-photo-ground); }
-
-/* Command palette (docs/ADMIN-DESIGN.md §4) */
-.adm .palette { width: min(640px, calc(100vw - 32px)); max-height: min(70dvh, 560px); margin: 12vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; }
-.adm .palette[open] { display: flex; animation: palette-in 0.16s cubic-bezier(0.2, 0, 0, 1); }
-.adm .palette::backdrop { background: var(--a-scrim); }
-@keyframes palette-in { from { opacity: 0; transform: translateY(4px); } }
-.adm .palette-box { display: flex; flex-direction: column; width: 100%; min-height: 0; }
-.adm .palette-input { flex: none; border-bottom: 1px solid var(--line); }
-.adm .palette-input input { width: 100%; min-height: 52px; border: 0 !important; border-radius: 0 !important; background: transparent; font-size: 1rem; box-shadow: none !important; }
-.adm .palette-input input:focus-visible { outline: none; }
-.adm .palette-input svg { top: 16px; }
-.adm .palette-list { flex: 1; min-height: 0; margin: 0; padding: 6px; list-style: none; overflow-y: auto; }
-.adm .palette-group { margin: 8px 10px 4px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-3); }
-.adm .palette-row { display: grid; gap: 2px; padding: 8px 10px; min-height: 44px; border-radius: 6px; color: inherit; text-decoration: none; }
-.adm .palette-row[aria-selected="true"] { background: var(--a-surface-2); box-shadow: inset 2px 0 0 var(--brass); }
-.adm .palette-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm .palette-note { margin: 12px 16px 0; color: var(--ink-2); }
-.adm .palette-foot { flex: none; margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); }
-@media (max-width: 767px) {
-  .adm .palette { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
-  .adm .palette-foot { display: none; }
-}
-@media (prefers-reduced-motion: reduce) { .adm .palette[open] { animation: none; } }
 
 /* Data tables, from 1024px (docs/ADMIN-DESIGN.md §4); cards below that width */
 .adm .dt-wrap { display: none; }

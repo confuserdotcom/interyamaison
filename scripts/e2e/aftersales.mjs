@@ -87,6 +87,8 @@ await b.fill('[data-case-form] textarea[name="description"]', "La bande LED du b
 await b.click("[data-case-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`/^\\/admin\\/sav\\/S-\\d{4}-\\d{4,}$/.test(location.pathname)`, 10000), `${tag} order: "Ouvrir le dossier" lands on the case`);
 const caseNo = await b.ev(`location.pathname.split('/').pop()`);
+// the case page streams in after the URL changes (loading.tsx)
+await b.wait("!!document.querySelector('[data-case-state]')", 10000);
 check(await b.ev(`document.querySelector('[data-case-state]')?.dataset.caseState`) === "open", `${tag} case: open`);
 check(await b.ev(`document.querySelector('[data-warranty]')?.dataset.warranty`) === "on", `${tag} case: under warranty`);
 check(await b.ev(`document.querySelector('[data-warranty-until]')?.dataset.warrantyUntil`) === until, `${tag} case: same warranty end as the order`);

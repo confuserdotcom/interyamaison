@@ -1,8 +1,6 @@
 import { Bell, ChevronRight, LogOut } from "lucide-react";
-import { cookies } from "next/headers";
 import Link from "next/link";
-import { THEME_COOKIE, parseTheme } from "@/lib/admin/theme";
-import { groupsFor } from "@/lib/admin/nav";
+import { moreFor, primaryFor } from "@/lib/admin/nav";
 import { requireCan } from "@/lib/auth/session";
 import { ICONS } from "../icons";
 import { signOut } from "../signout/actions";
@@ -10,11 +8,10 @@ import { ThemeSwitch } from "../ThemeSwitch";
 
 export const metadata = { title: "Menu" };
 
-/** the phone's "Plus": every place the person can use, grouped as on the desk sidebar */
+/** every place the person can use, grouped as in the sidebar; old "Plus" links and bookmarks land here */
 export default async function MenuPage() {
   const me = await requireCan("team");
-  const groups = groupsFor(me.role);
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const groups = [{ label: null as string | null, items: primaryFor(me.role) }, ...moreFor(me.role)];
   return (
     <>
       <header className="page-head">
@@ -44,7 +41,7 @@ export default async function MenuPage() {
       ))}
       <section className="section" aria-labelledby="menu-theme">
         <h2 id="menu-theme" className="nav-group-label">Affichage</h2>
-        <ThemeSwitch initial={theme} where="menu" />
+        <ThemeSwitch />
       </section>
       <section className="section">
         <ul className="card list menu-list">

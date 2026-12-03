@@ -19,6 +19,6 @@
     "hooks": "@/lib/admin/hooks"
   },
   "registries": {
-    "@bklit": "https://ui.bklit.com/r/{name}.json"
+    "@bklit": "https://bklit.com/r/{name}.json"
   }
 }

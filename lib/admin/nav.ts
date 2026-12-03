@@ -1,82 +1,89 @@
 /**
- * The admin's places, grouped by job (D23). Pure data: the components map icon names to icons.
- * Places a role can't use are left out, never greyed: each place names the capabilities that open it (D5).
+ * The admin's places (spec 2026-12-03-admin-redesign §7). Pure data: the components map icon
+ * names to icons.
+ *
+ * Every role sees four primary entries first (desk sidebar top, phone bottom bar), then "Plus":
+ * every other place it may open, grouped by job. Nothing is hidden behind another entry: a place
+ * the role may open is either primary or listed in Plus. Places a role can't use are left out,
+ * never greyed: each place names the capabilities that open it (D5).
+ *
+ * Until the merged Inbox (CON-41) and Orders (CON-42) lists ship, "Boîte de réception" opens the
+ * requests list and "Commandes" the orders list; quotes, production and deliveries stay in Plus.
  */
 import { type Cap, type Role, can } from "@/lib/admin/permissions/matrix";
 
 export type Icon =
   | "house" | "inbox" | "file-text" | "package" | "hammer" | "truck" | "calendar" | "boxes" | "clipboard-list"
   | "factory" | "users" | "tag" | "store" | "chart" | "settings" | "search" | "menu" | "receipt" | "life-buoy" | "newspaper";
-export type NavItem = { href: string; label: string; icon: Icon; cap?: Cap | Cap[]; also?: string[] };
-export type NavGroup = { label: string | null; items: NavItem[] };
+export type NavItem = { href: string; label: string; en: string; icon: Icon; cap?: Cap | Cap[]; also?: string[] };
+export type NavGroup = { label: string; en: string; items: NavItem[] };
 
-const GROUPS: NavGroup[] = [
-  { label: null, items: [{ href: "/admin", label: "Aujourd'hui", icon: "house" }] },
-  {
-    label: "Ventes",
-    items: [
-      { href: "/admin/requests", label: "Demandes", icon: "inbox", cap: "sales.read", also: ["/admin/demandes"] },
-      { href: "/admin/quotes", label: "Devis", icon: "file-text", cap: "sales.read" },
-      { href: "/admin/orders", label: "Commandes", icon: "package", cap: "sales.read", also: ["/admin/commandes"] },
-      { href: "/admin/invoices", label: "Factures", icon: "receipt", cap: "invoices.read" },
-      { href: "/admin/sav", label: "SAV", icon: "life-buoy", cap: "sales.read" },
-    ],
-  },
-  {
-    label: "Atelier",
-    items: [
-      { href: "/admin/production", label: "Production", icon: "hammer", cap: "production.work" },
-      { href: "/admin/deliveries", label: "Livraisons", icon: "truck", cap: "deliveries.read" },
-      { href: "/admin/calendar", label: "Agenda", icon: "calendar", also: ["/admin/visits"] },
-    ],
-  },
-  {
-    label: "Stock",
-    items: [
-      { href: "/admin/stock", label: "Matériaux", icon: "boxes", cap: "stock.read" },
-      { href: "/admin/stock/commandes", label: "Achats", icon: "clipboard-list", cap: ["purchasing.read", "stock.move"] },
-      { href: "/admin/stock/suppliers", label: "Fournisseurs", icon: "factory", cap: "purchasing.read" },
-    ],
-  },
-  { label: null, items: [{ href: "/admin/clients", label: "Clients", icon: "users", cap: "sales.read", also: ["/admin/reviews"] }] },
-  {
-    label: "Catalogue",
-    items: [
-      { href: "/admin/produits", label: "Produits", icon: "tag", cap: "sales.read" },
-      { href: "/admin/boutique", label: "Boutique", icon: "store", cap: "catalogue.write" },
-      { href: "/admin/journal", label: "Journal", icon: "newspaper", cap: "catalogue.write" },
-    ],
-  },
-  {
-    label: null,
-    items: [
-      { href: "/admin/dashboard", label: "Tableau de bord", icon: "chart", cap: "reports.read" },
-      { href: "/admin/settings", label: "Réglages", icon: "settings", cap: ["automations", "users.manage", "company.manage", "invoices.write"] },
-    ],
-  },
+const P = {
+  today: { href: "/admin", label: "Aujourd'hui", en: "Today", icon: "house" },
+  inbox: { href: "/admin/requests", label: "Boîte de réception", en: "Inbox", icon: "inbox", cap: "sales.read", also: ["/admin/demandes"] },
+  orders: { href: "/admin/orders", label: "Commandes", en: "Orders", icon: "package", cap: "sales.read", also: ["/admin/commandes"] },
+  clients: { href: "/admin/clients", label: "Clients", en: "Clients", icon: "users", cap: "sales.read", also: ["/admin/reviews"] },
+  quotes: { href: "/admin/quotes", label: "Devis", en: "Quotes", icon: "file-text", cap: "sales.read" },
+  invoices: { href: "/admin/invoices", label: "Factures", en: "Invoices", icon: "receipt", cap: "invoices.read" },
+  sav: { href: "/admin/sav", label: "SAV", en: "After-sales", icon: "life-buoy", cap: "sales.read" },
+  production: { href: "/admin/production", label: "Production", en: "Production", icon: "hammer", cap: "production.work" },
+  deliveries: { href: "/admin/deliveries", label: "Livraisons", en: "Deliveries", icon: "truck", cap: "deliveries.read" },
+  calendar: { href: "/admin/calendar", label: "Agenda", en: "Calendar", icon: "calendar", also: ["/admin/visits"] },
+  stock: { href: "/admin/stock", label: "Matériaux", en: "Materials", icon: "boxes", cap: "stock.read" },
+  purchases: { href: "/admin/stock/commandes", label: "Achats", en: "Purchases", icon: "clipboard-list", cap: ["purchasing.read", "stock.move"] },
+  suppliers: { href: "/admin/stock/suppliers", label: "Fournisseurs", en: "Suppliers", icon: "factory", cap: "purchasing.read" },
+  products: { href: "/admin/produits", label: "Produits", en: "Products", icon: "tag", cap: "sales.read" },
+  shop: { href: "/admin/boutique", label: "Boutique", en: "Shop", icon: "store", cap: "catalogue.write" },
+  journal: { href: "/admin/journal", label: "Journal", en: "Journal", icon: "newspaper", cap: "catalogue.write" },
+  dashboard: { href: "/admin/dashboard", label: "Tableau de bord", en: "Dashboard", icon: "chart", cap: "reports.read" },
+  settings: { href: "/admin/settings", label: "Réglages", en: "Settings", icon: "settings", cap: ["automations", "users.manage", "company.manage", "invoices.write"] },
+} satisfies Record<string, NavItem>;
+
+type Key = keyof typeof P;
+
+/** what each role reaches for most; the first four entries everywhere */
+const PRIMARY: Record<Role, Key[]> = {
+  owner: ["today", "inbox", "orders", "clients"],
+  manager: ["today", "inbox", "orders", "clients"],
+  staff: ["today", "inbox", "orders", "clients"],
+  artisan: ["today", "production", "deliveries", "stock"],
+  accountant: ["today", "orders", "invoices", "dashboard"],
+};
+
+/** Plus, in this order; a role's primaries and the places it can't open drop out */
+const MORE: { label: string; en: string; keys: Key[] }[] = [
+  { label: "Ventes", en: "Sales", keys: ["inbox", "orders", "clients", "quotes", "invoices", "sav"] },
+  { label: "Atelier", en: "Workshop", keys: ["production", "deliveries", "calendar"] },
+  { label: "Stock", en: "Stock", keys: ["stock", "purchases", "suppliers"] },
+  { label: "Catalogue", en: "Catalogue", keys: ["products", "shop", "journal"] },
+  { label: "Pilotage", en: "Running the atelier", keys: ["dashboard", "settings"] },
 ];
 
 const allowed = (i: NavItem, role: Role) => !i.cap || [i.cap].flat().some((c) => can(role, c));
 
-export function groupsFor(role: Role): NavGroup[] {
-  return GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, role)) })).filter((g) => g.items.length > 0);
+/** every place the role may open */
+export function placesFor(role: Role): NavItem[] {
+  return (Object.values(P) as NavItem[]).filter((i) => allowed(i, role));
 }
 
-const MENU: NavItem = { href: "/admin/menu", label: "Plus", icon: "menu" };
-const SEARCH: NavItem = { href: "/admin/search", label: "Rechercher", icon: "search" };
+export function primaryFor(role: Role): NavItem[] {
+  return PRIMARY[role].map((k) => P[k] as NavItem).filter((i) => allowed(i, role));
+}
 
-/** the five slots of the phone bar: what each role reaches for most, then Plus */
-const BAR: Record<Role, string[]> = {
-  owner: ["/admin", "/admin/requests", "/admin/orders", SEARCH.href],
-  manager: ["/admin", "/admin/requests", "/admin/orders", SEARCH.href],
-  staff: ["/admin", "/admin/requests", "/admin/orders", "/admin/deliveries"],
-  artisan: ["/admin", "/admin/production", "/admin/deliveries", "/admin/stock"],
-  accountant: ["/admin", "/admin/orders", "/admin/dashboard", SEARCH.href],
-};
+export function moreFor(role: Role): NavGroup[] {
+  const first = new Set<Key>(PRIMARY[role]);
+  return MORE.map((g) => ({
+    label: g.label,
+    en: g.en,
+    items: g.keys.filter((k) => !first.has(k)).map((k) => P[k] as NavItem).filter((i) => allowed(i, role)),
+  })).filter((g) => g.items.length > 0);
+}
 
+export const MENU: NavItem = { href: "/admin/menu", label: "Plus", en: "More", icon: "menu" };
+
+/** the phone's bottom bar: the four primaries, then Plus */
 export function phoneBarFor(role: Role): NavItem[] {
-  const all = [...GROUPS.flatMap((g) => g.items), SEARCH];
-  return [...BAR[role].map((h) => all.find((i) => i.href === h)!), MENU];
+  return [...primaryFor(role), MENU];
 }
 
 /** the place a path belongs to: the deepest href (or extra path) containing it; home only on itself */
