@@ -94,4 +94,4 @@ b.close();
 
 const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("shop_order_id", o.shop_order_id);
 check(count === 1, `${tag}: exactly one atelier order`);
-done();
+process.exit(done() ? 1 : 0);

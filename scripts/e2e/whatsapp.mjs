@@ -100,4 +100,4 @@ await b.go(`${base}/admin/requests`);
 check(await b.ev(`document.body.textContent.includes(${JSON.stringify(fresh?.number ?? "-")})`), `${tag} unknown: it is in the requests list`);
 b.close();
 
-done();
+process.exit(done() ? 1 : 0);

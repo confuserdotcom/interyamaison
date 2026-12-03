@@ -89,4 +89,4 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     b.close();
   }
 }
-done();
+process.exit(done() ? 1 : 0);

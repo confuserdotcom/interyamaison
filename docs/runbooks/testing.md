@@ -104,3 +104,13 @@ metrics line per page. The redesign spec uses it for before and after.
 - **Budget fails:** a room set got too heavy. See `assets.md`.
 
 More known failures: `troubleshooting.md`.
+
+## Writing an e2e script
+
+Every script that uses `checker()` from `scripts/e2e/browser.mjs` must end with:
+
+```js
+process.exit(done() ? 1 : 0);
+```
+
+A bare `done();` prints "N FAILED" but exits 0, so CI stays green on a failure. An open websocket or timer can also keep the script running after its last check. `lib/e2e/exitRule.test.ts` runs inside `npm run check` and fails if any script forgets this (CON-59).
