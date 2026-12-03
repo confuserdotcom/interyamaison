@@ -15,7 +15,7 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 | Keyboard, both sizes | `scripts/e2e/keyboard.mjs` | automatic |
 | Studio links, both sizes | `scripts/e2e/studio-link.mjs` | automatic |
 | Screen reader, both sizes | `scripts/e2e/screen-reader.mjs` | automatic |
-| Room budget | `node scripts/rooms/budget.mjs` (inside `npm run check`) | by hand; planned in CI |
+| Room budget | `node scripts/rooms/budget.mjs` (inside `npm run check`) | automatic |
 | Database rules | `npm run test:db` | by hand when migrations or RLS change; planned in CI |
 | The e2e for what changed | see `../runbooks/testing.md`, "Which tests to run" | by hand; the database ones are planned in CI |
 | No secret in browser files | `npm run check:secrets` after a build | by hand |
@@ -35,6 +35,5 @@ The owner deploys by merging into `main`. Before that:
 
 These are tracked in Linear, project "Foundations":
 
-- **Database e2e in CI.** Start a local Supabase in CI and run `test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, then more. Needs the owner's yes, because CI gets slower.
-- **Room budget in CI.** Make it fail the pull request, not only `npm run check`.
+- **Database e2e in CI.** Start a local Supabase in CI and run `test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, then more. Accepted by the owner on 2026-12-03 (CON-7).
 - **Performance.** First measure Web Vitals for `/fr`, a product page and the studio for two weeks. Then fail a pull request that makes them worse beyond a tolerance set from those numbers.
