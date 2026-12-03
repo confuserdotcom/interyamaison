@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { DOC_VERSION, ROT_MAX, fromAddress, parseDocument, toAddress, type DesignDocument } from "./document";
+import { MIRROR_LINKS, PIECE_LINKS } from "@/lib/linkFormat.fixtures";
+import { fromQuery, toQuery } from "@/lib/mirror";
+import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { pieceHome, placePiece, wallOf } from "@/lib/placement";
+import { DEFAULT_WALL_SIZE, wallParam } from "@/lib/rooms";
+
+// What the studio wrote into the address before CON-17, copied from useStudioState so the
+// document can be checked against it: the same link must come out, character for character.
+function addressBefore(link: string): string {
+  const query = new URLSearchParams(link);
+  const kind = query.get("type") ?? "mirror";
+  const spec = fromQuery(query);
+  if (!["neon", "art", "wood", "wallpaper"].includes(kind)) return toQuery(spec);
+  const piece = pieceFromQuery(kind as PieceKind, query);
+  const linkPlace = query.has("x") && query.has("y") ? { x: +query.get("x")! || 0, y: +query.get("y")! || 0 } : null;
+  const place = placePiece(piece, linkPlace ?? pieceHome(piece) ?? { x: 0, y: 0 }, wallOf({ ww: spec.ww, wh: spec.wh }));
+  const r = +(query.get("rot") ?? 0);
+  const rot = place ? (Number.isFinite(r) ? Math.max(-15, Math.min(15, Math.round(r))) : 0) : 0;
+  const sized = spec.ww !== DEFAULT_WALL_SIZE.ww || spec.wh !== DEFAULT_WALL_SIZE.wh ? `&ww=${spec.ww}&wh=${spec.wh}` : "";
+  const room = `r=${spec.room}&c=${wallParam(spec.wall)}${sized}`;
+  const at = place ? `&x=${place.x}&y=${place.y}${rot ? `&rot=${rot}` : ""}` : "";
+  return `${pieceToQuery(piece)}&${room}${at}`;
+}
+
+const ALL_LINKS = [
+  ...MIRROR_LINKS,
+  ...PIECE_LINKS.map(([, link]) => link),
+  // placed and tilted pieces, and a piece pushed off the wall
+  "type=neon&text=salam&w=90&r=living&c=cream&x=40&y=120&rot=7",
+  "type=art&art=boat&w=60&h=80&frame=oak&r=bedroom&c=c5734f&ww=300&wh=240&x=-50&y=100&rot=-3",
+  "type=wood&style=screen&wood=walnut&w=200&h=240&r=hall&x=9999&y=-50",
+  "type=neon&text=hi&w=90&x=0&y=150&rot=40",
+  "type=neon&text=hi&w=90&x=0&y=150&rot=abc",
+];
+
+describe("design document from today's addresses", () => {
+  it("writes back the exact address the studio wrote before", () => {
+    for (const link of ALL_LINKS) expect(toAddress(fromAddress(new URLSearchParams(link))), link).toBe(addressBefore(link));
+  });
+
+  it("is stable: reading the address it writes gives the same document", () => {
+    for (const link of ALL_LINKS) {
+      const doc = fromAddress(new URLSearchParams(link));
+      expect(fromAddress(new URLSearchParams(toAddress(doc))), link).toEqual(doc);
+    }
+  });
+
+  it("holds one item of the kind in the link, with the room around it", () => {
+    for (const [kind, link] of PIECE_LINKS) {
+      const doc = fromAddress(new URLSearchParams(link));
+      expect(doc.v).toBe(DOC_VERSION);
+      expect(doc.items).toHaveLength(1);
+      expect(doc.items[0].piece.kind).toBe(kind);
+    }
+    const mirror = fromAddress(new URLSearchParams("r=salon&s=round&w=80&f=oak&q=2&st=riad&dc=bare"));
+    expect(mirror).toMatchObject({ room: "salon", style: "riad", decor: "bare" });
+    expect(mirror.items[0].piece).toMatchObject({ kind: "mirror", shape: "round", qty: 2 });
+  });
+
+  it("keeps a tilt within the limit, and none for a broken one", () => {
+    expect(fromAddress(new URLSearchParams("type=neon&text=hi&x=0&y=150&rot=40")).items[0].rot).toBe(ROT_MAX);
+    expect(fromAddress(new URLSearchParams("type=neon&text=hi&x=0&y=150&rot=-40")).items[0].rot).toBe(-ROT_MAX);
+    expect(fromAddress(new URLSearchParams("type=neon&text=hi&x=0&y=150&rot=abc")).items[0].rot).toBe(0);
+  });
+
+  it("keeps a piece on the wall", () => {
+    const doc = fromAddress(new URLSearchParams("type=wood&style=panel&w=120&h=100&x=9999&y=-50"));
+    expect(Math.abs(doc.items[0].at!.x)).toBeLessThan(DEFAULT_WALL_SIZE.ww / 2);
+    expect(doc.items[0].at!.y).toBeGreaterThanOrEqual(0);
+  });
+
+  it("wallpaper covers the wall: no place, no tilt", () => {
+    const doc = fromAddress(new URLSearchParams("type=wallpaper&pattern=palms&x=10&y=10&rot=5"));
+    expect(doc.items[0]).toMatchObject({ at: null, rot: 0 });
+  });
+
+  it("keeps the room's style, décor and floor with a piece (before CON-17 they were lost)", () => {
+    const link = "type=neon&text=hi&w=90&r=living&st=riad&dc=bare&fl=oak";
+    const doc = fromAddress(new URLSearchParams(link));
+    expect(doc).toMatchObject({ style: "riad", decor: "bare", floor: "oak" });
+    const back = new URLSearchParams(toAddress(doc));
+    expect([back.get("st"), back.get("dc"), back.get("fl")]).toEqual(["riad", "bare", "oak"]);
+    expect(fromAddress(back)).toEqual(doc);
+  });
+});
+
+describe("parseDocument (a document kept as JSON)", () => {
+  const sample = (link: string) => JSON.parse(JSON.stringify(fromAddress(new URLSearchParams(link))));
+
+  it("reads back every document it wrote", () => {
+    for (const link of ALL_LINKS) expect(parseDocument(sample(link)), link).toEqual(fromAddress(new URLSearchParams(link)));
+  });
+
+  it("keeps a custom mirror outline", () => {
+    const mm: [number, number][] = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [Math.round(Math.cos(a) * 350) || 0, Math.round(Math.sin(a) * 500) || 0]; });
+    const link = toQuery({ ...fromQuery(new URLSearchParams("w=70&h=100")), shape: "custom", custom: { mm } });
+    const doc = parseDocument(sample(link));
+    expect(doc?.items[0].piece).toMatchObject({ kind: "mirror", shape: "custom", custom: { mm } });
+    expect(toAddress(doc!)).toBe(toQuery(fromQuery(new URLSearchParams(link))));
+  });
+
+  it("refuses what is not a design document", () => {
+    expect(parseDocument(null)).toBeNull();
+    expect(parseDocument("r=living")).toBeNull();
+    expect(parseDocument({ ...sample("r=living"), v: 99 })).toBeNull();
+    expect(parseDocument({ ...sample("r=living"), items: [] })).toBeNull();
+    expect(parseDocument({ ...sample("r=living"), room: "garage" })).toBeNull();
+    const bad = sample("type=neon&text=hi");
+    bad.items[0].piece.kind = "sofa";
+    expect(parseDocument(bad)).toBeNull();
+  });
+
+  it("brings values back within the same limits as an address", () => {
+    const doc = sample("type=neon&text=hi&w=90");
+    doc.items[0].piece.width = 9999;
+    doc.items[0].piece.text = "<b>hi</b>";
+    doc.items[0].rot = 80;
+    const back = parseDocument(doc)!;
+    expect(back.items[0].piece).toMatchObject({ kind: "neon", width: 200, text: "bhi/b" });
+    expect(back.items[0].rot).toBe(ROT_MAX);
+    const mirror = sample("r=living&w=80&h=160");
+    mirror.items[0].piece.width = 5;
+    expect(parseDocument(mirror)!.items[0].piece).toMatchObject({ kind: "mirror", width: 30 });
+  });
+
+  it("never lets an outside picture onto the wall", () => {
+    const doc = sample("type=art&art=peony");
+    doc.items[0].piece.image = "https://evil.example/x.jpg";
+    expect((parseDocument(doc)!.items[0].piece as { image?: string }).image).toBeUndefined();
+  });
+
+  it("is typed", () => {
+    const doc: DesignDocument | null = parseDocument(sample("r=living"));
+    expect(doc?.wall).toBeTruthy();
+  });
+});

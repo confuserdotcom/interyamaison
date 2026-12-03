@@ -6,7 +6,8 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 
 | Part | Where | Notes |
 |---|---|---|
-| State | `components/studio/useStudioState.ts` | Everything is in the page address: piece, sizes, room, style, décor level. Copying the address shares the design. |
+| State | `components/studio/useStudioState.ts` | Everything is in the page address: piece, sizes, room, style, décor level. Copying the address shares the design. The hook reads and writes the address through the design document. |
+| Design document | `lib/design/document.ts` | One versioned value (`v`, room, style, décor, floor, wall, wall size, `items[]`; each item is a piece spec with its place and tilt). `fromAddress` reads any studio address into it, `toAddress` writes the address back, `parseDocument` checks one kept as JSON with the same limits as a link. |
 | Piece specs | `lib/mirror.ts`, `lib/shop/pieces.ts` | Mirror, neon, art, wood, wallpaper. Each has a typed spec and an address format. The format's version and upgrade steps are in `lib/linkVersion.ts`. |
 | Scene | `components/studio/Scene.tsx`, `rooms.tsx` | three.js through @react-three/fiber and drei. |
 | Placement | `lib/placement.ts`, wall fill, wall sizes | One piece, one wall. |
@@ -27,8 +28,16 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 
 | Area | State | What is missing |
 |---|---|---|
+<<<<<<< HEAD
 | Saving | Partly ready (CON-18) | The database side is done: table `designs`, reached only by a private token through `save_design`, `open_design` and `update_design` (`supabase/migrations/20261215000002_designs.sql`). The studio has no save button yet (CON-19). An order still keeps only the address, at most 600 characters. → ADR 0001 |
 | Several pieces | Missing | The state holds one piece. |
+||||||| 57d6a0f
+| Saving | Missing | Nothing is saved. An order keeps only the address, at most 600 characters. → ADR 0001 |
+| Several pieces | Missing | The state holds one piece. |
+=======
+| Saving | Missing | Nothing is saved. An order keeps only the address, at most 600 characters. → ADR 0001 |
+| Several pieces | Partly ready (CON-17) | The design document holds a list of items. The studio and the address still use one. |
+>>>>>>> origin/main
 | Versioning | Fixed (CON-16) | The address has a format version: `lib/linkVersion.ts`. No `v` means version 1. Golden tests in `lib/linkFormat.golden.test.ts` prove old addresses open the same piece. |
 | Assets in git | Weak | Room sets are committed. → ADR 0003 |
 | Performance in the field | Not measured | No frame rate or time-to-visible numbers from real phones. → `../quality/METRICS.md` |
@@ -36,7 +45,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 
 ## Direction
 
-1. **A design document** (ADR 0001).
+1. **A design document** (ADR 0001). The document type and its address codec exist (CON-17, `lib/design/document.ts`); saving it is next.
    - Contents: a versioned JSON with room, style, décor, wall, and `items[]`. Each item holds a piece spec and its placement.
    - The studio reads and writes it.
    - The address becomes one way to store it.
