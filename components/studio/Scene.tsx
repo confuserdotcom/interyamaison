@@ -438,11 +438,13 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       <Lens />
       <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
       {/* the sun through the window: one soft shadow that follows the hour (its direction, how
-          dark, how soft). Its blur is set in cm on the floor, so a smaller map on a slow device
-          blurs as wide, only coarser. Once the sun is down it casts nothing: no shadow pass at all. */}
+          dark, how soft). Its blur is set in cm on the floor and turned into texels for the map
+          size, held between 2 and 5 (wider PCF blur costs more taps than it is worth). Once the sun is down the shadow map stops updating, so there is
+          no shadow pass at night; castShadow itself stays on, because switching it recompiles every
+          material in the room (a visible stall the first time the hour crosses sunrise or sunset). */}
       <directionalLight
         key={q.shadow}
-        position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow={day.sun > 0.02}
+        position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow shadow-autoUpdate={day.sun > 0.02}
         shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0006} shadow-normalBias={0.01}
         shadow-radius={Math.min(5, Math.max(2, (day.shadowSoft / 100) * (q.shadow / (2 * half)) / 2))}
         shadow-intensity={day.shadowDark}
