@@ -43,6 +43,24 @@ describe("daylight", () => {
     expect(daylight(18.5).evening).toBe(false);
   });
 
+  it("evening and night are not the same: the sky goes black, the room darker, the LEDs alone", () => {
+    const ev = daylight(20.5), nt = daylight(23);
+    expect(ev.night).toBeLessThan(0.3);
+    expect(nt.night).toBeGreaterThan(0.9);
+    expect(lum(nt.sky)).toBeLessThan(lum(ev.sky) / 2);
+    expect(nt.ambient).toBeLessThan(ev.ambient - 0.1);
+    expect(nt.skyGlow).toBeLessThan(ev.skyGlow);
+  });
+
+  it("the sun's shadow changes with the hour: firmer at midday, softer and fainter when low", () => {
+    const noon = daylight(13), morning = daylight(8.5), gold = daylight(18.5);
+    for (const low of [morning, gold]) {
+      expect(low.shadowSoft).toBeGreaterThan(noon.shadowSoft);
+      expect(low.shadowDark).toBeLessThan(noon.shadowDark);
+    }
+    expect(noon.shadowDark).toBeLessThan(0.7);
+  });
+
   it("the old evening switch lands on an evening hour", () => {
     expect(daylight(EVENING_HOUR).evening).toBe(true);
     expect(daylight(DAY_HOUR).evening).toBe(false);

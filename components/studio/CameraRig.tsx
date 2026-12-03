@@ -43,6 +43,29 @@ export function CameraRig({ on, shot }: { on: boolean; shot: Pick<Shot, "positio
     get().invalidate();
   }, [on, get]);
 
+  // Taken away while close or on the way (another kind of piece replaces the mirror, so the
+  // rig goes in the same render as the close-up ends): put the room view back at once and
+  // hand the orbit back, or the camera would stay at the corner with the orbit held off.
+  useEffect(() => () => {
+    if (!zoomed.current && !flight.current) return;
+    const { camera, controls: c, invalidate } = get();
+    const controls = c as unknown as Controls | null;
+    const home = saved.current;
+    if (home) {
+      camera.position.copy(home.position);
+      controls?.target.copy(home.target);
+      camera.lookAt(home.target);
+    }
+    zoomed.current = false;
+    flight.current = null;
+    camera.userData.held = false;
+    if (controls) {
+      controls.enabled = true;
+      controls.update();
+    }
+    invalidate();
+  }, [get]);
+
   useFrame((state, dt) => {
     const camera = state.camera;
     const controls = state.controls as unknown as Controls | null;

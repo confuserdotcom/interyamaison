@@ -6,7 +6,8 @@ import { DEFAULT_WALL_SIZE, ROOMS, type DecorId, type FloorId, type StyleId, typ
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
 import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
-import { ROW_GAP, type Arrangement, arrangements, layout, setBox } from "./placement";
+import { ROW_GAP, type Arrangement, arrangements, furnitureOf, layout, setBox, wallOf } from "./placement";
+import { toCurrentLink } from "./linkVersion";
 
 export { ROW_GAP };
 
@@ -157,7 +158,14 @@ export function normalize(spec: MirrorSpec): MirrorSpec {
   const [low, high] = heightRange({ room: spec.room, ...set });
   const y = spec.mount === "floor" ? 0 : clamp(Math.round(spec.y), low, high);
   const reach = slideRange(set);
-  const x = clamp(Math.round(spec.x), -reach, reach);
+  let x = clamp(Math.round(spec.x), -reach, reach);
+  // a floor mirror that cannot stand on the furniture goes beside it, on the side it is nearest
+  if (spec.mount === "floor" && floorStand({ ...set, room: spec.room, y, x }).at === "beside") {
+    const f = furnitureOf(spec.room, wallOf(wall))!;
+    const half = setSize(set).w / 2 + 3;
+    const sides = [f.x + f.w / 2 + half, f.x - f.w / 2 - half].filter((v) => Math.abs(v) <= reach);
+    if (sides.length) x = Math.round(sides.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)));
+  }
   return { ...spec, shape, custom, width, height, qty, arr, gap, x, y, ...wall };
 }
 
@@ -304,10 +312,34 @@ function unfold(src: Pt[], out: Pt[], d: number) {
 /** A floor mirror leans this far back against the wall, in radians. */
 export const LEAN = (7 * Math.PI) / 180;
 
+type Stand = Pick<MirrorSpec, "mount" | "height" | "y"> & Partial<Pick<MirrorSpec, "room" | "x" | "width" | "qty" | "gap" | "ww" | "wh">>;
+
+/**
+ * Where a floor mirror (or row) stands against the furniture under the wall, in cm:
+ * "on" its top when the whole row fits on it and under the ceiling, "beside" it on the
+ * floor when it would not (too wide, too tall, or a basin in the way), "clear" when it
+ * does not meet the furniture at all. Never through it.
+ */
+export function floorStand(spec: Stand): { at: "on" | "beside" | "clear"; top: number } {
+  const none = { at: "clear" as const, top: 0 };
+  if (spec.mount !== "floor" || !spec.room || spec.x === undefined || !spec.width) return none;
+  const f = furnitureOf(spec.room, wallOf(spec));
+  if (!f) return none;
+  const w = setSize({ width: spec.width, height: spec.height, qty: spec.qty ?? 1, gap: spec.gap, mount: "floor" }).w;
+  const lo = spec.x - w / 2, hi = spec.x + w / 2;
+  if (hi <= f.x - f.w / 2 || lo >= f.x + f.w / 2) return none;
+  const onTop = spec.room !== "bath" && lo >= f.x - f.w / 2 - 1 && hi <= f.x + f.w / 2 + 1 && f.top + spec.height <= roomBox(spec).height - MARGIN;
+  return { at: onTop ? "on" : "beside", top: f.top };
+}
+
 /** Where a mirror sits: its bottom edge height, its distance from the wall, its lean (all m, rad). */
-export function placement(spec: Pick<MirrorSpec, "mount" | "height" | "y">) {
+export function placement(spec: Stand) {
   const h = spec.height / 100;
-  if (spec.mount === "floor") return { base: 0.012, z: h * Math.sin(LEAN) + 0.03, lean: -LEAN };
+  if (spec.mount === "floor") {
+    // on the furniture it leans on the wall from its top, as it would on the floor
+    const stand = floorStand(spec);
+    return { base: stand.at === "on" ? stand.top / 100 + 0.004 : 0.012, z: h * Math.sin(LEAN) + 0.03, lean: -LEAN };
+  }
   return { base: spec.y / 100, z: 0.02, lean: 0 };
 }
 
@@ -370,7 +402,8 @@ const num = (value: string | null, fallback: number) => {
 };
 
 /** Reads a link. Anything missing or invalid falls back to a safe value. */
-export function fromQuery(q: URLSearchParams): MirrorSpec {
+export function fromQuery(link: URLSearchParams): MirrorSpec {
+  const q = toCurrentLink(link);
   const d = DEFAULT_SPEC;
   const room = pick(q.get("r"), roomIds, d.room);
   const place = ROOMS[room];

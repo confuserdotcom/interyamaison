@@ -35,7 +35,11 @@ Option 1, if the owner agrees. Automatic conversion for some products can come l
 ## Consequences
 
 - A migration adds the link column(s) and their row-level security; a test in `tests/db/` proves staff can convert and nobody else can.
+  - Done in CON-23: `orders.shop_order_id` (unique, foreign key to `shop_orders`, `on delete restrict`), migration `20261216000001_orders_shop_link.sql`, test `tests/db/shoplink.test.ts`. The link lives on `orders` only: one column, and the unique constraint itself refuses a second conversion.
 - The conversion never changes the price: it copies what the server charged.
-- Converting twice is refused (the link already exists).
+  - Done in CON-24: `public.convert_shop_order(ref, version, phone)`, migration `20261216000002_convert_shop_order.sql`, test `tests/db/convert.test.ts`. Amounts are copied dirhams to centimes. If the stored lines do not add up to the stored total, nothing is created (`totals_mismatch`).
+- Converting twice never makes a second atelier order. Decided in CON-24: a second call returns the atelier order made the first time, instead of an error, so a double click or a retry after a lost answer is harmless. The unique link column is the backstop.
+- The client is found by phone (E.164), then by e-mail, else created, the same way `submit_request` does it.
+- Money already taken on the website is not written into the atelier order's payments. The website keeps no method or date for it, and inventing them would make the ledger lie. The screen tells the team to record it by hand; the amount is kept on the "created" event. Carrying it over properly is CON-52, which needs the owner's yes (payment flows).
 - An e2e test walks it: place a website order, convert it, see it on the production board.
 - To undo: hide the button; the links are harmless.

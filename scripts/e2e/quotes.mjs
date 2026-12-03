@@ -15,7 +15,9 @@ const phone = `06 ${tail.replace(/(\d{2})(?=\d)/g, "$1 ")}`;
 const year = new Intl.DateTimeFormat("en", { timeZone: "Africa/Casablanca", year: "numeric" }).format(new Date());
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());
 
-const screenRules = async (b, name, scope = "main, nav") => {
+// the navigation on phone only: 44 px is the touch rule, and the desk sidebar's denser rows are
+// mouse targets (the same rule as admin.mjs, CON-40)
+const screenRules = async (b, name, scope = w < 768 ? "main, nav" : "main") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const sel = scope.split(",").flatMap((s) => ["button", "a.btn", "input:not([type=hidden])", "select", ...(s.trim() === "nav" ? ["a"] : [])].map((x) => `${s.trim()} ${x}`)).join(",");
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(sel)})]
@@ -46,11 +48,13 @@ let request;
   const b = await open(w, h);
   await b.go(`${base}/fr/configurateur?s=round&w=70&h=70&f=oak&l=back`);
   await sleep(1500);
-  await b.click(".studio-panel > button.btn-big", { block: "end" });
+  // the "ask for a quote" button is a text button in .studio-actions; it has no class of its own
+  check(await b.ev(`(() => { const x = [...document.querySelectorAll('.studio-actions button')].find((e) => e.textContent.trim() === "Demander un devis pour cette pièce"); x?.click(); return !!x; })()`), `${tag} studio: the quote request opens`);
+  await sleep(300);
   await b.fill('.studio-request input[name="name"]', "Karim Alaoui");
   await b.fill('.studio-request input[name="phone"]', phone);
   await b.click('.studio-request input[name="consent"]', { block: "end" });
-  await b.click(".studio-request button.btn-big", { block: "end" });
+  await b.click(".studio-request button[data-request]", { block: "end" });
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the request is sent`);
   request = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
   b.close();
@@ -116,6 +120,8 @@ check(await b.ev(`document.querySelector('[data-accept-form]')?.textContent.incl
 await b.click("[data-accept-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`/^\\/admin\\/orders\\/C-${year}-\\d{4}$/.test(location.pathname)`, 10000), `${tag} accept: the order opens`);
 const order = (await b.url()).split("/").pop();
+// the address changes before the order page has drawn: wait for it, not just for the URL
+check(await b.wait(`!!document.querySelector('[data-left]')`, 10000), `${tag} order: the page has drawn`);
 check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 MAD left to pay`);
 check((await data(b, "[data-deposit-state]", "depositState")) === "due", `${tag} order: the deposit is due`);
 check(await b.ev(`!!document.querySelector('[data-remind]')`), `${tag} order: a WhatsApp reminder is ready`);
