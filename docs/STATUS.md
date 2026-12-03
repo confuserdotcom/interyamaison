@@ -9,16 +9,14 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Room sets out of git, step 1: manifest, bucket, publish script | `alaerattale001/con-14-move-room-sets-out-of-git-into-storage`, PR (see CON-14) | CON-14 | In review. Files still in git; nothing changes for visitors until the owner publishes. |
-| Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
 
 1. CON-14: owner merges the PR. Then the owner (a) applies `20261215000001_room_sets_bucket.sql` to the remote project and (b) runs `publish.mjs --yes` (`docs/runbooks/assets.md`, "Moving the sets to storage"). Then a follow-up removes the files from the working tree.
-2. PR #103: main already holds 75 room files; check what #103 still adds, then rebase it on the manifest.
-3. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
-4. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
-5. CON-9: measure the studio in the field.
+2. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
+3. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+4. CON-9: measure the studio in the field.
 
 ## Linear map
 
@@ -47,6 +45,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - PR #119 (CON-7) merged with the owner's yes.
 - CON-14, step 1 of ADR 0003: `lib/roomFiles.json` manifest tells the studio where each set file is; `scripts/rooms/manifest.mjs` and `publish.mjs`; `room-sets` bucket (public read, service-key write only) with `tests/db/roomsets.test.ts`; `budget.mjs` reads the manifest; `e2e:studio` checks each set comes from the manifest's base.
 - Proven locally: published all 75 files to the local bucket, built, `e2e:studio` passed at 1440 (116 checks) and 390 (121), every set downloaded from storage. Committed manifest stays on `/rooms/`.
+- PR #103 (salon and style sets, CON-26) is already merged: main holds all 75 room files, nothing left to rebase.
 - Next step: owner merges the CON-14 PR, then runs the two remote steps.
 
 ### 2026-12-03 (night)
