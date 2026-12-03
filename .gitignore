@@ -27,3 +27,4 @@ scripts/rooms/.cache/
 
 # room set build output (scripts/rooms/build.py; pack.mjs writes public/rooms/)
 scripts/rooms/out/
+scripts/rooms/__pycache__/

@@ -1,7 +1,7 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
@@ -129,4 +129,58 @@ export function useRoomSet(url: string | null, probeUrl: string | null): RoomSet
     };
   }, [gl, url, probeUrl]);
   return set && set.url === url ? set.set : null;
+}
+
+/**
+ * The room's scanned shell: a floor (oak herringbone, wide oak, terrazzo, travertine, concrete)
+ * or the walls' lime plaster, CC0 (public/materials/LICENSES.md). Each scan is fetched when the
+ * page is idle, once a visit; until it lands the drawn surface (surfaces.ts) stands in. The
+ * plaster scan has no colour map: the wall keeps its paint.
+ */
+export type ShellScan = "floor-herringbone" | "floor-oak" | "floor-terrazzo" | "floor-travertine" | "floor-concrete" | "plaster" | "cedar";
+const scans = new Map<ShellScan, Promise<Finish>>();
+
+function loadScan(gl: THREE.WebGLRenderer, id: ShellScan): Promise<Finish> {
+  const tl = new THREE.TextureLoader();
+  const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
+  const tex = (suffix: string, color: boolean) =>
+    tl.loadAsync(`${BASE}${id}-${suffix}.webp`).then((t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = aniso;
+      return t;
+    });
+  const color = id === "plaster" ? Promise.resolve(undefined) : tex("color", true);
+  return Promise.all([color, tex("rough", false), tex("normal", false)]).then(([map, roughnessMap, normalMap]) => ({ map, roughnessMap, normalMap }));
+}
+
+/**
+ * A shell scan repeated (rx, ry) times across its plane, or null until it has arrived (or when
+ * `id` is null: nothing scanned for that surface). The clones share the pixels on the GPU.
+ */
+export function useShellScan(id: ShellScan | null, rx: number, ry: number): Finish | null {
+  const gl = useThree((s) => s.gl);
+  const [base, setBase] = useState<{ id: ShellScan; f: Finish } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    const start = () => {
+      let p = scans.get(id);
+      if (!p) { p = loadScan(gl, id); scans.set(id, p); }
+      p.then((f) => { if (live) setBase({ id, f }); }, () => scans.delete(id));
+    };
+    const idle = typeof requestIdleCallback === "function" ? requestIdleCallback(start, { timeout: 2500 }) : window.setTimeout(start, 1200);
+    return () => {
+      live = false;
+      if (typeof cancelIdleCallback === "function") cancelIdleCallback(idle as number); else clearTimeout(idle as number);
+    };
+  }, [gl, id]);
+  const f = base && base.id === id ? base.f : null;
+  const out = useMemo(() => {
+    if (!f) return null;
+    const one = (t: THREE.Texture) => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
+    return { map: f.map && one(f.map), roughnessMap: one(f.roughnessMap), normalMap: one(f.normalMap) };
+  }, [f, rx, ry]);
+  useEffect(() => () => { if (out) [out.map, out.roughnessMap, out.normalMap].forEach((t) => t?.dispose()); }, [out]);
+  return out;
 }

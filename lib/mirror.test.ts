@@ -275,7 +275,7 @@ describe("your own design", () => {
 describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
-      room: "salon", wall: "sage", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
+      room: "salon", wall: "sage", floor: "travertine", decor: "lived", style: "riad", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
       bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
       arr: "gallery", gap: 25, ww: 420, wh: 260, custom: null,
     });
@@ -345,5 +345,37 @@ describe("the buyer's wall size", () => {
       expect(setSize(s).w).toBeLessThanOrEqual(150 - 20);
       expect(normalize(s)).toEqual(s);
     }
+  });
+
+  it("keeps a floor other than the room's own in the link, and only then", () => {
+    expect(toQuery(DEFAULT_SPEC)).not.toMatch(/fl=/);
+    const spec = { ...DEFAULT_SPEC, floor: "travertine" as const };
+    expect(toQuery(spec)).toMatch(/fl=travertine/);
+    expect(fromQuery(new URLSearchParams(toQuery(spec))).floor).toBe("travertine");
+    expect(fromQuery(new URLSearchParams("r=bath")).floor).toBe("zellige");
+    expect(fromQuery(new URLSearchParams("r=bath&fl=lava")).floor).toBe("zellige");
+    expect(enterRoom(spec, "shop").floor).toBe("concrete");
+  });
+
+  it("keeps the décor level in the link only when not styled, and from room to room", () => {
+    expect(toQuery(DEFAULT_SPEC)).not.toMatch(/dc=/);
+    for (const decor of ["bare", "lived"] as const) {
+      const spec = { ...DEFAULT_SPEC, decor };
+      expect(toQuery(spec)).toMatch(new RegExp(`dc=${decor}`));
+      expect(fromQuery(new URLSearchParams(toQuery(spec))).decor).toBe(decor);
+      expect(enterRoom(spec, "bath").decor).toBe(decor);
+    }
+    expect(fromQuery(new URLSearchParams("dc=messy")).decor).toBe("styled");
+  });
+
+  it("keeps the style in the link only when not moderne, and from room to room", () => {
+    expect(toQuery(DEFAULT_SPEC)).not.toMatch(/st=/);
+    for (const style of ["riad", "japandi", "minimal"] as const) {
+      const spec = { ...DEFAULT_SPEC, style };
+      expect(toQuery(spec)).toMatch(new RegExp(`st=${style}`));
+      expect(fromQuery(new URLSearchParams(toQuery(spec))).style).toBe(style);
+      expect(enterRoom(spec, "office").style).toBe(style);
+    }
+    expect(fromQuery(new URLSearchParams("st=baroque")).style).toBe("moderne");
   });
 });

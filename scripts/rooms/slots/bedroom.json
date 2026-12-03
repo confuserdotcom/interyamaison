@@ -1,0 +1,107 @@
+{
+  "$comment": "The bedroom: a chest of drawers under the mirror, the bed against the mirror wall on its left with a nightstand beside it (both inside Fit's \u00b12.98 m), a rug under the bed's foot, a seat, a plant in the far corner and a basket by the far wall.",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        -1.1,
+        1.65
+      ],
+      "size": [
+        1.5,
+        1.7
+      ]
+    }
+  },
+  "slots": [
+    {
+      "id": "commode",
+      "role": "case",
+      "size": [
+        1.2,
+        0.4,
+        0.84
+      ],
+      "at": [
+        0,
+        0,
+        0.02
+      ]
+    },
+    {
+      "id": "top",
+      "role": "top",
+      "on": "commode"
+    },
+    {
+      "id": "rug",
+      "role": "rug",
+      "size": [
+        2.5,
+        1.8
+      ],
+      "at": [
+        -1.6,
+        0,
+        1.75
+      ]
+    },
+    {
+      "id": "bed",
+      "role": "bed",
+      "at": [
+        -1.72,
+        0,
+        1.1
+      ]
+    },
+    {
+      "id": "nightstand",
+      "role": "side",
+      "size": [
+        0.48,
+        0.38,
+        0.52
+      ],
+      "at": [
+        -2.68,
+        0,
+        0.05
+      ]
+    },
+    {
+      "id": "nightstand-top",
+      "role": "side-top",
+      "on": "nightstand"
+    },
+    {
+      "id": "seat",
+      "role": "seat",
+      "at": [
+        -0.45,
+        0,
+        2.6
+      ]
+    },
+    {
+      "id": "plant",
+      "role": "plant",
+      "at": [
+        2.35,
+        0,
+        4.85
+      ]
+    },
+    {
+      "id": "basket",
+      "role": "basket",
+      "at": [
+        -0.4,
+        0,
+        4.6
+      ]
+    }
+  ]
+}

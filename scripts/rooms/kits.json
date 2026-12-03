@@ -1,0 +1,173 @@
+{
+  "$comment": "One kit per style: which piece fills each role of a room's slots (slots/<room>.json). gen.mjs combines the two into layouts/<room>-<style>.json. A role a kit leaves out is skipped in that style. Sizes: case/side/rug take theirs from the slot; decor heights (h) and widths (w) are at scale 1, multiplied by the slot's scale. `x` in a top arrangement is a fraction of the surface's half-width (slot spread overrides the reach), `dz` is metres in from the front edge.",
+  "riad": {
+    "case": {
+      "proc": "cedar_console"
+    },
+    "side": {
+      "proc": "cedar_console",
+      "against": true
+    },
+    "rug": {
+      "proc": "kilim"
+    },
+    "bed": {
+      "proc": "riad_bed"
+    },
+    "seat": {
+      "proc": "pouf",
+      "args": {
+        "diameter": 0.46,
+        "height": 0.33
+      }
+    },
+    "top": [
+      {
+        "id": "jug",
+        "model": "brass_vase_04",
+        "x": -1,
+        "dz": 0.0,
+        "h": 0.34
+      },
+      {
+        "id": "vase",
+        "model": "antique_ceramic_vase_01",
+        "x": 1,
+        "dz": 0.0,
+        "h": 0.24
+      }
+    ],
+    "side-top": {
+      "id": "brass",
+      "model": "brass_pot_02",
+      "w": 0.22
+    },
+    "plant": [
+      {
+        "id": "pot",
+        "model": "planter_pot_clay",
+        "h": 0.38
+      },
+      {
+        "id": "plant",
+        "model": "calathea_orbifolia_01",
+        "part": "calathea_orbifolia_01_a",
+        "h": 0.62,
+        "stack": true
+      }
+    ],
+    "basket": {
+      "id": "lived-basket",
+      "model": "wicker_basket_01",
+      "w": 0.42
+    },
+    "sofa": {
+      "proc": "seddari",
+      "args": {
+        "cushions": 3
+      }
+    }
+  },
+  "japandi": {
+    "case": {
+      "proc": "oak_sideboard"
+    },
+    "side": {
+      "proc": "low_table",
+      "against": false
+    },
+    "rug": {
+      "proc": "jute_rug"
+    },
+    "bed": {
+      "proc": "japandi_bed"
+    },
+    "seat": {
+      "proc": "zabuton",
+      "args": {
+        "size": 0.6
+      }
+    },
+    "top": [
+      {
+        "id": "vase",
+        "model": "ceramic_vase_02",
+        "x": -1,
+        "dz": 0.0,
+        "h": 0.34
+      },
+      {
+        "id": "vase-b",
+        "model": "ceramic_vase_04",
+        "x": -0.72,
+        "dz": 0.04,
+        "h": 0.18,
+        "rot": 20
+      },
+      {
+        "id": "bowl",
+        "model": "wooden_bowl_01",
+        "x": 0.95,
+        "dz": 0.0,
+        "w": 0.26
+      }
+    ],
+    "side-top": {
+      "id": "lived-tea",
+      "model": "tea_set_01",
+      "w": 0.3,
+      "rot": -20
+    },
+    "plant": [
+      {
+        "id": "plant",
+        "model": "potted_plant_02",
+        "h": 0.95
+      }
+    ],
+    "sofa": {
+      "proc": "low_sofa"
+    }
+  },
+  "minimal": {
+    "case": {
+      "proc": "stone_console"
+    },
+    "side": {
+      "proc": "stone_console",
+      "against": true
+    },
+    "rug": {
+      "proc": "wool_rug"
+    },
+    "bed": {
+      "proc": "minimal_bed"
+    },
+    "top": [
+      {
+        "id": "vase",
+        "model": "ceramic_vase_02",
+        "x": -1,
+        "dz": 0.01,
+        "h": 0.36
+      },
+      {
+        "id": "vase-b",
+        "model": "ceramic_vase_04",
+        "x": 1,
+        "dz": 0.02,
+        "h": 0.15,
+        "rot": -15
+      }
+    ],
+    "side-top": {
+      "id": "lived-binder",
+      "model": "binder_notebook",
+      "w": 0.24,
+      "rot": -20
+    },
+    "sofa": {
+      "proc": "block_sofa"
+    }
+  }
+}

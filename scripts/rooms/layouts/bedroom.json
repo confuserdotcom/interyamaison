@@ -1,19 +1,29 @@
 {
-  "$comment": "The bedroom's set, in the studio's metres (see living.json for the axes). The commode stands under the mirror, its top at ROOMS.bedroom's surface. The bed has its head on the left wall, so the studio's default camera (lib/camera.ts HOME, at z 4.19) stands beside it rather than over its posts; the nightstand is at its head. rooms.tsx Bedroom() draws the same layout in code. The bedside lamp's glow, the curtains and the rug stay drawn in code.",
+  "$comment": "The bedroom's set, in the studio's metres (see living.json for the axes). The commode stands under the mirror, its top at ROOMS.bedroom's surface. The bed has its head on the mirror wall, left of the commode, so the studio's default camera (lib/camera.ts HOME) frames its headboard and pillows beside the mirror; the nightstand is at its head, by the left wall. rooms.tsx Bedroom() draws the same layout in code. The bedside lamp's glow, the curtains and the rug stay drawn in code.",
   "room": {
     "W": 6,
     "H": 3,
     "D": 5.4,
     "window": {
-      "at": [-1.1, 1.65],
-      "size": [1.5, 1.7]
+      "at": [
+        -1.1,
+        1.65
+      ],
+      "size": [
+        1.5,
+        1.7
+      ]
     }
   },
   "pieces": [
     {
       "id": "commode",
       "model": "GothicCommode_01",
-      "at": [0, 0, 0.02],
+      "at": [
+        0,
+        0,
+        0.02
+      ],
       "against": "wall",
       "face": "room",
       "fit": {
@@ -23,7 +33,11 @@
     {
       "id": "vase",
       "model": "ceramic_vase_02",
-      "at": [-0.22, "top:commode", 0.2],
+      "at": [
+        -0.22,
+        "top:commode",
+        0.2
+      ],
       "face": "room",
       "fit": {
         "height": 0.24
@@ -32,7 +46,11 @@
     {
       "id": "clock",
       "model": "alarm_clock_01",
-      "at": [0.24, "top:commode", 0.2],
+      "at": [
+        0.24,
+        "top:commode",
+        0.2
+      ],
       "face": "room",
       "rot": -15,
       "fit": {
@@ -42,8 +60,12 @@
     {
       "id": "bed",
       "model": "GothicBed_01",
-      "at": [-1.89, 0, 3.4],
-      "rot": 90,
+      "at": [
+        -1.72,
+        0,
+        1.12
+      ],
+      "rot": 0,
       "fit": {
         "width": 1.6
       }
@@ -51,10 +73,41 @@
     {
       "id": "nightstand",
       "model": "ClassicNightstand_01",
-      "at": [-2.72, 0, 4.55],
-      "rot": 90,
+      "at": [
+        -2.68,
+        0,
+        0.24
+      ],
+      "rot": 0,
       "fit": {
         "height": 0.54
+      }
+    },
+    {
+      "id": "lived-binder",
+      "model": "binder_notebook",
+      "at": [
+        -2.68,
+        "top:nightstand",
+        0.24
+      ],
+      "face": "room",
+      "rot": -20,
+      "fit": {
+        "width": 0.24
+      }
+    },
+    {
+      "id": "lived-basket",
+      "model": "wicker_basket_02",
+      "at": [
+        -0.6,
+        0,
+        4.85
+      ],
+      "face": "room",
+      "fit": {
+        "width": 0.42
       }
     }
   ]

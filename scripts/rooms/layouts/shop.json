@@ -1,0 +1,140 @@
+{
+  "$comment": "The shop's set, in the studio's metres (see living.json for the axes). The floor mirror stands alone on the mirror wall; the clothes rail beside it, the fitting-room curtain, the folded clothes and the rug stay drawn in code. The set holds a stool to try shoes on, the open shelving on the left wall, the counter with a vase at the back and a plant. The counter sits right of and behind the studio's default camera (lib/camera.ts HOME, x 0.94, z 4.19), not over it. rooms.tsx Shop() draws the same layout in code.",
+  "room": {
+    "W": 6,
+    "H": 3,
+    "D": 5.4,
+    "window": {
+      "at": [
+        0,
+        1.5
+      ],
+      "size": [
+        4.4,
+        2.2
+      ]
+    }
+  },
+  "pieces": [
+    {
+      "id": "stool",
+      "model": "wooden_stool_02",
+      "at": [
+        -1.5,
+        0,
+        0.9
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.45
+      }
+    },
+    {
+      "id": "rack",
+      "model": "worn_metal_rack",
+      "at": [
+        -2.75,
+        0,
+        2.6
+      ],
+      "rot": 90,
+      "fit": {
+        "height": 1.9
+      }
+    },
+    {
+      "id": "counter",
+      "model": "drawer_cabinet",
+      "at": [
+        2.1,
+        0,
+        4.75
+      ],
+      "face": "wall",
+      "fit": {
+        "height": 1.0
+      }
+    },
+    {
+      "id": "vase",
+      "model": "brass_vase_01",
+      "at": [
+        2.3,
+        "top:counter",
+        4.75
+      ],
+      "face": "wall",
+      "fit": {
+        "height": 0.26
+      }
+    },
+    {
+      "id": "pot",
+      "model": "planter_pot_clay",
+      "at": [
+        2.6,
+        0,
+        1.8
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.38
+      }
+    },
+    {
+      "id": "plant",
+      "model": "calathea_orbifolia_01",
+      "part": "calathea_orbifolia_01_a",
+      "at": [
+        2.6,
+        "top:pot",
+        1.8
+      ],
+      "face": "room",
+      "fit": {
+        "height": 0.62
+      }
+    },
+    {
+      "id": "lived-books",
+      "model": "book_encyclopedia_set_01",
+      "at": [
+        1.85,
+        "top:counter",
+        4.8
+      ],
+      "face": "wall",
+      "fit": {
+        "height": 0.24
+      },
+      "part": "book_encyclopedia_set_01_book0"
+    },
+    {
+      "id": "lived-box",
+      "model": "cardboard_box_01",
+      "at": [
+        1.25,
+        0,
+        5.0
+      ],
+      "face": "wall",
+      "rot": 8,
+      "fit": {
+        "width": 0.45
+      }
+    },
+    {
+      "id": "lived-basket",
+      "model": "wicker_basket_02",
+      "at": [
+        -1.05,
+        0,
+        0.75
+      ],
+      "face": "room",
+      "fit": {
+        "width": 0.4
+      }
+    }
+  ]
+}
