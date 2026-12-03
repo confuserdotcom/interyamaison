@@ -93,11 +93,13 @@ type Props = {
   dy?: number;
   steam: boolean;
   evening: boolean;
+  /** 0..1, how deep into the night (lib/daylight.ts) */
+  night?: number;
   kick: Kick;
   resolution: number;
 };
 
-export function MirrorModel({ spec, x, dy = 0, steam, evening, kick, resolution }: Props) {
+export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution }: Props) {
   const h = spec.height / 100;
   const pivot = useRef<THREE.Group>(null);
   const mist = useRef<THREE.MeshBasicMaterial>(null);
@@ -174,7 +176,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, kick, resolution 
   const { base, z, lean } = placement(spec);
   const glassZ = glassDepth(framed);
   const tone = TONE[spec.tone];
-  const led = ledLevels(evening);
+  const led = ledLevels(evening, night);
 
   return (
     <group position={[x, base + dy, z]} rotation={[lean, 0, 0]}>

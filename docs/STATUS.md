@@ -8,10 +8,11 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Room sets out of git, step 1: manifest, bucket, publish script | `alaerattale001/con-14-move-room-sets-out-of-git-into-storage`, PR (see CON-14) | CON-14 | In review. Files still in git; nothing changes for visitors until the owner publishes. |
-| Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | `alaerattale001/con-39-admin-kit`, PR #118 | CON-39 | Owner said yes to merge (2026-12-03) |
-| Design document type and address codec | `alaerattale001/con-17-design-document-type-and-codec-room`, PR #122 | CON-17 | In review. Needs the owner's yes to merge. |
-| Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
+| Room sets out of git, step 1: manifest, bucket, publish script | PR #121, merged into `main` as `0744339` | CON-14 | Merged; #129 then switched the site to load room sets from the live storage bucket. |
+| Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | PR #118, merged into `main` as `1502fec` | CON-39 | Merged. |
+| Design document type and address codec | PR #122, merged into `main` as `42c17de` | CON-17 | Merged. |
+| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | Owner said yes to merge (2026-12-03). The 3 new `living` files are published to storage. Merging PR #130 once CI is green. |
+| Studio: the salon room and style sets | PR #103, merged into `main` as `3d26533` | CON-26 | Merged. Linear still showed In Review; moved to Done on 2026-12-03. |
 | Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
 | Web order to atelier order: link column | `alaerattale001/con-23-link-column-from-orders-to-shop_orders`, PR (see Linear CON-23) | CON-23 | In review. Local only; demo and live are the owner's step. |
 | Web order to atelier order: the button | `alaerattale001/con-24-convert-to-atelier-order-action-on`, PR (see Linear CON-24), stacked on CON-23 | CON-24 | In review. Local only; demo and live are the owner's step. |
@@ -35,7 +36,7 @@ All work is in Linear, team `CON`. Projects:
 | Foundations | CON-5 to CON-14, CON-38 |
 | Design persistence and configurator | CON-15 to CON-21 |
 | Commerce to atelier bridge | CON-22 to CON-25 |
-| 3D visual quality | CON-26 to CON-33 |
+| 3D visual quality | CON-26 to CON-33, CON-47, CON-48 |
 | Admin v2 (merged, #114) | CON-34 to CON-36 |
 | Admin redesign | CON-39 onwards |
 | Backlog and ideas | CON-37 |
@@ -47,6 +48,20 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (studio, evening)
+
+- Found the P4 close-out work on `chore/close-p4`, in a macOS temp folder with uncommitted changes. Moved the worktree to `../site-close-p4`, committed, pushed. Linear: CON-47 (the close-out) and CON-48 (lived-in looks like furnished).
+- The living-room throw fell through the sofa and the floor. Cause: the shell's floor and walls face away from the room, and Blender's cloth passes through a face from its back. `drape()` now lands cloth on solid blocks behind them.
+- The throw's linen scan maps pushed `living` to 5.00 / 5 MB. Colour map only now: 4.46 / 5 MB.
+- Finding (CON-48): the studio looks over the back of the sofa, so lived-in cues on the sofa barely show. Lived-in cues go inside the default shot from now on.
+- Checks: `npm run check` green. Studio e2e 112/112 at 1440 and 117/117 at 390; studio-link and lights-on also pass. Under heavy CPU load some timing-based checks fail now and then: evidence added to CON-45.
+- PR #130 opened for CON-47, now In Review.
+- Merged `origin/main` (CON-14, CON-17, CON-39) into `chore/close-p4`. The new room manifest `lib/roomFiles.json` had the old `living` hashes: regenerated with `node scripts/rooms/manifest.mjs`, `--check` passes.
+- Merged `origin/main` again: CON-14 (#129) now loads room sets from the live storage bucket, so the manifest takes main's storage addresses. The new `living.glb`, `living-lite.glb` and `living-probe.hdr` must be published before the merge, or production keeps the old living room.
+- Owner checked the preview and said yes to merge.
+- The owner ran `publish.mjs --yes` with the new secret key (`sb_secret_`, it works in place of the legacy service_role key). The 3 new `living` files are in storage, and each one's hash matches its file in `public/rooms/`. `docs/runbooks/assets.md` now says where to find the key.
+- Next step: merge PR #130 once CI is green. Then CON-48 room by room, in worktree `../site-con-48`.
 
 ### 2026-12-03 (late night)
 

@@ -238,12 +238,35 @@ function SunPatch({ win, W, D }: { win: { at: [number, number]; size: [number, n
     return new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))));
   }, [win.at, win.size, W, D, sunAt]);
   useEffect(() => () => geo?.dispose(), [geo]);
+  // A soft edge, not a cut-out: each floor point is traced back along the sun to the window
+  // plane, and the light fades in over a penumbra that widens the further the light has
+  // travelled from the window (the sky around the sun blurs it), wider still with a low sun.
+  const mat = useMemo(() => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    // a new material per hour or window, not uniforms written in place: three.js keeps one
+    // compiled program for the same shader, so this costs no recompile
+    uniforms: {
+      color: { value: new THREE.Color(day.sunColor) }, strength: { value: 0.26 * day.sun },
+      sun: { value: new THREE.Vector3(...sunAt).normalize() },
+      win: { value: new THREE.Vector4(win.at[0] - win.size[0] / 2, win.at[0] + win.size[0] / 2, win.at[1] - win.size[1] / 2, win.at[1] + win.size[1] / 2) },
+      D: { value: D }, soft: { value: day.shadowSoft / 100 },
+    },
+    // the shape's own plane: x across, y = -z on the floor (as sunPatch's points were laid in)
+    vertexShader: `varying vec2 vF; void main() { vF = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 color; uniform float strength; uniform vec3 sun; uniform vec4 win; uniform float D; uniform float soft;
+      varying vec2 vF;
+      void main() {
+        float back = (D - vF.y) / sun.z;               // how far back along the sun to the window wall
+        float y = back * sun.y, x = vF.x + back * sun.x;
+        float e = min(min(x - win.x, win.y - x), min(y - win.z, win.w - y));
+        float pen = soft * (0.35 + y);                 // penumbra in window metres, wider further away
+        gl_FragColor = vec4(color * strength * smoothstep(-pen, pen, e), 1.0);
+      }`,
+  }), [day.sunColor, day.sun, day.shadowSoft, sunAt, win.at, win.size, D]);
+  useEffect(() => () => mat.dispose(), [mat]);
   if (!geo || day.sun < 0.02) return null;
-  return (
-    <mesh geometry={geo} position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
-      <meshBasicMaterial color={day.sunColor} transparent opacity={0.28 * day.sun} blending={THREE.AdditiveBlending} depthWrite={false} />
-    </mesh>
-  );
+  return <mesh geometry={geo} material={mat} position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1} />;
 }
 
 /** dress: the style whose walls get its own dress (riad.tsx, japandi.tsx, minimal.tsx), null for the plain shell */

@@ -189,7 +189,11 @@ def load(model, part=None):
 
 
 pieces = {}
+cloths = []  # draped after everything else is in place: they fall on it
 for p in layout["pieces"]:
+    if p.get("cloth"):
+        cloths.append(p)
+        continue
     # "proc": a piece drawn by proc.py at its real size; else a model from .cache
     ob = proc.build(p["proc"], p.get("args")) if p.get("proc") else load(p["model"], p.get("part"))
     ob.name = p["id"]
@@ -223,6 +227,102 @@ for p in layout["pieces"]:
     ob.location = bl(x, y, z)
     pieces[p["id"]] = ob
     print(f"{p['id']}: {p.get('model') or p['proc']} x{s:.3f} -> {[round(v, 3) for v in (hi - lo)]}")
+
+
+
+def drape(p):
+    """A throw, a towel, a jacket: a sheet of cloth dropped from `at` (its centre, studio
+    coordinates, `rot` degrees about the vertical) onto the pieces already placed, simulated
+    until it settles, so it folds over a sofa's arm or a chair's back the way fabric does.
+    "cloth": {"size": [w, d] metres, "mat": a proc material, "thick": metres, "frames": n}"""
+    c = p["cloth"]
+    w, d = c["size"]
+    res = c.get("res", 0.035)  # metres between the sheet's vertices
+    nx, ny = max(4, round(w / res)), max(4, round(d / res))
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=nx, y_subdivisions=ny, size=1, calc_uvs=True)
+    ob = bpy.context.view_layer.objects.active
+    ob.name = ob.data.name = p["id"]
+    tile = c.get("tile", 0.5)
+    for v in ob.data.vertices:
+        v.co.x *= w
+        v.co.y *= d
+    for loop in ob.data.uv_layers[0].data:
+        loop.uv = (loop.uv.x * w / tile, loop.uv.y * d / tile)
+    # a little unevenness, so it does not fall as a perfect plane and fold in straight lines
+    rng = np.random.default_rng(len(p["id"]) * 7 + int(w * 100))
+    for v in ob.data.vertices:
+        v.co.z += 0.012 * math.sin(v.co.x * 9 + v.co.y * 4) + rng.normal(0, 0.002)
+    x, y, z = p["at"]
+    ob.matrix_world = Matrix.Translation(bl(x, y, z)) @ Matrix.Rotation(math.radians(p.get("rot", 0)), 4, "Z") @ Matrix.Rotation(math.radians(c.get("tilt", 0)), 4, "X")
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    ob.data.materials.append(proc.mats()[c["mat"]])
+    colliders = list(pieces.values()) + stops
+    for o in colliders:
+        if not any(m.type == "COLLISION" for m in o.modifiers):
+            o.modifiers.new("collision", "COLLISION")
+            o.collision.thickness_outer = 0.004
+            o.collision.cloth_friction = 8
+    cl = ob.modifiers.new("cloth", "CLOTH")
+    st = cl.settings
+    st.quality = 8
+    st.mass = c.get("mass", 0.25)
+    st.tension_stiffness = st.compression_stiffness = 12
+    st.shear_stiffness = 6
+    st.bending_stiffness = c.get("bend", 0.4)
+    st.air_damping = 2
+    cs = cl.collision_settings
+    cs.collision_quality = 4
+    cs.distance_min = 0.006
+    cs.use_self_collision = True
+    cs.self_distance_min = 0.005
+    frames = c.get("frames", 70)
+    cl.point_cache.frame_start, cl.point_cache.frame_end = 1, frames
+    scene.frame_start, scene.frame_end = 1, frames
+    for f in range(1, frames + 1):
+        scene.frame_set(f)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=cl.name)
+    scene.frame_set(1)
+    so = ob.modifiers.new("thick", "SOLIDIFY")
+    so.thickness = c.get("thick", 0.008)
+    so.offset = 1
+    bpy.ops.object.modifier_apply(modifier=so.name)
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    lo, hi = bounds(ob)
+    print(f"{p['id']}: cloth {w}x{d} on {c['mat']} -> settled {[round(v, 3) for v in (hi - lo)]}, low {lo.z:.3f}")
+    return ob
+
+
+def stop(name, centre, size):
+    """A solid block for the cloth to land on, never exported. The shell's floor and walls are
+    single faces that face away from the room (quad()'s winding), and Blender's cloth passes
+    straight through a face from its back: a throw that hangs past the sofa arm would fall
+    through the floor and drag the rest with it."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=centre)
+    ob = bpy.context.view_layer.objects.active
+    ob.name = name
+    ob.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return ob
+
+
+T = 0.3  # the blocks' thickness, behind each surface
+stops = [
+    stop("stop-floor", bl(0, -T / 2, D / 2), (W + 2 * T, D + 2 * T, T)),
+    stop("stop-mirror-wall", bl(0, H / 2, -T / 2), (W + 2 * T, T, H)),
+    stop("stop-left", bl(-W / 2 - T / 2, H / 2, D / 2), (T, D, H)),
+    stop("stop-right", bl(W / 2 + T / 2, H / 2, D / 2), (T, D, H)),
+] if cloths else []
+for p in cloths:
+    pieces[p["id"]] = drape(p)
+for o in stops:
+    bpy.data.objects.remove(o, do_unlink=True)
+for o in list(pieces.values()) + list(bpy.data.objects):
+    for m in [m for m in o.modifiers if m.type == "COLLISION"]:
+        o.modifiers.remove(m)
 
 set_obs = list(pieces.values())
 
