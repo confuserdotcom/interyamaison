@@ -8,17 +8,16 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Database e2e in CI | `alaerattale001/con-7-run-database-e2e-tests-in-ci`, PR #119 | CON-7 | In review, CI green. Needs the owner's yes to merge. |
+| Design document type and address codec | `alaerattale001/con-17-design-document-type-and-codec-room`, PR (see CON-17) | CON-17 | In review. Needs the owner's yes to merge. |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
 
-1. CON-7: owner merges PR #119.
-2. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
-3. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
-4. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
-5. CON-9: measure the studio in the field.
+1. CON-14, PR #121 (CI green): owner merges, then applies the bucket migration and runs `publish.mjs --yes` (docs/runbooks/assets.md). Then PR #103 can be rebased and merged.
+2. CON-17, design document: owner merges. Then CON-18 (the `designs` table) and onwards: saved designs by private link (ADR 0001, accepted).
+3. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+4. CON-9: measure the studio in the field.
 
 ## Linear map
 
@@ -41,6 +40,15 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (late night)
+
+- CON-7 (PR #119) merged. CON-14 (PR #121): CI green, waits for the owner.
+- CON-17: `lib/design/document.ts`, the design document (ADR 0001). A versioned value: room, style, décor, floor, wall, wall size and `items[]` (a piece, where it hangs, its tilt). `fromAddress` reads any studio address into it, `toAddress` writes it back, `parseDocument` checks one kept as JSON with the same limits as a link. The studio hook now reads and writes the address through it.
+- Proven: for every link in the fixtures, the address the studio writes is character for character the one it wrote before (a test keeps the old logic as the oracle). One fix on purpose: piece links now keep style, décor and floor (before, `?type=neon&st=riad` lost the riad style on the next change).
+- Checks: `npm run check` green (60 link and document tests, room budget ok), build ok; studio e2e, studio-link e2e and price parity pass at 1440×900 and 390×844 on a local production build.
+- Flaky: the first studio e2e run failed 4 camera and LED-glow checks at both sizes; the rerun passed all. Logged as a Backlog issue.
+- Next step: owner merges the CON-17 PR; then CON-18.
 
 ### 2026-12-03 (night)
 
