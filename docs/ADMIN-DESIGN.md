@@ -4,6 +4,12 @@ Status: 2026-11-26. Source of truth for every screen under `/admin` (D27). Repla
 `docs/specs/2026-11-18-admin-design.md`; its words rules and pill meanings carry over. The public
 site, the client's private link and the PDFs are out of scope.
 
+**Being replaced (2026-12-03).** The admin is moving to Astryx components, Tailwind 4, Bklit charts and
+`motion`, one area per pull request: see ADR `architecture/decisions/0004-admin-ui-stack.md` and the
+spec `specs/2026-12-03-admin-redesign.md`. New screens use the shared kit in `components/admin/ui/`
+(PageHeader, StatusStepper, DataList, Sheet, ActionMenu, MotionList, StickyAction, ListSkeleton).
+Screens not yet rebuilt keep the rules below until their area ships.
+
 The admin is a work tool. It is used all day at a desk in the office and one-handed on a phone in
 the workshop and the van, sometimes in bright light with dusty hands. Every choice below serves
 three things: read the state at a glance, find the next action without thinking, finish it fast.

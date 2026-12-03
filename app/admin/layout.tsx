@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { THEME_COOKIE, parseTheme } from "@/lib/admin/theme";
 import { adminFontVars } from "@/lib/fonts";
+import { AdminProviders } from "./Providers";
+import "./astryx.css"; // first: it declares the cascade layer order (ADR 0004)
 import "./tokens.css";
 import "./admin.css";
 
@@ -15,7 +17,9 @@ export default async function AdminRoot({ children }: { children: ReactNode }) {
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
     <html lang="fr" className={adminFontVars} data-theme={theme === "system" ? undefined : theme}>
-      <body className="adm">{children}</body>
+      <body className="adm">
+        <AdminProviders mode={theme}>{children}</AdminProviders>
+      </body>
     </html>
   );
 }
