@@ -2,9 +2,11 @@
  * Which furniture set a room downloads, if any. The sets are built and light-baked in Blender
  * (scripts/rooms/) and packed in two sizes: `<room>.glb` and `<room>-lite.glb`. Until a set has
  * landed, and for a room without one, the room drawn in code stands in, so nothing waits on it.
- * Pure, so it is tested; components/studio/materials.ts fetches what it names.
+ * Pure, so it is tested; components/studio/materials.ts fetches what it names. The addresses come
+ * from lib/roomFiles.json, so the files can live in storage instead of git (ADR 0003).
  */
 import type { Quality } from "./quality";
+import manifest from "./roomFiles.json";
 import { DEFAULT_STYLE, type RoomId, type StyleId, styleIds } from "./rooms";
 
 /** rooms whose set is built (public/rooms/); the rest are still drawn in code */
@@ -28,7 +30,24 @@ const stem = (room: RoomId, style: StyleId) => {
   return s === DEFAULT_STYLE ? room : `${room}-${s}`;
 };
 
-export const ROOM_BASE = "/rooms/";
+/**
+ * Where each set file is served from (ADR 0003). Written by scripts/rooms/manifest.mjs (files in
+ * public/rooms/, base "/rooms/") or publish.mjs (files in storage, named by their content hash).
+ */
+export type RoomFiles = { base: string; files: Record<string, { path: string; bytes: number; sha256: string }> };
+
+/**
+ * A file's address, or null when the manifest does not list it (the code room stands in).
+ * `override` (NEXT_PUBLIC_ROOMS_BASE) serves the plain file names from elsewhere, e.g. "/rooms/"
+ * to work offline with the files packed into public/rooms/.
+ */
+export function fileUrl(m: RoomFiles, file: string, override?: string): string | null {
+  const e = m.files[file];
+  if (!e) return null;
+  return override ? `${override}${file}` : `${m.base}${e.path}`;
+}
+
+const at = (file: string) => fileUrl(manifest as RoomFiles, file, process.env.NEXT_PUBLIC_ROOMS_BASE || undefined);
 
 export type Network = { saveData?: boolean; effectiveType?: string };
 
@@ -45,9 +64,9 @@ export function roomSetUrl(room: RoomId, q: Pick<Quality, "setLod">, net?: Netwo
   const slow = slowNetwork(net);
   if (slow && !asked) return null;
   const lite = q.setLod === "lite" || slow;
-  return `${ROOM_BASE}${stem(room, style)}${lite ? "-lite" : ""}.glb`;
+  return at(`${stem(room, style)}${lite ? "-lite" : ""}.glb`);
 }
 
 /** the room's light probe (an equirectangular HDR baked from the mirror's place), or null */
 export const roomProbeUrl = (room: RoomId, style: StyleId = DEFAULT_STYLE) =>
-  ROOM_SETS.includes(room) ? `${ROOM_BASE}${stem(room, style)}-probe.hdr` : null;
+  ROOM_SETS.includes(room) ? at(`${stem(room, style)}-probe.hdr`) : null;
