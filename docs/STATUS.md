@@ -10,6 +10,8 @@ Last updated: 2026-12-03
 |---|---|---|---|
 | Room budget fails a PR in CI | `alaerattale001/con-8-…` | CON-8 | PR open |
 | Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | `alaerattale001/con-39-admin-kit` (worktree `../site-con-39`) | CON-39 | PR open |
+| Admin redesign, stage 2: shell, Today, Bklit dashboard, palette | `alaerattale001/con-40-admin-shell` (worktree `../site-con-40`), PR #120 | CON-40 | Draft PR |
+| Admin: UI SDK controls + agent bridge (ADR 0005), stacked on CON-40 | `alaerattale001/con-46-admin-ui-sdk` (worktree `../site-con-46`) | CON-46 | PR open |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 
 ## Next, in order
@@ -43,6 +45,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (late night): UI SDK and the agent bridge (CON-46)
+
+- Done: `@ui-sdk/core` and `@ui-sdk/react` 0.1.0-beta.24 pinned (ADR 0005). Kit `components/admin/ui/` (Segmented, Menu). Theme switch and the account menu moved to it. `window.agent` bridge in dev and preview only; sign-out has `data-agent-confirm` and is refused to an agent.
+- Token check (CON-40 commit 0407b93) now skips `app/admin/astryx.css` and vendored `components/admin/charts`; it failed locally since CON-39 (CI does not run it).
+- Checks: `npm run check` green; `npm run build` green; `check:secrets` ok; `next start` build has no `window.agent` and never fetches the bridge chunk. e2e `scripts/e2e/admin-agent.mjs` (bridge, keyboard, refusal) passes at 1440 and 390.
+- Next: rerun `admin-nav.mjs` at 390 (hidden UI SDK radios now skipped). Each area PR (CON-41 to CON-43) moves its controls to the kit and marks write controls `data-agent-confirm`.
 
 ### 2026-12-03 (night): admin redesign, stage 1 (CON-39)
 

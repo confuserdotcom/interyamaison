@@ -31,7 +31,7 @@ Option 3.
 
 - **Astryx keeps** the frame (AppShell, SideNav, TopNav), the theme and its tokens, and display pieces (Badge, Avatar, Kbd). It also keeps its CommandPalette until a UI SDK Command proves as good.
 - **UI SDK owns new interactive controls**: tabs and segmented switches, menus, selects, comboboxes, fields, dialogs and drawers, toasts. They live in `components/admin/ui/`, are styled with Tailwind on Astryx's CSS variables (`--color-*`), and animate with the motion rules of ADR 0004. When an area PR (CON-41 to CON-43) touches a screen, its controls move to this kit.
-- **The bridge** (`app/admin/(app)/AgentBridge.tsx`) runs in development and in Vercel preview, and never in production. It sets `window.agent` for e2e scripts and for agents driving a browser. It refuses any action on a control marked `data-agent-confirm`. Every control that writes data, sends a message or touches money carries that mark.
+- **The bridge** (`app/admin/(app)/AgentBridge.tsx`) runs in development and in Vercel preview, and never in production. In a production build its code sits in a lazy chunk that is never fetched, and `window.agent` stays undefined (checked with `next start`). It sets `window.agent` for e2e scripts and for agents driving a browser. It refuses any action on a control marked `data-agent-confirm`. Every control that writes data, sends a message or touches money carries that mark.
 - **Versions are pinned exactly** (no `^`), because the package is a beta.
 
 ## Consequences
