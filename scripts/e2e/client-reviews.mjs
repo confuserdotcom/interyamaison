@@ -78,11 +78,13 @@ await s.fill('input[name="email"]', team.staff.email);
 await s.fill('input[name="password"]', team.staff.password);
 await s.click("[data-login]");
 await s.wait("location.pathname === '/admin'");
-check(await s.ev(`!!document.querySelector('[data-today-review="${reviewed.number}"]')`), `${tag} staff home: the new review is in "Avis à lire"`);
+// Today streams in after the URL changes (loading.tsx): wait for the row, don't read once
+check(await s.wait(`!!document.querySelector('[data-today-review="${reviewed.number}"]')`, 10000), `${tag} staff home: the new review is in "Avis à lire"`);
 await s.go(`${base}/admin/reviews`);
 check(await s.ev(`!!document.querySelector('[data-review="${reviewed.number}"]')`), `${tag} staff: reads the review`);
 check(!(await s.ev("!!document.querySelector('[data-review-approve], [data-review-reply]')")), `${tag} staff: no publish or reply controls`);
-check(await s.ev(`document.querySelector('nav [aria-current="page"]')?.getAttribute('href') === '/admin/clients'`), `${tag} staff: the menu shows reviews under Clients`);
+// the sidebar on desk, the bottom bar on phone: whichever shows marks Clients
+check(await s.ev(`[...document.querySelectorAll('nav [aria-current="page"]')].some((a) => a.getAttribute('href') === '/admin/clients')`), `${tag} staff: the menu shows reviews under Clients`);
 await s.go(`${base}/admin/orders/${silent.number}`);
 check(await s.wait("!!document.querySelector('[data-review-ask]')"), `${tag} order: no review yet, a "Demander un avis" button`);
 const ask = await s.ev("document.querySelector('[data-review-ask]').href");

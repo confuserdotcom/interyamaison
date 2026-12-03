@@ -32,3 +32,15 @@
     }
   }
 }
+
+/* Phones: the top bar's "Interya" link (back to Today) is a tap target like any other. Astryx
+   draws it at text height; give it the house 44 px without changing how it looks. */
+@layer components {
+  @media (max-width: 767px) {
+    nav[aria-label="Barre du haut"] a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+}

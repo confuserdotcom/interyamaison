@@ -224,7 +224,9 @@ export function Shell({
           breakpoint: "md",
         }}
       >
-        <div className="page pb-24 md:pb-0" id="contenu" data-page>
+        {/* .page is a grid (admin.css): without minmax(0, 1fr) a wide child (a scrolling strip, a
+            table) widens the one column past the screen, and the shell clips it out of sight */}
+        <div className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
           {children}
         </div>
       </AppShell>

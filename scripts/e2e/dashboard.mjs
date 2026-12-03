@@ -72,7 +72,8 @@ const fetchText = (b, url) => b.ev(`fetch(${JSON.stringify(url)}, { redirect: "m
 // ---- the manager: from home to the dashboard (this month by default)
 const m = await open(w, h);
 await login(m, team.manager);
-check(await m.ev("!!document.querySelector('[data-dashboard-link]')"), `${tag} home: the manager sees "Tableau de bord"`);
+// Today streams in after the URL changes (loading.tsx): wait for it
+check(await m.wait("!!document.querySelector('[data-dashboard-link]')", 10000), `${tag} home: the manager sees "Tableau de bord"`);
 await m.click("[data-dashboard-link]");
 check(await m.wait("location.pathname === '/admin/dashboard'", 10000), `${tag} home: the link opens the dashboard`);
 check(await m.ev(`document.querySelector('.chip[aria-current="page"]')?.textContent`) === "Ce mois", `${tag} dashboard: this month by default`);
