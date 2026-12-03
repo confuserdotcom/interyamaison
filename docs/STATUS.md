@@ -9,7 +9,7 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Database e2e in CI | `alaerattale001/con-7-run-database-e2e-tests-in-ci`, PR #119 | CON-7 | In review, CI green. Needs the owner's yes to merge. |
-| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | Pushed, `main` merged in. PR next, after `npm run check` and the studio e2e at 1440 and 390. |
+| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | In review: PR #130. Checks green. Waiting on the owner's eye check, then the merge. |
 | Studio: the salon room and style sets | PR #103, merged into `main` as `3d26533` | CON-26 | Merged. Linear still showed In Review; moved to Done on 2026-12-03. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
@@ -49,7 +49,9 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - The living-room throw fell through the sofa and the floor. Cause: the shell's floor and walls face away from the room, and Blender's cloth passes through a face from its back. `drape()` now lands cloth on solid blocks behind them.
 - The throw's linen scan maps pushed `living` to 5.00 / 5 MB. Colour map only now: 4.46 / 5 MB.
 - Finding (CON-48): the studio looks over the back of the sofa, so lived-in cues on the sofa barely show. Lived-in cues go inside the default shot from now on.
-- Next step: PR for CON-47, then CON-48 room by room.
+- Checks: `npm run check` green. Studio e2e 112/112 at 1440 and 117/117 at 390; studio-link and lights-on also pass. Under heavy CPU load some timing-based checks fail now and then: evidence added to CON-45.
+- PR #130 opened for CON-47, now In Review.
+- Next step: the owner checks the floor mirror and the shadows by eye and gives a yes to merge PR #130. Then CON-48 room by room, in worktree `../site-con-48`.
 
 ### 2026-12-03 (night)
 
