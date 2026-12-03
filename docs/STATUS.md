@@ -8,7 +8,7 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Design document type and address codec | `alaerattale001/con-17-design-document-type-and-codec-room`, PR (see CON-17) | CON-17 | In review. Needs the owner's yes to merge. |
+| Design document type and address codec | `alaerattale001/con-17-design-document-type-and-codec-room`, PR #122 | CON-17 | In review. Needs the owner's yes to merge. |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
@@ -47,7 +47,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-17: `lib/design/document.ts`, the design document (ADR 0001). A versioned value: room, style, décor, floor, wall, wall size and `items[]` (a piece, where it hangs, its tilt). `fromAddress` reads any studio address into it, `toAddress` writes it back, `parseDocument` checks one kept as JSON with the same limits as a link. The studio hook now reads and writes the address through it.
 - Proven: for every link in the fixtures, the address the studio writes is character for character the one it wrote before (a test keeps the old logic as the oracle). One fix on purpose: piece links now keep style, décor and floor (before, `?type=neon&st=riad` lost the riad style on the next change).
 - Checks: `npm run check` green (60 link and document tests, room budget ok), build ok; studio e2e, studio-link e2e and price parity pass at 1440×900 and 390×844 on a local production build.
-- Flaky: the first studio e2e run failed 4 camera and LED-glow checks at both sizes; the rerun passed all. Logged as a Backlog issue.
+- Flaky: the first studio e2e run failed 4 camera and LED-glow checks at both sizes; the rerun passed all. Logged as CON-45 (Backlog).
 - Next step: owner merges the CON-17 PR; then CON-18.
 
 ### 2026-12-03 (night)
