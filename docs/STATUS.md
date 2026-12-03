@@ -8,18 +8,17 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Room budget fails a PR in CI | `alaerattale001/con-8-…` | CON-8 | PR open |
+| Version in the studio address format | `alaerattale001/con-16-…` | CON-16 | PR open |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
 
-1. CON-16: put a version in the piece address format.
-2. CON-7: run the database e2e tests in CI (accepted).
-3. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
-4. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
-5. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
-6. CON-9: measure the studio in the field.
+1. CON-7: run the database e2e tests in CI (accepted).
+2. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
+3. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
+4. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+5. CON-9: measure the studio in the field.
 
 ## Linear map
 
@@ -47,7 +46,10 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - PR #115 merged (docs). Owner created the Linear initiative and renamed the team to "Interya"; all six projects are now in the initiative.
 - CON-8: CI runs `node scripts/rooms/budget.mjs` after typecheck.
-- Next step: CON-16 (version in the piece address format).
+- PR #116 (CON-8) merged with the owner's yes.
+- CON-16: `lib/linkVersion.ts`. No `v` in an address means version 1; writers leave `v` out while it is the only version. Golden tests in `lib/linkFormat.golden.test.ts`, snapshot recorded before the change.
+- Note: someone else had uncommitted admin redesign work in the main checkout (astryx, ADR 0004, `components/admin/`). Not touched, not committed.
+- Next step: owner reviews and merges the CON-16 PR. Then CON-7.
 
 ### 2026-12-03 (later)
 
