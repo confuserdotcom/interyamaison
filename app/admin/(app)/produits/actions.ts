@@ -2,14 +2,14 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ProductValues, formToValues, parseProduct } from "@/lib/admin/productForm";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { SEED_PRODUCTS } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type ProductState = { seq: number; values?: ProductValues; errors?: Record<string, string>; error?: string; ok?: string };
 
 export async function saveProduct(prev: ProductState, form: FormData): Promise<ProductState> {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const seq = prev.seq + 1;
   const values = formToValues(form);
   const id = String(form.get("id") ?? "");
@@ -32,7 +32,7 @@ export async function saveProduct(prev: ProductState, form: FormData): Promise<P
 
 /** copies the built-in test catalogue into the database, so the team can edit it */
 export async function importSeed() {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const sb = await supabaseServer();
   const rows = SEED_PRODUCTS.map((p, i) => ({ slug: p.slug, category: p.category, position: (i + 1) * 10, active: true, featured: !!p.featured, data: p as never }));
   await sb.from("products").upsert(rows, { onConflict: "slug", ignoreDuplicates: true });
@@ -41,7 +41,7 @@ export async function importSeed() {
 }
 
 export async function toggleProduct(form: FormData) {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const sb = await supabaseServer();
   await sb.from("products").update({ active: form.get("active") === "1" }).eq("id", String(form.get("id")));
   updateTag("shop");
@@ -50,7 +50,7 @@ export async function toggleProduct(form: FormData) {
 
 /** stores a product photo in the public bucket and answers its address */
 export async function uploadProductPhoto(form: FormData): Promise<{ url?: string; error?: string }> {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const file = form.get("file");
   if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) return { error: "JPG, PNG ou WebP, 10 Mo au plus." };
   const sb = await supabaseServer();

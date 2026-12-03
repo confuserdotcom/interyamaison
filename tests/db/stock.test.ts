@@ -42,7 +42,7 @@ beforeAll(async () => {
 describe("stock", () => {
   test("materials: the manager adds them with a starting count; staff can't, and never sees cost prices", async () => {
     const v = tag();
-    expect((await s.rpc("save_material", { p_id: null, p_version: 0, p: { name: "Verre", kind: "glass", unit: "m2" } })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("save_material", { p_id: null, p_version: 0, p: { name: "Verre", kind: "glass", unit: "m2" } })).error?.message).toMatch(/forbidden|manager_only/);
     const id = await material({ name: "Verre clair 4 mm", kind: "glass", variant: v, unit: "m2", cost_c: 18000, min_qty: 5, on_hand: "12.5" });
     expect(await row(id)).toMatchObject({ kind: "glass", variant: v, unit: "m2", low: false });
     expect(num((await row(id)).on_hand)).toBe(12.5);
@@ -53,7 +53,7 @@ describe("stock", () => {
     expect(moves).toEqual([{ kind: "count", qty: 12.5, reason: "Stock de départ" }]);
     // cost: hidden from staff, visible to the manager
     expect((await s.from("materials").select("cost_c").eq("id", id)).error).toBeTruthy();
-    expect((await s.rpc("material_costs")).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("material_costs")).error?.message).toMatch(/forbidden|manager_only/);
     expect(ok(await m.rpc("material_costs")).find((x: { id: string }) => x.id === id)).toEqual({ id, cost_c: 18000 });
     // kind and unit are fixed once there are moves
     expect((await m.rpc("save_material", { p_id: id, p_version: await ver(id), p: { name: "Verre", kind: "glass", variant: v, unit: "piece" } })).error).toMatchObject({ message: "unit_fixed" });
@@ -104,7 +104,7 @@ describe("stock", () => {
 
     // margin before cutting: 0.55 × 200 + 3.3 × 50 + 8 × 0.5 = 110 + 165 + 4 = 279 MAD
     expect(ok(await m.rpc("order_cost", { p_order: o.id }))).toMatchObject({ cost_c: 27900, missing: 0 });
-    expect((await s.rpc("order_cost", { p_order: o.id })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("order_cost", { p_order: o.id })).error?.message).toMatch(/forbidden|manager_only/);
 
     // cutting the framed mirror uses its glass and frame, and the hand-added screws
     const c = await cut(o.id, items[0].id);
@@ -142,7 +142,7 @@ describe("stock", () => {
   });
 
   test("suppliers: manager only; lead time checked", async () => {
-    expect((await s.rpc("save_supplier", { p_id: null, p_version: 0, p: { name: "Miroiterie" } })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("save_supplier", { p_id: null, p_version: 0, p: { name: "Miroiterie" } })).error?.message).toMatch(/forbidden|manager_only/);
     const id = ok(await m.rpc("save_supplier", { p_id: null, p_version: 0, p: { name: "Miroiterie de l'Oriental", phone: "0536 00 00 00", lead_days: "7" } })) as string;
     expect(ok(await s.from("suppliers").select("name, lead_days").eq("id", id).single())).toEqual({ name: "Miroiterie de l'Oriental", lead_days: 7 });
     expect((await m.rpc("save_supplier", { p_id: id, p_version: 1, p: { name: "X", lead_days: "abc" } })).error).toMatchObject({ message: "bad_supplier" });

@@ -1,7 +1,7 @@
 import { imageAI, textAI } from "@/lib/ai/index";
 import { misnamed } from "@/lib/ai/pick";
 import { DEFAULT_PROMPTS, PROMPT_LABEL, type PromptId } from "@/lib/ai/prompts";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PromptForm } from "./PromptForm";
 
@@ -10,7 +10,7 @@ export const metadata = { title: "IA" };
 const LABEL: Record<string, string> = { anthropic: "Anthropic (Claude)", openai: "OpenAI", gemini: "Google Gemini", higgsfield: "Higgsfield" };
 
 export default async function AiSettings() {
-  await requireManager();
+  await requireCan("automations");
   const sb = await supabaseServer();
   const now = new Date();
   const since = new Date(now.getTime() - 30 * 86_400_000).toISOString();

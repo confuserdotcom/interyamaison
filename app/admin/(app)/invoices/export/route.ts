@@ -1,4 +1,4 @@
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { invoicesCsv, monthRange } from "@/lib/invoices/csv";
 import { invoiceFile } from "@/lib/invoices/file";
 import { zip } from "@/lib/invoices/zip";
@@ -10,7 +10,7 @@ import { monthInvoices } from "../rows";
  * plus the CSV in one file.
  */
 export async function GET(req: Request) {
-  await requireTeam();
+  await requireCan("export");
   const q = new URL(req.url).searchParams;
   const m = monthRange(q.get("mois"));
   if (!m) return new Response("Mois inconnu.", { status: 400 });

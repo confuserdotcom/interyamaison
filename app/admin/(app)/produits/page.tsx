@@ -1,6 +1,6 @@
 import { Package, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { CATEGORIES, type Product, minPrice } from "@/lib/shop/catalog";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { ShopNav } from "../boutique/ShopNav";
 export const metadata = { title: "Produits" };
 
 export default async function Products() {
-  await requireStaff();
+  await requireCan("sales.read");
   const sb = await supabaseServer();
   const { data: rows } = await sb.from("products").select("id, slug, category, active, featured, data, position").order("category").order("position");
   return (

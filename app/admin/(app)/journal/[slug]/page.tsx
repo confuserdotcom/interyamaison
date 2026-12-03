@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ArticleValues } from "@/lib/admin/journalForm";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import type { JournalStatus } from "@/lib/journal";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ArticleForm } from "./ArticleForm";
@@ -9,7 +9,7 @@ import { ArticleForm } from "./ArticleForm";
 export const metadata = { title: "Article" };
 
 export default async function ArticlePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string }> }) {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const { slug } = await params;
   const { ok } = await searchParams;
   let id: string | undefined, version: number | undefined;

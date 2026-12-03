@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { type FormState, requireTeam } from "@/lib/auth/session";
+import { requireCan, type FormState } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { sendWhatsApp } from "@/lib/whatsapp/send";
 
@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** staff types a reply; it goes through the API only while the client's free window is open */
 export async function replyOnWhatsApp(_: FormState, f: FormData): Promise<FormState> {
-  const me = await requireTeam();
+  const me = await requireCan("sales.write");
   const id = String(f.get("request") ?? ""), text = String(f.get("text") ?? "").trim();
   if (!UUID.test(id)) return { error: "Demande inconnue." };
   if (!text || text.length > 4000) return { error: "Le message est vide ou trop long." };

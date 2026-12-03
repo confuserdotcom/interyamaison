@@ -3,7 +3,8 @@ import Link from "next/link";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill } from "@/lib/aftersales/labels";
 import { TZ, formatDateTime, formatDay, localToUtc, todayLocal } from "@/lib/admin/time";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { emailSender } from "@/lib/integrations/email";
 import { pushSender } from "@/lib/integrations/push";
 import { formatMAD } from "@/lib/money";
@@ -28,7 +29,7 @@ const today = () => {
 const SHOWN = 8;
 
 export default async function Today({ searchParams }: { searchParams: Promise<{ refuse?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("team");
   const { refuse } = await searchParams;
   const sb = await supabaseServer();
   const now = new Date();
@@ -102,13 +103,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <>
-      {refuse && <Alert kind="bad">Cette page est réservée au gérant.</Alert>}
+      {refuse && <Alert kind="bad">Votre rôle n’ouvre pas cette page. Demandez au propriétaire si vous en avez besoin.</Alert>}
       <header className="page-head">
         <div>
           <h1>Bonjour {me.name.split(" ")[0]}</h1>
           <p className="meta" data-today>{today()}</p>
         </div>
-        {me.role === "manager" && (
+        {can(me.role, "reports.read") && (
           <Link className="btn btn-quiet btn-small" href="/admin/dashboard" data-dashboard-link>
             <BarChart3 aria-hidden="true" strokeWidth={1.75} />Tableau de bord
           </Link>

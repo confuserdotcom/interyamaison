@@ -3,7 +3,7 @@ import { getPrompt } from "@/lib/ai/getPrompt";
 import { AIError, textAI } from "@/lib/ai/index";
 import { allow } from "@/lib/ai/limit";
 import { type ReplyContext, replyAsk, replyFacts, tidyDraft } from "@/lib/ai/reply";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import type { MirrorSpec } from "@/lib/mirror";
 import { designRows } from "@/lib/requests/design";
@@ -21,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * ready-written greeting is returned, so the button always gives something useful.
  */
 export async function draftReply(id: string): Promise<Draft | { error: string }> {
-  const me = await requireTeam();
+  const me = await requireCan("sales.write");
   if (typeof id !== "string" || !UUID.test(id)) return { error: "Demande inconnue." };
   const sb = await supabaseServer();
   const [{ data: r }, { data: events }, b] = await Promise.all([

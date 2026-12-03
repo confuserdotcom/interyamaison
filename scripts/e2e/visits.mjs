@@ -176,7 +176,7 @@ check(await b.ev(`[...document.querySelectorAll('[data-today-visit="measure"]')]
 check(await b.ev(`document.querySelector('nav.nav [aria-current="page"]')?.getAttribute('href')`) === "/admin", `${tag} home: "Aujourd'hui" is current`);
 await b.click("[data-to-calendar]");
 check(await b.wait(`location.pathname === "/admin/calendar"`, 8000), `${tag} home: "Agenda de la semaine" opens the calendar`);
-check(await b.ev(`document.querySelector('nav.nav [aria-current="page"]')?.getAttribute('href')`) === "/admin", `${tag} calendar: it sits under "Aujourd'hui"`);
+check(await b.ev(`document.querySelector('nav.nav-side [aria-current="page"]')?.getAttribute('href')`) === "/admin/calendar", `${tag} calendar: "Agenda" is current in the menu`);
 
 // ---- cancel tomorrow's appointment from the card
 await b.go(`${base}/admin/clients/${req.client_id}`);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ProductValues, toValues } from "@/lib/admin/productForm";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import type { Product } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ProductForm } from "./ProductForm";
@@ -15,7 +15,7 @@ const EMPTY: ProductValues = {
 };
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; photo?: string }> }) {
-  await requireStaff();
+  await requireCan("sales.read");
   const { slug } = await params;
   const { ok } = await searchParams;
   let id: string | undefined, version: number | undefined, initial = EMPTY;

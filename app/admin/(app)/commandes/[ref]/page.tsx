@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ORDER_STATUS, PAYMENT_LABEL, customerWhatsApp } from "@/lib/admin/orders";
 import { formatDateTime } from "@/lib/admin/time";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import type { CartLine } from "@/lib/shop/order";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -12,7 +12,7 @@ import { OrderForm } from "./OrderForm";
 export const metadata = { title: "Commande" };
 
 export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
-  await requireStaff();
+  await requireCan("sales.read");
   const { ref } = await params;
   const sb = await supabaseServer();
   const { data: o } = await sb.from("shop_orders").select("*").eq("ref", ref).maybeSingle();

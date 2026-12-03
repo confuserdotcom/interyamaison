@@ -1,7 +1,7 @@
 import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
 import { STATUS_LABEL } from "@/lib/admin/journalForm";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import type { JournalStatus } from "@/lib/journal";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Alert } from "../../Alert";
@@ -14,7 +14,7 @@ const PILL: Record<JournalStatus, string> = { hidden: "pill", draft: "pill pill-
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 export default async function Journal({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const { err } = await searchParams;
   const sb = await supabaseServer();
   const { data: rows, error } = await sb.from("journal_articles").select("id, slug, status, published_on, title_fr, title_en")

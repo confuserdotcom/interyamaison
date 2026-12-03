@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { invoiceFile } from "@/lib/invoices/file";
@@ -46,7 +46,7 @@ async function order(id: unknown) {
 
 /** an invoice for the whole order, or for one received payment */
 export async function issueInvoice(_: InvState, f: FormData): Promise<InvState> {
-  await requireTeam();
+  await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await order(f.get("order"));
   if (!x) return { seq, error: "Cette commande n'existe plus." };
@@ -64,7 +64,7 @@ export async function issueInvoice(_: InvState, f: FormData): Promise<InvState> 
 
 /** the manager cancels an invoice: a credit note takes it back, the invoice stays */
 export async function cancelInvoice(_: InvState, f: FormData): Promise<InvState> {
-  await requireTeam();
+  await requireCan("invoices.write");
   const seq = seqOf(f);
   const id = f.get("invoice");
   if (typeof id !== "string" || !UUID.test(id)) return { seq, error: "Facture inconnue." };
@@ -80,7 +80,7 @@ export async function cancelInvoice(_: InvState, f: FormData): Promise<InvState>
 
 /** the PDF by e-mail to the client, from the admin */
 export async function emailInvoice(_: InvState, f: FormData): Promise<InvState> {
-  const me = await requireTeam();
+  const me = await requireCan("payments.write");
   const seq = seqOf(f);
   const number = text(f, "number", 20);
   const subject = text(f, "subject", 200), body = text(f, "body", 8000);

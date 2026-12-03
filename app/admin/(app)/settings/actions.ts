@@ -1,7 +1,7 @@
 "use server";
 import { updateTag } from "next/cache";
 import { type FactsValues, formValues, parseFactsForm } from "@/lib/admin/factsForm";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type FactsState = {
@@ -15,7 +15,7 @@ export type FactsState = {
 };
 
 export async function saveFacts(prev: FactsState, form: FormData): Promise<FactsState> {
-  await requireManager();
+  await requireCan("company.manage");
   const seq = prev.seq + 1;
   const values = formValues(form);
   const version = Number(form.get("version"));

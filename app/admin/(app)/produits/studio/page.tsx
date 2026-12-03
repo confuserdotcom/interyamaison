@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { ContactSheet } from "./ContactSheet";
 import { PhotoStudio } from "./PhotoStudio";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "Studio photo" };
 export const maxDuration = 300;
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
-  await requireStaff();
+  await requireCan("sales.read");
   const sheet = (await searchParams).vue === "planche";
   return (
     <>

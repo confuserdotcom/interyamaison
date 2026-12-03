@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, todayLocal, utcToLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { whatsappSender } from "@/lib/integrations/whatsapp";
@@ -35,7 +35,7 @@ type VisitMeta = { action?: string; kind?: string; starts_at?: string };
 const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
 
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("sales.read");
   const { number } = await params;
   const { erreur } = await searchParams;
   if (!/^D-\d{4}-\d{4,}$/.test(number)) notFound();
@@ -164,7 +164,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label="Dessin du miroir demandé, à ses proportions">
                   {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
                   <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
-                  <path d={pic.glass} fill={pic.fill} stroke="rgb(43 33 28 / 0.25)" strokeWidth={1} />
+                  <path d={pic.glass} fill={pic.fill} style={{ stroke: "var(--a-glass-stroke)" }} strokeWidth={1} />
                 </svg>
                 <dl className="facts">
                   {designRows(design.spec).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}

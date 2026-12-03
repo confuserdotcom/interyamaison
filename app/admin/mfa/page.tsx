@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireStaff } from "@/lib/auth/session";
+import { requireSignedIn } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AuthFrame } from "../AuthFrame";
 import { SignOutLink } from "../SignOutLink";
@@ -8,7 +8,7 @@ import { MfaForm } from "./MfaForm";
 export const metadata = { title: "Code de sécurité" };
 
 export default async function Mfa() {
-  await requireStaff();
+  await requireSignedIn();
   const sb = await supabaseServer();
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel === "aal2") redirect("/admin");

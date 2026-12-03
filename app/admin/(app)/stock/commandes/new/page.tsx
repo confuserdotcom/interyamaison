@@ -1,4 +1,4 @@
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { toOrder } from "@/lib/stock/purchase";
 import { BackLink } from "../../BackLink";
 import { PurchaseForm } from "../PurchaseForm";
@@ -10,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** a new purchase order; ?fournisseur=<id> starts it with that supplier's materials under their minimum */
 export default async function NewPurchase({ searchParams }: { searchParams: Promise<{ fournisseur?: string }> }) {
-  await requireManager();
+  await requireCan("purchasing.write");
   const { fournisseur = "" } = await searchParams;
   const { suppliers, materials } = await formOptions();
   const sup = UUID.test(fournisseur) && suppliers.some((s) => s.id === fournisseur) ? fournisseur : "";

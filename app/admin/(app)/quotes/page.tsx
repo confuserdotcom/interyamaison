@@ -1,12 +1,12 @@
 import { ChevronRight, FileText, Search } from "lucide-react";
 import Link from "next/link";
 import { formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { QUOTE_STATUS, QUOTE_TABS, type QuoteStatus, type QuoteTab, isQuoteTab, quotePill } from "@/lib/quotes/labels";
 import { searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "./SalesNav";
+import { TableKeys } from "../TableKeys";
 
 export const metadata = { title: "Devis" };
 
@@ -19,7 +19,7 @@ const href = (cur: Sp, patch: Sp) => {
 };
 
 export default async function Quotes({ searchParams }: { searchParams: Promise<Sp> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const tab: QuoteTab = isQuoteTab(sp.tab) ? sp.tab : "open";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
@@ -49,7 +49,6 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
           <p className="meta">{open.count ? `${open.count} en cours` : "Aucun devis en cours"}</p>
         </div>
       </header>
-      <SalesNav here="quotes" />
 
       <form className="filters" role="search" action="/admin/quotes">
         <label className="search">
@@ -86,7 +85,33 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
           <span>{tab === "open" ? "Aucun devis en cours. Faites un devis depuis une demande ou une fiche client." : "Aucun devis ici."}</span>
         </p>
       ) : items.length > 0 && (
-        <ul className="list inbox">
+        <>
+        <div className="dt-wrap">
+          <table className="dt" data-quotes-table>
+            <caption className="sr-only">Devis, les plus récents d&apos;abord</caption>
+            <thead><tr>
+              <th scope="col">Devis</th><th scope="col">Client</th><th scope="col">État</th>
+              <th scope="col" className="num">Montant</th><th scope="col">Valable jusqu&apos;au</th><th scope="col" className="num">Âge</th>
+            </tr></thead>
+            <tbody>
+              {items.map((d) => {
+                const status = d.status as QuoteStatus;
+                const expired = status === "sent" && !!d.valid_until && d.valid_until < today;
+                return (
+                  <tr key={d.id} data-quote-row={d.number}>
+                    <td className="ref"><a className="dt-main" href={`/admin/quotes/${d.number}`}>{d.number}</a></td>
+                    <td className="main-cell">{d.client_name}</td>
+                    <td><span className="pills"><span className={quotePill(status)}>{QUOTE_STATUS[status]}</span>{expired && <span className="pill pill-bad">Validité passée</span>}</span></td>
+                    <td className="num">{formatMAD(d.total_c!)}</td>
+                    <td className="ref">{d.valid_until ? formatDay(d.valid_until) : "—"}</td>
+                    <td className="num meta">{waited(d.sent_at ?? d.created_at!, now)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="list inbox dt-cards">
           {items.map((d) => {
             const status = d.status as QuoteStatus;
             const expired = status === "sent" && !!d.valid_until && d.valid_until < today;
@@ -110,6 +135,8 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
             );
           })}
         </ul>
+        <TableKeys />
+        </>
       )}
       {(page > 1 || more) && (
         <nav className="pager" aria-label="Pages">

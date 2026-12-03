@@ -2,10 +2,9 @@ import { ChevronRight, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
 import { formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 
 export const metadata = { title: "Service après-vente" };
 
@@ -14,7 +13,7 @@ type Tab = keyof typeof TABS;
 const PAGE = 50;
 
 export default async function SavPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const tab: Tab = sp.tab === "resolved" ? "resolved" : "open";
   const sb = await supabaseServer();
@@ -36,7 +35,6 @@ export default async function SavPage({ searchParams }: { searchParams: Promise<
           <p className="meta">{open.count ? `${open.count} dossier${open.count > 1 ? "s" : ""} à traiter` : "Aucun dossier à traiter"}</p>
         </div>
       </header>
-      <SalesNav here="sav" />
       <nav aria-label="État des dossiers">
         <ul className="subnav tabs">
           {(Object.keys(TABS) as Tab[]).map((t) => (

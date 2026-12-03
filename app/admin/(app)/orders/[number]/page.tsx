@@ -5,7 +5,8 @@ import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { dayKey, formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import type { CaseKind, CaseStatus } from "@/lib/aftersales/labels";
 import { AfterSalesCard } from "./AfterSalesCard";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { getBusiness } from "@/lib/businessFacts";
 import { formatMAD } from "@/lib/money";
 import {
@@ -49,7 +50,7 @@ function galleryText(ok: boolean, client: boolean, removed: number): string {
 }
 
 export default async function OrderPage({ params }: { params: Promise<{ number: string }> }) {
-  const me = await requireTeam();
+  const me = await requireCan("sales.read");
   const { number } = await params;
   if (!/^C-\d{4}-\d{4,}$/.test(number)) notFound();
   const sb = await supabaseServer();
@@ -183,8 +184,8 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
             {depositLeft > 0 ? `Acompte demandé : ${formatMAD(o.deposit_c)}, il en manque ${formatMAD(depositLeft)}.` : `Acompte de ${formatMAD(o.deposit_c)} reçu.`}
           </p>
         )}
-        {(!cancelled || (me.role === "manager" && paid > 0)) && (
-          <PaymentBar id={o.id} left={cancelled ? 0 : left} depositLeft={cancelled ? 0 : depositLeft} today={today} manager={me.role === "manager"} paid={paid} reminder={cancelled ? null : reminder} />
+        {(!cancelled || (can(me.role, "pricing.override") && paid > 0)) && (
+          <PaymentBar id={o.id} left={cancelled ? 0 : left} depositLeft={cancelled ? 0 : depositLeft} today={today} manager={can(me.role, "pricing.override")} paid={paid} reminder={cancelled ? null : reminder} />
         )}
         {!cancelled && (
           <PayLinks id={o.id} on={!!cmiConfig()} left={left} depositLeft={depositLeft} link={openLink}
@@ -209,10 +210,10 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
                     {p.voided_at && <span className="pill pill-bad">Barré</span>}
                   </span>
                 </div>
-                {!p.voided_at && (p.state === "held_by_courier" || (me.role === "manager" && p.method !== "cmi")) && (
+                {!p.voided_at && (p.state === "held_by_courier" || (can(me.role, "pricing.override") && p.method !== "cmi")) && (
                   <div className="row">
                     {p.state === "held_by_courier" && <CourierPaidButton payment={p.id} today={today} />}
-                    {me.role === "manager" && p.method !== "cmi" && <VoidPayment payment={p.id} />}
+                    {can(me.role, "pricing.override") && p.method !== "cmi" && <VoidPayment payment={p.id} />}
                   </div>
                 )}
               </li>
@@ -224,7 +225,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
       <div className="detail-grid">
         <div className="stack">
           {!cancelled && workItems.length > 0 && <WorkCard number={o.number} items={workItems} locked={status === "delivered" || status === "done"} />}
-          {!cancelled && <MaterialsCard orderId={o.id} number={o.number} agreed={o.agreed_c} manager={me.role === "manager"} locked={status === "delivered" || status === "done"} />}
+          {!cancelled && <MaterialsCard orderId={o.id} number={o.number} agreed={o.agreed_c} manager={can(me.role, "purchasing.read")} locked={status === "delivered" || status === "done"} />}
           {(!cancelled || deliveries.length > 0) && (
             <DeliveryCard orderId={o.id} number={o.number} deliveries={deliveries} locked={cancelled} today={today}
               mirrors={(items ?? []).filter((i) => i.kind === "item").map((i) => ({ id: i.id, label: i.label, qty: i.qty }))}
@@ -303,11 +304,11 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
               {c.city && <div><dt>Ville</dt><dd>{c.city}</dd></div>}
             </dl>
           </section>
-          <InvoiceCard orderId={o.id} ready={!!ready} manager={me.role === "manager"} invoices={invoices}
+          <InvoiceCard orderId={o.id} ready={!!ready} manager={can(me.role, "invoices.write")} invoices={invoices}
             payables={live.some((i) => !i.payment) ? [] : payables} whole={wholeOpen} buyer={buyer} pro={c.kind === "pro"}
             email={c.email} lang={c.lang} atelier={b.name} />
           {trackLink && !cancelled && (
-            <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={me.role === "manager"} orderId={o.id}
+            <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={can(me.role, "pricing.override")} orderId={o.id}
               whatsapp={c.phone && trackText ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null} />
           )}
           {firstDelivered && (
@@ -321,7 +322,7 @@ export default async function OrderPage({ params }: { params: Promise<{ number: 
               <StepForm id={o.id} version={o.version} status={o.status} due={o.due_on ?? ""} />
             </section>
           )}
-          {me.role === "manager" && !cancelled && (
+          {can(me.role, "pricing.override") && !cancelled && (
             <section className="card stack" aria-labelledby="h-manager">
               <h2 id="h-manager">Gérant</h2>
               <ManagerForms id={o.id} version={o.version} agreed={o.agreed_c} paid={paid + held} />

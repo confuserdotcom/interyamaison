@@ -2,7 +2,7 @@ import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { ORDER_STATUS, PAYMENT_LABEL, type OrderStatus, orderStatuses } from "@/lib/admin/orders";
 import { formatDateTime } from "@/lib/admin/time";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ShopNav } from "../boutique/ShopNav";
@@ -10,7 +10,7 @@ import { ShopNav } from "../boutique/ShopNav";
 export const metadata = { title: "Commandes boutique" };
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
-  await requireStaff();
+  await requireCan("sales.read");
   const { statut } = await searchParams;
   const sb = await supabaseServer();
   let q = sb.from("shop_orders").select("ref, created_at, status, payment_method, payment_status, customer_name, city, total, deposit, has_estimate").order("created_at", { ascending: false }).limit(200);

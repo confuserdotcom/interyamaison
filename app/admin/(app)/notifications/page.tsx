@@ -1,5 +1,6 @@
 import { BellOff } from "lucide-react";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { pushSender } from "@/lib/integrations/push";
 import type { Alert } from "@/lib/push/alerts";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -10,7 +11,7 @@ import { PushDevice } from "./PushDevice";
 export const metadata = { title: "Notifications" };
 
 export default async function Notifications() {
-  const me = await requireStaff();
+  const me = await requireCan("team");
   const head = (
     <header className="page-head"><div><h1>Notifications</h1><p className="meta">Les alertes de l&apos;atelier sur votre téléphone. Chacun choisit les siennes.</p></div></header>
   );
@@ -33,7 +34,7 @@ export default async function Notifications() {
         </section>
       )}
       <h2>Ce que vous recevez</h2>
-      <PrefsForm prefs={(prefs ?? {}) as Record<Alert, boolean>} manager={me.role === "manager"} />
+      <PrefsForm prefs={(prefs ?? {}) as Record<Alert, boolean>} manager={can(me.role, "reports.read")} />
     </>
   );
 }

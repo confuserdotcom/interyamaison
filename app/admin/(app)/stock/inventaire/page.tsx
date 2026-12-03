@@ -1,9 +1,8 @@
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { todayLocal, formatDay } from "@/lib/admin/time";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit } from "@/lib/stock/bom";
 import { variantLabel } from "@/lib/stock/form";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../../quotes/SalesNav";
 import { StockNav } from "../StockNav";
 import { CountForm } from "./CountForm";
 
@@ -11,7 +10,7 @@ export const metadata = { title: "Inventaire" };
 
 /** the count screen for the phone: type what is on the shelf, by kind */
 export default async function Count() {
-  await requireTeam();
+  await requireCan("stock.move");
   const sb = await supabaseServer();
   const { data, error } = await sb.from("material_list").select("id, name, kind, variant, unit, on_hand").eq("active", true).order("name");
   const rows = (data ?? []).map((m) => ({
@@ -27,7 +26,6 @@ export default async function Count() {
           <p className="meta">Comptez ce qui est sur l&apos;étagère et écrivez-le. Laissez vide ce que vous ne comptez pas.</p>
         </div>
       </header>
-      <SalesNav here="stock" />
       <StockNav here="count" />
       {error ? (
         <p className="alert alert-bad" role="alert">Le stock n&apos;a pas pu être lu. Rechargez la page.</p>

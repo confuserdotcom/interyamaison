@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD, parseMAD } from "@/lib/money";
 import { DEPOSIT_OUTCOME, PAY_KIND, PAY_METHOD, type PayKind, type PayMethod, isOrderStep, refusal } from "@/lib/quotes/labels";
 import { cmiConfig } from "@/lib/payments/cmi";
@@ -45,7 +45,7 @@ async function why(sb: Sb, e: { message?: string; code?: string; details?: strin
 }
 
 export async function recordPayment(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette commande n'existe plus." };
@@ -73,7 +73,7 @@ async function payment(id: unknown) {
 }
 
 export async function courierPaid(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await payment(f.get("payment"));
   if (!x) return { seq, error: "Ce paiement n'existe plus." };
@@ -86,7 +86,7 @@ export async function courierPaid(_: ActState, f: FormData): Promise<ActState> {
 }
 
 export async function voidPayment(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await payment(f.get("payment"));
   if (!x) return { seq, error: "Ce paiement n'existe plus." };
@@ -98,7 +98,7 @@ export async function voidPayment(_: ActState, f: FormData): Promise<ActState> {
 
 /** the step and the promised date; refused when someone changed them in between */
 export async function setOrderStep(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette commande n'existe plus." };
@@ -130,7 +130,7 @@ export async function setOrderStep(_: ActState, f: FormData): Promise<ActState> 
 }
 
 export async function changePrice(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette commande n'existe plus." };
@@ -145,7 +145,7 @@ export async function changePrice(_: ActState, f: FormData): Promise<ActState> {
 }
 
 export async function cancelOrder(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette commande n'existe plus." };
@@ -163,7 +163,7 @@ export async function cancelOrder(_: ActState, f: FormData): Promise<ActState> {
 
 /** a WhatsApp reminder written in the staff's own app: the tap is logged */
 export async function logOrderReply(id: string, kind: "whatsapp" | "call" | "email", body?: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (kind !== "whatsapp" && kind !== "call" && kind !== "email") return { error: "Réponse inconnue." };
   const x = await load(id);
   if (!x) return { error: "Cette commande n'existe plus." };
@@ -174,7 +174,7 @@ export async function logOrderReply(id: string, kind: "whatsapp" | "call" | "ema
 }
 
 export async function addOrderNote(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
   if (!x) return { seq, error: "Cette commande n'existe plus." };
@@ -189,7 +189,7 @@ export async function addOrderNote(_: ActState, f: FormData): Promise<ActState> 
 
 /** a card payment link (CMI) for the deposit, the balance or another amount; an older open link closes */
 export async function createPayLink(_: LinkState, f: FormData): Promise<LinkState> {
-  await requireTeam();
+  await requireCan("payments.write");
   const seq = seqOf(f);
   if (!cmiConfig()) return { seq, error: "Le paiement par carte n'est pas encore branché sur ce site." };
   const x = await load(f.get("id"));
@@ -206,7 +206,7 @@ export async function createPayLink(_: LinkState, f: FormData): Promise<LinkStat
 }
 
 export async function cancelPayLink(_: ActState, f: FormData): Promise<ActState> {
-  await requireTeam();
+  await requireCan("payments.write");
   const seq = seqOf(f);
   const id = f.get("link");
   if (typeof id !== "string" || !UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };

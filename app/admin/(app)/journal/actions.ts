@@ -2,7 +2,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ArticleValues, formToArticle, parseArticle } from "@/lib/admin/journalForm";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { journalStatuses } from "@/lib/journal";
 import { locales } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ function refresh(slug: string) {
 }
 
 export async function saveArticle(prev: ArticleState, form: FormData): Promise<ArticleState> {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const seq = prev.seq + 1;
   const values = formToArticle(form);
   const id = String(form.get("id") ?? "");
@@ -43,7 +43,7 @@ export async function saveArticle(prev: ArticleState, form: FormData): Promise<A
 
 /** the quick switch on the list: hidden, on the site, or read and in Google */
 export async function setArticleStatus(form: FormData) {
-  await requireStaff();
+  await requireCan("catalogue.write");
   const status = String(form.get("status"));
   if (!(journalStatuses as readonly string[]).includes(status)) return;
   const sb = await supabaseServer();

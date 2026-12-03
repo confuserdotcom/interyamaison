@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { formatDay } from "@/lib/admin/time";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { PERIODS, type PeriodKind, bucketLabel, change, periodLabel, previous, rate } from "@/lib/dashboard/period";
 import { CITY_LABEL, CLIENT_LABEL, DIM, type Dim, SOURCE_LABEL, VISIT_SOURCE, days, funnelSteps, hours, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
 import { formatMAD } from "@/lib/money";
@@ -15,7 +15,7 @@ const DIMS: Dim[] = ["shape", "size", "frame", "glass", "option"];
 const count = (n: number) => String(n);
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Query> }) {
-  await requireManager();
+  await requireCan("reports.read");
   const q = await searchParams;
   const { period, data: d, error } = await load(q);
   const before = previous(period);

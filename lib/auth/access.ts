@@ -1,12 +1,13 @@
-export type Role = "manager" | "staff";
+import { type Cap, type Role, can, needsMfa } from "@/lib/admin/permissions/matrix";
+
+export type { Cap, Role };
 export type Gate = "ok" | "login" | "denied" | "mfa" | "mfa-setup";
 
-/** Who may pass. Managers must have finished their two-step login (aal2). */
-export function gate(person: { role: Role } | null, need: "staff" | "manager", aal?: { current: string | null; next: string | null }): Gate {
+/** May this person use this capability now? Money and settings roles must have finished the second step (aal2). */
+export function gate(person: { role: Role } | null, cap: Cap, aal?: { current: string | null; next: string | null }): Gate {
   if (!person) return "login";
-  if (need === "staff") return "ok";
-  if (person.role !== "manager") return "denied";
-  if (aal?.current === "aal2") return "ok";
+  if (!can(person.role, cap)) return "denied";
+  if (!needsMfa(person.role, cap) || aal?.current === "aal2") return "ok";
   return aal?.next === "aal2" ? "mfa" : "mfa-setup";
 }
 

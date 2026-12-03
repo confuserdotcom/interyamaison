@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { supabaseEnv } from "@/lib/env";
 import { supabaseServer } from "@/lib/supabase/server";
-import { type Role, gate } from "./access";
+import { type Cap, type Gate, type Role, gate } from "./access";
 
 export type Staff = { id: string; email: string; name: string; role: Role };
 
@@ -20,6 +20,13 @@ const whoAmI = cache(async (): Promise<Who> => {
   return { staff: { id: user.id, email: user.email ?? "", name: p.full_name, role: p.role }, signedIn: true };
 });
 
+/** the second-step level, once per request */
+const assurance = cache(async () => {
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  return { current: data?.currentLevel ?? null, next: data?.nextLevel ?? null };
+});
+
 /** the logged-in, active team member, or null */
 export const getStaff = async (): Promise<Staff | null> => (await whoAmI()).staff;
 
@@ -30,27 +37,28 @@ async function toLogin(): Promise<never> {
   redirect((await whoAmI()).signedIn ? "/admin/login?acces=coupe" : TO.login);
 }
 
-export async function requireStaff(): Promise<Staff> {
-  const s = await getStaff();
-  if (gate(s, "staff") !== "ok") return toLogin();
-  return s!;
-}
-
-export async function requireManager(): Promise<Staff> {
+/** signed in and active, second step not asked: only for the password and two-step pages themselves */
+export async function requireSignedIn(): Promise<Staff> {
   const s = await getStaff();
   if (!s) return toLogin();
-  const sb = await supabaseServer();
-  const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-  const g = gate(s, "manager", { current: data?.currentLevel ?? null, next: data?.nextLevel ?? null });
-  if (g === "login") return toLogin();
-  if (g !== "ok") redirect(TO[g]);
   return s;
 }
 
-/** anyone on the team, with the manager's two-step login done: the bar for requests and clients */
-export async function requireTeam(): Promise<Staff> {
-  const s = await requireStaff();
-  return s.role === "manager" ? requireManager() : s;
+/**
+ * The one gate (D5): the caller holds at least one of these capabilities, with the second step done
+ * when the role or the capability asks for it. Refused callers go home with a note, never to a 404.
+ */
+export async function requireCan(...caps: [Cap, ...Cap[]]): Promise<Staff> {
+  const s = await getStaff();
+  if (!s) return toLogin();
+  const aal = await assurance();
+  let worst: Gate = "denied";
+  for (const cap of caps) {
+    const g = gate(s, cap, aal);
+    if (g === "ok") return s;
+    if (g !== "denied") worst = g;
+  }
+  redirect(TO[worst as Exclude<Gate, "ok" | "login">]);
 }
 
 export type FormState = { error?: string; ok?: string };

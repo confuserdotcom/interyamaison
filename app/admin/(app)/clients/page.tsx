@@ -1,15 +1,16 @@
 import { ChevronRight, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { TableKeys } from "../TableKeys";
 
 export const metadata = { title: "Clients" };
 
 const PAGE = 40;
 
 export default async function Clients({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
   const q = (sp.q ?? "").replace(/[,()*%\\:"]/g, " ").trim().slice(0, 60);
@@ -50,7 +51,30 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
           <span>{q ? `Aucun client pour « ${q} ».` : "Aucun client pour l'instant. Chaque demande du site crée ou complète une fiche."}</span>
         </p>
       ) : (
-        <ul className="list inbox">
+        <>
+        <div className="dt-wrap">
+          <table className="dt" data-clients-table>
+            <caption className="sr-only">Clients</caption>
+            <thead><tr>
+              <th scope="col">Client</th><th scope="col">Téléphone</th><th scope="col">Ville</th><th scope="col">Type</th><th scope="col" className="num">Demandes</th>
+            </tr></thead>
+            <tbody>
+              {rows.map((c) => {
+                const n = (c.requests as unknown as { count: number }[])[0]?.count ?? 0;
+                return (
+                  <tr key={c.id} data-client-row={c.id}>
+                    <td className="main-cell"><a className="dt-main" href={`/admin/clients/${c.id}`}>{c.name}</a>{c.email && <span className="sub">{c.email}</span>}</td>
+                    <td className="ref">{c.phone ? formatPhone(c.phone) : "—"}</td>
+                    <td>{c.city ?? "—"}</td>
+                    <td><span className="pills">{c.kind === "pro" ? <span className="pill pill-brass">Pro</span> : <span className="meta">Particulier</span>}{c.blocked && <span className="pill pill-bad">Bloqué</span>}</span></td>
+                    <td className="num">{n}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="list inbox dt-cards">
           {rows.map((c) => {
             const n = (c.requests as unknown as { count: number }[])[0]?.count ?? 0;
             return (
@@ -73,6 +97,8 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
             );
           })}
         </ul>
+        <TableKeys />
+        </>
       )}
       {(page > 1 || more) && (
         <nav className="pager" aria-label="Pages">

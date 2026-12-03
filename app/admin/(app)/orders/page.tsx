@@ -2,12 +2,12 @@ import { ChevronRight, Package, Search } from "lucide-react";
 import Link from "next/link";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS, ORDER_TABS, type OrderStatus, type OrderTab, isOrderTab, orderPill } from "@/lib/quotes/labels";
 import { searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
+import { TableKeys } from "../TableKeys";
 
 export const metadata = { title: "Commandes" };
 
@@ -20,7 +20,7 @@ const href = (cur: Sp, patch: Sp) => {
 };
 
 export default async function Orders({ searchParams }: { searchParams: Promise<Sp> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const sp = await searchParams;
   const tab: OrderTab = isOrderTab(sp.tab) ? sp.tab : "open";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
@@ -56,7 +56,6 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
           <p className="meta">{counts.open ? `${counts.open} en cours` : "Aucune commande en cours"}{counts.unpaid ? `, ${counts.unpaid} à encaisser` : ""}</p>
         </div>
       </header>
-      <SalesNav here="orders" />
 
       <form className="filters" role="search" action="/admin/orders">
         <label className="search">
@@ -93,7 +92,41 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
           <span>{tab === "open" ? "Aucune commande en cours. Un devis accepté devient une commande ici." : "Aucune commande ici."}</span>
         </p>
       ) : items.length > 0 && (
-        <ul className="list inbox">
+        <>
+        <div className="dt-wrap">
+          <table className="dt" data-orders-table>
+            <caption className="sr-only">Commandes, les plus récentes d&apos;abord</caption>
+            <thead>
+              <tr>
+                <th scope="col">Commande</th>
+                <th scope="col">Client</th>
+                <th scope="col">État</th>
+                <th scope="col" className="num">Reste</th>
+                <th scope="col">Promise le</th>
+                <th scope="col" className="num">Âge</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((o) => (
+                <tr key={o.id} data-order-row={o.number}>
+                  <td className="ref"><a className="dt-main" href={`/admin/orders/${o.number}`}>{o.number}</a></td>
+                  <td className="main-cell">{o.client_name}{o.client_phone && <span className="sub">{formatPhone(o.client_phone)}</span>}</td>
+                  <td>
+                    <span className="pills">
+                      <span className={orderPill(o.status as OrderStatus)}>{ORDER_STATUS[o.status as OrderStatus]}</span>
+                      {o.held_c! > 0 && <span className="pill pill-brass">Chez le coursier</span>}
+                      {o.status !== "cancelled" && o.left_c! === 0 && o.held_c! === 0 && <span className="pill pill-ok">Payée</span>}
+                    </span>
+                  </td>
+                  <td className="num">{o.status !== "cancelled" && o.left_c! > 0 ? formatMAD(o.left_c!) : "—"}</td>
+                  <td className="ref">{o.due_on ? formatDay(o.due_on) : "—"}</td>
+                  <td className="num meta">{waited(o.created_at!, now)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="list inbox dt-cards">
           {items.map((o) => (
             <li key={o.id} data-order={o.number}>
               <Link href={`/admin/orders/${o.number}`} className="inbox-row">
@@ -114,6 +147,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
             </li>
           ))}
         </ul>
+        <TableKeys />
+        </>
       )}
       {(page > 1 || more) && (
         <nav className="pager" aria-label="Pages">

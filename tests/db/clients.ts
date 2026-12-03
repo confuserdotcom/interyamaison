@@ -26,8 +26,8 @@ async function secondStep(c: SupabaseClient, secret: string) {
   if (error) throw error;
 }
 
-/** a confirmed user with a profile; a manager also gets an authenticator, as in real life */
-export async function makeUser(role: "manager" | "staff", name: string = role): Promise<TestUser> {
+/** a confirmed user with a profile; owner, manager and accountant also get an authenticator, as in real life */
+export async function makeUser(role: "owner" | "manager" | "staff" | "artisan" | "accountant", name: string = role): Promise<TestUser> {
   const email = `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@interya.test`;
   const password = "test-password-123456";
   const s = service();
@@ -36,7 +36,7 @@ export async function makeUser(role: "manager" | "staff", name: string = role): 
   const { error: e2 } = await s.from("profiles").insert({ id: data.user.id, full_name: name, role });
   if (e2) throw e2;
   const user: TestUser = { id: data.user.id, email, password };
-  if (role === "manager") {
+  if (role === "owner" || role === "manager" || role === "accountant") {
     const c = await signedIn(user);
     const { data: f, error: e3 } = await c.auth.mfa.enroll({ factorType: "totp", friendlyName: "test" });
     if (e3) throw e3;

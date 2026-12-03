@@ -77,7 +77,7 @@ await m.click("[data-dashboard-link]");
 check(await m.wait("location.pathname === '/admin/dashboard'", 10000), `${tag} home: the link opens the dashboard`);
 check(await m.ev(`document.querySelector('.chip[aria-current="page"]')?.textContent`) === "Ce mois", `${tag} dashboard: this month by default`);
 check(await m.ev(`document.querySelectorAll('[data-section]').length`) === 8, `${tag} dashboard: eight sections`);
-check(await m.ev(`document.querySelector('.nav a[aria-current="page"]')?.getAttribute('href')`) === "/admin", `${tag} dashboard: "Aujourd'hui" stays current in the menu`);
+check(await m.ev(`document.querySelector('.nav-side a[aria-current="page"]')?.getAttribute('href')`) === "/admin/dashboard", `${tag} dashboard: "Tableau de bord" is current in the menu`);
 await screen(m, "dashboard (month)");
 
 // ---- type the day's dates

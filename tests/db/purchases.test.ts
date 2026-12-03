@@ -30,7 +30,7 @@ describe("purchase orders", () => {
     const led = await material({ name: "Ruban LED", kind: "led", variant: tag(), unit: "m" });
     const p = { supplier_id: sup, note: "Livrer le matin", expected_on: "2026-12-01", lines: [{ material: glass, qty: "10", cost_c: "17500" }, { material: led, qty: 25 }] };
 
-    expect((await s.rpc("save_purchase", { p_id: null, p_version: 0, p })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("save_purchase", { p_id: null, p_version: 0, p })).error?.message).toMatch(/forbidden|manager_only/);
     expect((await anon().rpc("save_purchase", { p_id: null, p_version: 0, p })).error).toBeTruthy();
     expect((await m.rpc("save_purchase", { p_id: null, p_version: 0, p: { ...p, lines: [] } })).error).toMatchObject({ message: "lines_needed" });
     expect((await m.rpc("save_purchase", { p_id: null, p_version: 0, p: { ...p, supplier_id: null } })).error).toMatchObject({ message: "supplier_needed" });
@@ -44,7 +44,7 @@ describe("purchase orders", () => {
 
     // prices: hidden from staff, visible to the manager
     expect((await s.from("purchase_lines").select("unit_cost_c").eq("purchase_id", a.id)).error).toBeTruthy();
-    expect((await s.rpc("purchase_costs", { p_id: a.id })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("purchase_costs", { p_id: a.id })).error?.message).toMatch(/forbidden|manager_only/);
     expect((ok(await m.rpc("purchase_costs", { p_id: a.id })) as { unit_cost_c: number | null }[]).map((x) => x.unit_cost_c).sort()).toEqual([17500, null]);
 
     // edit replaces the lines; a stale version is refused
@@ -54,7 +54,7 @@ describe("purchase orders", () => {
     expect(b.lines).toBe(1);
 
     // send: manager only; a sent order is no longer edited
-    expect((await s.rpc("send_purchase", { p_id: b.id, p_version: b.version })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("send_purchase", { p_id: b.id, p_version: b.version })).error?.message).toMatch(/forbidden|manager_only/);
     ok(await m.rpc("send_purchase", { p_id: b.id, p_version: b.version }));
     const c = await po(number);
     expect(c.status).toBe("sent");
@@ -107,7 +107,7 @@ describe("purchase orders", () => {
     const [l] = await lines(a.id);
     ok(await s.rpc("receive_purchase", { p_id: a.id, p_version: a.version, p_lines: [{ line: l.id, qty: 2 }] }));
     const b = await po(n1);
-    expect((await s.rpc("cancel_purchase", { p_id: b.id, p_version: b.version })).error).toMatchObject({ message: "manager_only" });
+    expect((await s.rpc("cancel_purchase", { p_id: b.id, p_version: b.version })).error?.message).toMatch(/forbidden|manager_only/);
     ok(await m.rpc("cancel_purchase", { p_id: b.id, p_version: b.version }));
     expect((await po(n1)).status).toBe("cancelled");
     expect(await onHand(mat)).toBe(2);

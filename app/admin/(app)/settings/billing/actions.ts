@@ -1,13 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { type BillingValues, billingValues, parseBilling } from "@/lib/invoices/settingsForm";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type BillingState = { seq: number; values?: BillingValues; version?: number; ok?: string; error?: string; errors?: Record<string, string> };
 
 export async function saveBilling(prev: BillingState, form: FormData): Promise<BillingState> {
-  await requireManager();
+  await requireCan("invoices.write");
   const seq = prev.seq + 1;
   const values = billingValues(form);
   const version = Number(form.get("version"));

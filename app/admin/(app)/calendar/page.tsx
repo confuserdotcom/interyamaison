@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { TZ, localToUtc, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { SLOT_LABEL, isSlot } from "@/lib/deliveries/plan";
 import { supabaseServer } from "@/lib/supabase/server";
 import {
@@ -22,7 +22,7 @@ const hm = (s: string) => s.replace(":", " h ");
 
 /** the week ahead: deliveries, fittings, measure visits and showroom appointments, day by day */
 export default async function Calendar({ searchParams }: { searchParams: Promise<{ semaine?: string; qui?: string }> }) {
-  await requireTeam();
+  await requireCan("team");
   const { semaine = "", qui = "" } = await searchParams;
   const today = todayLocal();
   const monday = mondayOf(DAY.test(semaine) && !Number.isNaN(Date.parse(semaine)) ? semaine : today);

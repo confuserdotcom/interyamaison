@@ -24,7 +24,13 @@ export function MoveForm({ id, version, unit, name }: { id: string; version: num
     start(async () => {
       const r = await moveStock(id, version, open, String(f.get("qty") ?? ""), String(f.get("cost") ?? ""), String(f.get("reason") ?? ""));
       setMsg(r);
-      if (r.ok) { setOpen(null); router.refresh(); }
+      if (r.ok) {
+        setOpen(null);
+        // the list is paged (D6): name the material just moved so it stays on screen when it leaves the low group
+        const u = new URL(window.location.href);
+        u.searchParams.set("vu", id);
+        router.replace(`${u.pathname}${u.search}`, { scroll: false });
+      }
     });
   };
 

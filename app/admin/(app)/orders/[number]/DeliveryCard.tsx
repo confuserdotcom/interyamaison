@@ -1,6 +1,5 @@
 "use client";
 import { Camera, Check, FileText, PackageCheck, Pencil, Plus, Truck, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { formatDay } from "@/lib/admin/time";
 import {
@@ -205,7 +204,6 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
 }
 
 function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [signing, setSigning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -225,7 +223,6 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
       if (r.error) return setError(r.error);
       setSigning(false); setCancelling(false);
       setOk(to === "out" ? (van ? "En route : le client est prévenu." : "Remis au coursier : le client est prévenu.") : to === "delivered" ? "Livraison notée." : "Livraison annulée.");
-      router.refresh();
     });
 
   async function sendPhoto(file: File) {
@@ -239,7 +236,6 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
       const r = await saveDeliveryPhoto(d.id, s.path);
       if (r.error) return setError(r.error);
       setOk("Photo ajoutée.");
-      router.refresh();
     } finally {
       setBusy(false);
       if (photo.current) photo.current.value = "";
@@ -356,6 +352,7 @@ function SignPanel({ deliveryId, busy, onCancel, onDone, onError }: {
   const [name, setName] = useState("");
   const [sending, setSending] = useState(false);
   const last = useRef<{ x: number; y: number } | null>(null);
+  const pen = useRef("black");
 
   useEffect(() => {
     const c = canvas.current;
@@ -365,7 +362,9 @@ function SignPanel({ deliveryId, busy, onCancel, onDone, onError }: {
     c.height = Math.round(r.height * k);
     const g = c.getContext("2d")!;
     g.scale(k, k);
-    g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1d1714";
+    // the pad stays white paper in both themes, so the pen is the dark token
+    pen.current = getComputedStyle(c).getPropertyValue("--a-pen").trim() || "black";
+    g.lineWidth = 2.2; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = pen.current;
   }, []);
 
   const at = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -376,7 +375,7 @@ function SignPanel({ deliveryId, busy, onCancel, onDone, onError }: {
     e.currentTarget.setPointerCapture(e.pointerId);
     last.current = at(e);
     const g = e.currentTarget.getContext("2d")!;
-    g.beginPath(); g.arc(last.current.x, last.current.y, 1.1, 0, Math.PI * 2); g.fillStyle = "#1d1714"; g.fill();
+    g.beginPath(); g.arc(last.current.x, last.current.y, 1.1, 0, Math.PI * 2); g.fillStyle = pen.current; g.fill();
     setDrawn(true);
   };
   const moveTo = (e: React.PointerEvent<HTMLCanvasElement>) => {

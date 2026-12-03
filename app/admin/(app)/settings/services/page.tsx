@@ -1,5 +1,5 @@
 import { formatDateTime } from "@/lib/admin/time";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { serviceStatus } from "@/lib/integrations/registry";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TestEmail } from "./TestEmail";
@@ -9,7 +9,7 @@ export const metadata = { title: "Services externes" };
 const NAMES: Record<string, string> = { email: "E-mail", supabase: "Base de données", sentry: "Erreurs", whatsapp: "WhatsApp", cmi: "Paiement", posthog: "Statistiques", ai: "IA", images: "Images IA", advisor: "Assistant", anthropic: "IA (Anthropic)", openai: "IA (OpenAI)", gemini: "IA (Gemini)", higgsfield: "Images (Higgsfield)", studio: "Studio photo" };
 
 export default async function Services() {
-  await requireManager();
+  await requireCan("catalogue.write");
   const { data: events } = await (await supabaseServer()).from("integration_events").select("id, at, service, kind, ok, detail").order("at", { ascending: false }).limit(20);
   return (
     <div className="stack">

@@ -1,5 +1,5 @@
 import { formatDateTime } from "@/lib/admin/time";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { AUTOMATIONS, isAutomation } from "@/lib/automations/labels";
 import { emailSender } from "@/lib/integrations/email";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -9,7 +9,7 @@ import { RunNow } from "./RunNow";
 export const metadata = { title: "Automatisations" };
 
 export default async function Automations() {
-  await requireManager();
+  await requireCan("automations");
   const sb = await supabaseServer();
   const [{ data: rows }, { data: sends }] = await Promise.all([
     sb.from("automations").select("id, enabled, wait, version"),

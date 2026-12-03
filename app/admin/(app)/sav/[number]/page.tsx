@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { viewLinks } from "@/lib/production/photos";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -13,7 +13,7 @@ import { CaseEdit, CasePhotoAdd } from "../CaseForms";
 export const metadata = { title: "Dossier SAV" };
 
 export default async function CasePage({ params }: { params: Promise<{ number: string }> }) {
-  await requireTeam();
+  await requireCan("sales.read");
   const { number } = await params;
   if (!/^S-\d{4}-\d{4,}$/.test(number)) notFound();
   const sb = await supabaseServer();

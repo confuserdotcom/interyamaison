@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { uploadLink } from "@/lib/production/photos";
 import { supabaseServer } from "@/lib/supabase/server";
 import { parseMeasures, parseVisit, visitRefusal } from "@/lib/visits/plan";
@@ -24,7 +24,7 @@ export type VisitState = { seq: number; ok?: string; error?: string };
 
 /** book a measure visit or a showroom appointment, or change one still to come */
 export async function saveVisit(_: VisitState, f: FormData): Promise<VisitState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = Number(f.get("seq") ?? 0) + 1;
   const id = String(f.get("id") ?? "");
   if (id && !UUID.test(id)) return { seq, error: "Ce rendez-vous n'existe plus." };
@@ -51,7 +51,7 @@ export async function stepVisit(
   id: string, version: number, to: "done" | "missed" | "cancelled",
   p: { report?: string; measures?: { label: string; w: string; h: string; note: string }[] } = {},
 ): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (typeof id !== "string" || !UUID.test(id) || !["done", "missed", "cancelled"].includes(to) || !Number.isInteger(version)) return { error: "Ce rendez-vous n'existe plus." };
   let measures: unknown = null;
   if (to === "done" && Array.isArray(p.measures)) {
@@ -70,7 +70,7 @@ export async function stepVisit(
 
 /** a one-time upload link for a photo of the wall */
 export async function startVisitUpload(id: string): Promise<{ error?: string; url?: string; path?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (typeof id !== "string" || !UUID.test(id)) return { error: "Ce rendez-vous n'existe plus." };
   const sb = await supabaseServer();
   const { data } = await sb.from("appointments").select("id, status").eq("id", id).maybeSingle();
@@ -84,7 +84,7 @@ export async function startVisitUpload(id: string): Promise<{ error?: string; ur
 
 /** the uploaded photo joins the visit */
 export async function saveVisitPhoto(id: string, path: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (typeof id !== "string" || !UUID.test(id)) return { error: "Ce rendez-vous n'existe plus." };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("add_appointment_photo", { p_appointment: id, p_path: String(path ?? "") });

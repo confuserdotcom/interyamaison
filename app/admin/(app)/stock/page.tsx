@@ -1,14 +1,19 @@
 import { Boxes, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { requireTeam } from "@/lib/auth/session";
+import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
+import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit, isKind, qtyLabel } from "@/lib/stock/bom";
 import { variantLabel } from "@/lib/stock/form";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 import { MoveForm } from "./MoveForm";
 import { StockNav } from "./StockNav";
 
 export const metadata = { title: "Stock" };
+
+const PAGE = 50;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const COLS = "id, name, kind, variant, unit, min_qty, on_hand, reserved, available, low, active, version, supplier_name, supplier_id";
 
 type Row = {
   id: string; name: string; kind: MaterialKind; variant: string | null; unit: Unit; min_qty: number; on_hand: number;
@@ -16,19 +21,38 @@ type Row = {
 };
 
 /** every material: what is free, what orders hold, what is under its minimum (first) */
-export default async function Stock({ searchParams }: { searchParams: Promise<{ type?: string; q?: string; archives?: string }> }) {
-  const me = await requireTeam();
-  const { type = "", q = "", archives = "" } = await searchParams;
+export default async function Stock({ searchParams }: { searchParams: Promise<{ type?: string; q?: string; archives?: string; after?: string; vu?: string }> }) {
+  const me = await requireCan("stock.read");
+  const { type = "", q = "", archives = "", after, vu = "" } = await searchParams;
   const sb = await supabaseServer();
-  let query = sb.from("material_list").select("id, name, kind, variant, unit, min_qty, on_hand, reserved, available, low, active, version, supplier_name, supplier_id")
-    .eq("active", archives !== "1").order("low", { ascending: false }).order("kind").order("name");
-  if (isKind(type)) query = query.eq("kind", type);
   const term = q.trim().slice(0, 60).replace(/[%_,()]/g, " ");
-  if (term) query = query.ilike("name", `%${term}%`);
-  const { data, error } = await query;
-  const rows = (data ?? []) as Row[];
-  const low = rows.filter((r) => r.low).length;
+  const cur = decodeCursor(after);
+  // D6: what is under its minimum first (never more than a page), then the rest by name, 50 at a time
+  const base = (low: boolean, count = false) => {
+    let query = sb.from("material_list").select(COLS, count ? { count: "exact" } : undefined).eq("active", archives !== "1").eq("low", low);
+    if (isKind(type)) query = query.eq("kind", type);
+    if (term) query = query.ilike("name", `%${term}%`);
+    return query;
+  };
+  let rest = base(false, true);
+  if (cur) rest = rest.or(afterFilter("name", cur, "asc"));
+  const [lowQ, restQ] = await Promise.all([
+    cur ? Promise.resolve({ data: [], error: null, count: null }) : base(true, true).order("kind").order("name").limit(PAGE),
+    rest.order("name").order("id").limit(PAGE + 1),
+  ]);
+  const error = lowQ.error ?? restQ.error;
+  const page = pageOf((restQ.data ?? []) as Row[], PAGE, (r) => ({ v: r.name, id: r.id }));
+  const lowRows = (lowQ.data ?? []) as Row[];
+  const shown = [...lowRows, ...page.rows];
+  // the material someone just received, corrected or counted stays in view, even if it left the low group
+  const moved = UUID.test(vu) && !shown.some((r) => r.id === vu)
+    ? ((await sb.from("material_list").select(COLS).eq("id", vu).maybeSingle()).data as Row | null)
+    : null;
+  const rows = moved ? [moved, ...shown] : shown;
+  const low = lowQ.count ?? 0;
+  const total = low + (restQ.count ?? 0);
   const href = (t: string) => `/admin/stock?${new URLSearchParams({ ...(t ? { type: t } : {}), ...(term ? { q: term } : {}) })}`.replace(/\?$/, "");
+  const more = (n: string) => `/admin/stock?${new URLSearchParams({ ...(isKind(type) ? { type } : {}), ...(term ? { q: term } : {}), ...(archives === "1" ? { archives } : {}), after: n })}`;
 
   return (
     <>
@@ -36,12 +60,11 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
         <div>
           <h1>Stock</h1>
           <p className="meta" data-stock-summary>
-            {rows.length ? `${rows.length} matériau${rows.length > 1 ? "x" : ""}${low ? `, ${low} sous le minimum` : ""}` : "Aucun matériau"}
+            {total ? `${total} matériau${total > 1 ? "x" : ""}${low ? `, ${low} sous le minimum` : ""}` : cur ? "Fin de la liste" : "Aucun matériau"}
           </p>
         </div>
-        {me.role === "manager" && <Link className="btn btn-small" href="/admin/stock/new" data-material-new><Plus aria-hidden="true" strokeWidth={1.75} />Ajouter un matériau</Link>}
+        {can(me.role, "purchasing.write") && <Link className="btn btn-small" href="/admin/stock/new" data-material-new><Plus aria-hidden="true" strokeWidth={1.75} />Ajouter un matériau</Link>}
       </header>
-      <SalesNav here="stock" />
       <StockNav here="materials" />
 
       <form className="filters" role="search" action="/admin/stock">
@@ -67,7 +90,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
         <p className="card empty">
           <Boxes aria-hidden="true" strokeWidth={1.75} />
           <span>
-            {term || isKind(type) ? "Aucun matériau ne correspond." : me.role === "manager"
+            {term || isKind(type) ? "Aucun matériau ne correspond." : can(me.role, "purchasing.write")
               ? "Ajoutez vos matériaux (verre, profilés, LED…) : chaque commande réservera ce qu'elle utilise."
               : "Le gérant n'a pas encore ajouté de matériaux."}
           </span>
@@ -90,7 +113,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
                     {Number(r.min_qty) > 0 ? `, minimum ${qtyLabel(Number(r.min_qty), r.unit)}` : ""}
                   </span>
                   {r.low && <span className="pill pill-bad" data-low-pill>Sous le minimum</span>}
-                  {r.low && me.role === "manager" && r.supplier_id && (
+                  {r.low && can(me.role, "purchasing.write") && r.supplier_id && (
                     <Link className="link" href={`/admin/stock/commandes/new?fournisseur=${r.supplier_id}`} data-order-low>Commander</Link>
                   )}
                 </span>
@@ -99,6 +122,12 @@ export default async function Stock({ searchParams }: { searchParams: Promise<{ 
             </li>
           ))}
         </ul>
+      )}
+      {(cur || page.next) && (
+        <p className="row">
+          {cur && <Link className="btn btn-small" href={href(isKind(type) ? type : "")}>Début de la liste</Link>}
+          {page.next && <Link className="btn btn-small" href={more(page.next)} data-stock-next>Suivants</Link>}
+        </p>
       )}
       <p className="meta">
         {archives === "1" ? <Link className="link" href="/admin/stock">Voir les matériaux en usage</Link> : <Link className="link" href="/admin/stock?archives=1">Voir les matériaux archivés</Link>}

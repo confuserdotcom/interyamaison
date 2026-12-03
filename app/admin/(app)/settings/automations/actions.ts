@@ -1,13 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { type FormState, requireManager } from "@/lib/auth/session";
+import { requireCan, type FormState } from "@/lib/auth/session";
 import { runNow } from "@/lib/automations/db";
 import { AUTOMATIONS, isAutomation, readWait } from "@/lib/automations/labels";
 import { KEYS } from "@/lib/automations/run";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export async function saveAutomation(_: FormState, form: FormData): Promise<FormState> {
-  await requireManager();
+  await requireCan("automations");
   const id = form.get("id"), version = Number(form.get("version"));
   if (!isAutomation(id) || !Number.isInteger(version)) return { error: "Réglage inconnu." };
   const wait = readWait(id, form.get("wait"));
@@ -23,7 +23,7 @@ export async function saveAutomation(_: FormState, form: FormData): Promise<Form
 }
 
 export async function runAutomationsNow(): Promise<FormState> {
-  await requireManager();
+  await requireCan("automations");
   const r = await runNow();
   revalidatePath("/admin/settings/automations");
   if (r.off) return { error: "Les e-mails ne sont pas encore branchés : rien ne peut partir." };

@@ -1,10 +1,10 @@
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { INVOICE_NUMBER, invoiceFile } from "@/lib/invoices/file";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /** an invoice or credit note as its stored PDF: opened in the browser, or saved with ?telecharger */
 export async function GET(req: Request, { params }: { params: Promise<{ number: string }> }) {
-  await requireTeam();
+  await requireCan("invoices.read", "payments.write");
   const { number } = await params;
   if (!INVOICE_NUMBER.test(number)) return new Response("Facture introuvable.", { status: 404 });
   const f = await invoiceFile(await supabaseServer(), number);

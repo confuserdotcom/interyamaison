@@ -1,11 +1,10 @@
 import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { formatDay, todayLocal } from "@/lib/admin/time";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, deliveryPill, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
-import { SalesNav } from "../quotes/SalesNav";
 import { QuickOut } from "./QuickOut";
 
 export const metadata = { title: "Livraisons" };
@@ -29,9 +28,11 @@ const GROUPS = [
   { key: "courier", label: "Chez le coursier" },
 ] as const;
 
+const OPEN_CAP = 200;
+
 /** the deliveries: what leaves today and this week, what is late, what couriers still carry, what is ready with no delivery yet */
 export default async function Deliveries({ searchParams }: { searchParams: Promise<{ qui?: string }> }) {
-  await requireTeam();
+  await requireCan("deliveries.read");
   const { qui = "" } = await searchParams;
   const sb = await supabaseServer();
   const today = todayLocal();
@@ -40,13 +41,15 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   since.setUTCDate(since.getUTCDate() - 7);
   const cols = "id, order_id, number, client_name, mode, status, planned_on, slot, city, client_city, driver_id, install, courier, tracking, tracking_url, cod_c, items_n, delivered_at";
   const [{ data: open, error }, { data: done }, { data: ready }, { data: team }] = await Promise.all([
-    sb.from("delivery_list").select(cols).in("status", ["planned", "out"]).order("planned_on", { ascending: true, nullsFirst: false }).order("created_at"),
+    sb.from("delivery_list").select(cols).in("status", ["planned", "out"]).order("planned_on", { ascending: true, nullsFirst: false }).order("created_at").limit(OPEN_CAP + 1),
     sb.from("delivery_list").select(cols).eq("status", "delivered").gte("delivered_at", since.toISOString()).order("delivered_at", { ascending: false }).limit(30),
-    sb.from("production_board").select("id, number, client_name, due_on").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }),
+    sb.from("production_board").select("id, number, client_name, due_on").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }).limit(OPEN_CAP),
     sb.from("profiles").select("id, full_name"),
   ]);
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
-  const all = (open ?? []) as Row[];
+  // D6: the board is the work in hand; past OPEN_CAP the oldest dates stay, and the page says so
+  const capped = (open ?? []).length > OPEN_CAP;
+  const all = (open ?? []).slice(0, OPEN_CAP) as Row[];
 
   // who: everything, the van, couriers, one driver, or one courier
   const match = (d: Row) =>
@@ -102,7 +105,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         </div>
         <Link className="btn btn-quiet btn-small" href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" strokeWidth={1.75} />Agenda</Link>
       </header>
-      <SalesNav here="deliveries" />
+      {capped && <p className="alert" role="status" data-deliveries-capped>Plus de {OPEN_CAP} livraisons en cours : seules les {OPEN_CAP} plus proches sont affichées.</p>}
       {all.length > 0 ? (
         <nav aria-label="Qui livre">
           <ul className="row chips">

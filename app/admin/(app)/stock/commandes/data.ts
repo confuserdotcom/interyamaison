@@ -1,11 +1,11 @@
 import "server-only";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { MaterialOpt } from "./PurchaseForm";
 
 /** what the purchase form picks from: active suppliers, and active materials with their last price (manager) */
 export async function formOptions() {
-  await requireManager();
+  await requireCan("purchasing.write");
   const sb = await supabaseServer();
   const [{ data: suppliers }, { data: mats }, { data: costs }] = await Promise.all([
     sb.from("suppliers").select("id, name").eq("active", true).order("name"),

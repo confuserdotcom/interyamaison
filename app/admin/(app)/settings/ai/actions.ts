@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { type PromptId, DEFAULT_PROMPTS } from "@/lib/ai/prompts";
-import { requireManager } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /** `body` is what is stored after a save ("" = the built-in text), so the box shows exactly that */
@@ -11,7 +11,7 @@ const isId = (x: unknown): x is PromptId => typeof x === "string" && Object.hasO
 
 /** saves the manager's text; the same text as the default (or an empty box) stores "" so later code updates still apply */
 export async function savePrompt(prev: PromptState, f: FormData): Promise<PromptState> {
-  await requireManager();
+  await requireCan("automations");
   const seq = prev.seq + 1;
   const id = f.get("id");
   const version = Number(f.get("version"));

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type ClientValues = { name: string; email: string; city: string; kind: "private" | "pro"; lang: "fr" | "en"; notes: string };
@@ -10,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export async function saveClient(prev: ClientState, f: FormData): Promise<ClientState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = prev.seq + 1;
   const id = String(f.get("id") ?? "");
   const version = Number(f.get("version"));
@@ -46,7 +46,7 @@ export async function saveClient(prev: ClientState, f: FormData): Promise<Client
 
 /** a blocked client's next requests go straight to "Indésirables" */
 export async function setBlocked(id: string, blocked: boolean): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (!UUID.test(id) || typeof blocked !== "boolean") return { error: "Fiche inconnue." };
   const sb = await supabaseServer();
   const { data, error } = await sb.from("clients").update({ blocked }).eq("id", id).select("id");

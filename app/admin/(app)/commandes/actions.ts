@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { orderStatuses } from "@/lib/admin/orders";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const schema = z.object({
@@ -17,7 +17,7 @@ const schema = z.object({
 export type OrderState = { ok?: string; error?: string; seq: number };
 
 export async function saveOrder(prev: OrderState, form: FormData): Promise<OrderState> {
-  await requireStaff();
+  await requireCan("sales.write");
   const seq = prev.seq + 1;
   const r = schema.safeParse(Object.fromEntries(form));
   if (!r.success) return { seq, error: "Vérifiez les champs." };

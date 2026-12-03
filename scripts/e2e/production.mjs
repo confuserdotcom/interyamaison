@@ -34,6 +34,8 @@ const q = ok(await staff.from("quotes").select("id, version").eq("number", qn).s
 ok(await staff.rpc("send_quote", { p_id: q.id, p_version: q.version, p_channel: "whatsapp" }));
 const q2 = ok(await staff.from("quotes").select("version").eq("id", q.id).single());
 const on = ok(await staff.rpc("accept_quote", { p_id: q.id, p_version: q2.version }));
+// earliest promise date, so the card is on the board's first page however many test orders pile up
+ok(await svc.from("orders").update({ due_on: "2000-01-01" }).eq("number", on));
 const token = ok(await staff.rpc("client_link_for", { p_quote: q.id, p_order: null }))[0].token;
 const url = `${base}/suivi/${token}`;
 const STEPS = ["cut", "frame", "glass", "led", "check", "pack"];

@@ -4,7 +4,7 @@ import { getPrompt } from "@/lib/ai/getPrompt";
 import { AIError, imageAI, textAI } from "@/lib/ai/index";
 import { runJob } from "@/lib/ai/jobs";
 import { Plan, type Shot, planPrompt, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
-import { requireStaff } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { type CategoryId, categoryIds } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -30,7 +30,7 @@ export type StudioPlan = {
  * the studio never stops because a provider is down.
  */
 export async function planShots(form: FormData): Promise<StudioPlan> {
-  await requireStaff();
+  await requireCan("sales.write");
   const file = form.get("photo");
   const chosen = String(form.get("category") ?? "miroirs");
   const category = (categoryIds.includes(chosen as CategoryId) ? chosen : "miroirs") as CategoryId;
@@ -72,7 +72,7 @@ export type QueuedShot = { job?: string; error?: string };
  * (and by the hourly sweep if this server is stopped first). The page polls `shotStatus`.
  */
 export async function queueShot(source: string, prompt: string, angle: string): Promise<QueuedShot> {
-  const me = await requireStaff();
+  const me = await requireCan("sales.write");
   if (!imageAI()) return { error: "Aucune clé d’images : copiez le prompt dans votre outil d’images." };
   if (!source.startsWith("https://") && !source.startsWith("http://")) return { error: "La photo de départ n’a pas été enregistrée : rechargez-la." };
   const p = prompt.trim().slice(0, 6000);
@@ -88,7 +88,7 @@ export type ShotStatus = { id: string; status: "queued" | "running" | "done" | "
 
 /** the state of a few jobs, for the page's poll; cheap: one indexed read */
 export async function shotStatus(ids: string[]): Promise<ShotStatus[]> {
-  await requireStaff();
+  await requireCan("sales.write");
   const list = ids.filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 20);
   if (!list.length) return [];
   const sb = await supabaseServer();

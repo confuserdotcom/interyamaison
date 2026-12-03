@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CASE_STATUS, isCaseKind, isCaseStatus } from "@/lib/aftersales/labels";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { formatMAD, parseMAD } from "@/lib/money";
 import { photoPath, uploadLink } from "@/lib/production/photos";
 import { refusal } from "@/lib/quotes/labels";
@@ -30,7 +30,7 @@ function why(e: { message?: string } | null): string {
 
 /** opens a case on a delivered order; the number and the warranty come from the database */
 export async function openCase(_: CaseState, f: FormData): Promise<CaseState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const order = String(f.get("order") ?? "");
   const kind = f.get("kind");
@@ -49,7 +49,7 @@ export async function openCase(_: CaseState, f: FormData): Promise<CaseState> {
 
 /** status, resolution and cost; the version stops two people overwriting each other */
 export async function saveCase(_: CaseState, f: FormData): Promise<CaseState> {
-  await requireTeam();
+  await requireCan("sales.write");
   const seq = seqOf(f);
   const id = String(f.get("id") ?? "");
   const version = int(f.get("version"));
@@ -86,7 +86,7 @@ async function load(id: unknown) {
 
 /** step 1: a one-time upload link; the photo lives in the order's private folder */
 export async function startCasePhoto(caseId: string): Promise<{ error?: string; url?: string; path?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   const x = await load(caseId);
   if (!x) return { error: "Ce dossier n'existe plus." };
   if (x.c.photos.length >= 12) return { error: why({ message: "too_many" }) };
@@ -98,7 +98,7 @@ export async function startCasePhoto(caseId: string): Promise<{ error?: string; 
 
 /** step 2: the database checks the file is really there before adding it */
 export async function saveCasePhoto(caseId: string, path: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   const x = await load(caseId);
   if (!x) return { error: "Ce dossier n'existe plus." };
   const { error } = await x.sb.rpc("add_case_photo", { p_case: x.c.id, p_path: String(path ?? "") });

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
-import { requireTeam } from "@/lib/auth/session";
+import { requireCan } from "@/lib/auth/session";
 import { caption } from "@/lib/gallery/words";
 import { dropCopies, putCopy } from "@/lib/gallery/publish";
 import { formatMAD } from "@/lib/money";
@@ -29,7 +29,7 @@ function after(number: string) {
 
 /** what the client said about showing photos of their piece on the site */
 export async function setGalleryOk(orderId: string, ok: boolean, number: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (typeof orderId !== "string" || !UUID.test(orderId) || typeof ok !== "boolean") return { error: "Cette commande n'existe plus." };
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("set_gallery_ok", { p_order: orderId, p_ok: ok });
@@ -41,7 +41,7 @@ export async function setGalleryOk(orderId: string, ok: boolean, number: string)
 
 /** a clean copy of the photo goes on the site, with its captions */
 export async function publishPhoto(photoId: string, fr: string, en: string, number: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (typeof photoId !== "string" || !UUID.test(photoId)) return { error: "Cette photo n'existe plus." };
   const sb = await supabaseServer();
   // read through the team's own rights first: the service key below only ever touches this file
@@ -66,7 +66,7 @@ export async function publishPhoto(photoId: string, fr: string, en: string, numb
 
 /** takes one photo off the site */
 export async function unpublishPhoto(photoId: string, number: string): Promise<{ error?: string }> {
-  await requireTeam();
+  await requireCan("sales.write");
   if (typeof photoId !== "string" || !UUID.test(photoId)) return { error: "Cette photo n'existe plus." };
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("unpublish_gallery_photo", { p_photo: photoId });

@@ -61,10 +61,10 @@ function Fields({ v, suppliers, state, action, pending }: {
         {v.locked && <input type="hidden" name="unit" value={unit} />}
       </div>
       {variants && (
-        <Field id="m-variant" label={kind === "glass" ? "Teinte" : kind === "frame" ? "Finition" : "Modèle"} error={e.variant}
+        <Field key={kind} id="m-variant" label={kind === "glass" ? "Teinte" : kind === "frame" ? "Finition" : "Modèle"} error={e.variant}
           help="Les miroirs du configurateur prennent le matériau qui a ce type et cette variante.">
           {(a) => (
-            <select {...a} name="variant" defaultValue={kind === v.kind ? v.variant : ""} key={kind} data-material-variant>
+            <select {...a} name="variant" defaultValue={kind === v.kind ? v.variant : ""} data-material-variant>
               <option value="">Aucune (pas lié au configurateur)</option>
               {variants.map((x) => <option key={x.v} value={x.v}>{x.label}</option>)}
             </select>
