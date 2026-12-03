@@ -751,17 +751,23 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"gallery_ok": boolean | null,"gallery_ok_at": string | null,"gallery_ok_by": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
+                    "agreed_c": number,"cancel_reason": string | null,"cancelled_at": string | null,"client_id": string,"created_at": string,"created_by": string | null,"deposit_c": number,"deposit_outcome": string | null,"due_on": string | null,"gallery_ok": boolean | null,"gallery_ok_at": string | null,"gallery_ok_by": string | null,"id": string,"lead_time": string | null,"note": string | null,"number": string,"quote_id": string | null,"request_id": string | null,"shop_order_id": string | null,"status": Database["public"]['Enums']["order_status"],"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "agreed_c": number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id": string,"created_at"?: string,"created_by"?: string | null,"deposit_c": number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number": string,"quote_id"?: string | null,"request_id"?: string | null,"shop_order_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "agreed_c"?: number,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"deposit_c"?: number,"deposit_outcome"?: string | null,"due_on"?: string | null,"gallery_ok"?: boolean | null,"gallery_ok_at"?: string | null,"gallery_ok_by"?: string | null,"id"?: string,"lead_time"?: string | null,"note"?: string | null,"number"?: string,"quote_id"?: string | null,"request_id"?: string | null,"shop_order_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
+      foreignKeyName: "orders_shop_order_id_fkey"
+      columns: ["shop_order_id"]
+isOneToOne: true
+      referencedRelation: "shop_orders"
+      referencedColumns: ["id"]
+    },                    {
       foreignKeyName: "orders_client_id_fkey"
       columns: ["client_id"]
 isOneToOne: false
