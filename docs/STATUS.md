@@ -10,6 +10,7 @@ Last updated: 2026-12-03
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | PR #125 (CON-46 UI SDK) | CON-46, then CON-41 to CON-43 | Owner said yes to merge #125 (2026-12-03). Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`. |
+| "Save and share" in the studio | `alaerattale001/con-19-save-my-design-and-share-in-the-studio`, PR #132 | CON-19 | In review. Needs no migration: live already has `20261215000002_designs`. Merge needs the owner's yes. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -29,7 +30,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 ## Next, in order
 
 0. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-40 shell, CON-46 UI SDK, then CON-41 Inbox, CON-42 Orders, CON-43 the rest.
-1. CON-19: "Save my design" and "Share" in the studio. The live database is ready for it.
+1. CON-19: "Save my design" and "Share" in the studio: in review. Follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
 2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 4. CON-9: measure the studio in the field.
