@@ -222,6 +222,8 @@ def mats():
             "linen-stone": scanned("linen-stone", "rough_linen", (0.66, 0.62, 0.56), 0.8),
             "wool": scanned("wool", "rough_linen", (0.86, 0.83, 0.77), 0.5, 0.6),
             "steel": textured("steel", rgb=(0.035, 0.035, 0.035), rough=0.5, metal=0.6),
+            # the lived-in throws of the Moderne sets: a rust linen
+            "linen-rust": scanned("linen-rust", "rough_linen", (0.56, 0.28, 0.17), 0.9),
         }
     return _cache["mats"]
 
