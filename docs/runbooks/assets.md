@@ -18,6 +18,7 @@ sources.json ─fetch.mjs─▶ .cache/ ─build.py (Blender)─▶ out/<room>.g
 | 3. Build and bake | `blender -b --factory-startup -P scripts/rooms/build.py -- <room>` | Places the furniture, bakes shadows and ambient light in Blender, renders the light probe, writes `scripts/rooms/out/<room>.glb`. Add `--preview` for a quick low-quality pass. |
 | 4. Pack | `node scripts/rooms/pack.mjs [room…]` | Compresses for the web into `public/rooms/`: `<room>.glb` (full), `<room>-lite.glb` (weak phones) and `<room>-probe.hdr`. |
 | 5. Budget | `node scripts/rooms/budget.mjs` | Fails if a set is too heavy. Also runs inside `npm run check`. |
+| 6. Publish (once the sets live in storage) | `node scripts/rooms/publish.mjs …` | Uploads to the `room-sets` bucket under hashed names and updates `lib/roomFiles.json`. See below. |
 
 ## The budget
 
@@ -42,4 +43,29 @@ Then open http://localhost:3112/fr/pieces/<room> on a phone-sized window and a d
 
 ## Where the files live
 
-Today the packed files in `public/rooms/` are committed to git: on `main`, 10 GLBs and 5 probes (about 21 MB, five rooms); on `feat/visualizer-salon` (PR #103), 50 GLBs (about 110 MB) once every style is added. Git keeps every old version, so the repo grows with each re-bake. ADR `../architecture/decisions/0003-room-assets-out-of-git.md` proposes moving them to storage. Until the owner decides, keep committing them as before, and only commit a set when it has really changed.
+`lib/roomFiles.json` (the manifest) says where the studio downloads each file from. ADR `../architecture/decisions/0003-room-assets-out-of-git.md` explains why.
+
+- **`"base": "/rooms/"`** — the site serves them from `public/rooms/`, which is committed to git. `pack.mjs` keeps the manifest up to date. Commit the packed files and `lib/roomFiles.json` together.
+- **`"base": "https://…/storage/v1/object/public/room-sets/"`** — they are in Supabase Storage, each under a name with its content hash. After packing, publish:
+
+  ```bash
+  # try it on the local database first (npm run db:start); do not commit the manifest this writes
+  node scripts/rooms/publish.mjs --local
+
+  # the real project: the owner runs this. Keys come from the shell, never from a file in the repo.
+  ROOMS_SUPABASE_URL=https://<project>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<service key> \
+    node scripts/rooms/publish.mjs --yes
+  ```
+
+  Then commit `lib/roomFiles.json`. A file already uploaded is skipped; sets you did not re-pack stay as they were.
+
+- **Working offline** with sets in storage: pack the rooms you need, then build with `NEXT_PUBLIC_ROOMS_BASE=/rooms/`.
+
+`npm run check` fails if a file the manifest serves from the site is missing from `public/rooms/` or differs from it: run `node scripts/rooms/manifest.mjs` after packing by hand.
+
+### Moving the sets to storage (one time, owner)
+
+1. Apply `supabase/migrations/20261215000001_room_sets_bucket.sql` to the project (see `db.md`).
+2. Run the publish command above with `--yes`, and commit `lib/roomFiles.json` on a branch.
+3. Check the preview: `npm run e2e:studio` against it says each set is downloaded from storage.
+4. A follow-up change removes `public/rooms/*.glb` and `*.hdr` from the working tree and adds them to `.gitignore`. Git history is not rewritten.

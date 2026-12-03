@@ -1,7 +1,11 @@
 <!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 # Interya: instructions for anyone working on this repo
@@ -9,6 +13,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This file is for any AI (Claude, Codex, Cursor, Gemini) and for people. It is the one place where the working rules live. `CLAUDE.md` only points here.
 
 Start with `docs/README.md` (map of the docs), then `docs/STATUS.md` (what is in flight and what comes next).
+
+## The one principle: quality
+
+Quality, quality, quality. The devil is in the details: a client feels the sum of small things, not the big features. So, on every change:
+- Finish it. No loose ends, no "good enough for now" without a Linear issue that says what is left.
+- Check the small things: spacing, wording in fr and en, empty and error states, the phone layout, keyboard focus, loading, the 390 px screen, the slow network.
+- Leave the place cleaner than you found it: remove dead code, stale comments and temporary files you made; fix the typo next to your line.
+- Prove it. A test, a screenshot or a command output, never "should work".
+- When speed and quality pull apart, quality wins (see "When goals conflict").
 
 ## What this is
 
