@@ -1,6 +1,10 @@
 // Holds every room to its quality step's per-frame budget (lib/quality.ts: maxTris, maxCalls).
 // Headless Chrome draws on a software GPU, so frame rates mean nothing here; what a frame
 // costs (draw calls and triangles over every pass: shadows, reflection, glow) does not change.
+// The frame held to the budget is one drawn while the camera moves (a zoom), the frames that make
+// the view smooth or not. The view draws only on change, so a still room costs nothing per second;
+// its one-off frames (the set fading in, the contact shadow and reflections rebuilt) are printed
+// in the table as "still", not held to the per-frame budget.
 // Needs Google Chrome and a running build: npx next build && npx next start -p 3112, then
 //   node scripts/e2e/budget.mjs http://localhost:3112
 import { checker, open, sleep } from "./browser.mjs";
@@ -23,10 +27,16 @@ for (const tier of [0, 1, 2]) {
     await b.go(`${base}/fr/configurateur?r=${room}&fresh=1`);
     for (let i = 0; i < 40 && !(await b.ev(`typeof window.__studioCost === "function"`)); i++) await sleep(250);
     await sleep(2500);
-    // one more frame, counted from its first pass to its last
+    // a still frame: the camera has stopped, the shadow map and the mirror's reflection are redrawn
+    await b.wheel(1, 300, 450);
+    await sleep(1500);
+    const still = await b.ev(`window.__studioCost && window.__studioCost()`);
+    // a moving frame: zoom in on the left wall (clear of the mirror, so nothing is picked up)
+    await b.wheel(-240, 300, 450);
     await b.ev(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
     const cost = await b.ev(`window.__studioCost && window.__studioCost()`);
     if (!cost) { check(false, `${room} @ tier ${tier}: the view reported its cost`); continue; }
+    cost.still = still?.calls;
     rows.push({ room, ...cost });
     check(cost.tier === tier, `${room}: runs on the pinned step ${tier} (got ${cost.tier})`);
     check(cost.calls <= BUDGET[tier].calls, `${room} @ tier ${tier}: ${cost.calls} draw calls ≤ ${BUDGET[tier].calls}`);

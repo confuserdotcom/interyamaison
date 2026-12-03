@@ -57,8 +57,8 @@ Request ─▶ quote ─▶ orders       (/admin/orders) ─▶ production ─�
   - Production follows `main`.
   - Every branch gets a preview.
 - **Supabase:**
-  - `interya-live` for production
-  - `interya-test` for previews and the demo
+  - "Interya" (live) for production
+  - "interya-demo" for the owner's demo (out of step with `main`: CON-54)
 - **Scheduled jobs:** GitHub Actions calls `/api/cron` every hour (`.github/workflows/cron.yml`), and Vercel calls it daily as a backup (`vercel.json`).
 - **Monitoring:**
   - Sentry for errors

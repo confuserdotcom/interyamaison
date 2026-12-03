@@ -33,7 +33,7 @@ export function standDistance(room: RoomId): number {
   return room === "salon" ? 1.7 : 1;
 }
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "mount" | "y" | "frame" | "x" | "qty" | "ww" | "custom">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "mount" | "y" | "frame" | "x" | "qty" | "ww" | "custom"> & Partial<Pick<MirrorSpec, "room" | "gap" | "wh">>;
 
 /** A point seen from the side: height above the floor and distance from the wall, both in m. */
 export type Side = { y: number; z: number };

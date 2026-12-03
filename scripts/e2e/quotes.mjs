@@ -120,6 +120,8 @@ check(await b.ev(`document.querySelector('[data-accept-form]')?.textContent.incl
 await b.click("[data-accept-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`/^\\/admin\\/orders\\/C-${year}-\\d{4}$/.test(location.pathname)`, 10000), `${tag} accept: the order opens`);
 const order = (await b.url()).split("/").pop();
+// the address changes before the order page has drawn: wait for it, not just for the URL
+check(await b.wait(`!!document.querySelector('[data-left]')`, 10000), `${tag} order: the page has drawn`);
 check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 MAD left to pay`);
 check((await data(b, "[data-deposit-state]", "depositState")) === "due", `${tag} order: the deposit is due`);
 check(await b.ev(`!!document.querySelector('[data-remind]')`), `${tag} order: a WhatsApp reminder is ready`);
