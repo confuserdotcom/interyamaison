@@ -15,7 +15,9 @@ const phone = `06 ${tail.replace(/(\d{2})(?=\d)/g, "$1 ")}`;
 const year = new Intl.DateTimeFormat("en", { timeZone: "Africa/Casablanca", year: "numeric" }).format(new Date());
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());
 
-const screenRules = async (b, name, scope = "main, nav") => {
+// the navigation on phone only: 44 px is the touch rule, and the desk sidebar's denser rows are
+// mouse targets (the same rule as admin.mjs, CON-40)
+const screenRules = async (b, name, scope = w < 768 ? "main, nav" : "main") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const sel = scope.split(",").flatMap((s) => ["button", "a.btn", "input:not([type=hidden])", "select", ...(s.trim() === "nav" ? ["a"] : [])].map((x) => `${s.trim()} ${x}`)).join(",");
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(sel)})]
