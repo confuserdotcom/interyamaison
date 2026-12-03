@@ -1,0 +1,92 @@
+# Testing: every check, what it proves, how to read a failure
+
+There are four levels. Run the lower ones first: they are faster, and when they fail the cause is easier to find.
+
+| Level | Command | Proves | Time | Needs |
+|---|---|---|---|---|
+| 1. Full fast gate | `npm run check` | Lint, types, unit tests and the 3D room budget all pass | 1–2 min | nothing |
+| 2. Database rules | `npm run test:db` | Row-level security and triggers behave: who can read and write what | 1 min | local database (`npm run db:start`) |
+| 3. Browser, no database | `npm run e2e:<name>` (see below) | Pages work in a real Chrome at 1440×900 and 390×844 | 1–5 min each | a production build on port 3112 |
+| 4. Browser, with database | `npm run e2e:<name>` (see below) | Whole admin and client journeys work end to end | 2–10 min each | build on port 3112 and the local database |
+
+## Level 1: `npm run check`
+
+It runs, in order:
+- `npm run lint`: ESLint.
+- `npm run typecheck`: `tsc --noEmit`.
+- `npm run test`: Vitest unit tests, the `*.test.ts` files next to the code in `lib/` (and `components/motion/`). The database tests are separate, in `tests/db/`.
+- `node scripts/rooms/budget.mjs`: every room set stays under its download budget (see `assets.md`).
+
+Run one unit test file: `npx vitest run path/to/file.test.ts`. Re-run on save: `npx vitest path/to/file.test.ts`.
+
+## Levels 3 and 4: the browser tests
+
+First, build and serve the site the way production does. Use a second terminal and leave it running:
+
+```bash
+npx next build && npx next start -p 3112
+```
+
+Then run any of these from the first terminal. Most run at both sizes, 1440×900 and 390×844, on their own.
+
+**No database needed** (CI runs the first five on every pull request):
+
+| Command | Checks |
+|---|---|
+| `node scripts/e2e/seo.mjs http://localhost:3112` | Titles, descriptions, sitemap, language links |
+| `node scripts/e2e/pages.mjs http://localhost:3112 1440 900` | Every sitemap page loads with no error (also run at `390 844`) |
+| `node scripts/e2e/keyboard.mjs http://localhost:3112 390 844` | Everything can be reached and used with the keyboard |
+| `node scripts/e2e/studio-link.mjs http://localhost:3112 390 844` | A studio link opens the same piece |
+| `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
+| `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:price` | The price shown equals the price the server charges |
+| `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
+| `npm run e2e:export` | Saving a studio picture |
+| `npm run e2e:wall`, `e2e:wall-size`, `e2e:lights` | Wall fill, wall sizes, lights in the rooms |
+| `npm run e2e:custom` | Made-to-measure request from the studio |
+| `npm run e2e:motion` | Animations respect "reduce motion" |
+| `npm run e2e:people`, `e2e:facts`, `e2e:reviews`, `e2e:budget` | Other public pages and facts |
+
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself):
+
+| Command | Checks |
+|---|---|
+| `npm run e2e:admin` | Login with authenticator, the admin at both sizes |
+| `npm run e2e:requests` | Public forms to the admin inbox and replies |
+| `npm run e2e:quotes` | Request to quote to order, deposit, versions |
+| `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
+| `npm run e2e:clientlink` | The client's follow-up page |
+| `npm run e2e:production` | Workshop steps and the production board |
+| `npm run e2e:deliveries` | Trips, signature, delivery note |
+| `npm run e2e:visits` | Measure visits and the calendar |
+| `npm run e2e:stock` | Suppliers, materials, reservations |
+| `npm run e2e:invoices` | Invoices |
+| `npm run e2e:pro` | Professional clients |
+| `npm run e2e:aftersales` | After-sales cases |
+
+What each admin test walks through is described in `../admin-setup.md`, under "Tests".
+
+**After any build:** `npm run check:secrets` fails if a server key could reach the browser.
+
+## Which tests to run for a change
+
+| You touched | Run at least |
+|---|---|
+| Anything | `npm run check` |
+| A page or a component | `pages`, `keyboard`, `screen-reader` at both sizes |
+| Prices, cart, checkout | `e2e:shop`, `e2e:price` |
+| The 3D studio | `e2e:studio`, `studio-link`, `e2e:export` |
+| A room set | `node scripts/rooms/budget.mjs`, `e2e:studio` |
+| A migration or RLS | `npm run test:db`, then the e2e for that admin area |
+| An admin area | its `e2e:<area>` |
+
+## Reading a failure
+
+- **Lint or types:** the message gives the file and line. Fix it there.
+- **Vitest:** it prints "expected … received …" and the test's name. Read the test first: it says what should happen.
+- **e2e:** the script prints the step that failed and the page address. Most also save screenshots into `shots/` (not in git). Open the page yourself at that size to see it.
+- **"connect ECONNREFUSED 127.0.0.1:3112":** the build is not running. Start it (see above).
+- **Database tests fail on login or "rate limit":** run `npm run db:seed-users`, which also clears the shared rate limit.
+- **Budget fails:** a room set got too heavy. See `assets.md`.
+
+More known failures: `troubleshooting.md`.

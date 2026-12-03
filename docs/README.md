@@ -1,0 +1,49 @@
+# Interya docs: start here
+
+This folder is enough to pick up the work without anyone's help, whether you are the owner, a developer who is new to the repo, or an AI (Claude, Codex, Cursor and others).
+
+## Reading order for a newcomer
+
+1. `../AGENTS.md`: the working rules. Read it once in full.
+2. `STATUS.md`: what is in flight right now, what comes next, what is blocked.
+3. `GLOSSARY.md`: the words used here (devis, acompte, SAV, tier, riad, and so on).
+4. `architecture/overview.md`: the ten parts of the system and how a client's order moves through them.
+5. `runbooks/setup.md`: from a fresh machine to the site running locally.
+6. `runbooks/testing.md`: every check, what it proves, and how to read a failure.
+
+Then read whatever the Linear issue you picked up points to.
+
+## Map
+
+| Where | What it holds |
+|---|---|
+| `STATUS.md` | The live handover. Every session updates it. |
+| `GLOSSARY.md` | Business and technical words in plain language. |
+| `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, assets, db, troubleshooting. |
+| `architecture/overview.md` | The systems, the client's journey, and the main data. |
+| `architecture/decisions/` | ADRs: one page per decision that is hard to undo. `0000-template.md` is the form. |
+| `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |
+| `quality/RELEASE_GATES.md` | The checks that must pass before a merge and before a deploy. |
+| `quality/METRICS.md` | The numbers we have measured, and the ones we still need to measure. |
+| `3d/platform.md` | The 3D studio: how it works, what is missing, where it is going. |
+| `DESIGN.md` | The visual rules for anything a person sees. |
+| `admin-setup.md` | Setting up Supabase and Vercel for the admin, and what each admin phase does. |
+| `shop-setup.md` | Setting up the shop and payments. |
+| `ai.md` | The AI features, which keys switch them on, and how to change provider. |
+| `owner-demo.md` | How the owner shows the demo. |
+| `specs/` | Design documents written before building a feature (dated). |
+| `plans/` | Step-by-step build plans for a feature (dated). |
+| `perf/` | Performance measurements (dated), with the method used. |
+| `TODO.md` | Old idea list. New ideas go to Linear, project "Backlog and ideas". |
+
+## Where things are tracked
+
+- **Work:** Linear, team `CON`, initiative "Interya platform". One issue per pull request.
+- **Decisions:** `architecture/decisions/`, not chat history and not an AI's memory.
+- **State of play:** `STATUS.md`.
+
+## Keeping these docs true
+
+- When you change how something works, update its doc in the same pull request.
+- If a doc is wrong and you cannot fix it now, open a Linear issue with the label `Docs`.
+- Dates are written in full (2026-12-03), never "yesterday" or "next week".
