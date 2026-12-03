@@ -47,7 +47,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:motion` | Animations respect "reduce motion" |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews`, `e2e:budget` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself):
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price` and `e2e:quotes` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|

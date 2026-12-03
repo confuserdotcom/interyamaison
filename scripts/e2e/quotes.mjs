@@ -46,11 +46,13 @@ let request;
   const b = await open(w, h);
   await b.go(`${base}/fr/configurateur?s=round&w=70&h=70&f=oak&l=back`);
   await sleep(1500);
-  await b.click(".studio-panel > button.btn-big", { block: "end" });
+  // the "ask for a quote" button is a text button in .studio-actions; it has no class of its own
+  check(await b.ev(`(() => { const x = [...document.querySelectorAll('.studio-actions button')].find((e) => e.textContent.trim() === "Demander un devis pour cette pièce"); x?.click(); return !!x; })()`), `${tag} studio: the quote request opens`);
+  await sleep(300);
   await b.fill('.studio-request input[name="name"]', "Karim Alaoui");
   await b.fill('.studio-request input[name="phone"]', phone);
   await b.click('.studio-request input[name="consent"]', { block: "end" });
-  await b.click(".studio-request button.btn-big", { block: "end" });
+  await b.click(".studio-request button[data-request]", { block: "end" });
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the request is sent`);
   request = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
   b.close();

@@ -8,19 +8,16 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Room budget fails a PR in CI | `alaerattale001/con-8-…` | CON-8 | PR open |
-| Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | `alaerattale001/con-39-admin-kit` (worktree `../site-con-39`) | CON-39 | PR open |
+| Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | `alaerattale001/con-39-admin-kit`, PR #118 | CON-39 | Owner said yes to merge (2026-12-03) |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 
 ## Next, in order
 
-0. CON-40: admin redesign stage 2 (shell, 5-entry navigation, Today, Bklit dashboard, redirects). Then one area per PR (spec `specs/2026-12-03-admin-redesign.md`).
-1. CON-16: put a version in the piece address format.
-2. CON-7: run the database e2e tests in CI (accepted).
-3. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
-4. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
-5. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
-6. CON-9: measure the studio in the field.
+0. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-40 shell, CON-46 UI SDK, then CON-41 Inbox, CON-42 Orders, CON-43 the rest.
+1. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
+2. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
+3. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+4. CON-9: measure the studio in the field.
 
 ## Linear map
 
@@ -44,6 +41,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-03 (night)
+
+- PR #117 (CON-16) merged with the owner's yes.
+- CON-7, PR #119: new CI job "database e2e" starts a local Supabase, seeds the logins, runs `test:db`, builds, then `e2e:shop`, `e2e:price` and `e2e:quotes`. About 13 minutes, in parallel with "check" (about 15), so a PR takes no longer.
+- `e2e:quotes` was stale (the studio's quote button had changed); fixed. Passes at 1440 and 390 locally and in CI.
+- Gap found and closed: with the server charging 100 MAD more than the page showed, the database job still passed. `e2e:shop` now reads the stored order subtotal from the local database and compares it with the page. Proven in CI: red with the wrong price, green after the revert.
+- Next step: owner merges PR #119. Then CON-14.
+
 ### 2026-12-03 (night): admin redesign, stage 1 (CON-39)
 
 - Owner: the admin is ugly and hard to use. Decisions: Astryx components, Tailwind 4, Bklit charts, `motion`; atelier and web shop merge into one Inbox and one Orders list; ship one area per PR. PR #114 (Admin v2) and #116 (CON-8) merged.
@@ -59,7 +64,10 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - PR #115 merged (docs). Owner created the Linear initiative and renamed the team to "Interya"; all six projects are now in the initiative.
 - CON-8: CI runs `node scripts/rooms/budget.mjs` after typecheck.
-- Next step: CON-16 (version in the piece address format).
+- PR #116 (CON-8) merged with the owner's yes.
+- CON-16: `lib/linkVersion.ts`. No `v` in an address means version 1; writers leave `v` out while it is the only version. Golden tests in `lib/linkFormat.golden.test.ts`, snapshot recorded before the change.
+- Note: someone else had uncommitted admin redesign work in the main checkout (astryx, ADR 0004, `components/admin/`). Not touched, not committed.
+- Next step: owner reviews and merges the CON-16 PR. Then CON-7.
 
 ### 2026-12-03 (later)
 

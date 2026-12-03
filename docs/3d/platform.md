@@ -7,7 +7,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 | Part | Where | Notes |
 |---|---|---|
 | State | `components/studio/useStudioState.ts` | Everything is in the page address: piece, sizes, room, style, décor level. Copying the address shares the design. |
-| Piece specs | `lib/mirror.ts`, `lib/shop/pieces.ts` | Mirror, neon, art, wood, wallpaper. Each has a typed spec and an address format. |
+| Piece specs | `lib/mirror.ts`, `lib/shop/pieces.ts` | Mirror, neon, art, wood, wallpaper. Each has a typed spec and an address format. The format's version and upgrade steps are in `lib/linkVersion.ts`. |
 | Scene | `components/studio/Scene.tsx`, `rooms.tsx` | three.js through @react-three/fiber and drei. |
 | Placement | `lib/placement.ts`, wall fill, wall sizes | One piece, one wall. |
 | Quality | `lib/deviceTier.ts`, `lib/quality.ts` | Tier 0–2 from the device. Steps down while running if frames drop. |
@@ -29,7 +29,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 |---|---|---|
 | Saving | Missing | Nothing is saved. An order keeps only the address, at most 600 characters. → ADR 0001 |
 | Several pieces | Missing | The state holds one piece. |
-| Versioning | Missing | The address format has no version, so a change can break old links and orders. |
+| Versioning | Fixed (CON-16) | The address has a format version: `lib/linkVersion.ts`. No `v` means version 1. Golden tests in `lib/linkFormat.golden.test.ts` prove old addresses open the same piece. |
 | Assets in git | Weak | Room sets are committed. → ADR 0003 |
 | Performance in the field | Not measured | No frame rate or time-to-visible numbers from real phones. → `../quality/METRICS.md` |
 | Online order to workshop | Missing | → ADR 0002 |
