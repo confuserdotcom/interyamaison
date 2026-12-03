@@ -45,7 +45,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ### 2026-12-03 (late night, CON-18)
 
-- New migration `20261215000001_designs.sql`. Visitors reach a design only by its 64-hex token, through `save_design`, `open_design` and `update_design`. The team can read designs but not write them. Saves are rate-limited per visitor and site-wide.
+- New migration `20261215000002_designs.sql`. Visitors reach a design only by its 64-hex token, through `save_design`, `open_design` and `update_design`. The team can read designs but not write them. Saves are rate-limited per visitor and site-wide.
 - `tests/db/designs.test.ts`: 8 cases, all pass. They caught a real hole: the shape check returned null for a document with no `items`, and a null check lets the row in. Fixed with `coalesce(…, false)`, and the rule is now in `docs/runbooks/db.md`.
 - How it was tested: the Mac disk was nearly full, so there was no room for a second local Supabase. The migration was applied to the shared local database for the test run, then dropped again, so the shared DB is as before.
 - `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
