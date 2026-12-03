@@ -387,6 +387,16 @@ current one.
   `MeshReflectorMaterial` draws every frame; merge the code room's static meshes that share a
   material (the bath's tiles and fittings, the salon's stations); then put `budget.mjs` in CI.
 
+- **Shadows and the night, redone (3D review, 2026-12-03).** The hard shadow seen in the bedroom
+  was the sun patch: a flat, additive polygon with a cut edge. It now fades in over a penumbra
+  traced back to the window, wider the further the light travels and wider with a low sun. The
+  sun's shadow map follows the hour too (`daylight().shadowDark`, `shadowSoft`): firmer at midday,
+  fainter and softer morning and evening, never black, and no shadow pass once the sun is down.
+  The contact shadow under a GLB set is faint and short, so it no longer doubles the baked one.
+  VSM was tried for the softer edge and dropped: its blur passes slowed the e2e runs enough to
+  fail them. Evening and night now differ: past the blue hour (`daylight().night`) the sky goes
+  black, the room's ambient and environment drop, and the LEDs read stronger (`ledLevels`).
+
 ## Critical files
 - `components/studio/Scene.tsx`: lights, post effects, environment, camera props, time of day.
 - `components/studio/rooms.tsx`: Shell materials, swap from level 0 to the GLB set, styles.

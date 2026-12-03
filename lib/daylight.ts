@@ -47,6 +47,12 @@ export type Daylight = {
   lamps: number;
   /** the LEDs read as in the evening: they then carry the room */
   evening: boolean;
+  /** 0 through the blue hour, 1 deep in the night: the sky goes black and the LEDs carry the room alone */
+  night: number;
+  /** how dark the sun's shadow falls, 0..1: never black, the room's bounce fills it */
+  shadowDark: number;
+  /** how soft its edge is, as a blur radius in cm on the floor: a low sun through the window blurs more */
+  shadowSoft: number;
 };
 
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
@@ -94,16 +100,22 @@ export function daylight(hourIn: number): Daylight {
   const up = smooth(-2, 10, el);
   const sun = up * (0.55 + 0.45 * Math.sin(e));
   const sunColor = ramp([[0, "#ff9a52"], [6, "#ffb877"], [18, "#ffe2bd"], [40, "#fff4e6"]], el);
+  // after sunset the blue hour keeps a deep blue sky; by night it has gone black
+  const night = smooth(-16, -34, el);
   const sky = el > 0
     ? ramp([[0, "#f2a46e"], [8, "#f6cfa0"], [22, "#dce9f2"], [45, "#cfe3f2"]], el)
-    : ramp([[-14, "#1c2c52"], [-6, "#2e4274"], [0, "#7a6a80"]], el);
-  const skyGlow = el > 0 ? 0.7 + 0.7 * Math.sin(e) : Math.max(0.7, 0.9 * smooth(-14, 0, el));
-  const ambient = 0.42 + 0.58 * smooth(-8, 20, el);
-  const ambientColor = ramp([[-10, "#ffe2bd"], [0, "#ffe6c4"], [15, "#fff3e4"], [40, "#ffffff"]], el);
-  const env = 0.38 + 0.62 * smooth(-6, 15, el);
+    : ramp([[-36, "#06080f"], [-26, "#0c1222"], [-14, "#22335e"], [-6, "#3a4d80"], [0, "#7a6a80"]], el);
+  const skyGlow = el > 0 ? 0.7 + 0.7 * Math.sin(e) : 0.9 - 0.55 * night;
+  const ambient = 0.42 + 0.58 * smooth(-8, 20, el) - 0.2 * night;
+  const ambientColor = ramp([[-30, "#ffd6a6"], [-10, "#ffe2bd"], [0, "#ffe6c4"], [15, "#fff3e4"], [40, "#ffffff"]], el);
+  const env = 0.38 + 0.62 * smooth(-6, 15, el) - 0.16 * night;
   // the lamps come on as the light goes, and in the early morning
   const lamps = Math.max(smooth(4, -3, el), hour < RISE + 0.75 ? smooth(RISE + 1, RISE, hour) : 0);
-  return { elevation: el, sunDir, sunColor, sun, sky, skyGlow, ambient, ambientColor, env, lamps, evening: lamps > 0.5 };
+  // a high sun casts a firmer, shorter shadow; a low one a longer, fainter, softer one
+  const high = smooth(5, 55, el);
+  const shadowDark = 0.42 + 0.2 * high;
+  const shadowSoft = 5 - 2.5 * high;
+  return { elevation: el, sunDir, sunColor, sun, sky, skyGlow, ambient, ambientColor, env, lamps, evening: lamps > 0.5, night, shadowDark, shadowSoft };
 }
 
 /** The moment nearest an hour, for the view's buttons. */
