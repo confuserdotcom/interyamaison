@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { AgentBridge } from "./AgentBridge";
 import { CommandK } from "./CommandK";
 import { Shell } from "./Shell";
 
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <>
       <Shell name={me.name} role={me.role} unanswered={count ?? 0}>{children}</Shell>
       <CommandK role={me.role} />
+      <AgentBridge />
     </>
   );
 }

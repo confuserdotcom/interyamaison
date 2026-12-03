@@ -50,8 +50,8 @@ const pickTheme = async (label) => {
     await b.click(`[data-theme-switch="menu"] [data-theme-choice="${label === "Sombre" ? "dark" : "system"}"]`);
   } else {
     await b.click("[data-user-menu]");
-    await b.wait(`[...document.querySelectorAll('[role=menuitem]')].some((m) => m.textContent.includes(${JSON.stringify(label)}))`, 3000);
-    await b.ev(`[...document.querySelectorAll('[role=menuitem]')].find((m) => m.textContent.includes(${JSON.stringify(label)})).click()`);
+    await b.wait(`[...document.querySelectorAll('[role^=menuitem]')].some((m) => m.textContent.includes(${JSON.stringify(label)}))`, 3000);
+    await b.ev(`[...document.querySelectorAll('[role^=menuitem]')].find((m) => m.textContent.includes(${JSON.stringify(label)})).click()`);
     await b.key("Escape");
   }
 };
@@ -67,7 +67,7 @@ await b.go(`${base}/admin/orders`);
 check(await b.ev(`!document.documentElement.hasAttribute('data-theme')`), `${tag}: Auto is kept after a reload`);
 if (!phone) {
   await b.click("[data-user-menu]");
-  check(await b.wait(`[...document.querySelectorAll('[role=menuitem]')].some((m) => m.textContent.includes('Se déconnecter'))`, 3000), `${tag}: sign-out lives in the account menu`);
+  check(await b.wait(`[...document.querySelectorAll('[role^=menuitem]')].some((m) => m.textContent.includes('Se déconnecter'))`, 3000), `${tag}: sign-out lives in the account menu`);
   await b.key("Escape");
 }
 check(await b.ev(`!document.querySelector('[role=main] form button')?.textContent.includes('Se déconnecter')`), `${tag}: no sign-out in the page body`);
@@ -145,6 +145,8 @@ if (phone) {
     await b.go(`${base}${p}`);
     const small = await b.ev(`[...document.querySelectorAll('[role=main] :is(button, a, input:not([type=hidden]), select, textarea, summary)')]
       .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44)
+      // UI SDK's form-only radios: aria-hidden, no pointer, no focus; the visible segment is the target
+      .filter((e) => e.getAttribute('aria-hidden') !== 'true')
       .filter((e) => !(e.type === 'checkbox' || e.type === 'radio') || (e.closest('label')?.getBoundingClientRect().height ?? 0) < 44)
       .filter((e) => !(e.tagName === 'A' && e.closest('p:not(.row), td')))
       .map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 24))`);
