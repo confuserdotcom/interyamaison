@@ -96,27 +96,40 @@ check(await b.ev(`document.body.innerText.includes('au moins deux')`), `${tag}: 
 await b.go(`${base}/admin/search?q=zzzzqqqq`);
 check(await b.ev(`document.body.innerText.includes('Aucun résultat')`), `${tag}: search says when nothing matches`);
 
-// palette: keyboard only
+// palette (Astryx CommandPalette): keyboard only. The highlighted row is the one the field
+// points at (aria-activedescendant); each row's data-value is the page it opens.
+const OPEN = `(() => { const d = document.querySelector('[data-palette]'); const g = d?.tagName === 'DIALOG' ? d : d?.closest('dialog') ?? d?.querySelector('dialog'); return !!g?.open; })()`;
+const LIT = `document.getElementById(document.querySelector('[data-palette-input]')?.getAttribute('aria-activedescendant') ?? '')`;
 await b.go(`${base}/admin/orders`);
 await b.key("k", { meta: true });
-const opened = await b.wait("document.querySelector('dialog.palette')?.open === true", 6000);
+const opened = await b.wait(OPEN, 6000);
 check(opened, `${tag}: Cmd+K opens the palette`);
 if (opened) {
-  check(await b.ev(`document.activeElement?.matches('[data-palette-input]')`), `${tag}: focus is in the palette's field`);
+  check(await b.wait(`document.activeElement?.matches('[data-palette-input]')`, 3000), `${tag}: focus is in the palette's field`);
   await b.type("C-2026");
-  check(await b.wait(`!!document.querySelector('[data-palette-row^="/admin/orders/"]')`, 6000), `${tag}: palette finds orders`);
-  check(await b.ev(`document.querySelector('[role=option][aria-selected=true]')?.dataset.paletteRow?.startsWith('/admin/orders/')`), `${tag}: first hit is selected`);
-  await b.key("ArrowDown");
-  check(await b.ev(`[...document.querySelectorAll('[role=option]')].findIndex((o) => o.getAttribute('aria-selected') === 'true') === 1`), `${tag}: arrow moves the selection`);
-  await b.key("ArrowUp");
-  const target = await b.ev(`document.querySelector('[role=option][aria-selected=true]')?.dataset.paletteRow`);
+  check(await b.wait(`!!document.querySelector('[role=option][data-value^="/admin/orders/"]')`, 6000), `${tag}: palette finds orders`);
+  // Enter right after typing opens the first hit (nothing highlighted yet)
+  const first = await b.ev(`document.querySelector('[role=option]')?.dataset.value`);
   await b.key("Enter");
-  check(await b.wait(`location.pathname === ${JSON.stringify(target)}`, 8000), `${tag}: Enter opens the selected hit`);
-  check(await b.ev(`!document.querySelector('dialog.palette')?.open`), `${tag}: palette closes after opening`);
+  check(await b.wait(`location.pathname === ${JSON.stringify(first)}`, 8000), `${tag}: type then Enter opens the first hit`);
+  check(await b.wait(`!${OPEN}`, 3000), `${tag}: palette closes after opening`);
+  // arrows move the highlight, Enter opens the highlighted row
   await b.key("k", { meta: true });
-  await b.wait("document.querySelector('dialog.palette')?.open === true", 4000);
+  await b.wait(OPEN, 4000);
+  await b.type("C-2026");
+  await b.wait(`!!document.querySelector('[role=option][data-value^="/admin/orders/"]')`, 6000);
+  await b.key("ArrowDown");
+  await b.key("ArrowDown");
+  check(await b.ev(`[...document.querySelectorAll('[role=option]')].indexOf(${LIT}) === 1`), `${tag}: arrows move the highlight`);
+  const target = await b.ev(`${LIT}?.dataset.value`);
+  await b.key("Enter");
+  check(await b.wait(`location.pathname === ${JSON.stringify(target)}`, 8000), `${tag}: Enter opens the highlighted hit`);
+  await b.key("k", { meta: true });
+  await b.wait(OPEN, 4000);
+  await b.type("zzzz-rien");
+  check(await b.wait(`!!document.querySelector('[role=option][data-value^="/admin/search?q="]')`, 6000), `${tag}: a search with no hit still offers the full search page`);
   await b.key("Escape");
-  check(await b.wait("!document.querySelector('dialog.palette')?.open", 3000), `${tag}: Esc closes the palette`);
+  check(await b.wait(`!${OPEN}`, 3000), `${tag}: Esc closes the palette`);
 }
 if (client) {
   await b.go(`${base}/admin/clients/${client}`);

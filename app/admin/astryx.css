@@ -117,3 +117,34 @@
   --chart-segment-background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
   --chart-segment-line: var(--color-border-emphasized);
 }
+
+/* ---- Motion (plan: under 250 ms, none when the system asks for reduced motion) ----
+   CSS, not JS: a page that has not hydrated yet still shows, and admin.css already turns every
+   admin animation off under prefers-reduced-motion. */
+@keyframes adm-page-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes adm-row-in { from { opacity: 0; transform: translateY(6px); } }
+/* the page area is re-keyed on every page change (Shell), so the new page rises in once */
+[data-page] { animation: adm-page-in 150ms ease-out backwards; }
+/* rows of a list arrive one after the other, 20 ms apart, the ninth and later together */
+[data-stagger] > * { animation: adm-row-in 200ms ease-out backwards; animation-delay: 160ms; }
+[data-stagger] > :nth-child(1) { animation-delay: 0ms; }
+[data-stagger] > :nth-child(2) { animation-delay: 20ms; }
+[data-stagger] > :nth-child(3) { animation-delay: 40ms; }
+[data-stagger] > :nth-child(4) { animation-delay: 60ms; }
+[data-stagger] > :nth-child(5) { animation-delay: 80ms; }
+[data-stagger] > :nth-child(6) { animation-delay: 100ms; }
+[data-stagger] > :nth-child(7) { animation-delay: 120ms; }
+[data-stagger] > :nth-child(8) { animation-delay: 140ms; }
+/* press feedback on the admin's own buttons and links-as-buttons */
+@media (hover: none) { [data-page] :is(button, .btn, [role="button"]):active { transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-page], [data-stagger] > * { animation: none; }
+  [data-page] :is(button, .btn, [role="button"]):active { transform: none; }
+}
+
+/* the palette on a phone takes the whole screen, like a search page: room for the keyboard and
+   the results together */
+@media (max-width: 767px) {
+  dialog[data-palette] { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
+  dialog[data-palette] { --palette-max: calc(100dvh - 1px); }
+}

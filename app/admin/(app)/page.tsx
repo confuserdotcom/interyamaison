@@ -280,7 +280,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                   {HEADING[gr.bucket]}
                   <span className="rounded-full bg-[var(--color-background-muted)] px-2 text-xs leading-5 tabular-nums text-[var(--color-text-primary)]">{gr.rows.length}</span>
                 </h3>
-                <ul className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)]">
+                <ul data-stagger className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)]">
                   {gr.rows.map((r) => <TodoRow key={r.key} r={r} />)}
                 </ul>
               </div>
