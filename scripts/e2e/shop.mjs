@@ -1,7 +1,9 @@
 // The buying path, end to end: catalogue → product → order → confirmation,
 // plus every new shop page loading without errors and without sideways scroll.
 // usage: node scripts/e2e/shop.mjs http://localhost:3112 1440 900 [screenshot-dir]
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
 import { join } from "node:path";
 import { open, sleep } from "./browser.mjs";
 
@@ -72,6 +74,13 @@ await b.click(".checkout-sum .btn");
 await sleep(3000);
 const at = await b.url();
 ok(/^\/fr\/commande\/INT-[2-9A-Z]{6}$/.test(at), `confirmation page (${at})`);
+// What the server stored is what counts: the order's subtotal must be the price the page showed.
+// Reads the local Supabase only; without one (no database), the check is skipped and says so.
+{
+  const stored = await storedSubtotal(at.split("/").pop());
+  if (stored === undefined) console.log("SKIP the stored price check: no local Supabase");
+  else ok(stored === digits(price1), `the server stores the price shown (${stored} / ${digits(price1)})`);
+}
 ok(await b.ev("/RIB/.test(document.body.textContent)"), "bank details are shown for a transfer");
 ok(await b.ev("!!document.querySelector('.done-wa a[href^=\"https://wa.me/\"]')"), "WhatsApp confirmation is offered");
 ok((await b.ev("document.querySelector('.cart-n').textContent")) === "0", "the order is emptied");
@@ -112,3 +121,23 @@ const errs = b.errors.filter((e) => !/WebGL|THREE\.|GPU|favicon|404 \(Not Found\
 ok(errs.length === 0, `no script errors${errs.length ? `: ${errs.slice(0, 3).join(" | ")}` : ""}`);
 console.log(failed ? `${failed} failed` : "all good");
 process.exit(failed ? 1 : 0);
+
+function digits(text) {
+  return Number(String(text).replace(/[^0-9]/g, ""));
+}
+
+/** The subtotal the server saved for an order, from the local Supabase. undefined when there is none. */
+async function storedSubtotal(ref) {
+  let st;
+  try {
+    const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    st = JSON.parse(out.slice(out.indexOf("{")));
+  } catch {
+    return undefined;
+  }
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) return undefined;
+  const db = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { data, error } = await db.from("shop_orders").select("subtotal").eq("ref", ref).single();
+  if (error) throw new Error(`order ${ref}: ${error.message}`);
+  return data.subtotal;
+}
