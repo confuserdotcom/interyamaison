@@ -21,6 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # each room set must stay under its download budget (5 MB full + probe, 1.5 MB lite)
+      - name: Room size budget
+        run: node scripts/rooms/budget.mjs
       - run: npm run test
       - run: npm run build
       # open every page in headless Chrome, as a visitor would, on desktop and phone
