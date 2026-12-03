@@ -1,0 +1,475 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`studio address format, as it is today > art type=art&art=peony&w=60&h=80&frame=brass 1`] = `
+{
+  "spec": {
+    "art": "peony",
+    "frame": "brass",
+    "height": 80,
+    "image": undefined,
+    "kind": "art",
+    "width": 60,
+  },
+  "written": "type=art&art=peony&w=60&h=80&frame=brass",
+}
+`;
+
+exports[`studio address format, as it is today > art type=art&w=60&h=80&r=living 1`] = `
+{
+  "spec": {
+    "art": "peony",
+    "frame": "brass",
+    "height": 80,
+    "image": undefined,
+    "kind": "art",
+    "width": 60,
+  },
+  "written": "type=art&art=peony&w=60&h=80&frame=brass",
+}
+`;
+
+exports[`studio address format, as it is today > mirror  1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "living",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 80,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=living&c=cream&s=arch&w=80&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=bedroom&dc=bare 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "bare",
+    "floor": "oak",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "bedroom",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "linen",
+    "wh": 300,
+    "width": 80,
+    "ww": 600,
+    "x": 0,
+    "y": 98,
+  },
+  "written": "r=bedroom&c=linen&s=arch&w=80&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=98&q=1&dc=bare",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=bedroom&ww=300&wh=240 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "oak",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "bedroom",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "linen",
+    "wh": 240,
+    "width": 80,
+    "ww": 300,
+    "x": 0,
+    "y": 70,
+  },
+  "written": "r=bedroom&c=linen&s=arch&w=80&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=70&q=1&ww=300&wh=240",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=hall&s=organic&w=95&h=135&f=brass&from=miroir-organique-laiton 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "oak",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 135,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "hall",
+    "shape": "organic",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "linen",
+    "wh": 300,
+    "width": 95,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=hall&c=linen&s=organic&w=95&h=135&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=living&s=arch&w=80&h=160&f=brass&l=back&fresh=1 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "back",
+    "mount": "wall",
+    "qty": 1,
+    "room": "living",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 80,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=living&c=cream&s=arch&w=80&h=160&f=brass&t=regular&g=clear&l=back&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=living&s=arch&w=80&h=160&f=brass&y=100&fresh=1 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "living",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 80,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=living&c=cream&s=arch&w=80&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=living&s=arch&w=120&h=160&f=brass 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "living",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 120,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=living&c=cream&s=arch&w=120&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=living&s=rect&w=50&h=60&y=90&q=3 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 60,
+    "led": "none",
+    "mount": "wall",
+    "qty": 3,
+    "room": "living",
+    "shape": "rect",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 50,
+    "ww": 600,
+    "x": 0,
+    "y": 90,
+  },
+  "written": "r=living&c=cream&s=rect&w=50&h=60&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=90&q=3",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=living&s=rect&w=50&h=70&y=90&q=4&arr=grid&gap=20 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "grid",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 20,
+    "glass": "clear",
+    "height": 70,
+    "led": "none",
+    "mount": "wall",
+    "qty": 4,
+    "room": "living",
+    "shape": "rect",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 50,
+    "ww": 600,
+    "x": 0,
+    "y": 90,
+  },
+  "written": "r=living&c=cream&s=rect&w=50&h=70&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=90&q=4&arr=grid&gap=20",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=living&w=120&h=160 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "living",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 120,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=living&c=cream&s=arch&w=120&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=nowhere&s=%3Cscript%3E&w=abc 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": false,
+    "custom": null,
+    "decor": "styled",
+    "floor": "herringbone",
+    "frame": "brass",
+    "gap": 40,
+    "glass": "clear",
+    "height": 160,
+    "led": "none",
+    "mount": "wall",
+    "qty": 1,
+    "room": "living",
+    "shape": "arch",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 80,
+    "ww": 600,
+    "x": 0,
+    "y": 100,
+  },
+  "written": "r=living&c=cream&s=arch&w=80&h=160&f=brass&t=regular&g=clear&l=none&k=warm&m=wall&x=0&y=100&q=1",
+}
+`;
+
+exports[`studio address format, as it is today > mirror r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1 1`] = `
+{
+  "spec": {
+    "antifog": false,
+    "arr": "row",
+    "bevel": true,
+    "custom": null,
+    "decor": "styled",
+    "floor": "terrazzo",
+    "frame": "oak",
+    "gap": 40,
+    "glass": "bronze",
+    "height": 80,
+    "led": "none",
+    "mount": "wall",
+    "qty": 2,
+    "room": "salon",
+    "shape": "round",
+    "style": "moderne",
+    "thickness": "regular",
+    "tone": "warm",
+    "wall": "cream",
+    "wh": 300,
+    "width": 80,
+    "ww": 600,
+    "x": 0,
+    "y": 96,
+  },
+  "written": "r=salon&c=cream&s=round&w=80&h=80&f=oak&t=regular&g=bronze&l=none&k=warm&m=wall&x=0&y=96&q=2&b=1",
+}
+`;
+
+exports[`studio address format, as it is today > neon type=neon&text=Interya&font=script&color=ff2d95&w=120&backing=black&out=1&glow=60 1`] = `
+{
+  "spec": {
+    "backing": "black",
+    "color": "#ff2d95",
+    "font": "script",
+    "glow": 60,
+    "image": undefined,
+    "kind": "neon",
+    "outdoor": true,
+    "text": "Interya",
+    "width": 120,
+  },
+  "written": "type=neon&text=Interya&font=script&color=ff2d95&w=120&backing=black&out=1&glow=60",
+}
+`;
+
+exports[`studio address format, as it is today > neon type=neon&text=salam&w=90 1`] = `
+{
+  "spec": {
+    "backing": "clear",
+    "color": "pink",
+    "font": "script",
+    "glow": 100,
+    "image": undefined,
+    "kind": "neon",
+    "outdoor": false,
+    "text": "salam",
+    "width": 90,
+  },
+  "written": "type=neon&text=salam&font=script&color=pink&w=90&backing=clear",
+}
+`;
+
+exports[`studio address format, as it is today > wallpaper type=wallpaper&pattern=arches&color=terracotta&area=12&pose=0 1`] = `
+{
+  "spec": {
+    "area": 12,
+    "color": "terracotta",
+    "hanging": false,
+    "image": undefined,
+    "kind": "wallpaper",
+    "pattern": "arches",
+  },
+  "written": "type=wallpaper&pattern=arches&color=terracotta&area=12&pose=0",
+}
+`;
+
+exports[`studio address format, as it is today > wood type=wood&style=slats&wood=oak&w=120&h=240&led=1 1`] = `
+{
+  "spec": {
+    "height": 240,
+    "kind": "wood",
+    "led": true,
+    "style": "slats",
+    "width": 120,
+    "wood": "oak",
+  },
+  "written": "type=wood&style=slats&wood=oak&w=120&h=240&led=1",
+}
+`;

@@ -7,6 +7,7 @@ import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds 
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
 import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
 import { ROW_GAP, type Arrangement, arrangements, layout, setBox } from "./placement";
+import { toCurrentLink } from "./linkVersion";
 
 export { ROW_GAP };
 
@@ -370,7 +371,8 @@ const num = (value: string | null, fallback: number) => {
 };
 
 /** Reads a link. Anything missing or invalid falls back to a safe value. */
-export function fromQuery(q: URLSearchParams): MirrorSpec {
+export function fromQuery(link: URLSearchParams): MirrorSpec {
+  const q = toCurrentLink(link);
   const d = DEFAULT_SPEC;
   const room = pick(q.get("r"), roomIds, d.room);
   const place = ROOMS[room];
