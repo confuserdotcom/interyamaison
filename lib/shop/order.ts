@@ -72,7 +72,7 @@ export function priceLine(line: CartLine, products: Product[], s: ShopSettings):
     const p = products.find((x) => x.slug === line.slug && x.active !== false);
     if (!p || !p.variants.length) return null;
     const q = priceFor({ from: "product", product: p, variant: line.variant ?? "", finish: line.finish });
-    return { ...line, unit: q.unit + 100, estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    return { ...line, unit: q.unit, estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const q = new URLSearchParams(line.config.query);
