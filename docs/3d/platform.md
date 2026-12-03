@@ -28,16 +28,8 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 
 | Area | State | What is missing |
 |---|---|---|
-<<<<<<< HEAD
 | Saving | Partly ready (CON-18) | The database side is done: table `designs`, reached only by a private token through `save_design`, `open_design` and `update_design` (`supabase/migrations/20261215000002_designs.sql`). The studio has no save button yet (CON-19). An order still keeps only the address, at most 600 characters. → ADR 0001 |
-| Several pieces | Missing | The state holds one piece. |
-||||||| 57d6a0f
-| Saving | Missing | Nothing is saved. An order keeps only the address, at most 600 characters. → ADR 0001 |
-| Several pieces | Missing | The state holds one piece. |
-=======
-| Saving | Missing | Nothing is saved. An order keeps only the address, at most 600 characters. → ADR 0001 |
 | Several pieces | Partly ready (CON-17) | The design document holds a list of items. The studio and the address still use one. |
->>>>>>> origin/main
 | Versioning | Fixed (CON-16) | The address has a format version: `lib/linkVersion.ts`. No `v` means version 1. Golden tests in `lib/linkFormat.golden.test.ts` prove old addresses open the same piece. |
 | Assets in git | Weak | Room sets are committed. → ADR 0003 |
 | Performance in the field | Not measured | No frame rate or time-to-visible numbers from real phones. → `../quality/METRICS.md` |
