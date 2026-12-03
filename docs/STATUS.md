@@ -9,7 +9,7 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | PR #120 (CON-40 shell), PR #125 (CON-46 UI SDK) | CON-40 onwards | Worked on by the admin redesign sessions. See their Linear issues. |
+| Admin redesign, one area per PR | PR #120 (CON-40 shell), PR #125 (CON-46 UI SDK, stacked on #120) | CON-40 onwards | Owner said yes to merge #120 then #125 (2026-12-03). #118 (CON-39) merged as `1502fec`. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -55,6 +55,15 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (night): admin redesign, shell (CON-40)
+
+- #118 (CON-39) merged with the owner's yes. `main` merged into #120 twice; conflicts were the CON-39 squash, same content.
+- `scripts/check-admin-tokens.mjs` skips the token files and vendored Bklit. CI does not run `npm run check`'s extra gates yet (CON-49).
+- CI "database e2e" was red on #120: `quotes.mjs` asked the desk sidebar for 44 px rows. Now nav sizes are checked on phone only, as in `admin.mjs` (44 px is the touch rule).
+- Local sweep at 1440 and 390 against `next dev`: admin, admin-nav, admin-agent, dashboard, deliveries, visits, stock, aftersales, client-reviews, keyboard, motion and quotes pass. Reruns were needed for cold compiles and the anti-robot timer (CON-51).
+- Found on the way, both already on `main`: five e2e scripts exit 0 when a check fails and can hang after finishing (CON-59, urgent); `send()` in `scripts/e2e/browser.mjs` has no time limit (CON-51).
+- Next step: CI green on #120, merge, then merge `main` into #125, retarget it to `main`, CI, merge.
 
 ### 2026-12-03 (night): merge, migrate, clean up
 
