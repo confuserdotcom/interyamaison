@@ -101,7 +101,9 @@ check((await text(m, '[data-dim="option"]')).includes("Anti-buée"), `${tag} sel
 check((await text(m, '[data-dim="cities"]')).includes("Oujda"), `${tag} sells: from Oujda`);
 check((await text(m, '[data-section="sources"]')).includes("Configurateur"), `${tag} sources: the configurator`);
 check(await m.ev(`!!document.querySelector('[data-staff-row="${staffId}"]')`), `${tag} staff: the person who called`);
-check(String(await m.ev(`document.querySelector('[data-chart="received"] .col')?.dataset.tip`)).replace(/\s/g, " ") === `${Number(D.slice(8))} ${["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][Number(D.slice(5, 7)) - 1]} : 1 000 MAD`.replace(/\s/g, " "), `${tag} chart: the column says its day and amount (${await m.ev(`document.querySelector('[data-chart="received"] .col')?.dataset.tip`)})`);
+check((await text(m, '[data-chart="received"] [data-chart-total]')).replace(/\s/g, " ") === "1 000 MAD", `${tag} chart: the figure above the chart is the money received`);
+const row = String(await m.ev(`document.querySelector('[data-chart="received"] tbody tr')?.textContent`)).replace(/\s/g, " ");
+check(row.startsWith(String(Number(D.slice(8)))) && row.includes("1 000 MAD"), `${tag} chart: the first row says its day and amount (${row})`);
 await m.click('[data-chart="received"] summary');
 check((await text(m, '[data-chart="received"] table')).includes("1 000 MAD"), `${tag} chart: "Voir les chiffres" shows the table`);
 

@@ -16,6 +16,18 @@
 @import "@astryxdesign/core/tailwind-theme.css";
 /* utilities only for admin code, so public-site class names never land here */
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+/* Tailwind's dark: variant follows the admin's own theme choice (data-theme on <html>, or the
+   system when the choice is "system"), not shadcn's .dark class. Used by the Bklit tooltips. */
+@custom-variant dark {
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
 @source "../admin";
 @source "../../components/admin";
 @source "../../lib/admin";
@@ -43,4 +55,65 @@
       min-height: 44px;
     }
   }
+}
+
+/*
+ * Bklit charts (components/admin/charts, ADR 0004). Bklit reads shadcn-style tokens; here they
+ * point at the Astryx theme so charts match the admin in light and dark. tokens.css sets
+ * color-scheme on <html> for every theme choice, so light-dark() picks the right side.
+ *
+ * Series colours were checked with the dataviz palette validator (lightness band, chroma floor,
+ * colour-blind separation, contrast) against the card surface in each mode:
+ *   light  #9c640d brass, #0268a5 blue   on #ffffff  ALL PASS
+ *   dark   #c98e3d brass, #469bd1 blue   on #1f1b18  ALL PASS
+ * Brass is series 1 (the measure the chart is about), blue is series 2. A previous-period
+ * comparison is not a series of its own: it is drawn in neutral gray (--chart-previous).
+ */
+@theme inline {
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+}
+:root {
+  --foreground: var(--color-text-primary);
+  --background: var(--color-background-surface);
+  --muted: var(--color-background-muted);
+  --muted-foreground: var(--color-text-secondary);
+  --border: var(--color-border);
+  --popover: var(--color-background-popover);
+  --popover-foreground: var(--color-text-primary);
+
+  --chart-1: light-dark(#9c640d, #c98e3d);
+  --chart-2: light-dark(#0268a5, #469bd1);
+  --chart-3: var(--chart-1);
+  --chart-4: var(--chart-2);
+  --chart-5: var(--color-text-primary);
+  --chart-previous: light-dark(#a39d97, #6f665f);
+  --chart-positive: var(--color-success);
+  --chart-negative: var(--color-error);
+  --chart-background: var(--color-background-surface);
+  --chart-foreground: var(--color-text-primary);
+  --chart-foreground-muted: var(--color-text-secondary);
+  --chart-label: var(--color-text-secondary);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: var(--color-border-emphasized);
+  --chart-grid: var(--color-border);
+  --chart-brush-border: var(--chart-grid);
+  --chart-tooltip-background: var(--color-background-popover);
+  --chart-tooltip-foreground: var(--color-text-primary);
+  --chart-tooltip-muted: var(--color-text-secondary);
+  --chart-marker-background: var(--color-background-muted);
+  --chart-marker-border: var(--color-border-emphasized);
+  --chart-marker-foreground: var(--color-text-primary);
+  --chart-marker-badge-background: var(--color-background-inverted);
+  --chart-marker-badge-foreground: var(--color-background-surface);
+  --chart-indicator-color: var(--color-text-primary);
+  --chart-indicator-secondary-color: var(--color-border);
+  --chart-segment-background: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+  --chart-segment-line: var(--color-border-emphasized);
 }

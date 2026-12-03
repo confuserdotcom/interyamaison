@@ -6,13 +6,13 @@ import { PERIODS, type PeriodKind, bucketLabel, change, periodLabel, previous, r
 import { CITY_LABEL, CLIENT_LABEL, DIM, type Dim, SOURCE_LABEL, VISIT_SOURCE, days, funnelSteps, hours, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
 import { formatMAD } from "@/lib/money";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
-import { Bars, Columns, Csv, Stat } from "./Charts";
+import { Bars, Csv, Stat } from "./Charts";
+import { Funnel, type Point, ReceivedTrend, ReplyRing, RequestsOrders } from "./Viz";
 import { type Query, keep, load, loadSite } from "./data";
 
 export const metadata = { title: "Tableau de bord" };
 
 const DIMS: Dim[] = ["shape", "size", "frame", "glass", "option"];
-const count = (n: number) => String(n);
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<Query> }) {
   await requireCan("reports.read");
@@ -73,11 +73,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
           <section className="card stack" aria-labelledby="d-time" data-section="series">
             <div className="card-head"><h2 id="d-time">Dans le temps</h2><Csv href={csv("series")} label="dans le temps" /></div>
-            <div className="charts">
-              <Columns id="requests" title="Demandes" format={count} points={d.series.map((x) => ({ label: bucketLabel(x.from, d.bucket), value: x.requests }))} />
-              <Columns id="orders" title="Commandes" format={count} points={d.series.map((x) => ({ label: bucketLabel(x.from, d.bucket), value: x.orders }))} />
-              <Columns id="received" title="Encaissé" format={formatMAD} points={d.series.map((x) => ({ label: bucketLabel(x.from, d.bucket), value: x.received_c }))} />
-            </div>
+            {(() => {
+              // the period before lines up bucket by bucket (same length, same bucket size)
+              const same = prev && prev.series.length === d.series.length;
+              const points: Point[] = d.series.map((x, i) => ({
+                label: bucketLabel(x.from, d.bucket), from: x.from, requests: x.requests, orders: x.orders,
+                received_c: x.received_c, before_c: same ? prev.series[i].received_c : null,
+              }));
+              return (
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <ReceivedTrend points={points} total={d.money.received_c} hasBefore={!!same} />
+                  <RequestsOrders points={points} />
+                </div>
+              );
+            })()}
           </section>
 
           <section className="card stack" aria-labelledby="d-funnel" data-section="funnel">
@@ -92,7 +101,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <p className="meta" data-site-off>{site === "failed" ? "Les statistiques du site n'ont pas répondu : rechargez la page dans un moment." : "Les visites du site s'ajouteront ici quand les statistiques du site seront branchées (Réglages, Services)."}</p>
             )}
             <p className="meta">Les demandes arrivées sur la période, et jusqu&apos;où chacune est allée.</p>
-            <Bars max={d.funnel.requests} rows={funnelSteps(d.funnel).map((s) => ({ key: s.key, label: s.label, value: s.n, note: s.rate != null ? `${s.rate} %` : undefined }))} />
+            <Funnel steps={funnelSteps(d.funnel)} />
           </section>
 
           <section className="card stack" aria-labelledby="d-speed" data-section="speed">
@@ -102,6 +111,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <Stat id="to-quote" label="Demande à devis" value={days(d.speed.quote_d)} />
               <Stat id="to-delivery" label="Commande à livraison" value={days(d.speed.delivery_d)} />
             </div>
+            <ReplyRing within={d.speed.reply_24h} of={d.speed.replied} />
             <h3 className="label">Commandes en retard aujourd&apos;hui{d.speed.late.length ? <span className="count">{d.speed.late.length}</span> : null}</h3>
             {d.speed.late.length ? (
               <ul className="today-list" data-late>

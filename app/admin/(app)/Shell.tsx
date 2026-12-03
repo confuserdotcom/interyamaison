@@ -2,7 +2,7 @@
 import { Bell, Check, LogOut, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -142,8 +142,13 @@ export function Shell({
   const primary = primaryFor(role);
   const more = moreFor(role);
   const bar = phoneBarFor(role);
-  // a page change closes the drawer (the link inside it was the reason it was open)
-  useEffect(() => setDrawer(false), [path]);
+  // a page change closes the drawer (the link inside it was the reason it was open). Done while
+  // rendering, not in an effect, so the new page never paints once with the drawer still open.
+  const [seen, setSeen] = useState(path);
+  if (seen !== path) {
+    setSeen(path);
+    setDrawer(false);
+  }
 
   const sideNav = (
     <SideNav
