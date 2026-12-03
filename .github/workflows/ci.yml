@@ -21,6 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # each room set must stay under its download budget (5 MB full + probe, 1.5 MB lite)
+      - name: Room size budget
+        run: node scripts/rooms/budget.mjs
       - run: npm run test
       - run: npm run build
       # open every page in headless Chrome, as a visitor would, on desktop and phone
@@ -37,3 +40,48 @@ jobs:
           node scripts/e2e/studio-link.mjs http://localhost:3112 1440 900
           node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844
           node scripts/e2e/screen-reader.mjs http://localhost:3112 1440 900
+
+  # Tests that need a database: row-level security, shop, price parity, quotes (CON-7).
+  # A separate job so the fast job above stays fast. It uses only a local Supabase
+  # started inside the runner, never a remote database, and no secrets.
+  db:
+    name: database e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The Supabase CLI is a dev dependency. Only the services the tests use are started.
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+      # The app reads these at build time. They are the CLI's fixed local values,
+      # but they are masked anyway so no key ever shows in a log.
+      - name: Point the app at the local Supabase
+        run: |
+          json=$(npx supabase status -o json | sed -n '/{/,$p')
+          url=$(echo "$json" | jq -r .API_URL)
+          anon=$(echo "$json" | jq -r .ANON_KEY)
+          service=$(echo "$json" | jq -r .SERVICE_ROLE_KEY)
+          echo "::add-mask::$anon"
+          echo "::add-mask::$service"
+          case "$url" in http://127.0.0.1*|http://localhost*) ;; *) echo "not a local Supabase: refusing"; exit 1 ;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "SITE_URL=http://localhost:3112"
+          } >> "$GITHUB_ENV"
+      - run: npm run db:seed-users
+      - run: npm run test:db
+      - run: npm run build
+      - name: Shop, price and quote checks
+        run: |
+          npx next start -p 3112 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
+          npm run e2e:shop
+          npm run e2e:price
+          npm run e2e:quotes

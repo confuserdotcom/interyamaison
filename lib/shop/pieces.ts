@@ -4,6 +4,7 @@
 export const neonFonts = ["script", "sans", "serif", "arabic"] as const;
 export type NeonFont = (typeof neonFonts)[number];
 import { type NeonColor, TUBES, TUBE_IDS, neonHex, parseNeonColor } from "@/lib/neon/spectrum";
+import { toCurrentLink } from "@/lib/linkVersion";
 
 export type { NeonColor };
 /** every named colour (the tubes and the colour-changing one); any "#rrggbb" is allowed too */
@@ -66,7 +67,8 @@ export function defaultPiece(kind: PieceKind): PieceSpec {
   }
 }
 
-export function pieceFromQuery(kind: PieceKind, q: URLSearchParams): PieceSpec {
+export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpec {
+  const q = toCurrentLink(link);
   const d = defaultPiece(kind);
   switch (d.kind) {
     case "neon": {

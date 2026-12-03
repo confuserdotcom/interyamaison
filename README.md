@@ -10,7 +10,7 @@ Plateforme web d'une agence de décoration : miroirs, supports, tableaux.
 
 Langues : FR / EN.
 
-Statut : phase de conception.
+**Documentation : commencez par [`docs/README.md`](docs/README.md)** (carte des docs), puis [`docs/STATUS.md`](docs/STATUS.md) (où en est le travail). Les règles de travail, pour les personnes comme pour les IA, sont dans [`AGENTS.md`](AGENTS.md).
 
 ## Lancer le site
 

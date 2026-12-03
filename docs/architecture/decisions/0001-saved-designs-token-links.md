@@ -1,0 +1,38 @@
+# 0001. Saved designs: a versioned document reached by a private link, no client accounts
+
+- Status: Accepted (owner, 2026-12-03)
+- Date: 2026-12-03
+- Decided by: the owner (pending)
+- Linear: project "Design persistence and configurator"
+
+## Context
+
+- The studio keeps everything in the page address (`components/studio/useStudioState.ts`). Nothing is saved.
+- A client cannot come back to a design except through a link they kept themselves.
+- When a studio piece is ordered, only its page address is kept, capped at 600 characters (`lib/shop/order.ts`). The room, style and placement are not always in it. The address format has no version, so changing it later could break old orders and old links.
+- The studio holds one piece. Several pieces, and later a room designer, need a document that can hold a list of items.
+- Clients have no accounts today. They follow orders and pay through private token links (`suivi/<token>`, `payer/<token>`), and that works.
+
+## Options
+
+1. **A design document, saved in a `designs` table and reached by a private token link.** Versioned JSON: room, style, décor, wall, and items (each a piece spec with its placement). The page address stays as a way to share and load it, and old addresses still load.
+   - Good: same model as the order and payment links the atelier already uses; no passwords; works for WhatsApp sharing.
+   - Bad: anyone holding the link can open it; a lost link is a lost design, unless the atelier has it on a request or order.
+2. **Client accounts** (e-mail login), with designs saved to the account.
+   - Good: "my designs" across devices.
+   - Bad: a login screen between the client and the quote; password resets; more personal data to protect; nothing else in the site needs it yet.
+3. **Keep the address only**, and add a version field.
+   - Good: smallest change.
+   - Bad: no saving, no multiple items, still capped in orders.
+
+## Decision
+
+Option 1, if the owner agrees. Accounts can be added later on top of it: an account would simply own design tokens.
+
+## Consequences
+
+- New table `designs`, with row-level security: nobody can list designs; the server reads one by its token. A test in `tests/db/` proves it.
+- The config schema gets a version number. Every older address keeps loading (unit tests with real old links).
+- `shop_orders` and quotes store a frozen copy of the design, not only the address.
+- The studio reads and writes the document instead of parsing the address directly.
+- To undo: the address still works on its own; the table can be left unused.
