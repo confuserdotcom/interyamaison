@@ -19,7 +19,7 @@
 1. **Supabase Storage (or another CDN), file names with a content hash.**
    - How it works:
      - `pack.mjs` uploads the files.
-     - A small manifest in git (`public/rooms/manifest.json`: room, file, hash, size) tells the studio where each file is.
+     - A small manifest in git (`lib/roomFiles.json`: file, stored name, hash, size) tells the studio where each file is.
      - The budget reads the manifest.
    - Good:
      - The repo stays small.
@@ -40,15 +40,28 @@
 
 ## Decision
 
-Option 1, if the owner agrees.
+Option 1. The owner gave the go-ahead on 2026-12-03 ("choose the best"). The steps that touch the remote project (the bucket migration, the upload) still need the owner's yes each time, as AGENTS.md says.
 
 Rewriting git history to remove the old files is **not** part of this decision. It needs its own yes, because every clone would have to be replaced.
 
 ## Consequences
 
-- `pack.mjs` gains an upload step, using the service key from the shell and never from a committed file. The manifest is written alongside.
-- The studio loads sets from the manifest's addresses. There is a local fallback for development without network.
-- `budget.mjs` checks sizes from the manifest.
-- A Storage bucket for room sets is public read and staff write, with its policies tested.
-- Until this is done, sets keep being committed as before.
-- To undo: copy the files back to `public/rooms/` and point the manifest at them.
+As built in CON-14:
+
+- **The manifest is `lib/roomFiles.json`**, not a file in `public/rooms/`. It is imported by `lib/roomSet.ts`, so it is part of the build and can never be out of step with the code that reads it. It holds a `base` address and, for each file, its stored name, size and SHA-256.
+  - `base: "/rooms/"`: the files are served by the site from `public/rooms/` (today).
+  - `base: "<project>/storage/v1/object/public/room-sets/"`: the files are in storage, each under a name with its hash (`living.3f9a1c2b4d5e.glb`).
+  - A file the manifest does not list gives no address, and the studio shows the room drawn in code.
+- **Three scripts write or read it** (`scripts/rooms/`):
+  - `manifest.mjs` writes it from `public/rooms/` with base `/rooms/`; `--check` compares.
+  - `pack.mjs` updates it after packing while the base is `/rooms/`; otherwise it says to publish.
+  - `publish.mjs` uploads to the `room-sets` bucket and rewrites it. It skips files already there, and keeps the entries of sets it did not upload, so publishing one room drops none.
+- **The bucket `room-sets` is public read and service-key write only.** This differs from the "staff write" first proposed: no one uploads sets from the browser, so no signed-in role needs to, and a stolen staff session cannot swap a room. Tested in `tests/db/roomsets.test.ts`. It only accepts `model/gltf-binary` and `image/vnd.radiance`, up to 10 MB a file.
+- **Offline work:** `NEXT_PUBLIC_ROOMS_BASE=/rooms/` serves the plain names from `public/rooms/` whatever the manifest says, after `pack.mjs`.
+- **`budget.mjs` reads sizes from the manifest**, so it works with the files in storage. While the base is `/rooms/` it also fails when a file is missing from `public/rooms/` or differs from the manifest.
+- **`e2e:studio` checks each room's set is downloaded from the manifest's base.**
+- **Order of the move:**
+  1. Code (this change): files still in git, manifest base `/rooms/`. Nothing changes for visitors.
+  2. Owner: apply the bucket migration to the remote project, run `publish.mjs`, commit the new manifest.
+  3. A follow-up removes `public/rooms/*.glb|hdr` from the working tree and ignores them. History is not rewritten.
+- To undo: run `node scripts/rooms/manifest.mjs` with the files back in `public/rooms/`, which points the manifest at the site again.
