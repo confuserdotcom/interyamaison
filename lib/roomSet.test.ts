@@ -49,10 +49,10 @@ describe("room sets", () => {
   it("the manifest says where each file is: the site, or storage under its hashed name", () => {
     const local: RoomFiles = { base: "/rooms/", files: { "living.glb": { path: "living.glb", bytes: 1, sha256: "a".repeat(64) } } };
     const stored: RoomFiles = { base: "https://x.supabase.co/storage/v1/object/public/room-sets/", files: { "living.glb": { path: "living.aaaaaaaaaaaa.glb", bytes: 1, sha256: "a".repeat(64) } } };
-    expect(fileUrl(local, "living.glb")).toBe(u("living.glb"));
+    expect(fileUrl(local, "living.glb")).toBe("/rooms/living.glb");
     expect(fileUrl(stored, "living.glb")).toBe("https://x.supabase.co/storage/v1/object/public/room-sets/living.aaaaaaaaaaaa.glb");
     // working offline: the plain name from the files packed into public/rooms/
-    expect(fileUrl(stored, "living.glb", "/rooms/")).toBe(u("living.glb"));
+    expect(fileUrl(stored, "living.glb", "/rooms/")).toBe("/rooms/living.glb");
     // a file the manifest does not list: the room drawn in code stands in
     expect(fileUrl(stored, "hall.glb")).toBeNull();
     expect(fileUrl(stored, "hall.glb", "/rooms/")).toBeNull();
