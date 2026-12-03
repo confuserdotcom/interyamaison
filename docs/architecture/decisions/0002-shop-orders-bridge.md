@@ -35,6 +35,7 @@ Option 1, if the owner agrees. Automatic conversion for some products can come l
 ## Consequences
 
 - A migration adds the link column(s) and their row-level security; a test in `tests/db/` proves staff can convert and nobody else can.
+  - Done in CON-23: `orders.shop_order_id` (unique, foreign key to `shop_orders`, `on delete restrict`), migration `20261216000001_orders_shop_link.sql`, test `tests/db/shoplink.test.ts`. The link lives on `orders` only: one column, and the unique constraint itself refuses a second conversion.
 - The conversion never changes the price: it copies what the server charged.
 - Converting twice is refused (the link already exists).
 - An e2e test walks it: place a website order, convert it, see it on the production board.

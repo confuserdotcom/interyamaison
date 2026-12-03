@@ -13,6 +13,7 @@ Last updated: 2026-12-03
 | Design document type and address codec | `alaerattale001/con-17-design-document-type-and-codec-room`, PR #122 | CON-17 | In review. Needs the owner's yes to merge. |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
 | Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
+| Web order to atelier order: link column | `alaerattale001/con-23-link-column-from-orders-to-shop_orders`, PR (see Linear CON-23) | CON-23 | In review. Local only; demo and live are the owner's step. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
@@ -64,6 +65,11 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - How it was tested: the Mac disk was nearly full, so there was no room for a second local Supabase. The migration was applied to the shared local database for the test run, then dropped again, so the shared DB is as before.
 - `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
 - Next step: CON-19, the studio's "save my design" button (server action, `ipHash`, `parseDocument`). It needs CON-17 (PR #122) merged first.
+### 2026-12-03 (late night, CON-23)
+- CON-23: new column `orders.shop_order_id`, unique, with a foreign key to `shop_orders` (`on delete restrict`). Only the server can set it: `authenticated` may update only status, due date and note on orders. Test `tests/db/shoplink.test.ts`: 5 cases pass.
+- Tested the same way as CON-18: the migration was applied to the shared local DB for the run, then dropped again.
+- On the shared local DB, 3 tests in `tests/db/roles.test.ts` fail with or without this column. The likely cause is the schema of other branches on that DB. CI runs a clean DB.
+- Next step: CON-24, the "convert to atelier order" function and button on `/admin/commandes/[ref]`. It can start on top of this branch.
 
 ### 2026-12-03 (night)
 
