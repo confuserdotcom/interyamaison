@@ -10,6 +10,15 @@ This file is for any AI (Claude, Codex, Cursor, Gemini) and for people. It is th
 
 Start with `docs/README.md` (map of the docs), then `docs/STATUS.md` (what is in flight and what comes next).
 
+## The one principle: quality
+
+Quality, quality, quality. The devil is in the details: a client feels the sum of small things, not the big features. So, on every change:
+- Finish it. No loose ends, no "good enough for now" without a Linear issue that says what is left.
+- Check the small things: spacing, wording in fr and en, empty and error states, the phone layout, keyboard focus, loading, the 390 px screen, the slow network.
+- Leave the place cleaner than you found it: remove dead code, stale comments and temporary files you made; fix the typo next to your line.
+- Prove it. A test, a screenshot or a command output, never "should work".
+- When speed and quality pull apart, quality wins (see "When goals conflict").
+
 ## What this is
 
 Interya is an atelier in Oujda, Morocco. It makes mirrors, LED neon, wood walls, wallpaper and art, and takes made-to-measure work. This repo holds:
