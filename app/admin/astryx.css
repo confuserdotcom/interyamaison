@@ -1,0 +1,34 @@
+/*
+ * The admin's design-system stylesheet (ADR 0004): Tailwind 4 + Astryx with the Interya theme.
+ * Imported FIRST by app/admin/layout.tsx. The @layer order is what lets a Tailwind class
+ * override an Astryx component style; without it component styles win.
+ * tokens.css and admin.css load after this, unlayered, so old screens keep their look
+ * until each area is rebuilt (docs/specs/2026-12-03-admin-redesign.md).
+ */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+/* built from lib/admin/astryx/interya.ts by `npm run admin:theme` */
+@import "../../lib/admin/astryx/built/interya.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+/* utilities only for admin code, so public-site class names never land here */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../admin";
+@source "../../components/admin";
+@source "../../lib/admin";
+
+/* Phones: Astryx controls are 28/32/36 px, under the house rule of 44 px touch targets
+   (AGENTS.md). Under Tailwind's `sm` the standard and large sizes grow to 44/48; `sm` grows to
+   40 and is for dense desktop toolbars, not the main tap actions. Later layer, so it wins. */
+@layer components {
+  @media (max-width: 639px) {
+    [data-astryx-theme="interya"] {
+      --size-element-sm: 40px;
+      --size-element-md: 44px;
+      --size-element-lg: 48px;
+    }
+  }
+}
