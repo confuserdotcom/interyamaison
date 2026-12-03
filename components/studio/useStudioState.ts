@@ -2,44 +2,53 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DAY_HOUR } from "@/lib/daylight";
-import { type MirrorSpec, fromQuery, normalize, toQuery } from "@/lib/mirror";
+import { type MirrorSpec, fromQuery, normalize } from "@/lib/mirror";
+import { ROT_MAX, clampRot, fromAddress, mirrorDocument, pieceDocument, toAddress } from "@/lib/design/document";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
-import { type PieceKind, type PieceSpec, defaultPiece, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { type PieceKind, type PieceSpec, defaultPiece } from "@/lib/shop/pieces";
 import { type Box, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
 import type { People, View } from "./Scene";
 import { MAX_PEOPLE, PERSON, PRESETS } from "@/lib/visibility";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
-import { DEFAULT_WALL_SIZE, ROOMS, wallParam } from "@/lib/rooms";
+import { ROOMS } from "@/lib/rooms";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
 const noSubscribe = () => () => {};
 const readSearch = () => window.location.search;
 const serverSearch = () => null;
 
+/** the picture the photo page kept in this browser */
+const sessionImage = () => {
+  try { return sessionStorage.getItem(UPLOAD_KEY) ?? undefined; } catch { return undefined; }
+};
+
 /**
  * Everything the studio shows, with the link as its source: the page is built ahead of time
  * with the default mirror, the link (only the browser knows it) is read as soon as the page
  * wakes up, and from then on the link always describes what is on screen.
  */
-/** a piece tilts at most 15 degrees either way, in whole degrees */
-export const ROT_MAX = 15;
-const clampRot = (r: number) => (Number.isFinite(r) ? Math.max(-ROT_MAX, Math.min(ROT_MAX, Math.round(r))) : 0);
+export { ROT_MAX };
 
 export function useStudioState() {
   const search = useSyncExternalStore(noSubscribe, readSearch, serverSearch);
   const linkRead = search !== null;
   const query = useMemo(() => new URLSearchParams(search ?? ""), [search]);
+  // the mirror the link describes (also the room, and the mirror a visitor gets on switching to one)
   const fromLink = useMemo(() => fromQuery(query), [query]);
+  // the link as a design document (lib/design/document.ts): its piece, where it hangs, its tilt
+  // (no useMemo: the React Compiler memoizes it; a hand-made memo here stops it compiling this hook)
+  const linkItem = fromAddress(query).items[0];
+  const inLink = (k: Kind) => linkItem.piece.kind === k;
   const [ownKind, setOwnKind] = useState<Kind | null>(null);
   const kind = ownKind ?? kindOf(query);
   const [ownPiece, setOwnPiece] = useState<PieceSpec | null>(null);
-  const piece: PieceSpec | null = kind === "mirror" ? null : ownPiece?.kind === kind ? ownPiece : (kindOf(query) === kind ? pieceFromQuery(kind as PieceKind, query) : defaultPiece(kind as PieceKind));
+  const piece: PieceSpec | null = kind === "mirror" ? null : ownPiece?.kind === kind ? ownPiece : (inLink(kind) ? (linkItem.piece as PieceSpec) : defaultPiece(kind as PieceKind));
   const setPiece = (patch: Record<string, unknown>) => setOwnPiece({ ...(piece as PieceSpec), ...patch } as PieceSpec);
   // where the piece hangs, in cm (centre x, bottom y): the link's, until it is moved; always kept on the wall
   const [ownPlace, setOwnPlace] = useState<{ kind: Kind; x: number; y: number } | null>(null);
-  const linkPlace = kindOf(query) === kind && query.has("x") && query.has("y") ? { x: +query.get("x")! || 0, y: +query.get("y")! || 0 } : null;
+  const linkPlace = inLink(kind) ? linkItem.at : null;
   // what the visitor changed; until then the mirror is the one in the link
   const [own, setOwn] = useState<MirrorSpec | null>(null);
   const spec = own ?? fromLink;
@@ -50,17 +59,15 @@ export function useStudioState() {
   const px = place?.x ?? null, py = place?.y ?? null;
   // the piece's tilt on the wall, in degrees, clockwise; from the link until changed
   const [ownRot, setOwnRot] = useState<{ kind: Kind; rot: number } | null>(null);
-  const linkRot = kindOf(query) === kind ? clampRot(+(query.get("rot") ?? 0)) : 0;
+  const linkRot = inLink(kind) ? linkItem.rot : 0;
   const rot = piece && place ? (ownRot?.kind === kind ? ownRot.rot : linkRot) : 0;
   const setRot = (r: number) => setOwnRot({ kind, rot: clampRot(r) });
   const upload = query.get("upload") ?? undefined;
   const fromSlug = query.get("from") ?? undefined;
   // the customer's picture: a stored upload, or the one kept in this browser by the photo page
-  const pieceImage = useMemo(() => {
-    const im = piece && "image" in piece ? piece.image : undefined;
-    if (im !== "session") return im;
-    try { return sessionStorage.getItem(UPLOAD_KEY) ?? undefined; } catch { return undefined; }
-  }, [piece]);
+  // (read on each render, as before: the piece was a new object every time; "session" only comes from a link, so only in the browser)
+  const im = piece && "image" in piece ? piece.image : undefined;
+  const pieceImage = im === "session" ? sessionImage() : im;
   const setSpec = useCallback((next: (cur: MirrorSpec) => MirrorSpec) => setOwn((cur) => next(cur ?? fromLink)), [fromLink]);
   // three.js waits until the page is ready to use, so loading it never holds up the first taps
   const [awake, setAwake] = useState(false);
@@ -188,10 +195,9 @@ export function useStudioState() {
   const extra = new URLSearchParams();
   if (upload) extra.set("upload", upload);
   if (fromSlug) extra.set("from", fromSlug);
-  const sized = spec.ww !== DEFAULT_WALL_SIZE.ww || spec.wh !== DEFAULT_WALL_SIZE.wh ? `&ww=${spec.ww}&wh=${spec.wh}` : "";
-  const room = `r=${spec.room}&c=${wallParam(spec.wall)}${sized}`;
-  const at = px !== null ? `&x=${px}&y=${py}${rot ? `&rot=${rot}` : ""}` : "";
-  const href = `?${piece ? `${pieceToQuery(piece)}&${room}${at}` : toQuery(spec)}${extra.size ? `&${extra}` : ""}`;
+  // what is on screen, as a design document, written down as the address
+  const design = piece ? pieceDocument(spec, piece, place, rot) : mirrorDocument(spec);
+  const href = `?${toAddress(design)}${extra.size ? `&${extra}` : ""}`;
   useEffect(() => {
     if (!linkRead) return;
     // trailing write, keyed on the text of the link: a drag or a colour picker fires dozens of
@@ -200,7 +206,7 @@ export function useStudioState() {
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { linkRead, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
+  return { linkRead, design, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

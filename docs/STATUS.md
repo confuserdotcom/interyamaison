@@ -8,19 +8,22 @@ Last updated: 2026-12-03
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
-| Database e2e in CI | `alaerattale001/con-7-run-database-e2e-tests-in-ci`, PR #119 | CON-7 | In review, CI green. Needs the owner's yes to merge. |
+| Room sets out of git, step 1: manifest, bucket, publish script | `alaerattale001/con-14-move-room-sets-out-of-git-into-storage`, PR (see CON-14) | CON-14 | In review. Files still in git; nothing changes for visitors until the owner publishes. |
+| Admin redesign, stage 1: audit, ADR 0004, Tailwind + Astryx setup, shared kit | `alaerattale001/con-39-admin-kit`, PR #118 | CON-39 | Owner said yes to merge (2026-12-03) |
+| Design document type and address codec | `alaerattale001/con-17-design-document-type-and-codec-room`, PR #122 | CON-17 | In review. Needs the owner's yes to merge. |
 | Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
+| Saved designs: `designs` table, private-token functions, RLS | `alaerattale001/con-18-designs-table-with-row-level-security`, PR (see Linear CON-18) | CON-18 | In review. Local only; applying it to demo or live is the owner's step. |
 | Web order to atelier order: link column | `alaerattale001/con-23-link-column-from-orders-to-shop_orders`, PR (see Linear CON-23) | CON-23 | In review. Local only; demo and live are the owner's step. |
 | Web order to atelier order: the button | `alaerattale001/con-24-convert-to-atelier-order-action-on`, PR (see Linear CON-24), stacked on CON-23 | CON-24 | In review. Local only; demo and live are the owner's step. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
 
-1. CON-7: owner merges PR #119.
-2. CON-14: move room sets out of git, to Supabase Storage (ADR 0003, accepted). Then PR #103 can be rebased and merged.
-3. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
-4. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
-5. CON-9: measure the studio in the field.
+0. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-40 shell, CON-46 UI SDK, then CON-41 Inbox, CON-42 Orders, CON-43 the rest.
+1. CON-14: owner merges the PR. Then the owner (a) applies `20261215000001_room_sets_bucket.sql` to the remote project and (b) runs `publish.mjs --yes` (`docs/runbooks/assets.md`, "Moving the sets to storage"). Then a follow-up removes the files from the working tree.
+2. CON-17 onwards: saved designs by private link (ADR 0001, accepted).
+3. CON-23 onwards: convert a web order into an atelier order (ADR 0002, accepted).
+4. CON-9: measure the studio in the field.
 
 ## Linear map
 
@@ -32,27 +35,43 @@ All work is in Linear, team `CON`. Projects:
 | Design persistence and configurator | CON-15 to CON-21 |
 | Commerce to atelier bridge | CON-22 to CON-25 |
 | 3D visual quality | CON-26 to CON-33 |
-| Admin v2 (frozen) | CON-34 to CON-36 |
+| Admin v2 (merged, #114) | CON-34 to CON-36 |
+| Admin redesign | CON-39 onwards |
 | Backlog and ideas | CON-37 |
 
 Linear documents in project "Foundations": "Strategy summary", "How to pick up work", "Glossary".
 
 ## Blocked, or waiting for the owner
 
-- Admin v2 (CON-34): frozen; its uncommitted changes are the owner's to decide.
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
 
-### 2026-12-03 (late night, CON-24)
+### 2026-12-03 (late night)
 
+- PR #119 (CON-7) merged with the owner's yes.
+- CON-14, step 1 of ADR 0003: `lib/roomFiles.json` manifest tells the studio where each set file is; `scripts/rooms/manifest.mjs` and `publish.mjs`; `room-sets` bucket (public read, service-key write only) with `tests/db/roomsets.test.ts`; `budget.mjs` reads the manifest; `e2e:studio` checks each set comes from the manifest's base.
+- Proven locally: published all 75 files to the local bucket, built, `e2e:studio` passed at 1440 (116 checks) and 390 (121), every set downloaded from storage. Committed manifest stays on `/rooms/`.
+- PR #103 (salon and style sets, CON-26) is already merged: main holds all 75 room files, nothing left to rebase.
+- Next step: owner merges the CON-14 PR, then runs the two remote steps.
+- CON-7 (PR #119) merged. CON-14 (PR #121): CI green, waits for the owner.
+- CON-17: `lib/design/document.ts`, the design document (ADR 0001). A versioned value: room, style, décor, floor, wall, wall size and `items[]` (a piece, where it hangs, its tilt). `fromAddress` reads any studio address into it, `toAddress` writes it back, `parseDocument` checks one kept as JSON with the same limits as a link. The studio hook now reads and writes the address through it.
+- Proven: for every link in the fixtures, the address the studio writes is character for character the one it wrote before (a test keeps the old logic as the oracle). One fix on purpose: piece links now keep style, décor and floor (before, `?type=neon&st=riad` lost the riad style on the next change).
+- Checks: `npm run check` green (60 link and document tests, room budget ok), build ok; studio e2e, studio-link e2e and price parity pass at 1440×900 and 390×844 on a local production build.
+- Flaky: the first studio e2e run failed 4 camera and LED-glow checks at both sizes; the rerun passed all. Logged as CON-45 (Backlog).
+- Next step: owner merges the CON-17 PR; then CON-18.
+### 2026-12-03 (late night, CON-18)
+- New migration `20261215000002_designs.sql`. Visitors reach a design only by its 64-hex token, through `save_design`, `open_design` and `update_design`. The team can read designs but not write them. Saves are rate-limited per visitor and site-wide.
+- `tests/db/designs.test.ts`: 8 cases, all pass. They caught a real hole: the shape check returned null for a document with no `items`, and a null check lets the row in. Fixed with `coalesce(…, false)`, and the rule is now in `docs/runbooks/db.md`.
+- How it was tested: the Mac disk was nearly full, so there was no room for a second local Supabase. The migration was applied to the shared local database for the test run, then dropped again, so the shared DB is as before.
+- `lib/db/types.ts` was edited by hand for the new table and functions. Regenerating from the shared DB would have pulled in other branches' schema.
+- Next step: CON-19, the studio's "save my design" button (server action, `ipHash`, `parseDocument`). It needs CON-17 (PR #122) merged first.
+### 2026-12-03 (late night, CON-23)
+### 2026-12-03 (late night, CON-24)
 - CON-24: "Créer la commande atelier" on `/admin/commandes/[ref]`. One database function, `convert_shop_order`, creates or finds the client, the atelier order, its lines (plus delivery) and the "created" event, all or nothing. Amounts are copied as charged, never re-priced; lines that do not add up are refused. A second call returns the same atelier order. Once converted, the web order shows a link to it instead of the button.
 - Money taken on the website is not copied into payments (no method or date exists for it); both screens say to record it by hand. Follow-up: CON-52 (needs the owner's yes: payment flows).
 - Checks: `tests/db/convert.test.ts` 6 pass, `tests/db/shoplink.test.ts` 5 pass (migrations applied to the local DB for the run, then removed again); `lib/admin/convert.test.ts` 4 pass; `npm run check` exit 0, 870 tests; the browser walk `scripts/e2e/bridge.mjs` passes at 1440×900 and 390×844 on a production build (it ships with CON-25).
 - Next step: CON-25, put `scripts/e2e/bridge.mjs` in `package.json` and CI.
-
-### 2026-12-03 (late night, CON-23)
-
 - CON-23: new column `orders.shop_order_id`, unique, with a foreign key to `shop_orders` (`on delete restrict`). Only the server can set it: `authenticated` may update only status, due date and note on orders. Test `tests/db/shoplink.test.ts`: 5 cases pass.
 - Tested the same way as CON-18: the migration was applied to the shared local DB for the run, then dropped again.
 - On the shared local DB, 3 tests in `tests/db/roles.test.ts` fail with or without this column. The likely cause is the schema of other branches on that DB. CI runs a clean DB.
@@ -65,6 +84,17 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `e2e:quotes` was stale (the studio's quote button had changed); fixed. Passes at 1440 and 390 locally and in CI.
 - Gap found and closed: with the server charging 100 MAD more than the page showed, the database job still passed. `e2e:shop` now reads the stored order subtotal from the local database and compares it with the page. Proven in CI: red with the wrong price, green after the revert.
 - Next step: owner merges PR #119. Then CON-14.
+
+### 2026-12-03 (night): admin redesign, stage 1 (CON-39)
+
+- Owner: the admin is ugly and hard to use. Decisions: Astryx components, Tailwind 4, Bklit charts, `motion`; atelier and web shop merge into one Inbox and one Orders list; ship one area per PR. PR #114 (Admin v2) and #116 (CON-8) merged.
+- Done on `alaerattale001/con-39-admin-kit`, in its own worktree `../site-con-39` so it never mixes with other sessions' work in `site/`:
+  - ADR 0004 and the spec `specs/2026-12-03-admin-redesign.md` (audit, principles, motion, target navigation).
+  - Tailwind 4 and the Astryx Interya theme, loaded only by `app/admin/layout.tsx`.
+  - Kit in `components/admin/ui/` with pure helpers in `lib/admin/ui/` (tested).
+  - Phone touch targets: Astryx controls grow to 44 px under 640 px wide (`app/admin/astryx.css`). Old `admin.css` form rules skip Astryx fields.
+- Not done: the command palette (moves with the shell, CON-40). No page uses the kit yet.
+- Note: branch `alaerattale001/con-39-admin-redesign-foundation` holds the CON-16 commits made from `site/`; it is not the CON-39 branch.
 
 ### 2026-12-03 (evening)
 
