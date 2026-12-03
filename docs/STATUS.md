@@ -9,7 +9,8 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Database e2e in CI | `alaerattale001/con-7-run-database-e2e-tests-in-ci`, PR #119 | CON-7 | In review, CI green. Needs the owner's yes to merge. |
-| Studio: the salon room and style sets | `feat/visualizer-salon`, PR #103 | CON-26 | Open. Owner chose to wait: it adds about 90 MB of room files to git. Merge after CON-14 moves room sets out of git and the owner has looked at the preview. |
+| Studio P4 close-out: floor mirror, sun shadows by the hour, close-up fix, living-room throw | `chore/close-p4` (worktree `../site-close-p4`) | CON-47 | Pushed, `main` merged in. PR next, after `npm run check` and the studio e2e at 1440 and 390. |
+| Studio: the salon room and style sets | PR #103, merged into `main` as `3d26533` | CON-26 | Merged. Linear still showed In Review; moved to Done on 2026-12-03. |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 
 ## Next, in order
@@ -29,7 +30,7 @@ All work is in Linear, team `CON`. Projects:
 | Foundations | CON-5 to CON-14, CON-38 |
 | Design persistence and configurator | CON-15 to CON-21 |
 | Commerce to atelier bridge | CON-22 to CON-25 |
-| 3D visual quality | CON-26 to CON-33 |
+| 3D visual quality | CON-26 to CON-33, CON-47, CON-48 |
 | Admin v2 (frozen) | CON-34 to CON-36 |
 | Backlog and ideas | CON-37 |
 
@@ -41,6 +42,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (studio, evening)
+
+- Found the P4 close-out work on `chore/close-p4`, in a macOS temp folder with uncommitted changes. Moved the worktree to `../site-close-p4`, committed, pushed. Linear: CON-47 (the close-out) and CON-48 (lived-in looks like furnished).
+- The living-room throw fell through the sofa and the floor. Cause: the shell's floor and walls face away from the room, and Blender's cloth passes through a face from its back. `drape()` now lands cloth on solid blocks behind them.
+- The throw's linen scan maps pushed `living` to 5.00 / 5 MB. Colour map only now: 4.46 / 5 MB.
+- Finding (CON-48): the studio looks over the back of the sofa, so lived-in cues on the sofa barely show. Lived-in cues go inside the default shot from now on.
+- Next step: PR for CON-47, then CON-48 room by room.
 
 ### 2026-12-03 (night)
 
