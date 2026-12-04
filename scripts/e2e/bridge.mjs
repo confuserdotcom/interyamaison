@@ -43,6 +43,8 @@ const screenRules = async (b, name) => {
 
 const signIn = async (x) => {
   await x.go(`${base}/admin/login`);
+  // a second browser on a busy CI runner can take longer than fill's 5 s to show the form
+  check(await x.wait(`!!document.querySelector('input[name="email"]')`, 15000), `${tag}: the sign-in form shows`);
   await x.fill('input[name="email"]', team.staff.email);
   await x.fill('input[name="password"]', team.staff.password);
   await x.click("[data-login]");
@@ -94,4 +96,4 @@ b.close();
 
 const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("shop_order_id", o.shop_order_id);
 check(count === 1, `${tag}: exactly one atelier order`);
-done();
+process.exit(done() ? 1 : 0);
