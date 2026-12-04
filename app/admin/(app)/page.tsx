@@ -150,7 +150,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       what: `Livrer la commande ${o.ref}${o.city ? `, ${o.city}` : ""}`, at: null, late: false, when: "Prête", hook: {},
     })),
     ...(shopLeads ? [{
-      key: "leads", kind: "shop" as const, who: `${shopLeads} demande${shopLeads > 1 ? "s" : ""} boutique`, href: "/admin/demandes",
+      key: "leads", kind: "shop" as const, who: `${shopLeads} demande${shopLeads > 1 ? "s" : ""} boutique`, href: "/admin/requests?kind=lead",
       what: "Photos, messages et commandes non terminées", at: null, late: false, when: "", hook: { "data-today-leads": String(shopLeads) },
     }] : []),
     ...g.late.map((d): Row => ({

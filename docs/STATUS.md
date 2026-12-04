@@ -9,8 +9,7 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | next: CON-41 Inbox | CON-41 to CON-43 | Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`, #125 (CON-46) as `4524f26`. |
-| e2e scripts exit with their failure count | PR #133 | CON-59 | CI green on `b448054`. Waiting for the merge, which site-0d does from its session with the owner's yes. |
+| Admin redesign, one area per PR | CON-41 Inbox: PR opened from `alaerattale001/con-41-admin-redesign-3-one-inbox-requests` | CON-41 to CON-43, CON-66 | Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`, #125 (CON-46) as `4524f26`. CON-41 waits for CI and the owner's yes. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -57,6 +56,16 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-04: one Inbox (CON-41)
+
+- `/admin/requests` is now the one Inbox: atelier requests, shop messages (leads), web orders to confirm, reviews and after-sales, in one list. Tabs À traiter / En cours / Tout with counts; one chip per source; search by name, phone or number. Anything waiting more than 24 h is red and on top.
+- Pure rules in `lib/admin/inbox.ts` (16 tests): which status sits in which tab, lateness, sort, paging, the address. Old addresses keep working: `?tab=new|waiting|quoted|won|lost|spam`, and `/admin/demandes` now redirects to `?kind=lead`.
+- Reading lives in `app/admin/(app)/requests/load.ts`: each source in parallel, at most 300 rows each.
+- `requests.mjs`: studio selectors were stale since the studio redesign (#132), because the script is not in CI (CON-64). The 44 px check now runs on phone only, as on the other admin scripts (CON-46). Inbox rows are found by this run's phone number, as a shared local database holds hundreds of late requests.
+- Proof: `npm run check` green (993 tests). `e2e:requests` and `admin-nav` pass at 1440×900 and 390×844.
+- Left: `requests/AutoSubmit.tsx` is now unused (CON-65, needs the owner's yes to delete). Request detail as a conversation is CON-66.
+- Next: CON-66, then CON-42 Orders.
 
 ### 2026-12-04 (early): e2e scripts that hid failures (CON-59)
 
