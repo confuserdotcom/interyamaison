@@ -80,7 +80,7 @@ jobs:
       - run: npm run db:seed-users
       - run: npm run test:db
       - run: npm run build
-      - name: Shop, price, quote and web-to-atelier checks
+      - name: Shop, price, quote, web-to-atelier and saved-design checks
         run: |
           npx next start -p 3112 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
@@ -88,3 +88,4 @@ jobs:
           npm run e2e:price
           npm run e2e:quotes
           npm run e2e:bridge
+          npm run e2e:design
