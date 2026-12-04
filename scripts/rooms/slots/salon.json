@@ -115,7 +115,8 @@
         ]
       },
       "hang": 0.4,
-      "frames": 80
+      "frames": 80,
+      "mat": "linen-stone"
     }
   ]
 }
