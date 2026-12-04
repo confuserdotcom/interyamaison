@@ -73,7 +73,7 @@ if (!phone) {
 check(await b.ev(`!document.querySelector('[role=main] form button')?.textContent.includes('Se déconnecter')`), `${tag}: no sign-out in the page body`);
 
 // lists: a table on desk, cards on the phone; j/k move between rows
-for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quotes"], ["/admin/requests", "requests"], ["/admin/clients", "clients"]]) {
+for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quotes"], ["/admin/clients", "clients"]]) {
   await b.go(`${base}${path}`);
   const table = await b.ev(`(() => { const t = document.querySelector('[data-${attr}-table]'); return !!t && !!t.offsetParent; })()`);
   const cards = await b.ev(`(() => { const c = document.querySelector('.dt-cards'); return !!c && !!c.offsetParent; })()`);
@@ -87,6 +87,15 @@ for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quot
   }
   check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} ${attr}: no sideways scroll`);
 }
+
+// the Inbox is one list of rows at every size (CON-41); j/k move between them too
+await b.go(`${base}/admin/requests?tab=all`);
+check(await b.wait("!!document.querySelector('[data-list] [data-inbox-row]')"), `${tag} inbox: rows listed`);
+if (!phone) {
+  await b.key("j"); await b.key("j");
+  check(await b.ev(`document.activeElement === document.querySelectorAll('[data-list] a.dt-main')[1]`), `${tag} inbox: j moves to the second row`);
+}
+check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} inbox: no sideways scroll`);
 
 // search page
 await b.go(`${base}/admin/search?q=C-2026`);
