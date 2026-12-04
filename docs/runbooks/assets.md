@@ -56,10 +56,11 @@ The cue is a cloth left on the furniture under the mirror: a throw, a towel or a
 - `on`: what it lies on. A piece id from the same layout, or a block `{ "at": centre, "size": [w, h, d] }` for a surface drawn in code (the bath slab, the salon counter in `components/studio/rooms.tsx`).
 - `hang`: metres that hang over the front edge. Only `at[0]` (left/right) counts; height and depth come from the support.
 - `pin` (optional): metres at the back held still while the rest falls. Without it a cloth hanging over an edge slides off whole: Blender's cloth friction does not hold it. Defaults to the part that stays on top.
-- In generated layouts the same goes in `slots/<room>.json` with `"role": "cloth"`; `kits.json` gives each style's fabric (`cloth.mat`).
+- In generated layouts the same goes in `slots/<room>.json` with `"role": "cloth"`; `kits.json` gives each style's fabric (`cloth.mat`). A `"mat"` on the slot wins over the kit: use it where the style's fabric disappears against that room's furniture (the salon towels are stone for that reason).
+- Pick a fabric that stands out from what it lies on. Rust on dark wood, or charcoal on dark wood, barely shows.
 - Keep the id `lived-throw…`, `lived-towel…` or `lived-jacket…`: `pack.mjs` keeps those in the lite set for phones.
 
-`node scripts/e2e/decor.mjs http://localhost:3123 1440 900 <shots-dir>` (and `390 844`) checks that each set looks different between "furnished" and "lived in" from the first view, and saves side-by-side pictures.
+`node scripts/e2e/decor.mjs http://localhost:3123 1440 900 <shots-dir>` (and `390 844`) checks that each set looks different between "furnished" and "lived in" from the first view, and saves side-by-side pictures. It counts the share of the view whose colour changes visibly and needs at least 1% (the best set before CON-48 reached 0.8%). On phone the studio controls still cover the furniture under the mirror, so most sets stay under 1% at 390×844 until CON-63 is done.
 
 ## Where the files live
 
