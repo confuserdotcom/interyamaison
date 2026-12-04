@@ -9,7 +9,8 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | PR #125 (CON-46 UI SDK) | CON-46, then CON-41 to CON-43 | Owner said yes to merge #125 (2026-12-03). Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`. |
+| Admin redesign, one area per PR | next: CON-41 Inbox | CON-41 to CON-43 | Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`, #125 (CON-46) as `4524f26`. |
+| e2e scripts exit with their failure count | PR #133 | CON-59 | CI green on `b448054`. Waiting for the merge, which site-0d does from its session with the owner's yes. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -55,6 +56,15 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-04 (early): e2e scripts that hid failures (CON-59)
+
+- Six scripts ended with a bare `done()`: `bridge`, `client-reviews`, `invoices`, `push`, `reviews`, `whatsapp`. They printed FAIL but exited 0, and could hang for hours. `bridge` runs in CI, so its check could never go red. All six now end with `process.exit(done() ? 1 : 0)`.
+- Guard: `lib/e2e/exitRule.test.ts` runs in `npm run check` and fails if any script that uses `checker()` forgets this. Rule written in `runbooks/testing.md`.
+- The fix exposed two timing failures, both fixed: `client-reviews` read the publish button before the loading skeleton was gone; `bridge` gave a second browser only 5 s to show the sign-in form on CI.
+- Proof: a forced failure in `client-reviews` exits 1 at once. `client-reviews`, `reviews` and `invoices` pass at 1440 and 390. CI green on `b448054`, including `e2e:bridge`. `push` and `whatsapp` were not run (they need the fake services).
+- Locally, `bridge` fails if the shared local database lags behind `main`'s migrations. Run `npx supabase migration up --local` first (noted in CON-51).
+- Next: CON-41 Inbox.
 
 ### 2026-12-03 (late night): UI SDK and the agent bridge (CON-46)
 
