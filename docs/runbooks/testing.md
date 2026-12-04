@@ -47,7 +47,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:motion` | Animations respect "reduce motion" |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews`, `e2e:budget` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes` and `e2e:bridge` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge` and `e2e:design` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|
@@ -55,6 +55,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:requests` | Public forms to the admin inbox and replies |
 | `npm run e2e:quotes` | Request to quote to order, deposit, versions |
 | `npm run e2e:bridge` | A web order becomes an atelier order: same client, lines, total, deposit; money taken online is flagged; converting again (a second tab) opens the same atelier order |
+| `npm run e2e:design` | "Save and share" in the studio: the private link opens, in a new browser, the same address, summary and price; a change offers "Save again"; an unknown link is a 404 |
 | `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
 | `npm run e2e:clientlink` | The client's follow-up page |
 | `npm run e2e:production` | Workshop steps and the production board |
@@ -88,6 +89,7 @@ metrics line per page. The redesign spec uses it for before and after.
 | A page or a component | `pages`, `keyboard`, `screen-reader` at both sizes |
 | Prices, cart, checkout | `e2e:shop`, `e2e:price` |
 | Web orders in the admin, or the atelier order | `e2e:bridge`, `npm run test:db` |
+| Saving or opening a design (`/[lang]/design/[token]`) | `e2e:design`, `npm run test:db` |
 | The 3D studio | `e2e:studio`, `studio-link`, `e2e:export` |
 | A room set | `node scripts/rooms/budget.mjs`, `e2e:studio` |
 | A migration or RLS | `npm run test:db`, then the e2e for that admin area |

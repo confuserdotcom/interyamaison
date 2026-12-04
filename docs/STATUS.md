@@ -24,13 +24,14 @@ Merged on 2026-12-03, with the owner's yes:
 | "Convert to atelier order" | #127, `37086ad` | CON-24 | `20261216000002_convert_shop_order` applied |
 | Browser test of the conversion, in CI | #128, `357be28` | CON-25 | none needed |
 | Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
+| "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already applied) |
 
 The live database ("Interya") now has every migration in `main`, up to `20261216000002`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
 0. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-40 shell, CON-46 UI SDK, then CON-41 Inbox, CON-42 Orders, CON-43 the rest.
-1. CON-19: "Save my design" and "Share" in the studio. The live database is ready for it.
+1. CON-19: "Save my design" and "Share" in the studio: in review. Follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
 2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 4. CON-9: measure the studio in the field.

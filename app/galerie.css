@@ -747,6 +747,19 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .studio-export { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .studio-export .studio-note { flex-basis: 100%; margin: 0; }
 .studio-export .btn:disabled { opacity: 0.6; cursor: progress; }
+/* "Save and share" (CON-19): the button, then the private link with its copy and WhatsApp actions */
+.studio-save { display: grid; gap: 12px; }
+.studio-save > .btn { justify-self: start; width: auto; }
+.studio-save .btn:disabled { opacity: 0.6; cursor: progress; }
+.studio-save .form-error { margin: 0; }
+.studio-save-link { display: grid; gap: 12px; }
+.studio-save-link .studio-note { margin: 0; }
+.studio-save-link label { display: grid; gap: 6px; font-size: 0.9375rem; color: var(--ink); }
+.studio-save-link input { width: 100%; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 0.875rem/1.4 var(--font-text), system-ui, sans-serif; text-overflow: ellipsis; }
+.studio-save-link input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+.studio-save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.studio-save-actions .btn { width: auto; }
+.studio-save-actions .link { display: inline-flex; align-items: center; min-height: 44px; }
 .studio-bar { display: none; }
 .sheet-handle { display: none; }
 @media (max-width: 900px) {
