@@ -10,6 +10,7 @@ Last updated: 2026-12-03
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | PR #125 (CON-46 UI SDK) | CON-46, then CON-41 to CON-43 | Owner said yes to merge #125 (2026-12-03). Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`. |
+| Studio field numbers (`studio_perf` event), and the studio no longer fails without WebGL | branch `alaerattale001/con-9-measure-the-studio-in-the-field-time-to` | CON-9 | In review. No migration. Counts only once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel (owner). |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -32,7 +33,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 1. CON-19: "Save my design" and "Share" in the studio. The live database is ready for it.
 2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-4. CON-9: measure the studio in the field.
+4. CON-9: measure the studio in the field (in review). Then CON-62: the two-week baselines.
 
 ## Linear map
 
@@ -55,6 +56,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-03 (night): studio field numbers (CON-9)
+
+- Done: one `studio_perf` event per studio visit, sent to PostHog when the visitor leaves (`lib/analytics/studioPerf.ts`, `components/studio/fieldStats.ts`). Fields and meaning: `docs/quality/METRICS.md`. Browser test `scripts/e2e/studio-perf.mjs`, in CI, at both sizes.
+- Found and fixed: without WebGL the whole studio page failed ("This page couldn't load"). The Canvas's `fallback` prop never showed the flat drawing (it is canvas content, always mounted). A small error boundary (`SceneGuard` in `Scene.tsx`) now shows it, and other 3D errors also go to Sentry. The test checks this with WebGL turned off.
+- Not done: nothing is counted until `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production (owner). Baselines after two weeks: CON-62.
+- Next: CON-53.
 
 ### 2026-12-03 (late night): UI SDK and the agent bridge (CON-46)
 

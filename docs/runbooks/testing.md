@@ -29,7 +29,7 @@ npx next build && npx next start -p 3112
 
 Then run any of these from the first terminal. Most run at both sizes, 1440×900 and 390×844, on their own.
 
-**No database needed** (CI runs the first five on every pull request):
+**No database needed** (CI runs the first six on every pull request):
 
 | Command | Checks |
 |---|---|
@@ -37,6 +37,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/pages.mjs http://localhost:3112 1440 900` | Every sitemap page loads with no error (also run at `390 844`) |
 | `node scripts/e2e/keyboard.mjs http://localhost:3112 390 844` | Everything can be reached and used with the keyboard |
 | `node scripts/e2e/studio-link.mjs http://localhost:3112 390 844` | A studio link opens the same piece |
+| `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
 | `npm run e2e:price` | The price shown equals the price the server charges |
@@ -88,7 +89,7 @@ metrics line per page. The redesign spec uses it for before and after.
 | A page or a component | `pages`, `keyboard`, `screen-reader` at both sizes |
 | Prices, cart, checkout | `e2e:shop`, `e2e:price` |
 | Web orders in the admin, or the atelier order | `e2e:bridge`, `npm run test:db` |
-| The 3D studio | `e2e:studio`, `studio-link`, `e2e:export` |
+| The 3D studio | `e2e:studio`, `studio-link`, `studio-perf`, `e2e:export` |
 | A room set | `node scripts/rooms/budget.mjs`, `e2e:studio` |
 | A migration or RLS | `npm run test:db`, then the e2e for that admin area |
 | An admin area | its `e2e:<area>` |
