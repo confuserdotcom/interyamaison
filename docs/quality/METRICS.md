@@ -53,6 +53,8 @@ The studio sends one `studio_perf` event to PostHog per visit, when the visitor 
 
 Nothing personal is in it: no text, no sizes, no address, no device name. `scripts/e2e/studio-perf.mjs` checks the keys, in CI.
 
-Collection started when CON-9 reached production. The baselines come two weeks after that (CON-62).
+To verify a preview, open `/fr/creer`, choose a piece, and leave the studio after it renders. Confirm one `studio_perf` event in the preview analytics project and inspect its properties. Repeat with WebGL disabled and check for `flat_reason = no_webgl`.
+
+Record the production collection start date after confirming the first event from the live release. CON-62 uses the following 14 days of production visits for the baselines. Exclude preview and local test traffic.
 
 Once two weeks of numbers exist for a metric, write its baseline here with the date, and decide its target in a Linear issue.

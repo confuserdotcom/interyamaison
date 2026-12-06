@@ -17,7 +17,13 @@ const ALLOWED = new Set(["ready_ms", "set_ms", "start_tier", "tier", "fps", "slo
 async function visit(noWebgl) {
   const tag = `${W}×${H}${noWebgl ? " no WebGL" : ""}`;
   const b = await open(+W, +H, { noWebgl });
-  await b.go(`${root}/en/configurateur?type=neon&text=Private%20name&r=living`);
+  const lang = noWebgl ? "fr" : "en";
+  if (noWebgl) {
+    await b.go(`${root}/fr/creer`);
+    await b.click('a.create-card[href^="/fr/configurateur"]');
+  } else {
+    await b.go(`${root}/en/configurateur?type=neon&text=Private%20name&r=living`);
+  }
   const started = await b.wait(`!!window.__studioCost || !!document.querySelector('[data-flat]')?.offsetHeight`, 15000);
   check(started, `${tag} the studio shows the 3D view or the flat drawing`);
   if (noWebgl) {
@@ -28,7 +34,7 @@ async function visit(noWebgl) {
   check(await b.ev(`window.__studioPerf === undefined`), `${tag} nothing is sent while the visitor is still in the studio`);
 
   // leave through a link of the site (no page load): the studio closes and says what it measured
-  const href = await b.ev(`(() => { const a = [...document.querySelectorAll('a[href^="/en"]')].find((a) => !a.href.includes('configurateur')); a?.click(); return a?.getAttribute('href'); })()`);
+  const href = await b.ev(`(() => { const a = [...document.querySelectorAll('a[href^="/${lang}/"]')].find((a) => !a.href.includes('configurateur')); a?.click(); return a?.getAttribute('href'); })()`);
   check(!!href, `${tag} a link out of the studio (${href})`);
   check(await b.wait(`!!window.__studioPerf`, 8000), `${tag} leaving the studio makes the event`);
   const e = await b.ev(`window.__studioPerf`);
