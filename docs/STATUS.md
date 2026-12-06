@@ -12,8 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | next: CON-66, then CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
-| Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI green. Before merge: owner runs `publish.mjs --yes`, the rewritten `lib/roomFiles.json` is committed, `main` merged in. |
-| Studio measurement in the field | PR #136, worktree `../site-con-9` | CON-9 | CI red: `390×844 frame rate measured (undefined fps over 0 frames)`. |
+| Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI red on purpose until the owner runs `node scripts/rooms/publish.mjs --yes` (two lite sets were repacked to fit 1.5 MB). Then commit the rewritten `lib/roomFiles.json`, CI goes green, merge. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -33,12 +32,12 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 
 ## Next, in order
 
-0. CON-9 (#136): make CI green, merge.
-1. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
-2. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-66 request detail as a conversation, CON-42 Orders, CON-43 the rest.
-3. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
-4. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
-5. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
+0. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
+1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-66 request detail as a conversation, CON-42 Orders, CON-43 the rest.
+2. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
+3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
+4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
+5. CON-62: the studio's two-week field baselines (CON-9 merged; counts start once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel).
 
 ## Linear map
 
@@ -68,6 +67,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - This file brought up to date: #135 merged, #134 and #136 in flight, the owner's standing yes on merges.
 - The shared `site/` checkout sits on `alaerattale001/con-39-admin-redesign-foundation`, merged long ago as #118, with several sessions on it. Each task works in its own `../site-<issue>` worktree; leave `site/` alone until those sessions finish, then switch it to `main`.
 
+### 2026-12-07 (CON-9)
+
+- Merged current main into the feature branch and added the French entry path to the flat-view browser test. Production build and studio browser checks passed at 390×844 and 1440×900 with WebGL available and disabled.
+- All six telemetry unit tests passed. A French visit from `/fr/creer` sent one HTTP beacon to a local collector after two exit signals. The payload contained only the expected timing, quality, fallback and sender properties.
+- Lint and type checking passed. The full unit run had 998 passes and two failures in the existing Oujda reminder-time assertions. Capability generation, admin token and theme checks, and room budgets passed separately.
+- Next: publish the feature branch, open the PR, verify CI and an actual preview event in PostHog, and obtain review. The production collection start is unverified. CON-62 tracks the two-week field baseline.
+
 ### 2026-12-04: one Inbox (CON-41)
 
 - `/admin/requests` is now the one Inbox: atelier requests, shop messages (leads), web orders to confirm, reviews and after-sales, in one list. Tabs À traiter / En cours / Tout with counts; one chip per source; search by name, phone or number. Anything waiting more than 24 h is red and on top.
@@ -86,6 +92,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Proof: a forced failure in `client-reviews` exits 1 at once. `client-reviews`, `reviews` and `invoices` pass at 1440 and 390. CI green on `b448054`, including `e2e:bridge`. `push` and `whatsapp` were not run (they need the fake services).
 - Locally, `bridge` fails if the shared local database lags behind `main`'s migrations. Run `npx supabase migration up --local` first (noted in CON-51).
 - Next: CON-41 Inbox.
+
+### 2026-12-03 (night): studio field numbers (CON-9)
+
+- Done: one `studio_perf` event per studio visit, sent to PostHog when the visitor leaves (`lib/analytics/studioPerf.ts`, `components/studio/fieldStats.ts`). Fields and meaning: `docs/quality/METRICS.md`. Browser test `scripts/e2e/studio-perf.mjs`, in CI, at both sizes.
+- Found and fixed: without WebGL the whole studio page failed ("This page couldn't load"). The Canvas's `fallback` prop never showed the flat drawing (it is canvas content, always mounted). A small error boundary (`SceneGuard` in `Scene.tsx`) now shows it, and other 3D errors also go to Sentry. The test checks this with WebGL turned off.
+- Not done: nothing is counted until `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production (owner). Baselines after two weeks: CON-62.
+- Next: CON-53.
 
 ### 2026-12-03 (late night): UI SDK and the agent bridge (CON-46)
 

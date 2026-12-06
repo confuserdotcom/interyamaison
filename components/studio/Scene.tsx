@@ -4,7 +4,7 @@ import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMon
 import { Bloom, EffectComposer, LUT, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { LookupTexture, ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type V3, closeup, lensFov } from "@/lib/closeup";
 import { HOME, ORBIT } from "@/lib/camera";
@@ -12,6 +12,8 @@ import { daylight } from "@/lib/daylight";
 import { gradeAt, lutData } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
+import { type FlatReason } from "@/lib/analytics/studioPerf";
+import { fieldStats } from "./fieldStats";
 import { EXPORT_QUALITY, QUALITY, type Quality, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
 import { type Network, roomSetUrl } from "@/lib/roomSet";
 import { readDevice, startTier } from "@/lib/deviceTier";
@@ -308,6 +310,43 @@ function Budget({ tier }: { tier: number }) {
 }
 
 /**
+ * Field numbers (CON-9, ./fieldStats.ts): the first frame, then the gap between frames while
+ * the view is drawn. Frames drawn at export quality (the downloadable picture) are left out.
+ */
+function FieldProbe({ high }: { high: boolean }) {
+  useFrame((_, delta) => { if (!high) fieldStats.frame(delta * 1000); });
+  return null;
+}
+
+/** The flat drawing stands in for the 3D view: counted once, then shown. */
+function Flat({ reason, children }: { reason: FlatReason; children: ReactNode }) {
+  useEffect(() => { fieldStats.flat(reason); }, [reason]);
+  return <>{children}</>;
+}
+
+/**
+ * When the 3D view cannot start or breaks, the flat drawing takes its place instead of the whole
+ * page failing. The usual cause is a device without WebGL (old phones, locked-down machines): an
+ * expected limit, so it is only counted. Anything else is a bug, so it also goes to Sentry (when
+ * a DSN is set, loaded the same lazy way as instrumentation-client.ts).
+ * The Canvas's own `fallback` prop is not enough: it is content inside the <canvas> element,
+ * shown only by browsers with no canvas at all, and always mounted otherwise.
+ */
+class SceneGuard extends Component<{ fallback: ReactNode; children: ReactNode }, { reason: FlatReason | null }> {
+  state: { reason: FlatReason | null } = { reason: null };
+  static getDerivedStateFromError(e: unknown) {
+    return { reason: /webgl/i.test(String((e as Error)?.message ?? e)) ? "no_webgl" : "scene_error" } as const;
+  }
+  componentDidCatch(e: unknown) {
+    if (this.state.reason === "no_webgl" || !process.env.NEXT_PUBLIC_SENTRY_DSN) return;
+    import("@sentry/nextjs").then((Sentry) => Sentry.captureException(e)).catch(() => { /* reporting must not break the page */ });
+  }
+  render() {
+    return this.state.reason ? <Flat reason={this.state.reason}>{this.props.fallback}</Flat> : this.props.children;
+  }
+}
+
+/**
  * The lens follows the view's shape: about a 35 mm lens on a wide screen, wider on a tall
  * phone so the wall still fits across (lib/closeup.ts lensFov).
  */
@@ -404,99 +443,105 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
   const [life, setLife] = useState(0);
+  useEffect(() => { fieldStats.tier(tier); }, [tier]);
+  useEffect(() => { if (setShown) fieldStats.set(); }, [setShown]);
   if (lost) return (
     <>
-      {fallback}
+      <Flat reason="context_lost">{fallback}</Flat>
       {retry && <button type="button" className="chip studio-retry" onClick={() => { setLost(false); setLife((n) => n + 1); }}><span>{retry}</span></button>}
     </>
   );
 
   return (
-    <Canvas
-      key={life}
-      // drawn only when something changes: a still room costs the device nothing (battery, heat)
-      frameloop="demand"
-      onCreated={({ gl }) => {
-        // start on the step this device can hold, before the first frame; the monitor moves it from there
-        // a test can pin a step before the page loads (window.__studioTier, scripts/e2e/budget.mjs)
-        const pin = (window as unknown as { __studioTier?: number }).__studioTier;
-        const start = pin === 0 || pin === 1 || pin === 2 ? pin : startTier(readDevice(gl.getContext()));
-        if (start === pin) setPinned(true);
-        setTier(start);
-        setSetLod(QUALITY[start].setLod);
-        const c = gl.domElement;
-        c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
-      }}
-      shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
-      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
-      camera={{ position: [Math.min(HOME.position[0], width / 2 - 0.3), HOME.position[1], Math.min(HOME.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
-    >
-      <RoomSize.Provider value={roomM}>
-      {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
-      {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
-      <color attach="background" args={[wallHex(spec.wall)]} />
-      <Lens />
-      <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
-      {/* the sun through the window: one soft shadow that follows the hour (its direction, how
-          dark, how soft). Its blur is set in cm on the floor and turned into texels for the map
-          size, held between 2 and 5 (wider PCF blur costs more taps than it is worth). Once the sun is down the shadow map stops updating, so there is
-          no shadow pass at night; castShadow itself stays on, because switching it recompiles every
-          material in the room (a visible stall the first time the hour crosses sunrise or sunset). */}
-      <directionalLight
-        key={q.shadow}
-        position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow shadow-autoUpdate={day.sun > 0.02}
-        shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0006} shadow-normalBias={0.01}
-        shadow-radius={Math.min(5, Math.max(2, (day.shadowSoft / 100) * (q.shadow / (2 * half)) / 2))}
-        shadow-intensity={day.shadowDark}
-        shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={Math.max(3, rb.height / 100)} shadow-camera-bottom={-1}
-      />
+    <SceneGuard key={life} fallback={fallback}>
+      <Canvas
+        key={life}
+        // drawn only when something changes: a still room costs the device nothing (battery, heat)
+        frameloop="demand"
+        onCreated={({ gl }) => {
+          // start on the step this device can hold, before the first frame; the monitor moves it from there
+          // a test can pin a step before the page loads (window.__studioTier, scripts/e2e/budget.mjs)
+          const pin = (window as unknown as { __studioTier?: number }).__studioTier;
+          const start = pin === 0 || pin === 1 || pin === 2 ? pin : startTier(readDevice(gl.getContext()));
+          if (start === pin) setPinned(true);
+          setTier(start);
+          fieldStats.tier(start, true);
+          setSetLod(QUALITY[start].setLod);
+          const c = gl.domElement;
+          c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
+        }}
+        shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
+        gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
+        camera={{ position: [Math.min(HOME.position[0], width / 2 - 0.3), HOME.position[1], Math.min(HOME.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
+      >
+        <RoomSize.Provider value={roomM}>
+        {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
+        {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
+        <color attach="background" args={[wallHex(spec.wall)]} />
+        <Lens />
+        <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
+        {/* the sun through the window: one soft shadow that follows the hour (its direction, how
+            dark, how soft). Its blur is set in cm on the floor and turned into texels for the map
+            size, held between 2 and 5 (wider PCF blur costs more taps than it is worth). Once the sun is down the shadow map stops updating, so there is
+            no shadow pass at night; castShadow itself stays on, because switching it recompiles every
+            material in the room (a visible stall the first time the hour crosses sunrise or sunset). */}
+        <directionalLight
+          key={q.shadow}
+          position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow shadow-autoUpdate={day.sun > 0.02}
+          shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0006} shadow-normalBias={0.01}
+          shadow-radius={Math.min(5, Math.max(2, (day.shadowSoft / 100) * (q.shadow / (2 * half)) / 2))}
+          shadow-intensity={day.shadowDark}
+          shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={Math.max(3, rb.height / 100)} shadow-camera-bottom={-1}
+        />
 
-      {/* a fill from the mirror's side: it lights what the glass looks at */}
-      <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * day.ambient * (1 - 0.6 * day.lamps) + 0.25} color={day.lamps > 0.5 ? "#ffd9a8" : "#ffffff"} />
+        {/* a fill from the mirror's side: it lights what the glass looks at */}
+        <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * day.ambient * (1 - 0.6 * day.lamps) + 0.25} color={day.lamps > 0.5 ? "#ffd9a8" : "#ffffff"} />
 
-      {/* studio lights that only exist in reflections: they make brass read as metal */}
-      <Environment resolution={256} frames={1} environmentIntensity={day.env}>
-        <color attach="background" args={["#7d776f"]} />
-        <Lightformer form="rect" intensity={2} position={[0, 4, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} />
-        <Lightformer form="rect" intensity={1.2} color="#fff1dc" position={[-4, 1.6, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
-        <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
-      </Environment>
+        {/* studio lights that only exist in reflections: they make brass read as metal */}
+        <Environment resolution={256} frames={1} environmentIntensity={day.env}>
+          <color attach="background" args={["#7d776f"]} />
+          <Lightformer form="rect" intensity={2} position={[0, 4, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[8, 6, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#fff1dc" position={[-4, 1.6, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
+        </Environment>
 
-      <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} setUrl={setUrl} onSet={setSetShown} />
-      {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
-      <ContactShadows
-        // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
-        key={`${spec.room}-${setShown}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
-        position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
-        // with the set it only grounds what has no baked shadow of its own: faint, short, never a second dark layer
-        blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
-      />
-      {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
-        <>
-          <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
-          <Shots spec={spec} close={close} eye={eye} />
-        </>
-      )}
-      <ViewMove aim={aim} box={focus} />
-      <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
-      <Budget tier={tier} />
-      {label && <Described label={label} />}
-      {/* the close-up is about the finish: the plan marks would only cut across it */}
-      {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall /> : <Dimensions b={firstMirror(spec)} onWall={spec.mount === "wall"} />)}
-      {guides.length > 0 && <Guides lines={guides} />}
-      {showPeople && stand.map((at, i) => <Person key={i} height={people.heights[i]} x={at.x} z={at.z} />)}
-      <KeepInside />
+        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} setUrl={setUrl} onSet={setSetShown} />
+        {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
+        <ContactShadows
+          // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
+          key={`${spec.room}-${setShown}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
+          position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
+          // with the set it only grounds what has no baked shadow of its own: faint, short, never a second dark layer
+          blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
+        />
+        {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
+          <>
+            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
+            <Shots spec={spec} close={close} eye={eye} />
+          </>
+        )}
+        <ViewMove aim={aim} box={focus} />
+        <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
+        <Budget tier={tier} />
+        <FieldProbe high={high} />
+        {label && <Described label={label} />}
+        {/* the close-up is about the finish: the plan marks would only cut across it */}
+        {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall /> : <Dimensions b={firstMirror(spec)} onWall={spec.mount === "wall"} />)}
+        {guides.length > 0 && <Guides lines={guides} />}
+        {showPeople && stand.map((at, i) => <Person key={i} height={people.heights[i]} x={at.x} z={at.z} />)}
+        <KeepInside />
 
-      <OrbitControls
-        makeDefault enablePan={false} enableDamping dampingFactor={0.08}
-        target={HOME.target}
-        minDistance={ORBIT.minDistance} maxDistance={ORBIT.maxDistance}
-        minAzimuthAngle={-turn} maxAzimuthAngle={turn}
-        minPolarAngle={ORBIT.minPolar} maxPolarAngle={ORBIT.maxPolar}
-      />
+        <OrbitControls
+          makeDefault enablePan={false} enableDamping dampingFactor={0.08}
+          target={HOME.target}
+          minDistance={ORBIT.minDistance} maxDistance={ORBIT.maxDistance}
+          minAzimuthAngle={-turn} maxAzimuthAngle={turn}
+          minPolarAngle={ORBIT.minPolar} maxPolarAngle={ORBIT.maxPolar}
+        />
 
-      {q.post && <Post ao={q.ao} msaa={q.ao === "full"} room={spec.room} evening={day.evening} />}
-      </RoomSize.Provider>
-    </Canvas>
+        {q.post && <Post ao={q.ao} msaa={q.ao === "full"} room={spec.room} evening={day.evening} />}
+        </RoomSize.Provider>
+      </Canvas>
+    </SceneGuard>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
 import { isRound } from "@/lib/mirror";
@@ -22,6 +22,7 @@ import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
 import { type SheetSize, SheetHandle } from "./SheetHandle";
 import type { Capture } from "./exportImage";
+import { fieldStats } from "./fieldStats";
 import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
 
 // three.js only loads here, when someone opens the configurator
@@ -108,6 +109,10 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     const id = setTimeout(() => capture({ name: "configurator_size", props: { band: sizeBand(spec.width, spec.height), width: spec.width, height: spec.height } }), 1500);
     return () => clearTimeout(id);
   }, [spec]);
+
+  // field numbers (CON-9): one "studio_perf" event per visit, sent when the visitor leaves.
+  // A layout effect, so it starts before the scene's own effects can report anything.
+  useLayoutEffect(() => { fieldStats.open(); return () => fieldStats.close(); }, []);
 
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);
