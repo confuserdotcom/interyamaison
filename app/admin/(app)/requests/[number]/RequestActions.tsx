@@ -40,7 +40,7 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
   const kind = whatsapp ? "whatsapp" : tel ? "call" : email && (emailOn || mailto) ? "email" : null;
   const primary =
     kind === "whatsapp" ? (
-      <a className="btn btn-wa" href={whatsapp!} target="_blank" rel="noopener" data-reply="whatsapp" onClick={() => log("whatsapp")}>
+      <a className="btn btn-wa" href={whatsapp!} target="_blank" rel="noopener" data-reply="whatsapp" data-agent-confirm onClick={() => log("whatsapp")}>
         {icon(MessageCircle)}Répondre sur WhatsApp
       </a>
     ) : kind === "call" ? (
@@ -48,7 +48,7 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
     ) : kind === "email" ? (
       emailOn
         ? <button type="button" className="btn" data-reply="email" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>{icon(Mail)}Écrire un e-mail</button>
-        : <a className="btn" href={mailto!} data-reply="email" onClick={() => log("email")}>{icon(Mail)}Écrire un e-mail</a>
+        : <a className="btn" href={mailto!} data-reply="email" data-agent-confirm onClick={() => log("email")}>{icon(Mail)}Écrire un e-mail</a>
     ) : null;
 
   // everything else, in the order the team reaches for it
@@ -121,7 +121,7 @@ function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDo
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn" disabled={busy || !outcome}>{busy ? "Enregistrement…" : "Noter l'appel"}</button>
+        <button className="btn" disabled={busy || !outcome} data-agent-confirm>{busy ? "Enregistrement…" : "Noter l'appel"}</button>
         <button type="button" className="btn btn-quiet" onClick={onDone}>Annuler</button>
       </div>
     </form>
@@ -155,7 +155,7 @@ function EmailForm({ id, to, subject, body, onDone }: { id: string; to: string; 
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn" disabled={busy}>{busy ? "Envoi…" : "Envoyer l'e-mail"}</button>
+        <button className="btn" disabled={busy} data-agent-confirm>{busy ? "Envoi…" : "Envoyer l'e-mail"}</button>
         <button type="button" className="btn btn-quiet" onClick={onDone}>Annuler</button>
       </div>
     </form>
@@ -175,7 +175,7 @@ export function NoteForm({ id }: { id: string }) {
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn btn-quiet btn-small" disabled={busy}>{busy ? "Ajout…" : "Ajouter la note"}</button>
+        <button className="btn btn-quiet btn-small" disabled={busy} data-agent-confirm>{busy ? "Ajout…" : "Ajouter la note"}</button>
         {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
       </div>
     </form>
@@ -208,7 +208,7 @@ export function StatusForm({ id, status, assigned, me, team }: {
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn btn-quiet" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
+        <button className="btn btn-quiet" disabled={busy} data-agent-confirm>{busy ? "Enregistrement…" : "Enregistrer"}</button>
         {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
       </div>
     </form>

@@ -130,7 +130,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             {canQuote && (
               <form action={newQuote}>
                 <input type="hidden" name="request" value={r.id} />
-                <button className="btn btn-quiet" data-new-quote><Plus aria-hidden="true" strokeWidth={1.75} />Faire un devis</button>
+                <button className="btn btn-quiet" data-new-quote data-agent-confirm><Plus aria-hidden="true" strokeWidth={1.75} />Faire un devis</button>
               </form>
             )}
           </section>

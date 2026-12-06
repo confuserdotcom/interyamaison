@@ -17,7 +17,7 @@ export function WhatsAppReply({ request, until, hours }: { request: string; unti
       <form ref={form} action={act} className="stack">
         <input type="hidden" name="request" value={request} />
         <label className="field"><span>Message</span><textarea name="text" rows={4} maxLength={4000} required data-wa-reply-text /></label>
-        <div><button className="btn btn-wa" disabled={busy} data-wa-reply-send><MessageCircle aria-hidden="true" strokeWidth={1.75} />{busy ? "Envoi…" : "Envoyer"}</button></div>
+        <div><button className="btn btn-wa" disabled={busy} data-wa-reply-send data-agent-confirm><MessageCircle aria-hidden="true" strokeWidth={1.75} />{busy ? "Envoi…" : "Envoyer"}</button></div>
         {state.ok && <Alert kind="ok">{state.ok}</Alert>}
         {state.error && <Alert kind="bad">{state.error}</Alert>}
       </form>
