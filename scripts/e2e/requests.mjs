@@ -131,12 +131,24 @@ await screenRules(b, "request");
 // the contact request: WhatsApp, a call to note, a note, the status
 await b.go(`${base}/admin/requests/${fromContact}`);
 check(await b.ev(`document.querySelector('[data-reply-state]').dataset.replyState === "none"`), `${tag} request: it shows no reply yet`);
-const wa = await b.ev(`document.querySelector('[data-reply="whatsapp"]').href`);
+// the header's one primary (CON-66): on a phone it is pinned at the bottom, from 640 px up it sits by the name
+const primary = w < 640 ? '[data-sticky-action] [data-reply="whatsapp"]' : '[data-page-header] [data-reply="whatsapp"]';
+check(await b.ev(`!!document.querySelector('${primary}')?.offsetParent`), `${tag} request: "Répondre sur WhatsApp" is the one visible primary`);
+// nothing (the phone's tab bar, say) lies over it
+check(await b.ev(`(() => { const e = document.querySelector('${primary}'), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`), `${tag} request: the primary can be tapped`);
+check(await b.ev(`[...document.querySelectorAll('[data-reply]')].filter((e) => e.offsetParent).length === 1`), `${tag} request: no second reply button competes with it`);
+const wa = await b.ev(`document.querySelector('${primary}').href`);
 check(wa.startsWith("https://wa.me/2126") && decodeURIComponent(wa).includes(`Bonjour Salma`) && decodeURIComponent(wa).includes(fromContact), `${tag} request: WhatsApp opens on the client's number with the message written`);
-check(await b.ev(`document.querySelector('[data-reply="call"]').getAttribute("href").startsWith("tel:+2126")`), `${tag} request: Appeler dials the client`);
+// the other ways sit in the "…" menu
+await b.click('[data-page-header] button[aria-haspopup]');
+check(await b.wait(`[...document.querySelectorAll('[role=menuitem]')].some((e) => /Appeler/.test(e.textContent) && (e.closest('a') ?? e.querySelector('a') ?? e).getAttribute('href')?.startsWith('tel:+2126'))`), `${tag} request: "Appeler" in the menu dials the client`);
+check(await b.ev(`["Noter un appel", "Faire un devis", "Prendre rendez-vous", "Changer le statut"].every((t) => [...document.querySelectorAll('[role=menuitem]')].some((e) => e.textContent.includes(t)))`), `${tag} request: the menu holds the call note, the quote, the visit and the status`);
+await screenRules(b, "request menu", "body");
+await b.key("Escape");
+check(await b.wait(`document.querySelector('[data-page-header] button[aria-haspopup]').getAttribute('aria-expanded') === 'false'`, 3000), `${tag} request: Escape closes the menu`);
 // the real link would open WhatsApp; the test keeps the tap and stays here
-await b.ev(`document.querySelector('[data-reply="whatsapp"]').removeAttribute("target"); document.querySelector('[data-reply="whatsapp"]').href = "#"`);
-await b.click('[data-reply="whatsapp"]');
+await b.ev(`document.querySelectorAll('[data-reply="whatsapp"]').forEach((a) => { a.removeAttribute("target"); a.href = "#"; })`);
+await b.click(primary);
 check(await b.wait(`!!document.querySelector('[data-event="whatsapp"]')`), `${tag} request: the WhatsApp reply is in the history`);
 check(await b.wait(`document.querySelector('[data-status]')?.dataset.status === "waiting"`), `${tag} request: answering moves it to "Attend le client"`);
 

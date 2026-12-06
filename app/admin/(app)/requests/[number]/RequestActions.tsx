@@ -1,57 +1,90 @@
 "use client";
-import { Mail, MessageCircle, Phone } from "lucide-react";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { CalendarCheck, FileText, Flag, Mail, MessageCircle, Phone, PhoneIncoming } from "lucide-react";
+import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StickyAction } from "@/components/admin/ui/StickyAction";
 import { OUTCOME, STATUS, STATUSES, type Outcome } from "@/lib/requests/labels";
 import { Alert } from "../../../Alert";
+import { newQuote } from "../../quotes/actions";
 import { type ActState, addNote, logCall, logReply, sendEmail, setStatus } from "../actions";
 
 const start: ActState = { seq: 0 };
 
-/** the three ways to answer, one tap each; every tap goes into the history */
-export function ReplyBar({ id, whatsapp, tel, email, emailOn, subject, body, callBack }: {
-  id: string; whatsapp: string | null; tel: string | null; email: string | null; emailOn: boolean; subject: string; body: string;
+/**
+ * The top of a request (CON-66): who, the stage, and the ONE next step. The primary is the
+ * client's favourite way to be answered (WhatsApp, else a call, else an e-mail); every other
+ * way, the quote, the visit and the status sit in the "…" menu. Every reply goes into the
+ * history, and the database moves a new request to "Attend le client" on the first one.
+ */
+export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, email, emailOn, subject, body, callBack, replyState, canQuote }: {
+  id: string; title: string; subtitle: ReactNode; status: ReactNode;
+  whatsapp: string | null; tel: string | null; email: string | null; emailOn: boolean; subject: string; body: string;
   /** where the call-back field starts: tomorrow at 10:00, Oujda time */
   callBack: string;
+  /** "Sans réponse depuis 2 h" or "Première réponse…", shown under the header */
+  replyState: ReactNode;
+  /** no open quote and no order yet: "Faire un devis" is offered */
+  canQuote: boolean;
 }) {
   const [open, setOpen] = useState<"call" | "email" | null>(null);
   const [error, setError] = useState<string>();
   const [, run] = useTransition();
   // the tap opens WhatsApp (or the mail app) at once, so the phone never blocks it; the log follows
   const log = (kind: "whatsapp" | "email") => run(async () => setError((await logReply(id, kind)).error));
+  // newQuote opens the new quote itself (a redirect)
+  const quote = () => run(async () => { const f = new FormData(); f.set("request", id); await newQuote(f); });
   const mailto = email ? `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : null;
 
-  if (!whatsapp && !tel && !email) return <p className="muted">Ce client n&apos;a laissé ni téléphone ni e-mail.</p>;
+  const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
+  const kind = whatsapp ? "whatsapp" : tel ? "call" : email && (emailOn || mailto) ? "email" : null;
+  const primary =
+    kind === "whatsapp" ? (
+      <a className="btn btn-wa" href={whatsapp!} target="_blank" rel="noopener" data-reply="whatsapp" onClick={() => log("whatsapp")}>
+        {icon(MessageCircle)}Répondre sur WhatsApp
+      </a>
+    ) : kind === "call" ? (
+      <a className="btn" href={tel!} data-reply="call" onClick={() => setOpen("call")}>{icon(Phone)}Appeler</a>
+    ) : kind === "email" ? (
+      emailOn
+        ? <button type="button" className="btn" data-reply="email" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>{icon(Mail)}Écrire un e-mail</button>
+        : <a className="btn" href={mailto!} data-reply="email" onClick={() => log("email")}>{icon(Mail)}Écrire un e-mail</a>
+    ) : null;
+
+  // everything else, in the order the team reaches for it
+  const items: ActionMenuItem[] = [];
+  if (tel && kind !== "call") items.push({ id: "call", label: "Appeler", icon: icon(Phone), href: tel, onClick: () => setOpen("call") });
+  if (email && kind !== "email") {
+    if (emailOn) items.push({ id: "email", label: "Écrire un e-mail", icon: icon(Mail), onClick: () => setOpen("email") });
+    else if (mailto) items.push({ id: "email", label: "Écrire un e-mail", icon: icon(Mail), href: mailto, onClick: () => log("email") });
+  }
+  if (tel) items.push({ id: "log-call", label: "Noter un appel déjà passé", icon: icon(PhoneIncoming), onClick: () => setOpen("call") });
+  if (items.length) items.push({ type: "divider" });
+  if (canQuote) items.push({ id: "quote", label: "Faire un devis", icon: icon(FileText), onClick: quote });
+  items.push({ id: "visit", label: "Prendre rendez-vous", icon: icon(CalendarCheck), href: "#visite" });
+  items.push({ id: "status", label: "Changer le statut ou la personne", icon: icon(Flag), href: "#suivi" });
+
   return (
-    <div className="stack">
-      <div className="reply-bar">
-        {whatsapp && (
-          <a className="btn btn-wa" href={whatsapp} target="_blank" rel="noopener" data-reply="whatsapp" onClick={() => log("whatsapp")}>
-            <MessageCircle aria-hidden="true" strokeWidth={1.75} />WhatsApp
-          </a>
-        )}
-        {tel && (
-          <a className="btn btn-quiet" href={tel} data-reply="call" aria-expanded={open === "call"} onClick={() => setOpen("call")}>
-            <Phone aria-hidden="true" strokeWidth={1.75} />Appeler
-          </a>
-        )}
-        {email && emailOn && (
-          <button type="button" className="btn btn-quiet" data-reply="email" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>
-            <Mail aria-hidden="true" strokeWidth={1.75} />E-mail
-          </button>
-        )}
-        {email && !emailOn && mailto && (
-          <a className="btn btn-quiet" href={mailto} data-reply="email" onClick={() => log("email")}>
-            <Mail aria-hidden="true" strokeWidth={1.75} />E-mail
-          </a>
-        )}
+    <>
+      <PageHeader
+        crumbs={[{ label: "Demandes", href: "/admin/requests" }]} title={title} subtitle={subtitle} status={status}
+        primary={primary} more={<ActionMenu items={items} />} stickyOnPhone={!!primary}
+      />
+      {/* the same primary at the bottom of a phone screen; the header copy hides there */}
+      {primary && <StickyAction>{primary}</StickyAction>}
+      <div className="stack reply-state">
+        <div className="row">
+          {replyState}
+          {tel && open !== "call" && (
+            <button type="button" className="link-btn link" data-log-call onClick={() => setOpen("call")}>Noter un appel déjà passé</button>
+          )}
+        </div>
+        {!kind && <p className="muted">Ce client n&apos;a laissé ni téléphone ni e-mail.</p>}
+        {error && <Alert kind="bad">{error}</Alert>}
+        {open === "call" && <CallForm id={id} callBack={callBack} onDone={() => setOpen(null)} />}
+        {open === "email" && <EmailForm id={id} to={email!} subject={subject} body={body} onDone={() => setOpen(null)} />}
       </div>
-      {tel && open !== "call" && (
-        <button type="button" className="link-btn link" data-log-call onClick={() => setOpen("call")}>Noter un appel déjà passé</button>
-      )}
-      {error && <Alert kind="bad">{error}</Alert>}
-      {open === "call" && <CallForm id={id} callBack={callBack} onDone={() => setOpen(null)} />}
-      {open === "email" && <EmailForm id={id} to={email!} subject={subject} body={body} onDone={() => setOpen(null)} />}
-    </div>
+    </>
   );
 }
 

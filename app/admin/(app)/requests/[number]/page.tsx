@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronLeft, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
+import { CalendarCheck, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
@@ -19,7 +19,7 @@ import { whenText } from "@/lib/visits/messages";
 import { KIND_LABEL, type Kind, addDays } from "@/lib/visits/plan";
 import { loadVisits } from "../../visits/load";
 import { VisitCard } from "../../visits/VisitCard";
-import { NoteForm, ReplyBar, StatusForm } from "./RequestActions";
+import { NoteForm, RequestHeader, StatusForm } from "./RequestActions";
 import { WhatsAppReply } from "./WhatsAppReply";
 import { DraftReply } from "./DraftReply";
 import { textAI } from "@/lib/ai/index";
@@ -67,23 +67,33 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const design = r.design as { v: number; query: string; spec: MirrorSpec } | null;
   const pic = design ? designPicture(design.spec) : null;
   const brief = briefRows(r.brief as Parameters<typeof briefRows>[0]);
+  const canQuote = !orders?.length && !quotes?.some((q) => q.status === "draft" || q.status === "sent");
   const firstReply = events?.find((e) => e.kind === "whatsapp" || e.kind === "call" || e.kind === "email");
 
   return (
-    <>
-      <Link href="/admin/requests" className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />Demandes</Link>
-      <header className="page-head">
-        <div>
-          <h1>{c.name}</h1>
-          <p className="meta">
-            {r.number}, reçue le {formatDateTime(r.created_at)}
+    <div className="stack" data-request-page>
+      <RequestHeader
+        id={r.id}
+        title={c.name}
+        subtitle={<>{r.number}, reçue le {formatDateTime(r.created_at)} · {SOURCE[r.source as Source]}</>}
+        status={<span className={r.status === "new" ? "pill pill-brass" : r.status === "won" ? "pill pill-ok" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{STATUS[r.status]}</span>}
+        whatsapp={c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(fill("whatsapp", r.lang, vars))}` : null}
+        tel={c.phone ? `tel:${c.phone}` : null}
+        email={c.email}
+        emailOn={!!emailSender()}
+        subject={fill("emailSubject", r.lang, vars)}
+        body={fill("emailBody", r.lang, vars)}
+        callBack={`${utcToLocal(new Date(now.getTime() + 86_400_000).toISOString()).slice(0, 10)}T10:00`}
+        canQuote={canQuote}
+        replyState={
+          <p className={unanswered && isLate(r.created_at, now) ? "meta late" : "meta"} data-reply-state={unanswered ? "none" : "done"}>
+            {unanswered
+              ? `Sans réponse depuis ${waitedFor(r.created_at, now)}`
+              : `Première réponse ${firstReply ? `par ${firstReply.kind === "whatsapp" ? "WhatsApp" : firstReply.kind === "call" ? "téléphone" : "e-mail"}, ` : ""}${waitedFor(r.created_at, new Date(r.first_reply_at!))} après la demande`}
+            {r.reply_by && ` · Le client préfère ${r.reply_by === "email" ? "l'e-mail" : "le téléphone"}`}
           </p>
-        </div>
-        <p className="row">
-          <span className={r.status === "new" ? "pill pill-brass" : r.status === "won" ? "pill pill-ok" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{STATUS[r.status]}</span>
-          <span className="pill">{SOURCE[r.source as Source]}</span>
-        </p>
-      </header>
+        }
+      />
 
       {dup.data && (
         <p className="alert alert-bad" role="note">
@@ -92,29 +102,6 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       )}
 
       {erreur === "devis" && <p className="alert alert-bad" role="alert">Le devis n&apos;a pas été créé. Réessayez.</p>}
-
-      <section className="card reply" aria-labelledby="h-reply">
-        <div className="card-head">
-          <h2 id="h-reply">Répondre</h2>
-          <p className={unanswered && isLate(r.created_at, now) ? "meta late" : "meta"} data-reply-state={unanswered ? "none" : "done"}>
-            {unanswered
-              ? `Sans réponse depuis ${waitedFor(r.created_at, now)}`
-              : `Première réponse ${firstReply ? `par ${firstReply.kind === "whatsapp" ? "WhatsApp" : firstReply.kind === "call" ? "téléphone" : "e-mail"}, ` : ""}${waitedFor(r.created_at, new Date(r.first_reply_at!))} après la demande`}
-          </p>
-        </div>
-        {r.reply_by && <p className="muted">Le client préfère une réponse par {r.reply_by === "email" ? "e-mail" : "téléphone"}.</p>}
-        <ReplyBar
-          id={r.id}
-          whatsapp={c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(fill("whatsapp", r.lang, vars))}` : null}
-          tel={c.phone ? `tel:${c.phone}` : null}
-          email={c.email}
-          emailOn={!!emailSender()}
-          subject={fill("emailSubject", r.lang, vars)}
-          body={fill("emailBody", r.lang, vars)}
-          callBack={`${utcToLocal(new Date(now.getTime() + 86_400_000).toISOString()).slice(0, 10)}T10:00`}
-        />
-        {(c.phone || c.email) && <DraftReply id={r.id} wa={c.phone ? waDigits(c.phone) : null} email={c.email} subject={fill("emailSubject", r.lang, vars)} ai={!!textAI()} />}
-      </section>
 
       {closes > now.getTime() && (
         <WhatsAppReply request={r.id} until={new Date(closes).toISOString()} hours={Math.max(1, Math.floor((closes - now.getTime()) / 3_600_000))} />
@@ -140,7 +127,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             ) : <p className="muted">{design ? "Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix."
               : visits.some((v) => v.measures?.length) ? "Le devis part des mesures prises chez le client : il ne reste qu'à mettre les prix."
               : "Pas encore de devis."}</p>}
-            {!orders?.length && !quotes?.some((q) => q.status === "draft" || q.status === "sent") && (
+            {canQuote && (
               <form action={newQuote}>
                 <input type="hidden" name="request" value={r.id} />
                 <button className="btn btn-quiet" data-new-quote><Plus aria-hidden="true" strokeWidth={1.75} />Faire un devis</button>
@@ -182,21 +169,18 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             </section>
           )}
 
-          {(r.message || r.topic) && (
-            <section className="card" aria-labelledby="h-msg">
-              <h2 id="h-msg">{r.topic ?? "Message"}</h2>
-              {r.message && <p className="message">{r.message}</p>}
-            </section>
-          )}
-
           <FilesCard files={files ?? []} />
 
           <section className="card" aria-labelledby="h-time">
-            <h2 id="h-time">Historique</h2>
+            <h2 id="h-time">Conversation</h2>
+            {/* oldest first, like a chat: the client's own words open it */}
             <ol className="timeline">
-              <li>
+              <li data-event="received">
                 <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
-                <span className="t-body"><strong>Demande reçue</strong> {r.source === "whatsapp" ? "sur WhatsApp" : r.source === "configurator" ? "depuis le configurateur" : r.source === "pro" ? "depuis la page Professionnels" : "depuis la page contact"}</span>
+                <span className="t-body">
+                  <strong>{c.name}</strong> a écrit {r.source === "whatsapp" ? "sur WhatsApp" : r.source === "configurator" ? "depuis le configurateur" : r.source === "pro" ? "depuis la page Professionnels" : "depuis la page contact"}{r.topic ? ` : ${r.topic}` : ""}
+                  {r.message && <span className="message">{r.message}</span>}
+                </span>
                 <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
               </li>
               {(events ?? []).map((e) => {
@@ -242,6 +226,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 );
               })}
             </ol>
+            {(c.phone || c.email) && <DraftReply id={r.id} wa={c.phone ? waDigits(c.phone) : null} email={c.email} subject={fill("emailSubject", r.lang, vars)} ai={!!textAI()} />}
             <NoteForm id={r.id} />
           </section>
         </div>
@@ -271,7 +256,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             )}
           </section>
 
-          <section className="card" aria-labelledby="h-status">
+          <section className="card" id="suivi" aria-labelledby="h-status">
             <h2 id="h-status">Suivi</h2>
             <StatusForm
               id={r.id} status={r.status} assigned={r.assigned_to ?? ""} me={me.id}
@@ -280,6 +265,6 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
