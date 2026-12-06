@@ -2,379 +2,379 @@
   "base": "https://bsbenywrlxxrfmuewcfw.supabase.co/storage/v1/object/public/room-sets/",
   "files": {
     "bath-japandi-lite.glb": {
-      "path": "bath-japandi-lite.d5277e4fe0a8.glb",
-      "bytes": 1492520,
-      "sha256": "d5277e4fe0a8c33c36556cd5aa52615dbc64a7e1c4b29e6933bdb9b51045a63b"
+      "path": "bath-japandi-lite.9950e652d8de.glb",
+      "bytes": 1503688,
+      "sha256": "9950e652d8de69a007149eb1152db2d895cd0f1f2452a60fe575b51b7f9001e1"
     },
     "bath-japandi-probe.hdr": {
-      "path": "bath-japandi-probe.4976fb9ee44d.hdr",
-      "bytes": 357091,
-      "sha256": "4976fb9ee44d7db8973fe2519948828308321d37a0b2ac670e7d418e3ee34540"
+      "path": "bath-japandi-probe.fb3c899be511.hdr",
+      "bytes": 357120,
+      "sha256": "fb3c899be51169feefc6c71fe053a9aad83c4f0dd7473678df59a04c4df85f66"
     },
     "bath-japandi.glb": {
-      "path": "bath-japandi.ed768d7bc7e4.glb",
-      "bytes": 4261108,
-      "sha256": "ed768d7bc7e445eb92b6ff2c7683fc09f8f181389af76e98ced88b3ff7b0a64c"
+      "path": "bath-japandi.750383d4bbc9.glb",
+      "bytes": 4326420,
+      "sha256": "750383d4bbc975df3eb0c5a98c84d9d4a0a2689f7cbd011f6b749a77e90942d1"
     },
     "bath-lite.glb": {
-      "path": "bath-lite.159259ca51ab.glb",
-      "bytes": 1470576,
-      "sha256": "159259ca51ab7ace64d82f4c8a8fddb6eb0eaf3dea50387af48da99709cf6445"
+      "path": "bath-lite.8d7f03f091b2.glb",
+      "bytes": 1536080,
+      "sha256": "8d7f03f091b273c537aba337606cdfe9522a9451b9fc97cf419c4941782fff7f"
     },
     "bath-minimal-lite.glb": {
-      "path": "bath-minimal-lite.affb67522a34.glb",
-      "bytes": 454032,
-      "sha256": "affb67522a340f6220f16e27b6d340df3cfb94e14258b73b158c30963562973b"
+      "path": "bath-minimal-lite.08be94bca769.glb",
+      "bytes": 469172,
+      "sha256": "08be94bca7693ab5c44e84630ee434e1004ac759fde07a1845845641b92d7f51"
     },
     "bath-minimal-probe.hdr": {
-      "path": "bath-minimal-probe.4d3d99aa84c1.hdr",
-      "bytes": 358249,
-      "sha256": "4d3d99aa84c179452540825efc4fafb9ac11bbcba98a6dcd5e266d63ee3cc232"
+      "path": "bath-minimal-probe.b45740b39356.hdr",
+      "bytes": 358214,
+      "sha256": "b45740b393564413f50c9885ba5578bea97ecc874c6c61809c8b717aab1e0c14"
     },
     "bath-minimal.glb": {
-      "path": "bath-minimal.084f864592d3.glb",
-      "bytes": 1862192,
-      "sha256": "084f864592d31bea4347e3673b757bf56933410c35fe5c862e5d89d75189ec85"
+      "path": "bath-minimal.82f2e3775662.glb",
+      "bytes": 2019060,
+      "sha256": "82f2e3775662f3cf6d1f249010c78dcbb661473d30802d5d559ea2ce6e47b40f"
     },
     "bath-probe.hdr": {
-      "path": "bath-probe.79f34ec433ba.hdr",
-      "bytes": 362919,
-      "sha256": "79f34ec433bab991f69e5418915e3d3a5c3d808001a9f22e912cb2bdb3b12adf"
+      "path": "bath-probe.7fef6a8d1ba2.hdr",
+      "bytes": 362851,
+      "sha256": "7fef6a8d1ba2e4c43963ff6a3e1b75232355efbbeb003536a25df25af772b601"
     },
     "bath-riad-lite.glb": {
-      "path": "bath-riad-lite.cae3dd7c2732.glb",
-      "bytes": 830952,
-      "sha256": "cae3dd7c273252ea52db0fa7b49e9da06ad1f5af1c5648b837aba7e92c7b1577"
+      "path": "bath-riad-lite.fa74d867cde3.glb",
+      "bytes": 884844,
+      "sha256": "fa74d867cde3b703405153b06377b846bd6eef9223b25f86f3b1ffc4c4a45743"
     },
     "bath-riad-probe.hdr": {
-      "path": "bath-riad-probe.92d4eeda4156.hdr",
-      "bytes": 359932,
-      "sha256": "92d4eeda415639815223ba690c5da0c882116fedcf549c4d7b53fc5ca5dc2080"
+      "path": "bath-riad-probe.a01ee7bb8500.hdr",
+      "bytes": 360101,
+      "sha256": "a01ee7bb8500fa8c4a05f04cd0983916a25f6e98a22be8e5c3d68c8e7c164b50"
     },
     "bath-riad.glb": {
-      "path": "bath-riad.c665cf7546b6.glb",
-      "bytes": 3198636,
-      "sha256": "c665cf7546b66fc8d01ff0634acb7b29135600b9c127ccbacf292cec608781e9"
+      "path": "bath-riad.e3313abe9326.glb",
+      "bytes": 3608408,
+      "sha256": "e3313abe932659db9829ff924d8cb87867a7917b6ce9ba720642c60b640f8482"
     },
     "bath.glb": {
-      "path": "bath.19126450c3c4.glb",
-      "bytes": 3256472,
-      "sha256": "19126450c3c4e94ef364a33a3f557a19c69d72642c60e4f0dda95f0e5ba9e2ed"
+      "path": "bath.80ebb55ae9fd.glb",
+      "bytes": 3960092,
+      "sha256": "80ebb55ae9fd0ea2d5a2c4f6735b28cda532437e0de60010b5dbc37f36bed080"
     },
     "bedroom-japandi-lite.glb": {
-      "path": "bedroom-japandi-lite.f9befe16474d.glb",
-      "bytes": 1443024,
-      "sha256": "f9befe16474df14ccd6eac22173062f83200e3f1ef1efa020d98e619b6431837"
+      "path": "bedroom-japandi-lite.b516dbc58af5.glb",
+      "bytes": 1456080,
+      "sha256": "b516dbc58af5cd444009732c9cc4bd4ce3e1bbc4f811d6361b223562591ac799"
     },
     "bedroom-japandi-probe.hdr": {
-      "path": "bedroom-japandi-probe.b97c61078b8f.hdr",
-      "bytes": 304144,
-      "sha256": "b97c61078b8f57e7c5c6336ac42dc16d9816ce8463fee707e27d61101d3291ad"
+      "path": "bedroom-japandi-probe.39c99b90841e.hdr",
+      "bytes": 303925,
+      "sha256": "39c99b90841e0b610100b7bb78b2dbdbefa050eb7b919bda5356d7711a94cd37"
     },
     "bedroom-japandi.glb": {
-      "path": "bedroom-japandi.caa4ff5e0305.glb",
-      "bytes": 4506388,
-      "sha256": "caa4ff5e0305998dbf1eecce7bc2d33f4b1c81cfdc0aac5a66c15d1f1bb29b62"
+      "path": "bedroom-japandi.543f12b40a3b.glb",
+      "bytes": 4518444,
+      "sha256": "543f12b40a3bfed5b63cd8717724c8a3a7ae5f706eceb986226edb56f890b583"
     },
     "bedroom-lite.glb": {
-      "path": "bedroom-lite.28e7359f6b41.glb",
-      "bytes": 878560,
-      "sha256": "28e7359f6b41765dfc96c5e5931489c5fd44c6f5fe01e2b8a6fb5b734621c5e1"
+      "path": "bedroom-lite.62b890c66c7b.glb",
+      "bytes": 892652,
+      "sha256": "62b890c66c7b0af316f0b48441a22c9ef97f3b1fbe54fcd5c80fa128a39c5646"
     },
     "bedroom-minimal-lite.glb": {
-      "path": "bedroom-minimal-lite.393bb4170f10.glb",
-      "bytes": 380328,
-      "sha256": "393bb4170f10659f4fe227d3f0145593904a0abf046c662805018175ebc1458f"
+      "path": "bedroom-minimal-lite.ed89b8286a8e.glb",
+      "bytes": 393664,
+      "sha256": "ed89b8286a8e4f06ba8faa829e6abf4f7be61b20715707d342ca797f0cb34e6f"
     },
     "bedroom-minimal-probe.hdr": {
-      "path": "bedroom-minimal-probe.57e8fc1cb327.hdr",
-      "bytes": 306053,
-      "sha256": "57e8fc1cb3278c4ad11518df727d1d1e00fe0293f412eb480f478032385e30c7"
+      "path": "bedroom-minimal-probe.33ea73ddc3eb.hdr",
+      "bytes": 306120,
+      "sha256": "33ea73ddc3ebfb9ef28197783d6edf04b6eaf8d98e54ee9bbc02df34f72da350"
     },
     "bedroom-minimal.glb": {
-      "path": "bedroom-minimal.d027831fec62.glb",
-      "bytes": 2043572,
-      "sha256": "d027831fec62226590845591f305628d363dc560f9d1114d632645d592cf9073"
+      "path": "bedroom-minimal.d0049b11631c.glb",
+      "bytes": 2058264,
+      "sha256": "d0049b11631cc05b60d8cc56df3e7f0c0a3aaa26d6560a253908933d39c97199"
     },
     "bedroom-probe.hdr": {
-      "path": "bedroom-probe.b020a20ef232.hdr",
-      "bytes": 309898,
-      "sha256": "b020a20ef232c5c98c76bdf48096fdcee82b8257a4ffa63933b662f578deb563"
+      "path": "bedroom-probe.efc874843717.hdr",
+      "bytes": 309842,
+      "sha256": "efc87484371757b24b191f648e3a777a69bc1a3a06b2a5c037652ac1b22d6bcc"
     },
     "bedroom-riad-lite.glb": {
-      "path": "bedroom-riad-lite.83b526eb96dc.glb",
-      "bytes": 967472,
-      "sha256": "83b526eb96dc0ffe801d903bbd435d098a7419670cf32c85d3cb73e2c1482c1e"
+      "path": "bedroom-riad-lite.3c001e11b2e8.glb",
+      "bytes": 980820,
+      "sha256": "3c001e11b2e8e67cbc26f5c143d92810224e035945483c7f46f76b4aa61db3ec"
     },
     "bedroom-riad-probe.hdr": {
-      "path": "bedroom-riad-probe.e3323fffc492.hdr",
-      "bytes": 309776,
-      "sha256": "e3323fffc492da55f7e426f99c245dda585774b81bbf614ac1a8be2cbef15e86"
+      "path": "bedroom-riad-probe.6f597ed54920.hdr",
+      "bytes": 309787,
+      "sha256": "6f597ed54920e62c8ccd9c58a1ebbe908a51fc4a8fc49529c69f389f336e9fd3"
     },
     "bedroom-riad.glb": {
-      "path": "bedroom-riad.3c6e4a6c84df.glb",
-      "bytes": 4546436,
-      "sha256": "3c6e4a6c84df07c6377f2168f8e6e0cdbf3f861d51c9aa2a869e69ad30eb4167"
+      "path": "bedroom-riad.515824b5934a.glb",
+      "bytes": 4559440,
+      "sha256": "515824b5934a6ccaf20c1ed22344d3f21760ee18c6c48cbac2b1227df445afdf"
     },
     "bedroom.glb": {
-      "path": "bedroom.568900781014.glb",
-      "bytes": 2743396,
-      "sha256": "5689007810142cae44dc8df59bf13b1f300020234c7aacf9d9d9c17edfc3f616"
+      "path": "bedroom.f8c8c099b051.glb",
+      "bytes": 2829180,
+      "sha256": "f8c8c099b05113ea1240f372307e6377d48e21d48dff37495c07d226e62c4283"
     },
     "hall-japandi-lite.glb": {
-      "path": "hall-japandi-lite.0792d1b92d7b.glb",
-      "bytes": 1383240,
-      "sha256": "0792d1b92d7b373cf66df9a663c73bd9de0a3f231ee2e284dc9e591eb76274cd"
+      "path": "hall-japandi-lite.9ac25c695b47.glb",
+      "bytes": 1396088,
+      "sha256": "9ac25c695b47de05115d7bd13f8904eebfe387a23ca1dd7c157a7f133b0b8aa5"
     },
     "hall-japandi-probe.hdr": {
-      "path": "hall-japandi-probe.37aad3b2a41c.hdr",
-      "bytes": 352736,
-      "sha256": "37aad3b2a41cf433443f171acc34e0a91a8936ca61c8df159ed7df78ccbbc7da"
+      "path": "hall-japandi-probe.5060e35c7ac6.hdr",
+      "bytes": 352724,
+      "sha256": "5060e35c7ac6b952cfeac0ba7b9f736534ba256d12fdec4d02593ce8503d4134"
     },
     "hall-japandi.glb": {
-      "path": "hall-japandi.697564a6f756.glb",
-      "bytes": 4284336,
-      "sha256": "697564a6f756e0c0396b833c057f930f8dd6edbd81b88239ffe490ba9a0ab596"
+      "path": "hall-japandi.98e7f52a3542.glb",
+      "bytes": 4297596,
+      "sha256": "98e7f52a3542e528ea9a76769ef8a1870460519095617f5006418b256dd9c5a9"
     },
     "hall-lite.glb": {
-      "path": "hall-lite.3d12439a7012.glb",
-      "bytes": 1232048,
-      "sha256": "3d12439a7012b104e904e6a4535cd6790e3f6fc239ef9f97090ff482b77e28f4"
+      "path": "hall-lite.9fc886fafeba.glb",
+      "bytes": 1246748,
+      "sha256": "9fc886fafeba711b3b55f2b23a9b88412d022938c06f06aa8eb8128d8571e8fc"
     },
     "hall-minimal-lite.glb": {
-      "path": "hall-minimal-lite.2e4c8b479d36.glb",
-      "bytes": 324220,
-      "sha256": "2e4c8b479d36f14368554ab2eeae3ff096fc8121611e23df2c0542de52b35601"
+      "path": "hall-minimal-lite.fca49e3970fd.glb",
+      "bytes": 341452,
+      "sha256": "fca49e3970fdf415874f1bfa36e817de9c611ef50b1c17b80c22cb37cca67e70"
     },
     "hall-minimal-probe.hdr": {
-      "path": "hall-minimal-probe.58a48dd0ccba.hdr",
-      "bytes": 356488,
-      "sha256": "58a48dd0ccba8322e8f2857f0aaeee1020a3a39d8bf0a47617c0d4b5b1ccc4c0"
+      "path": "hall-minimal-probe.ebf28d05b3df.hdr",
+      "bytes": 356454,
+      "sha256": "ebf28d05b3df9e136b5e0d06040ce3fe92516b3d2e164e9f9655a9a0af4ef9a8"
     },
     "hall-minimal.glb": {
-      "path": "hall-minimal.f27c23d29c9d.glb",
-      "bytes": 1666112,
-      "sha256": "f27c23d29c9d9f487e7295ca636a56489f9a38516311009fcc9f2db2d4909692"
+      "path": "hall-minimal.9744a3bf4424.glb",
+      "bytes": 1821284,
+      "sha256": "9744a3bf4424e859ad635e7316ebaee5de0a98c3e8ceb78fb3f2e380cc8cdc2a"
     },
     "hall-probe.hdr": {
-      "path": "hall-probe.aff17fd37e91.hdr",
-      "bytes": 356135,
-      "sha256": "aff17fd37e913623690ce515d656cd7d274c1db1d99df671e5b436cf1ad76b34"
+      "path": "hall-probe.63f24bf22a74.hdr",
+      "bytes": 356108,
+      "sha256": "63f24bf22a743df6d55171afad86ca55b7cd4b753f9cbd1c505929b2fb71833c"
     },
     "hall-riad-lite.glb": {
-      "path": "hall-riad-lite.b0307650c328.glb",
-      "bytes": 736708,
-      "sha256": "b0307650c328b0cff976223a3434795eda45be5bdab8cd0b938ccc4a2edb5802"
+      "path": "hall-riad-lite.69f18e7c5008.glb",
+      "bytes": 793116,
+      "sha256": "69f18e7c50089db23d81c7ea611183c3f4c07bc0d9da2e414ce51ebd20a127ec"
     },
     "hall-riad-probe.hdr": {
-      "path": "hall-riad-probe.93c513d1b1fe.hdr",
-      "bytes": 357478,
-      "sha256": "93c513d1b1fe470732cb8fca8db0def60d89dc1501e9fc92bfc9bd5de76c3059"
+      "path": "hall-riad-probe.680e6301e98d.hdr",
+      "bytes": 357438,
+      "sha256": "680e6301e98d23578673b06541b419835206c02a5f686de289debd66c66d1a6e"
     },
     "hall-riad.glb": {
-      "path": "hall-riad.ee4875da9ae3.glb",
-      "bytes": 2329248,
-      "sha256": "ee4875da9ae395e4474030e41525b7704e52c834f9bf56fb9bf185fcc3ca5a67"
+      "path": "hall-riad.c846f6a4dcd9.glb",
+      "bytes": 2739808,
+      "sha256": "c846f6a4dcd9748211ec05f2604763d38bd7ff8395814181cce77e56be655d99"
     },
     "hall.glb": {
-      "path": "hall.435946aabb22.glb",
-      "bytes": 3607108,
-      "sha256": "435946aabb22b4cca6da86084daf2d5d93523eed8b93c0504fe7e117b3a47102"
+      "path": "hall.e355145234f3.glb",
+      "bytes": 3694064,
+      "sha256": "e355145234f38c839a04f8aabf9fb7789e2b69c088d3cd774144646148010e63"
     },
     "living-japandi-lite.glb": {
-      "path": "living-japandi-lite.34a764bc9b19.glb",
-      "bytes": 1137480,
-      "sha256": "34a764bc9b19d519d26b2d9ff9600203c4855e72877d13c489adeb1fd912cf94"
+      "path": "living-japandi-lite.e1cd9a542511.glb",
+      "bytes": 1150896,
+      "sha256": "e1cd9a542511fa6b2ac505b4ca9e9f882d00b9d2385319d11f0503cb59bd5c3e"
     },
     "living-japandi-probe.hdr": {
-      "path": "living-japandi-probe.bcf387b87e92.hdr",
-      "bytes": 305118,
-      "sha256": "bcf387b87e92f4fc7fddbb38cb35b3a54b1260282ff26c7511feeffa94e89176"
+      "path": "living-japandi-probe.955dd1f38dd3.hdr",
+      "bytes": 305163,
+      "sha256": "955dd1f38dd3d10afffd4561e0e9165e25b4f4f715d6f4ee999c76fd7965c151"
     },
     "living-japandi.glb": {
-      "path": "living-japandi.2ee4445f68bb.glb",
-      "bytes": 4330528,
-      "sha256": "2ee4445f68bbfdc600a2e4270395a42ee36164e0ed32a852ba88646efe336b82"
+      "path": "living-japandi.47ddd10d99d7.glb",
+      "bytes": 4345716,
+      "sha256": "47ddd10d99d712d4cfe99ae1a33bb20483b1eaec87a1d4c38c19e1720a9c1ebc"
     },
     "living-lite.glb": {
-      "path": "living-lite.d5dd310a754b.glb",
-      "bytes": 1252424,
-      "sha256": "d5dd310a754b100e4e015bfc7fba62b844bb261041d5e582970d6b6ec68a29e6"
+      "path": "living-lite.cdfc9504eafd.glb",
+      "bytes": 1267784,
+      "sha256": "cdfc9504eafd4f4a39d5bf0a1ecf075b772b908119e20447df1f256283201888"
     },
     "living-minimal-lite.glb": {
-      "path": "living-minimal-lite.e5ea2f4c19cd.glb",
-      "bytes": 635024,
-      "sha256": "e5ea2f4c19cd81330933949d3b6a67b720ce32b510155511a7e3aed75f406c4c"
+      "path": "living-minimal-lite.e6b66da94725.glb",
+      "bytes": 649936,
+      "sha256": "e6b66da947255ec138ab0ab642aad1e078b239f2376ebadc06c6e1f47e29521d"
     },
     "living-minimal-probe.hdr": {
-      "path": "living-minimal-probe.e26dfdaaab57.hdr",
-      "bytes": 309681,
-      "sha256": "e26dfdaaab573ab36d80942047b357904dc226576aedcf6821cc3b4395170474"
+      "path": "living-minimal-probe.8ae5ab0583b2.hdr",
+      "bytes": 309737,
+      "sha256": "8ae5ab0583b20e08421b50d69bcb5e57fa7800d1842d821a919c9cd86f1fbd70"
     },
     "living-minimal.glb": {
-      "path": "living-minimal.142fa8677e01.glb",
-      "bytes": 2659700,
-      "sha256": "142fa8677e012ef7c0306d3267eb539407554a13c79753024e9a5227d81ea9ac"
+      "path": "living-minimal.aced006750f6.glb",
+      "bytes": 2674716,
+      "sha256": "aced006750f63c87fd02ee5cbce16c8c17a43d7357d9e189c411900deb7a3621"
     },
     "living-probe.hdr": {
-      "path": "living-probe.93ad35846788.hdr",
-      "bytes": 308735,
-      "sha256": "93ad3584678805f6bf61eb80e69b72abb78887f51e3332dde0422d00cb694601"
+      "path": "living-probe.974c3fc60c1a.hdr",
+      "bytes": 308765,
+      "sha256": "974c3fc60c1aef6f91e13aaa89f79d5a08af6a265ee4d0b9f9292f07479bb85c"
     },
     "living-riad-lite.glb": {
-      "path": "living-riad-lite.dc84fa5f8916.glb",
-      "bytes": 949876,
-      "sha256": "dc84fa5f89169a0d85e84b7bb269c763f303e541ddcdb9ae1155b02150a1f903"
+      "path": "living-riad-lite.84ab7a0ac4d3.glb",
+      "bytes": 964084,
+      "sha256": "84ab7a0ac4d378065a48f8ef4b02976ab8d0561aebff5c5a716dc4cb2bf9ddbc"
     },
     "living-riad-probe.hdr": {
-      "path": "living-riad-probe.52187a1dea3a.hdr",
-      "bytes": 309616,
-      "sha256": "52187a1dea3a54272280ca6f769d4c8db19e1c88bd12817ff3c06449ac80207b"
+      "path": "living-riad-probe.61e2c55d9ce0.hdr",
+      "bytes": 309555,
+      "sha256": "61e2c55d9ce0d2756f9b53cda9b6c91c481a19ac9a3168e28fbf77b769af9feb"
     },
     "living-riad.glb": {
-      "path": "living-riad.90a134289569.glb",
-      "bytes": 4137684,
-      "sha256": "90a134289569a3a1b3fd0a4d97e3866dbe31ae901d018aacc79b25d154fde7ff"
+      "path": "living-riad.fa3679794751.glb",
+      "bytes": 4154388,
+      "sha256": "fa3679794751140fd4eceddd5e90680dfb17d636a4a8b27dcaec2a780370eafb"
     },
     "living.glb": {
-      "path": "living.0a8147898a49.glb",
-      "bytes": 4150884,
-      "sha256": "0a8147898a49ba1f314d1215afae80128f01d88cf9b9ca21dbb7e797af2eca23"
+      "path": "living.c6490c2073c1.glb",
+      "bytes": 4170168,
+      "sha256": "c6490c2073c1ff100255053caf0c229d1870459228ba58eb6f08e9e3f2d4d94b"
     },
     "office-japandi-lite.glb": {
-      "path": "office-japandi-lite.45357474800a.glb",
-      "bytes": 1191544,
-      "sha256": "45357474800a633eca6155a6fadea4a95806bfffe013071f02b80f483b2c2b4b"
+      "path": "office-japandi-lite.04b3ca3e2480.glb",
+      "bytes": 1204944,
+      "sha256": "04b3ca3e2480063c28a137a1b75e4a9f12d55524480cbf7408e6afd25cc67da8"
     },
     "office-japandi-probe.hdr": {
-      "path": "office-japandi-probe.42c7c53cbb55.hdr",
-      "bytes": 308546,
-      "sha256": "42c7c53cbb5545e440f1f18f74df463bd02847edb479124c7c9f44db44d2df14"
+      "path": "office-japandi-probe.a2dc3d8f7ed9.hdr",
+      "bytes": 308488,
+      "sha256": "a2dc3d8f7ed9e9f1c38f2f3c344318a8f884699c17938d654eacc40591f7eb78"
     },
     "office-japandi.glb": {
-      "path": "office-japandi.d9dd8f75a5f1.glb",
-      "bytes": 4424180,
-      "sha256": "d9dd8f75a5f1f9d73ebfb0154fa18f326be0248245e210e24b170eca3c0ff55d"
+      "path": "office-japandi.7386de0e5ea4.glb",
+      "bytes": 4489768,
+      "sha256": "7386de0e5ea4e24b9a3f6f4a007375d57fe82e431bff4c98f0e6ba232247ceeb"
     },
     "office-lite.glb": {
-      "path": "office-lite.fe32e0f1cd73.glb",
-      "bytes": 1299296,
-      "sha256": "fe32e0f1cd73ca0999fdd113f58c017dab2da2de13bb6aeabac631edcfc5412b"
+      "path": "office-lite.6a3c75aacdbb.glb",
+      "bytes": 1321176,
+      "sha256": "6a3c75aacdbb24e4a7302701baf003ea808af73621fb47b4e139bbc5d1530b0d"
     },
     "office-minimal-lite.glb": {
-      "path": "office-minimal-lite.6fe9a8e00288.glb",
-      "bytes": 894556,
-      "sha256": "6fe9a8e00288634390e436959d9585bb29974151d7e8e5404e04547e0ed6c778"
+      "path": "office-minimal-lite.a55dab0e8c8e.glb",
+      "bytes": 910144,
+      "sha256": "a55dab0e8c8e58326dc7aed4d9cbb98f331623c1590c0186779f1d3904ebffdc"
     },
     "office-minimal-probe.hdr": {
-      "path": "office-minimal-probe.35d548533cbe.hdr",
-      "bytes": 303990,
-      "sha256": "35d548533cbe7b829da4802c58f315506c9376dc23ebf8fcbe2dd8543d6dd1a4"
+      "path": "office-minimal-probe.b0796ac450a5.hdr",
+      "bytes": 303992,
+      "sha256": "b0796ac450a5a632a4c80f6e7f48f74f592607bd95648b692b54d1ee630d3ed0"
     },
     "office-minimal.glb": {
-      "path": "office-minimal.4db97a6b95a0.glb",
-      "bytes": 3335976,
-      "sha256": "4db97a6b95a0471b655bc76b273332631e7795b4d8ad675dc27f43e7a8d0e9a2"
+      "path": "office-minimal.13270d8639d6.glb",
+      "bytes": 3482108,
+      "sha256": "13270d8639d61834c51e9bde2b345cc7aad5ae959101cf3f1e1535f338fd489d"
     },
     "office-probe.hdr": {
-      "path": "office-probe.cb3bf60bdc27.hdr",
-      "bytes": 307243,
-      "sha256": "cb3bf60bdc273ec47cdf7cb50faf729780a9aed71034a69f96f8b81652fe4693"
+      "path": "office-probe.a945c501242e.hdr",
+      "bytes": 307336,
+      "sha256": "a945c501242e2105d0acdb25f28485bb54f256eaacac6e6bb6935486b97abe87"
     },
     "office-riad-lite.glb": {
-      "path": "office-riad-lite.e47a73c32b47.glb",
-      "bytes": 1109000,
-      "sha256": "e47a73c32b47c5d882c286b99fc9c6fde5dead826f717972d3b1ffc7724548a4"
+      "path": "office-riad-lite.976ff281018f.glb",
+      "bytes": 1164740,
+      "sha256": "976ff281018f7db4fc06673d57bfb9a889df0236ecf5d31b90f088a83ebe7100"
     },
     "office-riad-probe.hdr": {
-      "path": "office-riad-probe.b6f7d398f5ad.hdr",
-      "bytes": 311007,
-      "sha256": "b6f7d398f5ad4ed154a6c405a1e47f43d59b678e62e78b880908ae8e64288420"
+      "path": "office-riad-probe.279f3c4874ab.hdr",
+      "bytes": 311079,
+      "sha256": "279f3c4874abe9db64cbd1206f6c3f6f811d63911fdb75cfd5a5c7af1a4a1071"
     },
     "office-riad.glb": {
-      "path": "office-riad.41349e04c5a7.glb",
-      "bytes": 3884524,
-      "sha256": "41349e04c5a7227154a30a50e0cf29c245deabccd80fc2b65758e1a2f5100ad7"
+      "path": "office-riad.044bfd98276b.glb",
+      "bytes": 4300540,
+      "sha256": "044bfd98276b6d09cd37cdc6302056f3d8c6c0a262ea8533a8d4005e64184515"
     },
     "office.glb": {
-      "path": "office.2196da234611.glb",
-      "bytes": 3854980,
-      "sha256": "2196da2346119b4696e328de92b35dc3f83378bc6b0b4bb44a55ccce964749d2"
+      "path": "office.b1d7e556ce72.glb",
+      "bytes": 3956888,
+      "sha256": "b1d7e556ce7277ec0f7395d80b40152a6262c00bd7fc6fc81ff5a381329d944d"
     },
     "salon-japandi-lite.glb": {
-      "path": "salon-japandi-lite.a67350995202.glb",
-      "bytes": 1399284,
-      "sha256": "a6735099520296befc3a755ee066a5e160288fc6f5efb7f2ebb9ab128f626b13"
+      "path": "salon-japandi-lite.b502e45a1f4b.glb",
+      "bytes": 1413680,
+      "sha256": "b502e45a1f4b89ecace12097d3dec463e90b2c9417c5ed318f682d254108f72c"
     },
     "salon-japandi-probe.hdr": {
-      "path": "salon-japandi-probe.a1178423694e.hdr",
-      "bytes": 233368,
-      "sha256": "a1178423694e55b9eace4d6312bf7e4391a91307297a1958955938d7e28be26d"
+      "path": "salon-japandi-probe.79d26d56f9f7.hdr",
+      "bytes": 233398,
+      "sha256": "79d26d56f9f74f79c21815a7421854c114e6bd401463747bfd6392681930efc7"
     },
     "salon-japandi.glb": {
-      "path": "salon-japandi.2b3f00c0dfdf.glb",
-      "bytes": 4062304,
-      "sha256": "2b3f00c0dfdfc53e6a985fbfce73571246a26dff358d4fbec486ac192ab292d1"
+      "path": "salon-japandi.7179234b11f0.glb",
+      "bytes": 4209968,
+      "sha256": "7179234b11f096d18388e9cb29e43ec7a04c523175b9a69117b96f9c96845e1d"
     },
     "salon-lite.glb": {
-      "path": "salon-lite.d9ea4855cb0c.glb",
-      "bytes": 1205808,
-      "sha256": "d9ea4855cb0cf6d043332850c5506bf4400aef0de1df95d2e7ebb9ceb6b57b70"
+      "path": "salon-lite.75f67a6afd5f.glb",
+      "bytes": 1217904,
+      "sha256": "75f67a6afd5f3ecd26b07ee329837b0649e8dc7efc01bce54b5404b63bf2e353"
     },
     "salon-minimal-lite.glb": {
-      "path": "salon-minimal-lite.30325b3ea738.glb",
-      "bytes": 350876,
-      "sha256": "30325b3ea738ec170b5de8ceaa103bc8adb70d1dd08cd99829f9cd988f05a7f3"
+      "path": "salon-minimal-lite.96d4fa90227c.glb",
+      "bytes": 363388,
+      "sha256": "96d4fa90227c38a843049cf187b24b38c8a961da8498e145070cf30961f28645"
     },
     "salon-minimal-probe.hdr": {
-      "path": "salon-minimal-probe.ffc07e2e6c9a.hdr",
-      "bytes": 236564,
-      "sha256": "ffc07e2e6c9a7006cf6bd80edd060cfb8b692604491ae0cdf6691a9f7d28d341"
+      "path": "salon-minimal-probe.f3f966afb7da.hdr",
+      "bytes": 236692,
+      "sha256": "f3f966afb7dabec382f48c5599a7e6988e9e806aef12f52fdc5be2c3caa1a99b"
     },
     "salon-minimal.glb": {
-      "path": "salon-minimal.6152f65f5dbf.glb",
-      "bytes": 1778232,
-      "sha256": "6152f65f5dbfb6672d9b7c7b5fdc4f4096a8eb59e9f968e3c6bfa90ef2fca2d5"
+      "path": "salon-minimal.aafdd0935d7e.glb",
+      "bytes": 1792204,
+      "sha256": "aafdd0935d7e52d2725775783120a1adc0543dcf156909ff54aec8636527e6e8"
     },
     "salon-probe.hdr": {
-      "path": "salon-probe.bfe7f2f3a8b4.hdr",
-      "bytes": 233152,
-      "sha256": "bfe7f2f3a8b41dd7dc4e1d64fda4b1f4579e0c56f02c8367fd23731c922bfce9"
+      "path": "salon-probe.b0e469d9a31a.hdr",
+      "bytes": 233122,
+      "sha256": "b0e469d9a31aba7da7fed559bcd059c6bd163c21caf2000ff56847eb050c59c4"
     },
     "salon-riad-lite.glb": {
-      "path": "salon-riad-lite.991ca2c2c8f0.glb",
-      "bytes": 786756,
-      "sha256": "991ca2c2c8f0b528cd5829d689716424ff7d2c8f4f7b8921eb4b4f04a317b2fa"
+      "path": "salon-riad-lite.27a2b0cb1d89.glb",
+      "bytes": 845028,
+      "sha256": "27a2b0cb1d89d40b471818c5ae59c6c729ba13cd7f08625fabed1dce709feeed"
     },
     "salon-riad-probe.hdr": {
-      "path": "salon-riad-probe.8f1ea808f7b4.hdr",
-      "bytes": 232471,
-      "sha256": "8f1ea808f7b409b5c69419e34add3ae356129a07d788aaba6de071be6d958b1b"
+      "path": "salon-riad-probe.334efb76e5f9.hdr",
+      "bytes": 232483,
+      "sha256": "334efb76e5f927197e176d11a87dcc52a9eb04613d90a91469313e927d0a3dc5"
     },
     "salon-riad.glb": {
-      "path": "salon-riad.4ca05050a9d5.glb",
-      "bytes": 3617892,
-      "sha256": "4ca05050a9d53c52501481ed5ef1f284a093af6e906c2c615cc429e2c08619c8"
+      "path": "salon-riad.0efca8b64e08.glb",
+      "bytes": 4308888,
+      "sha256": "0efca8b64e08c99e311bc15a360b6548618274f862b574e2bfad1ad1eeb7539e"
     },
     "salon.glb": {
-      "path": "salon.336e3e5fa955.glb",
-      "bytes": 3359324,
-      "sha256": "336e3e5fa9554d3b0349411fa992fd8f3b9f76ada85a0b83aeeca682ac5dab3b"
+      "path": "salon.75a0148d7a1b.glb",
+      "bytes": 3442256,
+      "sha256": "75a0148d7a1bb6102b84a75370c5345c5363b6d5bf4d5015b380ebaee177be43"
     },
     "shop-lite.glb": {
-      "path": "shop-lite.dbfe37712da5.glb",
-      "bytes": 807948,
-      "sha256": "dbfe37712da52dee6bc12192fa8cb6f36c64be88abd2fab3f5a7c752f5e5d143"
+      "path": "shop-lite.ef035ebf9950.glb",
+      "bytes": 832564,
+      "sha256": "ef035ebf99507255e67fc5ba171dfe0987393041043b81201944f9abf88e79aa"
     },
     "shop-probe.hdr": {
-      "path": "shop-probe.4ec8b4855daf.hdr",
-      "bytes": 239428,
-      "sha256": "4ec8b4855daf86149f600090631e74f7e7780e5b960b333587c18368bdce37ed"
+      "path": "shop-probe.6baf6b4f1f62.hdr",
+      "bytes": 245688,
+      "sha256": "6baf6b4f1f62f9cc8b4b38e832ff292def68960fdff5ddf935d7d998bfa3462b"
     },
     "shop.glb": {
-      "path": "shop.4ff3846c533b.glb",
-      "bytes": 3437028,
-      "sha256": "4ff3846c533b9a8f2e52499ff03a8df0a02aa695e0e1cf30d61ea9d099e9de5f"
+      "path": "shop.72b7ed2777ea.glb",
+      "bytes": 3534884,
+      "sha256": "72b7ed2777ea61e34e378b8530bf9496c9a827156363fa476cd7f217d6b6b3d6"
     }
   }
 }
