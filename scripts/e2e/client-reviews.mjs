@@ -115,7 +115,8 @@ await m.go(`${base}/admin/clients`);
 await m.click("[data-reviews-link]");
 await m.wait("location.pathname === '/admin/reviews'");
 const card = `[data-review="${reviewed.number}"]`;
-check(await m.ev(`!!document.querySelector('${card} [data-review-approve]')`), `${tag} manager: can publish it (the client agreed)`);
+// wait, not read: the address changes while the route's loading skeleton is still on screen
+check(await m.wait(`!!document.querySelector('${card} [data-review-approve]')`), `${tag} manager: can publish it (the client agreed)`);
 await m.fill(`${card} [data-review-reply]`, reply);
 await m.click(`${card} [data-review-reply-save]`);
 await m.wait(`/Réponse enregistrée/.test(document.querySelector('${card}')?.textContent ?? '')`);
@@ -162,4 +163,4 @@ check(await c.ev(`document.querySelector('[data-track-review-reply]')?.textConte
 check(!(await c.ev("!!document.querySelector('[data-track-review-form]')")), `${tag} client: no form once the workshop decided`);
 c.close();
 
-done();
+process.exit(done() ? 1 : 0);

@@ -178,4 +178,4 @@ check(await m.wait("!!document.querySelector('.card.empty')"), `${tag} list: an 
 
 s.close(); m.close();
 ok(await svc.from("invoice_settings").update(before).eq("id", 1));
-done();
+process.exit(done() ? 1 : 0);

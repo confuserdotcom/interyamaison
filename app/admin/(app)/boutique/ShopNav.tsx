@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const PLACES = [
   { href: "/admin/commandes", label: "Commandes boutique" },
-  { href: "/admin/demandes", label: "Demandes boutique" },
+  { href: "/admin/requests?kind=lead", label: "Messages boutique" },
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/boutique", label: "Réglages boutique" },
   { href: "/admin/journal", label: "Journal" },

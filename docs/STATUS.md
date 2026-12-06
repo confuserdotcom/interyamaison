@@ -9,8 +9,8 @@ Last updated: 2026-12-03
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | PR #125 (CON-46 UI SDK) | CON-46, then CON-41 to CON-43 | Owner said yes to merge #125 (2026-12-03). Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`. |
-| Studio field numbers (`studio_perf` event), and the studio no longer fails without WebGL | branch `alaerattale001/con-9-measure-the-studio-in-the-field-time-to` | CON-9 | In review. No migration. Counts only once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel (owner). |
+| Admin redesign, one area per PR | CON-41 Inbox: PR opened from `alaerattale001/con-41-admin-redesign-3-one-inbox-requests` | CON-41 to CON-43, CON-66 | Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`, #125 (CON-46) as `4524f26`. CON-41 waits for CI and the owner's yes. |
+| Studio field numbers (`studio_perf` event), and the studio no longer fails without WebGL | branch `alaerattale001/con-9-measure-the-studio-in-the-field-time-to` | CON-9 | Local verification in progress. No migration. Counts only once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel (owner). |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -24,7 +24,7 @@ Merged on 2026-12-03, with the owner's yes:
 | "Convert to atelier order" | #127, `37086ad` | CON-24 | `20261216000002_convert_shop_order` applied |
 | Browser test of the conversion, in CI | #128, `357be28` | CON-25 | none needed |
 | Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
-| "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already live) |
+| "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already applied) |
 
 The live database ("Interya") now has every migration in `main`, up to `20261216000002`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
@@ -34,7 +34,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 1. CON-19 is merged. Its follow-ups, in Backlog: CON-60 (keep the token after opening a link so "Save again" updates the same link, `update_design`) and CON-61 (save the catalogue context, `from=`, `upload=`).
 2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-4. CON-9: measure the studio in the field (in review). Then CON-62: the two-week baselines.
+4. CON-9: measure the studio in the field (local verification in progress). Then CON-62: the two-week baselines.
 
 ## Linear map
 
@@ -57,6 +57,25 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-04: one Inbox (CON-41)
+
+- `/admin/requests` is now the one Inbox: atelier requests, shop messages (leads), web orders to confirm, reviews and after-sales, in one list. Tabs À traiter / En cours / Tout with counts; one chip per source; search by name, phone or number. Anything waiting more than 24 h is red and on top.
+- Pure rules in `lib/admin/inbox.ts` (16 tests): which status sits in which tab, lateness, sort, paging, the address. Old addresses keep working: `?tab=new|waiting|quoted|won|lost|spam`, and `/admin/demandes` now redirects to `?kind=lead`.
+- Reading lives in `app/admin/(app)/requests/load.ts`: each source in parallel, at most 300 rows each.
+- `requests.mjs`: studio selectors were stale since the studio redesign (#132), because the script is not in CI (CON-64). The 44 px check now runs on phone only, as on the other admin scripts (CON-46). Inbox rows are found by this run's phone number, as a shared local database holds hundreds of late requests.
+- Proof: `npm run check` green (993 tests). `e2e:requests` and `admin-nav` pass at 1440×900 and 390×844.
+- Left: `requests/AutoSubmit.tsx` is now unused (CON-65, needs the owner's yes to delete). Request detail as a conversation is CON-66.
+- Next: CON-66, then CON-42 Orders.
+
+### 2026-12-04 (early): e2e scripts that hid failures (CON-59)
+
+- Six scripts ended with a bare `done()`: `bridge`, `client-reviews`, `invoices`, `push`, `reviews`, `whatsapp`. They printed FAIL but exited 0, and could hang for hours. `bridge` runs in CI, so its check could never go red. All six now end with `process.exit(done() ? 1 : 0)`.
+- Guard: `lib/e2e/exitRule.test.ts` runs in `npm run check` and fails if any script that uses `checker()` forgets this. Rule written in `runbooks/testing.md`.
+- The fix exposed two timing failures, both fixed: `client-reviews` read the publish button before the loading skeleton was gone; `bridge` gave a second browser only 5 s to show the sign-in form on CI.
+- Proof: a forced failure in `client-reviews` exits 1 at once. `client-reviews`, `reviews` and `invoices` pass at 1440 and 390. CI green on `b448054`, including `e2e:bridge`. `push` and `whatsapp` were not run (they need the fake services).
+- Locally, `bridge` fails if the shared local database lags behind `main`'s migrations. Run `npx supabase migration up --local` first (noted in CON-51).
+- Next: CON-41 Inbox.
 
 ### 2026-12-03 (night): studio field numbers (CON-9)
 

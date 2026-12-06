@@ -19,6 +19,8 @@ const year = new Intl.DateTimeFormat("en", { timeZone: "Africa/Casablanca", year
 const screenRules = async (b, name, scope = "main, nav") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const sel = scope.split(",").flatMap((s) => ["button", "a.btn", "input:not([type=hidden])", "select", ...(s.trim() === "nav" ? ["a"] : [])].map((x) => `${s.trim()} ${x}`)).join(",");
+  // the 44 px rule is for fingers: on desk the sidebar and tabs are compact by design (CON-46)
+  if (w >= 640) return;
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(sel)})]
     .filter((e) => e.offsetParent)
     .map((e) => [e, (e.type === "radio" || e.type === "checkbox") ? e.closest("label") ?? e : e])
@@ -79,14 +81,15 @@ let fromContact, fromStudio;
   await b.go(`${base}/fr/configurateur?s=round&w=70&h=70&f=oak&l=back`);
   await sleep(1500);
   // on a phone the 3D view stays stuck at the top: the button is tapped at the bottom of the screen
-  await b.click(".studio-panel > button.btn-big", { block: "end" });
+  // "ask the atelier" is the last of the panel's secondary actions since the studio redesign
+  await b.click(".studio-actions > button:last-child", { block: "end" });
   check(await b.wait("!!document.querySelector('.studio-request input[name=name]')"), `${tag} studio: the request fields open under the mirror`);
   check(await b.ev(`document.activeElement?.name === "name"`), `${tag} studio: focus goes to the name`);
   await b.fill('.studio-request input[name="name"]', "Salma Benali");
   await b.fill('.studio-request input[name="phone"]', phone);
   await b.click('.studio-request input[name="consent"]', { block: "end" });
   await screenRules(b, "studio request", ".studio-request");
-  await b.click(".studio-request button.btn-big", { block: "end" });
+  await b.click(".studio-request button[type=submit]", { block: "end" });
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the design is sent`);
   fromStudio = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
   const waS = await b.ev(`document.querySelector('[data-wa-follow]')?.href ?? null`);
@@ -106,13 +109,17 @@ check(await b.ev(`+document.querySelector('[data-unanswered]')?.dataset.unanswer
 await screenRules(b, "today");
 
 await b.go(`${base}/admin/requests`);
-check(await b.ev(`!!document.querySelector('[data-request="${fromContact}"]') && !!document.querySelector('[data-request="${fromStudio}"]')`), `${tag} inbox: both requests are listed`);
-check(await b.ev(`!!document.querySelector('[data-request="${fromStudio}"] .pill-bad')`), `${tag} inbox: the second one from the same phone is flagged as a duplicate`);
+// late requests lead the Inbox, and a shared local database holds hundreds: today's two can sit
+// past page 1, so the list is checked through this run's phone number, as the team would look
+check(await b.wait("!!document.querySelector('[data-list]')"), `${tag} inbox: the list shows`);
+await b.go(`${base}/admin/requests?q=${phone.replace(/ /g, "")}`);
+check(await b.wait(`!!document.querySelector('[data-request="${fromContact}"]') && !!document.querySelector('[data-request="${fromStudio}"]')`), `${tag} inbox: both requests are listed`);
+check(await b.ev(`!!document.querySelector('[data-request="${fromStudio}"] [data-duplicate]')`), `${tag} inbox: the second one from the same phone is flagged as a duplicate`);
 await screenRules(b, "inbox");
-await b.fill('input[name="q"]', phone.replace(/ /g, "").slice(0, 7));
-await b.key("Enter");
+// the Inbox searches as you type (DataList): no Enter, the address changes after a short pause
+await b.fill('[data-list] input[type="search"]', phone.replace(/ /g, "").slice(0, 7));
 await b.wait("location.search.includes('q=')");
-check(await b.ev(`document.querySelectorAll('[data-request]').length === 2`), `${tag} inbox: searching the phone as typed (06…) finds the client's requests`);
+check(await b.wait(`document.querySelectorAll('[data-request]').length === 2`), `${tag} inbox: searching the phone as typed (06…) finds the client's requests`);
 
 // the configurator request: its design is there, drawn without 3D
 await b.go(`${base}/admin/requests/${fromStudio}`);
