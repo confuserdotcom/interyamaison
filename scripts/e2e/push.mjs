@@ -150,4 +150,4 @@ check(!(await svc.from("push_subscriptions").select("id").eq("endpoint", b.sub.e
 
 ok(await svc.from("automations").update({ enabled: true, wait: 8 }).eq("id", "morning_brief").select("id"));
 for (const x of [b, c, ip]) x.close();
-done();
+process.exit(done() ? 1 : 0);

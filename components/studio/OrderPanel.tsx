@@ -22,6 +22,7 @@ import { usePriceCount } from "@/components/motion/usePriceCount";
 import { Btn } from "@/components/site/Btn";
 import { Toggle } from "./controls";
 import { PL } from "./studioCopy";
+import { SaveDesign } from "./SaveDesign";
 import type { Capture } from "./exportImage";
 import type { StudioState } from "./useStudioState";
 
@@ -230,6 +231,8 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
             <p className="studio-note">{r.note}</p>
           </div>
         ))}
+
+        <SaveDesign lang={lang} design={st.design} title={`${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`} />
 
         <div className="studio-export">
           <button type="button" className="btn btn--secondary" disabled={!shoot || exporting === "busy"} onClick={download}>
