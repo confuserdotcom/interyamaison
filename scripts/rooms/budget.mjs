@@ -24,11 +24,20 @@ for (const room of rooms) {
   console.log(`${ok ? "ok  " : "OVER"} ${room}: full + probe ${(full / MB).toFixed(2)} / ${FULL / MB} MB, lite ${lite ? (lite / MB).toFixed(2) : "missing"} / ${LITE / MB} MB`);
 }
 
-if (m.base === LOCAL_BASE) {
-  const disk = new Map((await scan()).map((f) => [f.file, f.sha256]));
-  for (const [file, e] of Object.entries(m.files)) {
-    if (!existsSync(join(DIR, file))) { bad++; console.error(`missing: the manifest serves ${file} from the site, but it is not in public/rooms/`); }
-    else if (disk.get(file) !== e.sha256) { bad++; console.error(`changed: public/rooms/${file} differs from the manifest; run node scripts/rooms/manifest.mjs`); }
+// public/rooms/ holds what pack.mjs last made. Served from the site, it must match the manifest.
+// Served from storage, it must too: a set packed but never published would pass the budget above
+// on the old sizes (CON-48: two lite sets over budget went unseen that way). Until CON-53 takes
+// the files out of the repo, the copy here is the one to compare.
+const local = m.base === LOCAL_BASE;
+const disk = new Map((await scan()).map((f) => [f.file, f.sha256]));
+for (const [file, e] of Object.entries(m.files)) {
+  if (!existsSync(join(DIR, file))) {
+    if (local) { bad++; console.error(`missing: the manifest serves ${file} from the site, but it is not in public/rooms/`); }
+  } else if (disk.get(file) !== e.sha256) {
+    bad++;
+    console.error(local
+      ? `changed: public/rooms/${file} differs from the manifest; run node scripts/rooms/manifest.mjs`
+      : `not published: public/rooms/${file} differs from the manifest; run node scripts/rooms/publish.mjs --yes (docs/runbooks/assets.md)`);
   }
 }
 
