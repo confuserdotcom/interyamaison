@@ -14,12 +14,13 @@ const CHROME = process.env.CHROME ?? [
   "/usr/bin/chromium",
 ].find((p) => existsSync(p));
 
-export async function open(w, h, { reduce = false } = {}) {
+// noWebgl: a browser with WebGL turned off, as on some old phones and locked-down machines
+export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   const port = 9300 + Math.floor(Math.random() * 400);
   if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
   // a throwaway profile per browser, removed again when Chrome exits (they are ~100 MB each)
   const profile = mkdtempSync(join(tmpdir(), "e2e-"));
-  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
+  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`, ...(noWebgl ? ["--disable-webgl", "--disable-3d-apis"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
   // cleanup must never fail a test: Chrome may still be writing for a moment after the kill
   const clean = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* left for the OS */ } };
   // Chrome runs in its own process group: killing the group also stops its helper processes

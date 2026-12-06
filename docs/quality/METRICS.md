@@ -30,13 +30,31 @@ From `../perf/2026-11-26-redesign.md`:
 
 | Metric | Why it matters | How we plan to measure |
 |---|---|---|
-| Studio: time until the piece is visible | First impression of the 3D | Web Vitals plus a custom mark, from Vercel Speed Insights |
-| Studio: frames per second per device tier | Smoothness on phones | Sampled in the studio, sent with analytics |
-| Studio: how often it falls back to the flat view | WebGL failures in the field | Count of fallbacks |
+| Studio: time until the piece is visible | First impression of the 3D | `studio_perf` event, `ready_ms` (see below) |
+| Studio: frames per second per device tier | Smoothness on phones | `studio_perf` event, `fps` and `slow` by `start_tier` |
+| Studio: how often it falls back to the flat view | WebGL failures in the field | `studio_perf` event, share with `flat = true`, split by `flat_reason` |
 | Studio to cart, studio to request | Does the studio sell? | PostHog events |
 | Request to first reply time | Atelier speed | From the `requests` table |
 | Quote to accepted | Commercial health | From `quotes` |
 | Order to delivered | Production speed | From `orders` and `deliveries` |
 | Sentry errors per week | Reliability | Sentry |
+
+### The `studio_perf` event (CON-9)
+
+The studio sends one `studio_perf` event to PostHog per visit, when the visitor leaves it: they close or hide the tab, or go to another page of the site. Nothing goes out while they are in the studio, and nothing goes out per frame. Code: `lib/analytics/studioPerf.ts` (what is sent, with tests) and `components/studio/fieldStats.ts` (when). It counts only when `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel. Without it, nothing is sent; in development the numbers are printed to the browser console as `[studio_perf]`.
+
+| Field | Meaning |
+|---|---|
+| `ready_ms` | Time until the first 3D frame is drawn. It counts from the page starting to load when the visitor landed on the studio (`nav = load`), or from opening the studio when they came from another page (`nav = app`). Also a `studio:first-frame` performance mark. |
+| `set_ms` | Time until the real furniture set is on screen (it loads after the first frame). Also a `studio:room-set` mark. Missing if they left before it showed. |
+| `start_tier`, `tier` | The quality step the device started on (0 low, 1 middle, 2 high) and the step it ended on, after the frame-rate monitor moved it. |
+| `fps`, `slow`, `frames` | Frame rate while the view was moving, the share of frames slower than 50 ms, and how many frames were counted. The studio only draws when something changes, so gaps of more than 250 ms (a still room) are left out. Frames drawn for the downloadable picture are left out too. |
+| `flat`, `flat_reason` | Whether the flat drawing replaced the 3D view, and why: `no_webgl` (the device has none), `context_lost` (the graphics memory was taken back), `scene_error` (a bug, also sent to Sentry). |
+
+Nothing personal is in it: no text, no sizes, no address, no device name. `scripts/e2e/studio-perf.mjs` checks the keys, in CI.
+
+To verify a preview, open `/fr/creer`, choose a piece, and leave the studio after it renders. Confirm one `studio_perf` event in the preview analytics project and inspect its properties. Repeat with WebGL disabled and check for `flat_reason = no_webgl`.
+
+Record the production collection start date after confirming the first event from the live release. CON-62 uses the following 14 days of production visits for the baselines. Exclude preview and local test traffic.
 
 Once two weeks of numbers exist for a metric, write its baseline here with the date, and decide its target in a Linear issue.
