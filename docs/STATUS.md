@@ -2,14 +2,18 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-03
+Last updated: 2026-12-06
+
+Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
 ## In flight
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | CON-41 Inbox: PR opened from `alaerattale001/con-41-admin-redesign-3-one-inbox-requests` | CON-41 to CON-43, CON-66 | Merged: #118 (CON-39) as `1502fec`, #120 (CON-40) as `732a17d`, #125 (CON-46) as `4524f26`. CON-41 waits for CI and the owner's yes. |
+| Admin redesign, one area per PR | next: CON-66, then CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
+| Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI green. Before merge: owner runs `publish.mjs --yes`, the rewritten `lib/roomFiles.json` is committed, `main` merged in. |
+| Studio measurement in the field | PR #136, worktree `../site-con-9` | CON-9 | CI red: `390×844 frame rate measured (undefined fps over 0 frames)`. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -29,11 +33,12 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 
 ## Next, in order
 
-0. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-40 shell, CON-46 UI SDK, then CON-41 Inbox, CON-42 Orders, CON-43 the rest.
-1. CON-19: "Save my design" and "Share" in the studio: in review. Follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
-2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
-3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-4. CON-9: measure the studio in the field.
+0. CON-9 (#136): make CI green, merge.
+1. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
+2. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-66 request detail as a conversation, CON-42 Orders, CON-43 the rest.
+3. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
+4. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
+5. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 
 ## Linear map
 
@@ -56,6 +61,12 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-06: cleanup (CON-65)
+
+- Deleted `app/admin/(app)/requests/AutoSubmit.tsx`: unused since the Inbox (#135), nothing imports it.
+- This file brought up to date: #135 merged, #134 and #136 in flight, the owner's standing yes on merges.
+- The shared `site/` checkout sits on `alaerattale001/con-39-admin-redesign-foundation`, merged long ago as #118, with several sessions on it. Each task works in its own `../site-<issue>` worktree; leave `site/` alone until those sessions finish, then switch it to `main`.
 
 ### 2026-12-04: one Inbox (CON-41)
 
