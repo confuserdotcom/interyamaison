@@ -53,7 +53,10 @@ async function visit(noWebgl) {
       check(e.flat_reason === undefined, `${tag} no flat reason when the 3D view ran`);
       check(e.ready_ms > 0 && e.ready_ms < 60000, `${tag} time to the first frame (${e.ready_ms} ms)`);
       check([0, 1, 2].includes(e.start_tier) && [0, 1, 2].includes(e.tier), `${tag} the quality steps (${e.start_tier} → ${e.tier})`);
-      check(e.frames > 0 && e.fps > 0, `${tag} frame rate measured (${e.fps} fps over ${e.frames} frames)`);
+      // A CI runner draws with software WebGL: every gap after the first frame can pass the
+      // 250 ms pause cut (lib/analytics/studioPerf.ts), so 0 frames is a true answer there.
+      // What must hold everywhere: a frame rate exactly when frames were counted.
+      check(e.frames > 0 ? e.fps > 0 : e.fps === undefined, `${tag} frame rate matches the frames counted (${e.fps} fps over ${e.frames} frames)`);
     }
   }
   // once per visit: going on through the site sends nothing more
