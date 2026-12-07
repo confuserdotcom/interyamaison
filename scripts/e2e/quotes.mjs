@@ -170,6 +170,10 @@ await b.ev(`document.querySelector('[data-step-form] select[name="status"]').val
 await b.click("[data-step-form] button");
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`), `${tag} step: after reloading, it saves`);
 await b.tab("historique");
+// the page fits the screen (a wide tab bar once pushed it past a phone's edge), and the open tab,
+// the last one, is in sight inside the sideways-scrolling bar
+check(await b.ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} order: no sideways scroll`);
+check(await b.ev(`(() => { const r = document.querySelector('[data-order-tabs] [aria-current="true"]')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth; })()`), `${tag} order: the open tab is in sight`);
 check(await b.ev(`document.querySelectorAll('[data-event="payment"]').length === 2 && !!document.querySelector('[data-event="courier_paid"]')`), `${tag} order: payments are in the history`);
 
 // ---- lists

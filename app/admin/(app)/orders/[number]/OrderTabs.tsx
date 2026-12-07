@@ -24,7 +24,7 @@ export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: bo
   // on a phone the tab bar scrolls sideways: keep the open tab in sight (Historique sits past the edge)
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    bar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    bar.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
   return (
     <div data-order-tabs ref={bar}>
