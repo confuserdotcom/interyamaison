@@ -65,10 +65,13 @@ for (const [name, link] of designs) {
   // a change after saving
   await b.ev(`(document.querySelector('input[name=shape]:not(:checked)') ?? document.querySelector('input[name=font]:not(:checked)')).click()`);
   check(await b.wait(`document.querySelector('.studio-save > button')?.textContent === 'Save again'`), `${tag} ${name}: a change offers "Save again"`);
+  // the studio writes the change into its address a moment later (slower on CI): wait for it
+  check(await b.wait(`location.search !== ${JSON.stringify(before.search)}`, 10000), `${tag} ${name}: the change reaches the address`);
   await sleep(800);
   const changed = await read(b);
   await b.click(".studio-save > button");
-  check(await b.wait(`!document.querySelector('.studio-save > button') && document.querySelector('[data-design-link]')?.value === ${JSON.stringify(url)}`, 10000), `${tag} ${name}: "Save again" keeps the same link`);
+  const kept = await b.wait(`!document.querySelector('.studio-save > button') && document.querySelector('[data-design-link]')?.value === ${JSON.stringify(url)}`, 10000);
+  check(kept, `${tag} ${name}: "Save again" keeps the same link${kept ? "" : ` (${await b.ev(`JSON.stringify({ save: document.querySelector('.studio-save')?.dataset.save, button: document.querySelector('.studio-save > button')?.textContent, link: document.querySelector('[data-design-link]')?.value, search: location.search })`)})`}`);
 
   // the saver opens their own link again (a new tab: same browser storage, fresh tab storage)
   await b.go(url);
