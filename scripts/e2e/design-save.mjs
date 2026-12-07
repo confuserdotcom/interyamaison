@@ -69,7 +69,12 @@ for (const [name, link] of designs) {
   check(await b.wait(`location.search !== ${JSON.stringify(before.search)}`, 10000), `${tag} ${name}: the change reaches the address`);
   await sleep(800);
   const changed = await read(b);
+  // on a slow CI machine the panel can still be moving when the mouse lands: if no save started,
+  // the click missed the button, so press it again (the check below still needs the right result)
   await b.click(".studio-save > button");
+  if (!(await b.wait(`document.querySelector('.studio-save')?.dataset.save !== 'saved' || !document.querySelector('.studio-save > button')`, 2000))) {
+    await b.click(".studio-save > button");
+  }
   const kept = await b.wait(`!document.querySelector('.studio-save > button') && document.querySelector('[data-design-link]')?.value === ${JSON.stringify(url)}`, 10000);
   check(kept, `${tag} ${name}: "Save again" keeps the same link${kept ? "" : ` (${await b.ev(`JSON.stringify({ save: document.querySelector('.studio-save')?.dataset.save, button: document.querySelector('.studio-save > button')?.textContent, link: document.querySelector('[data-design-link]')?.value, search: location.search })`)})`}`);
 
