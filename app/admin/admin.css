@@ -220,6 +220,10 @@
 }
 .adm .steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--ink-2); }
 
+/* The phone tab bar's height (Shell.tsx, data-nav="bar": 56 px of tabs + its 1 px border; gone from
+   768 px). StickyAction sits on top of it; without this it would hide under the bar. */
+.adm { --adm-tabbar-h: 57px; }
+@media (min-width: 768px) { .adm { --adm-tabbar-h: 0px; } }
 /* Shell: bottom tab bar below 1024px, 64px icon rail 1024–1439, 240px sidebar from 1440 (ADMIN-DESIGN §3) */
 .adm .shell { min-height: 100dvh; }
 .adm .topbar {
@@ -572,8 +576,14 @@
   .adm .page:has(> .detail-grid) > * { max-width: 1160px; }
   .adm .page > .detail-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
 }
-.adm .reply { display: grid; gap: 12px; border-color: var(--line-2); }
-.adm .reply .card-head { flex-wrap: wrap; }
+/* the header ends in 16 px of padding and the page stack adds 16: pull the line up to it */
+.adm .reply-state { margin-top: -16px; }
+.adm .reply-state > .row { align-items: center; gap: 4px 12px; }
+/* the composer under the conversation: a draft to send, then an internal note */
+.adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }
+.adm .timeline ~ [data-draft] + .note-form { margin-top: 16px; }
+/* room for the phone's pinned primary (StickyAction) under the last card */
+@media (max-width: 639px) { .adm [data-request-page] { padding-bottom: 80px; } }
 .adm .reply-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .adm .reply-bar .btn { min-height: 52px; }
 .adm .btn-wa { background: var(--ok); border-color: var(--ok); }
