@@ -11,7 +11,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | next: CON-66, then CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
+| Admin redesign, one area per PR | CON-66: PR from `alaerattale001/con-66-admin-redesign-3b-request-detail-as-a`, merge on green CI; next CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
 | Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI red on purpose until the owner runs `node scripts/rooms/publish.mjs --yes` (two lite sets were repacked to fit 1.5 MB). Then commit the rewritten `lib/roomFiles.json`, CI goes green, merge. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -33,7 +33,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 ## Next, in order
 
 0. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
-1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-66 request detail as a conversation, CON-42 Orders, CON-43 the rest.
+1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 Orders (J8: confirm a web order in 2 clicks), CON-43 the rest.
 2. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
@@ -60,6 +60,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-06 (late): request detail as a conversation (CON-66)
+
+- Merged #137 (CON-65) and #136 (CON-9) on green CI; both Done in Linear.
+- CON-66: the request page uses the kit `PageHeader` with one reply button (WhatsApp, else call, else e-mail) and the rest in the "…" menu. On a phone that button sits in a `StickyAction` above the tab bar. The client's message opens the "Conversation" timeline.
+- Kit fix found on the way: `--adm-tabbar-h` was never set, so every `StickyAction` hid under the phone tab bar. It is now set in `admin.css` (57 px below 768 px, 0 above).
+- Checked: `npm run check` exit 0; `e2e:requests`, `e2e:quotes`, `e2e:aftersales` green at 1440×900 and 390×844 on the local database.
+- Next: CON-42 Orders.
 
 ### 2026-12-06: cleanup (CON-65)
 
