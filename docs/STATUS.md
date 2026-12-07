@@ -61,6 +61,11 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-07: a saved design keeps where it started (CON-61)
+
+- The design document has an optional `context: { from, upload }`: the catalogue product the studio was opened from and the client's picture stored on the server. The studio puts it in the document, so a saved link opens on the same product (and its catalogue price) and picture. Added inside version 1 (ADR 0001 addendum): older documents open as before.
+- Checked: `npm run check` exit 0; `next build` and `check:secrets` clean; `e2e:design` green at 1440×900 and 390×844 with a new catalogue case. One full two-size run makes 18 saves against the 30-per-hour limit per visitor; repeated local runs hit it (clear `design:<hash>` rows in the local `rate_limits` table).
+
 ### 2026-12-06 (late): request detail as a conversation (CON-66)
 
 - Merged #137 (CON-65) and #136 (CON-9) on green CI; both Done in Linear.

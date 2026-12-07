@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DAY_HOUR } from "@/lib/daylight";
 import { type MirrorSpec, fromQuery, normalize } from "@/lib/mirror";
-import { ROT_MAX, clampRot, fromAddress, mirrorDocument, pieceDocument, toAddress } from "@/lib/design/document";
+import { ROT_MAX, clampRot, fromAddress, mirrorDocument, pieceDocument, toAddress, withContext } from "@/lib/design/document";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece } from "@/lib/shop/pieces";
 import { type Box, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
@@ -39,7 +39,8 @@ export function useStudioState() {
   const fromLink = useMemo(() => fromQuery(query), [query]);
   // the link as a design document (lib/design/document.ts): its piece, where it hangs, its tilt
   // (no useMemo: the React Compiler memoizes it; a hand-made memo here stops it compiling this hook)
-  const linkItem = fromAddress(query).items[0];
+  const linkDoc = fromAddress(query);
+  const linkItem = linkDoc.items[0];
   const inLink = (k: Kind) => linkItem.piece.kind === k;
   const [ownKind, setOwnKind] = useState<Kind | null>(null);
   const kind = ownKind ?? kindOf(query);
@@ -62,8 +63,9 @@ export function useStudioState() {
   const linkRot = inLink(kind) ? linkItem.rot : 0;
   const rot = piece && place ? (ownRot?.kind === kind ? ownRot.rot : linkRot) : 0;
   const setRot = (r: number) => setOwnRot({ kind, rot: clampRot(r) });
-  const upload = query.get("upload") ?? undefined;
-  const fromSlug = query.get("from") ?? undefined;
+  // where the design started (a catalogue product, the client's stored picture), checked by the codec
+  const upload = linkDoc.context?.upload;
+  const fromSlug = linkDoc.context?.from;
   // the customer's picture: a stored upload, or the one kept in this browser by the photo page
   // (read on each render, as before: the piece was a new object every time; "session" only comes from a link, so only in the browser)
   const im = piece && "image" in piece ? piece.image : undefined;
@@ -192,12 +194,10 @@ export function useStudioState() {
 
   // the link always describes what is on screen, so it can be shared as is
   // (not before the link has been read: the default mirror would overwrite it)
-  const extra = new URLSearchParams();
-  if (upload) extra.set("upload", upload);
-  if (fromSlug) extra.set("from", fromSlug);
-  // what is on screen, as a design document, written down as the address
-  const design = piece ? pieceDocument(spec, piece, place, rot) : mirrorDocument(spec);
-  const href = `?${toAddress(design)}${extra.size ? `&${extra}` : ""}`;
+  // what is on screen, as a design document with where it started, written down as the address
+  // (so a saved design keeps its catalogue product and stored picture too: CON-61)
+  const design = withContext(piece ? pieceDocument(spec, piece, place, rot) : mirrorDocument(spec), linkDoc.context);
+  const href = `?${toAddress(design)}`;
   useEffect(() => {
     if (!linkRead) return;
     // trailing write, keyed on the text of the link: a drag or a colour picker fires dozens of

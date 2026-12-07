@@ -3,7 +3,8 @@
 // Needs a running build and the local database (the designs table, CON-18). Runs in the CI
 // "database e2e" job. Does not need WebGL.
 //
-// For a mirror and for a neon, each with its room, style and size set by a link:
+// For a mirror, a neon and a mirror opened from a catalogue product (from=, kept by the saved
+// design: CON-61), each with its room, style and size set by a link:
 // - "Save and share" gives a private link /en/design/<64 hex>, focused, with copy and WhatsApp
 // - a fresh browser (no cookies, no storage) opening that link lands in the studio on the same
 //   address, the same summary and the same price
@@ -30,6 +31,8 @@ const read = (b) => b.ev(`({
 const designs = [
   ["mirror", "/en/configurateur?r=salon&s=round&w=80&f=oak&g=bronze&q=2&b=1&dc=lived&ww=420&wh=290"],
   ["neon", "/en/configurateur?type=neon&text=Interya&font=script&w=90&backing=black&r=living&st=riad&x=20&y=150"],
+  // opened from a catalogue product: the saved design keeps that product (CON-61)
+  ["catalogue", "/en/configurateur?r=hall&s=organic&w=95&h=135&f=brass&from=miroir-organique-laiton"],
 ];
 
 for (const [name, link] of designs) {
@@ -96,6 +99,8 @@ for (const [name, link] of designs) {
   check(await c.wait(`location.pathname === '/en/configurateur' && !!document.querySelector('.studio-amount')`, 10000), `${tag} ${name}: the link opens the studio (${await c.url()})`);
   await sleep(800);
   const after = await read(c);
+  const from = new URLSearchParams(link.split("?")[1]).get("from");
+  if (from) check(new URLSearchParams(after.search).get("from") === from, `${tag} ${name}: the link keeps the catalogue product (${after.search})`);
   // the link shows the design as last saved over it
   check(after.search === changed.search && after.search !== before.search, `${tag} ${name}: the saved-again design (${changed.search} → ${after.search})`);
   check(JSON.stringify(after.rows) === JSON.stringify(changed.rows), `${tag} ${name}: same summary ${JSON.stringify(after.rows)}`);

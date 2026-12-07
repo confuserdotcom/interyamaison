@@ -47,3 +47,18 @@ Option 1, if the owner agrees. Accounts can be added later on top of it: an acco
 - If the design behind the link is gone, the studio makes a new link instead of failing.
 - With storage blocked (some private modes), every save makes a new link, as before.
 - Code: `lib/design/mine.ts` (tested), `components/studio/SaveDesign.tsx`, `app/actions/design.ts`.
+
+## Addendum (CON-61): the document keeps where the design started
+
+- `DesignDocument` has an optional `context: { from?, upload? }`: the catalogue product the studio
+  was opened from (`from=`, its slug) and the client's picture stored on the server (`upload=`).
+  The studio puts both in the document, so a saved design opens with its product (and its
+  catalogue price) and its picture, as the address did before.
+- Added inside version 1, without raising `DOC_VERSION`. A document saved before has no
+  `context` and opens as before. A reader that does not know the field drops it (zod strips
+  unknown keys). Raise the version only for a change an older reader would misread.
+- Both values are checked on the way in, as any address value: `from` must be a slug, `upload`
+  must be in the site's public storage. Anything else is dropped.
+- A picture kept only in the browser (`img=session`) still never travels; the studio still says so.
+- Code: `lib/design/document.ts` (`withContext`, tests in `document.test.ts`),
+  `components/studio/useStudioState.ts`.
