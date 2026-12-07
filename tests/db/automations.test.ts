@@ -33,7 +33,6 @@ const set = async (table: string, id: string, values: Record<string, unknown>) =
 const submit = async (p: Record<string, unknown>) =>
   (ok(await service().rpc("submit_request", { p: { name: "Client Relance", phone: phone(), lang: "fr", ...p } })) as { id: string; number: string }[])[0];
 const due = async (now = NOW) => ok(await service().rpc("automation_due", { p_now: now })) as Due;
-const SPEC = { shape: "round", width: 70, height: 70, frame: "brass", glass: "clear", led: "none", bevel: false, antifog: false, qty: 1 };
 
 /** a request, its quote sent at `sent`, and (when accepted) its order */
 async function quoted(sent: string, p: Record<string, unknown> = {}, accept = false) {
