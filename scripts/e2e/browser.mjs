@@ -99,6 +99,11 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       const r = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: full });
       writeFileSync(file, Buffer.from(r.data, "base64"));
     },
+    /** open one of the order page's tabs (CON-42) and wait for its panel */
+    async tab(name) {
+      await this.click(`[data-order-tabs] a[href="?tab=${name}"]`);
+      return this.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 10000);
+    },
     close: () => { kill(); clean(); },
   };
 }

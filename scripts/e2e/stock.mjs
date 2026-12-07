@@ -145,7 +145,7 @@ const number = await s.ev("location.pathname.split('/').pop()");
 // the reservation runs right after the answer: reload until it shows
 let reserved = false;
 for (let i = 0; i < 10 && !reserved; i++) {
-  await s.go(`${base}/admin/orders/${number}#materiaux`);
+  await s.go(`${base}/admin/orders/${number}?tab=fabrication#materiaux`);
   reserved = await s.ev(`document.querySelectorAll('[data-reservation="reserved"]').length === 2`);
   if (!reserved) await new Promise((x) => setTimeout(x, 700));
 }
@@ -166,7 +166,7 @@ check((await text(s, "[data-held]")).includes(number), `${tag} material: the ord
 
 // by hand: screws for the order; then remove them
 const screws = ok(await svc.from("materials").insert({ name: `Vis inox ${run}`, kind: "fixing", unit: "piece", on_hand: 200, cost_c: 50 }).select("id").single()).id;
-await s.go(`${base}/admin/orders/${number}#materiaux`);
+await s.go(`${base}/admin/orders/${number}?tab=fabrication#materiaux`);
 await s.click("[data-materials-add]");
 await setValue(s, "[data-materials-pick]", screws);
 await s.fill("[data-materials-qty]", "8");
@@ -177,7 +177,7 @@ check(await s.wait(`(document.querySelector('[data-materials-list]')?.innerText 
 const steps = ok(await staffDb.from("production_steps").select("id, step").eq("order_id", ok(await staffDb.from("orders").select("id").eq("number", number).single()).id).eq("step", "cut"));
 // tick it as the workshop board does (the board itself is covered by production.mjs)
 ok(await staffDb.rpc("tick_step", { p_step: steps[0].id, p_done: true }));
-await s.go(`${base}/admin/orders/${number}#materiaux`);
+await s.go(`${base}/admin/orders/${number}?tab=fabrication#materiaux`);
 const used = await s.ev(`document.querySelectorAll('[data-reservation="used"]').length`);
 check(used === 3, `${tag} cut: glass, frame and the screws are used (${used})`);
 await s.go(`${base}/admin/stock/${glassId}`);
@@ -185,7 +185,7 @@ check((await text(s, "[data-reserved]")).trim() === "0 m²", `${tag} cut: nothin
 check((await text(s, "[data-moves]")).includes(number), `${tag} cut: the move names the order`);
 
 // ---- the manager: cost and margin
-await m.go(`${base}/admin/orders/${number}#materiaux`);
+await m.go(`${base}/admin/orders/${number}?tab=fabrication#materiaux`);
 const cost = await text(m, "[data-cost]");
 const margin = await text(m, "[data-margin-value]");
 check(/MAD$/.test(cost.trim()) && /MAD$/.test(margin.trim()), `${tag} manager: cost ${cost.trim()} and margin ${margin.trim()} shown`);

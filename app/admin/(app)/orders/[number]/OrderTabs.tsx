@@ -1,0 +1,36 @@
+"use client";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { HASH_TAB, ORDER_TABS, type OrderTab } from "./tabs";
+
+/**
+ * The order's sections as tabs (CON-42), one per kind of work, instead of eleven cards in a row.
+ * Each tab is a link (`?tab=`), so the server renders only what is open and a tab can be shared.
+ * Old links that point at a section (`#livraison`, `#materiaux`) still land on the right tab.
+ */
+export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: boolean }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (explicit) return;
+    const hash = window.location.hash.slice(1);
+    const tab = HASH_TAB[hash];
+    // An old link to a section opens its tab. Any other address without a tab pins the tab the
+    // page opened on: otherwise the open tab follows the next step, and recording the deposit
+    // would swap Paiements for Fabrication under the person's hand. A real router navigation,
+    // so the server renders later updates for this tab.
+    router.replace(`?tab=${tab ?? active}${hash ? `#${hash}` : ""}`, { scroll: false });
+  }, [active, explicit, router]);
+  // on a phone the tab bar scrolls sideways: keep the open tab in sight (Historique sits past the edge)
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    bar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
+  return (
+    <div data-order-tabs ref={bar}>
+      <TabList value={active} onChange={() => {}} hasDivider overflow="auto" aria-label="Sections de la commande">
+        {ORDER_TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} href={`?tab=${t.key}`} />)}
+      </TabList>
+    </div>
+  );
+}

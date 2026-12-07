@@ -50,7 +50,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         sort: !van ? 8 * 60 : slot ? SLOT_START[slot] : 24 * 60,
         when: !van ? "Coursier" : slot ? SLOT_LABEL[slot] : "Heure à fixer",
         who: d.client_name!, what: [d.number, !van ? d.courier : null, d.city ?? d.client_city].filter(Boolean).join(", "),
-        href: `/admin/orders/${d.number}#livraison`, done: d.status === "delivered", person: van ? d.driver_id : null,
+        href: `/admin/orders/${d.number}?tab=livraison#livraison`, done: d.status === "delivered", person: van ? d.driver_id : null,
       };
     }),
     ...(visits ?? []).map((a): CalItem => {
