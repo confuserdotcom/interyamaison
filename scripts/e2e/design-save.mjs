@@ -7,7 +7,9 @@
 // - "Save and share" gives a private link /en/design/<64 hex>, focused, with copy and WhatsApp
 // - a fresh browser (no cookies, no storage) opening that link lands in the studio on the same
 //   address, the same summary and the same price
-// - changing the design after saving offers "Save again"
+// - changing the design after saving offers "Save again", which keeps the same link (CON-60)
+// - the saver opening their own link again: "Save again" still keeps that link
+// - someone else opening the link: saving makes a new link, theirs stays as it was
 // Also: an unknown token is a 404; the fr page says it in French; 44 px targets on a phone;
 // no sideways scroll; no console errors.
 import { checker, open, sleep } from "./browser.mjs";
@@ -63,6 +65,20 @@ for (const [name, link] of designs) {
   // a change after saving
   await b.ev(`(document.querySelector('input[name=shape]:not(:checked)') ?? document.querySelector('input[name=font]:not(:checked)')).click()`);
   check(await b.wait(`document.querySelector('.studio-save > button')?.textContent === 'Save again'`), `${tag} ${name}: a change offers "Save again"`);
+  await sleep(800);
+  const changed = await read(b);
+  await b.click(".studio-save > button");
+  check(await b.wait(`!document.querySelector('.studio-save > button') && document.querySelector('[data-design-link]')?.value === ${JSON.stringify(url)}`, 10000), `${tag} ${name}: "Save again" keeps the same link`);
+
+  // the saver opens their own link again (a new tab: same browser storage, fresh tab storage)
+  await b.go(url);
+  check(await b.wait(`document.querySelector('[data-design-link]')?.value === ${JSON.stringify(url)}`, 10000), `${tag} ${name}: reopening my own link shows that link`);
+  check(!(await b.ev(`location.href.includes(${JSON.stringify(url.split("/").pop())})`)), `${tag} ${name}: the token is not in the studio address`);
+  await b.ev(`(document.querySelector('input[name=shape]:not(:checked)') ?? document.querySelector('input[name=font]:not(:checked)')).click()`);
+  check(await b.wait(`document.querySelector('.studio-save > button')?.textContent === 'Save again'`), `${tag} ${name}: a change offers "Save again" on the reopened link`);
+  // back to the design the link holds, and save it again over the same link
+  await b.go(url);
+  check(await b.wait(`document.querySelector('[data-design-link]')?.value === ${JSON.stringify(url)}`, 10000), `${tag} ${name}: reopened`);
   check(b.errors.length === 0, `${tag} ${name}: no console errors ${JSON.stringify(b.errors.slice(0, 3))}`);
   b.close();
 
@@ -72,9 +88,16 @@ for (const [name, link] of designs) {
   check(await c.wait(`location.pathname === '/en/configurateur' && !!document.querySelector('.studio-amount')`, 10000), `${tag} ${name}: the link opens the studio (${await c.url()})`);
   await sleep(800);
   const after = await read(c);
-  check(after.search === before.search, `${tag} ${name}: same address (${before.search} → ${after.search})`);
-  check(JSON.stringify(after.rows) === JSON.stringify(before.rows), `${tag} ${name}: same summary ${JSON.stringify(after.rows)}`);
-  check(after.price && after.price === before.price, `${tag} ${name}: same price (${before.price} → ${after.price})`);
+  // the link shows the design as last saved over it
+  check(after.search === changed.search && after.search !== before.search, `${tag} ${name}: the saved-again design (${changed.search} → ${after.search})`);
+  check(JSON.stringify(after.rows) === JSON.stringify(changed.rows), `${tag} ${name}: same summary ${JSON.stringify(after.rows)}`);
+  check(after.price && after.price === changed.price, `${tag} ${name}: same price (${changed.price} → ${after.price})`);
+  // not this browser's link: no link shown, and saving makes a new one
+  check(await c.ev(`!document.querySelector('[data-design-link]') && document.querySelector('.studio-save > button')?.textContent === 'Save and share'`), `${tag} ${name}: someone else's link offers a plain save`);
+  await c.click(".studio-save > button");
+  check(await c.wait(`!!document.querySelector('[data-design-link]')?.value`, 10000), `${tag} ${name}: they can save it`);
+  const theirs = await c.ev(`document.querySelector('[data-design-link]').value`);
+  check(theirs !== url, `${tag} ${name}: as a new link, the first one untouched`);
   check(c.errors.length === 0, `${tag} ${name}: no console errors on open ${JSON.stringify(c.errors.slice(0, 3))}`);
   c.close();
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { saveDesign } from "@/app/actions/design";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { saveDesign, updateDesign } from "@/app/actions/design";
 import { capture } from "@/lib/analytics/send";
 import { type DesignDocument, toAddress } from "@/lib/design/document";
+import { MINE_KEY, OPEN_KEY, parseMine, parseOpen, remember, resumeToken } from "@/lib/design/mine";
 import { designPath, shareText, whatsappShare } from "@/lib/design/share";
 import type { Locale } from "@/lib/site";
 
@@ -31,12 +32,14 @@ const COPY = {
 type State =
   | { phase: "idle" }
   | { phase: "busy" }
-  | { phase: "saved"; url: string; address: string }
+  // token: the link "Save again" saves over; address: what the link shows
+  | { phase: "saved"; token: string; url: string; address: string }
   | { phase: "error"; error: keyof (typeof COPY)["fr"]["errors"] };
 
 /**
  * "Save and share" (CON-19, ADR 0001): stores what is on screen and shows its private link,
  * to copy or to send on WhatsApp. The link opens the studio exactly as it was saved.
+ * "Save again" saves over the same link (CON-60), when this browser made it: see lib/design/mine.ts.
  */
 export function SaveDesign({ lang, design, title }: { lang: Locale; design: DesignDocument; title: string }) {
   const c = COPY[lang];
@@ -48,19 +51,33 @@ export function SaveDesign({ lang, design, title }: { lang: Locale; design: Desi
   // a picture kept only in this browser cannot travel in a link
   const localImage = design.items.some((i) => "image" in i.piece && i.piece.image === "session");
 
+  // Opened from a link this browser saved: show that link, and "Save again" saves over it. The
+  // address settles a moment after the page loads, so each address is checked while idle; the
+  // state is set during render (React's pattern for state derived from props), not in an effect.
+  const opened = useSyncExternalStore(still, () => stored(sessionStorage, OPEN_KEY), () => null);
+  const mine = useSyncExternalStore(still, () => stored(localStorage, MINE_KEY), () => null);
+  const resumed = state.phase === "idle" ? resumeToken(parseOpen(opened), parseMine(mine), address) : null;
+  if (resumed) setState({ phase: "saved", token: resumed, url: linkTo(lang, resumed), address });
+
   // once saved, move to the link so a screen reader and a phone both land on it
+  const fresh = useRef(false);
   useEffect(() => {
-    if (state.phase === "saved") linkRef.current?.focus();
+    if (state.phase === "saved" && fresh.current) linkRef.current?.focus();
   }, [state.phase]);
 
   const save = async () => {
     if (state.phase === "busy") return;
+    const over = state.phase === "saved" ? state.token : null;
     setState({ phase: "busy" });
     setCopied(false);
     try {
-      const r = await saveDesign(design);
-      if (!r.ok) { setState({ phase: "error", error: r.error }); return; }
-      setState({ phase: "saved", url: new URL(designPath(lang, r.token), window.location.origin).href, address });
+      let r = over ? await updateDesign(over, design) : await saveDesign(design);
+      // the design behind the link is gone: a new link rather than an error
+      if (!r.ok && r.error === "gone") r = await saveDesign(design);
+      if (!r.ok) { setState({ phase: "error", error: r.error === "gone" ? "failed" : r.error }); return; }
+      keep(r.token, address);
+      fresh.current = true;
+      setState({ phase: "saved", token: r.token, url: linkTo(lang, r.token), address });
       capture({ name: "design_saved", props: { type: design.items[0].piece.kind } });
     } catch {
       setState({ phase: "error", error: "failed" });
@@ -104,4 +121,22 @@ export function SaveDesign({ lang, design, title }: { lang: Locale; design: Desi
       )}
     </div>
   );
+}
+
+const linkTo = (lang: Locale, token: string) => new URL(designPath(lang, token), window.location.origin).href;
+
+
+/** storage is read once per render; nothing else writes it while the studio is open */
+const still = () => () => {};
+/** a raw value from browser storage; null when storage is off (private mode, blocked) */
+function stored(store: Storage, key: string): string | null {
+  try { return store.getItem(key); } catch { return null; }
+}
+
+/** this browser made this link, and this tab now shows it */
+function keep(token: string, address: string) {
+  try {
+    localStorage.setItem(MINE_KEY, JSON.stringify(remember(parseMine(localStorage.getItem(MINE_KEY)), token)));
+    sessionStorage.setItem(OPEN_KEY, JSON.stringify({ token, address }));
+  } catch { /* storage off: this save worked, a later one makes a new link */ }
 }
