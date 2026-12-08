@@ -43,12 +43,12 @@ export function DraftReply({ id, wa, email, subject, ai }: { id: string; wa: str
           {note && <p className="help" data-draft-note>{note}</p>}
           <div className="reply-bar">
             {wa && body && (
-              <a className="btn btn-wa btn-small" href={`https://wa.me/${wa}?text=${encodeURIComponent(body)}`} target="_blank" rel="noopener" onClick={() => log("whatsapp")} data-draft-wa>
+              <a className="btn btn-wa btn-small" href={`https://wa.me/${wa}?text=${encodeURIComponent(body)}`} target="_blank" rel="noopener" onClick={() => log("whatsapp")} data-draft-wa data-agent-confirm>
                 <MessageCircle aria-hidden="true" strokeWidth={1.75} />Envoyer sur WhatsApp
               </a>
             )}
             {email && body && (
-              <a className="btn btn-quiet btn-small" href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`} onClick={() => log("email")} data-draft-mail>
+              <a className="btn btn-quiet btn-small" href={`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`} onClick={() => log("email")} data-draft-mail data-agent-confirm>
                 <Mail aria-hidden="true" strokeWidth={1.75} />Par e-mail
               </a>
             )}

@@ -36,3 +36,14 @@ Option 1, if the owner agrees. Accounts can be added later on top of it: an acco
 - `shop_orders` and quotes store a frozen copy of the design, not only the address.
 - The studio reads and writes the document instead of parsing the address directly.
 - To undo: the address still works on its own; the table can be left unused.
+
+## Addendum (CON-60): "Save again" keeps the link
+
+- Opening a link hops through the browser, which notes `{token, address}` in session storage
+  (this tab only). The token never goes in the studio address.
+- Local storage lists the tokens this browser saved (newest 20). "Save again" saves over a link
+  (`update_design`) only when it is on that list and the studio still shows the design the link
+  was opened on. A link someone else sent you opens fine, but saving it makes a new link.
+- If the design behind the link is gone, the studio makes a new link instead of failing.
+- With storage blocked (some private modes), every save makes a new link, as before.
+- Code: `lib/design/mine.ts` (tested), `components/studio/SaveDesign.tsx`, `app/actions/design.ts`.
