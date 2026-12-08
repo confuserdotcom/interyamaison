@@ -34,7 +34,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 
 0. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
 1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 Orders (J8: confirm a web order in 2 clicks), CON-43 the rest.
-2. CON-61: a saved design keeps the catalogue context (`from=`, `upload=`). ("Save again" keeps the same link: CON-60, merged #139.)
+2. CON-42 part 2: one Orders list (atelier + web) with a stage filter. (CON-61 merged #143; CON-60 merged #139.)
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 5. CON-62: the studio's two-week field baselines. Queries and rules are ready in `docs/quality/METRICS.md`; counting starts once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production.
@@ -71,6 +71,11 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checked: `npm run check` exit 0; `e2e:quotes production deliveries invoices paylinks gallery clientlink aftersales stock client-reviews` all green at 1440×900 and 390×844 on the local database (paylinks needs the test CMI values in its header). New checks: no sideways scroll on the order page, open tab in sight.
 - Not done: step labels truncate at 390 px ("Confi…"); part 2 (one Orders list with a stage filter).
 - Next: merge CON-42 part 1 on green CI, then part 2, then CON-43.
+
+### 2026-12-07: a saved design keeps where it started (CON-61)
+
+- The design document has an optional `context: { from, upload }`: the catalogue product the studio was opened from and the client's picture stored on the server. The studio puts it in the document, so a saved link opens on the same product (and its catalogue price) and picture. Added inside version 1 (ADR 0001 addendum): older documents open as before.
+- Checked: `npm run check` exit 0; `next build` and `check:secrets` clean; `e2e:design` green at 1440×900 and 390×844 with a new catalogue case. One full two-size run makes 18 saves against the 30-per-hour limit per visitor; repeated local runs hit it (clear `design:<hash>` rows in the local `rate_limits` table).
 
 ### 2026-12-07: studio baselines prepared (CON-62)
 
