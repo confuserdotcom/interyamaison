@@ -12,7 +12,7 @@
 // Prices are never kept here: the server prices a document's pieces with priceFor.
 import { z } from "zod";
 import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
-import { type PieceKind, type PieceSpec, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { type PieceKind, type PieceSpec, STORED_IMAGE_RE, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { pieceHome, placePiece, wallOf } from "@/lib/placement";
 import { DEFAULT_STYLE, DEFAULT_WALL_SIZE, ROOMS, decorIds, floorIds, parseWall, roomIds, styleIds, wallParam } from "@/lib/rooms";
 
@@ -39,7 +39,33 @@ export type DesignItem = {
   rot: number;
 };
 
-export type DesignDocument = { v: typeof DOC_VERSION } & RoomFields & { items: DesignItem[] };
+/**
+ * Where the design started (CON-61): the catalogue product it was opened from (`from=`, its slug)
+ * and the client's picture stored on the server (`upload=`). Both are optional: a design made from
+ * scratch has neither. A picture kept only in the browser ("session") never travels.
+ * Added inside version 1 without raising it: a document saved before has no context and opens as
+ * before, and a reader that does not know the field drops it (zod strips unknown keys).
+ */
+export type DesignContext = { from?: string; upload?: string };
+
+export type DesignDocument = { v: typeof DOC_VERSION } & RoomFields & { items: DesignItem[]; context?: DesignContext };
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** the context an address carries, each value checked; undefined when there is none */
+function contextOf(query: URLSearchParams): DesignContext | undefined {
+  const from = query.get("from"), upload = query.get("upload");
+  const ctx: DesignContext = {};
+  if (from && from.length <= 100 && SLUG_RE.test(from)) ctx.from = from;
+  if (upload && upload.length <= 2000 && STORED_IMAGE_RE.test(upload)) ctx.upload = upload;
+  return ctx.from || ctx.upload ? ctx : undefined;
+}
+
+/** the document with this context, or without one when it holds nothing */
+export function withContext(doc: DesignDocument, ctx: DesignContext | undefined): DesignDocument {
+  const { context: _old, ...rest } = doc;
+  return ctx && (ctx.from || ctx.upload) ? { ...rest, context: { ...(ctx.from && { from: ctx.from }), ...(ctx.upload && { upload: ctx.upload }) } } : rest;
+}
 
 /** the fields of a MirrorSpec that are the room or the place, not the mirror */
 const NOT_PIECE = new Set<string>(["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y"]);
@@ -59,6 +85,10 @@ export function pieceDocument(spec: RoomFields, piece: PieceSpec, at: { x: numbe
 
 /** Reads a studio address, from any version, into a document. Anything missing or invalid falls back to a safe value. */
 export function fromAddress(query: URLSearchParams): DesignDocument {
+  return withContext(itemFromAddress(query), contextOf(query));
+}
+
+function itemFromAddress(query: URLSearchParams): DesignDocument {
   // the room, and the mirror if the address holds one, through the mirror codec
   const spec = fromQuery(query);
   const kind = query.get("type") as PieceKind;
@@ -84,6 +114,15 @@ function roomQuery(d: RoomFields): string {
  * first item is written; several pieces will need a saved design (ADR 0001).
  */
 export function toAddress(doc: DesignDocument): string {
+  // the context goes last, upload= then from=, as the studio wrote it before CON-61
+  const ctx = new URLSearchParams();
+  if (doc.context?.upload) ctx.set("upload", doc.context.upload);
+  if (doc.context?.from) ctx.set("from", doc.context.from);
+  const base = itemAddress(doc);
+  return ctx.size ? `${base}&${ctx}` : base;
+}
+
+function itemAddress(doc: DesignDocument): string {
   const [item] = doc.items;
   if (item.piece.kind === "mirror") {
     // toQuery reads the fields it knows; "kind" is not one of them
@@ -118,6 +157,7 @@ const documentSchema = z.object({
   room: z.enum(roomIds), wall: s.refine((w) => parseWall(w) !== null), floor: z.enum(floorIds), decor: z.enum(decorIds), style: z.enum(styleIds),
   ww: n, wh: n,
   items: z.array(z.object({ piece: pieceSchema, at: z.object({ x: n, y: n }).nullable(), rot: n })).min(1).max(50),
+  context: z.object({ from: s.optional(), upload: s.optional() }).optional(),
 });
 
 /** Checks a document kept as JSON. Returns it within limits, or null when it is not a design document. */

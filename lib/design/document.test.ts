@@ -10,6 +10,14 @@ import { DEFAULT_WALL_SIZE, wallParam } from "@/lib/rooms";
 // document can be checked against it: the same link must come out, character for character.
 function addressBefore(link: string): string {
   const query = new URLSearchParams(link);
+  const extra = new URLSearchParams();
+  const upload = query.get("upload"), from = query.get("from");
+  if (upload) extra.set("upload", upload);
+  if (from) extra.set("from", from);
+  const base = addressBeforeWithout(query);
+  return extra.size ? `${base}&${extra}` : base;
+}
+function addressBeforeWithout(query: URLSearchParams): string {
   const kind = query.get("type") ?? "mirror";
   const spec = fromQuery(query);
   if (!["neon", "art", "wood", "wallpaper"].includes(kind)) return toQuery(spec);
@@ -24,6 +32,8 @@ function addressBefore(link: string): string {
   return `${pieceToQuery(piece)}&${room}${at}`;
 }
 
+const UPLOAD = "https://abc.supabase.co/storage/v1/object/public/uploads/2026/x.jpg";
+
 const ALL_LINKS = [
   ...MIRROR_LINKS,
   ...PIECE_LINKS.map(([, link]) => link),
@@ -33,6 +43,9 @@ const ALL_LINKS = [
   "type=wood&style=screen&wood=walnut&w=200&h=240&r=hall&x=9999&y=-50",
   "type=neon&text=hi&w=90&x=0&y=150&rot=40",
   "type=neon&text=hi&w=90&x=0&y=150&rot=abc",
+  // where the design started: a catalogue product, the client's stored picture (CON-61)
+  "type=art&art=peony&w=60&h=80&from=tableau-pivoine",
+  `type=art&w=60&h=80&img=${encodeURIComponent(UPLOAD)}&upload=${encodeURIComponent(UPLOAD)}`,
 ];
 
 describe("design document from today's addresses", () => {
@@ -129,6 +142,26 @@ describe("parseDocument (a document kept as JSON)", () => {
     const doc = sample("type=art&art=peony");
     doc.items[0].piece.image = "https://evil.example/x.jpg";
     expect((parseDocument(doc)!.items[0].piece as { image?: string }).image).toBeUndefined();
+  });
+
+  it("keeps where the design started (CON-61)", () => {
+    const doc = parseDocument(sample(`r=hall&s=organic&w=95&h=135&f=brass&from=miroir-organique-laiton&upload=${encodeURIComponent(UPLOAD)}`))!;
+    expect(doc.context).toEqual({ from: "miroir-organique-laiton", upload: UPLOAD });
+    expect(new URLSearchParams(toAddress(doc)).get("from")).toBe("miroir-organique-laiton");
+    expect(new URLSearchParams(toAddress(doc)).get("upload")).toBe(UPLOAD);
+  });
+
+  it("a document saved before CON-61 has no context, and still opens", () => {
+    const old = sample("type=neon&text=hi");
+    delete old.context;
+    expect(parseDocument(old)?.context).toBeUndefined();
+  });
+
+  it("drops a context it cannot trust", () => {
+    const doc = sample("r=living");
+    doc.context = { from: "<script>", upload: "https://evil.example/x.jpg" };
+    expect(parseDocument(doc)?.context).toBeUndefined();
+    expect(fromAddress(new URLSearchParams("r=living&upload=session&from=A%20B")).context).toBeUndefined();
   });
 
   it("is typed", () => {

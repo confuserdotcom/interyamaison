@@ -56,7 +56,9 @@ const clamp = (n: number, [a, b]: readonly [number, number]) => Math.min(b, Math
 const pick = <T extends string>(v: string | null, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 const num = (v: string | null, d: number) => (v !== null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : d);
 /** only our own uploads, site images, or the picture kept in this browser ("session") may be drawn on a wall */
-const safeImage = (v: string | null) => (v && (v === "session" || /^\/[\w\-/.]+$/.test(v) || /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\//.test(v)) ? v : undefined);
+/** a picture in the site's public storage (a client's upload): the only outside address a link may carry */
+export const STORED_IMAGE_RE = /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\//;
+const safeImage = (v: string | null) => (v && (v === "session" || /^\/[\w\-/.]+$/.test(v) || STORED_IMAGE_RE.test(v)) ? v : undefined);
 
 export function defaultPiece(kind: PieceKind): PieceSpec {
   switch (kind) {
