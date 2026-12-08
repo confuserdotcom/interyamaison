@@ -1054,5 +1054,3 @@
 .adm .studio-wait.muted { color: var(--ink-3); letter-spacing: 0.08em; }
 .adm .studio-frame[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--a-sheen) 50%, transparent 70%); background-size: 200% 100%; animation: studio-sheen 1.4s linear infinite; }
 @keyframes studio-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
-
-.con49-proof { color: #fff; }
