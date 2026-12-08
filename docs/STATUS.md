@@ -37,7 +37,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 2. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-5. CON-62: the studio's two-week field baselines (CON-9 merged; counts start once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel).
+5. CON-62: the studio's two-week field baselines. Queries and rules are ready in `docs/quality/METRICS.md`; counting starts once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production.
 
 ## Linear map
 
@@ -58,6 +58,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
+- CON-62 studio baselines: the owner sets `NEXT_PUBLIC_POSTHOG_KEY` in Vercel production (and a separate key, or none, for previews). Then 14 days of visits.
 
 ## Session log
 
@@ -65,6 +66,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - The design document has an optional `context: { from, upload }`: the catalogue product the studio was opened from and the client's picture stored on the server. The studio puts it in the document, so a saved link opens on the same product (and its catalogue price) and picture. Added inside version 1 (ADR 0001 addendum): older documents open as before.
 - Checked: `npm run check` exit 0; `next build` and `check:secrets` clean; `e2e:design` green at 1440×900 and 390×844 with a new catalogue case. One full two-size run makes 18 saves against the 30-per-hour limit per visitor; repeated local runs hit it (clear `design:<hash>` rows in the local `rate_limits` table).
+
+### 2026-12-07: studio baselines prepared (CON-62)
+
+- No field data exists yet: CON-9 merged today, and the PostHog key in Vercel production is unconfirmed. The baselines cannot be written before 14 days of production visits.
+- Found: `studio_perf` carries no address, so preview and test visits could not be told apart from production. Every event now carries `env` (`NEXT_PUBLIC_VERCEL_ENV`, or `local`), in `lib/analytics/send.ts`.
+- `docs/quality/METRICS.md` has the empty baseline tables, the HogQL queries to fill them, and the rules for targets, written before the data.
+- Checked: `npm run check` passed in `../site-con-62`.
+- Next: once the key is set and this is live, confirm one event with `env = production`, write the start date in METRICS.md, and run the queries 14 days later.
 
 ### 2026-12-06 (late): request detail as a conversation (CON-66)
 

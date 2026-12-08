@@ -55,6 +55,85 @@ Nothing personal is in it: no text, no sizes, no address, no device name. `scrip
 
 To verify a preview, open `/fr/creer`, choose a piece, and leave the studio after it renders. Confirm one `studio_perf` event in the preview analytics project and inspect its properties. Repeat with WebGL disabled and check for `flat_reason = no_webgl`.
 
+Every event the site sends also carries `env`: `production`, `preview` or `development` (from `NEXT_PUBLIC_VERCEL_ENV`), or `local` off Vercel. `studio_perf` has no address in it, so `env` is the only way to keep preview and test visits out of the production numbers. Filter on `env = 'production'` everywhere below.
+
 Record the production collection start date after confirming the first event from the live release. CON-62 uses the following 14 days of production visits for the baselines. Exclude preview and local test traffic.
 
 Once two weeks of numbers exist for a metric, write its baseline here with the date, and decide its target in a Linear issue.
+
+### Studio baselines (CON-62)
+
+**Status: waiting for data.** Collection start: _not yet confirmed_. Window: _start_ to _start + 14 days_.
+
+The start is the day of the first `studio_perf` event with `env = 'production'`. Both must be true first: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production (owner), and the release that adds `env` is live. Events from before that have no `env` and do not count.
+
+| Metric | Group | Visits | Median | 75th percentile | Target |
+|---|---|---|---|---|---|
+| `ready_ms` | all | | | | |
+| `ready_ms` | `start_tier` 0 / 1 / 2 | | | | |
+| `ready_ms` | `nav` load / app | | | | |
+| `set_ms` | all | | | | |
+| `fps` | `start_tier` 0 / 1 / 2 | | | | |
+| `slow` | `start_tier` 0 / 1 / 2 | | | | |
+
+| Flat drawing | Visits | Share of all studio visits | Target |
+|---|---|---|---|
+| any reason | | | |
+| `no_webgl` | | | |
+| `context_lost` | | | |
+| `scene_error` | | | |
+
+Rules, decided before seeing the numbers so the numbers cannot bend them:
+- A group with fewer than 30 visits gets "too few visits" instead of a number.
+- `fps` and `slow` count only visits with `frames` of 30 or more. Fewer frames is a visitor who barely moved the view, and one stutter would swing the share. Also write how many visits had fewer.
+- `ready_ms` with `nav = load` includes the page download, so it is slower than `nav = app` by design. Never compare the two.
+- Target for a time: the 75th percentile, rounded up to the next 250 ms, as the line not to cross. A worse result is a regression to look at, not a failure of the release.
+- `no_webgl` gets no target. It depends on the visitor's device, not on us. Watch it only so we know how many people see the flat drawing.
+- `scene_error` targets zero. Each one is a bug, and it is also in Sentry.
+- `context_lost`: the target is the baseline share. If it rises, the room sets have grown too heavy for phones.
+
+Queries: PostHog, SQL editor (HogQL). Replace `START` with the start date, for example `2026-12-21`.
+
+Time to the first frame, by quality step. For the split by `nav`, put `properties.nav` in place of `properties.start_tier`. For all visits, drop the grouping. For `set_ms`, put it in place of `ready_ms`.
+
+```sql
+SELECT properties.start_tier AS grp,
+       count() AS visits,
+       round(quantile(0.5)(toFloat(properties.ready_ms))) AS median_ms,
+       round(quantile(0.75)(toFloat(properties.ready_ms))) AS p75_ms
+FROM events
+WHERE event = 'studio_perf' AND properties.env = 'production'
+  AND timestamp >= toDateTime('START') AND timestamp < toDateTime('START') + INTERVAL 14 DAY
+  AND properties.ready_ms IS NOT NULL
+GROUP BY grp ORDER BY grp
+```
+
+Frame rate and slow frames, by quality step:
+
+```sql
+SELECT properties.start_tier AS grp,
+       countIf(toFloat(properties.frames) >= 30) AS visits,
+       countIf(toFloat(properties.frames) < 30) AS too_few_frames,
+       round(quantileIf(0.5)(toFloat(properties.fps), toFloat(properties.frames) >= 30), 1) AS median_fps,
+       round(quantileIf(0.25)(toFloat(properties.fps), toFloat(properties.frames) >= 30), 1) AS p25_fps,
+       round(quantileIf(0.5)(toFloat(properties.slow), toFloat(properties.frames) >= 30), 2) AS median_slow,
+       round(quantileIf(0.75)(toFloat(properties.slow), toFloat(properties.frames) >= 30), 2) AS p75_slow
+FROM events
+WHERE event = 'studio_perf' AND properties.env = 'production'
+  AND timestamp >= toDateTime('START') AND timestamp < toDateTime('START') + INTERVAL 14 DAY
+GROUP BY grp ORDER BY grp
+```
+
+For frame rate, higher is better, so its line not to cross is the 25th percentile (`p25_fps`), rounded down to a whole number.
+
+Flat drawing, by reason (the share is of all studio visits in the window):
+
+```sql
+SELECT coalesce(toString(properties.flat_reason), '3d') AS reason,
+       count() AS visits,
+       round(count() / sum(count()) OVER (), 4) AS share
+FROM events
+WHERE event = 'studio_perf' AND properties.env = 'production'
+  AND timestamp >= toDateTime('START') AND timestamp < toDateTime('START') + INTERVAL 14 DAY
+GROUP BY reason ORDER BY visits DESC
+```
