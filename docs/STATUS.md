@@ -37,7 +37,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 2. CON-61: a saved design keeps the catalogue context (`from=`, `upload=`). ("Save again" keeps the same link: CON-60, merged #139.)
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-5. CON-62: the studio's two-week field baselines (CON-9 merged; counts start once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel).
+5. CON-62: the studio's two-week field baselines. Queries and rules are ready in `docs/quality/METRICS.md`; counting starts once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production.
 
 ## Linear map
 
@@ -58,6 +58,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
+- CON-62 studio baselines: the owner sets `NEXT_PUBLIC_POSTHOG_KEY` in Vercel production (and a separate key, or none, for previews). Then 14 days of visits.
 
 ## Session log
 
@@ -70,6 +71,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checked: `npm run check` exit 0; `e2e:quotes production deliveries invoices paylinks gallery clientlink aftersales stock client-reviews` all green at 1440×900 and 390×844 on the local database (paylinks needs the test CMI values in its header). New checks: no sideways scroll on the order page, open tab in sight.
 - Not done: step labels truncate at 390 px ("Confi…"); part 2 (one Orders list with a stage filter).
 - Next: merge CON-42 part 1 on green CI, then part 2, then CON-43.
+
+### 2026-12-07: studio baselines prepared (CON-62)
+
+- No field data exists yet: CON-9 merged today, and the PostHog key in Vercel production is unconfirmed. The baselines cannot be written before 14 days of production visits.
+- Found: `studio_perf` carries no address, so preview and test visits could not be told apart from production. Every event now carries `env` (`NEXT_PUBLIC_VERCEL_ENV`, or `local`), in `lib/analytics/send.ts`.
+- `docs/quality/METRICS.md` has the empty baseline tables, the HogQL queries to fill them, and the rules for targets, written before the data.
+- Checked: `npm run check` passed in `../site-con-62`.
+- Next: once the key is set and this is live, confirm one event with `env = production`, write the start date in METRICS.md, and run the queries 14 days later.
 
 ### 2026-12-06 (late): request detail as a conversation (CON-66)
 
