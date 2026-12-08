@@ -2,9 +2,9 @@
   "base": "https://bsbenywrlxxrfmuewcfw.supabase.co/storage/v1/object/public/room-sets/",
   "files": {
     "bath-japandi-lite.glb": {
-      "path": "bath-japandi-lite.9950e652d8de.glb",
-      "bytes": 1503688,
-      "sha256": "9950e652d8de69a007149eb1152db2d895cd0f1f2452a60fe575b51b7f9001e1"
+      "path": "bath-japandi-lite.d4afd3be7134.glb",
+      "bytes": 1468836,
+      "sha256": "d4afd3be71346b77b38dde391f4e61e2bdbc60bb81d51ba8e030bf5083119a6b"
     },
     "bath-japandi-probe.hdr": {
       "path": "bath-japandi-probe.fb3c899be511.hdr",
@@ -17,9 +17,9 @@
       "sha256": "750383d4bbc975df3eb0c5a98c84d9d4a0a2689f7cbd011f6b749a77e90942d1"
     },
     "bath-lite.glb": {
-      "path": "bath-lite.8d7f03f091b2.glb",
-      "bytes": 1536080,
-      "sha256": "8d7f03f091b273c537aba337606cdfe9522a9451b9fc97cf419c4941782fff7f"
+      "path": "bath-lite.e88330c88290.glb",
+      "bytes": 1476624,
+      "sha256": "e88330c8829030b63ff55131809b25ef17848802507f26c54e4e02e411f349b2"
     },
     "bath-minimal-lite.glb": {
       "path": "bath-minimal-lite.08be94bca769.glb",
