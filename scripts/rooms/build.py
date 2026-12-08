@@ -230,11 +230,13 @@ for p in layout["pieces"]:
 
 
 
-def drape(p):
+def drape(p, extra=()):
     """A throw, a towel, a jacket: a sheet of cloth dropped from `at` (its centre, studio
     coordinates, `rot` degrees about the vertical) onto the pieces already placed, simulated
     until it settles, so it folds over a sofa's arm or a chair's back the way fabric does.
-    "cloth": {"size": [w, d] metres, "mat": a proc material, "thick": metres, "frames": n}"""
+    "cloth": {"size": [w, d] metres, "mat": a proc material, "thick": metres, "frames": n,
+              "on": what it lands on, "hang": metres over its front edge (see the loop below),
+              "pin": metres of its back end held in place}"""
     c = p["cloth"]
     w, d = c["size"]
     res = c.get("res", 0.035)  # metres between the sheet's vertices
@@ -249,15 +251,25 @@ def drape(p):
         v.co.y *= d
     for loop in ob.data.uv_layers[0].data:
         loop.uv = (loop.uv.x * w / tile, loop.uv.y * d / tile)
+    # "pin": metres of its back end held where they lie. Blender's cloth barely grips what it
+    # lands on, so a throw hanging over a console's front slides off whole; held, the part on
+    # top stays as friction would keep it, and the rest falls over the edge.
+    pin = c.get("pin", 0)
+    held = [v.index for v in ob.data.vertices if v.co.y > d / 2 - pin] if pin else []
     # a little unevenness, so it does not fall as a perfect plane and fold in straight lines
+    # (none on the held part: it lies flat on its support)
     rng = np.random.default_rng(len(p["id"]) * 7 + int(w * 100))
+    hold = set(held)
     for v in ob.data.vertices:
-        v.co.z += 0.012 * math.sin(v.co.x * 9 + v.co.y * 4) + rng.normal(0, 0.002)
+        if v.index not in hold:
+            v.co.z += 0.012 * math.sin(v.co.x * 9 + v.co.y * 4) + rng.normal(0, 0.002)
+    if held:
+        ob.vertex_groups.new(name="pin").add(held, 1.0, "REPLACE")
     x, y, z = p["at"]
     ob.matrix_world = Matrix.Translation(bl(x, y, z)) @ Matrix.Rotation(math.radians(p.get("rot", 0)), 4, "Z") @ Matrix.Rotation(math.radians(c.get("tilt", 0)), 4, "X")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     ob.data.materials.append(proc.mats()[c["mat"]])
-    colliders = list(pieces.values()) + stops
+    colliders = list(pieces.values()) + stops + list(extra)
     for o in colliders:
         if not any(m.type == "COLLISION" for m in o.modifiers):
             o.modifiers.new("collision", "COLLISION")
@@ -271,6 +283,8 @@ def drape(p):
     st.shear_stiffness = 6
     st.bending_stiffness = c.get("bend", 0.4)
     st.air_damping = 2
+    if held:
+        st.vertex_group_mass = "pin"
     cs = cl.collision_settings
     cs.collision_quality = 4
     cs.distance_min = 0.006
@@ -317,7 +331,32 @@ stops = [
     stop("stop-right", bl(W / 2 + T / 2, H / 2, D / 2), (T, D, H)),
 ] if cloths else []
 for p in cloths:
-    pieces[p["id"]] = drape(p)
+    # "on": what it rests on, filled solid for the drape, then removed. A piece id: a scanned
+    # top can be open carving or a single face the cloth slips through. Or a block
+    # {"at": centre, "size": [w, h, d]} in studio metres: a surface drawn in code (rooms.tsx),
+    # such as the bathroom's counter slab, which the set does not hold.
+    # "hang": metres to hang over its front edge, whatever the piece's real depth.
+    on = []
+    rest = p["cloth"].get("on")
+    if isinstance(rest, str):
+        bpy.context.view_layer.update()  # pieces were moved by .location: refresh matrix_world
+        lo, hi = bounds(pieces[rest])
+        on.append(stop(f"stop-{p['id']}", (lo + hi) / 2, hi - lo))
+        top, front = hi.z, -lo.y  # Blender y is -z: the front is the lowest y
+    elif rest:
+        w, h, d = rest["size"]
+        on.append(stop(f"stop-{p['id']}", bl(*rest["at"]), (w, d, h)))
+        top, front = rest["at"][1] + h / 2, rest["at"][2] + d / 2
+    if on and "hang" in p["cloth"]:
+        # laid on the top, clear of the wall, the part on the top held (a few cm short of the
+        # edge, so it bends over it), the rest let go past the front
+        c = p["cloth"]
+        d, hang = c["size"][1], c["hang"]
+        p = {**p, "at": [p["at"][0], top + 0.008, front + hang - d / 2],
+             "cloth": {**c, "pin": c.get("pin", d - hang - 0.06)}}
+    pieces[p["id"]] = drape(p, on)
+    for o in on:
+        bpy.data.objects.remove(o, do_unlink=True)
 for o in stops:
     bpy.data.objects.remove(o, do_unlink=True)
 for o in list(pieces.values()) + list(bpy.data.objects):
@@ -521,6 +560,15 @@ if PREVIEW:
     cam.rotation_euler = (math.radians(84), 0, 0)
     scene.render.filepath = os.path.join(OUT, f"{ROOM}-preview-wall.jpg")
     bpy.ops.render.render(write_still=True)
+    # what the studio shows first (lib/camera.ts HOME), lived-in: the cues a client sees must be here
+    cam_data.sensor_fit = "VERTICAL"
+    cam_data.angle_y = math.radians(45)
+    cam.location = bl(0.94, 1.6, 4.19)
+    cam.rotation_euler = (bl(0, 1.35, 0) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = os.path.join(OUT, f"{ROOM}-preview-home.jpg")
+    scene.view_settings.exposure += 2.5  # the preview has no studio lights: lift it to see
+    bpy.ops.render.render(write_still=True)
+    scene.view_settings.exposure -= 2.5
 
 
 # ── export the set ───────────────────────────────────────────

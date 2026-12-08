@@ -137,6 +137,25 @@
       "fit": {
         "height": 0.95
       }
+    },
+    {
+      "id": "lived-throw",
+      "cloth": {
+        "size": [
+          0.32,
+          0.75
+        ],
+        "mat": "linen-charcoal",
+        "frames": 80,
+        "on": "console",
+        "hang": 0.42
+      },
+      "at": [
+        0.04,
+        0,
+        0
+      ],
+      "rot": 3
     }
   ]
 }

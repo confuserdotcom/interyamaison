@@ -162,6 +162,25 @@
       "fit": {
         "width": 0.42
       }
+    },
+    {
+      "id": "lived-throw",
+      "cloth": {
+        "size": [
+          0.32,
+          0.75
+        ],
+        "mat": "jacquard",
+        "frames": 80,
+        "on": "commode",
+        "hang": 0.42
+      },
+      "at": [
+        0.02,
+        0,
+        0
+      ],
+      "rot": 4
     }
   ]
 }

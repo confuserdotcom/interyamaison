@@ -115,7 +115,7 @@
         ],
         "rot": -90,
         "fit": {
-          "height": 2.0
+          "height": 2
         }
       }
     },
@@ -126,7 +126,7 @@
         "id": "lived-binder",
         "model": "binder_notebook",
         "at": [
-          -1.0,
+          -1,
           "top:desk",
           4.75
         ],
@@ -158,6 +158,23 @@
         4.95
       ],
       "scale": 0.9
+    },
+    {
+      "id": "lived-jacket",
+      "role": "cloth",
+      "size": [
+        0.3,
+        0.75
+      ],
+      "at": [
+        -0.2,
+        0,
+        0
+      ],
+      "rot": -5,
+      "on": "sideboard",
+      "hang": 0.4,
+      "frames": 80
     }
   ]
 }

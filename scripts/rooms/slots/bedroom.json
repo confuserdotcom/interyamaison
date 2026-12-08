@@ -1,5 +1,5 @@
 {
-  "$comment": "The bedroom: a chest of drawers under the mirror, the bed against the mirror wall on its left with a nightstand beside it (both inside Fit's \u00b12.98 m), a rug under the bed's foot, a seat, a plant in the far corner and a basket by the far wall.",
+  "$comment": "The bedroom: a chest of drawers under the mirror, the bed against the mirror wall on its left with a nightstand beside it (both inside Fit's ±2.98 m), a rug under the bed's foot, a seat, a plant in the far corner and a basket by the far wall.",
   "room": {
     "W": 6,
     "H": 3,
@@ -102,6 +102,23 @@
         0,
         4.6
       ]
+    },
+    {
+      "id": "lived-throw",
+      "role": "cloth",
+      "size": [
+        0.32,
+        0.75
+      ],
+      "at": [
+        0.02,
+        0,
+        0
+      ],
+      "rot": 4,
+      "on": "commode",
+      "hang": 0.42,
+      "frames": 80
     }
   ]
 }

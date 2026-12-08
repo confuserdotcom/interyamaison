@@ -137,6 +137,25 @@
       "fit": {
         "width": 0.25
       }
+    },
+    {
+      "id": "lived-jacket",
+      "cloth": {
+        "size": [
+          0.3,
+          0.75
+        ],
+        "mat": "linen-stone",
+        "frames": 80,
+        "on": "sideboard",
+        "hang": 0.4
+      },
+      "at": [
+        -0.2,
+        0,
+        0
+      ],
+      "rot": -5
     }
   ]
 }

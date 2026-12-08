@@ -14,6 +14,7 @@
     { "id": "pot", "model": "planter_pot_clay", "at": [-2.35, 0, 3.9], "face": "room", "fit": { "height": 0.38 } },
     { "id": "plant", "model": "calathea_orbifolia_01", "part": "calathea_orbifolia_01_a", "at": [-2.35, "top:pot", 3.9], "face": "room", "fit": { "height": 0.62 } },
     { "id": "lived-tea", "model": "tea_set_01", "at": [0.6, "top:tray", 3.3], "face": "wall", "fit": { "width": 0.34 } },
-    { "id": "lived-basket", "model": "wicker_basket_01", "at": [-2.2, 0, 1.6], "face": "room", "fit": { "height": 0.36 } }
+    { "id": "lived-basket", "model": "wicker_basket_01", "at": [-2.2, 0, 1.6], "face": "room", "fit": { "height": 0.36 } },
+    { "id": "lived-throw", "cloth": { "size": [0.36, 0.75], "mat": "jacquard", "frames": 80, "on": "console", "hang": 0.42 }, "at": [0, 0, 0], "rot": -4 }
   ]
 }

@@ -7,7 +7,7 @@
 // drei's useGLTF). Textures are WebP (EXT_texture_webp): KTX2 needs toktx, which is not packaged
 // for this machine yet; switch textureCompress to KTX2 once it is.
 // Usage: node scripts/rooms/pack.mjs [room ...]   (every built room by default)
-import { copyFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
@@ -31,7 +31,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 // still well over, so a woven basket or a candle cluster, all seams, still comes down.
 const VARIANTS = [
   { suffix: "", size: 1024, quality: 80, maxTris: 12000, maxError: 0.016 },
-  { suffix: "-lite", size: 512, quality: 72, maxTris: 4000, maxError: 0.032, lived: false },
+  // budget: the same 1.5 MB as budget.mjs (1 MB = 1e6 bytes there too)
+  { suffix: "-lite", size: 512, quality: 72, maxTris: 4000, maxError: 0.032, lived: false, budget: 1.5e6 },
 ];
 
 const triangles = (prim) => (prim.getIndices()?.getCount() ?? 0) / 3;
@@ -89,21 +90,35 @@ const built = (await readdir(OUT)).filter((f) => /^[a-z]+(-(riad|japandi|minimal
 const rooms = process.argv.length > 2 ? process.argv.slice(2) : built;
 await mkdir(PUBLIC, { recursive: true });
 
+async function packOne(room, v, quality) {
+  const doc = await io.read(join(OUT, `${room}.glb`));
+  attachOcclusion(doc, room, await readFile(join(OUT, `${room}-ao.png`)));
+  const steps = [...(v.lived === false ? [dropLived] : []), dedup(), prune(), weld(), capTriangles(v.maxTris, v.maxError)];
+  steps.push(
+    textureCompress({ encoder: sharp, targetFormat: "webp", resize: [v.size, v.size], quality }),
+    meshopt({ encoder: MeshoptEncoder, level: "medium" }),
+    prune(),
+  );
+  await doc.transform(...steps);
+  doc.createExtension(EXTMeshoptCompression).setRequired(true);
+  return io.writeBinary(doc);
+}
+
 for (const room of rooms) {
   for (const v of VARIANTS) {
-    const doc = await io.read(join(OUT, `${room}.glb`));
-    attachOcclusion(doc, room, await readFile(join(OUT, `${room}-ao.png`)));
-    const steps = [...(v.lived === false ? [dropLived] : []), dedup(), prune(), weld(), capTriangles(v.maxTris, v.maxError)];
-    steps.push(
-      textureCompress({ encoder: sharp, targetFormat: "webp", resize: [v.size, v.size], quality: v.quality }),
-      meshopt({ encoder: MeshoptEncoder, level: "medium" }),
-      prune(),
-    );
-    await doc.transform(...steps);
-    doc.createExtension(EXTMeshoptCompression).setRequired(true);
+    // The lite set must stay within its budget (budget.mjs). When a set comes out over it, the
+    // textures give way a few quality steps (never under 56): the slow phone gets a slightly
+    // softer room rather than a longer wait. A set that fits comes out exactly as before.
+    let quality = v.quality;
+    let bytes = await packOne(room, v, quality);
+    while (v.budget && bytes.byteLength > v.budget && quality > 56) {
+      quality -= 4;
+      bytes = await packOne(room, v, quality);
+    }
     const to = join(PUBLIC, `${room}${v.suffix}.glb`);
-    await io.write(to, doc);
-    console.log(`${room}${v.suffix}.glb  ${((await stat(to)).size / 1e6).toFixed(2)} MB`);
+    await writeFile(to, bytes);
+    const note = quality === v.quality ? "" : `  (textures at quality ${quality} to fit ${v.budget / 1e6} MB)`;
+    console.log(`${room}${v.suffix}.glb  ${((await stat(to)).size / 1e6).toFixed(2)} MB${note}`);
   }
   await copyFile(join(OUT, `${room}-probe.hdr`), join(PUBLIC, `${room}-probe.hdr`));
 }

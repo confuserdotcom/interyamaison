@@ -111,6 +111,25 @@
       "fit": {
         "width": 0.24
       }
+    },
+    {
+      "id": "lived-throw",
+      "cloth": {
+        "size": [
+          0.32,
+          0.75
+        ],
+        "mat": "linen-stone",
+        "frames": 80,
+        "on": "commode",
+        "hang": 0.42
+      },
+      "at": [
+        0.02,
+        0,
+        0
+      ],
+      "rot": 4
     }
   ]
 }

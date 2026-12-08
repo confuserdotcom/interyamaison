@@ -76,6 +76,11 @@ function pieces(slots, kit) {
       case "fixed":
         out.push(sl.piece);
         break;
+      case "cloth":
+        // a throw, a towel, a scarf, dropped and draped by build.py (see drape()); the slot says
+        // where and over what, the kit only its fabric
+        out.push({ id: sl.id, cloth: { size: sl.size, mat: sl.mat ?? k.mat, ...(sl.frames ? { frames: sl.frames } : {}), ...(sl.on ? { on: sl.on } : {}), ...(sl.hang != null ? { hang: sl.hang } : {}) }, at: sl.at, rot: sl.rot ?? 0 });
+        break;
       case "basket":
         out.push({ id: k.id, model: k.model, at: sl.at, face: "room", fit: fit(k, s) });
         break;
