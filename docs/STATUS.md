@@ -2,7 +2,7 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
@@ -11,7 +11,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | CON-66: PR from `alaerattale001/con-66-admin-redesign-3b-request-detail-as-a`, merge on green CI; next CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
+| Admin redesign, one area per PR | CON-42 part 1 (order page): PR from `alaerattale001/con-42-admin-redesign-4-one-orders-list-and`, merge on green CI. Part 2 (one Orders list with a stage filter) next, then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66). |
 | Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI red on purpose until the owner runs `node scripts/rooms/publish.mjs --yes` (two lite sets were repacked to fit 1.5 MB). Then commit the rewritten `lib/roomFiles.json`, CI goes green, merge. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -34,7 +34,7 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 
 0. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
 1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 Orders (J8: confirm a web order in 2 clicks), CON-43 the rest.
-2. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
+2. CON-42 part 2: one Orders list (atelier + web) with a stage filter. (CON-61 merged #143; CON-60 merged #139.)
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 5. CON-62: the studio's two-week field baselines. Queries and rules are ready in `docs/quality/METRICS.md`; counting starts once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production.
@@ -61,6 +61,16 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-62 studio baselines: the owner sets `NEXT_PUBLIC_POSTHOG_KEY` in Vercel production (and a separate key, or none, for previews). Then 14 days of visits.
 
 ## Session log
+
+### 2026-12-07: order page as tabs (CON-42 part 1); "Save again" (CON-60)
+
+- Merged #139 (CON-60): "Save again" saves over the same link when this browser made it; someone else's link still makes a new one. The token lives in tab storage, never in the address. CI failed twice on test timing (late studio address, a missed click on a moving button); the test now waits and retries the press, result checks unchanged.
+- CON-42 part 1, the order page: a header with one primary action (the next step, from `lib/orders/next.ts`), a four-step stepper, and five tabs (Paiements, Fabrication, Livraison, Documents, Historique) instead of eleven cards. Tabs are links (`?tab=`), so only the open tab renders. Old `#livraison` / `#materiaux` links still land on their tab, and links across the admin now carry `?tab=`.
+- The page pins the tab it opened on into the address. Without that, recording the deposit moved the person from Paiements to Fabrication under their hand.
+- Phone fix in `admin.css`: `.stack`, `.stack-s` and `.detail-grid` now use `minmax(0, 1fr)`. A bare grid sized its column to the widest child, so the tab bar pushed the order page about 90 px past a 390 px screen.
+- Checked: `npm run check` exit 0; `e2e:quotes production deliveries invoices paylinks gallery clientlink aftersales stock client-reviews` all green at 1440×900 and 390×844 on the local database (paylinks needs the test CMI values in its header). New checks: no sideways scroll on the order page, open tab in sight.
+- Not done: step labels truncate at 390 px ("Confi…"); part 2 (one Orders list with a stage filter).
+- Next: merge CON-42 part 1 on green CI, then part 2, then CON-43.
 
 ### 2026-12-07: a saved design keeps where it started (CON-61)
 

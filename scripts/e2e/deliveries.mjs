@@ -82,8 +82,10 @@ await b.click('[data-delivery-form] input[data-item="Rond sans cadre"]');
 await b.click("[data-delivery-save]");
 check(await b.wait(`document.querySelectorAll('[data-delivery="planned"]').length === 1`, 10000), `${tag} order: the van trip is planned`);
 check(await b.ev(`document.querySelector('[data-delivery="planned"]').innerText.includes('avec pose')`), `${tag} order: it says with fitting`);
-check(await b.wait(`[...document.querySelectorAll('[data-event="delivery"]')].some((e) => e.innerText.includes('prévu une livraison'))`, 5000), `${tag} order: the history notes the plan`);
 await screen(b, "delivery card", "[data-deliveries]");
+await b.tab("historique");
+check(await b.wait(`[...document.querySelectorAll('[data-event="delivery"]')].some((e) => e.innerText.includes('prévu une livraison'))`, 5000), `${tag} order: the history notes the plan`);
+await b.tab("livraison");
 
 // ---- trip 2 by courier, then cancelled and planned again
 const courierTrip = async () => {
@@ -139,7 +141,7 @@ await screen(c, "client delivery");
 if (process.env.SHOTS) await c.shot(`${process.env.SHOTS}/track-delivery-${w}.png`, { full: true });
 
 // ---- the van arrives: a photo, then the client signs with a finger
-await b.go(`${base}/admin/orders/${on}`);
+await b.go(`${base}/admin/orders/${on}?tab=livraison`);
 check(await statusOf(b) === "out_for_delivery", `${tag} order: "en livraison"`);
 await b.ev(`(async () => {
   const c = document.createElement('canvas'); c.width = 2000; c.height = 1500;
@@ -148,7 +150,16 @@ await b.ev(`(async () => {
   const dt = new DataTransfer(); dt.items.add(new File([blob], 'pose.jpg', { type: 'image/jpeg' }));
   const i = document.querySelector('[data-delivery-mode="van"] [data-delivery-photo-input]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true }));
 })()`);
-check(await b.wait(`document.querySelector('[data-photos]')?.dataset.photos === "1"`, 20000), `${tag} order: the arrival photo joins the order's photos`);
+// the upload runs in the page: let it finish, then look on the Fabrication tab, where the photos live
+await sleep(800);
+await b.wait(`!document.querySelector('[data-delivery-mode="van"] [data-delivery-photo].is-busy')`, 20000);
+let photoIn = false;
+for (let i = 0; i < 5 && !photoIn; i++) {
+  await b.go(`${base}/admin/orders/${on}?tab=fabrication`);
+  photoIn = await b.ev(`document.querySelector('[data-photos]')?.dataset.photos === "1"`);
+}
+check(photoIn, `${tag} order: the arrival photo joins the order's photos`);
+await b.go(`${base}/admin/orders/${on}?tab=livraison`);
 await b.click('[data-delivery-mode="van"] [data-delivery-done]');
 check(await b.wait(`!!document.querySelector('[data-sign-pad]')`), `${tag} order: "Livrée" opens the signature pad`);
 check(await b.ev(`document.querySelector('[data-sign-ok]').disabled`), `${tag} order: no signature yet, the signed button waits`);
@@ -178,6 +189,7 @@ check(await b.wait(`!!document.querySelector('[data-delivery-mode="courier"][dat
 await b.click('[data-delivery-mode="courier"][data-delivery="out"] [data-delivery-done]');
 await b.click("[data-delivery-done-yes]");
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "delivered"`, 15000), `${tag} order: every mirror arrived, the order is delivered`);
+await b.tab("paiements");
 check(await b.wait(`[...document.querySelectorAll('[data-payment]')].some((e) => e.innerText.includes('Chez le coursier'))`, 5000), `${tag} order: the courier's cash is noted as held by the courier`);
 await screen(b, "order delivered");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/order-delivered-${w}.png`, { full: true });

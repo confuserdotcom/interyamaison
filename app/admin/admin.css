@@ -159,8 +159,10 @@
 }
 
 /* Layout helpers */
-.adm .stack { display: grid; gap: 16px; }
-.adm .stack-s { display: grid; gap: 8px; }
+/* minmax(0, 1fr): one column the width of the box. A bare grid sizes its column to the widest
+   child's content, so a wide row (a tab bar, a long reference) pushed the page past a phone screen. */
+.adm .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.adm .stack-s { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .adm .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; padding: 0; list-style: none; }
 .adm .month-title { margin: 0 8px; font-size: 1.125rem; text-transform: capitalize; min-width: 9ch; text-align: center; }
 .adm .grid-2 { display: grid; gap: 16px; }
@@ -570,7 +572,9 @@
 .adm .today-row .who .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A request */
-.adm .detail-grid { display: grid; gap: 16px; align-items: start; }
+.adm .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+/* a column never grows past the screen for a wide child (the order's tab bar scrolls inside it) */
+.adm .detail-grid > * { min-width: 0; }
 @media (min-width: 1100px) {
   /* a detail page uses the width: every block lines up with the two columns */
   .adm .page:has(> .detail-grid) > * { max-width: 1160px; }

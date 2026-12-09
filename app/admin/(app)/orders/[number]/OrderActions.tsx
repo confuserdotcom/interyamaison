@@ -40,7 +40,8 @@ export function PaymentBar({ id, left, depositLeft, today, manager, paid, remind
   );
 }
 
-function PaymentForm({ id, left, depositLeft, today, manager, paid, onDone }: {
+/** the payment form on its own: PaymentBar opens it, and so does the order's primary action */
+export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDone }: {
   id: string; left: number; depositLeft: number; today: string; manager: boolean; paid: number; onDone: () => void;
 }) {
   const [state, act, busy] = useActionState(recordPayment, start);
@@ -92,7 +93,7 @@ function PaymentForm({ id, left, depositLeft, today, manager, paid, onDone }: {
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn" disabled={busy}>{busy ? "Enregistrement…" : kind === "refund" ? "Noter le remboursement" : "Noter le paiement"}</button>
+        <button className="btn" disabled={busy} data-agent-confirm>{busy ? "Enregistrement…" : kind === "refund" ? "Noter le remboursement" : "Noter le paiement"}</button>
         <button type="button" className="btn btn-quiet" onClick={onDone}>Annuler</button>
       </div>
     </form>
@@ -152,7 +153,7 @@ export function StepForm({ id, version, status, due }: { id: string; version: nu
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn btn-quiet" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
+        <button className="btn btn-quiet" disabled={busy} data-agent-confirm>{busy ? "Enregistrement…" : "Enregistrer"}</button>
         {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
       </div>
     </form>

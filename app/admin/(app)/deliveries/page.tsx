@@ -75,7 +75,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
 
   const card = (d: Row, late = false) => (
     <li key={d.id} className={late ? "board-card is-late" : "board-card"} data-delivery-card={d.number} data-delivery={d.status} data-late={late ? "1" : undefined}>
-      <Link className="board-link" href={`/admin/orders/${d.number}#livraison`}>
+      <Link className="board-link" href={`/admin/orders/${d.number}?tab=livraison#livraison`}>
         <strong>{d.client_name}</strong>
         <span className="meta">
           {d.number}{d.items_n > 1 ? `, ${d.items_n} miroirs` : ""}{(d.city ?? d.client_city) ? `, ${d.city ?? d.client_city}` : ""}
@@ -133,11 +133,11 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
               <ul className="board-cards">
                 {waiting.map((o) => (
                   <li key={o.id} className="board-card" data-waiting={o.number}>
-                    <Link className="board-link" href={`/admin/orders/${o.number}#livraison`}>
+                    <Link className="board-link" href={`/admin/orders/${o.number}?tab=livraison#livraison`}>
                       <strong>{o.client_name}</strong>
                       <span className="meta">{o.number}{o.due_on ? `, promise le ${formatDay(o.due_on)}` : ""}</span>
                     </Link>
-                    <Link className="btn btn-quiet" href={`/admin/orders/${o.number}#livraison`}>Prévoir la livraison</Link>
+                    <Link className="btn btn-quiet" href={`/admin/orders/${o.number}?tab=livraison#livraison`}>Prévoir la livraison</Link>
                   </li>
                 ))}
               </ul>

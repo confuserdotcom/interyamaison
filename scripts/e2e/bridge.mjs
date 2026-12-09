@@ -68,7 +68,7 @@ await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-before-${w}.png`, { full: t
 
 await b.click("[aria-labelledby=convert-title] button");
 check(await b.wait("location.pathname.startsWith('/admin/orders/C-')", 15000), `${tag}: converting opens the atelier order`);
-const number = (await b.url()).split("/").pop();
+const number = (await b.url()).split("?")[0].split("/").pop();
 
 const { data: o } = await db.from("orders").select("id, agreed_c, deposit_c, note, client_id, shop_order_id").eq("number", number).single();
 const { data: items } = await db.from("order_items").select("kind, qty, unit_c").eq("order_id", o.id).order("position");

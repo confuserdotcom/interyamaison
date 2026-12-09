@@ -69,10 +69,10 @@ await b.fill('input[name="password"]', team.staff.password);
 await b.click("[data-login]");
 await b.wait("!location.pathname.startsWith('/admin/login')");
 
-await b.go(`${base}/admin/orders/${notYet.number}`);
+await b.go(`${base}/admin/orders/${notYet.number}?tab=documents`);
 check(await b.ev(`!document.querySelector('[data-order-warranty]')`), `${tag} order in the workshop: no warranty date yet`);
 
-await b.go(`${base}/admin/orders/${done1.number}`);
+await b.go(`${base}/admin/orders/${done1.number}?tab=documents`);
 const until = await b.ev(`document.querySelector('[data-order-warranty]')?.dataset.orderWarranty`);
 check(!!until && until > today, `${tag} delivered order: warranty runs until ${until}`);
 check(await b.ev(`document.querySelector('[data-sav]')?.dataset.sav`) === "0", `${tag} delivered order: no case yet`);
@@ -140,7 +140,7 @@ const rs = ok(await svc.from("aftersales_cases").select("resolved_at").eq("numbe
 check(!!rs.resolved_at, `${tag} db: resolved_at is stamped`);
 await b.go(`${base}/admin/sav?tab=resolved`);
 check(await b.ev(`!!document.querySelector('[data-case="${caseNo}"]')`), `${tag} SAV list: the case moves to "Réglés"`);
-await b.go(`${base}/admin/orders/${done1.number}`);
+await b.go(`${base}/admin/orders/${done1.number}?tab=documents`);
 check(await b.ev(`document.querySelector('[data-sav]')?.dataset.sav`) === "1", `${tag} order: the case is listed on the order`);
 
 // ---- a request: "Proposer une réponse" with no key gives the ready-written greeting

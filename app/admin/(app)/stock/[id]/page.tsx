@@ -63,7 +63,7 @@ export default async function Material({ params, searchParams }: { params: Promi
           <h2 id="h-held">Réservé pour</h2>
           <ul className="mini-list" data-held>
             {held!.map((r) => (
-              <li key={r.id}><Link className="link" href={`/admin/orders/${r.number}#materiaux`}>{r.number}</Link>{r.item_label ? `, ${r.item_label}` : ""} : {qtyLabel(Number(r.qty), unit)}</li>
+              <li key={r.id}><Link className="link" href={`/admin/orders/${r.number}?tab=fabrication#materiaux`}>{r.number}</Link>{r.item_label ? `, ${r.item_label}` : ""} : {qtyLabel(Number(r.qty), unit)}</li>
             ))}
           </ul>
         </section>

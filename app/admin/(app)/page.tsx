@@ -154,12 +154,12 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       what: "Photos, messages et commandes non terminées", at: null, late: false, when: "", hook: { "data-today-leads": String(shopLeads) },
     }] : []),
     ...g.late.map((d): Row => ({
-      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: `/admin/orders/${d.number}#livraison`,
+      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: `/admin/orders/${d.number}?tab=livraison#livraison`,
       what: `Livraison ${d.number} pas encore faite`, at: null, late: true, when: `prévue le ${day1(d.planned_on!)}`,
       hook: { "data-today-delivery": d.number },
     })),
     ...g.tomorrow.map((d): Row => ({
-      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: `/admin/orders/${d.number}#livraison`,
+      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: `/admin/orders/${d.number}?tab=livraison#livraison`,
       what: `Préparer la livraison ${d.number}${d.install ? ", avec pose" : ""}`,
       at: dayEnd.toISOString(), late: false, when: `demain${isSlot(d.slot) ? `, ${SLOT_LABEL[d.slot].toLowerCase()}` : ""}`,
       hook: { "data-today-delivery": d.number },
@@ -199,7 +199,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       key: d.id, at: (localToUtc(`${day}T${isSlot(d.slot) ? SLOT_AT[d.slot] : "12:00"}`) ?? now).toISOString(), I: Truck,
       time: d.status === "out" ? deliveryLabel(d.status, d.mode) : isSlot(d.slot) ? SLOT_LABEL[d.slot] : "Dans la journée",
       who: d.client_name, what: [d.mode === "courier" ? d.courier : "Camionnette", d.install ? "avec pose" : "", d.city ?? d.client_city ?? ""].filter(Boolean).join(" · "),
-      href: `/admin/orders/${d.number}#livraison`, hook: { "data-today-delivery": d.number },
+      href: `/admin/orders/${d.number}?tab=livraison#livraison`, hook: { "data-today-delivery": d.number },
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
