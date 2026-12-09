@@ -63,7 +63,9 @@ Once two weeks of numbers exist for a metric, write its baseline here with the d
 
 ### Studio baselines (CON-62)
 
-**Status: waiting for data.** Collection start: _not yet confirmed_. Window: _start_ to _start + 14 days_.
+**Status: counting.** Collection start: **2026-12-09**. Window: 2026-12-09 to 2026-12-23 (exclusive). Run the queries below on **2026-12-23**, with `START` = `2026-12-09`.
+
+How the start was set: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production, and a `$pageview` with `env = production` arrived on 2026-12-09 (PostHog EU, project 272440). No `studio_perf` event had been seen yet at that point. Whoever runs the queries first checks that `studio_perf` events with `env = 'production'` exist in the window. If the first one is later than 2026-12-09, use its day as `START` and move the window with it.
 
 The start is the day of the first `studio_perf` event with `env = 'production'`. Both must be true first: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production (owner), and the release that adds `env` is live. Events from before that have no `env` and do not count.
 

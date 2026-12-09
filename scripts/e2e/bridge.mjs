@@ -58,6 +58,23 @@ const late = await open(w, h);
 await signIn(late);
 await late.go(`${base}/admin/commandes/${ref}`);
 
+// one Orders list (CON-42): the new web order is in "À confirmer", next to atelier orders, and opens from there
+const row = (r) => `[data-order-row="${r}"], [data-order="${r}"]`;
+const shown = (r) => `[...document.querySelectorAll('${row(r)}')].some((e) => e.offsetParent)`;
+await b.go(`${base}/admin/orders?stage=confirm`);
+check(await b.wait(shown(ref)), `${tag} list: the web order is in "À confirmer"`);
+check(await b.ev(`document.querySelector('[data-stage="confirm"]')?.getAttribute('aria-current') === "page"`), `${tag} list: "À confirmer" is the current stage`);
+check(await b.ev(`[...document.querySelectorAll('${row(ref)}')].every((e) => e.dataset.source === "web")`), `${tag} list: the row says it came from the site`);
+await screenRules(b, "orders list");
+await b.go(`${base}/admin/orders`);
+check(await b.wait(shown(ref)), `${tag} list: a new web order is also "En cours"`);
+check(await b.ev(`!!document.querySelector('[data-source="atelier"]')`), `${tag} list: atelier orders are in the same list`);
+await b.go(`${base}/admin/orders?q=${ref}`);
+check(await b.wait(shown(ref)), `${tag} list: the search finds the web reference`);
+// the table on a wide screen, the cards on a phone: click whichever is shown
+await b.click(await b.ev(`document.querySelector('[data-order-row="${ref}"] a')?.offsetParent ? '[data-order-row="${ref}"] a' : '[data-order="${ref}"] a'`));
+check(await b.wait(`location.pathname === "/admin/commandes/${ref}"`, 15000), `${tag} list: the row opens the web order`);
+
 await b.go(`${base}/admin/commandes/${ref}`);
 check(await b.wait("!!document.querySelector('#convert-title')"), `${tag}: the web order offers the atelier order`);
 check(await b.ev(`document.querySelector('[aria-labelledby=convert-title]').textContent.replace(/\\s/g, '').includes('4250')`), `${tag}: the offer states the total`);
@@ -68,7 +85,7 @@ await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-before-${w}.png`, { full: t
 
 await b.click("[aria-labelledby=convert-title] button");
 check(await b.wait("location.pathname.startsWith('/admin/orders/C-')", 15000), `${tag}: converting opens the atelier order`);
-const number = (await b.url()).split("/").pop();
+const number = (await b.url()).split("?")[0].split("/").pop();
 
 const { data: o } = await db.from("orders").select("id, agreed_c, deposit_c, note, client_id, shop_order_id").eq("number", number).single();
 const { data: items } = await db.from("order_items").select("kind, qty, unit_c").eq("order_id", o.id).order("position");
@@ -91,6 +108,11 @@ check(await b.wait(`!!document.querySelector('a[href="/admin/orders/${number}"]'
 check(!(await b.ev("!!document.querySelector('#convert-title')")), `${tag}: no second conversion is offered`);
 check(await b.ev(`/déjà encaissés/.test(document.querySelector('[aria-labelledby=atelier-title]').textContent)`), `${tag}: the money taken online is flagged`);
 await screenRules(b, "converted");
+
+// in the list, the converted order shows once: as the atelier order, not as the web one
+await b.go(`${base}/admin/orders`);
+check(await b.wait(shown(number)), `${tag} list: the atelier order ${number} is listed`);
+check(!(await b.ev(`!!document.querySelector('${row(ref)}')`)), `${tag} list: the web order is not listed a second time`);
 await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-after-${w}.png`, { full: true });
 b.close();
 
