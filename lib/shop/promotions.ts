@@ -105,3 +105,77 @@ export function rowToPromotion(row: unknown): Promotion | null {
     code: normCode(d.code), active: d.active,
   };
 }
+
+// ---- Showing promotions on the site (CON-81) ----
+// Pages are cached, so the moment they were built is not the moment they are read. The page carries
+// the list of promotions; the browser picks the "phase" it is in (how many starts and ends have passed)
+// and prices with a moment inside that phase. Same phase, same prices, so the server render and the
+// browser agree until a start or an end actually passes, and then the browser flips on its own.
+
+/** every start and end of the promotions that are on, once each, earliest first (ms since epoch) */
+export function changeTimes(promotions: Promotion[]): number[] {
+  const t = new Set<number>();
+  for (const p of promotions) {
+    if (!p.active) continue;
+    t.add(Date.parse(p.startsAt));
+    if (p.endsAt !== null) t.add(Date.parse(p.endsAt));
+  }
+  return [...t].filter(Number.isFinite).sort((a, b) => a - b);
+}
+
+/** how many of the change times have passed at `ms` (a start counts from its exact moment) */
+export const phaseAt = (times: number[], ms: number) => times.filter((x) => x <= ms).length;
+
+/** a moment inside phase `k`: every moment of one phase gives the same prices */
+export const phaseMoment = (times: number[], k: number) => new Date(k === 0 ? (times[0] ?? 0) - 1 : times[k - 1]);
+
+/** the promotion the banner speaks of: public, running now, the one ending first; null when none */
+export function bannerPromotion(promotions: Promotion[], now: Date): Promotion | null {
+  const open = promotions.filter((p) => p.code === null && runs(p, now, null));
+  open.sort((a, b) => endOf(a) - endOf(b) || (a.id < b.id ? -1 : 1));
+  return open[0] ?? null;
+}
+
+const FAMILY: Record<CategoryId, { fr: string; en: string }> = {
+  miroirs: { fr: "les miroirs", en: "mirrors" },
+  neons: { fr: "les néons LED", en: "LED neon" },
+  bois: { fr: "le bois mural", en: "wood walls" },
+  "papier-peint": { fr: "le papier peint", en: "wallpaper" },
+  tableaux: { fr: "les tableaux", en: "art" },
+  "sur-mesure": { fr: "le sur-mesure", en: "made-to-measure" },
+};
+
+const list = (xs: string[], and: string) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
+
+/** the last day a promotion runs, as people say it in Oujda ("jusqu’au 24 décembre", "until 24 December") */
+function lastDay(endsAt: string, lang: "fr" | "en") {
+  const d = new Date(Date.parse(endsAt) - 1); // the end is excluded: the day before midnight is the last one
+  const parts = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", timeZone: "Africa/Casablanca" }).formatToParts(d);
+  const day = parts.find((x) => x.type === "day")!.value;
+  const month = parts.find((x) => x.type === "month")!.value;
+  return lang === "fr" ? `${day === "1" ? "1er" : day} ${month}` : `${day} ${month}`;
+}
+
+/** one line for the banner: what is off, on what, until when */
+export function promoHeadline(p: Promotion, lang: "fr" | "en"): string {
+  const fr = lang === "fr";
+  const amount = p.kind === "percent"
+    ? (fr ? `−${p.value} %` : `${p.value}%`)
+    : `${fr ? "−" : ""}${new Intl.NumberFormat(fr ? "fr-FR" : "en-US").format(p.value)} DH`;
+  const on = (() => {
+    switch (p.scope) {
+      case "all": return fr ? "sur toute la boutique" : "off everything";
+      case "custom": return fr ? "sur les pièces sur mesure" : "off made-to-measure pieces";
+      case "products": return fr ? "sur une sélection de pièces" : "off selected pieces";
+      case "categories": {
+        const names = p.categories.map((c) => FAMILY[c][lang]);
+        return names.length ? (fr ? `sur ${list(names, "et")}` : `off ${list(names, "and")}`) : (fr ? "sur une sélection de pièces" : "off selected pieces");
+      }
+    }
+  })();
+  const until = p.endsAt ? (fr ? `, jusqu’au ${lastDay(p.endsAt, lang)}` : `, until ${lastDay(p.endsAt, lang)}`) : "";
+  return `${amount} ${on}${until}`;
+}
+
+/** the badge: the share of the list price taken off, rounded */
+export const percentOff = (was: number, now: number) => (was > 0 ? Math.round(((was - now) / was) * 100) : 0);

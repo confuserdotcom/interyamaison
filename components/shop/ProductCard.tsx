@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { type CSSProperties, ViewTransition } from "react";
 import { Pic } from "@/components/site/Pic";
-import { type Product, minPrice, productUrl } from "@/lib/shop/catalog";
+import { type Product, productUrl } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { priced } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";
+import { CardPrice } from "./CardPrice";
 
 /** The product card of the catalogue and the home page: 4:5 photo that wipes in, the room shot on hover, finish dots, name, type and price. */
 export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Product; lang: Locale; priority?: boolean; index?: number }) {
@@ -31,7 +32,7 @@ export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Produ
           </span>
         )}
       </span>
-      <span className="pcard-meta">{p.kind[lang]} · {p.variants.length > 1 ? `${t.shop.from} ` : ""}{mad(minPrice(p), lang)}</span>
+      <span className="pcard-meta">{p.kind[lang]} · <CardPrice p={priced(p)} lang={lang} from={t.shop.from} /></span>
     </Link>
   );
 }

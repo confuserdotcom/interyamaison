@@ -6,6 +6,7 @@ import { track } from "@vercel/analytics";
 import type { Card } from "@/app/api/assistant/route";
 import type { ShopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
+import { Price } from "./Price";
 
 type Msg = { role: "user" | "assistant"; content: string; cards?: Card[] };
 
@@ -84,10 +85,10 @@ export function Assistant({ lang, copy: t, whatsapp, page }: { lang: Locale; cop
                       <Link key={c.slug} href={`/${lang}/produit/${c.slug}`} className="ai-card">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={c.image} alt="" width={56} height={70} />
-                        <span><b>{c.name}</b><i>{c.price}</i></span>
+                        <span><b>{c.name}</b><i><Price unit={c.price} was={c.was} lang={lang} /></i></span>
                       </Link>
                     ) : (
-                      <Link key={c.href} href={c.href} className="ai-card ai-card-3d"><span><b>{c.label}</b><i>{c.price}</i></span></Link>
+                      <Link key={c.href} href={c.href} className="ai-card ai-card-3d"><span><b>{c.label}</b><i><Price unit={c.price} was={c.was} approx lang={lang} /></i></span></Link>
                     ))}
                   </span>
                 ) : null}

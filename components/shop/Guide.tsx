@@ -7,8 +7,10 @@ import { shopCopy } from "@/lib/shop/copy";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import type { Locale } from "@/lib/site";
+import type { Priced } from "@/lib/shop/pricing";
+import { CardPrice } from "./CardPrice";
 
-export type GuideItem = { slug: string; name: string; kind: string; price: string; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
+export type GuideItem = { slug: string; name: string; kind: string; priced: Priced; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
 
 /** what each wish leans towards */
 const MOOD: Record<string, CategoryId[]> = {
@@ -65,7 +67,7 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
                   <Pic src={p.image} alt="" w={600} h={750} sizes="(min-width:1025px) 30vw, 50vw" />
                 </span>
                 <h3 className="pcard-name">{p.name}</h3>
-                <span className="pcard-meta">{p.kind} · {p.price}</span>
+                <span className="pcard-meta">{p.kind} · <CardPrice p={p.priced} lang={lang} from={shopCopy[lang].shop.from} /></span>
               </Link>
             ))}
           </div>
