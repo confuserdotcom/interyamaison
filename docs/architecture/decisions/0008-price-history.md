@@ -36,8 +36,8 @@ Option 1.
 | `restored_from uuid` | set when this publish was a restore of an older set |
 | `shop_version integer` | `shop_settings.version` after this publish, so a set can be matched to the settings row |
 
-- The first row is the rates that are live when the migration runs, so there is something to restore from on day one.
-- Row-level security: owner and manager (`catalogue.write`) can read and insert; **nobody can update or delete** (no policy, no grant). This ships with a `npm run test:db` test.
+- The first row is the rates that are live when the migration runs, so there is something to restore from on day one. When the owner never saved rates (the site runs on `DEFAULT_RATES`, which live in code), there is no first row; the first publish's "Annuler" still puts the defaults back.
+- Row-level security: owner and manager (`catalogue.write`) can read; rows are written only by the trigger on `shop_settings`. **Nobody can update or delete**, not even the service key (a `before update or delete` trigger). One exception: when an account is removed, the database's own `on delete set null` clears `created_by`; a hand-made update cannot. This ships with `npm run test:db` tests.
 
 ### The one write path
 

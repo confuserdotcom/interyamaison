@@ -24,9 +24,16 @@ create policy "catalogue reads rate history" on public.shop_rate_sets for select
 revoke all on public.shop_rate_sets from anon, authenticated;
 grant select on public.shop_rate_sets to authenticated;
 
--- belt and braces: even the service key cannot change or remove a past set
+-- belt and braces: even the service key cannot change or remove a past set.
+-- One exception: when an account is removed, the database's own "on delete set null" clears the
+-- author. That update runs inside the foreign-key trigger (depth above 1); without this exception
+-- removing a staff member who once published prices would fail. A hand-made update is depth 1.
 create function public.shop_rate_sets_frozen() returns trigger language plpgsql set search_path = '' as $$
 begin
+  if tg_op = 'UPDATE' and pg_trigger_depth() > 1 and old.created_by is not null and new.created_by is null
+     and (to_jsonb(new) - 'created_by') = (to_jsonb(old) - 'created_by') then
+    return new;
+  end if;
   raise exception 'shop_rate_sets is append-only' using errcode = '42501';
 end $$;
 create trigger shop_rate_sets_frozen before update or delete on public.shop_rate_sets

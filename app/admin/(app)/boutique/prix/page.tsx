@@ -1,6 +1,7 @@
 import { requireCan } from "@/lib/auth/session";
 import { PageHeader } from "@/components/admin/ui";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
+import { priceExamples } from "@/lib/shop/rateExamples";
 import { mergeDeep } from "@/lib/shop/settings";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ShopNav } from "../ShopNav";
@@ -26,7 +27,7 @@ export default async function Prices() {
       <PageHeader title="Prix" crumbs={[{ label: "Réglages boutique", href: "/admin/boutique" }]} subtitle="Les prix estimés du configurateur 3D. Les prix fixes des produits se changent dans Produits." />
       <ShopNav here="/admin/boutique/prix" />
       {/* keyed by the settings version: after a publish the editor starts again from what is now live */}
-      <PriceEditor key={data?.version ?? 1} live={rates} version={data?.version ?? 1} history={history} />
+      <PriceEditor key={data?.version ?? 1} live={rates} version={data?.version ?? 1} history={history} initialExamples={priceExamples(rates, rates)} />
     </>
   );
 }

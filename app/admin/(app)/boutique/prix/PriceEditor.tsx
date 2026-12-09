@@ -31,7 +31,8 @@ const T = {
     dialogTitle: "Mettre ces prix en ligne ?", changed: (n: number) => `${n} tarif${n > 1 ? "s" : ""} change${n > 1 ? "nt" : ""}.`,
     kept: "Les devis déjà envoyés gardent leur prix. Vous pourrez revenir en arrière depuis l'historique.",
     note: "Note (facultatif)", noteHint: "Par exemple : hausse du verre de 5 %.", publish: "Mettre en ligne", cancel: "Annuler",
-    live: "Prix mis en ligne", undo: "Annuler", undone: "Anciens prix remis en ligne",
+    live: "Prix mis en ligne", undo: "Annuler", undone: "Anciens prix remis en ligne", undoNote: "Annulation de la dernière mise en ligne",
+    undoFailed: "Les anciens prix n'ont pas été remis en ligne. Utilisez l'historique.",
     history: "Historique", restore: "Remettre ces prix", restoreTitle: "Remettre ces prix en ligne ?",
     restoreText: "Les prix actuels sont remplacés par ceux de ce jour. Cette remise en ligne reste dans l'historique.",
     restored: "Remis en ligne", noHistory: "Aucun jeu de prix gardé pour l'instant.", dh: "DH",
@@ -50,7 +51,8 @@ const T = {
     dialogTitle: "Publish these prices?", changed: (n: number) => `${n} rate${n > 1 ? "s" : ""} change${n > 1 ? "" : "s"}.`,
     kept: "Quotes already sent keep their price. You can go back from the history.",
     note: "Note (optional)", noteHint: "For example: glass up 5 %.", publish: "Publish", cancel: "Cancel",
-    live: "Prices published", undo: "Undo", undone: "Previous prices are live again",
+    live: "Prices published", undo: "Undo", undone: "Previous prices are live again", undoNote: "Undo of the last publish",
+    undoFailed: "The previous prices were not put back. Use the history.",
     history: "History", restore: "Put these prices back", restoreTitle: "Put these prices back online?",
     restoreText: "The current prices are replaced by those of this day. This is kept in the history too.",
     restored: "Put back", noHistory: "No set of prices kept yet.", dh: "DH",
@@ -73,15 +75,20 @@ const primary = cn(btn, "border-transparent bg-[var(--color-accent)] text-[var(-
 const quiet = cn(btn, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)]");
 
 const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en", { useGrouping: true, maximumFractionDigits: 0 }).format(n);
+// the atelier's clock, named: the server (UTC) and the browser render the same text, so hydration matches
+const when = (iso: string, lang: Lang) =>
+  new Date(iso).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" });
 
-export function PriceEditor({ live, version, history, lang = "fr" }: { live: Rates; version: number; history: HistoryRow[]; lang?: Lang }) {
+export function PriceEditor({ live, version, history, initialExamples, lang = "fr" }: {
+  live: Rates; version: number; history: HistoryRow[]; initialExamples: ExampleResult[]; lang?: Lang;
+}) {
   const t = T[lang];
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("mirror");
   const [dir, setDir] = useState<"up" | "down">("up");
   const [pct, setPct] = useState<number | null>(null);
   const [draft, setDraft] = useState<Rates>(live);
-  const [examples, setExamples] = useState<ExampleResult[]>([]);
+  const [examples, setExamples] = useState<ExampleResult[]>(initialExamples);
   const [review, setReview] = useState(false);
   const [note, setNote] = useState("");
   const [restoring, setRestoring] = useState<HistoryRow | null>(null);
@@ -107,8 +114,20 @@ export function PriceEditor({ live, version, history, lang = "fr" }: { live: Rat
   }, [effective]);
 
   const applyPending = () => { setDraft(effective); setPct(null); };
+  // the typed % belongs to the family it was typed for: keep it there before showing another family,
+  // or "+5 %" typed on mirrors would silently move to neons
+  const changeTab = (next: Tab) => { if (pending) applyPending(); else setPct(null); setTab(next); };
+
+  // leaving with prices not yet published asks first
+  useEffect(() => {
+    if (!changes.length) return;
+    const stop = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", stop);
+    return () => window.removeEventListener("beforeunload", stop);
+  }, [changes.length]);
+
   const fields = RATE_FIELDS.filter((f) => f.family === tab);
-  const shown = (examples.length ? examples : []).filter((e) => tab === "general" || e.family === tab);
+  const shown = examples.filter((e) => tab === "general" || e.family === tab);
   const dialogExamples = useMemo(() => {
     // the pieces that move first; when fewer than three do, fill with ones that stay, so the owner also sees what is not touched
     const moved = examples.filter((e) => e.before !== e.after);
@@ -126,7 +145,11 @@ export function PriceEditor({ live, version, history, lang = "fr" }: { live: Rat
     toast(t.live, {
       action: {
         label: t.undo,
-        onAction: () => { void publishPrices(before, r.version, t.undo).then((u) => { if (u.ok) { toast(t.undone); router.refresh(); } }); },
+        onAction: () => {
+          void publishPrices(before, r.version, t.undoNote).then((u) => {
+            if (u.ok) { toast(t.undone); router.refresh(); } else { toast(t.undoFailed); setError(u.error); }
+          });
+        },
       },
     });
     router.refresh();
@@ -148,7 +171,7 @@ export function PriceEditor({ live, version, history, lang = "fr" }: { live: Rat
         <Segmented<Tab>
           label={t.families_aria}
           value={tab}
-          onValueChange={setTab}
+          onValueChange={changeTab}
           options={[...FAMILIES, "general" as const].map((f) => ({ value: f, label: t.families[f], attrs: { "data-price-tab": f } }))}
         />
       </div>
@@ -227,7 +250,7 @@ export function PriceEditor({ live, version, history, lang = "fr" }: { live: Rat
             {history.map((h, i) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <div className="flex min-w-0 flex-col">
-                  <span className="font-medium">{new Date(h.at).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short" })} · {h.by}</span>
+                  <span className="font-medium">{when(h.at, lang)} · {h.by}</span>
                   <span className="text-[var(--color-text-secondary)]">{[h.restored ? t.restored : null, h.note].filter(Boolean).join(" · ") || "—"}</span>
                 </div>
                 {i > 0 && <button type="button" className={quiet} onClick={() => setRestoring(h)} data-price-restore={h.id}>{t.restore}</button>}
@@ -261,7 +284,7 @@ export function PriceEditor({ live, version, history, lang = "fr" }: { live: Rat
         open={!!restoring}
         onOpenChange={(o) => { if (!o) setRestoring(null); }}
         title={t.restoreTitle}
-        description={restoring ? `${new Date(restoring.at).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short" })} · ${restoring.by}. ${t.restoreText}` : undefined}
+        description={restoring ? `${when(restoring.at, lang)} · ${restoring.by}. ${t.restoreText}` : undefined}
         confirmLabel={t.restore}
         cancelLabel={t.cancel}
         lang={lang}

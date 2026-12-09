@@ -43,7 +43,7 @@ async function publish(rates: Rates, expected: number, note: string | null, rest
     p_rates: rates as never, p_expected_version: expected, p_note: note ?? undefined, p_restored_from: restoredFrom ?? undefined,
   });
   if (error) {
-    if (error.code === "40001") return { ok: false, error: "Les prix ont changé depuis l'ouverture de cette page. Rechargez la page pour voir les prix actuels." };
+    if (error.code === "40001") return { ok: false, error: "Les prix ou les réglages de la boutique ont changé depuis l'ouverture de cette page. Rien n'a été mis en ligne : rechargez la page pour repartir des prix actuels." };
     if (error.code === "42501") return { ok: false, error: "Vous n'avez pas le droit de changer les prix, ou la double vérification n'est pas terminée." };
     return { ok: false, error: "Les prix n'ont pas été mis en ligne. Réessayez." };
   }
@@ -73,5 +73,6 @@ export async function restorePrices(setId: string, expectedVersion: number): Pro
   // an old set may lack a rate added since: fill it from the defaults, then check it like any other
   const c = checked(mergeDeep(DEFAULT_RATES, data.rates));
   if (!c.ok) return { ok: false, error: "Ce jeu de prix n'est plus valide et ne peut pas être remis en ligne." };
+  if (!diffRates((await live()).rates, c.rates).length) return { ok: false, error: "Ces prix sont déjà ceux en ligne." };
   return publish(c.rates, expectedVersion, "Retour à un ancien jeu de prix", setId);
 }

@@ -90,7 +90,7 @@ export function roundRate(n: number): number {
 
 /**
  * Raise (positive) or lower (negative) every MAD rate of one family by `pct` percent, each new
- * rate rounded to the nearest 10 MAD. Returns new rates; the input is not changed.
+ * rate rounded by roundRate (10 MAD, 5 under 100). Returns new rates; the input is not changed.
  * A free option (0) stays free; a paid one never rounds down to 0 (the floor is one step).
  * Throws RangeError for a change that is not a finite number or would take prices to 0 or less.
  */

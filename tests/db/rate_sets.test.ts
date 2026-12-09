@@ -106,5 +106,18 @@ describe("shop_rate_sets: who reads, and nobody rewrites", () => {
     expect((await m.from("shop_rate_sets").update({ note: "x" }).eq("id", one.id)).error).not.toBeNull();
     expect((await service().from("shop_rate_sets").update({ note: "x" }).eq("id", one.id)).error).not.toBeNull();
     expect((await service().from("shop_rate_sets").delete().eq("id", one.id)).error).not.toBeNull();
+    // clearing the author by hand is a rewrite too: only the database itself may do it, when the account goes
+    expect((await service().from("shop_rate_sets").update({ created_by: null }).eq("id", one.id)).error).not.toBeNull();
+  });
+
+  test("removing the account of someone who published keeps their sets, without the author", async () => {
+    const gone = await makeUser("manager", "Manager Leaving");
+    const c = await signedIn(gone);
+    const v = ok(await c.rpc("publish_shop_rates", { p_rates: rates(888), p_expected_version: await version() }));
+    const set = ok(await service().from("shop_rate_sets").select("id").eq("shop_version", v).single());
+    const del = await service().auth.admin.deleteUser(gone.id);
+    expect(del.error).toBeNull();
+    const kept = ok(await service().from("shop_rate_sets").select("rates, created_by").eq("id", set.id).single());
+    expect(kept).toEqual({ rates: rates(888), created_by: null });
   });
 });

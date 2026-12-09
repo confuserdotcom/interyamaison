@@ -33,7 +33,7 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   // the rates are not edited here any more: the price editor (CON-78) owns them, with their history.
   // Keep whatever is stored, read now so a price published a moment ago is not overwritten.
   const sb = await supabaseServer();
-  const { data: current } = await sb.from("shop_settings").select("data").eq("id", 1).maybeSingle();
+  const { data: current } = await sb.from("shop_settings").select("data, version").eq("id", 1).maybeSingle();
   const storedRates = (current?.data as { rates?: unknown } | null)?.rates;
   const data: Omit<ShopSettings, "rates"> & { rates?: ShopSettings["rates"] } = {
     // no stored rates yet: leave the key out, so the site keeps using the defaults and no history row is made for them
@@ -47,8 +47,11 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   };
   if (data.paypal.link && !/^https:\/\/(www\.)?paypal\.me\//.test(data.paypal.link)) return { seq, error: "Le lien PayPal doit commencer par https://paypal.me/" };
   if (!Object.values(data.payments).some(Boolean)) return { seq, error: "Gardez au moins un moyen de paiement." };
-  const { error } = await sb.from("shop_settings").update({ data: data as never }).eq("id", 1);
+  // only if nothing was saved since the read above: otherwise a price published in between would be put back
+  const { data: saved, error } = await sb.from("shop_settings").update({ data: data as never }).eq("id", 1)
+    .eq("version", current?.version ?? 1).select("id");
   if (error) return { seq, error: `Enregistrement impossible : ${error.message}` };
+  if (!saved?.length) return { seq, error: "Les réglages viennent de changer (prix ou autre). Rien n’a été enregistré : réessayez." };
   updateTag("shop");
   return { seq, ok: "Enregistré. Le site est à jour." };
 }

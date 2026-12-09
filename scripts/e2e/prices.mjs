@@ -35,6 +35,14 @@ try {
   check(await b.wait(`[...document.querySelectorAll('[data-example]')].map((e) => e.textContent).join() !== ${JSON.stringify(before.join())}`), `${tag}: the examples show the new prices`);
   check((await glass()) === (original.rates?.mirror?.glassM2?.clear), `${tag}: nothing is live before publishing`);
 
+  // the % typed for mirrors stays with mirrors: another tab starts empty and the count of changes does not grow
+  const count = await b.ev("document.querySelector('[data-price-review]').parentElement.textContent");
+  await b.click("[data-price-tab=neon]");
+  check(await b.wait("document.querySelector('[data-price-pct]')?.value === ''"), `${tag}: the neon tab starts with no percentage`);
+  check((await b.ev("document.querySelector('[data-price-review]').parentElement.textContent")) === count, `${tag}: switching tab does not move the % to neons (${count})`);
+  await b.click("[data-price-tab=mirror]");
+  check(await b.wait("!!document.querySelector('[data-price-pct]')"), `${tag}: back on mirrors`);
+
   if (phone) {
     const box = await b.ev("(() => { const r = document.querySelector('[data-price-review]').getBoundingClientRect(); return { h: r.height, bottom: r.bottom }; })()");
     check(box.h >= 44 && box.bottom <= h, `${tag}: the publish button is 44 px or taller and on screen (${Math.round(box.h)} px)`);
