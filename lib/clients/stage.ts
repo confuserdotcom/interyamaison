@@ -34,7 +34,7 @@ type Owner = { clientId: string | null; phone: string | null };
 /** the statuses mirror the enums in `supabase/migrations` (requests, quotes, orders, shop orders) */
 export type StageEvent = Owner &
   (
-    | { kind: "request"; at: string; status: "new" | "waiting" | "quoted" | "lost" | "spam" }
+    | { kind: "request"; at: string; status: "new" | "waiting" | "quoted" | "won" | "lost" | "spam" }
     | { kind: "quote"; at: string; status: "draft" | "sent" | "accepted" | "declined" | "superseded" }
     | {
         kind: "order";
