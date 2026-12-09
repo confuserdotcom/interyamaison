@@ -6,20 +6,17 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 
 | Gate | Command | How |
 |---|---|---|
-| Lint | `npm run lint` | automatic |
-| Types | `npm run typecheck` | automatic |
-| Unit tests | `npm run test` | automatic |
+| Local gate, all of it | `npm run check`: lint, types, unit tests, admin capabilities (`gen:caps -- --check`), admin colour tokens (`check:tokens`), Astryx theme `--check`, room budget | automatic: CI runs `npm run check` itself, so CI and a laptop run the same list (CON-49) |
 | Build | `npm run build` | automatic |
+| No secret in browser files | `npm run check:secrets` after a build | automatic (CI has no real keys, so there it checks names and the photo scripts; run it by hand after a local build to check real key values) |
 | SEO | `scripts/e2e/seo.mjs` | automatic |
 | Every page loads, both sizes | `scripts/e2e/pages.mjs` at 1440×900 and 390×844 | automatic |
 | Keyboard, both sizes | `scripts/e2e/keyboard.mjs` | automatic |
 | Studio links, both sizes | `scripts/e2e/studio-link.mjs` | automatic |
 | Screen reader, both sizes | `scripts/e2e/screen-reader.mjs` | automatic |
-| Room budget | `node scripts/rooms/budget.mjs` (inside `npm run check`) | automatic |
 | Database rules | `npm run test:db` | automatic: CI job "database e2e", against a local Supabase (CON-7) |
 | Shop, price and quote journeys | `npm run e2e:shop`, `e2e:price`, `e2e:quotes` | automatic: CI job "database e2e" (CON-7). `e2e:shop` also checks that the subtotal the server stored equals the price the page showed; proven by a deliberately wrong price on PR #119, which failed the job. |
 | The other e2e for what changed | see `../runbooks/testing.md`, "Which tests to run" | by hand |
-| No secret in browser files | `npm run check:secrets` after a build | by hand |
 | Preview checked | Vercel preview, phone and desktop, fr and en | by hand |
 | Owner's review | — | the owner merges |
 
