@@ -1424,6 +1424,20 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .custom-shape { display: grid; gap: 12px; }
 .custom-note { min-height: 1.4em; margin: 0; font-size: 0.9375rem; }
 .custom-note.is-problem { color: #a33a2b; font-weight: 600; }
+/* the preview of an imported outline before it is used (CON-70) */
+.custom-preview { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); }
+.custom-pick { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
+.custom-view { width: 100%; max-height: 260px; display: block; }
+.custom-view path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.custom-kept { stroke: var(--ink); stroke-width: 2; fill: rgba(0, 0, 0, 0.04) !important; }
+.custom-read { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.custom-smoothed { stroke: var(--brass); stroke-width: 3; }
+.custom-mark { fill: none; stroke: var(--brass); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.custom-num { fill: var(--ink); text-anchor: middle; dominant-baseline: central; font-weight: 600; }
+.custom-fixes { margin: 0; padding-left: 1.2em; font-size: 0.9375rem; }
+.custom-fixes:empty { display: none; }
+.custom-problem { margin: 0; color: #a33a2b; font-weight: 600; }
+.custom-use { min-height: 44px; justify-self: start; }
 .custom-height { margin: 0; font-size: 0.9375rem; color: var(--muted); }
 .person { display: grid; gap: 12px; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--line); }
 .person-seen { margin: 0; }

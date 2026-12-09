@@ -1,5 +1,6 @@
 // Browser test for "your own design": a real file picked into the import
-// (SVG, DXF, and files that cannot be made), no drawing pad (removed, CON-68),
+// (SVG, DXF, and files that cannot be made), its preview with fixes and a
+// pick between shapes (CON-70), no drawing pad (removed, CON-68),
 // the link carrying the design, its width and rotation, the design coming back
 // after another shape, and an old link with a hand-drawn shape still opening.
 // Needs a running build, then:
@@ -83,8 +84,16 @@ check(await b.ev(`!!document.querySelector('.custom-file input[type=file]')`), "
 check(!(await b.ev(`!!document.querySelector('.draw-canvas') || [...document.querySelectorAll('.studio-panel button')].some(c=>/Dessiner/.test(c.textContent))`)), "there is no drawing pad any more (CON-68)");
 check((await query()).s !== "custom", "picking it alone does not change the mirror yet");
 
-// a heart, as an SVG file
+const preview = () => b.ev(`(()=>{const p=document.querySelector('.custom-preview');return p?{kept:!!p.querySelector('.custom-kept'),read:!!p.querySelector('.custom-read'),marks:p.querySelectorAll('.custom-smoothed').length,fixes:[...p.querySelectorAll('.custom-fixes li')].map(l=>l.textContent),choices:[...p.querySelectorAll('.chip')].map(c=>c.textContent.trim())}:null})()`);
+const takeShape = () => click(button("Utiliser cette forme"));
+
+// a heart, as an SVG file: first a preview, the mirror changes only on "use" (CON-70)
 check(await pick("heart.svg"), "an SVG file can be picked");
+let pv = await preview();
+check(pv?.kept && pv?.read, `a preview shows the outline read and the shape kept (${JSON.stringify(pv)})`);
+check((await query()).s !== "custom", "the preview alone does not change the mirror");
+check(await takeShape(), "'Utiliser cette forme' can be clicked");
+check(!(await preview()), "the preview closes once the shape is used");
 let q = await query();
 check(q.s === "custom" && /^[A-Za-z0-9_-]{8,256}$/.test(q.p ?? ""), `the design goes in the link (s=${q.s}, p is ${(q.p ?? "").length} characters)`);
 check(/Votre forme est prête : 80 × 72 cm/.test(await note()), `it says the shape is ready, with its size (${await note()})`);
@@ -95,7 +104,6 @@ const heartP = q.p;
 // the files that cannot be made each say why, and leave the mirror as it was
 for (const [file, says] of [
   ["open.svg", "n’est pas fermé"],
-  ["pieces.svg", "2 morceaux séparés"],
   ["crossing.svg", "se croise lui-même"],
   ["notes.txt", "ni un SVG ni un DXF"],
 ]) {
@@ -105,8 +113,27 @@ for (const [file, says] of [
   check((await query()).p === heartP, `${file}: the mirror keeps the last good design`);
 }
 
+// a broken file: a small gap closed, a speck ignored, a slit too narrow for the bit filled and marked
+await pick("broken.svg");
+pv = await preview();
+check(!(await problem()) && pv?.fixes.length === 3, `the broken file is put right, and says how (${JSON.stringify(pv?.fixes)})`);
+check(pv?.fixes.some((f) => /écart/.test(f)) && pv?.fixes.some((f) => /point isolé/.test(f)) && pv?.fixes.some((f) => /adouci/.test(f)), "a gap, a speck and a tight inside curve");
+check(pv?.marks === 1, `the smoothed place is marked on the preview (${pv?.marks})`);
+await shot("custom-broken");
+check((await query()).p === heartP, "the mirror keeps the heart until the fixed shape is used");
+
+// two separate shapes: the client picks one
+await pick("pieces.svg");
+pv = await preview();
+check(pv?.choices.join("|") === "Forme 1|Forme 2", `a file with two shapes offers both (${pv?.choices})`);
+check(await click(chip("Forme 2")), "the second shape can be picked");
+await takeShape();
+q = await query();
+check(q.s === "custom" && q.p !== heartP && Math.abs(+q.h / +q.w - 1) < 0.03, `the circle is used, round (${q.w} x ${q.h} cm)`);
+
 // a DXF: an arch drawn as three lines and an arc
 await pick("arch.dxf");
+await takeShape();
 q = await query();
 check(q.s === "custom" && q.p !== heartP && !(await problem()), `a DXF made of lines and an arc is taken (${await note()})`);
 check(Math.abs(+q.h / +q.w - 1.5) < 0.03, `it keeps its proportions, 600 x 900 (${q.w} x ${q.h} cm)`);
