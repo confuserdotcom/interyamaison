@@ -1,6 +1,6 @@
-# 0007. Admin views, layouts and sidebar choices: URL first, then device, then database
+# 0007. Admin views, layouts and sidebar choices: URL first, then a cookie, then the database
 
-- Status: Proposed (waits for the owner's look on the pull request)
+- Status: Accepted (2026-12-09). The owner asked for the option that is easiest to maintain and to scale; this is it, with one change from the first draft (see "Changed from the draft").
 - Date: 2026-12-09
 - Decided by: the owner (two new tables are a data-model change, on the "ask first" list in AGENTS.md)
 - Linear: CON-85 (this ADR); carried out by CON-86 (sidebar), CON-87 (views kit), CON-89 (Clients layouts), CON-90 (saved views), CON-91 (sidebar customise)
@@ -15,7 +15,7 @@
 
 1. **Everything in the database.** Good: follows a person everywhere. Bad: a round trip for every click on a filter; a link copied to a colleague does not open the same view; a new table for state that only matters for one visit.
 2. **Everything on the device.** Good: no tables, no migrations. Bad: saved views cannot be shared with the team; choices are lost on a new phone; nothing is backed up.
-3. **Each kind of choice in the place that fits it.** What is on screen goes in the URL. Comfort settings that must render without a flash go in a cookie. The last layout per page goes in localStorage. Only what is named, shared or must follow a person across devices goes in the database. Good: links work, no flash, tables stay small and few. Bad: three places to know about; this ADR is the map.
+3. **Each kind of choice in the place that fits it.** What is on screen goes in the URL. Comfort settings for this device (folded rail, folded sections, last layout per page) go in one cookie, so the server renders them with no flash. Only what is named, shared or must follow a person across devices goes in the database. Good: links work, no flash, tables stay small and few. Bad: three places to know about; this ADR is the map.
 
 ## Decision
 
@@ -23,9 +23,7 @@ Option 3.
 
 **URL, the source of truth for what is on screen.** `?view=list|board|cards&q=…&f=stage:relancer,city:oujda&sort=-last&group=stage`. One pure helper, `lib/admin/views/query.ts`, parses and writes it with zod. An unknown or bad value falls back to the page's default and never errors. A copied link opens the same view.
 
-**Cookie `adm-nav`** (Path `/admin`, one year, SameSite=Lax, same pattern as `adm-theme`): `{rail: boolean, closed: string[]}`, the folded rail and the folded section keys. A cookie, not localStorage, because the server must draw the sidebar the right width on first paint.
-
-**localStorage `adm-view:<page>`**: the last layout used on a page. Read only when the URL has no `view`. Losing it costs nothing.
+**Cookie `adm-ui`** (Path `/admin`, one year, SameSite=Lax, same pattern as `adm-theme`): `{rail: boolean, closed: string[], views: {[page]: "list"|"board"|"cards"}}`. The folded rail, the folded section keys, and the last layout used on each page (read only when the URL has no `view`). One pure helper, `lib/admin/ui-cookie.ts`, reads and writes it with zod; a bad or old value falls back to defaults. A cookie, not localStorage, because the server must draw the sidebar the right width and the list in the right layout on first paint. It stays well under 1 KB: about twenty page keys at most.
 
 **Database**, two tables, each with RLS and a `npm run test:db` test:
 
@@ -55,9 +53,19 @@ Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/a
 
 **Client stage is not stored.** The Clients board groups by a stage worked out from requests, quotes and orders (`lib/clients/stage.ts`, CON-88), so it cannot go stale and nobody drags cards by hand. A hand-set stage would be a new column and a new ADR.
 
+## Changed from the draft
+
+- The last layout per page moved from localStorage (`adm-view:<page>`) into the cookie, now named `adm-ui`. Why: one device store instead of two, so one helper and one test; and the server knows the layout, so the page never draws a list and then swaps to a board.
+
+## Why this scales
+
+- Adding a list page costs no schema change: it gets a key in `lib/admin/nav.ts`, a zod query schema, and a layout entry in the cookie.
+- The database holds only what must be shared or follow a person: a few rows per staff member. No write on every click.
+- Every store has one owner module with a zod schema, so a renamed key is fixed in one place.
+
 ## Consequences
 
 - Easier: every list gets layouts, filters and links the same way (CON-87); a link in WhatsApp opens the exact view; the sidebar renders folded with no flash.
 - Harder: a URL key, once in saved views, must keep meaning the same thing. Renaming a filter needs a mapping in `query.ts`, and the zod schema drops what it does not know rather than failing.
-- To carry it out: CON-86 (cookie `adm-nav`), CON-87 (`query.ts`, localStorage), CON-90 (`admin_views`), CON-91 (`admin_prefs`). Migrations run locally first; applying them to the demo or live database needs the owner's yes.
+- To carry it out: CON-86 (cookie `adm-ui`), CON-87 (`query.ts`, layout in `adm-ui`), CON-90 (`admin_views`), CON-91 (`admin_prefs`). Each table is created by the issue that first needs it, not before. Migrations run locally first; applying them to the demo or live database needs the owner's yes each time.
 - To undo: the URL and device parts can change in one release. The tables can be dropped after exporting saved views; nothing else reads them.
