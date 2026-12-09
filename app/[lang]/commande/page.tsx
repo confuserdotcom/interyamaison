@@ -5,7 +5,8 @@ import { Shell, isLocale } from "@/components/shop/Shell";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { shopCopy } from "@/lib/shop/copy";
-import { getShopSettings } from "@/lib/shop/data";
+import { getProducts, getShopSettings } from "@/lib/shop/data";
+import { priced } from "@/lib/shop/pricing";
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -17,12 +18,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const [s, b] = await Promise.all([getShopSettings(), getBusiness()]);
+  const [s, b, products] = await Promise.all([getShopSettings(), getBusiness(), getProducts()]);
   return (
     <Shell lang={lang} path="/commande" advisor={false}>
       <div className="wrap buy-page">
         <h1>{shopCopy[lang].checkout.title}</h1>
-        <Checkout lang={lang} s={s} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")} />
+        <Checkout lang={lang} s={s} products={products.map(priced)} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")} />
       </div>
     </Shell>
   );

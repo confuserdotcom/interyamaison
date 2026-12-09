@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { fromQuery } from "@/lib/mirror";
-import type { Product } from "./catalog";
 import { type PieceKind, pieceFromQuery } from "./pieces";
-import { type Quote, priceFor } from "./pricing";
+import { type Priced, type Quote, priceFor } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 
@@ -74,7 +73,7 @@ export type Checkout = z.infer<typeof checkoutSchema>;
  * from the catalogue, studio pieces from the rates. Null when the line names
  * something that does not exist.
  */
-export function priceLine(line: CartLine, products: Product[], s: ShopSettings, deal?: Deal): CartLine | null {
+export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal): CartLine | null {
   // whatever old price or promotion the browser sent is dropped; only priceFor's count
   const rest: CartLine = { ...line };
   delete rest.was;
@@ -122,7 +121,9 @@ export const mad = (n: number, lang = "fr") => `${new Intl.NumberFormat(lang ===
 /** the message the customer sends on WhatsApp after ordering (or instead, when nothing could be stored) */
 export function orderMessage(ref: string, lines: CartLine[], t: Totals, c: Pick<Checkout, "name" | "city" | "payment" | "lang">) {
   const en = c.lang === "en";
-  const rows = lines.map((l) => `• ${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty, c.lang)}${l.estimate ? (en ? " (estimate)" : " (estimation)") : ""}`);
+  // a promotion shows as the old price and its name, as on the screen (CON-81)
+  const promo = (l: CartLine) => (l.promo && l.was ? (en ? ` (was ${mad(l.was * l.qty, c.lang)}, promotion “${l.promo.name}”)` : ` (au lieu de ${mad(l.was * l.qty, c.lang)}, promotion « ${l.promo.name} »)`) : "");
+  const rows = lines.map((l) => `• ${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty, c.lang)}${promo(l)}${l.estimate ? (en ? " (estimate)" : " (estimation)") : ""}`);
   return [
     en ? `Hello Interya, here is my order ${ref}:` : `Bonjour Interya, voici ma commande ${ref} :`,
     ...rows,

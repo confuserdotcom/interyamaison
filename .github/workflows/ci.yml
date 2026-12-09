@@ -79,6 +79,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: npm run db:seed-users
       - run: npm run test:db
+      # two test promotions, written before the build so the cached pages carry them (CON-81)
+      - run: node scripts/e2e/promotions.mjs seed
       - run: npm run build
       - name: Shop, price, quote, request, web-to-atelier and saved-design checks
         run: |
@@ -91,3 +93,5 @@ jobs:
           npm run e2e:requests
           npm run e2e:bridge
           npm run e2e:design
+          # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
+          npm run e2e:promo

@@ -64,7 +64,7 @@ export const CATEGORIES: Category[] = [
  * the presets it lists: those are priced like a plain tube (the colour-changing
  * tube keeps its supplement), and named after the tube or the hex.
  */
-export function finishOf(p: Product, id: string | undefined): Finish | undefined {
+export function finishOf(p: Pick<Product, "finishes" | "config">, id: string | undefined): Finish | undefined {
   if (!id) return undefined;
   const own = p.finishes?.find((f) => f.id === id);
   if (own || p.config?.type !== "neon") return own;

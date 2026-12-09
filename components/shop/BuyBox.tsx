@@ -16,6 +16,8 @@ import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
+import { useDeal } from "./Deal";
+import { Price } from "./Price";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
 export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsapp: string | null }) {
@@ -29,7 +31,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const f = finishOf(p, finish);
   const neon = p.config?.type === "neon";
   const [evening, setEvening] = useState(true);
-  const { unit } = priceFor({ from: "product", product: p, variant, finish });
+  // the promotion running now, if any, is applied here as at the checkout (CON-81)
+  const { unit, was, promotion } = priceFor({ from: "product", product: p, variant, finish }, undefined, useDeal());
   const total = usePriceCount(unit * qty);
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
   const studio = studioQuery(p, variant, finish, qty);
@@ -42,7 +45,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
     cart.add({
       kind: "product", slug: p.slug, variant, finish, title: `${p.name} — ${p.kind[lang]}`,
       detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", "), image: p.images[0]?.src,
-      qty, unit, estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
+      qty, unit, ...(promotion ? { was, promo: promotion } : {}), estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
     });
     track("add_to_cart", { slug: p.slug, value: unit * qty });
   };
@@ -66,9 +69,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
 
   return (
     <div className="buybox">
-      <p className="buy-price-wrap">
-        <span className="sr-only" aria-live="polite">{mad(unit * qty, lang)}</span>
-        <span className="buy-price" aria-hidden="true">{mad(total, lang)}</span>
+      <p className="buy-price-wrap" aria-live="polite">
+        <Price className="buy-price" unit={unit * qty} was={was && was * qty} shown={total} lang={lang} />
         {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
       </p>
 

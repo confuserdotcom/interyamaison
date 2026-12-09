@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/shop/BuyBox";
+import { CardPrice } from "@/components/shop/CardPrice";
 import { Gallery } from "@/components/shop/Gallery";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
@@ -13,6 +14,7 @@ import { SEED_PRODUCTS, category } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProduct, getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
 import { mad } from "@/lib/shop/order";
+import { priced } from "@/lib/shop/pricing";
 import { SITE_URL } from "@/lib/site";
 import { seoMeta } from "@/lib/seo";
 
@@ -40,6 +42,7 @@ export default async function Page({ params }: Props) {
   const p = await getProduct(slug);
   if (!p) notFound();
   const t = shopCopy[lang];
+  const slim = priced(p);
   const [all, settings, b, { reviews, sample }] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews()]);
   const cat = category(p.category);
   const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
@@ -112,7 +115,7 @@ export default async function Page({ params }: Props) {
             </details>
             <details>
               <summary>{t.product.tabs.dims}</summary>
-              <ul>{p.variants.map((v) => <li key={v.id}>{v.dims[lang]} — {mad(v.price, lang)}</li>)}</ul>
+              <ul>{p.variants.map((v) => <li key={v.id}>{v.dims[lang]} — <CardPrice p={slim} variant={v.id} lang={lang} /></li>)}</ul>
             </details>
             <details>
               <summary>{t.product.tabs.materials}</summary>

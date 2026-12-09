@@ -64,6 +64,12 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: promotions shown across the site (CON-81)
+
+- One price component, `components/shop/Price.tsx`: struck list price, new price, badge; readers hear "avant X, maintenant Y" / "was X, now Y". Used on product cards (catalogue, advice page), product page, 3D studio, cart, checkout, order confirmation and assistant cards. The WhatsApp order message names the old price and the promotion.
+- `components/shop/Deal.tsx`: the shop frame puts the public promotions in the page; the browser drops a promotion, its price and the banner the moment it ends, on cached pages too. A start shows after the cache refresh (5 min, CON-80), because visitors cannot read planned promotions. Cart and checkout re-price in the browser with `priceLine`, as the server does.
+- Checks: `npm run check` green (1086 tests). New `scripts/e2e/promotions.mjs` (seeded before the build, browser clock moved): ALL PASSED at 1440×900 earlier; a later run at both sizes passed everything before the order step, then the local Docker stopped. CI runs it as `e2e:promo`.
+- Found: on a phone, the claustra product page shifts after scrolling, so a mouse click can miss "Ajouter à ma commande" (with or without promotions). Backlog issue to file.
 ### 2026-12-09: client stage worked out, never stored (CON-88)
 
 - `lib/clients/stage.ts`: `clientStage(client, events, today)` gives Nouveau contact, Devis envoyé, En commande, Livré, À relancer or Inactif, from requests, quotes and orders. An open order wins, then a sent quote (À relancer from 14 days), then an open request, then the last delivery (Livré for 60 days, À relancer from 6 months). Thresholds are named constants at the top.

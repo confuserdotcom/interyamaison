@@ -1439,3 +1439,15 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .work-grid figcaption { color: var(--muted); font-size: 1rem; }
 .work-empty { display: grid; gap: 20px; max-width: 60ch; }
 .work-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---- Promotions (CON-81): one price look everywhere, and the strip above the header ---- */
+.price--deal .price-was { color: var(--muted); text-decoration-thickness: 1px; font-size: 0.8em; }
+.price--deal .price-badge {
+  display: inline-block; padding: 2px 6px; background: var(--zellige); color: var(--paper);
+  font: 500 0.6875rem/1.3 var(--font-text, inherit); letter-spacing: 0.04em; vertical-align: 0.2em; white-space: nowrap;
+}
+.buy-price.price--deal .price-badge, .studio-amount.price--deal .price-badge { font-size: 0.75rem; vertical-align: 0.6em; }
+.promo-banner { background: var(--cedar); color: var(--tadelakt); font-size: 0.875rem; }
+.promo-banner p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 16px; margin: 0 auto; max-width: 1440px; padding: 8px clamp(16px, 4vw, 56px); text-align: center; }
+.promo-banner-link { color: var(--brass-light); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 1025px) { .promo-banner-link { min-height: 0; } }

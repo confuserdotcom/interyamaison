@@ -72,6 +72,9 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),
     /** path and query of the page now open */
     url: () => ev("location.pathname + location.search"),
+    /** run `source` in every page before its own scripts (e.g. a fake clock); returns an id for `uninit` */
+    init: async (source) => (await send("Page.addScriptToEvaluateOnNewDocument", { source }))?.identifier,
+    uninit: (identifier) => send("Page.removeScriptToEvaluateOnNewDocument", { identifier }),
     /** a real mouse click in the middle of the element (scrolled into view first; block "end" under a sticky header) */
     click: async (selector, { block = "center" } = {}) => {
       const find = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'${block}',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
