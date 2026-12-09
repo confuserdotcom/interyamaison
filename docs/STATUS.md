@@ -13,7 +13,6 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 | Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
-| Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -28,6 +27,8 @@ Merged on 2026-12-03, with the owner's yes:
 | Browser test of the conversion, in CI | #128, `357be28` | CON-25 | none needed |
 | Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
 | "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already applied) |
+
+Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; the `requests.mjs` Today check retries before failing (#152, `b621989`), main green again at `eaf8a48`.
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
@@ -63,6 +64,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Until CON-81, a live promotion lowers the checkout price but not the product-page price: switch one on only after CON-81, or accept that gap.
 
 ## Session log
+
+### 2026-12-09: studio Shift + Up on phone (CON-55)
+
+- Cause: each move rewrites the address (`history.replaceState`); Next.js turns it into a router update, and React sometimes drops a key pressed while it renders.
+- Fix: `components/studio/Studio.tsx` listens for arrow keys with a plain DOM `keydown` listener on `.studio-view` (latest handler kept in a ref). Same logic.
+- Checks: `node scripts/e2e/studio.mjs` on a local production build. The Shift + Up check fails in every run without the fix and passes in every run with it (390×844 ×5, 1440×900 ×4). The LED glow, camera reset, second drag and room-set download checks fail on this machine with or without the fix (load and network); CI green.
+- `npm run check`: one run green; a second run under load had 3 geometry tests (`closeup`, `glow`, `mirror`) time out at 5 s.
+- Process slip: #150 (STATUS only) was merged while its CI was still running. Main then failed at its merge commit `c742468` on an unrelated race in the `requests.mjs` Today check, fixed by #152. The rule stays "merge only on green".
 
 ### 2026-12-09: client stage worked out, never stored (CON-88)
 
