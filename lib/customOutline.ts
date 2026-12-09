@@ -15,8 +15,21 @@ import type { Pt } from "./sketch";
 
 export type { Pt };
 
-/** radius of the CNC bit that cuts the glass, mm: an inside curve can be no tighter */
-export const BIT_RADIUS_MM = 3;
+/**
+ * The tightest inside curve the atelier can cut in mirror glass, mm.
+ *
+ * PROVISIONAL (CON-70, 2026-12-09): the workshop has not given its own limit,
+ * so this follows the glass trade's rule rather than the cutter's: an inside
+ * corner in glass needs a radius at least the glass's thickness, and glass
+ * shops that cut on CNC glass machines publish 12 mm as their floor for 3 to
+ * 12 mm glass (Viracon, "Notches"). A tighter curve concentrates stress and the
+ * glass cracks there, when cut or later. Other tools reach tighter, but they
+ * are not the limit for a mirror: a 6 mm router bit leaves 3 mm in wood or MDF,
+ * and an abrasive waterjet about 0.5 to 0.75 mm. Mirrors here are 4 to 5 mm
+ * thick, so 12 mm is safely above the thickness rule. See ADR 0009. When the
+ * workshop gives its real limit, change this one number.
+ */
+export const BIT_RADIUS_MM = 12;
 /** the most points the outline keeps: it travels in the link */
 export const MAX_POINTS = 48;
 /** the largest file read, bytes */

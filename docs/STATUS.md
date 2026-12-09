@@ -72,7 +72,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - An SVG or DXF file no longer changes the mirror at once. A preview shows the outline read (dashed) and the shape that will be cut; "Utiliser cette forme" / "Use this shape" puts it on the mirror.
 - On the way in (`readOutlines` in `lib/customOutline.ts`): gaps up to 3 % of the design's size are closed, specks (2 % or less) ignored, both counted and said. A file with several shapes offers each one (radio chips and an overview); shapes that cross themselves are left out when another can be used.
 - Inside curves too tight for the bit are now smoothed at the size asked (`smoothInside`: the tightest inward corner is dropped until the bit reaches every one), marked in brass on the preview, instead of the design being made larger or refused.
-- Waiting on the workshop: `BIT_RADIUS_MM = 3` is still the 2026-11-18 spec value. The workshop must confirm its smallest inside radius; it is the one constant to change.
+- `BIT_RADIUS_MM` is now 12 mm, provisional (ADR 0009): the owner did not know the workshop's limit and asked for the industry standard. Glass needs an inside radius of at least its thickness, and CNC glass shops publish 12 mm for 3–12 mm glass; 3 mm was a wood router-bit limit. When the workshop gives its real limit, change that one constant.
 - Checks: `npm run check` green (1124 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844, with a new broken fixture (`scripts/e2e/fixtures/broken.svg`: gap, speck, slit).
 
 ### 2026-12-09: freehand drawing removed from "your own shape" (CON-68)
