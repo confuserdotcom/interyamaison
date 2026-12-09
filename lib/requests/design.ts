@@ -1,18 +1,34 @@
-import { type MirrorSpec, isRound, measure } from "@/lib/mirror";
+import { type MirrorSpec, glassSize, hasPanel, isRound, measure, outerOutline, shapeOutline } from "@/lib/mirror";
 import { type Pt, arch, blob, ellipse, rect, spline, sun } from "@/lib/sketch";
 import { customPoints } from "@/lib/customOutline";
 import { SITE_URL, dicts, shapeName } from "@/lib/site";
 
+/**
+ * The size and frame lines of a mirror, shared by the studio's summary and the admin. With a
+ * frame of its own outline (CON-71) the size is the whole panel's, and the glass gets a line.
+ */
+export function sizeRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
+  const t = dicts[lang], s = t.studio;
+  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`];
+  if (!hasPanel(spec)) return [[s.dimensions, isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height)], frame];
+  const g = glassSize(spec), gw = Math.round(g.w), gh = Math.round(g.h);
+  const roundPanel = spec.fo === "round" || spec.fo === "sun";
+  return [
+    [s.dimensions, roundPanel ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
+    frame,
+    [s.outline, `${s.outlines[spec.fo]}, ${s.panelMargin.toLowerCase()} ${spec.pm} cm`],
+    [s.glassSize, `${shapeName(t, spec.shape)}, ${isRound(spec.shape) ? s.diameter(gw) : s.size(gw, gh)}`],
+  ];
+}
+
 /** the design's lines, in the words the client saw in the configurator (French in the admin) */
 export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
   const t = dicts[lang], s = t.studio;
-  const round = isRound(spec.shape);
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 });
   const { glassArea, totalKg } = measure(spec);
   return [
     [t.config.shape, shapeName(t, spec.shape)],
-    [s.dimensions, round ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
-    [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`],
+    ...sizeRows(spec, lang),
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
     [t.config.led, spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
     [s.mount, spec.mount === "wall" ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts.floor],
@@ -35,6 +51,7 @@ const LED: Record<string, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool:
  * a path for the frame and one for the glass, plus the colours to fill them.
  */
 export function designPicture(spec: MirrorSpec, box = { w: 220, h: 280 }) {
+  if (hasPanel(spec)) return panelPicture(spec, box);
   const cx = box.w / 2, cy = box.h / 2;
   const k = Math.min((box.w - 40) / spec.width, (box.h - 40) / spec.height);
   const w = spec.width * k, h = (isRound(spec.shape) ? spec.width : spec.height) * k;
@@ -59,5 +76,22 @@ export function designPicture(spec: MirrorSpec, box = { w: 220, h: 280 }) {
     fill: GLASS[spec.glass] ?? GLASS.clear,
     glow: spec.led === "none" ? null : LED[spec.tone] ?? LED.warm,
     framed,
+  };
+}
+
+/** a mirror set in a frame panel (CON-71): the panel's outline and the glass inside it, from the same maths as the studio */
+function panelPicture(spec: MirrorSpec, box: { w: number; h: number }) {
+  const cx = box.w / 2, cy = box.h / 2;
+  const k = Math.min((box.w - 40) / spec.width, (box.h - 40) / spec.height) * 100;
+  // the outlines are in metres, y up: scale to the box, y down
+  const toBox = (pts: Pt[]) => pts.map(([x, y]) => [cx + x * k, cy - y * k] as Pt);
+  return {
+    viewBox: `0 0 ${box.w} ${box.h}`,
+    outer: spline(toBox(outerOutline(spec, 96)), true),
+    glass: spline(toBox(shapeOutline(spec, 96)), true),
+    frame: FRAME[spec.frame] ?? FRAME.none,
+    fill: GLASS[spec.glass] ?? GLASS.clear,
+    glow: spec.led === "none" ? null : LED[spec.tone] ?? LED.warm,
+    framed: true,
   };
 }

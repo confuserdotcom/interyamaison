@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { DAY_HOUR, EVENING_HOUR, daylight } from "@/lib/daylight";
-import { LIMITS, isRound, sizeLimits, thicknessIds, toneIds } from "@/lib/mirror";
+import {
+  LIMITS, PANEL, type StudioOutlineId, frameOutline, glassSize, hasPanel, isRound, isSquareOutline, sizeLimits, studioOutlineIds,
+  thicknessIds, toneIds, withOutline,
+} from "@/lib/mirror";
 import { widthRange } from "@/lib/customOutline";
 import { type Locale, dicts, shapeName } from "@/lib/site";
 import {
@@ -23,13 +26,15 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
   const s = t.studio;
   const pl = PL[lang];
   const { piece, setPiece, spec, set, view, show, setClose } = st;
-  const round = isRound(spec.shape);
+  // with a frame of its own outline (CON-71) the size is the panel's: one slider when it is as tall as wide
+  const panel = hasPanel(spec);
+  const round = panel ? isSquareOutline(spec.fo) : isRound(spec.shape);
   // "Votre dessin" picked before any design exists: the import and the draw pad show
   const [ownOpen, setOwnOpen] = useState(false);
   // a mirror no wider or taller than this wall leaves room for
   const fit = sizeLimits(spec);
   // the visitor's own design: the widths it can be made at
-  const designWidths = spec.shape === "custom" && spec.custom ? widthRange(spec.custom, fit) : null;
+  const designWidths = !panel && spec.shape === "custom" && spec.custom ? widthRange(spec.custom, fit) : null;
 
   if (piece?.kind === "neon") {
     return (
@@ -148,10 +153,11 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             </>
           ) : (
             <>
-              <Slider label={round ? s.diameterLabel : s.width} value={spec.width} min={fit.width[0]} max={fit.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
+              <Slider label={round ? (panel && spec.fo === "square" ? s.width : s.diameterLabel) : s.width} value={spec.width} min={fit.width[0]} max={fit.width[1]} step={LIMITS.step} onChange={(width) => set({ width })} />
               {!round && <Slider label={s.height} value={spec.height} min={fit.height[0]} max={fit.height[1]} step={LIMITS.step} onChange={(height) => set({ height })} />}
             </>
           )}
+          {panel && <GlassNote spec={spec} lang={lang} />}
           {!round && (
             <button
               type="button" className="text-btn"
@@ -182,6 +188,23 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             <Choice name="thickness" ids={thicknessIds} value={spec.thickness} label={(id) => s.thicknesses[id]} onPick={(thickness) => set({ thickness })} />
           </fieldset>
         )}
+        {spec.frame !== "none" && (
+          <fieldset>
+            <legend>{s.outline}</legend>
+            <Choice
+              name="outline" ids={studioOutlineIds} value={spec.fo} label={(id) => s.outlines[id]} icon={(id) => <OutlineIcon fo={id} />}
+              // the glass keeps its size: the piece grows by the panel, or shrinks back to the glass
+              onPick={(fo) => set(withOutline(spec, fo))}
+            />
+            {panel ? (
+              <Slider
+                label={s.panelMargin} value={spec.pm} step={PANEL.step} min={PANEL.margin[0]}
+                max={Math.max(PANEL.margin[0], Math.min(PANEL.margin[1], Math.floor((Math.min(spec.width, spec.height) - PANEL.minGlass) / 2 / PANEL.step) * PANEL.step))}
+                onChange={(pm) => set({ pm })}
+              />
+            ) : <small className="studio-note">{s.outlineHint}</small>}
+          </fieldset>
+        )}
         <fieldset>
           <legend>{t.config.glass}</legend>
           <Choice name="glass" ids={allowed("glass", off)} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
@@ -206,5 +229,24 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
         )}
       </Group>
     </>
+  );
+}
+
+/** the glass's own size inside its panel, for the visitor to see what the margin leaves */
+function GlassNote({ spec, lang }: { spec: StudioState["spec"]; lang: Locale }) {
+  const s = dicts[lang].studio;
+  const g = glassSize(spec), w = Math.round(g.w), h = Math.round(g.h);
+  return <p className="custom-height">{s.glassSize} : {isRound(spec.shape) ? s.diameter(w) : s.size(w, h)}</p>;
+}
+
+/** a frame outline drawn small, for its chip; "follow" shows a frame hugging a round glass */
+function OutlineIcon({ fo }: { fo: StudioOutlineId }) {
+  const pts = fo === "follow" ? frameOutline("round", 100, 100, 32) : frameOutline(fo, 100, fo === "arch" || fo === "oval" || fo === "organic" ? 130 : fo === "rect" || fo === "rounded" ? 120 : 100, 32);
+  const k = 7 / Math.max(...pts.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${(9 + x * k).toFixed(1)} ${(9 - y * k).toFixed(1)}`).join(" ") + "Z";
+  return (
+    <svg className="chip-icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+      <path d={d} fill={fo === "follow" ? "none" : "currentColor"} fillOpacity={0.18} stroke="currentColor" strokeWidth={1.3} />
+    </svg>
   );
 }
