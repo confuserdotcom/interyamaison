@@ -1,7 +1,7 @@
 "use server";
 import { updateTag } from "next/cache";
 import { requireCan } from "@/lib/auth/session";
-import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, mergeDeep, paymentIds } from "@/lib/shop/settings";
+import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, parseRates, paymentIds } from "@/lib/shop/settings";
 import { type OptionsOff, OPTION_GROUPS, cleanOff, optionGroups } from "@/lib/shop/options";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -15,12 +15,20 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   const seq = prev.seq + 1;
   const zones: Zone[] = str(f.get("zones")).split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     const [id, fr, en, price, a, b, hang] = l.split("|").map((x) => x.trim());
-    return { id, name: { fr, en: en || fr }, price: Number(price) || 0, days: [Number(a) || 0, Number(b) || Number(a) || 0], hanging: /^(oui|yes|1)$/i.test(hang ?? "") };
+    return { id, name: { fr, en: en || fr }, price: price ? Number(price) : 0, days: [Number(a) || 0, Number(b) || Number(a) || 0], hanging: /^(oui|yes|1)$/i.test(hang ?? "") };
   });
   if (!zones.length || zones.some((z) => !/^[a-z0-9-]{2,20}$/.test(z.id) || !z.name.fr)) return { seq, error: "Zones : une ligne par zone, id | nom FR | nom EN | prix | jours min | jours max | pose (oui/non)." };
-  let rates = DEFAULT_SETTINGS.rates;
-  try { rates = mergeDeep(DEFAULT_SETTINGS.rates, JSON.parse(str(f.get("rates")) || "{}")); }
-  catch { return { seq, error: "Les tarifs avancés ne sont pas un JSON valide." }; }
+  // a price typed as "90 DH" or "-90" used to become 0 or be saved as is: refuse it (CON-77)
+  const badZone = zones.find((z) => !(z.price >= 0));
+  if (badZone) return { seq, error: `Zone « ${badZone.id} » : le prix est un nombre positif ou zéro, en dirhams, sans unité.` };
+  // every rate checked, none replaced by a default test price behind the owner's back (CON-77)
+  const parsed = parseRates(str(f.get("rates")));
+  if (!parsed.ok) return { seq, error: parsed.field === null
+    ? "Les tarifs avancés ne sont pas un JSON valide. Rien n’a été enregistré."
+    : `Tarifs avancés, « ${parsed.field} » : chaque tarif doit être présent, bien orthographié, et un nombre positif ou zéro (sans guillemets). Rien n’a été enregistré.` };
+  const rates = parsed.rates;
+  const fragileExtra = num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra);
+  if (!(fragileExtra >= 0)) return { seq, error: "Le supplément fragile est un nombre positif ou zéro." };
   const depositPct = num(f.get("deposit"), 30) / 100;
   if (!(depositPct >= 0 && depositPct <= 1)) return { seq, error: "L’acompte est un pourcentage entre 0 et 100." };
   // the form sends the choices that are ON; what is stored is what is OFF
@@ -29,7 +37,7 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   if (emptied) return { seq, error: "Configurateur : gardez au moins un choix dans chaque groupe." };
   const off: OptionsOff = cleanOff(offRaw);
   const data: ShopSettings = {
-    rates, depositPct, zones, fragileExtra: num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra),
+    rates, depositPct, zones, fragileExtra,
     payments: Object.fromEntries(paymentIds.map((id) => [id, f.get(`pay_${id}`) === "on"])) as Record<PaymentId, boolean>,
     bank: { holder: str(f.get("holder")), bank: str(f.get("bank")), rib: str(f.get("rib")), iban: str(f.get("iban")), swift: str(f.get("swift")) },
     transfer: { name: str(f.get("tname")), cin: str(f.get("tcin")), city: str(f.get("tcity")) },
