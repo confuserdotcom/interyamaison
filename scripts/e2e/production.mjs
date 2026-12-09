@@ -61,7 +61,7 @@ await screen(b, "board");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/board-${w}.png`, { full: true });
 
 // ---- the order page: the checklist has exactly the design's steps
-await b.go(`${base}/admin/orders/${on}`);
+await b.go(`${base}/admin/orders/${on}?tab=fabrication`);
 check(await b.ev(`[...document.querySelectorAll('[data-work-item="Arche rétroéclairée"] .work-step')].map((e) => e.dataset.step).join()`) === STEPS.join(),
   `${tag} order: the arch's steps follow its design (LED, no anti-fog)`);
 check(!(await b.ev(`!!document.querySelector('[data-work-item="Livraison Oujda"]')`)), `${tag} order: no steps for the delivery line`);
@@ -71,7 +71,9 @@ await screen(b, "order work card", "[data-work]");
 await b.click('.work-step[data-step="cut"]');
 check(await b.wait(`document.querySelector('.work-step[data-step="cut"]')?.getAttribute('aria-pressed') === "true"`, 5000), `${tag} order: a tap ticks "Découpe"`);
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`, 10000), `${tag} order: the first tick puts it in production`);
+await b.tab("historique");
 check(await b.wait(`[...document.querySelectorAll('[data-event="step"]')].some((e) => e.textContent.includes('Découpe'))`, 5000), `${tag} order: the history names the step`);
+await b.tab("fabrication");
 
 // the client sees it
 const c = await open(w, h);
@@ -117,7 +119,9 @@ if (process.env.NO_PHOTOS !== "1") {
   })()`);
   check(await b.wait(`document.querySelector('[data-photos]')?.dataset.photos === "1"`, 20000), `${tag} order: the photo is added`);
   check(await b.wait(`(() => { const i = document.querySelector('[data-photo] img'); return !!i && i.complete && i.naturalWidth === 1600; })()`, 10000), `${tag} order: it shows, shrunk to 1600 px`);
-  check(await b.ev(`[...document.querySelectorAll('[data-event="photo"]')].length === 1`), `${tag} order: the history notes the photo`);
+  await b.tab("historique");
+  check(await b.wait(`[...document.querySelectorAll('[data-event="photo"]')].length === 1`, 5000), `${tag} order: the history notes the photo`);
+  await b.tab("fabrication");
   await screen(b, "photo card", "[data-photos]");
   const ph = ok(await svc.from("order_photos").select("path").eq("order_id", (await svc.from("orders").select("id").eq("number", on).single()).data.id).single());
   check((await fetch(`${st.API_URL}/storage/v1/object/public/work/${ph.path}`)).status >= 400, `${tag} storage: the photo is not public`);

@@ -101,9 +101,10 @@ check(ev.meta?.by === "client", `${tag} order: made by the client's tap`);
 // ---- the team sees it, sends the link, and moves a step
 await b.go(`${base}/admin/orders/${order.number}`);
 check(await b.ev("!!document.querySelector('[data-client-link]')"), `${tag} order: the client's link is on the order`);
-check(await b.ev(`[...document.querySelectorAll('[data-event="created"]')].some((e) => e.textContent.includes('Le client') && e.textContent.includes('lien de suivi'))`), `${tag} order: the timeline says the client accepted on the link`);
 check(await b.ev(`decodeURIComponent(document.querySelector('[data-client-link-send]')?.href ?? '').includes(${JSON.stringify(url)})`), `${tag} order: the WhatsApp message carries the link`);
 await screen(b, "order link card", "[data-client-link]");
+await b.tab("historique");
+check(await b.wait(`[...document.querySelectorAll('[data-event="created"]')].some((e) => e.textContent.includes('Le client') && e.textContent.includes('lien de suivi'))`), `${tag} order: the timeline says the client accepted on the link`);
 await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
 await b.click("[data-step-form] button");
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`, 10000), `${tag} order: in production`);

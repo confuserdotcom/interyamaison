@@ -44,10 +44,12 @@ create trigger promotions_touch before update on public.promotions for each row 
 
 alter table public.promotions enable row level security;
 
--- Visitors see only what is running for everyone: on, no code, not ended. A code is never listed,
--- so it cannot be read from the browser; the checkout looks one up on the server.
+-- Visitors see only what is running for everyone: on, no code, started, not ended. A planned sale
+-- stays private until its day, and a code is never listed, so it cannot be read from the browser;
+-- the checkout looks one up on the server. (The shop caches this list for 5 minutes, so a sale may
+-- show up to 5 minutes after it starts.)
 create policy "everyone reads running public promotions" on public.promotions for select to anon, authenticated
-  using (active and code is null and (ends_at is null or ends_at > now()));
+  using (active and code is null and starts_at <= now() and (ends_at is null or ends_at > now()));
 create policy "team reads promotions" on public.promotions for select to authenticated
   using (public.is_team() or public.can('catalogue.write'));
 create policy "catalogue adds promotions" on public.promotions for insert to authenticated

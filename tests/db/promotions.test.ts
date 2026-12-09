@@ -46,17 +46,18 @@ describe("promotions: who reads and writes", () => {
     expect(ok(await service().from("promotions").select("id").eq("id", p.id))).toHaveLength(1);
   });
 
-  test("visitors see running promotions without a code, never a code", async () => {
+  test("visitors see running promotions without a code: never a code, never one planned for later", async () => {
     const t = tag();
     const open = ok(await m.from("promotions").insert(row({ name: `Ouverte ${t}` })).select("id").single());
     const coded = ok(await m.from("promotions").insert(row({ name: `Code ${t}`, code: `HIVER${t}` })).select("id").single());
     const off = ok(await m.from("promotions").insert(row({ name: `Arrêt ${t}`, active: false })).select("id").single());
     const ended = ok(await m.from("promotions").insert(row({ name: `Finie ${t}`, starts_at: "2020-01-01", ends_at: "2020-02-01" })).select("id").single());
+    const later = ok(await m.from("promotions").insert(row({ name: `Prévue ${t}`, starts_at: "2099-01-01" })).select("id").single());
     const seen = ok(await anon().from("promotions").select("id, code").like("name", `%${t}`)).map((r: { id: string }) => r.id);
     expect(seen).toEqual([open.id]);
     // the team sees them all
     const team = ok(await st.from("promotions").select("id").like("name", `%${t}`)).map((r: { id: string }) => r.id).sort();
-    expect(team).toEqual([open.id, coded.id, off.id, ended.id].sort());
+    expect(team).toEqual([open.id, coded.id, off.id, ended.id, later.id].sort());
   });
 
   test("refuses a promotion the engine could not trust", async () => {
@@ -83,7 +84,8 @@ describe("convert_shop_order keeps the discount", () => {
     const number = ok(await st.rpc("convert_shop_order", { p_ref: so.ref, p_version: so.version, p_phone: so.phone })) as string;
     const o = ok(await st.from("orders").select("id, agreed_c").eq("number", number).single());
     const items = ok(await st.from("order_items").select("position, qty, unit_c, discount_c, design").eq("order_id", o.id).order("position"));
-    expect(items[0]).toMatchObject({ qty: 2, unit_c: 120000, discount_c: 24000, design: { promo } });
+    // design drops empty keys, so a promotion without a code is kept without `code`
+    expect(items[0]).toMatchObject({ qty: 2, unit_c: 120000, discount_c: 24000, design: { promo: { id: promo.id, name: promo.name, off: promo.off } } });
     expect(items[1]).toMatchObject({ qty: 1, unit_c: 90000, discount_c: 0 });
     expect(items.reduce((n: number, i: { qty: number; unit_c: number; discount_c: number }) => n + i.qty * i.unit_c - i.discount_c, 0)).toBe(o.agreed_c);
   });
