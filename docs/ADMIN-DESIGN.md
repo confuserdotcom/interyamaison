@@ -95,7 +95,7 @@ Cormorant Garamond only for the "Interya" wordmark.
 | `--a-t-h1` | 24 / 32 | 600 | page title |
 | `--a-t-figure` | 28 / 34 | 600 | home money line figures only |
 
-No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case. Each group folds from a chevron at the end of its label (CON-86); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail. Both are kept per device in the `adm-ui` cookie (ADR 0007).
+No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case. Each group folds from a chevron at the end of its label (CON-86); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail, where each section is one icon with a flyout of its entries (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
 More space above a heading than below it (24 / 8).
 
 ### 2.5 Motion
