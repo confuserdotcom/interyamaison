@@ -158,4 +158,23 @@ describe("invoices", () => {
     await s.from("invoice_settings").update({ legal_name: "Pirate" }).eq("id", 1);
     expect(ok(await s.from("invoice_settings").select("legal_name").single()).legal_name).toBe(LEGAL.legal_name);
   });
+
+  // CON-96: the frozen trigger also refused the database's own `on delete set null` on created_by
+  test("removing the account of someone who issued invoices keeps the invoices, without the author", async () => {
+    const leaving = await makeUser("staff", "Staff Partant");
+    const g = await signedIn(leaving);
+    const o = await order();
+    const n = ok(await g.rpc("issue_invoice", { p_order: o.id, p_payment: null, p_buyer: { name: "Client Facture", address: "1 rue X, Oujda" } })) as string;
+    const before = await inv(n);
+    expect(before.created_by).toBe(leaving.id);
+
+    // a hand-made update that clears the author is still refused, even with the service key
+    expect((await service().from("invoices").update({ created_by: null }).eq("id", before.id)).error).toMatchObject({ message: "invoice_frozen" });
+
+    const del = await service().auth.admin.deleteUser(leaving.id);
+    expect(del.error).toBeNull();
+    const after = await inv(n);
+    expect(after.created_by).toBeNull();
+    expect(after).toEqual({ ...before, created_by: null });
+  });
 });
