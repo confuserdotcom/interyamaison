@@ -1,5 +1,5 @@
 import {
-  Boxes, Calendar, LifeBuoy, Newspaper, Receipt, ChartColumn, ClipboardList, Factory, FileText, Hammer, House, Inbox, Menu, Package,
+  BadgePercent, Boxes, Gauge, Library, ShoppingBag, Warehouse, Wrench, Calendar, LifeBuoy, Newspaper, Receipt, ChartColumn, ClipboardList, Factory, FileText, Hammer, House, Inbox, Menu, Package,
   Percent, Search, Settings, Store, Tag, TicketPercent, Truck, Users, type LucideIcon,
 } from "lucide-react";
 import type { Icon } from "@/lib/admin/nav";
@@ -10,6 +10,7 @@ export const ICONS: Record<Icon, LucideIcon> = {
   boxes: Boxes, "clipboard-list": ClipboardList, factory: Factory, users: Users, tag: Tag, store: Store, chart: ChartColumn,
   settings: Settings, search: Search, menu: Menu, receipt: Receipt, "life-buoy": LifeBuoy, newspaper: Newspaper,
   percent: Percent, "ticket-percent": TicketPercent,
+  "shopping-bag": ShoppingBag, wrench: Wrench, "badge-percent": BadgePercent, warehouse: Warehouse, library: Library, gauge: Gauge,
 };
 
 /**
@@ -23,4 +24,5 @@ export const MOTION: Record<Icon, IconMotion> = {
   boxes: "lift", "clipboard-list": "lift", factory: "pop", users: "pop", tag: "tap", store: "lift", chart: "pop",
   settings: "turn", search: "pop", menu: "pop", receipt: "lift", "life-buoy": "turn", newspaper: "lift",
   percent: "turn", "ticket-percent": "tap",
+  "shopping-bag": "lift", wrench: "turn", "badge-percent": "turn", warehouse: "lift", library: "lift", gauge: "turn",
 };

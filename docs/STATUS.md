@@ -12,7 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Admin sidebar: sections that fold, the rail, the `adm-ui` cookie | `alaerattale001/con-86-sidebar-sections-that-fold-entries` | CON-86 | PR open, merge on green CI. Next in the redesign build: CON-87 (views in the address), then CON-89. Mockups approved by the owner on 2026-12-09; ADR 0007 accepted (PR #151). |
+| Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -72,6 +72,18 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checks: `node scripts/e2e/studio.mjs` on a local production build. The Shift + Up check fails in every run without the fix and passes in every run with it (390×844 ×5, 1440×900 ×4). The LED glow, camera reset, second drag and room-set download checks fail on this machine with or without the fix (load and network); CI green.
 - `npm run check`: one run green; a second run under load had 3 geometry tests (`closeup`, `glow`, `mirror`) time out at 5 s.
 - Process slip: #150 (STATUS only) was merged while its CI was still running. Main then failed at its merge commit `c742468` on an unrelated race in the `requests.mjs` Today check, fixed by #152. The rule stays "merge only on green".
+
+### 2026-12-09: client stage worked out, never stored (CON-88)
+
+- `lib/clients/stage.ts`: `clientStage(client, events, today)` gives Nouveau contact, Devis envoyé, En commande, Livré, À relancer or Inactif, from requests, quotes and orders. An open order wins, then a sent quote (À relancer from 14 days), then an open request, then the last delivery (Livré for 60 days, À relancer from 6 months). Thresholds are named constants at the top.
+- Web orders have no client id: matched by phone through `toE164`. A row tied to another client is never pulled in by a shared phone.
+- Checks: `npx vitest run lib/clients/stage.test.ts` 17/17 (written first); tsc and eslint clean. No UI yet: the Clients board will read it.
+
+### 2026-12-09: sidebar rail shows sections, not entries (CON-94)
+
+- `lib/admin/nav.ts`: each section has its own `icon` (Ventes a bag, Atelier a wrench, Prix a badge, Stock a warehouse, Catalogue a library, Pilotage a gauge), never one of its entries' icons; a unit test holds that.
+- Shell: on the folded rail a section is one icon; hover, click or Enter opens a flyout of its entries (Astryx `SideNavItem` with children, so arrows and Esc come with it). The section holding the current page shows as selected. Rail goes from 18 icons to 9 for the owner. Open sidebar and phone drawer unchanged.
+- Checks: `npm run check` green (three 3D tests timed out once under machine load, passed alone); `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with rail, flyout, follow, selected and keyboard checks.
 
 ### 2026-12-09: sidebar sections that fold (CON-86)
 
