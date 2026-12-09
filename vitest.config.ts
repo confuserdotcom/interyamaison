@@ -9,5 +9,5 @@ export default defineConfig({
       "server-only": fileURLToPath(new URL("./tests/empty.ts", import.meta.url)),
     },
   },
-  test: { include: ["lib/**/*.test.ts", "components/motion/**/*.test.ts"] },
+  test: { include: ["lib/**/*.test.ts", "components/motion/**/*.test.ts", "components/admin/**/*.test.tsx"], setupFiles: ["./tests/dom-setup.ts"] },
 });
