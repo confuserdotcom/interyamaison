@@ -2,7 +2,7 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-07
+Last updated: 2026-12-09
 
 Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
@@ -13,6 +13,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 | Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
+| Price editor | `alaerattale001/con-78-price-editor-plain-fields-live` | CON-78 | Merged (#159). ADR 0008 accepted 2026-12-09. Built: rules, migration `20261218000001_shop_rate_sets` (applied to the LOCAL database only), Prices page `/admin/boutique/prix`, publish/restore actions, history, `npm run e2e:prices`. **Before use on demo or live: apply the migration there (needs the owner's yes).** |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -73,6 +74,23 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `npm run check` green (1115 tests).
 - Known: on a desk the board scrolls sideways past three columns; fine for now, revisit with real Clients data in CON-89.
 - Next step: CON-89, move `/admin/clients` onto the kit.
+### 2026-12-09: price editor review (CON-78)
+
+- A second pass over CON-78 and the CON-83 kit found and fixed:
+  - removing a staff account was refused: the append-only trigger also blocked the database's own `on delete set null`. It now allows only that one change, with a db test.
+  - `saveShop` (Boutique settings) could silently overwrite a price publish made meanwhile: it now checks `version`.
+  - a % typed on one family carried over to the next tab; undo failures were silent; dates could differ between server and browser; the first examples were empty; leaving with unsaved changes gave no warning; restoring the live set published a copy.
+  - `NumberField`: UI SDK snaps a typed value to `step` (3,3 % became 3,5 %; 1048 DH became 1050), and in fr-MA a typed "3.3" meant 33. Steps are now the finest allowed value with `largeStep` for big moves, and a "." on French decimal fields becomes ",".
+- Found, not fixed (pre-existing): the same trigger bug on invoices, CON-96.
+- Checks: `npm run check` 1099 tests; db tests 199/199; `scripts/e2e/prices.mjs` ALL PASSED at 1440×900 and 390×844 (env from `npx supabase status -o json`, so a worktree can run DB e2e without `.env.local`).
+
+### 2026-12-09: form controls (CON-83), price editor started (CON-78)
+
+- CON-83 merged (#154): `components/admin/ui/` now has `FormField`, `NumberField`, `SelectField`, `ConfirmDialog`, `toast()` + `<Toaster />` (mounted in `app/admin/Providers.tsx`). Used on automations wait, billing VAT, client block. Tests with `checkPattern` in `components/admin/ui/kit.test.tsx`; component tests opt in to jsdom with `// @vitest-environment jsdom` (setup: `tests/dom-setup.ts`). New dev dependencies, pinned: jsdom, @testing-library/react, dom, user-event, jest-dom.
+- CON-78: `lib/shop/rateEdit.ts` (round to 10 MAD; a % change scales only MAD rates; labels and units for all 43 rates; diff), 15 tests. ADR 0008 accepted, PR #159 merged: migration, Prices page, publish/restore, history, `e2e:prices`.
+- Owner delegated the open points: ADR 0008 accepted; rates under 100 MAD round to 5 (others to 10); anti-fog moves with mirror changes. Migration applied to the LOCAL database only.
+- Next step: owner's yes to apply `20261218000001_shop_rate_sets.sql` to demo/live; then try the page there. CON-80 (Promotions) can reuse `ConfirmDialog`, `NumberField`, `toast`.
+
 ### 2026-12-09: studio Shift + Up on phone (CON-55)
 
 - Cause: each move rewrites the address (`history.replaceState`); Next.js turns it into a router update, and React sometimes drops a key pressed while it renders.
