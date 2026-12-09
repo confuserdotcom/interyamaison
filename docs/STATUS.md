@@ -12,7 +12,6 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Invoices: removing a staff account that issued an invoice | `alaerattale001/con-96-invoices-removing-a-staff-account-that` | CON-96 | PR open, merge on green CI. Migration `20261219000001_invoices_author_removal` is **not yet live**: it needs the owner's yes. |
 | Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -33,9 +32,11 @@ Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; th
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
+Merged on 2026-12-09, with the owner's yes: removing a staff account that issued an invoice no longer fails (CON-96), #166 as `c179ba7`; `20261219000001_invoices_author_removal` applied live with `supabase db push` (dry run listed only that version; read back: recorded, new trigger rule in place). Also #165: Tarifs in the sidebar opens the Prices page (CON-78).
+
 Merged on 2026-12-09, with the owner's yes: price editor and price history (CON-78, ADR 0008), #159 as `b3f8f26`; `20261218000001_shop_rate_sets` applied live with `supabase db push` (dry run listed only that file). Checked read-only after: RLS on, 1 select policy, `publish_shop_rates` present, 0 sets (live has no saved rates yet, so it runs on `DEFAULT_RATES`; the first publish writes the first set). Demo not changed: its dry run refused (remote-only versions, CON-54).
 
-The live database ("Interya") now has every migration in `main`, up to `20261218000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+The live database ("Interya") now has every migration in `main`, up to `20261219000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
