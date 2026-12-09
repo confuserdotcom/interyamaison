@@ -1,0 +1,63 @@
+# 0007. Admin views, layouts and sidebar choices: URL first, then device, then database
+
+- Status: Proposed (waits for the owner's look on the pull request)
+- Date: 2026-12-09
+- Decided by: the owner (two new tables are a data-model change, on the "ask first" list in AGENTS.md)
+- Linear: CON-85 (this ADR); carried out by CON-86 (sidebar), CON-87 (views kit), CON-89 (Clients layouts), CON-90 (saved views), CON-91 (sidebar customise)
+
+## Context
+
+- The owner wants each admin list (Clients first) to switch between layouts: a list, a board, cards. They want sections in the sidebar that fold, entries inside them that each person can hide, and a sidebar that folds to a rail of icons.
+- Today nothing of this is remembered. `app/admin/(app)/Shell.tsx` draws every group of `lib/admin/nav.ts` open. Lists read a few filters from the URL, each page in its own way. The only admin preference kept is the theme, in the cookie `adm-theme` (`lib/admin/theme.ts`, Path `/admin`, one year), so the server renders the right theme with no flash.
+- A choice can live in three places: the address bar, the device (cookie or localStorage), or the database. Each has a cost. Once people have saved views in a table, its shape is hard to change, so we decide before building.
+
+## Options
+
+1. **Everything in the database.** Good: follows a person everywhere. Bad: a round trip for every click on a filter; a link copied to a colleague does not open the same view; a new table for state that only matters for one visit.
+2. **Everything on the device.** Good: no tables, no migrations. Bad: saved views cannot be shared with the team; choices are lost on a new phone; nothing is backed up.
+3. **Each kind of choice in the place that fits it.** What is on screen goes in the URL. Comfort settings that must render without a flash go in a cookie. The last layout per page goes in localStorage. Only what is named, shared or must follow a person across devices goes in the database. Good: links work, no flash, tables stay small and few. Bad: three places to know about; this ADR is the map.
+
+## Decision
+
+Option 3.
+
+**URL, the source of truth for what is on screen.** `?view=list|board|cards&q=…&f=stage:relancer,city:oujda&sort=-last&group=stage`. One pure helper, `lib/admin/views/query.ts`, parses and writes it with zod. An unknown or bad value falls back to the page's default and never errors. A copied link opens the same view.
+
+**Cookie `adm-nav`** (Path `/admin`, one year, SameSite=Lax, same pattern as `adm-theme`): `{rail: boolean, closed: string[]}`, the folded rail and the folded section keys. A cookie, not localStorage, because the server must draw the sidebar the right width on first paint.
+
+**localStorage `adm-view:<page>`**: the last layout used on a page. Read only when the URL has no `view`. Losing it costs nothing.
+
+**Database**, two tables, each with RLS and a `npm run test:db` test:
+
+```sql
+admin_views (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users on delete cascade,
+  page text not null,          -- 'clients', 'orders', …: a key from lib/admin/nav.ts
+  name text not null check (length(name) between 1 and 60),
+  query jsonb not null,        -- the parsed URL query; re-checked with the same zod schema on read
+  shared boolean not null default false,
+  position int not null default 0,
+  created_at timestamptz not null default now()
+)
+admin_prefs (
+  user_id uuid primary key references auth.users on delete cascade,
+  nav jsonb not null default '{}',  -- {hidden: string[], order: string[]}: keys from lib/admin/nav.ts
+  updated_at timestamptz not null default now()
+)
+```
+
+RLS:
+- `admin_views`: a staff member reads rows they own, plus `shared` rows for a page they are allowed to open (checked with the same capability as the page). Only the owner of a row inserts, updates or deletes it.
+- `admin_prefs`: a person reads and writes only their own row.
+
+Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/admin/caps`); a hidden page is still reachable by Cmd-K and by its URL.
+
+**Client stage is not stored.** The Clients board groups by a stage worked out from requests, quotes and orders (`lib/clients/stage.ts`, CON-88), so it cannot go stale and nobody drags cards by hand. A hand-set stage would be a new column and a new ADR.
+
+## Consequences
+
+- Easier: every list gets layouts, filters and links the same way (CON-87); a link in WhatsApp opens the exact view; the sidebar renders folded with no flash.
+- Harder: a URL key, once in saved views, must keep meaning the same thing. Renaming a filter needs a mapping in `query.ts`, and the zod schema drops what it does not know rather than failing.
+- To carry it out: CON-86 (cookie `adm-nav`), CON-87 (`query.ts`, localStorage), CON-90 (`admin_views`), CON-91 (`admin_prefs`). Migrations run locally first; applying them to the demo or live database needs the owner's yes.
+- To undo: the URL and device parts can change in one release. The tables can be dropped after exporting saved views; nothing else reads them.
