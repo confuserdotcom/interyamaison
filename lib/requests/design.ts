@@ -16,7 +16,7 @@ export function sizeRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, s
   return [
     [s.dimensions, roundPanel ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
     frame,
-    [s.outline, `${s.outlines[spec.fo]}, ${s.panelMargin.toLowerCase()} ${spec.pm} cm`],
+    [s.outline, `${s.outlines[spec.fo]}, ${s.panelOf(spec.pm)}`],
     [s.glassSize, `${shapeName(t, spec.shape)}, ${isRound(spec.shape) ? s.diameter(gw) : s.size(gw, gh)}`],
   ];
 }

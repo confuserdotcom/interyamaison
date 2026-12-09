@@ -45,10 +45,10 @@ describe("a mirror in a frame of its own outline (CON-71)", () => {
   test("gives the panel's size, the frame's outline and the glass's own size, in fr and en", () => {
     const fr = Object.fromEntries(designRows(s, "fr"));
     expect(fr["Dimensions"]).toBe("90 × 90 cm");
-    expect(fr["Forme du cadre"]).toBe("Carré, panneau autour du miroir 10 cm");
+    expect(fr["Forme du cadre"]).toBe("Carré, panneau de 10 cm");
     expect(fr["Miroir"]).toMatch(/^Ronde, 70 cm de diamètre$/);
     const en = Object.fromEntries(designRows(s, "en"));
-    expect(en["Frame shape"]).toBe("Square, panel around the mirror 10 cm");
+    expect(en["Frame shape"]).toBe("Square, 10 cm panel");
   });
 
   test("draws the panel round the glass", () => {
