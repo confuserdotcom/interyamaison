@@ -1,7 +1,8 @@
 // Browser test for "your own design": a real file picked into the import
-// (SVG, DXF, and files that cannot be made), a shape drawn with the mouse on
-// the draw pad, the link carrying the design, its width and rotation, and the
-// design coming back after another shape. Needs a running build, then:
+// (SVG, DXF, and files that cannot be made), no drawing pad (removed, CON-68),
+// the link carrying the design, its width and rotation, the design coming back
+// after another shape, and an old link with a hand-drawn shape still opening.
+// Needs a running build, then:
 //   node scripts/e2e/custom.mjs http://localhost:3112 1440 900 [shots-dir]
 //   node scripts/e2e/custom.mjs http://localhost:3112 390 844 [shots-dir]
 import { execFileSync } from "node:child_process";
@@ -78,7 +79,8 @@ const before = await shot("custom-before");
 
 // the shape list offers the visitor's own design
 check(await click(chip("Votre dessin")), "the 'Votre dessin' chip can be clicked");
-check(await b.ev(`!!document.querySelector('.custom-file input[type=file]')`), "the import and the draw button show");
+check(await b.ev(`!!document.querySelector('.custom-file input[type=file]')`), "the import shows");
+check(!(await b.ev(`!!document.querySelector('.draw-canvas') || [...document.querySelectorAll('.studio-panel button')].some(c=>/Dessiner/.test(c.textContent))`)), "there is no drawing pad any more (CON-68)");
 check((await query()).s !== "custom", "picking it alone does not change the mirror yet");
 
 // a heart, as an SVG file
@@ -126,43 +128,8 @@ check(await click(button("Échanger largeur et hauteur")), "the turn button can 
 q = await query();
 check(q.w === th && Math.abs(+q.h - +tw) <= 1, `a quarter turn swaps width and height (${tw} x ${th} to ${q.w} x ${q.h})`);
 
-// drawn with the mouse: an egg, in one stroke
-check(await click(button("Dessiner la forme")), "the draw button opens the pad");
-const pad = await aim(`document.querySelector('.draw-canvas')`);
-check(!!pad?.hit && pad.w > 150, `the pad is in view and large enough to draw in (${Math.round(pad?.w ?? 0)} px)`);
-check(await b.ev(`document.querySelector('${".draw-pad .chip"}').disabled`), "'use this drawing' waits for a drawing");
-const cx = pad.left + pad.w / 2, cy = pad.top + pad.h / 2, rx = pad.w * 0.3, ry = pad.h * 0.38;
-await mouse("mousePressed", cx + rx, cy);
-for (let i = 1; i <= 60; i++) {
-  const a = (i / 64) * Math.PI * 2;
-  await mouse("mouseMoved", cx + rx * Math.cos(a) * (1 + 0.15 * Math.sin(a)), cy + ry * Math.sin(a));
-  await sleep(8);
-}
-await mouse("mouseReleased", cx + rx * 0.95, cy - ry * 0.3, 0);
-await sleep(300);
-if (shots) await b.shot(join(shots, `custom-drawn-${w}.png`));
-check(await click(button("Utiliser ce dessin")), "the drawing can be used");
-q = await query();
-check(q.s === "custom" && !(await problem()) && /prête/.test(await note()), `the drawing becomes the mirror (${await note()})`);
-check(!(await b.ev(`!!document.querySelector('.draw-canvas')`)), "the pad closes once the drawing is used");
-const drawnP = q.p;
-
-// a figure of eight crosses itself
-await click(button("Dessiner la forme"));
-const pad2 = await aim(`document.querySelector('.draw-canvas')`);
-const c2x = pad2.left + pad2.w / 2, c2y = pad2.top + pad2.h / 2;
-await mouse("mousePressed", c2x, c2y);
-for (let i = 1; i <= 80; i++) {
-  const t = (i / 80) * Math.PI * 2;
-  await mouse("mouseMoved", c2x + Math.sin(t) * pad2.w * 0.35, c2y + Math.sin(2 * t) * pad2.h * 0.2);
-  await sleep(8);
-}
-await mouse("mouseReleased", c2x, c2y, 0);
-await sleep(300);
-await click(button("Utiliser ce dessin"));
-check((await problem()) && /se croise/.test(await note()), `a figure of eight is refused: "${await note()}"`);
-check((await query()).p === drawnP, "and the mirror keeps the drawn egg");
-await click(button("Annuler"));
+// the design the rest of the test works with: the DXF arch, widened and turned
+const designP = q.p;
 
 // another shape, then the design again
 await click(chip("Arche"));
@@ -170,7 +137,7 @@ q = await query();
 check(q.s === "arch" && !("p" in q), "another shape drops the design from the link");
 await click(chip("Votre dessin"));
 q = await query();
-check(q.s === "custom" && q.p === drawnP, "picking 'Votre dessin' again brings the same design back");
+check(q.s === "custom" && q.p === designP, "picking 'Votre dessin' again brings the same design back");
 
 // the link opens the same design for someone else
 const link = await b.ev("location.search");
@@ -178,7 +145,18 @@ await b.go(`${base}/fr/configurateur${link}`);
 for (let i = 0; i < 40 && !(await canvasBox()); i++) await sleep(250);
 await sleep(2500);
 q = await query();
-check(q.s === "custom" && q.p === drawnP, "the shared link opens on the same design");
+check(q.s === "custom" && q.p === designP, "the shared link opens on the same design");
+
+// a link made before CON-68 with a shape drawn by hand still opens on that shape
+const OLD = "__9c_icAYP5NAGr-cAB6_poAl_6-ALr-1QDX_vQANP8OAZT_GQHE_ywBJQAsATEAJQFiABgBngAHAc0A8wD6ANkAJAHCAEIBsQBUAZUAbQF2AIMBUwCUAS4AnwEGAKQB6_-jAcT_mwGf_44Bfv96AVf_WgE2_zYBGf8NAQL_4QDw_rMA4_6EANr-UwDU_hYA1P7k_9j-s__h_oL_7_5T_wD_Jf8W__n-Mv_P_lv_of55_4n-pf9w_sr_Y_7k_17-";
+await b.go(`${base}/fr/configurateur?s=custom&w=60&h=84&p=${OLD}`);
+for (let i = 0; i < 40 && !(await canvasBox()); i++) await sleep(250);
+await sleep(1500);
+q = await query();
+check(q.s === "custom" && q.p === OLD, "an old link with a hand-drawn shape still opens on it");
+await b.go(`${base}/fr/configurateur${link}`);
+for (let i = 0; i < 40 && !(await canvasBox()); i++) await sleep(250);
+await sleep(2500);
 
 // the close-up works on a design too
 check(await click(`[...document.querySelectorAll('details.group > summary')].find(s=>s.textContent.includes('Cadre et verre'))`), "the frame group opens on a design");

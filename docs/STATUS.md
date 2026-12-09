@@ -2,7 +2,7 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-07
+Last updated: 2026-12-09
 
 Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
@@ -12,7 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
+| Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -32,7 +32,9 @@ Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; th
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
-The live database ("Interya") now has every migration in `main`, up to `20261217000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+Merged on 2026-12-09, with the owner's yes: price editor and price history (CON-78, ADR 0008), #159 as `b3f8f26`; `20261218000001_shop_rate_sets` applied live with `supabase db push` (dry run listed only that file). Checked read-only after: RLS on, 1 select policy, `publish_shop_rates` present, 0 sets (live has no saved rates yet, so it runs on `DEFAULT_RATES`; the first publish writes the first set). Demo not changed: its dry run refused (remote-only versions, CON-54).
+
+The live database ("Interya") now has every migration in `main`, up to `20261218000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -72,7 +74,37 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
   - Clients as Liste / Tableau / Cartes, with the view kept in the URL.
 - Screenshots at 1440 and 390 are on the CON-72 canvas: https://claude.ai/artifact/6WoKeKwUiiEPY2Fy4nENxa
 - Checks: tsc and eslint are clean on the preview files, and the screenshot run had no console errors.
-- The owner approved the prototype on 2026-12-09; ADR 0007 is merged. The real build follows it: CON-86, CON-94 and CON-88 merged, CON-87 (views kit) in review, then CON-89 to CON-91.
+- The owner approved the prototype on 2026-12-09; ADR 0007 is merged. The real build follows it: CON-86, CON-94 and CON-88 merged, CON-87 (views kit) merged (#161), then CON-89 to CON-91.
+
+### 2026-12-09: views kit (CON-87)
+
+- `lib/admin/views/query.ts`: `defineView`, `parseView`, `writeView` (12 tests). ADR 0007: the address is the truth, the cookie only remembers the layout.
+- `components/admin/ui/views/`: ViewBar, ViewTable, ViewBoard, ViewCards, ViewEmpty, fr and en (7 tests, UI SDK `checkPattern` for radio group and menu).
+- Preview at `/admin/preview/views` on made-up clients, checked at 1440×900 and 390×844. Not served in production unless `ADMIN_PREVIEW=1`.
+- `npm run check` green (1115 tests).
+- Known: on a desk the board scrolls sideways past three columns; fine for now, revisit with real Clients data in CON-89.
+- Next step: CON-89, move `/admin/clients` onto the kit.
+### 2026-12-09: freehand drawing removed from "your own shape" (CON-68)
+
+- `components/studio/CustomShape.tsx`: the "Dessiner la forme" button and the drawing pad are gone; SVG and DXF upload unchanged. Their fr/en text (`lib/site.ts`), the pad CSS and `fromStroke` in `lib/customOutline.ts` are removed.
+- Old links and saved designs with a drawn shape still open: the shape is stored as points. A golden test in `lib/customOutline.test.ts` holds an egg drawn before the removal; `scripts/e2e/custom.mjs` opens it from a link.
+- Checks: `npm run check` green (1094 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844. `studio.mjs` locally: the LED glow, camera reset and second-drag checks fail on this machine, as before (see CON-55 entry); CI decides.
+### 2026-12-09: price editor review (CON-78)
+
+- A second pass over CON-78 and the CON-83 kit found and fixed:
+  - removing a staff account was refused: the append-only trigger also blocked the database's own `on delete set null`. It now allows only that one change, with a db test.
+  - `saveShop` (Boutique settings) could silently overwrite a price publish made meanwhile: it now checks `version`.
+  - a % typed on one family carried over to the next tab; undo failures were silent; dates could differ between server and browser; the first examples were empty; leaving with unsaved changes gave no warning; restoring the live set published a copy.
+  - `NumberField`: UI SDK snaps a typed value to `step` (3,3 % became 3,5 %; 1048 DH became 1050), and in fr-MA a typed "3.3" meant 33. Steps are now the finest allowed value with `largeStep` for big moves, and a "." on French decimal fields becomes ",".
+- Found, not fixed (pre-existing): the same trigger bug on invoices, CON-96.
+- Checks: `npm run check` 1099 tests; db tests 199/199; `scripts/e2e/prices.mjs` ALL PASSED at 1440×900 and 390×844 (env from `npx supabase status -o json`, so a worktree can run DB e2e without `.env.local`).
+
+### 2026-12-09: form controls (CON-83), price editor started (CON-78)
+
+- CON-83 merged (#154): `components/admin/ui/` now has `FormField`, `NumberField`, `SelectField`, `ConfirmDialog`, `toast()` + `<Toaster />` (mounted in `app/admin/Providers.tsx`). Used on automations wait, billing VAT, client block. Tests with `checkPattern` in `components/admin/ui/kit.test.tsx`; component tests opt in to jsdom with `// @vitest-environment jsdom` (setup: `tests/dom-setup.ts`). New dev dependencies, pinned: jsdom, @testing-library/react, dom, user-event, jest-dom.
+- CON-78: `lib/shop/rateEdit.ts` (round to 10 MAD; a % change scales only MAD rates; labels and units for all 43 rates; diff), 15 tests. ADR 0008 accepted, PR #159 merged: migration, Prices page, publish/restore, history, `e2e:prices`.
+- Owner delegated the open points: ADR 0008 accepted; rates under 100 MAD round to 5 (others to 10); anti-fog moves with mirror changes. Migration applied to the LOCAL database only.
+- Next step: owner's yes to apply `20261218000001_shop_rate_sets.sql` to demo/live; then try the page there. CON-80 (Promotions) can reuse `ConfirmDialog`, `NumberField`, `toast`.
 
 ### 2026-12-09: studio Shift + Up on phone (CON-55)
 

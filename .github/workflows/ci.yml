@@ -86,6 +86,7 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           npm run e2e:shop
           npm run e2e:price
+          npm run e2e:prices
           npm run e2e:quotes
           # a studio request through to the admin inbox, both sizes; catches studio selector changes (CON-44)
           npm run e2e:requests
