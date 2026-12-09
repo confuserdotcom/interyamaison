@@ -121,7 +121,8 @@ export function ClientsView({
     );
 
   return (
-    <div className="flex flex-col gap-4" data-clients>
+    // the board needs the room: six stage columns do not fit the 880 px reading width (admin.css .page > *)
+    <div className={`flex flex-col gap-4 ${query.view === "board" && items.length ? "!max-w-none" : ""}`} data-clients>
       <PageHeader
         title="Clients"
         subtitle={t.subtitle}
@@ -158,7 +159,7 @@ export function ClientsView({
               <span className="flex flex-col gap-0.5">
                 {c.piece && <span className="truncate">{c.piece}</span>}
                 <span className="flex items-center justify-between gap-2 text-xs">
-                  <span className="tabular-nums">{mad(c.spent, lang)}</span>
+                  <span className="tabular-nums">{c.spent ? mad(c.spent, lang) : ""}</span>
                   <span>{since(c.lastAt, now, lang)}</span>
                 </span>
               </span>
@@ -201,6 +202,8 @@ export function ClientsView({
                   <>
                     {c.name}
                     {tags(c)}
+                    {/* on a phone the last-contact column is hidden: say it under the name */}
+                    <span className="block text-xs text-[var(--color-text-secondary)] md:hidden">{since(c.lastAt, now, lang)}</span>
                   </>
                 ),
               },
@@ -209,7 +212,7 @@ export function ClientsView({
               { key: "stage", label: fields[0].label, cell: stage },
               { key: "piece", label: t.piece, hideOnPhone: true, cell: (c) => <span className="line-clamp-1">{c.piece ?? "—"}</span> },
               { key: "spent", label: t.spent, sort: "spent", numeric: true, hideOnPhone: true, cell: (c) => mad(c.spent, lang) },
-              { key: "last", label: t.last, sort: "last", numeric: true, cell: (c) => <span className="whitespace-nowrap">{since(c.lastAt, now, lang)}</span> },
+              { key: "last", label: t.last, sort: "last", numeric: true, hideOnPhone: true, cell: (c) => <span className="whitespace-nowrap">{since(c.lastAt, now, lang)}</span> },
             ]}
           />
         </div>
