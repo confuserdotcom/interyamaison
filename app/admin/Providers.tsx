@@ -7,6 +7,7 @@ import { LayerProvider } from "@astryxdesign/core/Layer";
 import { InternationalizationProvider } from "@astryxdesign/core/i18n";
 import frFR from "@astryxdesign/core/locales/fr-FR.generated.js";
 import { interyaTheme } from "@/lib/admin/astryx/built/interya";
+import { Toaster } from "@/components/admin/ui/toast";
 import { type Theme as AdminTheme, themeCookie } from "@/lib/admin/theme";
 
 const ThemeChoice = createContext<{ theme: AdminTheme; setTheme: (t: AdminTheme) => void }>({ theme: "system", setTheme: () => {} });
@@ -38,7 +39,7 @@ export function AdminProviders({ mode, children }: { mode: AdminTheme; children:
       <Theme theme={interyaTheme} mode={theme}>
         <InternationalizationProvider locale="fr-FR" messages={{ "fr-FR": frFR }}>
           <LinkProvider component={Link}>
-            <LayerProvider>{children}</LayerProvider>
+            <LayerProvider>{children}<Toaster /></LayerProvider>
           </LinkProvider>
         </InternationalizationProvider>
       </Theme>
