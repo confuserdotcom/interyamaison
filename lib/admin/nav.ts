@@ -41,8 +41,8 @@ const P = {
   products: { href: "/admin/produits", label: "Produits", en: "Products", icon: "tag", cap: "sales.read" },
   shop: { href: "/admin/boutique", label: "Boutique", en: "Shop", icon: "store", cap: "catalogue.write" },
   journal: { href: "/admin/journal", label: "Journal", en: "Journal", icon: "newspaper", cap: "catalogue.write" },
-  // Prix (CON-78, CON-80): soon until their pages ship, then drop `soon` and set the cap they use
-  prices: { href: "/admin/prices", label: "Tarifs", en: "Prices", icon: "percent", cap: "pricing.override", soon: true },
+  // Prix: Tarifs shipped with CON-78 (the page asks for catalogue.write); Promotions stays soon until CON-80
+  prices: { href: "/admin/boutique/prix", label: "Tarifs", en: "Prices", icon: "percent", cap: "catalogue.write" },
   promotions: { href: "/admin/promotions", label: "Promotions", en: "Promotions", icon: "ticket-percent", cap: "pricing.override", soon: true },
   dashboard: { href: "/admin/dashboard", label: "Tableau de bord", en: "Dashboard", icon: "chart", cap: "reports.read" },
   settings: { href: "/admin/settings", label: "Réglages", en: "Settings", icon: "settings", cap: ["automations", "users.manage", "company.manage", "invoices.write"] },
