@@ -5,6 +5,7 @@ import {
   MenuContent as UContent,
   MenuGroup,
   MenuGroupLabel as UGroupLabel,
+  MenuCheckboxItem as UCheckboxItem,
   MenuItem as UItem,
   MenuItemIndicator,
   MenuRadioGroup,
@@ -67,6 +68,18 @@ export function MenuRadioItem({ className, children, ...props }: Omit<ComponentP
         <Check aria-hidden="true" size={16} strokeWidth={2} />
       </MenuItemIndicator>
     </URadioItem>
+  );
+}
+
+/** one of several choices that can all be on (filter values): the check shows on each chosen one */
+export function MenuCheckboxItem({ className, children, ...props }: Omit<ComponentProps<typeof UCheckboxItem>, "children"> & { children?: ReactNode }) {
+  return (
+    <UCheckboxItem className={cn(item, "pr-8", className)} {...props}>
+      {children}
+      <MenuItemIndicator className="absolute right-2.5 inline-flex">
+        <Check aria-hidden="true" size={16} strokeWidth={2} />
+      </MenuItemIndicator>
+    </UCheckboxItem>
   );
 }
 

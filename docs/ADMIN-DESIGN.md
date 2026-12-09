@@ -150,6 +150,17 @@ Whole card is the link. No coloured fills; lateness = "En retard" pill + red dat
 **Filter chip and saved view.** Chip = 32 px desk / 40 px phone, `--a-surface-2`, active = ink border
 + check. Saved views are chips on the left of the toolbar.
 
+**Views: list, board, cards (CON-87, ADR 0007).** One kit in `components/admin/ui/views/`, tried at
+`/admin/preview/views` (not served in production). The address holds the view
+(`?view=&q=&f=field:value,…&sort=-key&group=`); the last layout per page is remembered in the
+`adm-ui` cookie. A page defines its setup with `defineView` in a module of its own (e.g.
+`spec.ts`) and imports it in both its server page (`parseView`, then load rows) and its client part
+(`ViewBar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
+never crosses from server to client as a prop: the server passes only the parsed query and rows.
+Board cards move by drag (grip), by keyboard (Space, arrows, Space; Escape cancels; read out) and on
+phone by "Déplacer vers"; the move shows at once and goes back if the save fails. Every row or card
+link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j`/`k`/`Enter`.
+
 **Status pill.** 22 px desk / 26 px phone, radius 999, `--a-t-meta` 500, word required.
 
 **Stepper (production).** Steps as a horizontal list on desk, vertical on phone; done (ink check),
