@@ -25,7 +25,7 @@ export type ClientRecord = {
 type RequestFact = {
   clientId: string;
   status: Extract<StageEvent, { kind: "request" }>["status"];
-  source: "configurator" | "contact" | "pro";
+  source: "configurator" | "contact" | "pro" | "whatsapp";
   /** what was asked for, in a few words */
   topic: string | null;
   at: string;
