@@ -71,7 +71,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Fix: `components/studio/Studio.tsx` listens for arrow keys with a plain DOM `keydown` listener on `.studio-view` (latest handler kept in a ref). Same logic.
 - Checks: `node scripts/e2e/studio.mjs` on a local production build. The Shift + Up check fails in every run without the fix and passes in every run with it (390×844 ×5, 1440×900 ×4). The LED glow, camera reset, second drag and room-set download checks fail on this machine with or without the fix (load and network); CI green.
 - `npm run check`: one run green; a second run under load had 3 geometry tests (`closeup`, `glow`, `mirror`) time out at 5 s.
-- Process slip: #150 (STATUS only) was merged while its CI was still running. It went green afterwards; the rule is still "merge on green".
+- Process slip: #150 (STATUS only) was merged while its CI was still running. Main then failed at its merge commit `c742468` on an unrelated race in the `requests.mjs` Today check, fixed by #152. The rule stays "merge only on green".
 
 ### 2026-12-09: sidebar sections that fold (CON-86)
 
