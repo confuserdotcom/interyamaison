@@ -3,8 +3,10 @@ import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
 import { SEED_PRODUCTS } from "./catalog";
 import { type CartLine, priceLine, totals } from "./order";
 import { defaultPiece, pieceToQuery } from "./pieces";
-import { priceFor } from "./pricing";
-import { type Deal, type Promotion, bestPromotion, discountOn, rowToPromotion } from "./promotions";
+import { lowestPrice, priceFor, priced } from "./pricing";
+import {
+  type Deal, type Promotion, bannerPromotion, bestPromotion, changeTimes, discountOn, percentOff, phaseAt, phaseMoment, promoHeadline, rowToPromotion,
+} from "./promotions";
 import { DEFAULT_SETTINGS } from "./settings";
 
 // Promotions are applied in priceFor and nowhere else (ADR 0006, CON-79).
@@ -172,5 +174,73 @@ describe("the order keeps the discount", () => {
     const neon = defaultPiece("neon");
     const n = line({ kind: "custom", config: { type: "neon", query: pieceToQuery(neon) } });
     expect(priceLine(n, SEED_PRODUCTS, s)!.unit).toBe(priceFor({ from: "studio", spec: neon }, s.rates).unit);
+  });
+});
+
+// CON-81: what the site shows, and when it changes on a page that was cached earlier.
+describe("changeTimes, phaseAt and phaseMoment", () => {
+  const a = promo({ id: "a", startsAt: "2026-12-10T00:00:00Z", endsAt: "2026-12-20T00:00:00Z" });
+  const b = promo({ id: "b", startsAt: "2026-12-15T00:00:00Z", endsAt: null });
+  const off = promo({ id: "off", active: false, startsAt: "2026-12-12T00:00:00Z" });
+  const times = changeTimes([a, b, off]);
+  const at = (iso: string) => Date.parse(iso);
+
+  it("lists every start and end of the promotions that are on, once, in order", () => {
+    expect(times).toEqual([at("2026-12-10T00:00:00Z"), at("2026-12-15T00:00:00Z"), at("2026-12-20T00:00:00Z")]);
+    expect(changeTimes([])).toEqual([]);
+  });
+
+  it("counts the changes already passed; a start counts at its exact moment", () => {
+    expect(phaseAt(times, at("2026-12-09T23:59:59Z"))).toBe(0);
+    expect(phaseAt(times, at("2026-12-10T00:00:00Z"))).toBe(1);
+    expect(phaseAt(times, at("2026-12-25T00:00:00Z"))).toBe(3);
+  });
+
+  it("gives a moment inside each phase that prices exactly as the real clock would", () => {
+    for (const iso of ["2026-12-01T00:00:00Z", "2026-12-11T00:00:00Z", "2026-12-16T00:00:00Z", "2026-12-21T00:00:00Z"]) {
+      const real = new Date(iso);
+      const stand = phaseMoment(times, phaseAt(times, real.getTime()));
+      const q = (now: Date) => product(sable, deal([a, b, off], undefined, now));
+      expect(q(stand)).toEqual(q(real));
+    }
+  });
+});
+
+describe("bannerPromotion and promoHeadline", () => {
+  const all = promo({ id: "all", value: 10, endsAt: "2026-12-31T23:00:00Z" });
+  const mirrors = promo({ id: "mir", scope: "categories", categories: ["miroirs"], value: 20, endsAt: "2026-12-25T00:00:00+01:00" });
+  const coded = promo({ id: "code", code: "VIP", value: 50 });
+
+  it("shows the public promotion running now that ends first, never a coded one", () => {
+    expect(bannerPromotion([all, mirrors, coded], NOW)?.id).toBe("mir");
+    expect(bannerPromotion([coded], NOW)).toBeNull();
+    expect(bannerPromotion([all], new Date("2027-02-01T00:00:00Z"))).toBeNull();
+  });
+
+  it("says what is off, on what, and until when, in French and English", () => {
+    expect(promoHeadline(mirrors, "fr")).toBe("−20 % sur les miroirs, jusqu’au 24 décembre");
+    expect(promoHeadline(mirrors, "en")).toBe("20% off mirrors, until 24 December");
+    expect(promoHeadline(promo({ kind: "amount", value: 200, endsAt: null }), "fr")).toBe("−200 DH sur toute la boutique");
+    expect(promoHeadline(promo({ scope: "custom", endsAt: null }), "en")).toBe("10% off made-to-measure pieces");
+    expect(promoHeadline(promo({ scope: "products", products: ["x"], endsAt: null }), "fr")).toBe("−10 % sur une sélection de pièces");
+  });
+});
+
+describe("percentOff (the badge)", () => {
+  it("is the share taken off the list price, rounded", () => {
+    expect(percentOff(995, 846)).toBe(15);
+    expect(percentOff(1000, 1000)).toBe(0);
+    expect(percentOff(0, 0)).toBe(0);
+  });
+});
+
+describe("lowestPrice (the card's from price)", () => {
+  it("is the cheapest size at list price, and the cheapest after the promotion when one runs", () => {
+    const list = Math.min(...sable.variants.map((v) => v.price));
+    expect(lowestPrice(priced(sable)).unit).toBe(list);
+    expect(lowestPrice(priced(sable)).was).toBeUndefined();
+    const q = lowestPrice(priced(sable), undefined, deal([promo({ value: 10 })]));
+    expect(q.was).toBe(list);
+    expect(q.unit).toBe(list - Math.round(list / 10));
   });
 });

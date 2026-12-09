@@ -14,6 +14,8 @@ import { measure, toQuery } from "@/lib/mirror";
 import { sizeRows } from "@/lib/requests/design";
 import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
 import { cart } from "@/components/shop/cart";
+import { useDeal } from "@/components/shop/Deal";
+import { Price } from "@/components/shop/Price";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad } from "@/lib/shop/order";
 import { neonHeight, pieceToQuery } from "@/lib/shop/pieces";
@@ -45,7 +47,9 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
 
   // opened from a product page: its catalogue price holds while the size is one it is sold in (eng D3)
   const product = fromSlug ? products.find((p) => p.slug === fromSlug && (p.config?.type ?? null) === kind) ?? null : null;
-  const quote = priceFor({ from: "studio", spec: piece ?? spec, product }, rates);
+  // the promotion running now, applied as the checkout will (CON-81)
+  const quote = priceFor({ from: "studio", spec: piece ?? spec, product }, rates, useDeal());
+  const deal = quote.promotion ? { was: quote.was, promo: quote.promotion } : {};
   const estimate = { price: quote.total, low: quote.low, high: quote.high };
   const approx = quote.estimate ? "≈ " : "";
   const shownPrice = usePriceCount(estimate.price);
@@ -107,7 +111,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       cart.add({
         kind: "product", slug: product.slug, variant: v.id, finish: f?.id, title: `${product.name} — ${product.kind[lang]}`,
         detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", "), image: product.images[0]?.src,
-        qty: quote.qty, unit: quote.unit, estimate: false, madeToOrder: product.madeToOrder, fragile: !!product.fragile,
+        qty: quote.qty, unit: quote.unit, ...deal, estimate: false, madeToOrder: product.madeToOrder, fragile: !!product.fragile,
       });
       track("studio_add", { type: kind, value: quote.total });
       if (go) router.push(`/${lang}/commande`);
@@ -117,7 +121,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       kind: "custom", config: { type: kind, query: q }, upload: upload ?? (piece && "image" in piece && piece.image !== "session" ? piece.image : undefined),
       title: `${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
       detail: pieceRows().map(([, v]) => v).join(", ").slice(0, 380),
-      image: img, qty: quote.qty, unit: quote.unit,
+      image: img, qty: quote.qty, unit: quote.unit, ...deal,
       estimate: true, madeToOrder: true, fragile: kind === "mirror",
     });
     track("studio_add", { type: kind, value: estimate.price });
@@ -158,7 +162,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
 
   const openWhatsApp = () => {
     if (!whatsapp) return;
-    const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(estimate.price, lang)}\n${window.location.href}`;
+    const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(estimate.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
     track("whatsapp_click", { from: "/configurateur" });
     window.location.assign(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
   };
@@ -183,9 +187,8 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
 
         <div className="studio-price">
           <p className="tag">{quote.estimate ? sc.estimate : sc.catalogPrice}</p>
-          <p className="studio-amount-wrap">
-            <span className="sr-only" aria-live="polite">{approx}{mad(estimate.price, lang)}</span>
-            <span className="studio-amount" aria-hidden="true" data-price={estimate.price}>{approx}{mad(shownPrice, lang)}</span>
+          <p className="studio-amount-wrap" aria-live="polite" data-price={estimate.price}>
+            <Price className="studio-amount" unit={estimate.price} was={quote.was && quote.was * quote.qty} approx={quote.estimate} shown={shownPrice} lang={lang} />
           </p>
           {quote.estimate
             ? <p className="studio-note">{sc.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {sc.estimateNote}</p>
@@ -197,7 +200,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <Btn type="submit" className="btn--full">{sc.order}</Btn>
         {/* on a phone the price and the button stay in reach while the options scroll */}
         <div className="studio-bar" aria-hidden="true">
-          <span>{approx}{mad(estimate.price, lang)}</span>
+          <Price unit={estimate.price} was={quote.was && quote.was * quote.qty} approx={quote.estimate} lang={lang} />
           <button className="btn btn--primary" type="submit" tabIndex={-1}>{sc.order}</button>
         </div>
         <div className="studio-actions">

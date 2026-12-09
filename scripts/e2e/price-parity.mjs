@@ -48,7 +48,7 @@ for (const c of CASES) {
   await sleep(400);
   await b.go(`${base}/fr/panier`);
   await sleep(800);
-  const lines = await b.ev("[...document.querySelectorAll('.line-price')].map((p) => p.textContent)");
+  const lines = await b.ev("[...document.querySelectorAll('.line-price .sr-only')].map((p) => p.textContent)");
   ok(lines.length === 1, `${c.slug}: one line in the order (${lines.length})`);
   ok(norm(lines[0]) === pdp && !/≈/.test(lines[0] ?? ""), `${c.slug}: order price = product page (${norm(lines[0])} / ${pdp})`);
 }

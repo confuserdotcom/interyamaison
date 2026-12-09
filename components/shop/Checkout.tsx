@@ -10,16 +10,19 @@ import { allowedPayments, mad, totals } from "@/lib/shop/order";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
+import { useLivePrices } from "./livePrices";
+import type { Priced } from "@/lib/shop/pricing";
 import { LineList } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
 type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment", true>>;
 
-export function Checkout({ lang, s, whatsapp }: { lang: Locale; s: ShopSettings; whatsapp: string | null }) {
+export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null }) {
   const t = shopCopy[lang];
   const c = t.checkout;
-  const lines = useCart();
+  // priced as the server will price them, promotion included (CON-81)
+  const lines = useLivePrices(useCart(), products, s.rates);
   const [zone, setZone] = useState(s.zones[0].id);
   const tot = useMemo(() => totals(lines, zone, s), [lines, zone, s]);
   const allowed = allowedPayments(s, tot.custom);

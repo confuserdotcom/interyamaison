@@ -49,11 +49,12 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:motion` | Animations respect "reduce motion" |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews`, `e2e:budget` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge` and `e2e:design` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design` and `e2e:promo` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|
 | `npm run e2e:admin` | Login with authenticator, the admin at both sizes |
+| `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, cart, checkout, stored order and WhatsApp message, then list prices once they end. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
 | `npm run e2e:requests` | Public forms to the admin inbox and replies |
 | `npm run e2e:quotes` | Request to quote to order, deposit, versions |
 | `npm run e2e:bridge` | A web order becomes an atelier order: same client, lines, total, deposit; money taken online is flagged; converting again (a second tab) opens the same atelier order |

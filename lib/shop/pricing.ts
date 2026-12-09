@@ -150,9 +150,16 @@ export type Quote = {
   promotion?: Applied;
 };
 
+/** what priceFor reads from a product: enough to price it, small enough to send to the browser */
+export type Priced = Pick<Product, "slug" | "category" | "variants" | "finishes" | "config" | "active" | "madeToOrder" | "fragile">;
+export const priced = (p: Product): Priced => ({
+  slug: p.slug, category: p.category, variants: p.variants, finishes: p.finishes, config: p.config,
+  active: p.active, madeToOrder: p.madeToOrder, fragile: p.fragile,
+});
+
 export type PriceConfig =
-  | { from: "product"; product: Product; variant: string; finish?: string; qty?: number }
-  | { from: "studio"; spec: MirrorSpec | PieceSpec; product?: Product | null; qty?: number };
+  | { from: "product"; product: Priced; variant: string; finish?: string; qty?: number }
+  | { from: "studio"; spec: MirrorSpec | PieceSpec; product?: Priced | null; qty?: number };
 
 /** "60x90" is 60 × 90 cm, "80" is a round or a width-only piece; "roll" has no size */
 export function variantSize(id: string): [number, number | null] | null {
@@ -181,7 +188,7 @@ function studioFinishes(x: MirrorSpec | PieceSpec): string[] {
 }
 
 /** the product variant a studio piece matches, if its size is one the product is sold in */
-export function matchVariant(p: Product, x: MirrorSpec | PieceSpec): Variant | undefined {
+export function matchVariant(p: Pick<Product, "variants">, x: MirrorSpec | PieceSpec): Variant | undefined {
   const size = studioSize(x);
   if (!size) return undefined;
   const [w, h] = size;
@@ -244,6 +251,13 @@ export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES, deal?: Deal):
   const low = q.estimate ? Math.round(q.low * share) : total;
   const high = q.estimate ? Math.round(q.high * share) : total;
   return { ...q, unit, total, low, high, was: q.unit, promotion };
+}
+
+/** the cheapest way to buy a product (its "from" price), promotion included: priceFor on each size */
+export function lowestPrice(p: Priced, r: Rates = DEFAULT_RATES, deal?: Deal): Quote {
+  return p.variants
+    .map((v) => priceFor({ from: "product", product: p, variant: v.id }, r, deal))
+    .reduce((a, b) => (b.unit < a.unit ? b : a));
 }
 
 /**

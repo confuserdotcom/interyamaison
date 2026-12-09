@@ -6,7 +6,7 @@ import { roomSlugs } from "@/lib/roomPages";
 import { ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProducts } from "@/lib/shop/data";
-import { mad } from "@/lib/shop/order";
+import { priced } from "@/lib/shop/pricing";
 import { seoMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
   const t = shopCopy[lang].guide;
   const products = await getProducts();
   const items = products.map((p) => ({
-    slug: p.slug, name: p.name, kind: p.kind[lang], price: `${p.variants.length > 1 ? `${shopCopy[lang].shop.from} ` : ""}${mad(minPrice(p), lang)}`,
+    slug: p.slug, name: p.name, kind: p.kind[lang], priced: priced(p),
     min: minPrice(p), category: p.category, rooms: p.rooms, image: p.images[0].src, featured: !!p.featured,
   }));
   const rooms = roomSlugs.map((r) => [r, ROOM_LABELS[r][lang]] as [string, string]);
