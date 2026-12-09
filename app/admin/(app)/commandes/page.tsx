@@ -19,7 +19,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const { data: orders, error } = await q;
   return (
     <>
-      <header className="page-head"><div><h1>Commandes boutique</h1><p className="meta">Les commandes passées en ligne sur la boutique du site. Les commandes issues d’un devis sont dans Commandes.</p></div></header>
+      <header className="page-head"><div><h1>Commandes boutique</h1><p className="meta">Les commandes passées en ligne, avec leurs filtres de la boutique. La liste Commandes les montre aussi, avec celles de l’atelier.</p></div></header>
       <ShopNav here="/admin/commandes" />
       <nav aria-label="Filtrer">
         <ul className="subnav">
