@@ -21,8 +21,8 @@ const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supab
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const run = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
-const name = `À relancer ${run}`;
-const renamed = `Cartes par nom ${run}`;
+const name = `À relancer cette semaine ${run}`;
+const renamed = `Cartes par nom, clients à rappeler ${run}`;
 const row = async () => (await svc.from("admin_views").select("id, name, shared, query, page").eq("name", name).maybeSingle()).data
   ?? (await svc.from("admin_views").select("id, name, shared, query, page").eq("name", renamed).maybeSingle()).data;
 
@@ -36,7 +36,8 @@ async function sidebar(b) {
   await sleep(300);
 }
 const entry = (n) => `[...document.querySelectorAll('${SIDE} a')].find((a) => a.textContent.trim().startsWith(${JSON.stringify(n)}))`;
-const menuItem = (label) => `[...document.querySelectorAll('[role=menuitem]')].find((e) => e.textContent.includes(${JSON.stringify(label)}))`;
+// only the open menu's items: every row's closed menu stays in the page too
+const menuItem = (label) => `[...document.querySelectorAll('[role=menuitem]')].find((e) => e.checkVisibility() && e.textContent.includes(${JSON.stringify(label)}))`;
 async function pick(b, n, label) {
   await sidebar(b);
   await b.click(`button[aria-label="Actions de la vue ${n}"]`);
@@ -48,7 +49,9 @@ const roomy = async (b, where) => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${where}: no sideways scroll`);
   if (!phone) return;
   const small = await b.ev(`[...document.querySelectorAll('[data-view-bar] button, [data-view-name-dialog] button, [data-view-name-dialog] input, dialog[open] a[href^="/admin/clients?"]')]
-    .filter((e) => e.offsetParent).filter((e) => e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+    .filter((e) => e.offsetParent)
+    // an Astryx field is tapped on its whole box, not the bare <input> inside it
+    .filter((e) => (e.closest('.astryx-text-input') ?? e).getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${where}: every control is 44px tall (${small.join(", ")})`);
 };
 
@@ -85,6 +88,8 @@ check(await s.wait("location.search === '?view=cards&sort=name'", 6000), `${tag}
 if (phone) check(await s.wait("!document.querySelector('dialog[open]')", 3000), `${tag}: the drawer closes once the view opens`);
 await sidebar(s);
 check(await s.wait(`${entry(name)}?.getAttribute('aria-current') === 'page'`, 4000), `${tag}: the view is marked as the page on screen`);
+check(await s.ev(`(() => { const r = ${entry(name)}.closest('.astryx-side-nav-item').getBoundingClientRect(), n = document.querySelector('${phone ? "dialog[open] nav" : SIDE}').getBoundingClientRect(); return r.right <= n.right; })()`), `${tag}: the view's row, menu included, stays inside the sidebar`);
+await s.wait("!!document.querySelector('main h1')", 6000);
 if (shots) await s.shot(`${shots}/saved-views-sidebar-${w}.png`);
 
 // rename and share from the view's own menu

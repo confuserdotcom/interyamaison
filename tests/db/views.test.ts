@@ -1,7 +1,7 @@
 // Saved views (CON-90, ADR 0007): the owner writes their own rows; everyone allowed to open the
 // page reads their own plus the shared ones.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { type TestUser, anon, makeUser, signedIn } from "./clients";
 
 let staff: TestUser;
@@ -20,6 +20,11 @@ const view = (over: Record<string, unknown> = {}) => ({ page: "clients", name: `
 beforeAll(async () => {
   [staff, other, artisan] = await Promise.all([makeUser("staff", "Staff Vues"), makeUser("staff", "Autre Vues"), makeUser("artisan", "Artisan Vues")]);
   [st, ot, ar] = await Promise.all([signedIn(staff), signedIn(other), signedIn(artisan)]);
+});
+
+// leave no rows behind: a shared one would show in every local sidebar under Clients
+afterAll(async () => {
+  await Promise.all([st, ot, ar].map((c) => c?.from("admin_views").delete().not("id", "is", null)));
 });
 
 describe("saved views", () => {
