@@ -59,7 +59,16 @@ describe("scaleFamily", () => {
     expect(r.mirror.frameM.none).toBe(0);
     const tiny = structuredClone(DEFAULT_RATES) as Rates;
     tiny.wallpaper.hangingM2 = 12;
-    expect(scaleFamily(tiny, "wallpaper", -90).wallpaper.hangingM2).toBe(10);
+    expect(scaleFamily(tiny, "wallpaper", -90).wallpaper.hangingM2).toBe(5);
+  });
+
+  it("rounds a small rate (under 100) to the nearest 5, so +3 % on 45 DH/m² is not +11 %", () => {
+    // owner's rule is 10 MAD; for rates under 100 a step of 10 would be a 10 % move on its own (ADR 0008)
+    const r = scaleFamily(DEFAULT_RATES, "wallpaper", 3);
+    expect(r.wallpaper.hangingM2).toBe(45); // 46.35
+    expect(r.wallpaper.stockM2).toBe(75); // 77.25
+    expect(r.wallpaper.customM2).toBe(140); // 144.2, over 100: nearest 10
+    expect(scaleFamily(DEFAULT_RATES, "wallpaper", 10).wallpaper.hangingM2).toBe(50); // 49.5
   });
 
   it("does not change its input", () => {

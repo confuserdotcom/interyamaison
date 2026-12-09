@@ -2,7 +2,7 @@
 // lower a family by a percentage" move, and the list of what a save would change.
 //
 // The owner's rules (approved 2026-12-09):
-//  1. a new price is rounded to the nearest 10 MAD
+//  1. a new price is rounded to the nearest 10 MAD (5 for a rate under 100 MAD, ADR 0008)
 //  2. a % change multiplies only the family's MAD rates (glass, frame, LED, minimum...);
 //     percentage surcharges, size multipliers and the estimate spread stay as they are
 //
@@ -79,9 +79,19 @@ export const RATE_FIELDS: RateField[] = ROWS.map(([path, unit, fr, en]) => ({
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /**
+ * A new rate, rounded. The owner's rule is the nearest 10 MAD; under 100 MAD a step of 10 is itself a
+ * 10 % move (45 DH/m² to 50 on a +3 % change), so small rates use the nearest 5 (ADR 0008).
+ * Never returns less than one step: a paid rate does not round down to zero.
+ */
+export function roundRate(n: number): number {
+  const step = n < 100 ? 5 : 10;
+  return Math.max(step, Math.round(n / step) * step);
+}
+
+/**
  * Raise (positive) or lower (negative) every MAD rate of one family by `pct` percent, each new
  * rate rounded to the nearest 10 MAD. Returns new rates; the input is not changed.
- * A free option (0) stays free; a paid one never rounds down to 0 (the floor is 10).
+ * A free option (0) stays free; a paid one never rounds down to 0 (the floor is one step).
  * Throws RangeError for a change that is not a finite number or would take prices to 0 or less.
  */
 export function scaleFamily(rates: Rates, family: Family, pct: number): Rates {
@@ -96,7 +106,7 @@ export function scaleFamily(rates: Rates, family: Family, pct: number): Rates {
     const key = keys[keys.length - 1];
     const old = holder[key] as number;
     // (100 + pct) / 100 as an integer product first: 450 * 90 / 100 is exactly 405, where 450 * 0.9 is not
-    holder[key] = old === 0 ? 0 : Math.max(10, round10((old * (100 + pct)) / 100));
+    holder[key] = old === 0 ? 0 : roundRate((old * (100 + pct)) / 100);
   }
   return out;
 }

@@ -13,7 +13,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #154 (CON-83 form controls), #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 | Admin sidebar: sections that fold, the rail, the `adm-ui` cookie | `alaerattale001/con-86-sidebar-sections-that-fold-entries` | CON-86 | PR open, merge on green CI. Next in the redesign build: CON-87 (views in the address), then CON-89. Mockups approved by the owner on 2026-12-09; ADR 0007 accepted (PR #151). |
-| Price editor | `alaerattale001/con-78-price-editor-plain-fields-live` | CON-78 | **Waiting for the owner's yes on ADR 0008** (price history table). Rules in `lib/shop/rateEdit.ts` done. Then: migration, editor page, publish action, history, e2e. |
+| Price editor | `alaerattale001/con-78-price-editor-plain-fields-live` | CON-78 | ADR 0008 accepted 2026-12-09. Rules in `lib/shop/rateEdit.ts` done. Next: migration (local only; the demo/live apply needs a yes), editor page, publish action, history, e2e. |
 | Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -69,9 +69,9 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - CON-83 merged (#154): `components/admin/ui/` now has `FormField`, `NumberField`, `SelectField`, `ConfirmDialog`, `toast()` + `<Toaster />` (mounted in `app/admin/Providers.tsx`). Used on automations wait, billing VAT, client block. Tests with `checkPattern` in `components/admin/ui/kit.test.tsx`; component tests opt in to jsdom with `// @vitest-environment jsdom` (setup: `tests/dom-setup.ts`). New dev dependencies, pinned: jsdom, @testing-library/react, dom, user-event, jest-dom.
 - CON-78: `lib/shop/rateEdit.ts` (round to 10 MAD; a % change scales only MAD rates; labels and units for all 43 rates; diff), 15 tests. ADR 0008 written, status Proposed.
-- Not done: no migration written. Needs the owner's yes on ADR 0008, plus two answers in its "Open points" (rounding of small rates, anti-fog counted as a MAD rate).
+- Owner delegated the open points: ADR 0008 accepted; rates under 100 MAD round to 5 (others to 10); anti-fog moves with mirror changes. Not done: no migration yet.
 - Local note: a worktree cannot read `.env.local` (deny rule), so DB e2e runs only in CI there.
-- Next step: when ADR 0008 is accepted, write `supabase/migrations/*_shop_rate_sets.sql` with its `npm run test:db` test, then the Prices page on the CON-83 controls.
+- Next step: write `supabase/migrations/*_shop_rate_sets.sql` with its `npm run test:db` test, then the Prices page on the CON-83 controls.
 
 ### 2026-12-09: sidebar sections that fold (CON-86)
 
