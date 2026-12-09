@@ -67,6 +67,15 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: a frame with its own shape (CON-71)
+
+- A mirror's frame can now have its own outline (rectangle, square, rounded, round, oval, arch, hexagon, octagon, sun, organic) with a solid panel between frame and glass: a round mirror in a square oak frame. Picked in the studio under the frame ("Forme du cadre" / "Frame shape"), with a panel margin of 5 to 40 cm.
+- The link gains two optional fields, `fo` and `pm` (ADR 0010). With `fo`, `w`/`h` are the whole panel and the glass is fitted inside (`frameFit` in `lib/mirror.ts`); without it, links read exactly as before. `LINK_VERSION` stays 1; the golden test checks old links get the defaults.
+- Shown everywhere: the 3D model (panel with a glass-shaped hole), the flat view, the summary and request rows ("Forme du cadre", "Miroir" with the glass's own size), the workshop BOM.
+- Prices (owner-approved 2026-12-09, provisional, "as long as I can edit them later"): panel 650/850/950/1100 DH/m² (black/oak/walnut/brass), outline surcharge 0 to 35 %. All 14 values are rows in Admin > Boutique > Prix; no migration.
+- Checks: `npm run check` green (1156 tests). New `scripts/e2e/frame-outline.mjs`, in CI: ALL PASSED at 1440×900 and 390×844; `studio-link` and `price-parity` pass at both sizes.
+- Next: CON-84 (spacers, raised glass, double line) adds its fields the same way.
+
 ### 2026-12-09: promotions shown across the site (CON-81)
 
 - One price component, `components/shop/Price.tsx`: struck list price, new price, badge; readers hear "avant X, maintenant Y" / "was X, now Y". Used on product cards (catalogue, advice page), product page, 3D studio, cart, checkout, order confirmation and assistant cards. The WhatsApp order message names the old price and the promotion.

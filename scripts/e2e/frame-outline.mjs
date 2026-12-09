@@ -56,4 +56,4 @@ check((await checked("outline")) === "Suit le miroir", `an old link's frame foll
 check((await param("fo")) === null, "and its address gains nothing");
 
 await b.close();
-done();
+process.exit(done() ? 1 : 0);
