@@ -80,14 +80,8 @@ const fr = {
     custom: {
       name: "Votre dessin",
       legend: "Votre propre forme",
-      intro: "Importez un fichier SVG ou DXF, ou dessinez le contour au doigt ou à la souris. Le fichier reste sur votre appareil.",
+      intro: "Importez le contour en fichier SVG ou DXF. Le fichier reste sur votre appareil.",
       file: "Importer un SVG ou un DXF",
-      draw: "Dessiner la forme",
-      drawPad: "Zone de dessin : tracez le contour d’un seul geste",
-      drawHint: "Tracez le contour d’un seul geste : il sera lissé et fermé.",
-      use: "Utiliser ce dessin",
-      clear: "Effacer",
-      cancel: "Annuler",
       ready: (w: number, h: number) => `Votre forme est prête : ${w} × ${h} cm.`,
       widened: {
         size: (w: number) => `Mise à ${w} cm de large pour rester dans les tailles possibles.`,
@@ -257,14 +251,8 @@ const en: typeof fr = {
     custom: {
       name: "Your design",
       legend: "Your own shape",
-      intro: "Upload an SVG or DXF file, or draw the outline with a finger or the mouse. The file stays on your device.",
+      intro: "Upload the outline as an SVG or DXF file. The file stays on your device.",
       file: "Upload an SVG or DXF",
-      draw: "Draw the shape",
-      drawPad: "Drawing area: trace the outline in one stroke",
-      drawHint: "Trace the outline in one stroke: it is smoothed and closed for you.",
-      use: "Use this drawing",
-      clear: "Clear",
-      cancel: "Cancel",
       ready: (w: number, h: number) => `Your shape is ready: ${w} × ${h} cm.`,
       widened: {
         size: (w: number) => `Set to ${w} cm wide to stay within the sizes we make.`,

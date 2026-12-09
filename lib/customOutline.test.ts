@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BIT_RADIUS_MM, MAX_POINTS, type Contour, type Limits, aspectOf, chain, customPoints, decodeShape, encodeShape,
-  fromStroke, makeShape, outerContour, parseDxf, parseSvg, pathContours, readDesign, selfCrosses, signedArea,
+  makeShape, outerContour, parseDxf, parseSvg, pathContours, readDesign, selfCrosses, signedArea,
   simplify, tightestInside, toMillimetres, widthRange,
 } from "./customOutline";
 
@@ -190,24 +190,16 @@ describe("the kept design", () => {
   });
 });
 
-describe("a shape drawn by hand", () => {
-  it("is smoothed and closed, even when the stroke stops short", () => {
-    const stroke: [number, number][] = [];
-    for (let i = 0; i < 90; i++) { const a = (i / 100) * Math.PI * 2; stroke.push([200 + Math.cos(a) * 100 + (i % 2 ? 2 : -2), 200 + Math.sin(a) * 140]); }
-    const cs = fromStroke(stroke);
-    expect(cs).toHaveLength(1);
-    expect(cs[0].closed).toBe(true);
-    const r = makeShape(cs, 60, LIMITS);
-    expect(r.ok).toBe(true);
-  });
-  it("refuses a scribble that crosses itself", () => {
-    const stroke: [number, number][] = [];
-    for (let i = 0; i <= 120; i++) { const t = (i / 120) * Math.PI * 2; stroke.push([200 + Math.sin(t) * 150, 200 + Math.sin(2 * t) * 80]); }
-    const r = makeShape(fromStroke(stroke), 60, LIMITS);
-    expect(!r.ok && r.problem.code).toBe("crossing");
-  });
-  it("ignores a tap", () => {
-    expect(fromStroke([[1, 1], [1, 1], [2, 2]])).toEqual([]);
+// Drawing by hand was removed (CON-68), but links and saved designs made with it still hold the
+// drawn shape as points. This one is an egg drawn before the removal: it must keep opening as it was.
+const DRAWN_P = "__9c_icAYP5NAGr-cAB6_poAl_6-ALr-1QDX_vQANP8OAZT_GQHE_ywBJQAsATEAJQFiABgBngAHAc0A8wD6ANkAJAHCAEIBsQBUAZUAbQF2AIMBUwCUAS4AnwEGAKQB6_-jAcT_mwGf_44Bfv96AVf_WgE2_zYBGf8NAQL_4QDw_rMA4_6EANr-UwDU_hYA1P7k_9j-s__h_oL_7_5T_wD_Jf8W__n-Mv_P_lv_of55_4n-pf9w_sr_Y_7k_17-";
+describe("a shape drawn by hand before CON-68", () => {
+  it("still opens from its link, point for point", () => {
+    const shape = decodeShape(DRAWN_P);
+    expect(shape?.mm).toHaveLength(48);
+    expect(shape?.mm.slice(0, 3)).toEqual([[-1,  -420],  [39,  -416],  [77,  -406]]);
+    expect(encodeShape(shape!)).toBe(DRAWN_P);
+    expect(makeShape([{ pts: shape!.mm, closed: true }], 60, LIMITS).ok).toBe(true);
   });
 });
 
