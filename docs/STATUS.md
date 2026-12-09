@@ -14,7 +14,6 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 | Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
 | Price editor | `alaerattale001/con-78-price-editor-plain-fields-live` | CON-78 | Merged (#159). ADR 0008 accepted 2026-12-09. Built: rules, migration `20261218000001_shop_rate_sets` (applied to the LOCAL database only), Prices page `/admin/boutique/prix`, publish/restore actions, history, `npm run e2e:prices`. **Before use on demo or live: apply the migration there (needs the owner's yes).** |
-| Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -29,6 +28,8 @@ Merged on 2026-12-03, with the owner's yes:
 | Browser test of the conversion, in CI | #128, `357be28` | CON-25 | none needed |
 | Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
 | "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already applied) |
+
+Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; the `requests.mjs` Today check retries before failing (#152, `b621989`), main green again at `eaf8a48`.
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
@@ -81,6 +82,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-78: `lib/shop/rateEdit.ts` (round to 10 MAD; a % change scales only MAD rates; labels and units for all 43 rates; diff), 15 tests. ADR 0008 accepted, PR #159 merged: migration, Prices page, publish/restore, history, `e2e:prices`.
 - Owner delegated the open points: ADR 0008 accepted; rates under 100 MAD round to 5 (others to 10); anti-fog moves with mirror changes. Migration applied to the LOCAL database only.
 - Next step: owner's yes to apply `20261218000001_shop_rate_sets.sql` to demo/live; then try the page there. CON-80 (Promotions) can reuse `ConfirmDialog`, `NumberField`, `toast`.
+
+### 2026-12-09: studio Shift + Up on phone (CON-55)
+
+- Cause: each move rewrites the address (`history.replaceState`); Next.js turns it into a router update, and React sometimes drops a key pressed while it renders.
+- Fix: `components/studio/Studio.tsx` listens for arrow keys with a plain DOM `keydown` listener on `.studio-view` (latest handler kept in a ref). Same logic.
+- Checks: `node scripts/e2e/studio.mjs` on a local production build. The Shift + Up check fails in every run without the fix and passes in every run with it (390×844 ×5, 1440×900 ×4). The LED glow, camera reset, second drag and room-set download checks fail on this machine with or without the fix (load and network); CI green.
+- `npm run check`: one run green; a second run under load had 3 geometry tests (`closeup`, `glow`, `mirror`) time out at 5 s.
+- Process slip: #150 (STATUS only) was merged while its CI was still running. Main then failed at its merge commit `c742468` on an unrelated race in the `requests.mjs` Today check, fixed by #152. The rule stays "merge only on green".
 
 ### 2026-12-09: client stage worked out, never stored (CON-88)
 
