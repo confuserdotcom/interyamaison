@@ -12,7 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Promotions engine (ADR 0006) | PR #147, worktree `../site-con-79` | CON-79 | **Do not merge** until the owner says yes to running `20261217000001_promotions` on the live database. Applied on the local database only. |
+| Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -28,7 +28,9 @@ Merged on 2026-12-03, with the owner's yes:
 | Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
 | "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already applied) |
 
-The live database ("Interya") now has every migration in `main`, up to `20261216000002`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
+
+The live database ("Interya") now has every migration in `main`, up to `20261217000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -57,7 +59,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
-- CON-79 promotions: the owner said yes (relayed 2026-12-09) to the live migration `20261217000001_promotions` once CI is green; site-1d applies it (`docs/runbooks/db.md`), then merge. The three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look.
+- CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Until CON-81, a live promotion lowers the checkout price but not the product-page price: switch one on only after CON-81, or accept that gap.
 
 ## Session log
 
@@ -70,6 +72,9 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `lib/db/types.ts`: only the `promotions` table was added by hand. `npm run db:types` on the shared local database pulls in other branches' tables.
 - Visitors can read a promotion only once it has started (`starts_at <= now()` in the policy), so a planned sale stays private until its day.
 - CI "database e2e" failed on a fresh `supabase start`: migrations run in one session, so the earlier 4-argument `pg_temp.swap` made this migration's 3-argument `swap` ambiguous. The helper is now `pg_temp.swap_promo`.
+- CI then failed in the shop browser test: `test:db` had left running public promotions, so checkout took 15 % off. Test promotions now name a product that does not exist (`test-no-such-piece`).
+- Merged #147 as `8911f93` after the live migration (applied by site-1d with the owner's yes). CON-44 (#148, `406eb52`): CI now runs `e2e:requests`.
+- Admin screen (CON-72/CON-80): keep `promotions.name` as it is (not null); the screen generates the name. "Arrêter" is an update to `active = false`.
 
 ### 2026-12-09: one Orders list (CON-42 part 2); CON-61 and CON-42 part 1 merged
 - Merged #143 (CON-61) as `d457bf3` and #141 (CON-42 part 1) as `6b54fea`.
