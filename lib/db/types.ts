@@ -1473,6 +1473,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"shop_rate_sets": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"note": string | null,"rates": NonNullable<Json>,"restored_from": string | null,"shop_version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"rates": NonNullable<Json>,"restored_from"?: string | null,"shop_version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string | null,"rates"?: NonNullable<Json>,"restored_from"?: string | null,"shop_version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_rate_sets_restored_from_fkey"
+      columns: ["restored_from"]
+isOneToOne: false
+      referencedRelation: "shop_rate_sets"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shop_settings": {
                   Row: {
                     "data": NonNullable<Json>,"id": number,"updated_at": string,"updated_by": string | null,"version": number
@@ -1927,6 +1947,9 @@ isOneToOne: false
                            },
 "orphan_files":
 { Args: { "p_bucket": string,"p_limit"?: number,"p_older"?: unknown }; Returns: string[]
+                           },
+"publish_shop_rates":
+{ Args: { "p_expected_version": number,"p_note"?: string,"p_rates": Json,"p_restored_from"?: string }; Returns: number
                            },
 "reminder_sent_by_hand":
 { Args: { "p_key": string,"p_subject": string }; Returns: boolean

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useActionState } from "react";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
@@ -80,8 +81,7 @@ export function ShopForm({ s }: { s: ShopSettings }) {
       </section>
       <section className="card stack">
         <h2>Tarifs du sur-mesure</h2>
-        <p className="help">Les prix estimés du configurateur 3D. En DH : m² de verre, mètre de cadre, mètre de tube néon, m² de bois ou de papier peint, minimums. « spread » = marge affichée autour de l’estimation (0.1 = ±10 %).</p>
-        <textarea name="rates" rows={18} defaultValue={JSON.stringify(s.rates, null, 2)} style={{ fontFamily: "ui-monospace, monospace", fontSize: 13 }} />
+        <p className="help">Les prix estimés du configurateur 3D se changent dans <Link href="/admin/boutique/prix">Prix</Link> : un champ clair par tarif, des exemples avant et après, et un historique pour revenir en arrière.</p>
       </section>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       {state.ok && <Alert kind="ok">{state.ok}</Alert>}
