@@ -12,6 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
+| Promotions engine (ADR 0006) | PR #147, worktree `../site-con-79` | CON-79 | **Do not merge** until the owner says yes to running `20261217000001_promotions` on the live database. Applied on the local database only. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -56,8 +57,19 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
+- CON-79 promotions: the owner said yes (relayed 2026-12-09) to the live migration `20261217000001_promotions` once CI is green; site-1d applies it (`docs/runbooks/db.md`), then merge. The three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look.
 
 ## Session log
+
+### 2026-12-09: promotions engine (CON-79)
+
+- ADR 0006: one `promotions` table, applied only inside `priceFor`, best single discount per line, copied onto the order.
+- `lib/shop/promotions.ts` (pure, 17 unit tests), `priceFor(c, rates, deal)` returns `was` and `promotion`. `priceLine` now prices studio pieces through `priceFor` too.
+- Checkout loads promotions (public ones cached with the "shop" tag, a typed code looked up on the server) and stores `was` and `promo` in `shop_orders.lines`. `convert_shop_order` writes list price plus `discount_c`.
+- Not done here: the admin screen (CON-80), struck-through prices on pages and a code field in the checkout form (CON-81). Until CON-81 only the checkout applies promotions.
+- `lib/db/types.ts`: only the `promotions` table was added by hand. `npm run db:types` on the shared local database pulls in other branches' tables.
+- Visitors can read a promotion only once it has started (`starts_at <= now()` in the policy), so a planned sale stays private until its day.
+- CI "database e2e" failed on a fresh `supabase start`: migrations run in one session, so the earlier 4-argument `pg_temp.swap` made this migration's 3-argument `swap` ambiguous. The helper is now `pg_temp.swap_promo`.
 
 ### 2026-12-09: one Orders list (CON-42 part 2); CON-61 and CON-42 part 1 merged
 - Merged #143 (CON-61) as `d457bf3` and #141 (CON-42 part 1) as `6b54fea`.
