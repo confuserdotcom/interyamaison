@@ -58,9 +58,9 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     on: (method, cb) => listeners.push([method, cb]),
     /** press one key the way a keyboard does (keyDown, then keyUp) */
     key: async (key, { shift = false, meta = false } = {}) => {
-      const codes = { Tab: 9, Enter: 13, Escape: 27, " ": 32, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39 };
+      const codes = { Tab: 9, Enter: 13, Escape: 27, " ": 32, ArrowDown: 40, ArrowUp: 38, ArrowLeft: 37, ArrowRight: 39, "[": 219 };
       const letter = /^[a-z]$/i.test(key);
-      const code = key === " " ? "Space" : letter ? `Key${key.toUpperCase()}` : key;
+      const code = key === " " ? "Space" : key === "[" ? "BracketLeft" : letter ? `Key${key.toUpperCase()}` : key;
       const vk = letter ? key.toUpperCase().charCodeAt(0) : codes[key];
       const base = { key, code, windowsVirtualKeyCode: vk, modifiers: (shift ? 8 : 0) | (meta ? 4 : 0) };
       await send("Input.dispatchKeyEvent", { type: "keyDown", ...base, ...(key === "Enter" ? { text: "\r" } : key === " " ? { text: " " } : {}) });

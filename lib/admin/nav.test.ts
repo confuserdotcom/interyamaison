@@ -46,6 +46,19 @@ describe("moreFor (everything else, grouped by job)", () => {
     for (const r of ROLES) for (const g of moreFor(r)) expect(g.items.length).toBeGreaterThan(0);
   });
 
+  it("gives every group a short key for the adm-ui cookie, unique and stable", () => {
+    const keys = moreFor("owner").map((g) => g.key);
+    expect(keys).toEqual(["ventes", "atelier", "stock", "catalogue", "pilotage"]);
+    for (const r of ROLES) for (const g of moreFor(r)) expect(g.key).toMatch(/^[a-z][a-z0-9-]{0,23}$/);
+  });
+
+  it("keeps Prix out until its pages exist (CON-78, CON-80)", () => {
+    for (const r of ROLES) {
+      expect(moreFor(r).some((g) => g.key === "prix"), r).toBe(false);
+      expect(hrefs(r)).not.toContain("/admin/prices");
+    }
+  });
+
   it("groups the owner's other places by job", () => {
     expect(moreFor("owner").map((g) => g.label)).toEqual(["Ventes", "Atelier", "Stock", "Catalogue", "Pilotage"]);
   });
