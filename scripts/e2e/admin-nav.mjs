@@ -1,4 +1,4 @@
-// Admin shell (CON-40, CON-86): four primary places then everything by job in sections that fold, the rail, the phone's bar and drawer,
+// Admin shell (CON-40, CON-86, CON-94): four primary places then everything by job in sections that fold, the rail, the phone's bar and drawer,
 // the account menu (theme, sign-out), global search and the Cmd+K palette.
 //   node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3113 1440 900
 import { checker, open, sleep } from "./browser.mjs";
@@ -113,6 +113,23 @@ if (!phone) {
   check(rail < wide && rail <= 80, `${tag}: "[" folds the sidebar to a rail (${wide} to ${rail})`);
   await b.go(`${base}/admin/orders`);
   check((await width()) === rail, `${tag}: the rail is kept after a reload, no jump on first paint`);
+
+  // the rail (CON-94): one icon per section, each opening a flyout of its entries
+  const R = (k) => `[data-section-rail="${k}"]`;
+  check((await b.ev(`[...document.querySelectorAll('${SIDE} a')].filter((a) => a.checkVisibility()).length`)) === 4, `${tag}: the rail shows only the four primaries as links`);
+  check((await b.ev(`document.querySelectorAll('${SIDE} [data-section-rail]').length`)) === 5, `${tag}: then one icon per section`);
+  await b.click(R("stock"));
+  check(await b.wait(`[...document.querySelectorAll('[role=dialog] a[href="/admin/stock/suppliers"]')].some((a) => a.checkVisibility())`, 2000), `${tag}: the Stock icon opens a flyout of its entries`);
+  await b.click('[role=dialog] a[href="/admin/stock/suppliers"]');
+  check(await b.wait(`location.pathname === '/admin/stock/suppliers'`, 8000), `${tag}: a flyout entry opens its page`);
+  await sleep(1500);
+  check(await b.ev(`document.querySelector('${R("stock")}')?.hasAttribute('data-selected') && !document.querySelector('${R("ventes")}')?.hasAttribute('data-selected')`), `${tag}: the section holding the page shows as selected`);
+  await b.ev(`document.querySelector('${R("atelier")}').focus()`);
+  await b.key("Enter");
+  check(await b.wait(`document.querySelector('${R("atelier")}').getAttribute('aria-expanded') === 'true' && !!document.activeElement.closest('[role=dialog]')`, 2000), `${tag}: Enter opens the flyout and moves focus into it`);
+  await b.key("Escape");
+  check(await b.wait(`document.querySelector('${R("atelier")}').getAttribute('aria-expanded') === 'false' && document.activeElement.matches('${R("atelier")}')`, 2000), `${tag}: Esc closes it and gives focus back`);
+  await b.go(`${base}/admin/orders`);
   await b.key("[");
   await sleep(400);
   check((await width()) === wide, `${tag}: "[" opens it again`);

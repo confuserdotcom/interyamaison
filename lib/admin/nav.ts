@@ -15,11 +15,14 @@ import { type Cap, type Role, can } from "@/lib/admin/permissions/matrix";
 export type Icon =
   | "house" | "inbox" | "file-text" | "package" | "hammer" | "truck" | "calendar" | "boxes" | "clipboard-list"
   | "factory" | "users" | "tag" | "store" | "chart" | "settings" | "search" | "menu" | "receipt" | "life-buoy" | "newspaper"
-  | "percent" | "ticket-percent";
+  | "percent" | "ticket-percent"
+  // section icons, shown alone on the folded rail (CON-94)
+  | "shopping-bag" | "wrench" | "badge-percent" | "warehouse" | "library" | "gauge";
 /** soon: the page is not built yet; the entry stays out of every list until it is */
 export type NavItem = { href: string; label: string; en: string; icon: Icon; cap?: Cap | Cap[]; also?: string[]; soon?: true };
 /** key: a short slug, stored in the adm-ui cookie when the section is folded (ADR 0007); never rename one */
-export type NavGroup = { key: string; label: string; en: string; items: NavItem[] };
+/** icon: the section's own icon on the folded rail, never one of its entries' icons (CON-94) */
+export type NavGroup = { key: string; label: string; en: string; icon: Icon; items: NavItem[] };
 
 const P = {
   today: { href: "/admin", label: "Aujourd'hui", en: "Today", icon: "house" },
@@ -57,13 +60,13 @@ const PRIMARY: Record<Role, Key[]> = {
 };
 
 /** Plus, in this order; a role's primaries and the places it can't open drop out */
-const MORE: { key: string; label: string; en: string; keys: Key[] }[] = [
-  { key: "ventes", label: "Ventes", en: "Sales", keys: ["inbox", "orders", "clients", "quotes", "invoices", "sav"] },
-  { key: "atelier", label: "Atelier", en: "Workshop", keys: ["production", "deliveries", "calendar"] },
-  { key: "prix", label: "Prix", en: "Pricing", keys: ["prices", "promotions"] },
-  { key: "stock", label: "Stock", en: "Stock", keys: ["stock", "purchases", "suppliers"] },
-  { key: "catalogue", label: "Catalogue", en: "Catalogue", keys: ["products", "shop", "journal"] },
-  { key: "pilotage", label: "Pilotage", en: "Running the atelier", keys: ["dashboard", "settings"] },
+const MORE: { key: string; label: string; en: string; icon: Icon; keys: Key[] }[] = [
+  { key: "ventes", label: "Ventes", en: "Sales", icon: "shopping-bag", keys: ["inbox", "orders", "clients", "quotes", "invoices", "sav"] },
+  { key: "atelier", label: "Atelier", en: "Workshop", icon: "wrench", keys: ["production", "deliveries", "calendar"] },
+  { key: "prix", label: "Prix", en: "Pricing", icon: "badge-percent", keys: ["prices", "promotions"] },
+  { key: "stock", label: "Stock", en: "Stock", icon: "warehouse", keys: ["stock", "purchases", "suppliers"] },
+  { key: "catalogue", label: "Catalogue", en: "Catalogue", icon: "library", keys: ["products", "shop", "journal"] },
+  { key: "pilotage", label: "Pilotage", en: "Running the atelier", icon: "gauge", keys: ["dashboard", "settings"] },
 ];
 
 const allowed = (i: NavItem, role: Role) => !i.soon && (!i.cap || [i.cap].flat().some((c) => can(role, c)));
@@ -83,6 +86,7 @@ export function moreFor(role: Role): NavGroup[] {
     key: g.key,
     label: g.label,
     en: g.en,
+    icon: g.icon,
     items: g.keys.filter((k) => !first.has(k)).map((k) => P[k] as NavItem).filter((i) => allowed(i, role)),
   })).filter((g) => g.items.length > 0);
 }
