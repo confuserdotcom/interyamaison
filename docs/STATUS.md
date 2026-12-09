@@ -12,6 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
+| Admin sidebar: sections that fold, the rail, the `adm-ui` cookie | `alaerattale001/con-86-sidebar-sections-that-fold-entries` | CON-86 | PR open, merge on green CI. Next in the redesign build: CON-87 (views in the address), then CON-89. Mockups approved by the owner on 2026-12-09; ADR 0007 accepted (PR #151). |
 | Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -62,6 +63,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Until CON-81, a live promotion lowers the checkout price but not the product-page price: switch one on only after CON-81, or accept that gap.
 
 ## Session log
+
+### 2026-12-09: sidebar sections that fold (CON-86)
+
+- `lib/admin/ui-cookie.ts`: the one `adm-ui` cookie of ADR 0007 (rail, folded sections, layout per page), zod-checked, salvages a partly wrong value, stays under 1 KB. 8 unit tests.
+- `lib/admin/nav.ts`: every section has a stable `key` (never rename one: it is stored in the cookie). New "Prix" section (Tarifs, Promotions) marked `soon`, so it stays hidden until CON-78 and CON-80 ship those pages.
+- Shell: sections fold (150 ms, off under reduced motion), the one holding the current page never folds, `[` folds the rail (not while typing), all kept in the cookie and read by the layout, so a reload paints the right state with no jump. The phone drawer folds the same sections and ignores the desk rail. Icons move a little on hover (tap, lift, turn, pop; `admin.css`).
+- Checks: `npm run check` green; `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with new fold, rail, reload and drawer checks.
+
 
 ### 2026-12-09: promotions engine (CON-79)
 

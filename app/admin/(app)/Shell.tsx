@@ -1,18 +1,15 @@
 "use client";
-import { Bell, LogOut, Search } from "lucide-react";
+import { Bell, ChevronRight, LogOut, Search } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Kbd } from "@astryxdesign/core/Kbd";
-import {
-  SideNav,
-  SideNavItem,
-  SideNavSection,
-} from "@astryxdesign/core/SideNav";
+import { SideNav, SideNavItem, SideNavSection, useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
 import { ROLE_LABEL, type Role } from "@/lib/admin/permissions/matrix";
 import {
@@ -22,8 +19,10 @@ import {
   phoneBarFor,
   placesFor,
   primaryFor,
+  type NavGroup,
   type NavItem,
 } from "@/lib/admin/nav";
+import { type Ui, toggleSection, uiCookie, withRail } from "@/lib/admin/ui-cookie";
 import {
   Menu,
   MenuContent,
@@ -37,7 +36,7 @@ import {
 } from "@/components/admin/ui/menu";
 import type { Theme } from "@/lib/admin/theme";
 import { useThemeChoice } from "../Providers";
-import { ICONS } from "./icons";
+import { ICONS, MOTION } from "./icons";
 import { openPalette } from "./CommandK";
 import { signOut } from "./signout/actions";
 import { THEME_CHOICES } from "./ThemeSwitch";
@@ -65,17 +64,81 @@ function Item({
   unanswered: number;
 }) {
   const I = ICONS[item.icon];
+  // the span carries the hover motion (admin.css, .nav-ic): a hammer taps, a box lifts, a cog turns
   return (
     <SideNavItem
       label={item.label}
       href={item.href}
-      icon={<I aria-hidden="true" strokeWidth={1.75} size={18} />}
-      selectedIcon={<I aria-hidden="true" strokeWidth={2.25} size={18} />}
+      icon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
+      selectedIcon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
       isSelected={here === item.href}
       endContent={
         item.href === INBOX ? <Unanswered n={unanswered} /> : undefined
       }
     />
+  );
+}
+
+/**
+ * A sidebar section whose title folds it (150 ms, height and opacity). The section holding the
+ * current page never folds, and on the rail every section shows its icons. In the phone drawer
+ * the same sections fold the same way.
+ */
+function Section({
+  group,
+  open,
+  onToggle,
+  here,
+  unanswered,
+}: {
+  group: NavGroup;
+  open: boolean;
+  onToggle: () => void;
+  here: string | null;
+  unanswered: number;
+}) {
+  const reduce = useReducedMotion();
+  // the real state of this SideNav: folded on the desk rail, never in the phone drawer
+  const rail = useSideNavCollapse().isCollapsed;
+  const holdsHere = group.items.some((i) => i.href === here);
+  const shown = open || holdsHere || rail;
+  return (
+    <SideNavSection
+      title={group.label}
+      data-section={group.key}
+      endContent={
+        rail ? undefined : (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={shown}
+            aria-label={`${shown ? "Replier" : "Déplier"} ${group.label}`}
+            disabled={holdsHere}
+            className="-my-2.5 -mr-3 flex size-11 items-center md:-my-0 md:-mr-1 md:size-6 justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-40"
+            data-section-toggle={group.key}
+          >
+            <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`transition-transform duration-150 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
+          </button>
+        )
+      }
+    >
+      <AnimatePresence initial={false}>
+        {shown && (
+          <motion.div
+            key="entries"
+            initial={reduce ? false : { height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { height: 0, opacity: 0 }}
+            transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+            style={{ overflow: "hidden" }}
+          >
+            {group.items.map((i) => (
+              <Item key={i.href} item={i} here={here} unanswered={unanswered} />
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </SideNavSection>
   );
 }
 
@@ -129,13 +192,37 @@ export function Shell({
   name,
   role,
   unanswered,
+  ui: initialUi,
   children,
 }: {
   name: string;
   role: Role;
   unanswered: number;
+  /** the adm-ui cookie, read by the layout (ADR 0007) */
+  ui: Ui;
   children: ReactNode;
 }) {
+  const [ui, setUi] = useState(initialUi);
+  // every change is saved at once in the cookie, so the next page load renders it server-side
+  const save = useCallback((next: (u: Ui) => Ui) => {
+    setUi((u) => {
+      const n = next(u);
+      document.cookie = uiCookie(n);
+      return n;
+    });
+  }, []);
+  // "[" folds the rail, as in Linear; never while typing
+  useEffect(() => {
+    const on = (ev: KeyboardEvent) => {
+      if (ev.key !== "[" || ev.metaKey || ev.ctrlKey || ev.altKey || ev.defaultPrevented) return;
+      const t = ev.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      ev.preventDefault();
+      save((u) => withRail(u, !u.rail));
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [save]);
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
   const here = currentHref(path, placesFor(role));
@@ -154,9 +241,10 @@ export function Shell({
     <SideNav
       aria-label="Admin"
       collapsible={{
-        defaultIsCollapsed: false,
+        isCollapsed: ui.rail,
+        onCollapsedChange: (c: boolean) => save((u) => withRail(u, c)),
         hasButton: true,
-        buttonLabel: "Replier le menu",
+        buttonLabel: ui.rail ? "Déplier le menu ( [ )" : "Replier le menu ( [ )",
       }}
       data-nav="side"
     >
@@ -166,11 +254,14 @@ export function Shell({
         ))}
       </SideNavSection>
       {more.map((g) => (
-        <SideNavSection key={g.label} title={g.label}>
-          {g.items.map((i) => (
-            <Item key={i.href} item={i} here={here} unanswered={unanswered} />
-          ))}
-        </SideNavSection>
+        <Section
+          key={g.key}
+          group={g}
+          open={!ui.closed.includes(g.key)}
+          onToggle={() => save((u) => toggleSection(u, g.key))}
+          here={here}
+          unanswered={unanswered}
+        />
       ))}
     </SideNav>
   );

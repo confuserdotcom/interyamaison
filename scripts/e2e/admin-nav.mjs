@@ -1,4 +1,4 @@
-// Admin shell (CON-40): four primary places then everything by job, the phone's bar and drawer,
+// Admin shell (CON-40, CON-86): four primary places then everything by job in sections that fold, the rail, the phone's bar and drawer,
 // the account menu (theme, sign-out), global search and the Cmd+K palette.
 //   node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3113 1440 900
 import { checker, open, sleep } from "./browser.mjs";
@@ -36,6 +36,16 @@ if (!phone) {
   check(await b.wait(`[...document.querySelectorAll('dialog[open] a')].some((a) => a.getAttribute('href') === '/admin/stock')`, 4000), `${tag}: Plus opens every place in a drawer`);
   await b.key("Escape");
   check(await b.wait(`!document.querySelector('dialog[open]')`, 3000), `${tag}: Esc closes the drawer`);
+  // a rail folded on the desk must not reach the phone: the drawer keeps labels and folding sections
+  await b.ev(`document.cookie = 'adm-ui=' + encodeURIComponent(JSON.stringify({ rail: true, closed: ['stock'], views: {} })) + '; Path=/admin'`);
+  await b.go(`${base}/admin/orders`);
+  await b.click("[data-nav-more]");
+  check(await b.wait(`!!document.querySelector('dialog[open] [data-section-toggle="stock"]')`, 4000), `${tag}: the drawer folds sections too`);
+  check(await b.ev(`!document.querySelector('dialog[open] a[href="/admin/stock"]') && !!document.querySelector('dialog[open] a[href="/admin/quotes"]')`), `${tag}: the drawer keeps the desk's folded sections`);
+  check(await b.ev(`document.querySelector('dialog[open] nav').getBoundingClientRect().width > 200`), `${tag}: the drawer shows labels even when the desk rail is folded`);
+  check(await b.ev(`[...document.querySelectorAll('dialog[open] [data-section-toggle]')].every((t) => t.getBoundingClientRect().height >= 44)`), `${tag}: fold toggles are 44px or more on the phone`);
+  await b.key("Escape");
+  await b.ev(`document.cookie = 'adm-ui=; Path=/admin; Max-Age=0'`);
   await b.go(`${base}/admin/menu`);
   check(await b.ev(`document.querySelectorAll('[data-menu-link]').length >= 12`), `${tag}: the menu page still lists every place`);
 }
@@ -71,6 +81,42 @@ if (!phone) {
   await b.key("Escape");
 }
 check(await b.ev(`!document.querySelector('[role=main] form button')?.textContent.includes('Se déconnecter')`), `${tag}: no sign-out in the page body`);
+
+// folding (CON-86): a section folds and stays folded after a reload, the section holding the
+// current page never folds, and "[" folds the rail, kept too. All of it lives in the adm-ui cookie.
+if (!phone) {
+  const has = (href) => b.ev(`[...document.querySelectorAll('${SIDE} a')].some((a) => a.getAttribute('href') === '${href}')`);
+  const T = '[data-section-toggle="stock"]';
+  await b.go(`${base}/admin/orders`);
+  check(await b.ev(`document.querySelector('${T}')?.getAttribute('aria-expanded') === 'true'`), `${tag}: Stock starts open`);
+  await b.click(T);
+  check(await b.wait(`!document.querySelector('${SIDE} a[href="/admin/stock"]')`, 2000), `${tag}: Stock folds`);
+  check(await b.ev(`document.cookie.includes('adm-ui=')`), `${tag}: the fold is written to the adm-ui cookie`);
+  await b.go(`${base}/admin/orders`);
+  check(!(await has("/admin/stock")) && (await b.ev(`document.querySelector('${T}')?.getAttribute('aria-expanded') === 'false'`)), `${tag}: Stock is still folded after a reload`);
+  await b.go(`${base}/admin/stock`);
+  check((await has("/admin/stock")) && (await b.ev(`document.querySelector('${T}')?.disabled === true`)), `${tag}: the section holding the current page stays open`);
+  await b.go(`${base}/admin/orders`);
+  await b.click(T);
+  check(await b.wait(`!!document.querySelector('${SIDE} a[href="/admin/stock"]')`, 2000), `${tag}: Stock opens again`);
+
+  const width = () => b.ev(`Math.round(document.querySelector('${SIDE}').getBoundingClientRect().width)`);
+  const wide = await width();
+  await b.ev(`(() => { const i = document.createElement('input'); i.id = 'e2e-field'; document.querySelector('[role=main]').prepend(i); i.focus(); })()`);
+  await b.key("[");
+  await sleep(300);
+  check((await width()) === wide, `${tag}: "[" typed in a field does not fold the rail`);
+  await b.ev(`document.getElementById('e2e-field').remove()`);
+  await b.key("[");
+  await sleep(400);
+  const rail = await width();
+  check(rail < wide && rail <= 80, `${tag}: "[" folds the sidebar to a rail (${wide} to ${rail})`);
+  await b.go(`${base}/admin/orders`);
+  check((await width()) === rail, `${tag}: the rail is kept after a reload, no jump on first paint`);
+  await b.key("[");
+  await sleep(400);
+  check((await width()) === wide, `${tag}: "[" opens it again`);
+}
 
 // lists: a table on desk, cards on the phone; j/k move between rows
 for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quotes"], ["/admin/clients", "clients"]]) {
