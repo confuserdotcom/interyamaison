@@ -65,7 +65,9 @@ grant insert, update on public.promotions to authenticated;
 -- convert_shop_order: a line bought with a promotion becomes "list price, minus discount", so the
 -- atelier order and its invoice show the discount. The total is unchanged: unit_c·qty − discount_c
 -- is still what the website charged. Lines without a promotion are copied exactly as before.
-create or replace function pg_temp.swap(p_fn regprocedure, p_old text, p_new text) returns void
+-- Its own name: supabase runs every migration in one session, and earlier ones left a 4-argument
+-- pg_temp.swap behind, so a second "swap" would make the call ambiguous.
+create or replace function pg_temp.swap_promo(p_fn regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare src text := pg_get_functiondef(p_fn);
 begin
@@ -75,16 +77,16 @@ begin
   execute replace(src, p_old, p_new);
 end $$;
 
-select pg_temp.swap('public.convert_shop_order(text, integer, text)',
+select pg_temp.swap_promo('public.convert_shop_order(text, integer, text)',
   'insert into public.order_items (order_id, position, kind, label, detail, qty, unit_c, design)
   select o.id, l.n::integer,',
   'insert into public.order_items (order_id, position, kind, label, detail, qty, unit_c, discount_c, design)
   select o.id, l.n::integer,');
-select pg_temp.swap('public.convert_shop_order(text, integer, text)',
+select pg_temp.swap_promo('public.convert_shop_order(text, integer, text)',
   '(l.v ->> ''qty'')::integer, (l.v ->> ''unit'')::bigint * 100,',
   -- `was` is the list price the promotion started from; never below what was charged
   '(l.v ->> ''qty'')::integer, greatest(coalesce((l.v ->> ''was'')::bigint, 0), (l.v ->> ''unit'')::bigint) * 100,
          (l.v ->> ''qty'')::bigint * (greatest(coalesce((l.v ->> ''was'')::bigint, 0), (l.v ->> ''unit'')::bigint) - (l.v ->> ''unit'')::bigint) * 100,');
-select pg_temp.swap('public.convert_shop_order(text, integer, text)',
+select pg_temp.swap_promo('public.convert_shop_order(text, integer, text)',
   '''image'', l.v -> ''image'')',
   '''image'', l.v -> ''image'', ''promo'', l.v -> ''promo'')');
