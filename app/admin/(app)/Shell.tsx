@@ -270,9 +270,11 @@ export function Shell({
   const bar = phoneBarFor(role);
   // a page change closes the drawer (the link inside it was the reason it was open). Done while
   // rendering, not in an effect, so the new page never paints once with the drawer still open.
-  const [seen, setSeen] = useState(path);
-  if (seen !== path) {
-    setSeen(path);
+  // The query counts too: a saved view opens the same page with another address.
+  const at = `${path}?${search?.toString() ?? ""}`;
+  const [seen, setSeen] = useState(at);
+  if (seen !== at) {
+    setSeen(at);
     setDrawer(false);
   }
 
