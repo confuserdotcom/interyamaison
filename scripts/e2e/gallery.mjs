@@ -86,7 +86,7 @@ try {
   check(((await anon.from("gallery_photos").select("id")).data ?? []).length === 0, `${tag} db: a visitor reads no gallery rows`);
 
   const m = await login(team.manager);
-  await m.go(`${base}/admin/orders/${order.number}`);
+  await m.go(`${base}/admin/orders/${order.number}?tab=livraison`);
   check(await m.wait(`document.querySelector('[data-gallery]')?.dataset.gallery === "unasked"`), `${tag} order: the "Nos réalisations" card waits for the client`);
   check(!(await m.ev("!!document.querySelector('[data-gallery-pick]')")), `${tag} order: no photo to publish before a yes`);
   await screen(m, "gallery card (unasked)", "[data-gallery]");
@@ -104,10 +104,12 @@ try {
   check(o1.gallery_ok === true && o1.gallery_ok_by === "client" && !!o1.gallery_ok_at, `${tag} db: stored as the client's yes`);
 
   // ---- the team publishes the photo with a caption
-  await m.go(`${base}/admin/orders/${order.number}`);
+  await m.go(`${base}/admin/orders/${order.number}?tab=livraison`);
   check(await m.wait(`document.querySelector('[data-gallery]')?.dataset.gallery === "yes"`), `${tag} order: the card shows the yes`);
   check(await m.ev(`/sur son lien de suivi/.test(document.querySelector('[data-gallery-answer]').textContent)`), `${tag} order: says the client answered on the link`);
-  check(await m.ev(`[...document.querySelectorAll('[data-event]')].some((e) => /a accepté que les photos/.test(e.textContent))`), `${tag} order: the history notes the yes`);
+  await m.tab("historique");
+  check(await m.wait(`[...document.querySelectorAll('[data-event]')].some((e) => /a accepté que les photos/.test(e.textContent))`), `${tag} order: the history notes the yes`);
+  await m.tab("livraison");
   await m.click("[data-gallery-pick]");
   await m.fill("[data-gallery-fr]", `Miroir arche, laiton ${run}`);
   await screen(m, "gallery form", "[data-gallery]");
@@ -146,9 +148,11 @@ try {
   check((await fetch(publicUrl(row.path))).status >= 400, `${tag} storage: the public file is gone`);
   check(!ours(await onSite(v, "fr"), row.path), `${tag} site: the photo is off the page at once`);
   published = [];
-  await m.go(`${base}/admin/orders/${order.number}`);
+  await m.go(`${base}/admin/orders/${order.number}?tab=livraison`);
   check(await m.wait(`document.querySelector('[data-gallery]')?.dataset.gallery === "no"`), `${tag} order: the card shows the no`);
-  check(await m.ev(`[...document.querySelectorAll('[data-event]')].some((e) => /a refusé que les photos.*\\(1 photo retirée\\)/.test(e.textContent))`), `${tag} order: the history notes the no and the photo taken off`);
+  await m.tab("historique");
+  check(await m.wait(`[...document.querySelectorAll('[data-event]')].some((e) => /a refusé que les photos.*\\(1 photo retirée\\)/.test(e.textContent))`), `${tag} order: the history notes the no and the photo taken off`);
+  await m.tab("livraison");
 
   // ---- the team records a yes for the client, publishes, then takes the photo off
   await m.click('[data-gallery-ok="yes"]');

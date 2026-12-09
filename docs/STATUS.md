@@ -2,7 +2,7 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
@@ -11,7 +11,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | CON-66: PR from `alaerattale001/con-66-admin-redesign-3b-request-detail-as-a`, merge on green CI; next CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
+| Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -31,8 +31,8 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 
 ## Next, in order
 
-1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 Orders (J8: confirm a web order in 2 clicks), CON-43 the rest.
-2. CON-19 follow-ups: keep the token after opening a link so "Save again" updates the same link (`update_design`), and save the catalogue context (`from=`, `upload=`).
+1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 part 2 (one Orders list) in review, then CON-43 the rest.
+2. CON-82: retire the separate "Commandes boutique" list once the one Orders list has a "Site" filter.
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 5. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
@@ -59,9 +59,28 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: one Orders list (CON-42 part 2); CON-61 and CON-42 part 1 merged
+- Merged #143 (CON-61) as `d457bf3` and #141 (CON-42 part 1) as `6b54fea`.
+- CON-42 part 2: `/admin/orders` lists atelier orders (`orders`) and web orders (`shop_orders`) together, newest first, on five stages: En cours, À confirmer (new web orders), À encaisser, Livrées, Annulées. Rules in `lib/orders/list.ts` (pure, tested). Old `?tab=` links keep working.
+- A web order turned into atelier work is listed once, as the atelier order (`shop_orders` read with `orders(id)` and `.is("orders", null)`).
+- Amounts: atelier in centimes (`formatMAD`), web in whole dirhams (`mad`). The list only displays them; nothing is priced here.
+- Paging over two tables: each page reads `page × 30 + 1` rows from both and merges, so pages stop at 30.
+- `/admin/commandes` stays for now (shop filters, payment method). Retiring it: CON-82.
+- Checked: `npm run check` exit 0; `next build`; e2e bridge (34), quotes (58), admin-nav (52/45) at 1440×900 and 390×844. `admin-nav` needs `node scripts/db/dev-root.mjs` once per worktree (writes the gitignored `scripts/db/.dev-root.json`).
+
 ### 2026-12-09: CON-48 merged, CON-62 counting
 - CON-48 (#134) merged as `f50a7cd`: the owner published the room sets, lived-in rooms show a draped cloth under the mirror.
 - CON-62: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production. The first production `$pageview` arrived on 2026-12-09, so counting starts that day. `studio_perf` itself was not seen yet: check that it exists before running the queries on 2026-12-23 (`docs/quality/METRICS.md`).
+
+### 2026-12-07: order page as tabs (CON-42 part 1); "Save again" (CON-60)
+
+- Merged #139 (CON-60): "Save again" saves over the same link when this browser made it; someone else's link still makes a new one. The token lives in tab storage, never in the address. CI failed twice on test timing (late studio address, a missed click on a moving button); the test now waits and retries the press, result checks unchanged.
+- CON-42 part 1, the order page: a header with one primary action (the next step, from `lib/orders/next.ts`), a four-step stepper, and five tabs (Paiements, Fabrication, Livraison, Documents, Historique) instead of eleven cards. Tabs are links (`?tab=`), so only the open tab renders. Old `#livraison` / `#materiaux` links still land on their tab, and links across the admin now carry `?tab=`.
+- The page pins the tab it opened on into the address. Without that, recording the deposit moved the person from Paiements to Fabrication under their hand.
+- Phone fix in `admin.css`: `.stack`, `.stack-s` and `.detail-grid` now use `minmax(0, 1fr)`. A bare grid sized its column to the widest child, so the tab bar pushed the order page about 90 px past a 390 px screen.
+- Checked: `npm run check` exit 0; `e2e:quotes production deliveries invoices paylinks gallery clientlink aftersales stock client-reviews` all green at 1440×900 and 390×844 on the local database (paylinks needs the test CMI values in its header). New checks: no sideways scroll on the order page, open tab in sight.
+- Not done: step labels truncate at 390 px ("Confi…"); part 2 (one Orders list with a stage filter).
+- Next: merge CON-42 part 1 on green CI, then part 2, then CON-43.
 
 ### 2026-12-07: a saved design keeps where it started (CON-61)
 

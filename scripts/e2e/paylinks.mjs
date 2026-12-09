@@ -71,7 +71,7 @@ const anonPdf = await fetch(`${base}/admin/quotes/${qn}/pdf`, { redirect: "manua
 check(anonPdf.status >= 300 && anonPdf.status < 400, `${tag} quote: the PDF is closed to visitors (${anonPdf.status})`);
 
 // ---- a card payment link for the deposit
-await b.go(`${base}/admin/orders/${on}`);
+await b.go(`${base}/admin/orders/${on}?tab=paiements`);
 check(!(await b.ev("!!document.querySelector('[data-paylink-off]')")), `${tag} order: card payment is on`);
 await b.click("[data-paylink]");
 check(await b.ev(`document.querySelector('[data-paylink-form] input[name="amount"]').value`) === "1275", `${tag} order: the link starts with the deposit due`);
@@ -123,10 +123,12 @@ check(!(await p.ev("!!document.querySelector('[data-pay-form]')")), `${tag} pay 
 p.close();
 
 // ---- the order shows it; a new link for the balance can be cancelled
-await b.go(`${base}/admin/orders/${on}`);
+await b.go(`${base}/admin/orders/${on}?tab=paiements`);
 check(await data(b, "[data-paid-amount]", "paidAmount") === "127500", `${tag} order: the card payment counts`);
 check(await b.ev(`!!document.querySelector('[data-payment="deposit"]')?.textContent.includes('CMI')`), `${tag} order: listed as a card payment`);
+await b.tab("historique");
 check(await b.ev(`[...document.querySelectorAll('[data-event="payment"]')].some((e) => e.textContent.includes('carte'))`), `${tag} order: in the timeline`);
+await b.tab("paiements");
 check(!(await b.ev("!!document.querySelector('[data-paylink-open]')")), `${tag} order: the paid link is gone`);
 await b.click("[data-paylink]");
 check(await b.ev(`document.querySelector('[data-paylink-form] input[name="kind"]:checked')?.value`) === "balance", `${tag} order: then the balance`);

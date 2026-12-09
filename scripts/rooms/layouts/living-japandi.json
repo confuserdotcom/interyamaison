@@ -13,6 +13,7 @@
     { "id": "cushion-b", "proc": "zabuton", "args": { "size": 0.6 }, "at": [0.95, 0, 2.55], "face": "room", "rot": -6 },
     { "id": "stool", "model": "wooden_stool_02", "at": [2.2, 0, 4.7], "face": "wall", "fit": { "height": 0.45 } },
     { "id": "plant", "model": "potted_plant_04", "at": [2.2, "top:stool", 4.7], "face": "wall", "fit": { "height": 0.4 } },
-    { "id": "lived-tea", "model": "tea_set_01", "at": [0.7, "top:table", 3.35], "face": "wall", "fit": { "width": 0.34 } }
+    { "id": "lived-tea", "model": "tea_set_01", "at": [0.7, "top:table", 3.35], "face": "wall", "fit": { "width": 0.34 } },
+    { "id": "lived-throw", "cloth": { "size": [0.32, 0.75], "mat": "linen-charcoal", "frames": 80, "on": "console", "hang": 0.42 }, "at": [0.08, 0, 0], "rot": 3 }
   ]
 }

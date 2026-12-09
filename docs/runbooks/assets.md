@@ -41,6 +41,27 @@ npm run e2e:studio
 
 Then open http://localhost:3112/fr/pieces/<room> on a phone-sized window and a desktop one, and switch through the styles and décor levels.
 
+`--preview` also writes `out/<room>-preview-home.jpg`, the set seen from the studio's first view (`HOME` in `lib/camera.ts`). Look at it before a full bake: it is what the client sees first.
+
+## The lived-in level
+
+Pieces whose id starts with `lived-` show only at the "lived in" décor level (`dc=lived`). The first view frames the mirror wall, so every room needs at least one lived-in cue there, not only in corners the camera never reaches (CON-48).
+
+The cue is a cloth left on the furniture under the mirror: a throw, a towel or a jacket. Blender drapes it (`drape()` in `build.py`). In a layout:
+
+```json
+{ "id": "lived-throw", "cloth": { "size": [0.32, 0.8], "mat": "linen-rust", "frames": 80, "on": "console", "hang": 0.42 }, "at": [0.04, 0, 0], "rot": 3 }
+```
+
+- `on`: what it lies on. A piece id from the same layout, or a block `{ "at": centre, "size": [w, h, d] }` for a surface drawn in code (the bath slab, the salon counter in `components/studio/rooms.tsx`).
+- `hang`: metres that hang over the front edge. Only `at[0]` (left/right) counts; height and depth come from the support.
+- `pin` (optional): metres at the back held still while the rest falls. Without it a cloth hanging over an edge slides off whole: Blender's cloth friction does not hold it. Defaults to the part that stays on top.
+- In generated layouts the same goes in `slots/<room>.json` with `"role": "cloth"`; `kits.json` gives each style's fabric (`cloth.mat`). A `"mat"` on the slot wins over the kit: use it where the style's fabric disappears against that room's furniture (the salon towels are stone for that reason).
+- Pick a fabric that stands out from what it lies on. Rust on dark wood, or charcoal on dark wood, barely shows.
+- Keep the id `lived-throw…`, `lived-towel…` or `lived-jacket…`: `pack.mjs` keeps those in the lite set for phones.
+
+`node scripts/e2e/decor.mjs http://localhost:3123 1440 900 <shots-dir>` (and `390 844`) checks that each set looks different between "furnished" and "lived in" from the first view, and saves side-by-side pictures. It counts the share of the view whose colour changes visibly and needs at least 1% (the best set before CON-48 reached 0.8%). On phone the studio controls still cover the furniture under the mirror, so most sets stay under 1% at 390×844 until CON-63 is done.
+
 ## Where the files live
 
 `lib/roomFiles.json` (the manifest) says where the studio downloads each file from. ADR `../architecture/decisions/0003-room-assets-out-of-git.md` explains why.

@@ -66,6 +66,9 @@
       "args": {
         "cushions": 3
       }
+    },
+    "cloth": {
+      "mat": "jacquard"
     }
   },
   "japandi": {
@@ -127,6 +130,9 @@
     ],
     "sofa": {
       "proc": "low_sofa"
+    },
+    "cloth": {
+      "mat": "linen-charcoal"
     }
   },
   "minimal": {
@@ -168,6 +174,9 @@
     },
     "sofa": {
       "proc": "block_sofa"
+    },
+    "cloth": {
+      "mat": "linen-stone"
     }
   }
 }

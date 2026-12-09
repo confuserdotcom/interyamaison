@@ -11,6 +11,7 @@
     { "id": "bookshelf", "model": "wooden_bookshelf_worn", "at": [2.69, 0, 3.6], "rot": -90, "fit": { "height": 2.0 } },
     { "id": "lived-binder", "model": "binder_notebook", "at": [-1.0, "top:desk", 4.75], "face": "wall", "rot": -15, "fit": { "width": 0.25 } },
     { "id": "lived-books", "model": "book_encyclopedia_set_01", "part": "book_encyclopedia_set_01_book0", "at": [0.05, "top:sideboard", 0.2], "face": "room", "fit": { "height": 0.24 } },
-    { "id": "lived-tea", "model": "tea_set_01", "at": [-1.8, "top:desk", 4.8], "face": "wall", "fit": { "width": 0.3 } }
+    { "id": "lived-tea", "model": "tea_set_01", "at": [-1.8, "top:desk", 4.8], "face": "wall", "fit": { "width": 0.3 } },
+    { "id": "lived-jacket", "cloth": { "size": [0.3, 0.75], "mat": "linen-rust", "frames": 80, "on": "sideboard", "hang": 0.4 }, "at": [-0.25, 0, 0], "rot": -5 }
   ]
 }

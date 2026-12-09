@@ -119,7 +119,7 @@ await b.click("[data-accept]");
 check(await b.ev(`document.querySelector('[data-accept-form]')?.textContent.includes("2 450")`), `${tag} accept: the price is shown before the order is made`);
 await b.click("[data-accept-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`/^\\/admin\\/orders\\/C-${year}-\\d{4}$/.test(location.pathname)`, 10000), `${tag} accept: the order opens`);
-const order = (await b.url()).split("/").pop();
+const order = (await b.url()).split("?")[0].split("/").pop();
 // the address changes before the order page has drawn: wait for it, not just for the URL
 check(await b.wait(`!!document.querySelector('[data-left]')`, 10000), `${tag} order: the page has drawn`);
 check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 MAD left to pay`);
@@ -169,6 +169,11 @@ check(await b.wait(`document.querySelector('[data-step-form] [role=alert]')?.tex
 await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
 await b.click("[data-step-form] button");
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`), `${tag} step: after reloading, it saves`);
+await b.tab("historique");
+// the page fits the screen (a wide tab bar once pushed it past a phone's edge), and the open tab,
+// the last one, is in sight inside the sideways-scrolling bar
+check(await b.ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} order: no sideways scroll`);
+check(await b.ev(`(() => { const r = document.querySelector('[data-order-tabs] [aria-current="true"]')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth; })()`), `${tag} order: the open tab is in sight`);
 check(await b.ev(`document.querySelectorAll('[data-event="payment"]').length === 2 && !!document.querySelector('[data-event="courier_paid"]')`), `${tag} order: payments are in the history`);
 
 // ---- lists

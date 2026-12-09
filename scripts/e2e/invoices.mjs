@@ -57,7 +57,7 @@ await s.fill('input[name="email"]', team.staff.email);
 await s.fill('input[name="password"]', team.staff.password);
 await s.click("[data-login]");
 await s.wait("!location.pathname.startsWith('/admin/login')");
-await s.go(`${base}/admin/orders/${on}`);
+await s.go(`${base}/admin/orders/${on}?tab=documents`);
 check(await s.wait("!!document.querySelector('[data-invoicing-off]')"), `${tag} staff: invoicing is off until the mentions are filled`);
 check(!(await s.ev("!!document.querySelector('[data-invoicing-off] a')")), `${tag} staff: no link to a settings page they can't open`);
 check(!(await s.ev("!!document.querySelector('[data-invoice-open]')")), `${tag} staff: no invoice button yet`);
@@ -72,7 +72,7 @@ await m.wait("!location.pathname.startsWith('/admin/login')");
 await m.fill('input[name="code"]', totp(team.manager.totpSecret));
 await m.click("[data-verify]");
 await m.wait("location.pathname === '/admin'");
-await m.go(`${base}/admin/orders/${on}`);
+await m.go(`${base}/admin/orders/${on}?tab=documents`);
 check(await m.wait("!!document.querySelector('[data-invoicing-off] a[href=\"/admin/settings/billing\"]')"), `${tag} manager: a link leads to the billing settings`);
 await m.go(`${base}/admin/settings/billing`);
 check(await m.wait("!!document.querySelector('[data-missing]')"), `${tag} billing: what is missing is listed`);
@@ -93,7 +93,7 @@ const saved = ok(await svc.from("invoice_settings").select("legal_name, ice, if_
 check(saved.ice === "001234567000089" && saved.if_number === "12345678" && saved.legal_name === "Interya Maison SARL", `${tag} billing: stored clean (${saved.ice}, ${saved.if_number})`);
 
 // ---- the manager invoices the whole order
-await m.go(`${base}/admin/orders/${on}`);
+await m.go(`${base}/admin/orders/${on}?tab=documents`);
 check(await m.wait("!!document.querySelector('[data-invoice-open]')"), `${tag} order: an invoice can be made`);
 await m.click("[data-invoice-open]");
 check(await m.wait("!!document.querySelector('[data-invoice-form]')"), `${tag} order: the invoice form opens`);
@@ -122,12 +122,13 @@ const again = await fetchHead(m, `/admin/invoices/${fn}/pdf?telecharger`);
 check(again?.head === "%PDF-" && again.disp?.startsWith("attachment"), `${tag} pdf: the download saves the same file`);
 const anon = await fetch(`${base}/admin/invoices/${fn}/pdf`, { redirect: "manual" });
 check(anon.status >= 300 && anon.status < 400, `${tag} pdf: closed to visitors (${anon.status})`);
-await m.go(`${base}/admin/orders/${on}`);
+await m.go(`${base}/admin/orders/${on}?tab=historique`);
 check(await m.wait(`document.body.innerText.includes('a émis la facture ${fn}')`), `${tag} order: the history shows the invoice`);
+await m.tab("documents");
 await screen(m, "order with invoice", "[data-invoices]");
 
 // ---- staff sees it, cannot cancel it
-await s.go(`${base}/admin/orders/${on}`);
+await s.go(`${base}/admin/orders/${on}?tab=documents`);
 check(await s.wait(`!!document.querySelector('[data-invoice="${fn}"]')`), `${tag} staff: sees the invoice`);
 check(!(await s.ev("!!document.querySelector('[data-invoice-cancel]')")), `${tag} staff: no cancel`);
 
@@ -140,6 +141,7 @@ check(await m.wait("!!document.querySelector('[data-invoice^=\"AV-\"]')", 15000)
 const av = await m.ev("document.querySelector('[data-invoice^=\"AV-\"]').dataset.invoice");
 check(await m.ev(`document.querySelector('[data-invoice="${fn}"]').innerText.includes('Annulée par ${av}')`), `${tag} cancel: the invoice stays, marked cancelled`);
 check(await m.wait("!!document.querySelector('[data-invoice-open]')"), `${tag} cancel: a new invoice can be made`);
+await m.tab("historique");
 check(await m.wait(`document.body.innerText.includes("a annulé la facture ${fn} par l'avoir ${av}")`), `${tag} cancel: the history shows the credit note`);
 const avPdf = await fetchHead(m, `/admin/invoices/${av}/pdf`);
 check(avPdf?.head === "%PDF-", `${tag} cancel: the credit note has its PDF`);
