@@ -16,6 +16,7 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 | Screen reader, both sizes | `scripts/e2e/screen-reader.mjs` | automatic |
 | Database rules | `npm run test:db` | automatic: CI job "database e2e", against a local Supabase (CON-7) |
 | Shop, price and quote journeys | `npm run e2e:shop`, `e2e:price`, `e2e:quotes` | automatic: CI job "database e2e" (CON-7). `e2e:shop` also checks that the subtotal the server stored equals the price the page showed; proven by a deliberately wrong price on PR #119, which failed the job. |
+| Studio request to admin inbox, both sizes | `npm run e2e:requests` | automatic: CI job "database e2e" (CON-44). Fails when a studio button it uses is renamed or moved. |
 | The other e2e for what changed | see `../runbooks/testing.md`, "Which tests to run" | by hand |
 | Preview checked | Vercel preview, phone and desktop, fr and en | by hand |
 | Owner's review | — | the owner merges |
@@ -33,5 +34,5 @@ The owner deploys by merging into `main`. Before that:
 
 These are tracked in Linear, project "Foundations":
 
-- **More database e2e in CI.** `e2e:admin`, `e2e:requests`, `e2e:invoices` and the rest, added to the "database e2e" job once the first four stay stable.
+- **More database e2e in CI.** `e2e:admin`, `e2e:invoices` and the rest, added to the "database e2e" job once the first four stay stable.
 - **Performance.** First measure Web Vitals for `/fr`, a product page and the studio for two weeks. Then fail a pull request that makes them worse beyond a tolerance set from those numbers.
