@@ -90,7 +90,7 @@ export function NumberField({
             <Minus aria-hidden size={16} />
           </NumberInputDecrement>
           <NumberInputControl
-            className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-end text-base text-[var(--color-text-primary)] tabular-nums outline-none md:min-h-9 md:text-sm"
+            className="min-h-11 min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 shadow-none text-end text-base text-[var(--color-text-primary)] tabular-nums outline-none md:min-h-9 md:text-sm"
             inputMode={step < 1 ? "decimal" : "numeric"}
             autoComplete="off"
             {...controlProps}

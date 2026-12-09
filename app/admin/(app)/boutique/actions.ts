@@ -1,7 +1,7 @@
 "use server";
 import { updateTag } from "next/cache";
 import { requireCan } from "@/lib/auth/session";
-import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, parseRates, paymentIds } from "@/lib/shop/settings";
+import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, paymentIds } from "@/lib/shop/settings";
 import { type OptionsOff, OPTION_GROUPS, cleanOff, optionGroups } from "@/lib/shop/options";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -21,12 +21,6 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   // a price typed as "90 DH" or "-90" used to become 0 or be saved as is: refuse it (CON-77)
   const badZone = zones.find((z) => !(z.price >= 0));
   if (badZone) return { seq, error: `Zone « ${badZone.id} » : le prix est un nombre positif ou zéro, en dirhams, sans unité.` };
-  // every rate checked, none replaced by a default test price behind the owner's back (CON-77)
-  const parsed = parseRates(str(f.get("rates")));
-  if (!parsed.ok) return { seq, error: parsed.field === null
-    ? "Les tarifs avancés ne sont pas un JSON valide. Rien n’a été enregistré."
-    : `Tarifs avancés, « ${parsed.field} » : chaque tarif doit être présent, bien orthographié, et un nombre positif ou zéro (sans guillemets). Rien n’a été enregistré.` };
-  const rates = parsed.rates;
   const fragileExtra = num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra);
   if (!(fragileExtra >= 0)) return { seq, error: "Le supplément fragile est un nombre positif ou zéro." };
   const depositPct = num(f.get("deposit"), 30) / 100;
@@ -36,8 +30,14 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   const emptied = optionGroups.find((g) => offRaw[g].length === OPTION_GROUPS[g].length);
   if (emptied) return { seq, error: "Configurateur : gardez au moins un choix dans chaque groupe." };
   const off: OptionsOff = cleanOff(offRaw);
-  const data: ShopSettings = {
-    rates, depositPct, zones, fragileExtra,
+  // the rates are not edited here any more: the price editor (CON-78) owns them, with their history.
+  // Keep whatever is stored, read now so a price published a moment ago is not overwritten.
+  const sb = await supabaseServer();
+  const { data: current } = await sb.from("shop_settings").select("data").eq("id", 1).maybeSingle();
+  const storedRates = (current?.data as { rates?: unknown } | null)?.rates;
+  const data: Omit<ShopSettings, "rates"> & { rates?: ShopSettings["rates"] } = {
+    // no stored rates yet: leave the key out, so the site keeps using the defaults and no history row is made for them
+    ...(storedRates !== undefined ? { rates: storedRates as ShopSettings["rates"] } : {}), depositPct, zones, fragileExtra,
     payments: Object.fromEntries(paymentIds.map((id) => [id, f.get(`pay_${id}`) === "on"])) as Record<PaymentId, boolean>,
     bank: { holder: str(f.get("holder")), bank: str(f.get("bank")), rib: str(f.get("rib")), iban: str(f.get("iban")), swift: str(f.get("swift")) },
     transfer: { name: str(f.get("tname")), cin: str(f.get("tcin")), city: str(f.get("tcity")) },
@@ -47,7 +47,6 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   };
   if (data.paypal.link && !/^https:\/\/(www\.)?paypal\.me\//.test(data.paypal.link)) return { seq, error: "Le lien PayPal doit commencer par https://paypal.me/" };
   if (!Object.values(data.payments).some(Boolean)) return { seq, error: "Gardez au moins un moyen de paiement." };
-  const sb = await supabaseServer();
   const { error } = await sb.from("shop_settings").update({ data: data as never }).eq("id", 1);
   if (error) return { seq, error: `Enregistrement impossible : ${error.message}` };
   updateTag("shop");
