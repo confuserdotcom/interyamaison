@@ -1421,8 +1421,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .np-light .chip input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 3px; }
 
 /* studio: the visitor's own design, the people in front of the mirror, a price asked for */
-.custom-shape, .draw-pad { display: grid; gap: 12px; }
-.draw-canvas { width: 100%; max-width: 420px; aspect-ratio: 1; border: 1px dashed var(--ink); background: var(--paper); color: var(--ink); touch-action: none; cursor: crosshair; }
+.custom-shape { display: grid; gap: 12px; }
 .custom-note { min-height: 1.4em; margin: 0; font-size: 0.9375rem; }
 .custom-note.is-problem { color: #a33a2b; font-weight: 600; }
 .custom-height { margin: 0; font-size: 0.9375rem; color: var(--muted); }

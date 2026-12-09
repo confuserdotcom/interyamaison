@@ -13,7 +13,6 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 | Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
-| Price editor | `alaerattale001/con-78-price-editor-plain-fields-live` | CON-78 | Merged (#159). ADR 0008 accepted 2026-12-09. Built: rules, migration `20261218000001_shop_rate_sets` (applied to the LOCAL database only), Prices page `/admin/boutique/prix`, publish/restore actions, history, `npm run e2e:prices`. **Before use on demo or live: apply the migration there (needs the owner's yes).** |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -33,7 +32,9 @@ Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; th
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
-The live database ("Interya") now has every migration in `main`, up to `20261217000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+Merged on 2026-12-09, with the owner's yes: price editor and price history (CON-78, ADR 0008), #159 as `b3f8f26`; `20261218000001_shop_rate_sets` applied live with `supabase db push` (dry run listed only that file). Checked read-only after: RLS on, 1 select policy, `publish_shop_rates` present, 0 sets (live has no saved rates yet, so it runs on `DEFAULT_RATES`; the first publish writes the first set). Demo not changed: its dry run refused (remote-only versions, CON-54).
+
+The live database ("Interya") now has every migration in `main`, up to `20261218000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -72,6 +73,12 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `components/shop/Deal.tsx`: the shop frame puts the public promotions in the page; the browser drops a promotion, its price and the banner the moment it ends, on cached pages too. A start shows after the cache refresh (5 min, CON-80), because visitors cannot read planned promotions. Cart and checkout re-price in the browser with `priceLine`, as the server does.
 - Checks: `npm run check` green (1086 tests). New `scripts/e2e/promotions.mjs` (seeded before the build, browser clock moved), run in CI as `e2e:promo`: all passed at 1440×900 and 390×844, including the stored order (841 / 990) and the WhatsApp message. `shop.mjs` and `design-save.mjs` now read the spoken price and `.studio-amount-wrap`.
 - Found: on a phone, the claustra product page shifts after scrolling, so a mouse click can miss "Ajouter à ma commande" (with or without promotions): CON-95.
+
+### 2026-12-09: freehand drawing removed from "your own shape" (CON-68)
+
+- `components/studio/CustomShape.tsx`: the "Dessiner la forme" button and the drawing pad are gone; SVG and DXF upload unchanged. Their fr/en text (`lib/site.ts`), the pad CSS and `fromStroke` in `lib/customOutline.ts` are removed.
+- Old links and saved designs with a drawn shape still open: the shape is stored as points. A golden test in `lib/customOutline.test.ts` holds an egg drawn before the removal; `scripts/e2e/custom.mjs` opens it from a link.
+- Checks: `npm run check` green (1094 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844. `studio.mjs` locally: the LED glow, camera reset and second-drag checks fail on this machine, as before (see CON-55 entry); CI decides.
 
 ### 2026-12-09: price editor review (CON-78)
 

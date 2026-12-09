@@ -459,42 +459,6 @@ export function parseDxf(text: string): Contour[] {
   return out;
 }
 
-// ── a shape drawn by hand ───────────────────────────────────
-
-/** A stroke drawn with a finger or the mouse, smoothed and closed. */
-export function fromStroke(stroke: Pt[]): Contour[] {
-  const pts = stroke.filter((p, i) => i === 0 || dist(p, stroke[i - 1]) > 0.5);
-  if (pts.length < 8) return [];
-  // even spacing first, so a slow part of the stroke does not weigh more
-  const even = resampleOpen(pts, 160);
-  // a moving average rounds off the shake of a hand
-  const k = 3;
-  const smooth = even.map((_, i) => {
-    let x = 0, y = 0, n = 0;
-    for (let j = -k; j <= k; j++) {
-      const q = even[(i + j + even.length) % even.length];
-      x += q[0]; y += q[1]; n++;
-    }
-    return [x / n, y / n] as Pt;
-  });
-  return [{ pts: smooth, closed: true }];
-}
-
-function resampleOpen(pts: Pt[], n: number): Pt[] {
-  const acc = [0];
-  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + dist(pts[i], pts[i - 1]));
-  const total = acc[acc.length - 1] || 1;
-  const out: Pt[] = [];
-  let j = 1;
-  for (let i = 0; i < n; i++) {
-    const at = (total * i) / (n - 1);
-    while (j < pts.length - 1 && acc[j] < at) j++;
-    const t = (at - acc[j - 1]) / (acc[j] - acc[j - 1] || 1);
-    out.push([pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * t, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * t]);
-  }
-  return out;
-}
-
 // ── contours to one outline ─────────────────────────────────
 
 /** Joins open pieces end to end into loops (a DXF often draws a shape as separate lines and arcs). */
