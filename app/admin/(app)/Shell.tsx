@@ -81,8 +81,8 @@ function Item({
 
 /**
  * A sidebar section whose title folds it (150 ms, height and opacity). The section holding the
- * current page never folds, and on the rail every section shows its icons. In the phone drawer
- * the same sections fold the same way.
+ * current page never folds. On the folded rail a section is one icon with a flyout of its
+ * entries (CON-94). In the phone drawer the same sections fold the same way.
  */
 function Section({
   group,
@@ -101,25 +101,40 @@ function Section({
   // the real state of this SideNav: folded on the desk rail, never in the phone drawer
   const rail = useSideNavCollapse().isCollapsed;
   const holdsHere = group.items.some((i) => i.href === here);
-  const shown = open || holdsHere || rail;
+  const shown = open || holdsHere;
+  if (rail) {
+    // folded rail: one icon for the whole section; hover, focus or Enter opens a flyout of its
+    // entries (Astryx SideNavItem with children). It shows as selected when it holds the page.
+    const I = ICONS[group.icon];
+    const ic = (w: number) => (
+      <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={w} size={18} /></span>
+    );
+    return (
+      <SideNavSection title={group.label} isHeaderHidden data-section={group.key}>
+        <SideNavItem label={group.label} icon={ic(1.75)} selectedIcon={ic(2.25)} isSelected={holdsHere} data-section-rail={group.key}>
+          {group.items.map((i) => (
+            <Item key={i.href} item={i} here={here} unanswered={unanswered} />
+          ))}
+        </SideNavItem>
+      </SideNavSection>
+    );
+  }
   return (
     <SideNavSection
       title={group.label}
       data-section={group.key}
       endContent={
-        rail ? undefined : (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={shown}
-            aria-label={`${shown ? "Replier" : "Déplier"} ${group.label}`}
-            disabled={holdsHere}
-            className="-my-2.5 -mr-3 flex size-11 items-center md:-my-0 md:-mr-1 md:size-6 justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-40"
-            data-section-toggle={group.key}
-          >
-            <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`transition-transform duration-150 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
-          </button>
-        )
+      <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={shown}
+          aria-label={`${shown ? "Replier" : "Déplier"} ${group.label}`}
+          disabled={holdsHere}
+          className="-my-2.5 -mr-3 flex size-11 items-center md:-my-0 md:-mr-1 md:size-6 justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-40"
+          data-section-toggle={group.key}
+        >
+          <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`transition-transform duration-150 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
+        </button>
       }
     >
       <AnimatePresence initial={false}>
