@@ -12,6 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
+| Invoices: removing a staff account that issued an invoice | `alaerattale001/con-96-invoices-removing-a-staff-account-that` | CON-96 | PR open, merge on green CI. Migration `20261219000001_invoices_author_removal` is **not yet live**: it needs the owner's yes. |
 | Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -75,6 +76,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Prices (owner-approved 2026-12-09, provisional, "as long as I can edit them later"): panel 650/850/950/1100 DH/m² (black/oak/walnut/brass), outline surcharge 0 to 35 %. All 14 values are rows in Admin > Boutique > Prix; no migration.
 - Checks: `npm run check` green (1156 tests). New `scripts/e2e/frame-outline.mjs`, in CI: ALL PASSED at 1440×900 and 390×844; `studio-link` and `price-parity` pass at both sizes.
 - Next: CON-84 (spacers, raised glass, double line) adds its fields the same way.
+
+### 2026-12-09: smarter shape upload, a preview before use (CON-70)
+
+- An SVG or DXF file no longer changes the mirror at once. A preview shows the outline read (dashed) and the shape that will be cut; "Utiliser cette forme" / "Use this shape" puts it on the mirror.
+- On the way in (`readOutlines` in `lib/customOutline.ts`): gaps up to 3 % of the design's size are closed, specks (2 % or less) ignored, both counted and said. A file with several shapes offers each one (radio chips and an overview); shapes that cross themselves are left out when another can be used.
+- Inside curves too tight for the bit are now smoothed at the size asked (`smoothInside`: the tightest inward corner is dropped until the bit reaches every one), marked in brass on the preview, instead of the design being made larger or refused.
+- `BIT_RADIUS_MM` is now 12 mm, provisional (ADR 0009): the owner did not know the workshop's limit and asked for the industry standard. Glass needs an inside radius of at least its thickness, and CNC glass shops publish 12 mm for 3–12 mm glass; 3 mm was a wood router-bit limit. When the workshop gives its real limit, change that one constant.
+- Checks: `npm run check` green (1124 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844, with a new broken fixture (`scripts/e2e/fixtures/broken.svg`: gap, speck, slit).
 
 ### 2026-12-09: promotions shown across the site (CON-81)
 
@@ -149,7 +158,6 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `lib/admin/nav.ts`: every section has a stable `key` (never rename one: it is stored in the cookie). New "Prix" section (Tarifs, Promotions) marked `soon`, so it stays hidden until CON-78 and CON-80 ship those pages.
 - Shell: sections fold (150 ms, off under reduced motion), the one holding the current page never folds, `[` folds the rail (not while typing), all kept in the cookie and read by the layout, so a reload paints the right state with no jump. The phone drawer folds the same sections and ignores the desk rail. Icons move a little on hover (tap, lift, turn, pop; `admin.css`).
 - Checks: `npm run check` green; `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with new fold, rail, reload and drawer checks.
-
 
 ### 2026-12-09: promotions engine (CON-79)
 
