@@ -164,7 +164,7 @@ function GroupRows({ label, rows, open }: { label: string; rows: Client[]; open:
           data-row
           onClick={() => open(c)}
           onKeyDown={(e) => e.key === "Enter" && open(c)}
-          className="cursor-pointer border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-background-hover,rgba(0,0,0,.03))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+          className="cursor-pointer border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)]"
         >
           <td className="py-2 pr-3 pl-4">
             <span className="flex items-center gap-2.5">
@@ -245,7 +245,7 @@ function BoardView({ rows, group, open, phone }: { rows: Client[]; group: Group;
       {groups.map(([g, cs]) => {
         const st = STAGES.find((s) => s.label === g);
         return (
-          <section key={g} aria-label={g} className="flex w-[232px] flex-none flex-col rounded-lg bg-[var(--color-background-muted,rgba(0,0,0,.03))] p-2">
+          <section key={g} aria-label={g} className="flex w-[232px] flex-none flex-col rounded-lg bg-[var(--color-background-muted)] p-2">
             <h3 className="flex items-center gap-2 px-1.5 pt-1 pb-2 !text-[13px] !leading-5 font-semibold">
               {st && <span aria-hidden="true" className="size-2 rounded-full" style={{ background: st.tone }} />}
               {g}
@@ -264,7 +264,7 @@ function BoardView({ rows, group, open, phone }: { rows: Client[]; group: Group;
           type="button"
           onClick={() => setShowIdle((x) => !x)}
           aria-pressed={showIdle}
-          className="h-8 flex-none self-start rounded-md px-2.5 text-sm whitespace-nowrap text-[var(--color-text-secondary)] hover:bg-[var(--color-background-muted,rgba(0,0,0,.04))] hover:text-[var(--color-text-primary)]"
+          className="h-8 flex-none self-start rounded-md px-2.5 text-sm whitespace-nowrap text-[var(--color-text-secondary)] hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)]"
           data-show-idle
         >
           {showIdle ? "Masquer les inactifs" : `Inactifs ${idle}`}

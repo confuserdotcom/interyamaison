@@ -163,7 +163,7 @@ function Folding({ s, open, toggle, here, go, rail }: { s: Section; open: boolea
             aria-expanded={shown}
             aria-label={`${shown ? "Replier" : "Déplier"} ${s.label}`}
             disabled={holdsHere}
-            className="-mr-1 flex size-6 items-center justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover,rgba(0,0,0,.05))] hover:text-[var(--color-text-primary)] disabled:opacity-40"
+            className="-mr-1 flex size-6 items-center justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-40"
             data-section-toggle={s.key}
           >
             <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`transition-transform duration-150 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
