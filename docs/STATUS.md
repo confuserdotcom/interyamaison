@@ -55,9 +55,19 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Blocked, or waiting for the owner
 
+- Sidebar and Clients layouts (CON-86 to CON-93): the clickable prototype `/admin/preview/clients` (PR #149) and the canvas boards wait for the owner's yes. ADR 0007 (PR #151) waits too: its two tables are a data-model change.
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 
 ## Session log
+
+### 2026-12-09: sidebar and Clients prototype (CON-72, for CON-86 and CON-89)
+
+- New dev-only page `/admin/preview/clients` (it returns `notFound()` in production). It runs on made-up clients:
+  - a sidebar with sections that fold, a Prix section, saved views and a rail toggled by the `[` key;
+  - Clients as Liste / Tableau / Cartes, with the view kept in the URL.
+- Screenshots at 1440 and 390 are on the CON-72 canvas: https://claude.ai/artifact/6WoKeKwUiiEPY2Fy4nENxa
+- Checks: tsc and eslint are clean on the preview files, and the screenshot run had no console errors.
+- Next: the owner reviews the canvas. Nothing from CON-86 to CON-93 is built before their yes. Still to do: dark-theme screenshots, and the Prices prototype `/admin/preview/prix`.
 
 ### 2026-12-09: one Orders list (CON-42 part 2); CON-61 and CON-42 part 1 merged
 - Merged #143 (CON-61) as `d457bf3` and #141 (CON-42 part 1) as `6b54fea`.
