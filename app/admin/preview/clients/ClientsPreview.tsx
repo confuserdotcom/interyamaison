@@ -1,5 +1,6 @@
 "use client";
 import { Columns3, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -197,7 +198,7 @@ function BoardCard({ c, open }: { c: Client; open: (c: Client) => void }) {
         data-card
       >
         <span className="flex items-start gap-2.5">
-          <img src={c.photo} alt="" className="size-10 flex-none rounded-md object-cover" />
+          <Image src={c.photo} alt="" width={40} height={40} className="size-10 flex-none rounded-md object-cover" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{c.name}</span>
             <span className="block truncate text-xs text-[var(--color-text-secondary)]">{c.piece}</span>
@@ -284,8 +285,8 @@ function CardsView({ rows, open }: { rows: Client[]; open: (c: Client) => void }
             className="group block w-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-background-card)] text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-low)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none"
             data-card
           >
-            <span className="block aspect-[16/9] overflow-hidden sm:aspect-[4/3] bg-[var(--color-background-muted)]">
-              <img src={c.photo} alt="" className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+            <span className="relative block aspect-[16/9] overflow-hidden bg-[var(--color-background-muted)] sm:aspect-[4/3]">
+              <Image src={c.photo} alt="" fill sizes="(min-width: 1280px) 220px, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
             </span>
             <span className="block p-3">
               <span className="flex items-center justify-between gap-2">
@@ -447,7 +448,7 @@ export function ClientsPreview() {
           <p className="text-[var(--color-text-secondary)]">
             <StageTag s={opened.stage} /> · {opened.why}
           </p>
-          <p className="mt-1 text-xs text-[var(--color-text-secondary)]">La fiche client s'ouvrira ici (CON-74).</p>
+          <p className="mt-1 text-xs text-[var(--color-text-secondary)]">La fiche client s’ouvrira ici (CON-74).</p>
           <button type="button" className="absolute top-2 right-2 text-[var(--color-text-secondary)]" aria-label="Fermer" onClick={() => setOpened(null)}>
             <X aria-hidden="true" size={14} />
           </button>
