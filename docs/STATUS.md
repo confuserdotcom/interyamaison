@@ -10,6 +10,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
+| Testing audit and strategy | `alaerattale001/con-98-testing-audit-and-strategy-what-each` | CON-98 | PR open, merge on green CI. Adds money property tests, a gate test for every server action and admin route, a DB test, `docs/quality/TESTING_AUDIT.md` and `TESTING_STRATEGY.md`. Bugs found and pinned with `it.fails`: CON-99 (checkout stores unpriced variant, finish, zone, detail), CON-101 (staff and artisans read purchase prices). Filed: CON-100 (no rate limit on checkout and leads), CON-102 (nightly e2e), CON-103 (baselines). |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 | Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |

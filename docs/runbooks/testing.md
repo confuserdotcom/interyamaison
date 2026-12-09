@@ -17,6 +17,10 @@ It runs, in order:
 - `npm run test`: Vitest unit tests, the `*.test.ts` files next to the code in `lib/` (and `components/motion/`). The database tests are separate, in `tests/db/`.
 - `node scripts/rooms/budget.mjs`: every room set stays under its download budget (see `assets.md`).
 
+Two kinds of unit test need a word:
+- **Property tests** (`*.property.test.ts`) throw hundreds of generated inputs at the real functions with a fixed seed. On failure the message holds the seed and the input: paste the input into a plain test to replay it.
+- **Pinned known bugs** (`it.fails("CON-99: ...")`) show as "expected fail". If one turns red with "Expect test to fail", the bug is fixed: switch `it.fails` to `it`. Details in `../quality/TESTING_STRATEGY.md`.
+
 Run one unit test file: `npx vitest run path/to/file.test.ts`. Re-run on save: `npx vitest path/to/file.test.ts`.
 
 ## Levels 3 and 4: the browser tests
