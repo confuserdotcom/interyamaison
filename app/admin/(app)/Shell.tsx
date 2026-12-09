@@ -209,6 +209,7 @@ export function Shell({
   unanswered,
   ui: initialUi,
   children,
+  nav,
 }: {
   name: string;
   role: Role;
@@ -216,6 +217,8 @@ export function Shell({
   /** the adm-ui cookie, read by the layout (ADR 0007) */
   ui: Ui;
   children: ReactNode;
+  /** CON-72 previews only: try a new sidebar inside the real frame */
+  nav?: ReactNode;
 }) {
   const [ui, setUi] = useState(initialUi);
   // every change is saved at once in the cookie, so the next page load renders it server-side
@@ -252,7 +255,7 @@ export function Shell({
     setDrawer(false);
   }
 
-  const sideNav = (
+  const sideNav = nav ?? (
     <SideNav
       aria-label="Admin"
       collapsible={{

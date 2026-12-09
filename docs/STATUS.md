@@ -67,6 +67,15 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: sidebar and Clients prototype (CON-72, for CON-86 and CON-89)
+
+- New dev-only page `/admin/preview/clients` (it returns `notFound()` in production). It runs on made-up clients:
+  - a sidebar with sections that fold, a Prix section, saved views and a rail toggled by the `[` key;
+  - Clients as Liste / Tableau / Cartes, with the view kept in the URL.
+- Screenshots at 1440 and 390 are on the CON-72 canvas: https://claude.ai/artifact/6WoKeKwUiiEPY2Fy4nENxa
+- Checks: tsc and eslint are clean on the preview files, and the screenshot run had no console errors.
+- The owner approved the prototype on 2026-12-09; ADR 0007 is merged. The real build follows it: CON-86, CON-94 and CON-88 merged, CON-87 (views kit) merged (#161), then CON-89 to CON-91.
+
 ### 2026-12-09: views kit (CON-87)
 
 - `lib/admin/views/query.ts`: `defineView`, `parseView`, `writeView` (12 tests). ADR 0007: the address is the truth, the cookie only remembers the layout.
