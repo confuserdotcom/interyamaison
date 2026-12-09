@@ -130,11 +130,14 @@ export function Shell({
   role,
   unanswered,
   children,
+  nav,
 }: {
   name: string;
   role: Role;
   unanswered: number;
   children: ReactNode;
+  /** CON-72 previews only: try a new sidebar inside the real frame */
+  nav?: ReactNode;
 }) {
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
@@ -150,7 +153,7 @@ export function Shell({
     setDrawer(false);
   }
 
-  const sideNav = (
+  const sideNav = nav ?? (
     <SideNav
       aria-label="Admin"
       collapsible={{
