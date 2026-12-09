@@ -11,8 +11,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
-| Admin redesign, one area per PR | CON-42 part 1 (order page): PR from `alaerattale001/con-42-admin-redesign-4-one-orders-list-and`, merge on green CI. Part 2 (one Orders list with a stage filter) next, then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66). |
-| Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI red on purpose until the owner runs `node scripts/rooms/publish.mjs --yes` (two lite sets were repacked to fit 1.5 MB). Then commit the rewritten `lib/roomFiles.json`, CI goes green, merge. |
+| Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -32,12 +31,11 @@ The live database ("Interya") now has every migration in `main`, up to `20261216
 
 ## Next, in order
 
-0. CON-48 (#134): owner publishes the sets, then merge `main` in, check, merge.
-1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 Orders (J8: confirm a web order in 2 clicks), CON-43 the rest.
-2. CON-42 part 2: one Orders list (atelier + web) with a stage filter. (CON-61 merged #143; CON-60 merged #139.)
+1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 part 2 (one Orders list) in review, then CON-43 the rest.
+2. CON-82: retire the separate "Commandes boutique" list once the one Orders list has a "Site" filter.
 3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-5. CON-62: the studio's two-week field baselines. Queries and rules are ready in `docs/quality/METRICS.md`; counting starts once `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production.
+5. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
 
 ## Linear map
 
@@ -58,9 +56,21 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
-- CON-62 studio baselines: the owner sets `NEXT_PUBLIC_POSTHOG_KEY` in Vercel production (and a separate key, or none, for previews). Then 14 days of visits.
 
 ## Session log
+
+### 2026-12-09: one Orders list (CON-42 part 2); CON-61 and CON-42 part 1 merged
+- Merged #143 (CON-61) as `d457bf3` and #141 (CON-42 part 1) as `6b54fea`.
+- CON-42 part 2: `/admin/orders` lists atelier orders (`orders`) and web orders (`shop_orders`) together, newest first, on five stages: En cours, À confirmer (new web orders), À encaisser, Livrées, Annulées. Rules in `lib/orders/list.ts` (pure, tested). Old `?tab=` links keep working.
+- A web order turned into atelier work is listed once, as the atelier order (`shop_orders` read with `orders(id)` and `.is("orders", null)`).
+- Amounts: atelier in centimes (`formatMAD`), web in whole dirhams (`mad`). The list only displays them; nothing is priced here.
+- Paging over two tables: each page reads `page × 30 + 1` rows from both and merges, so pages stop at 30.
+- `/admin/commandes` stays for now (shop filters, payment method). Retiring it: CON-82.
+- Checked: `npm run check` exit 0; `next build`; e2e bridge (34), quotes (58), admin-nav (52/45) at 1440×900 and 390×844. `admin-nav` needs `node scripts/db/dev-root.mjs` once per worktree (writes the gitignored `scripts/db/.dev-root.json`).
+
+### 2026-12-09: CON-48 merged, CON-62 counting
+- CON-48 (#134) merged as `f50a7cd`: the owner published the room sets, lived-in rooms show a draped cloth under the mirror.
+- CON-62: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production. The first production `$pageview` arrived on 2026-12-09, so counting starts that day. `studio_perf` itself was not seen yet: check that it exists before running the queries on 2026-12-23 (`docs/quality/METRICS.md`).
 
 ### 2026-12-07: order page as tabs (CON-42 part 1); "Save again" (CON-60)
 
