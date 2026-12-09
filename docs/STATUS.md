@@ -66,6 +66,11 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: freehand drawing removed from "your own shape" (CON-68)
+
+- `components/studio/CustomShape.tsx`: the "Dessiner la forme" button and the drawing pad are gone; SVG and DXF upload unchanged. Their fr/en text (`lib/site.ts`), the pad CSS and `fromStroke` in `lib/customOutline.ts` are removed.
+- Old links and saved designs with a drawn shape still open: the shape is stored as points. A golden test in `lib/customOutline.test.ts` holds an egg drawn before the removal; `scripts/e2e/custom.mjs` opens it from a link.
+- Checks: `npm run check` green (1094 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844. `studio.mjs` locally: the LED glow, camera reset and second-drag checks fail on this machine, as before (see CON-55 entry); CI decides.
 ### 2026-12-09: price editor review (CON-78)
 
 - A second pass over CON-78 and the CON-83 kit found and fixed:
