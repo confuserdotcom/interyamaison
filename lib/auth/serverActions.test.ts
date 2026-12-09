@@ -1,7 +1,8 @@
 // Every server action is a public HTTP endpoint: anyone can call it with any arguments, whatever
 // the page shows (CON-98). This test reads every "use server" file under app/ and checks that each
 // exported function goes through the one gate, `requireCan` or `requireSignedIn` (lib/auth/session.ts),
-// in its first statement, directly or through a helper in the same file.
+// in its first statement, directly or through a helper in the same file. Admin route handlers
+// (app/admin/**/route.ts: PDFs, CSV exports) are checked the same way.
 //
 // Actions that must be open (the shop, the client's tracking link, login) are listed in OPEN with the
 // reason they are safe. A new action that is neither gated nor listed fails here, so it cannot ship
@@ -39,6 +40,7 @@ const OPEN: Record<string, Record<string, string>> = {
   "app/admin/login/actions.ts": { signIn: "the login itself" },
   "app/admin/forgot/actions.ts": { sendReset: "password reset request: says the same thing whether the address exists or not" },
   "app/admin/(app)/signout/actions.ts": { signOut: "signing out needs no right" },
+  "app/admin/auth/confirm/route.ts": { GET: "the e-mail link that opens a session: Supabase checks its one-time token" },
 };
 
 function files(dir: string): string[] {
@@ -79,7 +81,10 @@ function scan() {
     const src = readFileSync(path, "utf8");
     const sf = ts.createSourceFile(path, src, ts.ScriptTarget.Latest, true);
     const head = sf.statements[0];
-    if (!(head && ts.isExpressionStatement(head) && ts.isStringLiteral(head.expression) && head.expression.text === "use server")) continue;
+    const isActions = !!head && ts.isExpressionStatement(head) && ts.isStringLiteral(head.expression) && head.expression.text === "use server";
+    // admin route handlers (PDFs, exports) are endpoints too and follow the same rule
+    const isAdminRoute = /^app\/admin\/.*\/route\.ts$/.test(relative(ROOT, path));
+    if (!isActions && !isAdminRoute) continue;
     const fns = functionsOf(sf);
     // a local helper that gates counts as a gate (e.g. `const x = await load(id)` where load calls requireCan)
     const gating = new Set<string>();
@@ -105,6 +110,7 @@ describe("server actions", () => {
   it("finds the actions (the scan itself works)", () => {
     expect(actions.length).toBeGreaterThan(80);
     expect(actions).toContainEqual({ file: "app/admin/(app)/boutique/prix/actions.ts", name: "previewPrices", gate: "first" });
+    expect(actions).toContainEqual({ file: "app/admin/(app)/invoices/export/route.ts", name: "GET", gate: "first" });
   });
 
   it("every action is gated in its first statement, or listed as open with a reason", () => {
@@ -125,6 +131,6 @@ describe("server actions", () => {
 
   it("no admin action is open, except signing in, out and the password reset", () => {
     const openAdmin = Object.entries(OPEN).flatMap(([file, names]) => (file.startsWith("app/admin/") ? Object.keys(names) : []));
-    expect(openAdmin.sort()).toEqual(["sendReset", "signIn", "signOut"]);
+    expect(openAdmin.sort()).toEqual(["GET", "sendReset", "signIn", "signOut"]);
   });
 });
