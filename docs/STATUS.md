@@ -63,7 +63,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
-- CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Until CON-81, a live promotion lowers the checkout price but not the product-page price: switch one on only after CON-81, or accept that gap.
+- CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
 
 ## Session log
 
@@ -74,6 +74,21 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Inside curves too tight for the bit are now smoothed at the size asked (`smoothInside`: the tightest inward corner is dropped until the bit reaches every one), marked in brass on the preview, instead of the design being made larger or refused.
 - `BIT_RADIUS_MM` is now 12 mm, provisional (ADR 0009): the owner did not know the workshop's limit and asked for the industry standard. Glass needs an inside radius of at least its thickness, and CNC glass shops publish 12 mm for 3–12 mm glass; 3 mm was a wood router-bit limit. When the workshop gives its real limit, change that one constant.
 - Checks: `npm run check` green (1124 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844, with a new broken fixture (`scripts/e2e/fixtures/broken.svg`: gap, speck, slit).
+### 2026-12-09: promotions shown across the site (CON-81)
+
+- One price component, `components/shop/Price.tsx`: struck list price, new price, badge; readers hear "avant X, maintenant Y" / "was X, now Y". Used on product cards (catalogue, advice page), product page, 3D studio, cart, checkout, order confirmation and assistant cards. The WhatsApp order message names the old price and the promotion.
+- `components/shop/Deal.tsx`: the shop frame puts the public promotions in the page; the browser drops a promotion, its price and the banner the moment it ends, on cached pages too. A start shows after the cache refresh (5 min, CON-80), because visitors cannot read planned promotions. Cart and checkout re-price in the browser with `priceLine`, as the server does.
+- Checks: `npm run check` green (1086 tests). New `scripts/e2e/promotions.mjs` (seeded before the build, browser clock moved), run in CI as `e2e:promo`: all passed at 1440×900 and 390×844, including the stored order (841 / 990) and the WhatsApp message. `shop.mjs` and `design-save.mjs` now read the spoken price and `.studio-amount-wrap`.
+- Found: on a phone, the claustra product page shifts after scrolling, so a mouse click can miss "Ajouter à ma commande" (with or without promotions): CON-95.
+
+### 2026-12-09: sidebar and Clients prototype (CON-72, for CON-86 and CON-89)
+
+- New dev-only page `/admin/preview/clients` (it returns `notFound()` in production). It runs on made-up clients:
+  - a sidebar with sections that fold, a Prix section, saved views and a rail toggled by the `[` key;
+  - Clients as Liste / Tableau / Cartes, with the view kept in the URL.
+- Screenshots at 1440 and 390 are on the CON-72 canvas: https://claude.ai/artifact/6WoKeKwUiiEPY2Fy4nENxa
+- Checks: tsc and eslint are clean on the preview files, and the screenshot run had no console errors.
+- The owner approved the prototype on 2026-12-09; ADR 0007 is merged. The real build follows it: CON-86, CON-94 and CON-88 merged, CON-87 (views kit) merged (#161), then CON-89 to CON-91.
 
 ### 2026-12-09: views kit (CON-87)
 
@@ -88,6 +103,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `components/studio/CustomShape.tsx`: the "Dessiner la forme" button and the drawing pad are gone; SVG and DXF upload unchanged. Their fr/en text (`lib/site.ts`), the pad CSS and `fromStroke` in `lib/customOutline.ts` are removed.
 - Old links and saved designs with a drawn shape still open: the shape is stored as points. A golden test in `lib/customOutline.test.ts` holds an egg drawn before the removal; `scripts/e2e/custom.mjs` opens it from a link.
 - Checks: `npm run check` green (1094 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844. `studio.mjs` locally: the LED glow, camera reset and second-drag checks fail on this machine, as before (see CON-55 entry); CI decides.
+
 ### 2026-12-09: price editor review (CON-78)
 
 - A second pass over CON-78 and the CON-83 kit found and fixed:

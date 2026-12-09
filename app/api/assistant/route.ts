@@ -3,11 +3,10 @@ import { z } from "zod";
 import { MODEL, allow, claude, clientIp } from "@/lib/ai/claude";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
-import { CATEGORIES, minPrice } from "@/lib/shop/catalog";
-import { getProducts, getShopSettings } from "@/lib/shop/data";
-import { mad } from "@/lib/shop/order";
+import { CATEGORIES } from "@/lib/shop/catalog";
+import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
-import { priceFor } from "@/lib/shop/pricing";
+import { lowestPrice, priceFor } from "@/lib/shop/pricing";
 
 const body = z.object({
   lang: z.enum(["fr", "en"]),
@@ -15,7 +14,8 @@ const body = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(1500) })).min(1).max(24),
 });
 
-export type Card = { kind: "product"; slug: string; name: string; price: string; image: string } | { kind: "design"; label: string; price: string; href: string };
+/** a card under an answer; prices in dirhams, `was` the list price when a promotion lowered it (CON-81) */
+export type Card = { kind: "product"; slug: string; name: string; price: number; was?: number; image: string } | { kind: "design"; label: string; price: number; was?: number; href: string };
 
 const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
@@ -72,7 +72,10 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: "bad" }, { status: 400 });
   const { lang, messages } = parsed.data;
 
-  const [products, s, b] = await Promise.all([getProducts(), getShopSettings(), getBusiness()]);
+  const [products, s, b, promotions] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getPromotions()]);
+  // the advisor quotes the prices the visitor will pay: promotions running now included (ADR 0006)
+  const deal = { promotions, now: new Date() };
+  const from = (p: (typeof products)[number]) => lowestPrice(p, s.rates, deal);
   const facts = [
     `Delivery: ${s.zones.map((z) => `${z.name.en} ${z.id === "abroad" ? "quoted" : z.price ? `${z.price} DH` : "free"} (${z.days[0]}-${z.days[1]} days)`).join("; ")}. Big glass outside Oujda: +${s.fragileExtra} DH packing.`,
     `Payment: ${Object.entries(s.payments).filter(([, on]) => on).map(([k]) => k).join(", ")}. Made-to-measure pieces need a ${Math.round(s.depositPct * 100)}% deposit (not cash on delivery), the rest on delivery.`,
@@ -88,14 +91,14 @@ export async function POST(req: Request) {
       const hits = products.filter((p) =>
         (input.category === "any" || p.category === input.category) &&
         (input.room === "any" || !input.room || p.rooms.includes(input.room as never)) &&
-        minPrice(p) <= max &&
+        from(p).unit <= max &&
         (!words.length || words.some((w) => `${p.name} ${p.kind.fr} ${p.kind.en} ${p.description.fr} ${p.description.en}`.toLowerCase().includes(w))),
       ).slice(0, 5);
-      for (const p of hits.slice(0, 3)) cards.push({ kind: "product", slug: p.slug, name: `${p.name} — ${p.kind[lang]}`, price: mad(minPrice(p), lang), image: p.images[0].src });
+      for (const p of hits.slice(0, 3)) cards.push({ kind: "product", slug: p.slug, name: `${p.name} — ${p.kind[lang]}`, price: from(p).unit, was: from(p).was, image: p.images[0].src });
       if (!hits.length) return "No matching product. Suggest a made-to-measure piece (estimate_custom) or another category.";
       return JSON.stringify(hits.map((p) => ({
         slug: p.slug, name: p.name, kind: p.kind.en, category: p.category,
-        sizes: p.variants.map((v) => `${v.label.en}: ${v.price} DH`), finishes: p.finishes?.map((f) => `${f.label.en}${f.delta ? ` (+${f.delta} DH)` : ""}`),
+        sizes: p.variants.map((v) => { const q = priceFor({ from: "product", product: p, variant: v.id }, s.rates, deal); return `${v.label.en}: ${q.unit} DH${q.was ? ` (on promotion, list price ${q.was} DH)` : ""}`; }), finishes: p.finishes?.map((f) => `${f.label.en}${f.delta ? ` (+${f.delta} DH)` : ""}`),
         lead_days: p.leadDays, made_to_order: p.madeToOrder, about: p.description.en,
       })));
     }
@@ -105,11 +108,11 @@ export async function POST(req: Request) {
       // priced as the studio and the order price it (one rounded piece times the quantity)
       const spec = type === "mirror" ? fromQuery(q) : pieceFromQuery(type, q);
       const query = type === "mirror" ? toQuery(spec as ReturnType<typeof fromQuery>) : pieceToQuery(spec as ReturnType<typeof pieceFromQuery>);
-      const quote = priceFor({ from: "studio", spec }, s.rates);
+      const quote = priceFor({ from: "studio", spec }, s.rates, deal);
       const e = { price: quote.total, low: quote.low, high: quote.high };
       const href = `/${lang}/configurateur?${query}`;
-      cards.push({ kind: "design", label: lang === "fr" ? "Ouvrir en 3D" : "Open in 3D", price: `≈ ${mad(e.price, lang)}`, href });
-      return JSON.stringify({ estimate_dh: e.price, range_dh: [e.low, e.high], opens_in_3d: href, note: "estimate, confirmed by the atelier within 24h" });
+      cards.push({ kind: "design", label: lang === "fr" ? "Ouvrir en 3D" : "Open in 3D", price: e.price, was: quote.was && quote.was * quote.qty, href });
+      return JSON.stringify({ estimate_dh: e.price, range_dh: [e.low, e.high], ...(quote.was ? { list_price_dh: quote.was * quote.qty, promotion: quote.promotion?.name } : {}), opens_in_3d: href, note: "estimate, confirmed by the atelier within 24h" });
     }
     return "Unknown tool.";
   };

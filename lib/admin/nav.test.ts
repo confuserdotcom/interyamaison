@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { currentHref, moreFor, phoneBarFor, primaryFor, placesFor } from "./nav";
 
-import type { Role } from "@/lib/admin/permissions/matrix";
+import { type Role, can } from "@/lib/admin/permissions/matrix";
 
 const ROLES = ["owner", "manager", "staff", "artisan", "accountant"] as const;
 const hrefs = (role: Role) => placesFor(role).map((i) => i.href);
@@ -56,19 +56,25 @@ describe("moreFor (everything else, grouped by job)", () => {
 
   it("gives every group a short key for the adm-ui cookie, unique and stable", () => {
     const keys = moreFor("owner").map((g) => g.key);
-    expect(keys).toEqual(["ventes", "atelier", "stock", "catalogue", "pilotage"]);
+    expect(keys).toEqual(["ventes", "atelier", "prix", "stock", "catalogue", "pilotage"]);
     for (const r of ROLES) for (const g of moreFor(r)) expect(g.key).toMatch(/^[a-z][a-z0-9-]{0,23}$/);
   });
 
-  it("keeps Prix out until its pages exist (CON-78, CON-80)", () => {
+  it("shows Tarifs to whoever may open the Prices page, and keeps Promotions out until CON-80", () => {
     for (const r of ROLES) {
-      expect(moreFor(r).some((g) => g.key === "prix"), r).toBe(false);
-      expect(hrefs(r)).not.toContain("/admin/prices");
+      const prix = moreFor(r).find((g) => g.key === "prix");
+      expect(!!prix?.items.some((i) => i.href === "/admin/boutique/prix"), r).toBe(can(r, "catalogue.write"));
+      expect(hrefs(r)).not.toContain("/admin/promotions");
     }
   });
 
+  it("marks Tarifs, not Boutique, as the current place on the Prices page", () => {
+    expect(currentHref("/admin/boutique/prix", placesFor("owner"))).toBe("/admin/boutique/prix");
+    expect(currentHref("/admin/boutique", placesFor("owner"))).toBe("/admin/boutique");
+  });
+
   it("groups the owner's other places by job", () => {
-    expect(moreFor("owner").map((g) => g.label)).toEqual(["Ventes", "Atelier", "Stock", "Catalogue", "Pilotage"]);
+    expect(moreFor("owner").map((g) => g.label)).toEqual(["Ventes", "Atelier", "Prix", "Stock", "Catalogue", "Pilotage"]);
   });
 });
 
