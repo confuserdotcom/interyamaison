@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/session";
 import { AUTOMATIONS, type AutomationId } from "@/lib/automations/labels";
+import { NumberField } from "@/components/admin/ui";
 import { Alert } from "../../../Alert";
 import { saveAutomation } from "./actions";
 
@@ -17,13 +18,17 @@ export function AutomationForm({ id, enabled, wait, version }: { id: AutomationI
         <span>Activée</span>
       </label>
       {a.unit && (
-        <label className="field auto-wait">
-          <span>{a.unit.label}</span>
-          <span className="auto-wait-input">
-            <input type="number" name="wait" inputMode="numeric" min={a.unit.min} max={a.unit.max} step={1} defaultValue={wait} required data-auto-wait />
-            <span>{a.unit.suffix}</span>
-          </span>
-        </label>
+        <NumberField
+          className="auto-wait"
+          label={a.unit.label}
+          unit={a.unit.suffix}
+          name="wait"
+          defaultValue={wait}
+          min={a.unit.min}
+          max={a.unit.max}
+          required
+          controlProps={{ "data-auto-wait": "" }}
+        />
       )}
       <div>
         <button type="submit" className="btn btn-quiet btn-small" disabled={busy} data-auto-save>{busy ? "Enregistrement…" : "Enregistrer"}</button>
