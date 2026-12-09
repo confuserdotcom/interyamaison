@@ -2,7 +2,8 @@ import { z } from "zod";
 import { fromQuery } from "@/lib/mirror";
 import type { Product } from "./catalog";
 import { type PieceKind, pieceFromQuery } from "./pieces";
-import { mirrorEstimate, pieceEstimate, priceFor } from "./pricing";
+import { type Quote, priceFor } from "./pricing";
+import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 
 /** one row of the order: a catalogue piece, or a piece drawn in the studio */
@@ -21,8 +22,12 @@ export type CartLine = {
   detail: string;
   image?: string;
   qty: number;
-  /** dirhams, each; recomputed on the server */
+  /** dirhams, each, after any promotion; recomputed on the server */
   unit: number;
+  /** the list price of one piece when a promotion applied; kept on the order (ADR 0006) */
+  was?: number;
+  /** the promotion applied, copied so a later change never alters the order */
+  promo?: Applied;
   estimate: boolean;
   madeToOrder: boolean;
   fragile: boolean;
@@ -57,6 +62,8 @@ export const checkoutSchema = z.object({
   payment: z.enum(paymentIds),
   note: z.string().trim().max(800).optional(),
   lang: z.enum(["fr", "en"]),
+  /** a promotion code the visitor typed (ADR 0006); checked on the server, ignored when unknown */
+  code: z.string().trim().max(24).optional(),
   /** a hidden field people never fill; bots do */
   website: z.string().max(0).optional(),
 });
@@ -67,17 +74,23 @@ export type Checkout = z.infer<typeof checkoutSchema>;
  * from the catalogue, studio pieces from the rates. Null when the line names
  * something that does not exist.
  */
-export function priceLine(line: CartLine, products: Product[], s: ShopSettings): CartLine | null {
+export function priceLine(line: CartLine, products: Product[], s: ShopSettings, deal?: Deal): CartLine | null {
+  // whatever old price or promotion the browser sent is dropped; only priceFor's count
+  const rest: CartLine = { ...line };
+  delete rest.was;
+  delete rest.promo;
+  const keep = (q: Quote) => (q.promotion ? { unit: q.unit, was: q.was, promo: q.promotion } : { unit: q.unit });
   if (line.kind === "product") {
     const p = products.find((x) => x.slug === line.slug && x.active !== false);
     if (!p || !p.variants.length) return null;
-    const q = priceFor({ from: "product", product: p, variant: line.variant ?? "", finish: line.finish });
-    return { ...line, unit: q.unit, estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    const q = priceFor({ from: "product", product: p, variant: line.variant ?? "", finish: line.finish }, s.rates, deal);
+    return { ...rest, ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
-  const q = new URLSearchParams(line.config.query);
-  const e = line.config.type === "mirror" ? mirrorEstimate({ ...fromQuery(q), qty: 1 }, s.rates) : pieceEstimate(pieceFromQuery(line.config.type, q), s.rates);
-  return { ...line, unit: e.price, estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
+  const query = new URLSearchParams(line.config.query);
+  const spec = line.config.type === "mirror" ? { ...fromQuery(query), qty: 1 } : pieceFromQuery(line.config.type, query);
+  const q = priceFor({ from: "studio", spec, qty: 1 }, s.rates, deal);
+  return { ...rest, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
 
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };

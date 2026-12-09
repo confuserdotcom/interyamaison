@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
-import { getProducts, getShopSettings } from "@/lib/shop/data";
+import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
   type CartLine, type Totals, allowedPayments, checkoutSchema, mad, orderMessage, orderRef, priceLine, totals,
 } from "@/lib/shop/order";
@@ -28,8 +28,10 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
     return { ok: false, errors };
   }
   const c = parsed.data;
-  const [products, settings] = await Promise.all([getProducts(), getShopSettings()]);
-  const lines = c.lines.map((l) => priceLine(l as CartLine, products, settings)).filter((l): l is CartLine => !!l);
+  const [products, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions(c.code)]);
+  // promotions are applied by priceFor, inside priceLine, at this moment (ADR 0006)
+  const deal = { promotions, now: new Date(), code: c.code };
+  const lines = c.lines.map((l) => priceLine(l as CartLine, products, settings, deal)).filter((l): l is CartLine => !!l);
   if (!lines.length) return { ok: false, errors: { lines: true } };
   const t = totals(lines, c.zone, settings);
   if (!allowedPayments(settings, t.custom).includes(c.payment)) return { ok: false, errors: { payment: true } };
@@ -57,7 +59,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   const mail = emailSender();
   if (mail) {
     const b = await getBusiness();
-    const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.upload ? `\n   image : ${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
+    const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.promo ? ` (promo « ${l.promo.name} » : −${mad(l.promo.off * l.qty)}, prix catalogue ${mad((l.was ?? l.unit) * l.qty)})` : ""}${l.upload ? `\n   image : ${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
     const text = `Nouvelle commande ${ref}${stored ? "" : " (NON enregistrée en base)"}\n\n${c.name} — ${c.phone}${c.email ? ` — ${c.email}` : ""}\n${c.city}, ${c.address ?? ""}\nLivraison : ${c.zone} — Paiement : ${c.payment}\n\n${rows}\n\nTotal ${mad(t.total)} (livraison ${mad(t.delivery)})${t.deposit ? `, acompte ${mad(t.deposit)}` : ""}\n${c.note ? `\nNote : ${c.note}` : ""}`;
     await mail.send({ to: b.email, subject: `Commande ${ref} — ${mad(t.total)} — ${c.name}`, text, html: `<pre style="font:14px/1.5 system-ui">${text.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</pre>`, replyTo: c.email || undefined })
       .catch((e) => console.error("[placeOrder] email failed:", e instanceof Error ? e.message : e));

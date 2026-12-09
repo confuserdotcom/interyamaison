@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
 import { isRound } from "@/lib/mirror";
@@ -75,7 +75,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   };
 
   // the keyboard: with the 3D view focused, arrows move the piece 1 cm, 10 with Shift
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKey = (e: globalThis.KeyboardEvent) => {
     if (!box || e.target !== e.currentTarget) return;
     const step = e.shiftKey ? 10 : 1;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
@@ -83,6 +83,19 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     e.preventDefault();
     moveTo(nudge(box, move[0], piece || spec.mount === "wall" ? move[1] : 0, wallOf(spec)));
   };
+  // A plain DOM listener, not React's onKeyDown (CON-55): each move rewrites the address, Next.js
+  // turns that replaceState into a router update, and while that update renders React sometimes
+  // drops a key pressed in the same moment. The DOM listener always gets it.
+  const viewRef = useRef<HTMLDivElement>(null);
+  const keyRef = useRef(onKey);
+  useLayoutEffect(() => { keyRef.current = onKey; });
+  useEffect(() => {
+    const el = viewRef.current;
+    if (!el) return;
+    const on = (e: globalThis.KeyboardEvent) => keyRef.current(e);
+    el.addEventListener("keydown", on);
+    return () => el.removeEventListener("keydown", on);
+  }, []);
 
   // Ctrl/Cmd + Z undoes, with Shift (or Ctrl + Y) redoes; a text field keeps its own undo
   useEffect(() => {
@@ -121,8 +134,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   return (
     <div className="studio" data-sheet={sheet}>
       <div
-        className="studio-view" data-lenis-prevent
-        tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined} onKeyDown={onKey}
+        className="studio-view" data-lenis-prevent ref={viewRef}
+        tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined}
       >
         {awake && (
           <Scene

@@ -104,7 +104,13 @@ const b = await open(w, h);
 await login(b, team.staff);
 check((await b.url()) === "/admin", `${tag}: staff lands on Today`);
 // Today lists the 8 oldest unanswered; older test requests may come first
-check(await b.ev(`!!document.querySelector('[data-today-request="${fromContact}"]') || +document.querySelector('[data-unanswered-card]').dataset.unansweredCard > 8`), `${tag} today: the new request waits there (or behind 8 older ones)`);
+// In CI this sometimes read a Today rendered before the request was there: reload a few times
+// before calling it a failure, and say what Today showed if it still is.
+const onToday = `!!document.querySelector('[data-today-request="${fromContact}"]') || +document.querySelector('[data-unanswered-card]')?.dataset.unansweredCard > 8`;
+let waits = await b.ev(onToday);
+for (let i = 0; i < 3 && !waits; i++) { await b.go(`${base}/admin`); waits = await b.ev(onToday); }
+const shown = waits ? "" : await b.ev(`document.querySelector('[data-unanswered-card]')?.dataset.unansweredCard + " waiting, shown: " + [...document.querySelectorAll('[data-today-request]')].map((e) => e.dataset.todayRequest).join(" ")`);
+check(waits, `${tag} today: the new request waits there (or behind 8 older ones)${waits ? "" : ` (looked for ${fromContact}; ${shown})`}`);
 check(await b.ev(`+document.querySelector('[data-unanswered]')?.dataset.unanswered >= 2`), `${tag} nav: the Demandes badge counts unanswered requests`);
 await screenRules(b, "today");
 

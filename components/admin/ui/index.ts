@@ -3,9 +3,15 @@
  * wrappers over Astryx that bake in the redesign's rules, so every page gets them for free.
  * For anything not here, use Astryx directly: `npx astryx component <Name>` prints its props.
  *
- * Toasts: `useToast()` from "@astryxdesign/core/Toast" (AdminProviders mounts the viewport).
- * Say what happened in a few words; add an Undo button in `endContent` when it can be undone.
+ * Form controls (CON-83) are UI SDK behaviour with Interya's look: FormField, NumberField,
+ * SelectField, ConfirmDialog, and `toast()` (AdminProviders mounts the <Toaster />).
+ * Say what happened in a few words; add an Undo action to the toast when it can be undone.
  */
+export { ConfirmDialog } from "./ConfirmDialog";
+export { FormField } from "./FormField";
+export { NumberField, UNIT } from "./NumberField";
+export { SelectField, type SelectOption } from "./SelectField";
+export { toast, Toaster } from "./toast";
 export { ActionMenu, type ActionMenuItem } from "./ActionMenu";
 export { DataList, type ListTab } from "./DataList";
 export { ListSkeleton } from "./ListSkeleton";

@@ -989,7 +989,21 @@ isOneToOne: false
                     "active"?: boolean,"created_at"?: string,"full_name"?: string,"id"?: string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
-                    
+
+                  ]
+                },"promotions": {
+                  Row: {
+                    "active": boolean,"banner": Json,"categories": string[],"code": string | null,"created_at": string,"ends_at": string | null,"id": string,"kind": string,"name": string,"products": string[],"scope": string,"starts_at": string,"updated_at": string,"updated_by": string | null,"value": number,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"banner"?: Json,"categories"?: string[],"code"?: string | null,"created_at"?: string,"ends_at"?: string | null,"id"?: string,"kind": string,"name": string,"products"?: string[],"scope": string,"starts_at"?: string,"updated_at"?: string,"updated_by"?: string | null,"value": number,"version"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"banner"?: Json,"categories"?: string[],"code"?: string | null,"created_at"?: string,"ends_at"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"products"?: string[],"scope"?: string,"starts_at"?: string,"updated_at"?: string,"updated_by"?: string | null,"value"?: number,"version"?: number
+                  }
+                  Relationships: [
+
                   ]
                 },"purchase_lines": {
                   Row: {

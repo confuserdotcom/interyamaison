@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { type BillingValues, VAT_RATES } from "@/lib/invoices/settingsForm";
+import { SelectField } from "@/components/admin/ui";
 import { Alert } from "../../../Alert";
 import { Field } from "../../../Field";
 import { type BillingState, saveBilling } from "./actions";
@@ -43,13 +44,15 @@ export function BillingForm({ initial, version, last, missing }: { initial: Bill
 
       <section className="card stack" aria-labelledby="b-tax">
         <h2 id="b-tax">TVA et pied de page</h2>
-        <Field id="b-vat" label="Taux de TVA" help="Les prix du site et des devis sont TTC ; la facture en tire le HT." error={e.vat_bp}>
-          {(a) => (
-            <select {...a} name="vat_bp" defaultValue={v.vat_bp}>
-              {VAT_RATES.map((r) => <option key={r} value={r}>{r / 100} %</option>)}
-            </select>
-          )}
-        </Field>
+        <SelectField
+          label="Taux de TVA"
+          hint="Les prix du site et des devis sont TTC ; la facture en tire le HT."
+          error={e.vat_bp}
+          name="vat_bp"
+          defaultValue={String(v.vat_bp)}
+          options={VAT_RATES.map((r) => ({ value: String(r), label: `${r / 100} %` }))}
+          triggerProps={{ "data-vat": "" }}
+        />
         <Field id="b-footer" label="Pied de page" help="Coordonnées bancaires (RIB), conditions de paiement." error={e.footer}>
           {(a) => <textarea {...a} name="footer" rows={2} defaultValue={v.footer} maxLength={400} />}
         </Field>

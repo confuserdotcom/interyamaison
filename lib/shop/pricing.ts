@@ -5,8 +5,9 @@
 // test values until the owner sets the real ones.
 
 import { type MirrorSpec, area, perimeter, shapeOutline } from "@/lib/mirror";
-import { type Product, type Variant, finishOf } from "./catalog";
+import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
 import { type PieceSpec, neonTubeM } from "./pieces";
+import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
 export type Rates = {
   mirror: {
@@ -131,6 +132,10 @@ export type Quote = {
   /** the catalogue variant and finish the price came from, when it did */
   variant?: string;
   finish?: string;
+  /** the list price of one piece, when a promotion lowered `unit` (ADR 0006) */
+  was?: number;
+  /** the one promotion applied, and what it took off each piece */
+  promotion?: Applied;
 };
 
 export type PriceConfig =
@@ -180,12 +185,18 @@ export function matchVariant(p: Product, x: MirrorSpec | PieceSpec): Variant | u
 const fixed = (unit: number, qty: number, variant?: string, finish?: string): Quote =>
   ({ unit, qty, total: unit * qty, estimate: false, low: unit * qty, high: unit * qty, variant, finish });
 
-export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
+/** the catalogue family of a studio piece, so a promotion on mirrors covers a drawn mirror too */
+const STUDIO_FAMILY: Record<PieceSpec["kind"] | "mirror", CategoryId> = {
+  mirror: "miroirs", neon: "neons", art: "tableaux", wood: "bois", wallpaper: "papier-peint",
+};
+
+/** the list price, before any promotion, and what the line is for deciding which promotions cover it */
+function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
   if (c.from === "product") {
     const p = c.product;
     const v = p.variants.find((x) => x.id === c.variant) ?? p.variants[0];
     const f = finishOf(p, c.finish);
-    return fixed(v.price + (f?.delta ?? 0), Math.max(1, c.qty ?? 1), v.id, f?.id);
+    return { q: fixed(v.price + (f?.delta ?? 0), Math.max(1, c.qty ?? 1), v.id, f?.id), scope: { category: p.category, slug: p.slug, estimate: false } };
   }
   const x = c.spec;
   const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
@@ -193,15 +204,34 @@ export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES): Quote {
   if (c.product && v) {
     const want = studioFinishes(x);
     const f = want.map((id) => finishOf(c.product!, id)).find(Boolean);
-    return fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id);
+    return { q: fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id), scope: { category: c.product.category, slug: c.product.slug, estimate: false } };
   }
+  const scope: LineScope = { category: STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: null, estimate: true };
   if (isMirror(x)) {
     // one mirror, rounded, times the quantity: the order prices each line the same way
     const one = mirrorEstimate({ ...x, qty: 1 }, r);
-    return { unit: one.price, qty, total: one.price * qty, estimate: true, low: one.low * qty, high: one.high * qty };
+    return { q: { unit: one.price, qty, total: one.price * qty, estimate: true, low: one.low * qty, high: one.high * qty }, scope };
   }
   const e = pieceEstimate(x, r);
-  return { unit: e.price, qty, total: e.price * qty, estimate: true, low: e.low * qty, high: e.high * qty };
+  return { q: { unit: e.price, qty, total: e.price * qty, estimate: true, low: e.low * qty, high: e.high * qty }, scope };
+}
+
+/**
+ * The price of one configuration. With `deal`, the single best promotion running at
+ * `deal.now` is applied (ADR 0006): this is the only place a promotion lowers a price.
+ */
+export function priceFor(c: PriceConfig, r: Rates = DEFAULT_RATES, deal?: Deal): Quote {
+  const { q, scope } = listQuote(c, r);
+  if (!deal?.promotions.length) return q;
+  const promotion = bestPromotion(deal.promotions, scope, q.unit, deal.now, deal.code);
+  if (!promotion) return q;
+  const unit = q.unit - promotion.off;
+  const total = unit * q.qty;
+  // an estimate's range moves by the same share as its price; a fixed price has no range
+  const share = q.unit ? unit / q.unit : 0;
+  const low = q.estimate ? Math.round(q.low * share) : total;
+  const high = q.estimate ? Math.round(q.high * share) : total;
+  return { ...q, unit, total, low, high, was: q.unit, promotion };
 }
 
 /**

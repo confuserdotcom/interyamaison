@@ -12,6 +12,8 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
+| Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
+| Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -27,7 +29,9 @@ Merged on 2026-12-03, with the owner's yes:
 | Studio P4 close-out | #130, `2ce8f0f` | CON-47 | 3 new `living` files published |
 | "Save and share" in the studio | #132, `b2ddad6` | CON-19 | none needed (`20261215000002_designs` already applied) |
 
-The live database ("Interya") now has every migration in `main`, up to `20261216000002`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
+
+The live database ("Interya") now has every migration in `main`, up to `20261217000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -55,8 +59,8 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Blocked, or waiting for the owner
 
-- Sidebar and Clients layouts (CON-86 to CON-93): the clickable prototype `/admin/preview/clients` (PR #149) and the canvas boards wait for the owner's yes. ADR 0007 (PR #151) waits too: its two tables are a data-model change.
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
+- CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Until CON-81, a live promotion lowers the checkout price but not the product-page price: switch one on only after CON-81, or accept that gap.
 
 ## Session log
 
@@ -67,7 +71,39 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
   - Clients as Liste / Tableau / Cartes, with the view kept in the URL.
 - Screenshots at 1440 and 390 are on the CON-72 canvas: https://claude.ai/artifact/6WoKeKwUiiEPY2Fy4nENxa
 - Checks: tsc and eslint are clean on the preview files, and the screenshot run had no console errors.
-- Next: the owner reviews the canvas. Nothing from CON-86 to CON-93 is built before their yes. Still to do: dark-theme screenshots, and the Prices prototype `/admin/preview/prix`.
+- The owner approved the prototype on 2026-12-09; ADR 0007 is merged. The real build follows it: CON-86, CON-94 and CON-88 merged, CON-87 (views kit) in review, then CON-89 to CON-91.
+### 2026-12-09: client stage worked out, never stored (CON-88)
+
+- `lib/clients/stage.ts`: `clientStage(client, events, today)` gives Nouveau contact, Devis envoyé, En commande, Livré, À relancer or Inactif, from requests, quotes and orders. An open order wins, then a sent quote (À relancer from 14 days), then an open request, then the last delivery (Livré for 60 days, À relancer from 6 months). Thresholds are named constants at the top.
+- Web orders have no client id: matched by phone through `toE164`. A row tied to another client is never pulled in by a shared phone.
+- Checks: `npx vitest run lib/clients/stage.test.ts` 17/17 (written first); tsc and eslint clean. No UI yet: the Clients board will read it.
+
+### 2026-12-09: sidebar rail shows sections, not entries (CON-94)
+
+- `lib/admin/nav.ts`: each section has its own `icon` (Ventes a bag, Atelier a wrench, Prix a badge, Stock a warehouse, Catalogue a library, Pilotage a gauge), never one of its entries' icons; a unit test holds that.
+- Shell: on the folded rail a section is one icon; hover, click or Enter opens a flyout of its entries (Astryx `SideNavItem` with children, so arrows and Esc come with it). The section holding the current page shows as selected. Rail goes from 18 icons to 9 for the owner. Open sidebar and phone drawer unchanged.
+- Checks: `npm run check` green (three 3D tests timed out once under machine load, passed alone); `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with rail, flyout, follow, selected and keyboard checks.
+
+### 2026-12-09: sidebar sections that fold (CON-86)
+
+- `lib/admin/ui-cookie.ts`: the one `adm-ui` cookie of ADR 0007 (rail, folded sections, layout per page), zod-checked, salvages a partly wrong value, stays under 1 KB. 8 unit tests.
+- `lib/admin/nav.ts`: every section has a stable `key` (never rename one: it is stored in the cookie). New "Prix" section (Tarifs, Promotions) marked `soon`, so it stays hidden until CON-78 and CON-80 ship those pages.
+- Shell: sections fold (150 ms, off under reduced motion), the one holding the current page never folds, `[` folds the rail (not while typing), all kept in the cookie and read by the layout, so a reload paints the right state with no jump. The phone drawer folds the same sections and ignores the desk rail. Icons move a little on hover (tap, lift, turn, pop; `admin.css`).
+- Checks: `npm run check` green; `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with new fold, rail, reload and drawer checks.
+
+
+### 2026-12-09: promotions engine (CON-79)
+
+- ADR 0006: one `promotions` table, applied only inside `priceFor`, best single discount per line, copied onto the order.
+- `lib/shop/promotions.ts` (pure, 17 unit tests), `priceFor(c, rates, deal)` returns `was` and `promotion`. `priceLine` now prices studio pieces through `priceFor` too.
+- Checkout loads promotions (public ones cached with the "shop" tag, a typed code looked up on the server) and stores `was` and `promo` in `shop_orders.lines`. `convert_shop_order` writes list price plus `discount_c`.
+- Not done here: the admin screen (CON-80), struck-through prices on pages and a code field in the checkout form (CON-81). Until CON-81 only the checkout applies promotions.
+- `lib/db/types.ts`: only the `promotions` table was added by hand. `npm run db:types` on the shared local database pulls in other branches' tables.
+- Visitors can read a promotion only once it has started (`starts_at <= now()` in the policy), so a planned sale stays private until its day.
+- CI "database e2e" failed on a fresh `supabase start`: migrations run in one session, so the earlier 4-argument `pg_temp.swap` made this migration's 3-argument `swap` ambiguous. The helper is now `pg_temp.swap_promo`.
+- CI then failed in the shop browser test: `test:db` had left running public promotions, so checkout took 15 % off. Test promotions now name a product that does not exist (`test-no-such-piece`).
+- Merged #147 as `8911f93` after the live migration (applied by site-1d with the owner's yes). CON-44 (#148, `406eb52`): CI now runs `e2e:requests`.
+- Admin screen (CON-72/CON-80): keep `promotions.name` as it is (not null); the screen generates the name. "Arrêter" is an update to `active = false`.
 
 ### 2026-12-09: one Orders list (CON-42 part 2); CON-61 and CON-42 part 1 merged
 - Merged #143 (CON-61) as `d457bf3` and #141 (CON-42 part 1) as `6b54fea`.

@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
+import { ConfirmDialog, toast } from "@/components/admin/ui";
 import { Alert } from "../../../Alert";
 import { Field } from "../../../Field";
 import { type ClientValues, saveClient, setBlocked } from "../actions";
@@ -43,19 +44,31 @@ export function BlockButton({ id, blocked }: { id: string; blocked: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string>();
   const [busy, run] = useTransition();
-  const go = (b: boolean) => run(async () => { setError((await setBlocked(id, b)).error); setConfirm(false); });
+  // one place for both directions; blocking offers an Undo in the toast, since it is easy to take back
+  const go = async (b: boolean) => {
+    const r = await setBlocked(id, b);
+    setError(r.error);
+    if (!r.error) {
+      toast(b ? "Client bloqué" : "Client débloqué", b ? { action: { label: "Annuler", onAction: () => { void setBlocked(id, false); } } } : undefined);
+    }
+  };
   return (
     <div className="stack-s">
       {blocked ? (
-        <div className="row"><button type="button" className="btn btn-quiet btn-small" data-unblock disabled={busy} onClick={() => go(false)}>Débloquer</button></div>
-      ) : confirm ? (
-        <div className="row">
-          <button type="button" className="btn btn-danger btn-small" data-block-confirm disabled={busy} onClick={() => go(true)}>Confirmer le blocage</button>
-          <button type="button" className="btn btn-quiet btn-small" onClick={() => setConfirm(false)}>Annuler</button>
-        </div>
+        <div className="row"><button type="button" className="btn btn-quiet btn-small" data-unblock disabled={busy} onClick={() => run(() => go(false))}>Débloquer</button></div>
       ) : (
         <div className="row"><button type="button" className="btn btn-danger btn-small" data-block onClick={() => setConfirm(true)}>Bloquer ce client</button></div>
       )}
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        tone="danger"
+        title="Bloquer ce client ?"
+        description="Ses prochaines demandes iront directement dans « Indésirables ». Vous pouvez le débloquer à tout moment."
+        confirmLabel="Confirmer le blocage"
+        confirmProps={{ "data-block-confirm": "" }}
+        onConfirm={() => go(true)}
+      />
       {error && <Alert kind="bad">{error}</Alert>}
     </div>
   );

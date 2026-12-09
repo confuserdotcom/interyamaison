@@ -1058,3 +1058,18 @@
 .adm .studio-wait.muted { color: var(--ink-3); letter-spacing: 0.08em; }
 .adm .studio-frame[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--a-sheen) 50%, transparent 70%); background-size: 200% 100%; animation: studio-sheen 1.4s linear infinite; }
 @keyframes studio-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+
+/* Sidebar icon motion (CON-86). Small and short (<= 400 ms, most under 300), only on hover, keyboard
+   focus and the page that just opened; nothing moves when the person asked for reduced motion. */
+.nav-ic { display: inline-flex; transform-origin: 50% 60%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="tap"] { animation: nav-tap .32s cubic-bezier(.2, 0, 0, 1); }
+  [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="lift"] { animation: nav-lift .28s cubic-bezier(.2, 0, 0, 1); }
+  [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="turn"] { animation: nav-turn .4s cubic-bezier(.2, 0, 0, 1); }
+  [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="pop"],
+  [data-nav="side"] [aria-current="page"] .nav-ic { animation: nav-pop .26s cubic-bezier(.2, 0, 0, 1); }
+}
+@keyframes nav-tap { 40% { transform: rotate(-18deg); } 70% { transform: rotate(6deg); } }
+@keyframes nav-lift { 45% { transform: translateY(-2px); } }
+@keyframes nav-turn { to { transform: rotate(90deg); } }
+@keyframes nav-pop { 45% { transform: scale(1.14); } }
