@@ -2,7 +2,9 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
 import { type Product, SEED_PRODUCTS } from "./catalog";
+import { supabaseService } from "@/lib/supabase/service";
 import { cleanOff } from "./options";
+import { type Promotion, normCode, rowToPromotion } from "./promotions";
 import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
 
 export type Review = { author: string; city: string | null; rating: number; body: string; product: string | null; photo: string | null };
@@ -63,6 +65,44 @@ export async function getShopSettings(): Promise<ShopSettings> {
     console.warn("[getShopSettings] using defaults:", e instanceof Error ? e.message : e);
     return DEFAULT_SETTINGS;
   }
+}
+
+const PROMO_COLUMNS = "id, name, scope, categories, products, kind, value, starts_at, ends_at, code, active";
+const promoRows = (rows: unknown[] | null) => (rows ?? []).map(rowToPromotion).filter((p): p is Promotion => !!p);
+
+// Promotions without a code, as a visitor may see them (RLS: on, no code, not ended). Cached with
+// the shop; priceFor still checks start and end against the clock, so a cached list never applies
+// one outside its dates.
+const publicPromotions = unstable_cache(
+  async (): Promise<Promotion[]> => {
+    const sb = supabasePublic();
+    if (!sb) return [];
+    const { data, error } = await sb.from("promotions").select(PROMO_COLUMNS).abortSignal(TIMEOUT(4000));
+    if (error) throw new Error(`promotions: ${error.message}`);
+    return promoRows(data);
+  },
+  ["shop-promotions"],
+  { tags: ["shop"], revalidate: 300 },
+);
+
+/**
+ * The promotions priceFor should know about (ADR 0006): the public ones, plus the one behind
+ * `code` when the visitor typed one. A code is looked up on the server only, never listed to the
+ * browser. Any failure, a missing table included, means "no promotions": list prices, never an error.
+ */
+export async function getPromotions(code?: string): Promise<Promotion[]> {
+  const typed = normCode(code);
+  const [open, coded] = await Promise.all([
+    publicPromotions().catch((e) => {
+      console.warn("[getPromotions] none:", e instanceof Error ? e.message : e);
+      return [] as Promotion[];
+    }),
+    typed && /^[A-Z0-9]{3,24}$/.test(typed) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? supabaseService().from("promotions").select(PROMO_COLUMNS).eq("code", typed).eq("active", true).abortSignal(TIMEOUT(4000))
+          .then(({ data, error }) => (error ? [] : promoRows(data)), () => [] as Promotion[])
+      : Promise.resolve([] as Promotion[]),
+  ]);
+  return [...open, ...coded];
 }
 
 const reviewsFromDb = unstable_cache(

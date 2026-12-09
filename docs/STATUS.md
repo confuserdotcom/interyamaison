@@ -12,6 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-66: PR from `alaerattale001/con-66-admin-redesign-3b-request-detail-as-a`, merge on green CI; next CON-42 | CON-42, CON-43, CON-66 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox) as `34f476d`. |
+| Promotions engine (ADR 0006) | `alaerattale001/con-79-promotions-engine`, worktree `../site-con-79` | CON-79 | PR open, **do not merge** until the owner says yes to running `20261217000001_promotions` on the live database. Applied on the local database only. |
 | Lived-in rooms: draped cloth | PR #134, worktree `../site-con-48` | CON-48 | CI red on purpose until the owner runs `node scripts/rooms/publish.mjs --yes` (two lite sets were repacked to fit 1.5 MB). Then commit the rewritten `lib/roomFiles.json`, CI goes green, merge. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -58,9 +59,18 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 ## Blocked, or waiting for the owner
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
+- CON-79 promotions: the owner says yes to the live migration `20261217000001_promotions` (new table plus a change to `convert_shop_order`) and looks at the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap). Then apply it (`docs/runbooks/db.md`), then merge.
 - CON-62 studio baselines: the owner sets `NEXT_PUBLIC_POSTHOG_KEY` in Vercel production (and a separate key, or none, for previews). Then 14 days of visits.
 
 ## Session log
+
+### 2026-12-09: promotions engine (CON-79)
+
+- ADR 0006: one `promotions` table, applied only inside `priceFor`, best single discount per line, copied onto the order.
+- `lib/shop/promotions.ts` (pure, 17 unit tests), `priceFor(c, rates, deal)` returns `was` and `promotion`. `priceLine` now prices studio pieces through `priceFor` too.
+- Checkout loads promotions (public ones cached with the "shop" tag, a typed code looked up on the server) and stores `was` and `promo` in `shop_orders.lines`. `convert_shop_order` writes list price plus `discount_c`.
+- Not done here: the admin screen (CON-80), struck-through prices on pages and a code field in the checkout form (CON-81). Until CON-81 only the checkout applies promotions.
+- `lib/db/types.ts`: only the `promotions` table was added by hand. `npm run db:types` on the shared local database pulls in other branches' tables.
 
 ### 2026-12-07: a saved design keeps where it started (CON-61)
 
