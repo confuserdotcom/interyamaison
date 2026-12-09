@@ -5,7 +5,7 @@
  * camera move lives in components/studio/CameraRig.tsx.
  */
 
-import { FRAME_DEPTH, type MirrorSpec, glassDepth, placement, shapeOutline, spots } from "./mirror";
+import { FRAME_DEPTH, type MirrorSpec, glassDepth, outerOutline, placement, spots } from "./mirror";
 import { type WallSize, roomBox } from "./rooms";
 
 export type V3 = [number, number, number];
@@ -55,7 +55,7 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: V3) => scale(a, 1 / Math.hypot(...a));
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame" | "custom"> & Partial<Pick<MirrorSpec, "arr" | "gap" | "ww" | "wh" | "room">>;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "x" | "qty" | "mount" | "y" | "frame" | "custom"> & Partial<Pick<MirrorSpec, "arr" | "gap" | "ww" | "wh" | "room" | "fo" | "pm">>;
 
 /** Turns a direction in the mirror's own frame (it may lean) into the room's. */
 function tilt(spec: Spec, [x, y, z]: V3): V3 {
@@ -76,7 +76,8 @@ function attempt(spec: Spec, side: 1 | -1, aspect: number, up: 1 | -1, az: numbe
   const at = spots(spec);
   const far = at.reduce((a, b) => (side * b.x > side * a.x || (b.x === a.x && b.dy > a.dy) ? b : a));
   const cx = far.x / 100, dy = far.dy / 100;
-  const o = shapeOutline(spec);
+  // the outside of the piece: the panel when the frame has its own outline (CON-71)
+  const o = outerOutline(spec);
   // the corner: the point furthest out towards the top and the chosen side
   let best = o[0];
   for (const p of o) if (side * p[0] + 0.8 * p[1] > side * best[0] + 0.8 * best[1]) best = p;

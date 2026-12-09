@@ -13,6 +13,8 @@ export const EXAMPLES: Example[] = [
     config: { from: "studio", spec: { ...DEFAULT_SPEC, width: 80, height: 120 } } },
   { id: "mirror-round-70", family: "mirror", label: { fr: "Miroir rond 70 cm", en: "Round mirror 70 cm" },
     config: { from: "studio", spec: { ...DEFAULT_SPEC, shape: "round", width: 70, height: 70 } } },
+  { id: "mirror-round-in-square", family: "mirror", label: { fr: "Miroir rond dans un cadre carré 90 cm, chêne", en: "Round mirror in a 90 cm square frame, oak" },
+    config: { from: "studio", spec: { ...DEFAULT_SPEC, shape: "round", frame: "oak", fo: "square", pm: 10, width: 90, height: 90 } } },
   { id: "neon-90", family: "neon", label: { fr: "Néon 90 cm", en: "Neon 90 cm" }, config: { from: "studio", spec: defaultPiece("neon") } },
   { id: "neon-90-rgb", family: "neon", label: { fr: "Néon 90 cm, couleurs RVB", en: "Neon 90 cm, RGB" },
     config: { from: "studio", spec: { ...(defaultPiece("neon") as Extract<ReturnType<typeof defaultPiece>, { kind: "neon" }>), color: "rgb" } } },

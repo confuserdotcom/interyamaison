@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, floorStand, fromQuery, heightRange, measure, placement,
   normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
+  frameFit, frameOutlineIds, glassSize, hasPanel, outerOutline, withOutline,
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
 import { shapeIds } from "./site";
@@ -311,7 +312,7 @@ describe("your own design", () => {
 describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
-      room: "salon", wall: "sage", floor: "travertine", decor: "lived", style: "riad", shape: "oval", width: 70, height: 120, frame: "none", thickness: "wide", glass: "bronze",
+      room: "salon", wall: "sage", floor: "travertine", decor: "lived", style: "riad", shape: "oval", width: 70, height: 120, frame: "none", fo: "follow", pm: 10, thickness: "wide", glass: "bronze",
       bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
       arr: "gallery", gap: 25, ww: 420, wh: 260, custom: null,
     });
@@ -413,5 +414,73 @@ describe("the buyer's wall size", () => {
       expect(enterRoom(spec, "office").style).toBe(style);
     }
     expect(fromQuery(new URLSearchParams("st=baroque")).style).toBe("moderne");
+  });
+});
+
+describe("a frame with its own outline (CON-71)", () => {
+  const framed = (patch: Partial<MirrorSpec> = {}) => normalize(spec({ shape: "round", frame: "oak", fo: "square", pm: 10, width: 90, height: 90, ...patch }));
+
+  it("fits a round glass inside a square panel, the margin away from its edge", () => {
+    const s = framed();
+    const g = glassSize(s);
+    expect(g.w).toBeCloseTo(70, 0);
+    expect(g.h).toBeCloseTo(g.w, 5);
+    const f = frameFit(s as MirrorSpec & { fo: "square" });
+    // every glass point is inside the panel
+    const half = 0.45;
+    for (const [x, y] of f.glass) expect(Math.abs(x) <= half && Math.abs(y) <= half).toBe(true);
+  });
+
+  it("keeps the glass at least 20 cm wide by shrinking the margin", () => {
+    const s = framed({ width: 40, height: 40, pm: 40 });
+    expect(s.pm).toBe(10);
+    expect(glassSize(s).w).toBeGreaterThanOrEqual(19.9);
+  });
+
+  it("makes square, round and sun panels as tall as they are wide", () => {
+    for (const fo of ["square", "round", "sun"] as const) {
+      const s = framed({ fo, width: 90, height: 140 });
+      expect(s.height).toBe(s.width);
+    }
+  });
+
+  it("drops the panel on a frameless mirror and keeps the glass's size", () => {
+    const s = normalize({ ...framed(), frame: "none" });
+    expect(s.fo).toBe("follow");
+    expect(hasPanel(s)).toBe(false);
+    expect(s.width).toBe(70);
+  });
+
+  it("grows the piece by the margin when a panel is added, and gives it back when removed", () => {
+    const glassOnly = normalize(spec({ shape: "round", frame: "oak", width: 70, height: 70 }));
+    const withPanel = normalize(withOutline(glassOnly, "square"));
+    expect(withPanel.width).toBe(90);
+    expect(glassSize(withPanel).w).toBeCloseTo(70, 0);
+    expect(normalize(withOutline(withPanel, "follow")).width).toBe(70);
+  });
+
+  it("draws every outline as a closed shape the size asked", () => {
+    for (const fo of frameOutlineIds) {
+      const pts = outerOutline(framed({ fo, shape: "rect", width: 80, height: 120 }));
+      const xs = pts.map((p) => p[0]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.8, 1);
+      expect(area(pts)).toBeGreaterThan(0.2);
+    }
+  });
+
+  it("counts the panel in the weight", () => {
+    const s = framed();
+    const glassOnly = normalize(spec({ shape: "round", frame: "oak", width: Math.round(glassSize(s).w), height: 70 }));
+    expect(measure(s).weightKg).toBeGreaterThan(measure(glassOnly).weightKg + 3);
+  });
+
+  it("round-trips through the link, and leaves old links as they were", () => {
+    const s = framed({ pm: 15 });
+    const q = toQuery(s);
+    expect(q).toMatch(/fo=square/);
+    expect(q).toMatch(/pm=15/);
+    expect(fromQuery(new URLSearchParams(q))).toEqual(s);
+    expect(toQuery(framed({ pm: 10 }))).not.toMatch(/pm=/);
+    expect(toQuery(normalize(spec({ frame: "oak" })))).not.toMatch(/fo=/);
   });
 });

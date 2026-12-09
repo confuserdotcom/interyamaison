@@ -4,7 +4,7 @@
 // (TTC) and editable from the admin (shop_settings.rates); the defaults are
 // test values until the owner sets the real ones.
 
-import { type MirrorSpec, area, perimeter, shapeOutline } from "@/lib/mirror";
+import { type MirrorSpec, area, hasPanel, outerOutline, perimeter, shapeOutline } from "@/lib/mirror";
 import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
 import { type PieceSpec, neonTubeM } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
@@ -15,6 +15,10 @@ export type Rates = {
     frameM: { brass: number; oak: number; walnut: number; black: number; none: number };
     thickness: { thin: number; regular: number; wide: number };
     shapeExtra: { arch: number; round: number; rect: number; oval: number; organic: number; sun: number };
+    /** a frame panel of its own outline (CON-71), per m² of panel around the glass, by finish */
+    panelM2: { brass: number; oak: number; walnut: number; black: number };
+    /** surcharge on the panel for its outline */
+    outlineExtra: { rect: number; square: number; rounded: number; round: number; oval: number; arch: number; hex: number; oct: number; sun: number; organic: number };
     bevelPct: number;
     antifogM2: number;
     ledBase: number;
@@ -35,6 +39,9 @@ export const DEFAULT_RATES: Rates = {
     frameM: { brass: 320, oak: 260, walnut: 300, black: 220, none: 0 },
     thickness: { thin: 0.85, regular: 1, wide: 1.35 },
     shapeExtra: { arch: 0.1, round: 0.05, rect: 0, oval: 0.08, organic: 0.2, sun: 0.35 },
+    // approved by the owner on 2026-12-09 as starting values, editable in the price editor (ADR 0010)
+    panelM2: { black: 650, oak: 850, walnut: 950, brass: 1100 },
+    outlineExtra: { rect: 0, square: 0, rounded: 0, round: 0.05, oval: 0.08, arch: 0.1, hex: 0.08, oct: 0.08, sun: 0.35, organic: 0.2 },
     bevelPct: 0.12,
     antifogM2: 650,
     ledBase: 380,
@@ -65,14 +72,19 @@ export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimat
   const m = r.mirror;
   const pts = shapeOutline(s);
   const a = area(pts), p = perimeter(pts);
+  // the outside: the panel when the frame has its own outline (CON-71), else the glass itself
+  const outer = hasPanel(s) ? outerOutline(s) : pts;
+  const outerP = perimeter(outer);
   // a visitor's own design is cut free-hand like the organic shape, and priced like it
   const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[s.shape === "custom" ? "organic" : s.shape]) * (s.bevel ? 1 + m.bevelPct : 1);
-  const frame = s.frame === "none" ? 0 : p * m.frameM[s.frame] * m.thickness[s.thickness];
-  const led = s.led === "none" ? 0 : m.ledBase + p * m.ledM;
+  const panel = hasPanel(s) ? Math.max(0, area(outer) - a) * m.panelM2[s.frame] * (1 + m.outlineExtra[s.fo]) : 0;
+  const frame = s.frame === "none" ? 0 : outerP * m.frameM[s.frame] * m.thickness[s.thickness];
+  // a light behind runs round the outside; a light in front runs round the glass
+  const led = s.led === "none" ? 0 : m.ledBase + (s.led === "back" ? outerP : p) * m.ledM;
   const fog = s.antifog ? Math.max(150, a * m.antifogM2) : 0;
-  const each = Math.max(m.min, glass + frame + led + fog);
+  const each = Math.max(m.min, glass + panel + frame + led + fog);
   return est(each * s.qty, m.min, r.spread, [
-    { label: "glass", amount: Math.round(glass) }, { label: "frame", amount: Math.round(frame) },
+    { label: "glass", amount: Math.round(glass) }, { label: "panel", amount: Math.round(panel) }, { label: "frame", amount: Math.round(frame) },
     { label: "led", amount: Math.round(led) }, { label: "antifog", amount: Math.round(fog) },
   ].filter((l) => l.amount > 0));
 }

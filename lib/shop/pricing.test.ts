@@ -123,3 +123,29 @@ describe("priceFor (one price for product page, studio and cart)", () => {
     }
   });
 });
+
+describe("a frame with its own outline (CON-71)", () => {
+  const roundInSquare = "s=round&w=90&h=90&f=oak&fo=square";
+  const plainRound = "s=round&w=70&h=70&f=oak";
+
+  it("adds the panel at its rate, with the outline's surcharge", () => {
+    const e = mirrorEstimate(fromQuery(new URLSearchParams(roundInSquare)), DEFAULT_RATES);
+    const panel = e.lines.find((l) => l.label === "panel")!;
+    // 0.81 m² panel minus a 70 cm round glass ≈ 0.425 m², oak 850 DH/m², square 0 %
+    expect(panel.amount).toBeGreaterThan(330);
+    expect(panel.amount).toBeLessThan(390);
+  });
+
+  it("costs more than the same glass with a frame that hugs it", () => {
+    const a = mirrorEstimate(fromQuery(new URLSearchParams(roundInSquare)), DEFAULT_RATES);
+    const b = mirrorEstimate(fromQuery(new URLSearchParams(plainRound)), DEFAULT_RATES);
+    expect(a.low).toBeGreaterThan(b.low);
+  });
+
+  it("follows the rates the owner sets", () => {
+    const rates = structuredClone(DEFAULT_RATES);
+    rates.mirror.panelM2.oak = 0;
+    const e = mirrorEstimate(fromQuery(new URLSearchParams(roundInSquare)), rates);
+    expect(e.lines.find((l) => l.label === "panel")).toBeUndefined();
+  });
+});
