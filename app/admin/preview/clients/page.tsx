@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { DEFAULT_UI } from "@/lib/admin/ui-cookie";
 import { Suspense } from "react";
 import { Shell } from "../../(app)/Shell";
 import { ClientsPreview } from "./ClientsPreview";
@@ -14,7 +15,7 @@ export const metadata = { title: "Clients (aperçu)" };
 export default function ClientsPreviewPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <Shell name="Alae" role="owner" unanswered={3} nav={<PreviewNav />}>
+    <Shell name="Alae" role="owner" unanswered={3} ui={DEFAULT_UI} nav={<PreviewNav />}>
       <Suspense>
         <ClientsPreview />
       </Suspense>

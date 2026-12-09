@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { DEFAULT_UI } from "@/lib/admin/ui-cookie";
 import { Shell } from "../../(app)/Shell";
 import { AtelierPreview } from "./AtelierPreview";
 
@@ -12,7 +13,7 @@ export const metadata = { title: "Atelier (aperçu)" };
 export default function AtelierPreviewPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <Shell name="Alae" role="owner" unanswered={3}>
+    <Shell name="Alae" role="owner" unanswered={3} ui={DEFAULT_UI}>
       <AtelierPreview />
     </Shell>
   );
