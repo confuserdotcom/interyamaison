@@ -51,7 +51,7 @@ RLS:
 - `admin_views`: a staff member reads rows they own, plus `shared` rows for a page they are allowed to open (checked with the same capability as the page). Only the owner of a row inserts, updates or deletes it.
 - `admin_prefs`: a person reads and writes only their own row.
 
-Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/admin/caps`); a hidden page is still reachable by Cmd-K and by its URL.
+Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/admin/permissions`); a hidden page is still reachable by Cmd-K and by its URL.
 
 **Client stage is not stored.** The Clients board groups by a stage worked out from requests, quotes and orders (`lib/clients/stage.ts`, CON-88), so it cannot go stale and nobody drags cards by hand. A hand-set stage would be a new column and a new ADR.
 
