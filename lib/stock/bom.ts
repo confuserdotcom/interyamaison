@@ -1,7 +1,7 @@
 // What one order item uses: glass, frame, LED, driver, anti-fog pad, mount and box,
 // worked out from the configurator design it was quoted with. Pure maths, no database.
 
-import { area, outline, perimeter, type MirrorSpec } from "@/lib/mirror";
+import { area, outerOutline, perimeter, shapeOutline, studioOutlineIds, type MirrorSpec, type StudioOutlineId } from "@/lib/mirror";
 
 export const MATERIAL_KINDS = ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
@@ -32,7 +32,7 @@ export const FRONT_LED = 0.9;
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "custom" | "frame" | "glass" | "led" | "antifog" | "mount" | "qty">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "custom" | "frame" | "fo" | "pm" | "glass" | "led" | "antifog" | "mount" | "qty">;
 
 /** reads the spec out of a stored design ({ spec: {...} }), or null when it is not one */
 export function specOf(design: unknown): Spec | null {
@@ -42,7 +42,10 @@ export function specOf(design: unknown): Spec | null {
   if (!s.shape || !(width > 0) || !(height > 0)) return null;
   return {
     shape: s.shape, width, height, custom: s.custom ?? null,
-    frame: s.frame ?? "none", glass: s.glass ?? "clear", led: s.led ?? "none",
+    frame: s.frame ?? "none",
+    // a frame of its own outline (CON-71); designs stored before it have none
+    fo: studioOutlineIds.includes(s.fo as StudioOutlineId) ? (s.fo as StudioOutlineId) : "follow", pm: Number.isFinite(Number(s.pm)) ? Number(s.pm) : 10,
+    glass: s.glass ?? "clear", led: s.led ?? "none",
     antifog: Boolean(s.antifog), mount: s.mount ?? "wall", qty: Math.max(1, Math.trunc(Number(s.qty) || 1)),
   };
 }
@@ -51,15 +54,16 @@ export function specOf(design: unknown): Spec | null {
 export function needsFor(design: unknown, itemQty = 1): Need[] {
   const s = specOf(design);
   if (!s) return [];
-  const pts = outline(s.shape, s.width, s.height, 96, s.custom);
-  const surface = area(pts), edge = perimeter(pts);
+  // the glass (fitted in its panel when the frame has its own outline); the frame and a light behind run round the outside
+  const pts = shapeOutline(s, 96);
+  const surface = area(pts), edge = perimeter(outerOutline(s, 96));
   const n = Math.max(1, Math.trunc(itemQty) || 1) * s.qty;
   const waste = s.shape === "rect" || s.shape === "custom" ? GLASS_WASTE.straight : GLASS_WASTE.round;
 
   const out: Need[] = [{ kind: "glass", variant: s.glass, qty: surface * (1 + waste) * n }];
   if (s.frame !== "none") out.push({ kind: "frame", variant: s.frame, qty: edge * (1 + FRAME_WASTE) * n });
   if (s.led !== "none") {
-    out.push({ kind: "led", variant: null, qty: edge * (s.led === "front" ? FRONT_LED : 1) * n });
+    out.push({ kind: "led", variant: null, qty: (s.led === "front" ? perimeter(pts) * FRONT_LED : edge) * n });
     out.push({ kind: "driver", variant: null, qty: n });
   }
   if (s.antifog) out.push({ kind: "antifog", variant: null, qty: n });
