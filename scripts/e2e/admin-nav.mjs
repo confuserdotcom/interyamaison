@@ -117,7 +117,8 @@ if (!phone) {
   // the rail (CON-94): one icon per section, each opening a flyout of its entries
   const R = (k) => `[data-section-rail="${k}"]`;
   check((await b.ev(`[...document.querySelectorAll('${SIDE} a')].filter((a) => a.checkVisibility()).length`)) === 4, `${tag}: the rail shows only the four primaries as links`);
-  check((await b.ev(`document.querySelectorAll('${SIDE} [data-section-rail]').length`)) === 5, `${tag}: then one icon per section`);
+  check((await b.ev(`document.querySelectorAll('${SIDE} [data-section-rail]').length`)) === 6, `${tag}: then one icon per section (Ventes, Atelier, Prix, Stock, Catalogue, Pilotage)`);
+  check(await b.ev(`!!document.querySelector('${R("prix")}')`), `${tag}: Prix is on the rail now that Tarifs exists (CON-78)`);
   await b.click(R("stock"));
   check(await b.wait(`[...document.querySelectorAll('[role=dialog] a[href="/admin/stock/suppliers"]')].some((a) => a.checkVisibility())`, 2000), `${tag}: the Stock icon opens a flyout of its entries`);
   await b.click('[role=dialog] a[href="/admin/stock/suppliers"]');
