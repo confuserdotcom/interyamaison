@@ -14,7 +14,9 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   return r.data as NonNullable<T>;
 };
 const tag = () => Math.random().toString(36).slice(2, 8).toUpperCase();
-const row = (over: Record<string, unknown> = {}) => ({ name: `Soldes ${tag()}`, scope: "all", kind: "percent", value: 10, ...over });
+// Rows are never deleted, and the browser tests run on the same database afterwards: a test
+// promotion only names a product that does not exist, so it can never discount a real checkout.
+const row = (over: Record<string, unknown> = {}) => ({ name: `Soldes ${tag()}`, scope: "products", products: ["test-no-such-piece"], kind: "percent", value: 10, ...over });
 
 beforeAll(async () => {
   [manager, staff] = await Promise.all([makeUser("manager", "Manager Promo"), makeUser("staff", "Staff Promo")]);
