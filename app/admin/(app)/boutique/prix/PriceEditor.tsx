@@ -183,7 +183,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
           </h2>
           <div className="flex flex-wrap items-end gap-3">
             <Segmented<"up" | "down"> label={t.direction} value={dir} onValueChange={setDir} options={[{ value: "up", label: t.up }, { value: "down", label: t.down }]} />
-            <NumberField label={t.pct} unit="%" value={pct} onValueChange={setPct} min={0} max={dir === "down" ? 90 : 200} step={0.5} lang={lang} controlProps={{ "data-price-pct": "" }} className="w-40" />
+            <NumberField label={t.pct} unit="%" value={pct} onValueChange={setPct} min={0} max={dir === "down" ? 90 : 200} step={0.1} largeStep={1} lang={lang} controlProps={{ "data-price-pct": "" }} className="w-40" />
             <button type="button" className={quiet} disabled={!pending} onClick={applyPending} data-price-apply>{t.apply}</button>
           </div>
           <p className="text-sm text-[var(--color-text-secondary)]">{t.pctHint}</p>
@@ -225,7 +225,9 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
                   setPct(null);
                 }}
                 min={0}
-                step={f.unit === "factor" ? 0.05 : isPct ? 1 : 5}
+                // the finest value the owner may type: the control snaps a typed value to its step
+                step={f.unit === "factor" ? 0.01 : isPct ? 0.1 : 1}
+                largeStep={f.unit === "factor" ? 0.1 : isPct ? 1 : 10}
                 lang={lang}
                 controlProps={{ "data-rate": f.path }}
               />

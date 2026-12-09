@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import {
   NumberInput,
   NumberInputControl,
@@ -26,6 +26,9 @@ const button =
  *
  * `unit` is plain text drawn after the number. For a percentage stored as 15 (not 0.15) pass
  * `unit="%"`, not a percent format.
+ *
+ * Careful: UI SDK snaps a typed value to `step` when it is committed (step 5: 1048 becomes 1050).
+ * Set `step` to the finest value a person may type, and `largeStep` (Shift, Page Up) for big moves.
  */
 export function NumberField({
   label,
@@ -39,6 +42,7 @@ export function NumberField({
   min,
   max,
   step = 1,
+  largeStep,
   required,
   disabled,
   lang = "fr",
@@ -56,6 +60,7 @@ export function NumberField({
   min?: number;
   max?: number;
   step?: number;
+  largeStep?: number;
   required?: boolean;
   disabled?: boolean;
   lang?: KitLang;
@@ -64,8 +69,30 @@ export function NumberField({
   className?: string;
 }) {
   const t = kitText(lang);
+  // In Moroccan French "." groups thousands: "3.3" would be read as 33. On a decimal field a typed
+  // "." becomes ",", so a dot from an English keyboard or a phone's decimal key means what it says.
+  // Whole-number fields keep "." as grouping ("1.250" is 1250).
+  const box = useRef<HTMLDivElement>(null);
+  const decimalComma = lang === "fr" && step < 1;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !decimalComma) return;
+    const onBefore = (e: InputEvent) => {
+      if (!(e.target instanceof HTMLInputElement) || !/^insert(Text|FromPaste|ReplacementText)$/.test(e.inputType)) return;
+      const text = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+      // a text that already has a comma uses "." as grouping ("1.250,5"): leave it to the parser
+      if (!text.includes(".") || text.includes(",")) return;
+      e.preventDefault();
+      // insertText keeps the caret, the browser's undo and the input events the control listens to
+      document.execCommand("insertText", false, text.replaceAll(".", ","));
+    };
+    el.addEventListener("beforeinput", onBefore);
+    return () => el.removeEventListener("beforeinput", onBefore);
+  }, [decimalComma]);
+
   return (
     <FormField label={label} hint={hint} error={error} name={name} className={className}>
+      <div ref={box} className="contents">
       <NumberInput
         value={value}
         defaultValue={defaultValue}
@@ -73,6 +100,7 @@ export function NumberField({
         min={min}
         max={max}
         step={step}
+        largeStep={largeStep}
         required={required}
         disabled={disabled}
         locale={lang === "fr" ? "fr-MA" : "en"}
@@ -105,6 +133,7 @@ export function NumberField({
           </NumberInputIncrement>
         </NumberInputGroup>
       </NumberInput>
+      </div>
     </FormField>
   );
 }

@@ -29,6 +29,14 @@ try {
   check(await b.ev("document.querySelector('[data-price-review]').disabled"), `${tag}: nothing to publish yet, the button waits`);
 
   const before = await b.ev("[...document.querySelectorAll('[data-example]')].map((e) => e.textContent)");
+  // a percentage with a decimal is kept as typed, not snapped to a coarser step (3,3 stays 3,3)
+  for (const typed of ["3,3", "3.3"]) {
+    await b.fill("[data-price-pct]", typed, { clear: true });
+    await b.ev("document.querySelector('[data-price-pct]').blur()");
+    await sleep(100);
+    const shown = await b.ev("document.querySelector('[data-price-pct]').value");
+    check(shown === "3,3", `${tag}: typing ${typed} keeps 3,3 % (shows ${JSON.stringify(shown)})`);
+  }
   await b.fill("[data-price-pct]", "10", { clear: true });
   await b.ev("document.querySelector('[data-price-pct]').blur()");
   check(await b.wait("!document.querySelector('[data-price-review]').disabled"), `${tag}: a percentage enables the review`);
