@@ -110,7 +110,7 @@ export function ViewBoard<T extends BoardItem>({
 
   // pointer: the grip holds the pointer; the column under it is where the card will land
   const start = useRef<{ x: number; y: number } | null>(null);
-  function onGripDown(e: PointerEvent, item: T) {
+  function onGripDown(e: PointerEvent) {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     start.current = { x: e.clientX, y: e.clientY };
@@ -204,7 +204,7 @@ export function ViewBoard<T extends BoardItem>({
                             aria-pressed={lifted}
                             data-board-grip={it.id}
                             onKeyDown={(e) => onGripKey(e, it)}
-                            onPointerDown={(e) => onGripDown(e, it)}
+                            onPointerDown={onGripDown}
                             onPointerMove={(e) => onGripMove(e, it)}
                             onPointerUp={() => onGripUp(it)}
                             onPointerCancel={() => { start.current = null; setLift(null); }}

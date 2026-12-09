@@ -98,7 +98,7 @@ export function ViewBar({
           />
         )}
 
-        <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1">
+        <div className="order-last w-full sm:order-none sm:max-w-80 sm:flex-1">
           <TextInput
             type="search"
             label={t.search}
@@ -108,7 +108,7 @@ export function ViewBar({
             value={q}
             onChange={search}
             isLoading={pending}
-            width="min(100%, 320px)"
+            width="100%"
           />
         </div>
 
