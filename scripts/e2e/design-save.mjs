@@ -25,7 +25,7 @@ const tag = `${W}×${H}`;
 const read = (b) => b.ev(`({
   search: location.search,
   rows: [...document.querySelectorAll('.sheet-rows div')].map((d) => d.textContent),
-  price: document.querySelector('.studio-amount')?.dataset.price,
+  price: document.querySelector('.studio-amount-wrap')?.dataset.price,
 })`);
 
 const designs = [

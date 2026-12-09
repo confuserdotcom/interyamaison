@@ -52,10 +52,10 @@ if (+w <= 600) {
 // a catalogue piece, a size, the order
 await b.go(`${base}/fr/produit/miroir-organique-laiton`);
 await snap("product");
-const price0 = await b.ev("document.querySelector('.buy-price').textContent");
+const price0 = await b.ev("document.querySelector('.buy-price-wrap .sr-only').textContent");
 await b.click(".opt-row .opt-btn:nth-child(2) input");
 await sleep(500);
-const price1 = await b.ev("document.querySelector('.buy-price').textContent");
+const price1 = await b.ev("document.querySelector('.buy-price-wrap .sr-only').textContent");
 ok(price0 !== price1, `size changes the price (${price0} → ${price1})`);
 await b.click(".buy-add");
 ok((await b.ev("document.querySelector('.cart-n').textContent")) === "1", "the header counts one piece");
@@ -110,7 +110,7 @@ await snap("product-neon");
 await b.go(`${base}/fr/configurateur?type=neon&text=salam&w=90`);
 await sleep(2500);
 await snap("studio-neon");
-const est = await b.ev("document.querySelector('.studio-amount')?.textContent ?? ''");
+const est = await b.ev("document.querySelector('.studio-amount-wrap .sr-only')?.textContent ?? ''");
 ok(/DH/.test(est), `the studio shows an estimate (${est})`);
 // on a phone the 3D view stays pinned over the middle of the screen: press the button directly
 await b.ev("document.querySelector('.studio-actions .btn').click()");
