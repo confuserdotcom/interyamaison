@@ -68,6 +68,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: phone taps on "add" no longer miss on the claustra page (CON-95)
+
+- Cause: the title "Moucharabieh" is one word, and at the desktop minimum of 44 px it is 390 px wide. In a 358 px column it pushed the column and the buy box past the screen (page 406 px wide on a 390 px phone), so a tap at the button's measured spot landed on the buy box. Nothing shifted after load; the page was simply too wide.
+- Fix (`app/galerie.css`, phone only): the product title scales with the screen (`clamp(2rem, 10vw, 2.75rem)`) and long words may wrap.
+- `scripts/e2e/promotions.mjs` clicks the button again like a person (`b.click`) and checks that the product page does not scroll sideways.
+- Checks: `npm run check` green (1151 tests). All 15 product pages, fr and en, at 320 and 390 px: none wider than the screen; "add" lands on claustra and mirror at 320, 390 and 1440. The promotions e2e runs in CI (it needs the seeded local database build); locally it could not show promotions in this worktree.
+
 ### 2026-12-09: promotions shown across the site (CON-81)
 
 - One price component, `components/shop/Price.tsx`: struck list price, new price, badge; readers hear "avant X, maintenant Y" / "was X, now Y". Used on product cards (catalogue, advice page), product page, 3D studio, cart, checkout, order confirmation and assistant cards. The WhatsApp order message names the old price and the promotion.
