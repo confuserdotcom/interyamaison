@@ -12,7 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Admin sidebar rail: one icon per section with a flyout | `alaerattale001/con-94-sidebar-rail-one-icon-per-section-with` | CON-94 | PR open, merge on green CI. CON-86 merged (#153). Next for this session: CON-88 (client stages, pure logic). CON-87 waits on CON-83 (form controls, another session). |
+| Client stage worked out from requests, quotes and orders | `alaerattale001/con-88-client-stage-worked-out-from-requests` | CON-88 | PR open (#157), merge on green CI. CON-94 merged (#156). Next for this session: CON-87 (views in the address), now that CON-83 is in. |
 | Price editor | `alaerattale001/con-78-price-editor-plain-fields-live` | CON-78 | Merged (#159). ADR 0008 accepted 2026-12-09. Built: rules, migration `20261218000001_shop_rate_sets` (applied to the LOCAL database only), Prices page `/admin/boutique/prix`, publish/restore actions, history, `npm run e2e:prices`. **Before use on demo or live: apply the migration there (needs the owner's yes).** |
 | Studio: Shift + Up lost on phone | worktree `../site-con-55`, not committed yet | CON-55 | Cause found (Next's `replaceState` router update drops React key events); fix is a DOM key listener. Next step in the CON-55 handover comment. |
 
@@ -65,13 +65,28 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: price editor review (CON-78)
+
+- A second pass over CON-78 and the CON-83 kit found and fixed:
+  - removing a staff account was refused: the append-only trigger also blocked the database's own `on delete set null`. It now allows only that one change, with a db test.
+  - `saveShop` (Boutique settings) could silently overwrite a price publish made meanwhile: it now checks `version`.
+  - a % typed on one family carried over to the next tab; undo failures were silent; dates could differ between server and browser; the first examples were empty; leaving with unsaved changes gave no warning; restoring the live set published a copy.
+  - `NumberField`: UI SDK snaps a typed value to `step` (3,3 % became 3,5 %; 1048 DH became 1050), and in fr-MA a typed "3.3" meant 33. Steps are now the finest allowed value with `largeStep` for big moves, and a "." on French decimal fields becomes ",".
+- Found, not fixed (pre-existing): the same trigger bug on invoices, CON-96.
+- Checks: `npm run check` 1099 tests; db tests 199/199; `scripts/e2e/prices.mjs` ALL PASSED at 1440×900 and 390×844 (env from `npx supabase status -o json`, so a worktree can run DB e2e without `.env.local`).
+
 ### 2026-12-09: form controls (CON-83), price editor started (CON-78)
 
 - CON-83 merged (#154): `components/admin/ui/` now has `FormField`, `NumberField`, `SelectField`, `ConfirmDialog`, `toast()` + `<Toaster />` (mounted in `app/admin/Providers.tsx`). Used on automations wait, billing VAT, client block. Tests with `checkPattern` in `components/admin/ui/kit.test.tsx`; component tests opt in to jsdom with `// @vitest-environment jsdom` (setup: `tests/dom-setup.ts`). New dev dependencies, pinned: jsdom, @testing-library/react, dom, user-event, jest-dom.
 - CON-78: `lib/shop/rateEdit.ts` (round to 10 MAD; a % change scales only MAD rates; labels and units for all 43 rates; diff), 15 tests. ADR 0008 accepted, PR #159 merged: migration, Prices page, publish/restore, history, `e2e:prices`.
 - Owner delegated the open points: ADR 0008 accepted; rates under 100 MAD round to 5 (others to 10); anti-fog moves with mirror changes. Migration applied to the LOCAL database only.
-- Local note: a worktree cannot read `.env.local` (deny rule), so DB e2e runs only in CI there.
 - Next step: owner's yes to apply `20261218000001_shop_rate_sets.sql` to demo/live; then try the page there. CON-80 (Promotions) can reuse `ConfirmDialog`, `NumberField`, `toast`.
+
+### 2026-12-09: client stage worked out, never stored (CON-88)
+
+- `lib/clients/stage.ts`: `clientStage(client, events, today)` gives Nouveau contact, Devis envoyé, En commande, Livré, À relancer or Inactif, from requests, quotes and orders. An open order wins, then a sent quote (À relancer from 14 days), then an open request, then the last delivery (Livré for 60 days, À relancer from 6 months). Thresholds are named constants at the top.
+- Web orders have no client id: matched by phone through `toE164`. A row tied to another client is never pulled in by a shared phone.
+- Checks: `npx vitest run lib/clients/stage.test.ts` 17/17 (written first); tsc and eslint clean. No UI yet: the Clients board will read it.
 
 ### 2026-12-09: sidebar rail shows sections, not entries (CON-94)
 
