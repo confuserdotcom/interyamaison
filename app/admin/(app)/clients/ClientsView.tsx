@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useCallback, useMemo } from "react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Info, Star } from "lucide-react";
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader, useSelection } from "@/components/admin/ui";
 import { ViewBar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
 import { formatPhone } from "@/lib/admin/phone";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import type { Channel } from "@/lib/clients/board";
 import { STAGE_LABEL, type Stage } from "@/lib/clients/stage";
+import { ClientsBulk } from "./ClientsBulk";
 import { CLIENT_SORTS, clientFields, clientsView, type Lang } from "./spec";
 
 /** one client as the page shows it: plain data, worked out on the server */
@@ -120,6 +122,13 @@ export function ClientsView({
       </span>
     );
 
+  // the board is read-only and has no boxes; the list and the cards share one selection
+  const order = useMemo(() => (query.view === "board" ? [] : items.map((c) => c.id)), [items, query.view]);
+  const byId = useMemo(() => new Map(items.map((c) => [c.id, c])), [items]);
+  const name = useCallback((id: string) => byId.get(id)?.name ?? "", [byId]);
+  const { select, ids, clear } = useSelection(order, name, lang);
+  const chosen = ids.map((id) => byId.get(id)!).filter(Boolean);
+
   return (
     // the board needs the room: six stage columns do not fit the 880 px reading width (admin.css .page > *)
     <div className={`flex flex-col gap-4 ${query.view === "board" && items.length ? "!max-w-none" : ""}`} data-clients>
@@ -170,6 +179,7 @@ export function ClientsView({
       ) : query.view === "cards" ? (
         <ViewCards
           label="Clients"
+          select={select}
           items={items.map((c) => ({
             id: c.id,
             href: href(c),
@@ -193,6 +203,7 @@ export function ClientsView({
             rowKey={(c) => c.id}
             href={href}
             lang={lang}
+            select={select}
             columns={[
               {
                 key: "name",
@@ -217,6 +228,7 @@ export function ClientsView({
           />
         </div>
       )}
+      <ClientsBulk chosen={chosen} onClear={clear} lang={lang} />
     </div>
   );
 }

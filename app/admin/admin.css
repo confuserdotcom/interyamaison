@@ -740,6 +740,11 @@
 .adm .board-card a.board-link { display: grid; gap: 2px; color: inherit; text-decoration: none; min-height: 44px; }
 .adm .board-card a.board-link:hover strong { text-decoration: underline; }
 .adm .board-card form .btn { width: 100%; }
+/* CON-92: the tick box sits in the card's corner, clear of the name */
+.adm .board-card { position: relative; }
+.adm .board-card .board-box { position: absolute; top: 2px; right: 2px; }
+.adm .board-card:has(.board-box) a.board-link { padding-right: 40px; }
+.adm .board-card:has(.board-box input:checked) { border-color: var(--color-accent, var(--ink)); }
 .adm .photo-add { display: grid; gap: 8px; }
 @media (min-width: 600px) { .adm .photo-add { grid-template-columns: 1fr auto; align-items: end; } }
 .adm .photo-add .btn { cursor: pointer; position: relative; }
@@ -1073,3 +1078,13 @@
 @keyframes nav-lift { 45% { transform: translateY(-2px); } }
 @keyframes nav-turn { to { transform: rotate(90deg); } }
 @keyframes nav-pop { 45% { transform: scale(1.14); } }
+
+/* Toasts sit above the phone's tab bar, and above a selection bar while one is open, so a toast
+   never covers the button the person is about to press next (CON-92). Unlayered, so it wins over
+   the utility classes on the region. --adm-tabbar-h is 0 from md up. */
+.adm-toasts { bottom: var(--adm-tabbar-h, 0px); }
+.adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 8.5rem); }
+@media (width >= 40rem) {
+  .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 1rem); }
+  .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
+}

@@ -11,6 +11,8 @@ describe("readKey: one key map for the whole admin", () => {
     expect(readKey(k("j"), false)).toEqual({ kind: "next" });
     expect(readKey(k("k"), false)).toEqual({ kind: "prev" });
     expect(readKey(k("x"), false)).toEqual({ kind: "select" });
+    // Shift+x reads as "X": it still selects, and the click carries Shift for a range
+    expect(readKey(k("X"), false)).toEqual({ kind: "select" });
     expect(readKey(k("Escape"), false)).toEqual({ kind: "clear" });
     expect(readKey(k("?"), false)).toEqual({ kind: "help" });
   });
