@@ -23,8 +23,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     sb.from("requests").select("id", { count: "exact", head: true }).eq("status", "new").is("first_reply_at", null),
     // saved views (CON-90): RLS returns this person's own plus the team's shared ones they may open
     sb.from("admin_views").select("id, page, name, query, shared, owner_id").order("position").order("created_at").limit(200),
-    // this person's own sidebar (CON-91) and language (CON-97); RLS returns only their row
-    sb.from("admin_prefs").select("nav, lang").eq("user_id", me.id).maybeSingle(),
+    // this person's own sidebar (CON-91) and language (CON-97); RLS returns only their row.
+    // "*" rather than "nav, lang": a database without the lang column yet still returns nav
+    sb.from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle(),
   ]);
   const saved: SavedView[] = (views.data ?? []).map((v) => ({ id: v.id, page: v.page, name: v.name, query: v.query, shared: v.shared, mine: v.owner_id === me.id }));
   // a language chosen on another device: this one adopts it (cookie, then a redraw)
