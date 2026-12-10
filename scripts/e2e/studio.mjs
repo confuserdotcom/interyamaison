@@ -98,8 +98,9 @@ async function pickMoment(id) {
 
 // the back LED really lights the wall beside the mirror, in the evening most of all
 // (a strip of wall just right of an 80 x 160 arch, measured on the screenshot)
-// on a phone the camera frames the mirror differently, so the strip moves
-const besideMirror = w < 600 ? [0.615, 0.25, 0.025, 0.2] : [0.605, 0.32, 0.03, 0.12];
+// on a phone the camera frames the mirror differently, so the strip moves (and since CON-63 the
+// picture sits above the chips at the bottom, a little smaller: the strip moves out with the frame)
+const besideMirror = w < 600 ? [0.64, 0.25, 0.025, 0.2] : [0.605, 0.32, 0.03, 0.12];
 // plain wall well away from the mirror, at the same height: the light the room gives anyway.
 // The glow is measured against it in the same screenshot, so exposure drifting between two
 // page loads (the studio light arriving, a frame not yet settled) cannot fake or hide it.
@@ -130,8 +131,9 @@ await load("r=living&w=120&h=160");
 const r = await box();
 await b.ev(`window.scrollTo(0, ${Math.max(0, r.y - 10)})`); await sleep(400);
 const top = r.y - (await b.ev("scrollY"));
-// the mirror hangs in the middle of the wall, a little above the centre of the view
-const mx = r.x + r.w * 0.5, my = top + r.h * 0.42;
+// the mirror hangs in the middle of the wall, a little above the centre of the view; on a phone
+// the picture is framed above the chips at the bottom (CON-63), so the mirror sits higher
+const mx = r.x + r.w * 0.5, my = top + r.h * (w < 600 ? 0.25 : 0.42);
 const before = await query();
 const mouse = (type, x, y, buttons = 1) => b.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
 await mouse("mousePressed", mx, my);
@@ -144,7 +146,8 @@ check(+after.x > +before.x, `dragging the mirror right moves it right (x ${befor
 // dragging the empty floor turns the room instead, and leaves the mirror where it is
 const s1 = await shot("orbit-before");
 // low on the left: empty wall and floor, clear of the buttons along the bottom edge
-const fx = r.x + r.w * 0.12, fy = top + Math.min(r.h, h) * 0.72;
+// (on a phone the chips take the bottom quarter of the view: stay above them)
+const fx = r.x + r.w * 0.12, fy = top + Math.min(r.h, h) * (w < 600 ? 0.6 : 0.72);
 await mouse("mousePressed", fx, fy);
 for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", fx + i * 18, fy); await sleep(30); }
 await mouse("mouseReleased", fx + 216, fy, 0);
