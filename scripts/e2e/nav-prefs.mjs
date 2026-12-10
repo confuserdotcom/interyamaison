@@ -70,7 +70,7 @@ async function closeEditor(b) {
 const b = await open(w, h);
 await loginAs(b, base, team.staff);
 await b.go(`${base}/admin`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 
 // ---- the editor lists every section with its entries
 await openEditor(b);
@@ -102,12 +102,12 @@ check(saved, `${tag}: the choice is saved in admin_prefs`);
 
 // ---- after a reload it is still gone; the page itself still opens by its link, greyed while open
 await b.go(`${base}/admin`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 await sidebar(b);
 check(!(await keysIn(b)).includes(target.key), `${tag}: still hidden after a reload`);
 await closeSidebar(b);
 await b.go(`${base}${href}`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 check((await b.url()).startsWith(href), `${tag}: a hidden page still opens by its link`);
 await sidebar(b);
 check(await b.ev(`!!document.querySelector('${SIDE} [data-nav-key="${target.key}"][data-muted]')`), `${tag}: while open, its entry shows greyed`);
@@ -129,7 +129,7 @@ await closeSidebar(b);
 const m = await open(w, h);
 await loginAs(m, base, team.artisan);
 await m.go(`${base}/admin`);
-await m.wait("!!document.querySelector('main h1')", 8000);
+await m.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 await sidebar(m);
 const theirs = await keysIn(m);
 check(theirs[0] === "today", `${tag}: another person's sidebar keeps its order (${theirs.slice(0, 3).join(",")})`);

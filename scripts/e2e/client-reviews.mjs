@@ -48,7 +48,7 @@ const silent = await delivered(`Karim Idrissi ${run}`, "Oujda");
 
 const roomy = async (b, name) => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll('main button, main a.btn, main input:not([type=hidden]), main textarea')]
+  const small = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) button, :is(main, [role=main]) a.btn, :is(main, [role=main]) input:not([type=hidden]), :is(main, [role=main]) textarea')]
     .filter((e) => e.offsetParent && e.type !== 'radio').filter((e) => ((e.type === 'checkbox' && e.closest('label')) || e).getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
 };

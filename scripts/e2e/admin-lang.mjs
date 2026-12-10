@@ -59,7 +59,7 @@ async function pick(b, l) {
 const b = await open(w, h);
 await loginAs(b, base, team.staff);
 await b.go(`${base}/admin`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 check((await htmlLang(b)) === "fr", `${tag}: French by default`);
 check((await accountLabel(b)).includes("menu du compte"), `${tag}: the account menu is named in French`);
 
@@ -78,7 +78,7 @@ await shot(b, "en");
 
 // ---- a reload is English from the first byte
 await b.go(`${base}/admin`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 check((await htmlLang(b)) === "en" && (await firstByteLang(b)) === "en", `${tag}: a reload is English from the first byte`);
 check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag}: no sideways scroll in English`);
 
@@ -86,7 +86,7 @@ check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag
 const m = await open(w, h);
 await loginAs(m, base, team.staff);
 await m.go(`${base}/admin`);
-await m.wait("!!document.querySelector('main h1')", 8000);
+await m.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 check(await m.wait(`document.documentElement.lang === "en"`, 6000), `${tag}: a second device follows the person's choice`);
 await sleep(1000);
 check((await m.ev("document.cookie")).includes("adm-lang=en") && (await firstByteLang(m)) === "en", `${tag}: and keeps it for its next first byte`);
