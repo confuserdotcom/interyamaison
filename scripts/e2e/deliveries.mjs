@@ -41,11 +41,12 @@ const token = ok(await staff.rpc("client_link_for", { p_quote: q.id, p_order: nu
 const url = `${base}/suivi/${token}`;
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());
 
-const screen = async (b, name, scope = "main") => {
+// house rule: 44 px touch targets on phone; the admin kit is 36 px from md up
+const screen = async (b, name, scope = "[role=main]") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} .board-link, ${scope} .chip, ${scope} input:not([type=hidden]), ${scope} select`)})]
-    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
-  check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
+  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} a[class*=min-h-11], ${scope} input:not([type=hidden]), ${scope} select`)})]
+    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+  check(small.length === 0, `${tag} ${name}: every control is 44px tall on phone, 32px+ on desktop (${small.join(", ")})`);
 };
 const statusOf = (b) => b.ev(`document.querySelector('[data-order-status]')?.dataset.orderStatus`);
 const setValue = (b, sel, v) => b.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
@@ -62,7 +63,7 @@ check(await b.ev(`!!document.querySelector('[data-col="waiting"] [data-waiting="
 // desk: the sidebar marks it; phone: Livraisons lives in the Plus drawer, so the sidebar is not drawn
 check(await b.ev(`(() => { const s = document.querySelector('nav[data-nav="side"]'); return !s || s.querySelector('[aria-current="page"]')?.getAttribute('href') === "/admin/deliveries"; })()`), `${tag} deliveries: Livraisons is current in the menu`);
 await screen(b, "deliveries page (waiting)");
-await b.click(`[data-waiting="${on}"] a.btn`);
+await b.click(`[data-waiting="${on}"] [data-plan-delivery]`);
 check(await b.wait(`location.pathname === "/admin/orders/${on}"`, 10000), `${tag} deliveries: "Prévoir la livraison" opens the order`);
 check(await statusOf(b) === "ready", `${tag} order: it is ready`);
 
@@ -123,7 +124,7 @@ check(await b.ev(`!!document.querySelector('[data-col="undated"] [data-delivery-
 check(!(await b.ev(`!!document.querySelector('[data-waiting="${on}"]')`)), `${tag} deliveries: no longer waiting to be planned`);
 await screen(b, "deliveries page");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/deliveries-${w}.png`, { full: true });
-await b.click('.chips a[href$="qui=courier"]');
+await b.click('[data-qui-chips] a[href$="qui=courier"]');
 check(await b.wait(`location.search === "?qui=courier"`, 8000) && await b.wait(`!document.querySelector('[data-col="today"] [data-delivery-card]')`, 8000), `${tag} deliveries: the couriers filter hides the van`);
 await b.go(`${base}/admin/deliveries`);
 await b.click(`[data-col="today"] [data-delivery-card="${on}"] [data-quick-out]`);

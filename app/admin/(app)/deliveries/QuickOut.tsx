@@ -1,6 +1,7 @@
 "use client";
 import { Truck } from "lucide-react";
 import { useState, useTransition } from "react";
+import { quietLook } from "@/components/admin/ui";
 import { Alert } from "../../Alert";
 import { moveDelivery } from "./actions";
 
@@ -10,9 +11,9 @@ export function QuickOut({ id, courier }: { id: string; courier: boolean }) {
   const [error, setError] = useState<string>();
   return (
     <>
-      <button type="button" className="btn btn-quiet" disabled={pending} data-quick-out
+      <button type="button" className={quietLook} disabled={pending} data-quick-out
         onClick={() => run(async () => setError((await moveDelivery(id, "out")).error))}>
-        <Truck aria-hidden="true" strokeWidth={1.75} />{pending ? "Un instant…" : courier ? "Remis au coursier" : "En route"}
+        <Truck aria-hidden="true" size={16} strokeWidth={1.75} />{pending ? "Un instant…" : courier ? "Remis au coursier" : "En route"}
       </button>
       {error && <Alert kind="bad">{error}</Alert>}
     </>
