@@ -16,13 +16,13 @@ import { LineList } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
-type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment", true>>;
+type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone", true>>;
 
 export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null }) {
   const t = shopCopy[lang];
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
-  const lines = useLivePrices(useCart(), products, s.rates);
+  const lines = useLivePrices(useCart(), products, s.rates, lang);
   const [zone, setZone] = useState(s.zones[0].id);
   const tot = useMemo(() => totals(lines, zone, s), [lines, zone, s]);
   const allowed = allowedPayments(s, tot.custom);
@@ -111,6 +111,7 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
               </label>
             ))}
           </div>
+          {err.zone && <p className="form-error" role="alert">{c.errors.zone}</p>}
         </fieldset>
 
         <fieldset className="co-block">
@@ -150,8 +151,8 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
           )}
         </dl>
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
-        {(err.server || err.lines) && (
-          <p className="form-error" role="alert">{err.lines ? c.errors.lines : c.errors.server} {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}</p>
+        {(err.server || err.lines || err.gone) && (
+          <p className="form-error" role="alert">{err.gone ? c.errors.gone : err.lines ? c.errors.lines : c.errors.server} {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}</p>
         )}
         <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : c.submit}</button>
         <p className="sum-note">{c.noAccount}</p>

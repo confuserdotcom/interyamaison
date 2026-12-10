@@ -11,7 +11,7 @@ import { supabaseService } from "@/lib/supabase/service";
 
 export type PlaceResult =
   | { ok: true; ref: string; stored: boolean; lines: CartLine[]; totals: Totals; payment: PaymentId; message: string }
-  | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment", true>> };
+  | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone", true>> };
 
 const hasDb = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -31,8 +31,10 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   const [products, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions(c.code)]);
   // promotions are applied by priceFor, inside priceLine, at this moment (ADR 0006)
   const deal = { promotions, now: new Date(), code: c.code };
-  const lines = c.lines.map((l) => priceLine(l as CartLine, products, settings, deal)).filter((l): l is CartLine => !!l);
-  if (!lines.length) return { ok: false, errors: { lines: true } };
+  const lines = c.lines.map((l) => priceLine(l as CartLine, products, settings, deal, c.lang)).filter((l): l is CartLine => !!l);
+  // a piece, size or finish no longer sold is never dropped quietly: the client would pay for less than they chose (CON-99)
+  if (lines.length !== c.lines.length) return { ok: false, errors: { gone: true } };
+  if (!settings.zones.some((z) => z.id === c.zone)) return { ok: false, errors: { zone: true } };
   const t = totals(lines, c.zone, settings);
   if (!allowedPayments(settings, t.custom).includes(c.payment)) return { ok: false, errors: { payment: true } };
 

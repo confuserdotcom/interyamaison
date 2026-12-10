@@ -151,9 +151,9 @@ export type Quote = {
 };
 
 /** what priceFor reads from a product: enough to price it, small enough to send to the browser */
-export type Priced = Pick<Product, "slug" | "category" | "variants" | "finishes" | "config" | "active" | "madeToOrder" | "fragile">;
+export type Priced = Pick<Product, "slug" | "name" | "kind" | "category" | "variants" | "finishes" | "config" | "active" | "madeToOrder" | "fragile">;
 export const priced = (p: Product): Priced => ({
-  slug: p.slug, category: p.category, variants: p.variants, finishes: p.finishes, config: p.config,
+  slug: p.slug, name: p.name, kind: p.kind, category: p.category, variants: p.variants, finishes: p.finishes, config: p.config,
   active: p.active, madeToOrder: p.madeToOrder, fragile: p.fragile,
 });
 
