@@ -75,6 +75,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-10: checkout stores only what it priced (CON-99)
+
+- Done: `priceLine` refuses a size or finish the catalogue does not sell (it used to price an unknown size as the first one, an unknown finish without its extra), and writes a catalogue line's title and detail itself, in the client's language. `totals` throws on an unknown delivery zone (it used to charge it as the first zone). `placeOrder` refuses the order with a clear fr/en message when a line no longer prices or the zone is gone, instead of dropping the line quietly. The 4 `it.fails` pins in `lib/shop/order.integrity.test.ts` are now plain tests.
+- No price changed: main's `priceLine` and the new one give the same unit, list price, made-to-order and fragile flags for every seed product, size, finish and quantity 1 and 3; a test keeps that check.
+- Checks: `npm run check` green (1202 tests). `scripts/e2e/shop.mjs` places an order and reaches the confirmation page at 1440×900 and 390×844. That script, `price-parity.mjs` and `promotions.mjs` also have failures that fail the same way on main in this worktree (no local database configured; a dev-mode hydration warning), so they are not from this change.
+- Not done: the cart does not mark a line the catalogue stopped selling; the checkout message asks the client to remove it.
+- Owner said yes to merge on 2026-12-10 (AGENTS.md: payment flows). Next step: none; a cart badge for lines no longer sold would be a new issue.
 ### 2026-12-10: Sentry catches page crashes, without client data (CON-105)
 
 - New error pages: `app/[lang]/error.tsx` and `app/global-error.tsx` (fr/en, "try again" and "home", 44 px), `app/admin/(app)/error.tsx` (menu stays, retry or dashboard). A crash in the browser goes to Sentry; a server crash was already reported by `onRequestError` and is not sent twice.
