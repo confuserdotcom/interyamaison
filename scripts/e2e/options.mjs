@@ -62,7 +62,7 @@ try {
 
   // every glass off: refused
   for (const g of ["clear", "bronze", "smoked"]) await m.click(`[data-options] input[name=on_glass_${g}]`);
-  await m.click(".savebar button");
+  await m.click("[data-shop-save]");
   check(await m.wait("/au moins un choix/.test(document.querySelector('main').textContent)", 10000), `${tag} admin: switching off a whole group is refused`);
   check(JSON.stringify(ok(await svc.from("shop_settings").select("data").eq("id", 1).single()).data.off ?? null) === JSON.stringify(before.off ?? null), `${tag} admin: nothing saved`);
 
@@ -70,7 +70,7 @@ try {
   await m.wait("!!document.querySelector('[data-options]')");
   await m.click("[data-options] input[name=on_frame_brass]");
   await m.click("[data-options] input[name=on_shape_arch]");
-  await m.click(".savebar button");
+  await m.click("[data-shop-save]");
   check(await m.wait("/Enregistré/.test(document.querySelector('main').textContent)", 10000), `${tag} admin: saved`);
   const off = ok(await svc.from("shop_settings").select("data").eq("id", 1).single()).data.off;
   check(["shape", "frame", "glass", "led"].map((g) => (off?.[g] ?? []).join()).join("|") === "arch|brass||", `${tag} admin: what is off is stored (${JSON.stringify(off)})`);
@@ -100,7 +100,7 @@ try {
   const m = await login(team.manager);
   await m.go(`${base}/admin/boutique`);
   await m.wait("!!document.querySelector('[data-options]')");
-  await m.click(".savebar button");
+  await m.click("[data-shop-save]");
   await m.wait("/Enregistré/.test(document.querySelector('main').textContent)", 10000);
   m.close();
 }
