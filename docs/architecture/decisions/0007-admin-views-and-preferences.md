@@ -79,3 +79,12 @@ Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/a
 - UI: "Enregistrer la vue" in the view bar appears once the view differs from the default. Saved views sit under their page in the sidebar and the phone drawer (hidden on the folded rail). The owner gets a "…" menu: rename, share with the team, delete. A colleague's shared view only opens.
 - Test: `npm run test:db` (`tests/db/views.test.ts`), unit tests in `lib/admin/views`, e2e `scripts/e2e/saved-views.mjs` at 1440×900 and 390×844.
 
+
+## As built: each person's sidebar (CON-91, 2026-12-10)
+
+- Migration `20261220000101_admin_prefs`: one row per person (`user_id` primary key, default `auth.uid()`), `nav jsonb`. RLS lets a person read, write and delete only their own row. `tests/db/prefs.test.ts`.
+- `lib/admin/prefs.ts`: `parsePrefs` reads the row and falls back to the defaults on anything odd; `applyPrefs` runs after the role's sidebar is built, so it can only hide or reorder, never add a place the role may not open. A key no entry has any more is ignored. The page that is open never vanishes: a hidden entry shows greyed (`data-muted`) while its page is open.
+- Order is kept inside each section; an entry never moves across sections.
+- UI: account menu > "Personnaliser le menu" opens a sheet with every section; each entry has a switch, a drag handle and up/down arrows for the keyboard. Changes show at once and save after 400 ms; "Rétablir" deletes the row.
+- Not changed: the phone's bottom bar stays the role's, and `/admin/menu` still lists every place (it is the full map).
+- Test: unit `lib/admin/prefs.test.ts`, db `tests/db/prefs.test.ts`, e2e `scripts/e2e/nav-prefs.mjs` at 1440×900 and 390×844.
