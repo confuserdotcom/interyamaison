@@ -12,6 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
+| Admin theme: neutral black and white | `alaerattale001/con-104-admin-theme-neutral-black-and-white` | CON-104 | PR open, merge on green CI. No migration. Next: CON-91, CON-97. |
 | Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -68,6 +69,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
 
 ## Session log
+
+### 2026-12-10: the admin in black and white (CON-104)
+
+- Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.
+- Checks: `npm run check` green. Before and after shots at 1440×900 and 390×844, light and dark, sent to the owner.
+- Not done: `app/fonts/manrope-latin.woff2` is now unused; deleting it needs the owner's yes. The `--a-brass*` names stay (ink values); renaming is a later clean-up.
+- Next step: CON-91.
 
 ### 2026-12-09: a frame with its own shape (CON-71)
 
