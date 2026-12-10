@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./catalog";
 import { DEFAULT_RATES } from "./pricing";
-import { type PromoForm, WARN_PERCENT, parsePromoForm, previewPromo, promoStatus, splitByStatus } from "./promoAdmin";
+import { type PromoForm, TURN_WINDOW_MS, WARN_PERCENT, parsePromoForm, previewPromo, promoStatus, splitByStatus, turnedSince } from "./promoAdmin";
 import type { Promotion } from "./promotions";
 
 const base: Promotion = {
@@ -35,6 +35,17 @@ describe("promoStatus", () => {
     expect(s.running.map((p) => p.id)).toEqual(["b", "a"]);
     expect(s.scheduled.map((p) => p.id)).toEqual(["d", "c"]);
     expect(s.ended.map((p) => p.id)).toEqual(["g", "f", "e"]);
+  });
+});
+
+describe("turnedSince (the hourly shop refresh)", () => {
+  const since = new Date(now.getTime() - TURN_WINDOW_MS);
+  it("is true when a start or an end passed inside the window, the window's own start excluded", () => {
+    expect(turnedSince([{ starts_at: "2026-12-10T11:30:00Z", ends_at: null }], since, now)).toBe(true);
+    expect(turnedSince([{ starts_at: "2026-12-01T00:00:00Z", ends_at: "2026-12-10T12:00:00Z" }], since, now)).toBe(true);
+    expect(turnedSince([{ starts_at: since.toISOString(), ends_at: null }], since, now)).toBe(false);
+    expect(turnedSince([{ starts_at: "2026-12-10T12:30:00Z", ends_at: null }, { starts_at: "2026-12-01T00:00:00Z", ends_at: "2026-12-31T00:00:00Z" }], since, now)).toBe(false);
+    expect(turnedSince([], since, now)).toBe(false);
   });
 });
 

@@ -60,16 +60,18 @@ describe("moreFor (everything else, grouped by job)", () => {
     for (const r of ROLES) for (const g of moreFor(r)) expect(g.key).toMatch(/^[a-z][a-z0-9-]{0,23}$/);
   });
 
-  it("shows Tarifs to whoever may open the Prices page, and keeps Promotions out until CON-80", () => {
+  it("shows Tarifs and Promotions to whoever may open those pages", () => {
     for (const r of ROLES) {
       const prix = moreFor(r).find((g) => g.key === "prix");
       expect(!!prix?.items.some((i) => i.href === "/admin/boutique/prix"), r).toBe(can(r, "catalogue.write"));
-      expect(hrefs(r)).not.toContain("/admin/promotions");
+      // the page asks for catalogue.write (runs them) or reports.read (reads them and their results)
+      expect(!!prix?.items.some((i) => i.href === "/admin/boutique/promotions"), r).toBe(can(r, "catalogue.write") || can(r, "reports.read"));
     }
   });
 
-  it("marks Tarifs, not Boutique, as the current place on the Prices page", () => {
+  it("marks Tarifs or Promotions, not Boutique, as the current place on their pages", () => {
     expect(currentHref("/admin/boutique/prix", placesFor("owner"))).toBe("/admin/boutique/prix");
+    expect(currentHref("/admin/boutique/promotions", placesFor("owner"))).toBe("/admin/boutique/promotions");
     expect(currentHref("/admin/boutique", placesFor("owner"))).toBe("/admin/boutique");
   });
 

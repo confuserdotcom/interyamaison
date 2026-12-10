@@ -21,13 +21,13 @@ export function promoStatus(p: Pick<Promotion, "active" | "startsAt" | "endsAt">
   return Date.parse(p.startsAt) > t ? "scheduled" : "running";
 }
 
-const endMs = (p: Promotion) => (p.endsAt === null ? Infinity : Date.parse(p.endsAt));
+const endMs = (p: Pick<Promotion, "endsAt">) => (p.endsAt === null ? Infinity : Date.parse(p.endsAt));
 
 /** the three tabs: running (ending soonest first), scheduled (starting soonest first), ended or off (latest first) */
-export function splitByStatus(list: Promotion[], now: Date) {
-  const running: Promotion[] = [];
-  const scheduled: Promotion[] = [];
-  const ended: Promotion[] = [];
+export function splitByStatus<P extends Promotion>(list: P[], now: Date) {
+  const running: P[] = [];
+  const scheduled: P[] = [];
+  const ended: P[] = [];
   for (const p of list) {
     const s = promoStatus(p, now);
     (s === "running" ? running : s === "scheduled" ? scheduled : ended).push(p);
@@ -142,7 +142,21 @@ export function parsePromoForm(input: unknown, lang: "fr" | "en"): ParseResult {
   };
 }
 
-export type PreviewRow = { slug: string; name: string; before: number; after: number };
+/**
+ * The hourly cron (app/api/cron) refreshes the shop when a promotion started or ended since the
+ * last run. The window is a little over an hour, so a late run never skips one.
+ */
+export const TURN_WINDOW_MS = 65 * 60_000;
+
+/** the moments, between `since` (excluded) and `now` (included), that a scheduled start or end passed */
+export function turnedSince(rows: { starts_at: string; ends_at: string | null }[], since: Date, now: Date): boolean {
+  const a = since.getTime();
+  const b = now.getTime();
+  const inside = (iso: string | null) => iso !== null && Date.parse(iso) > a && Date.parse(iso) <= b;
+  return rows.some((r) => inside(r.starts_at) || inside(r.ends_at));
+}
+
+export type PreviewRow ={ slug: string; name: string; before: number; after: number };
 export type Preview = {
   /** each covered product at its cheapest size, before and after */
   rows: PreviewRow[];
