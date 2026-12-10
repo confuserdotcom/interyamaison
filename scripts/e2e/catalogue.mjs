@@ -20,11 +20,14 @@ if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase 
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
+// the admin has no <main> yet (Backlog issue); the page's own part is the parent of its <h1>.
+// A search box's tap target is its wrapper (the Astryx input inside is text height).
 const screen = async (b, name) => {
+  await b.ev("(() => { document.querySelector('h1').closest('header').parentElement.setAttribute('data-page', ''); return true; })()");
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll("main button, main a[class*=min-h-11], main input:not([type=hidden]), main textarea")]
-    .filter((e) => e.offsetParent).map((e) => e.type === "checkbox" && e.closest("label") ? e.closest("label") : e)
-    .filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+  const small = await b.ev(`[...document.querySelectorAll("[data-page] button, [data-page] a[class*=min-h-11], [data-page] input:not([type=hidden]), [data-page] textarea")]
+    .filter((e) => e.offsetParent).map((e) => e.type === "checkbox" && e.closest("label") ? e.closest("label") : e.type === "search" ? e.parentElement : e)
+    .filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px")`);
   check(small.length === 0, `${tag} ${name}: every control is big enough to tap (${small.join(", ")})`);
 };
 const rows = (b) => b.ev("[...document.querySelectorAll('[data-product]')].map((e) => e.dataset.product)");
@@ -111,10 +114,12 @@ try {
 // ---- the shop settings
 await m.go(`${base}/admin/boutique`);
 await m.wait("!!document.querySelector('[data-shop-save]')");
-check(await m.ev("document.querySelectorAll('main form > section').length") === 7, `${tag} settings: one card per subject`);
+check(await m.ev("document.querySelectorAll('form:has([data-shop-save]) > section').length") === 7, `${tag} settings: one card per subject (${await m.ev("document.querySelectorAll('form:has([data-shop-save]) > section').length")})`);
 await screen(m, "settings");
+// a checkbox sits on the same line as its words (admin.css once stacked them)
+check(await m.ev("[...document.querySelectorAll('[data-options] label, form:has([data-shop-save]) label:has(input[type=checkbox])')].every((l) => { const i = l.querySelector('input').getBoundingClientRect(), r = l.getBoundingClientRect(); return r.height <= 48 && i.top >= r.top && i.bottom <= r.bottom; })"), `${tag} settings: each checkbox is on one line with its words`);
 // the label names its field (screen readers, and a tap on the label focuses it)
-check(await m.ev("[...document.querySelectorAll('main form input:not([type=hidden]):not([type=checkbox]), main form textarea')].every((e) => e.labels?.length || e.getAttribute('aria-labelledby'))"), `${tag} settings: every field has a label`);
+check(await m.ev("[...document.querySelectorAll('form:has([data-shop-save]) input:not([type=hidden]):not([type=checkbox]), form:has([data-shop-save]) textarea')].every((e) => e.labels?.length || e.getAttribute('aria-labelledby'))"), `${tag} settings: every field has a label`);
 // the save button stays on screen at the top and at the bottom of the page
 const inView = "(() => { const r = document.querySelector('[data-shop-save]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()";
 check(await m.ev(inView), `${tag} settings: Enregistrer is in view at the top`);

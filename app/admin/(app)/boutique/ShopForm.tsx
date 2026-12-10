@@ -20,8 +20,10 @@ const optionLabel = (g: string, id: string): string =>
     : fr.studio.leds[id as keyof typeof fr.studio.leds];
 
 const pair = "grid gap-4 sm:grid-cols-2";
-// a whole row is the tap target, 44 px on phone
-const check = "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-element)] px-2 text-sm hover:bg-[var(--color-overlay-hover)] md:min-h-9 [&>input]:size-4 [&>input]:accent-[var(--color-accent)]";
+// A whole row is the tap target, 44 px on phone. The `!`s beat admin.css's unlayered
+// `.adm label { display: grid }` and `.adm legend` rules; drop them when CON-76 deletes admin.css.
+const check = "flex! min-h-11 cursor-pointer items-center gap-2.5! rounded-[var(--radius-element)] px-2 text-sm font-normal! hover:bg-[var(--color-overlay-hover)] md:min-h-9 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
+const legend = "mb-0! pb-1 text-sm! font-medium!";
 const checks = "grid grid-cols-1 gap-x-2 sm:grid-cols-2 lg:grid-cols-3";
 
 function Section({ title, hint, children, ...rest }: { title: string; hint?: ReactNode; children?: ReactNode } & Record<`data-${string}`, string | boolean>) {
@@ -47,7 +49,7 @@ export function ShopForm({ s }: { s: ShopSettings }) {
     <form action={action} className="flex flex-col gap-4">
       <Section title="Paiement">
         <fieldset className="flex flex-col gap-1">
-          <legend className="pb-1 text-sm font-medium">Moyens proposés au client</legend>
+          <legend className={legend}>Moyens proposés au client</legend>
           <div className={checks}>
             {paymentIds.map((id) => <label key={id} className={check}><input type="checkbox" name={`pay_${id}`} defaultChecked={s.payments[id]} />{PAY[id]}</label>)}
           </div>
@@ -102,7 +104,7 @@ export function ShopForm({ s }: { s: ShopSettings }) {
         hint="Décochez un choix qui ne peut pas être fabriqué pour le moment (rupture, matière absente). Il disparaît du configurateur ; un lien partagé qui l’utilise passe au premier choix encore proposé. Gardez au moins un choix par groupe.">
         {optionGroups.map((g) => (
           <fieldset key={g} className="flex flex-col gap-1">
-            <legend className="pb-1 text-sm font-medium">{GROUP[g]}</legend>
+            <legend className={legend}>{GROUP[g]}</legend>
             <div className={checks}>
               {(OPTION_GROUPS[g] as readonly string[]).map((id) => (
                 <label key={id} className={check}><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} />{optionLabel(g, id)}</label>
