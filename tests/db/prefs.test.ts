@@ -58,6 +58,14 @@ describe("admin_prefs", () => {
     expect((await st.from("admin_prefs").upsert({ nav: { hidden: ["x".repeat(5000)] } })).error).not.toBeNull();
   });
 
+  test("the language is saved beside the sidebar, and only fr or en (CON-97)", async () => {
+    await st.from("admin_prefs").upsert({ nav });
+    expect((await st.from("admin_prefs").update({ lang: "en" }).eq("user_id", staff.id)).error).toBeNull();
+    expect((await st.from("admin_prefs").select("nav, lang").single()).data).toEqual({ nav, lang: "en" });
+    expect((await st.from("admin_prefs").update({ lang: "de" }).eq("user_id", staff.id)).error).not.toBeNull();
+    expect((await ar.from("admin_prefs").update({ lang: "fr" }).eq("user_id", staff.id).select("user_id")).data).toHaveLength(0);
+  });
+
   test("a shop client with no staff profile, and visitors, write nothing", async () => {
     expect((await shopper.from("admin_prefs").insert({ nav }).select("user_id")).error).not.toBeNull();
     expect((await anon().from("admin_prefs").insert({ nav }).select("user_id")).error).not.toBeNull();
