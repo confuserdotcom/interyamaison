@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, BookmarkPlus, Columns3, LayoutGrid, ListFilter, Rows3, X } from "lucide-react";
+import { Kbd } from "@astryxdesign/core/Kbd";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { cn } from "@/lib/admin/cn";
+import { KEYS_TEXT } from "@/lib/admin/keys";
 import { saveView } from "@/lib/admin/views/actions";
 import { isViewPage } from "@/lib/admin/views/pages";
 import type { Layout } from "@/lib/admin/views/query";
@@ -11,6 +13,7 @@ import { pinnedQuery, worthSaving } from "@/lib/admin/views/saved";
 import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "../menu";
 import { Segmented } from "../segmented";
 import { toast } from "../toast";
+import { openKeys } from "../useListKeys";
 import { NameDialog } from "./NameDialog";
 import { viewText, type ViewLang } from "./strings";
 import type { ViewField, ViewNav, ViewSortOption } from "./types";
@@ -217,6 +220,20 @@ export function ViewBar({
             {t.saveView}
           </button>
         )}
+
+        {/* the keyboard hint (CON-93): desk only, where there is a keyboard */}
+        <button
+          type="button"
+          onClick={openKeys}
+          className={cn(
+            "hidden min-h-8 items-center gap-1.5 rounded-[var(--radius-element)] px-2 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)] lg:inline-flex",
+            !canSave && "lg:ml-auto",
+          )}
+          data-keys-hint
+        >
+          <Kbd keys="?" />
+          {KEYS_TEXT[lang].hint}
+        </button>
       </div>
 
       <NameDialog open={naming} onOpenChange={setNaming} title={t.saveTitle} description={t.saveHint} submitLabel={t.save} onSubmit={save} lang={lang} />
