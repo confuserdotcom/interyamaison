@@ -25,6 +25,8 @@ Then read whatever the Linear issue you picked up points to.
 | `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |
 | `quality/RELEASE_GATES.md` | The checks that must pass before a merge and before a deploy. |
 | `quality/METRICS.md` | The numbers we have measured, and the ones we still need to measure. |
+| `quality/TESTING_AUDIT.md` | What each part of the system is checked by today, measured, with the gaps and known bugs. |
+| `quality/TESTING_STRATEGY.md` | Which level a test goes at, how known bugs are pinned, and when each check runs. |
 | `3d/platform.md` | The 3D studio: how it works, what is missing, where it is going. |
 | `DESIGN.md` | The visual rules for anything a person sees. |
 | `admin-setup.md` | Setting up Supabase and Vercel for the admin, and what each admin phase does. |

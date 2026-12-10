@@ -10,9 +10,10 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 
 | What | Branch / PR | Linear | State |
 |---|---|---|---|
+| Testing audit and strategy | `alaerattale001/con-98-testing-audit-and-strategy-what-each` | CON-98 | PR open, merge on green CI. Adds money property tests, a gate test for every server action and admin route, a DB test, `docs/quality/TESTING_AUDIT.md` and `TESTING_STRATEGY.md`. Bugs found and pinned with `it.fails`: CON-99 (checkout stores unpriced variant, finish, zone, detail), CON-101 (staff and artisans read purchase prices). Filed: CON-100 (no rate limit on checkout and leads), CON-102 (nightly e2e), CON-103 (baselines). |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
+| Admin views: saved views | `alaerattale001/con-90-saved-views-name-a-view-find-it-in-the` | CON-90 | PR open, merge on green CI. CON-87 (#161), CON-89 (#167) merged. Migration `20261219000101_admin_views` is **live** (2026-12-10); demo waits on CON-54. Next: CON-91 (sidebar customise, `admin_prefs`), then CON-97. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -32,11 +33,13 @@ Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; th
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
+Merged on 2026-12-10, with the owner's yes: staff and artisans no longer read purchase prices from stock moves (CON-101), #174 as `897e88c`; `20261220000001_stock_moves_hide_cost` applied live by site-1d in one transaction (read back: `authenticated` cannot select `stock_moves.cost_c`, can select `qty`; 33 rows kept). The two `test.fails("CON-101")` pins in `tests/db/access.test.ts` live in #171 (CON-98) and become plain tests there.
+
 Merged on 2026-12-09, with the owner's yes: removing a staff account that issued an invoice no longer fails (CON-96), #166 as `c179ba7`; `20261219000001_invoices_author_removal` applied live with `supabase db push` (dry run listed only that version; read back: recorded, new trigger rule in place). Also #165: Tarifs in the sidebar opens the Prices page (CON-78).
 
 Merged on 2026-12-09, with the owner's yes: price editor and price history (CON-78, ADR 0008), #159 as `b3f8f26`; `20261218000001_shop_rate_sets` applied live with `supabase db push` (dry run listed only that file). Checked read-only after: RLS on, 1 select policy, `publish_shop_rates` present, 0 sets (live has no saved rates yet, so it runs on `DEFAULT_RATES`; the first publish writes the first set). Demo not changed: its dry run refused (remote-only versions, CON-54).
 
-The live database ("Interya") now has every migration in `main`, up to `20261219000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+The live database ("Interya") now has every migration in `main`, up to `20261220000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -68,6 +71,21 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
 
 ## Session log
+
+### 2026-12-09: saved views (CON-90)
+
+- Done: `admin_views` table with RLS and 6 db tests; save from the Clients view bar, find under Clients in the sidebar and phone drawer, rename, share, delete. ADR 0007 has an "As built" section.
+- Fixed on the way: a long name in a sidebar row with a "…" menu pushed the row past the sidebar (Astryx grid and link widths, `app/admin/astryx.css`); the phone drawer now closes when a saved view of the same page opens.
+- Checks: `npx tsc`, eslint, vitest (`lib/admin/views`, `components/admin/ui`), `tests/db/views.test.ts` 6/6, `scripts/e2e/saved-views.mjs` all passed at 1440×900 and 390×844.
+- Live: migration `20261219000101_admin_views` applied 2026-12-10 with the owner's yes (site-1d). Demo not applied: waits on CON-54. Never edit that file again; changes go in a new migration.
+- Next step: CON-91.
+
+### 2026-12-09: phone taps on "add" no longer miss on the claustra page (CON-95)
+
+- Cause: the title "Moucharabieh" is one word, and at the desktop minimum of 44 px it is 390 px wide. In a 358 px column it pushed the column and the buy box past the screen (page 406 px wide on a 390 px phone), so a tap at the button's measured spot landed on the buy box. Nothing shifted after load; the page was simply too wide.
+- Fix (`app/galerie.css`, phone only): the product title scales with the screen (`clamp(2rem, 10vw, 2.75rem)`) and long words may wrap.
+- `scripts/e2e/promotions.mjs` clicks the button again like a person (`b.click`) and checks that the product page does not scroll sideways.
+- Checks: `npm run check` green (1151 tests). All 15 product pages, fr and en, at 320 and 390 px: none wider than the screen; "add" lands on claustra and mirror at 320, 390 and 1440. The promotions e2e runs in CI (it needs the seeded local database build); locally it could not show promotions in this worktree.
 
 ### 2026-12-09: a frame with its own shape (CON-71)
 

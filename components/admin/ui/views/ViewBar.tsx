@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Columns3, LayoutGrid, ListFilter, Rows3, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, BookmarkPlus, Columns3, LayoutGrid, ListFilter, Rows3, X } from "lucide-react";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { cn } from "@/lib/admin/cn";
+import { saveView } from "@/lib/admin/views/actions";
+import { isViewPage } from "@/lib/admin/views/pages";
 import type { Layout } from "@/lib/admin/views/query";
+import { pinnedQuery, worthSaving } from "@/lib/admin/views/saved";
 import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "../menu";
 import { Segmented } from "../segmented";
+import { toast } from "../toast";
+import { NameDialog } from "./NameDialog";
 import { viewText, type ViewLang } from "./strings";
 import type { ViewField, ViewNav, ViewSortOption } from "./types";
 import { useViewNav } from "./useViewNav";
@@ -79,6 +84,15 @@ export function ViewBar({
   const groupFields = fields.filter((fd) => spec.groups.includes(fd.key));
   const sortLabel = sorts.find((s) => s.key === query.sort.key)?.label ?? query.sort.key;
   const Dir = query.sort.dir === "desc" ? ArrowDownWideNarrow : ArrowUpNarrowWide;
+
+  // a filtered, sorted or re-laid list can be named and found again in the sidebar (CON-90)
+  const [naming, setNaming] = useState(false);
+  const canSave = isViewPage(nav.page) && worthSaving(spec, query);
+  async function save(name: string) {
+    const r = await saveView({ page: nav.page, name, qs: pinnedQuery(spec, query), lang });
+    if (!r.ok) return r.error;
+    toast(t.saved(name));
+  }
 
   return (
     <div className="flex flex-col gap-2" data-view-bar aria-busy={pending}>
@@ -196,7 +210,16 @@ export function ViewBar({
             </MenuContent>
           </Menu>
         )}
+
+        {canSave && (
+          <button type="button" onClick={() => setNaming(true)} className={cn(trigger, "sm:ml-auto")} data-view-save>
+            <BookmarkPlus aria-hidden="true" size={16} strokeWidth={1.75} />
+            {t.saveView}
+          </button>
+        )}
       </div>
+
+      <NameDialog open={naming} onOpenChange={setNaming} title={t.saveTitle} description={t.saveHint} submitLabel={t.save} onSubmit={save} lang={lang} />
 
       {chips.length > 0 && (
         <ul className="flex flex-wrap items-center gap-1.5" aria-label={t.filter}>
