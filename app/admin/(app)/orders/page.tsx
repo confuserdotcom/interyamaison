@@ -1,5 +1,7 @@
 import { Package, Search } from "lucide-react";
 import Link from "next/link";
+import { todayLocal } from "@/lib/admin/time";
+import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
 import {
   ATELIER_COLS, type AtelierRow, STAGES, type Stage, WEB_COLS, WEB_UNPAID_PAYMENTS, type WebRow,
@@ -8,7 +10,8 @@ import {
 import { searchFilter } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
-import { OrderRows } from "./OrderRows";
+import { OrderRows, plannable } from "./OrderRows";
+import { OrdersBulk, type PlannableOrder } from "./OrdersBulk";
 
 export const metadata = { title: "Commandes" };
 
@@ -24,7 +27,7 @@ const href = (cur: Sp, patch: Sp) => {
 // One list for every order (CON-42): atelier orders (from an accepted quote) and web orders
 // (bought on the site), on the same stages, newest first.
 export default async function Orders({ searchParams }: { searchParams: Promise<Sp> }) {
-  await requireCan("sales.read");
+  const me = await requireCan("sales.read");
   const sp = await searchParams;
   const stage: Stage = stageOf(sp);
   // each page reads page × 30 rows from both tables, so pages stop at 30 (900 orders back)
@@ -70,6 +73,10 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
     unpaid: (unpaidA.count ?? 0) + (unpaidW.count ?? 0),
   };
   const now = new Date();
+  // ready orders can be ticked and planned together (CON-124), by those who plan deliveries
+  const ready: PlannableOrder[] = can(me.role, "deliveries.write")
+    ? items.flatMap((r) => (r.kind === "atelier" && plannable(r) ? [{ id: r.row.id, number: r.number, client: r.row.client_name }] : []))
+    : [];
   const meta = [
     counts.open ? `${counts.open} en cours` : "Aucune commande en cours",
     counts.confirm ? `${counts.confirm} à confirmer` : "",
@@ -125,7 +132,9 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
         </p>
       ) : items.length > 0 && (
         <>
-        <OrderRows items={items} now={now} caption="Commandes de l'atelier et du site, les plus récentes d'abord" />
+        <OrdersBulk orders={ready} today={todayLocal(now)}>
+          <OrderRows items={items} now={now} select={ready.length > 0} caption="Commandes de l'atelier et du site, les plus récentes d'abord" />
+        </OrdersBulk>
         <TableKeys />
         </>
       )}

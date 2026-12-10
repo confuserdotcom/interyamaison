@@ -1088,3 +1088,8 @@
   .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 1rem); }
   .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
 }
+
+/* Commandes on a phone: a ready order's tick box sits left of its card (CON-124) */
+.dt-cards li.has-box { display: flex; align-items: center; }
+.dt-cards li.has-box > .row-box { flex: none; padding-inline-start: 0.75rem; }
+.dt-cards li.has-box > a { flex: 1; min-width: 0; }
