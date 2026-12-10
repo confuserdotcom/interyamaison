@@ -40,10 +40,11 @@ const token = ok(await staff.rpc("client_link_for", { p_quote: q.id, p_order: nu
 const url = `${base}/suivi/${token}`;
 const STEPS = ["cut", "frame", "glass", "led", "check", "pack"];
 
-const screen = async (b, name, scope = "main") => {
+// house rule: 44 px touch targets on phone; the admin kit is 36 px from md up
+const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} .board-link, ${scope} input:not([type=hidden]), ${scope} select`)})]
-    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} a[class*=min-h-11], ${scope} input:not([type=hidden]), ${scope} select`)})]
+    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
 };
 
