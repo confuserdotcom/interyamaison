@@ -48,7 +48,8 @@ export function useListKeys() {
         const box = links[i]?.closest("tr, li")?.querySelector<HTMLInputElement>('input[type="checkbox"]');
         if (!box) return;
         e.preventDefault();
-        box.click();
+        // Shift+x ticks the range up to this row, as Shift+click does (lists that use useSelection)
+        box.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: e.shiftKey }));
         return;
       }
       if (a.kind !== "next" && a.kind !== "prev") return;

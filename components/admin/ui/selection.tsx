@@ -46,12 +46,7 @@ export function useSelection(order: readonly string[], name: (id: string) => str
         setSel(EMPTY);
         return;
       }
-      // x (Shift+x for a range) ticks the row whose main link has focus, as j / k left it
-      if (e.key.toLowerCase() !== "x" || !(document.activeElement instanceof HTMLElement)) return;
-      const box = document.activeElement.closest("tr, li")?.querySelector<HTMLInputElement>("input[data-select-box]");
-      if (!box || !document.activeElement.matches("a.dt-main")) return;
-      e.preventDefault();
-      box.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: e.shiftKey }));
+      // x and Shift+x (a range) live in useListKeys, with the other list keys
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

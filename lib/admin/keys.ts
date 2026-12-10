@@ -41,7 +41,8 @@ export function readKey(e: KeyEvent, chord: boolean): KeyAction {
   switch (e.key) {
     case "j": return { kind: "next" };
     case "k": return { kind: "prev" };
-    case "x": return { kind: "select" };
+    case "x":
+    case "X": return { kind: "select" };
     case "Escape": return { kind: "clear" };
     case "?": return { kind: "help" };
     case "g": return { kind: "chord" };
@@ -71,7 +72,8 @@ export const SHEET: readonly { fr: string; en: string; lines: readonly Line[] }[
       { keys: ["k"], fr: "Ligne précédente", en: "Previous row" },
       { keys: ["enter"], fr: "Ouvrir la ligne", en: "Open the row" },
       { keys: ["x"], fr: "Cocher la ligne, là où une liste le permet", en: "Tick the row, where a list allows it" },
-      { keys: ["esc"], fr: "Lâcher la ligne ou la recherche", en: "Let go of the row or the search" },
+      { keys: ["shift + x"], fr: "Cocher jusqu'à cette ligne", en: "Tick every row up to this one" },
+      { keys: ["esc"], fr: "Lâcher la ligne ou la recherche, et décocher tout", en: "Let go of the row or the search, and untick all" },
     ],
   },
   {
