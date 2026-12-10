@@ -20,7 +20,7 @@ if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase 
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
-// the admin has no <main> yet (Backlog issue); the page's own part is the parent of its <h1>.
+// the admin has no <main> yet (CON-115); the page's own part is the parent of its <h1>.
 // A search box's tap target is its wrapper (the Astryx input inside is text height).
 const screen = async (b, name) => {
   await b.ev("(() => { document.querySelector('h1').closest('header').parentElement.setAttribute('data-page', ''); return true; })()");
