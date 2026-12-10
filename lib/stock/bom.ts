@@ -32,7 +32,7 @@ export const FRONT_LED = 0.9;
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "custom" | "frame" | "fo" | "pm" | "glass" | "led" | "antifog" | "mount" | "qty">;
+type Spec = Pick<MirrorSpec, "shape" | "width" | "height" | "custom" | "frame" | "fo" | "pm" | "fill" | "double" | "glass" | "led" | "antifog" | "mount" | "qty">;
 
 /** reads the spec out of a stored design ({ spec: {...} }), or null when it is not one */
 export function specOf(design: unknown): Spec | null {
@@ -45,6 +45,8 @@ export function specOf(design: unknown): Spec | null {
     frame: s.frame ?? "none",
     // a frame of its own outline (CON-71); designs stored before it have none
     fo: studioOutlineIds.includes(s.fo as StudioOutlineId) ? (s.fo as StudioOutlineId) : "follow", pm: Number.isFinite(Number(s.pm)) ? Number(s.pm) : 10,
+    // frame extras (CON-84); designs stored before them are plain
+    fill: s.fill === "open" ? "open" : "panel", double: s.double === true,
     glass: s.glass ?? "clear", led: s.led ?? "none",
     antifog: Boolean(s.antifog), mount: s.mount ?? "wall", qty: Math.max(1, Math.trunc(Number(s.qty) || 1)),
   };
@@ -61,7 +63,8 @@ export function needsFor(design: unknown, itemQty = 1): Need[] {
   const waste = s.shape === "rect" || s.shape === "custom" ? GLASS_WASTE.straight : GLASS_WASTE.round;
 
   const out: Need[] = [{ kind: "glass", variant: s.glass, qty: surface * (1 + waste) * n }];
-  if (s.frame !== "none") out.push({ kind: "frame", variant: s.frame, qty: edge * (1 + FRAME_WASTE) * n });
+  // a double line is a second run of moulding, inside the first
+  if (s.frame !== "none") out.push({ kind: "frame", variant: s.frame, qty: edge * (1 + FRAME_WASTE) * (s.double ? 2 : 1) * n });
   if (s.led !== "none") {
     out.push({ kind: "led", variant: null, qty: (s.led === "front" ? perimeter(pts) * FRONT_LED : edge) * n });
     out.push({ kind: "driver", variant: null, qty: n });

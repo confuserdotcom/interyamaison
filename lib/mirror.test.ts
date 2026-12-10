@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  SPACERS, isOpen, spacerCount, spacerPoints,
   DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, floorStand, fromQuery, heightRange, measure, placement,
   normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
   frameFit, frameOutlineIds, glassSize, hasPanel, outerOutline, withOutline,
@@ -312,7 +313,7 @@ describe("your own design", () => {
 describe("links", () => {
   it("round-trip a configuration", () => {
     const s = normalize({
-      room: "salon", wall: "sage", floor: "travertine", decor: "lived", style: "riad", shape: "oval", width: 70, height: 120, frame: "none", fo: "follow", pm: 10, thickness: "wide", glass: "bronze",
+      room: "salon", wall: "sage", floor: "travertine", decor: "lived", style: "riad", shape: "oval", width: 70, height: 120, frame: "none", fo: "follow", pm: 10, fill: "panel", raised: false, double: false, thickness: "wide", glass: "bronze",
       bevel: true, led: "front", tone: "cool", antifog: true, mount: "wall", x: -45, y: 110, qty: 3,
       arr: "gallery", gap: 25, ww: 420, wh: 260, custom: null,
     });
@@ -482,5 +483,66 @@ describe("a frame with its own outline (CON-71)", () => {
     expect(fromQuery(new URLSearchParams(q))).toEqual(s);
     expect(toQuery(framed({ pm: 10 }))).not.toMatch(/pm=/);
     expect(toQuery(normalize(spec({ frame: "oak" })))).not.toMatch(/fo=/);
+  });
+});
+
+describe("frame extras (CON-84)", () => {
+  const framed = (patch: Partial<MirrorSpec> = {}) => normalize(spec({ shape: "round", frame: "oak", fo: "square", pm: 10, width: 90, height: 90, ...patch }));
+
+  it("holds the glass of an open frame with spacers, one per 30 cm of its edge, four at least", () => {
+    const s = framed({ fill: "open" });
+    expect(isOpen(s)).toBe(true);
+    // a 70 cm round glass: 2.2 m of edge, so 8 spacers
+    expect(spacerCount(s)).toBe(8);
+    expect(spacerCount(framed({ fill: "open", width: 40, height: 40, pm: 5 }))).toBe(SPACERS.least);
+    expect(spacerCount(framed())).toBe(0);
+  });
+
+  it("refuses what the workshop cannot make", () => {
+    // spacers and raised glass need a frame of its own outline
+    expect(normalize(spec({ frame: "oak", fo: "follow", fill: "open", raised: true }))).toMatchObject({ fill: "panel", raised: false });
+    // raised glass needs a solid panel to stand on
+    expect(framed({ fill: "open", raised: true })).toMatchObject({ fill: "open", raised: false });
+    // a double line needs a frame
+    expect(normalize(spec({ frame: "none", double: true })).double).toBe(false);
+    expect(normalize(spec({ frame: "brass", double: true })).double).toBe(true);
+    // taking the frame off takes every extra with it
+    expect(normalize({ ...framed({ fill: "open", double: true }), frame: "none" })).toMatchObject({ fo: "follow", fill: "panel", double: false });
+  });
+
+  it("travels in the link, and an older link reads as plain", () => {
+    const s = framed({ fill: "open", double: true });
+    const q = toQuery(s);
+    expect(q).toMatch(/ff=open/);
+    expect(q).toMatch(/fd=1/);
+    expect(q).not.toMatch(/gr=/);
+    expect(fromQuery(new URLSearchParams(q))).toMatchObject({ fill: "open", raised: false, double: true });
+    const r = framed({ raised: true });
+    expect(fromQuery(new URLSearchParams(toQuery(r))).raised).toBe(true);
+    expect(fromQuery(new URLSearchParams("s=round&w=90&h=90&f=oak&fo=square"))).toMatchObject({ fill: "panel", raised: false, double: false });
+    expect(toQuery(framed())).not.toMatch(/ff=|gr=|fd=/);
+  });
+
+  it("weighs an open frame without its panel, and a double line twice", () => {
+    const solid = measure(framed()).weightKg, open = measure(framed({ fill: "open" })).weightKg;
+    expect(open).toBeLessThan(solid);
+    expect(measure(framed({ double: true })).weightKg).toBeGreaterThan(solid);
+  });
+});
+
+describe("spacer places (CON-84)", () => {
+  it("runs each spacer from the glass's edge out to the frame, a margin long", () => {
+    const s = normalize(spec({ shape: "round", frame: "oak", fo: "square", pm: 10, width: 90, height: 90, fill: "open" }));
+    const pts = spacerPoints(s);
+    expect(pts).toHaveLength(spacerCount(s));
+    for (const [g, f] of pts) {
+      // a 70 cm round glass centred in a 90 cm square: from 35 cm out to the square's edge
+      expect(Math.hypot(g[0], g[1])).toBeCloseTo(0.35, 2);
+      // on the square's edge (its corners are softened a little)
+      const side = Math.max(Math.abs(f[0]), Math.abs(f[1]));
+      expect(side).toBeGreaterThan(0.43);
+      expect(side).toBeLessThanOrEqual(0.4501);
+    }
+    expect(spacerPoints(normalize(spec({ shape: "round", frame: "oak", fo: "square" })))).toEqual([]);
   });
 });

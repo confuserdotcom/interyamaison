@@ -17,8 +17,8 @@ three things: read the state at a glance, find the next action without thinking,
 ## 1. Principles
 
 1. **State first.** Status, lateness and money are the loudest things on any screen; decoration is
-   the quietest. Brass appears once per screen at most: the current nav item, the primary progress,
-   focus.
+   the quietest. The admin is black and white (ADR 0011): ink marks the current nav item, the
+   primary button and focus; colour is kept for state.
 2. **One next action.** Each page and each detail header has one primary button, named verb + object.
 3. **Density by place.** Desk: 40 px rows, tables, side panels. Phone: 56 px rows, cards, sheets,
    actions in the thumb half.
@@ -36,22 +36,22 @@ added in A0, fails on one). All tokens are prefixed `--a-` and live in `app/admi
 
 | Role | Light | Dark | Use | Contrast (light / dark, worst surface) |
 |---|---|---|---|---|
-| `--a-ground` | `#F6F6F4` | `#161311` | page | — |
-| `--a-surface` | `#FFFFFF` | `#1F1B18` | tables, cards, inputs, sheets | — |
-| `--a-surface-2` | `#EFEEEB` | `#27221E` | table header, hover row, chips | — |
-| `--a-line` | `#E4E0DC` | `#3A332E` | borders, dividers | — |
-| `--a-ink` | `#2B211C` | `#F2EEEA` | text, primary button fill | 14.5 / 13.6 |
-| `--a-ink-2` | `#5E534C` | `#C9C0B8` | secondary text | 6.9 / 8.8 |
-| `--a-ink-3` | `#6F665F` | `#A39990` | meta text, 13 px min | 4.8 / 5.6 |
-| `--a-brass` | `#9C7340` | `#C9A06A` | nav marker, progress fill (non-text) | — |
-| `--a-brass-ink` | `#7A5A2E` | `#D9B47E` | brass text, focus ring | 5.8 / 8.1 |
+| `--a-ground` | `#F7F7F7` | `#111111` | page | — |
+| `--a-surface` | `#FFFFFF` | `#1A1A1A` | tables, cards, inputs, sheets | — |
+| `--a-surface-2` | `#F0F0F0` | `#232323` | table header, hover row, chips | — |
+| `--a-line` | `#E5E5E5` | `#333333` | borders, dividers | — |
+| `--a-ink` | `#171717` | `#F2F2F2` | text, primary button fill | 15.7 / 14.0 |
+| `--a-ink-2` | `#525252` | `#C4C4C4` | secondary text | 6.9 / 9.0 |
+| `--a-ink-3` | `#666666` | `#A3A3A3` | meta text, 13 px min | 5.0 / 6.2 |
+| `--a-brass` | `#171717` | `#F2F2F2` | nav marker, progress fill (non-text); name kept, value is ink | — |
+| `--a-brass-ink` | `#171717` | `#F2F2F2` | accent text, focus ring | 15.7 / 14.0 |
 | `--a-ok` | `#276B3F` | `#7FCB9E` | success text | 6.0 / 8.2 |
 | `--a-warn` | `#92400E` | `#EBAA63` | attention text | 6.6 / 7.8 |
 | `--a-bad` | `#A33A2B` | `#F2907F` | error, late | 6.1 / 6.8 |
 | `--a-info` | `#1E5A8A` | `#93BDE3` | links, info | 6.7 / 8.0 |
 | `--a-practice` | `#B45309` stripe | `#EBAA63` stripe | practice mode bar | non-text |
 
-Visited links: `--a-info` → `--a-ink-2` with underline kept. Selection: brass at 25 % alpha. Caret:
+Visited links: `--a-info` → `--a-ink-2` with underline kept. Selection: ink at 25 % alpha. Caret:
 `--a-brass-ink`. Scrollbars: `--a-line` thumb on transparent track. Dark theme follows the system;
 `[data-theme="light"|"dark"]` on `<html>` forces it (profile setting). The choice (Auto, Clair, Sombre) lives in the `adm-theme` cookie (path `/admin`, one year; Auto clears it), read by the admin root layout so the first byte already carries the theme and nothing flashes. Desk: three segments in the profile area; on the 64 px rail, one button that cycles them. Phone: an "Affichage" section in Plus (`lib/admin/theme.ts`, `ThemeSwitch.tsx`).
 
@@ -81,9 +81,9 @@ Word always present; text on tint ≥ 4.5:1 in both themes (checked: worst 5.6 l
 
 ### 2.4 Type
 
-Manrope (already self-hosted, Latin subset, `next/font/local`), weights 400, 500, 600 only.
+The device's own UI font (San Francisco, Segoe UI, Roboto; ADR 0011), weights 400, 500, 600 only.
 `font-variant-numeric: tabular-nums` on every number, money, date, quantity and reference.
-Cormorant Garamond only for the "Interya" wordmark.
+The "Interya" wordmark is the same face at 600; no brand typeface in the admin.
 
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
@@ -138,7 +138,7 @@ in `--a-bad` with an icon and `aria-describedby`. Height 36 desk / 44 phone. Rig
 `autocomplete`. Money inputs right-aligned with "MAD" suffix; phone inputs show `+212` prefix.
 
 **Table.** `<table>` with `th scope`, sticky header on `--a-surface-2`, 40 px rows, zebra none, hover
-row `--a-surface-2`, selected row brass 8 % tint. Columns: checkbox, reference (tabular), primary name
+row `--a-surface-2`, selected row ink 8 % tint. Columns: checkbox, reference (tabular), primary name
 (strong) with secondary line, status pill, money right-aligned, date, chevron. Sort: header button
 with `aria-sort`. Keyboard: `j`/`k` or arrows move a focus ring between rows, `x` toggles, `Enter`
 opens, `Shift+click` range. Bulk bar replaces the toolbar when ≥ 1 row is selected: count, actions
@@ -164,7 +164,7 @@ link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j
 **Status pill.** 22 px desk / 26 px phone, radius 999, `--a-t-meta` 500, word required.
 
 **Stepper (production).** Steps as a horizontal list on desk, vertical on phone; done (ink check),
-current (brass ring + label), next (ink-3). Each step tap target ≥ 56 px on phone.
+current (ink ring + label), next (ink-3). Each step tap target ≥ 56 px on phone.
 
 **Sheet.** Phone: from the bottom, grabber, max 92 % height, drag to dismiss, focus trapped, returns
 focus. Desk: side panel 480 px from the right. Esc closes.
