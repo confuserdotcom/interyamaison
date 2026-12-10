@@ -587,7 +587,7 @@
 .adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }
 .adm .timeline ~ [data-draft] + .note-form { margin-top: 16px; }
 /* room for the phone's pinned primary (StickyAction) under the last card */
-@media (max-width: 639px) { .adm [data-request-page] { padding-bottom: 80px; } }
+@media (max-width: 639px) { .adm [data-request-page], .adm [data-client-page] { padding-bottom: 80px; } }
 .adm .reply-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .adm .reply-bar .btn { min-height: 52px; }
 .adm .btn-wa { background: var(--ok); border-color: var(--ok); }
