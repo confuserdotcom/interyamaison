@@ -1,6 +1,6 @@
 import { Package, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { DataList, type ListTab, cardLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { DataList, type ListTab, cardLook, chipLook, chipRowLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { can } from "@/lib/admin/permissions/matrix";
 import { listHref } from "@/lib/admin/ui/listQuery";
 import { requireCan } from "@/lib/auth/session";
@@ -111,14 +111,11 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
 /** category chips: Tout plus one per category; one sideways row on phone, like the stock types */
 function Categories({ cat, href }: { cat: string; href: (c: { filters: Record<string, string | null> }) => string }) {
-  const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-9";
-  const on = "border-[var(--color-border-emphasized)] bg-[var(--color-background-muted)] font-semibold";
-  const off = "border-[var(--color-border)] hover:bg-[var(--color-overlay-hover)]";
   return (
-    <nav aria-label="Catégorie" className="flex w-full gap-2 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap" data-category-chips>
-      <Link className={`${chip} ${!cat ? on : off}`} href={href({ filters: { cat: null } })} aria-current={!cat ? "page" : undefined}>Tout</Link>
+    <nav aria-label="Catégorie" className={chipRowLook} data-category-chips>
+      <Link className={chipLook(!cat)} href={href({ filters: { cat: null } })} aria-current={!cat ? "page" : undefined}>Tout</Link>
       {CATEGORIES.map((c) => (
-        <Link key={c.id} className={`${chip} ${cat === c.id ? on : off}`} href={href({ filters: { cat: c.id } })} aria-current={cat === c.id ? "page" : undefined}>{c.name.fr}</Link>
+        <Link key={c.id} className={chipLook(cat === c.id)} href={href({ filters: { cat: c.id } })} aria-current={cat === c.id ? "page" : undefined}>{c.name.fr}</Link>
       ))}
     </nav>
   );
