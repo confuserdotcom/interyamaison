@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run -s gen:caps -- --check && npm run -s check:tokens && astryx theme build lib/admin/astryx/interya.ts --out lib/admin/astryx/built/interya.css --check && node scripts/rooms/budget.mjs",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run -s gen:caps -- --check && npm run -s check:tokens && astryx theme build lib/admin/astryx/interya.ts --out lib/admin/astryx/built/interya.css --check && node scripts/rooms/budget.mjs && node scripts/check-status.mjs",
     "e2e:lights": "node scripts/e2e/lights-on.mjs http://localhost:3112/fr/pieces/salle-de-bain 1440 900 && node scripts/e2e/lights-on.mjs http://localhost:3112/en/pieces/salle-de-bain 390 844",
     "e2e:wall": "node scripts/e2e/wall-fill.mjs http://localhost:3112/fr/pieces/salon 1440 900 && node scripts/e2e/wall-fill.mjs http://localhost:3112/en/pieces/salon 390 844",
     "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
