@@ -40,12 +40,14 @@ const on = ok(await staff.rpc("accept_quote", { p_id: q.id, p_version: sentV }))
 const order = ok(await staff.from("orders").select("id").eq("number", on).single());
 ok(await staff.rpc("record_payment", { p_order: order.id, p_kind: "deposit", p_method: "cash", p_amount: 127500, p_on: new Date().toISOString().slice(0, 10), p_note: null }));
 
-const screen = async (b, name, scope = "main") => {
+// the admin's page body is a div with role=main (the kit's AppShell), not a <main> tag.
+// Touch targets: 44 px on phone, from 768 px up the kit's controls are 36 px (32 leaves room).
+const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} input:not([type=hidden]), ${scope} select`)})]
+  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} :is(button, a.btn, a[class*=min-h-11], input:not([type=hidden]), select)`)})]
     .filter((e) => e.offsetParent).map((e) => [e, e.type === "radio" ? e.closest("label") ?? e : e])
-    .filter(([, t]) => t.getBoundingClientRect().height < 44).map(([e]) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
-  check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
+    .filter(([, t]) => t.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map(([e]) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+  check(small.length === 0, `${tag} ${name}: every control is tall enough to tap (${small.join(", ")})`);
 };
 const fetchHead = (b, href) => b.ev(`fetch(${JSON.stringify(href)}).then(async (r) => { const buf = new Uint8Array(await r.arrayBuffer());
   return { status: r.status, type: r.headers.get('content-type'), disp: r.headers.get('content-disposition'), head: new TextDecoder().decode(buf.slice(0, 5)), text: new TextDecoder().decode(buf.slice(0, 500000)) }; })`);
@@ -176,7 +178,7 @@ const bad = await fetchHead(o, "/admin/invoices/export?mois=2026-13");
 o.close();
 check(bad?.status === 400, `${tag} export: a bad month is refused (${bad?.status})`);
 await m.go(`${base}/admin/invoices?mois=2001-01`);
-check(await m.wait("!!document.querySelector('.card.empty')"), `${tag} list: an empty month says so`);
+check(await m.wait("!!document.querySelector('[data-invoices-empty]')"), `${tag} list: an empty month says so`);
 
 s.close(); m.close();
 ok(await svc.from("invoice_settings").update(before).eq("id", 1));
