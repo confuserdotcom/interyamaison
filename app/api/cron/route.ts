@@ -1,7 +1,27 @@
 import { drainJobs } from "@/lib/ai/jobs";
 import { runNow } from "@/lib/automations/db";
 import { authorized } from "@/lib/automations/run";
+import { revalidateTag } from "next/cache";
+import { TURN_WINDOW_MS, turnedSince } from "@/lib/shop/promoAdmin";
 import { sweepOrphans } from "@/lib/storage/orphans";
+import { supabaseService } from "@/lib/supabase/service";
+
+/**
+ * A promotion planned in advance (CON-80, ADR 0006): the shop caches the public promotions, so a
+ * start or an end that passed since the last run refreshes the shop cache. `expire: 0` makes the
+ * next visitor get fresh prices, never the cached ones from before the sale started.
+ */
+async function refreshShopIfPromotionsTurned(): Promise<boolean> {
+  const now = new Date();
+  const since = new Date(now.getTime() - TURN_WINDOW_MS);
+  const [a, b] = [since.toISOString(), now.toISOString()];
+  const { data, error } = await supabaseService().from("promotions").select("starts_at, ends_at")
+    .or(`and(starts_at.gt.${a},starts_at.lte.${b}),and(ends_at.gt.${a},ends_at.lte.${b})`).limit(5);
+  if (error) throw new Error(error.message);
+  if (!turnedSince(data ?? [], since, now)) return false;
+  revalidateTag("shop", { expire: 0 });
+  return true;
+}
 
 export const dynamic = "force-dynamic";
 /** room for the AI photo sweep after the automations */
@@ -18,5 +38,9 @@ export async function GET(req: Request) {
   // uploads nothing points to, a day after they arrived (a lost connection, a closed tab)
   const files = await sweepOrphans().catch((e: unknown) => ({ removed: 0, error: String(e) }));
   if (files.error) console.error("[cron] orphan files:", files.error);
-  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  const promotions = await refreshShopIfPromotionsTurned().catch((e: unknown) => {
+    console.error("[cron] promotions:", e instanceof Error ? e.message : e);
+    return false;
+  });
+  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
 }

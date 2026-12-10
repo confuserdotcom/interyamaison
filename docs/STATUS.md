@@ -2,7 +2,7 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
@@ -69,6 +69,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
+- CON-80 promotions admin: `20261221000001_promotions_admin.sql` needs the owner's yes before it is applied to live (asked through site-1d). Until then the live page `/admin/boutique/promotions` errors, because `promotion_limits` and `promotion_results()` are missing there.
 
 ## Session log
 
@@ -87,6 +88,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `app/fonts/manrope-latin.woff2` deleted (unused, owner's yes); PDFs keep their own Manrope files.
 - Not done: the `--a-brass*` names stay (ink values); renaming is a later clean-up.
 - Next step: CON-91.
+### 2026-12-10: promotions admin (CON-80)
+
+- Page `/admin/boutique/promotions` (Prix section in the sidebar, "Promotions" in the shop tabs). Tabs En cours / À venir / Terminées; create and edit in a side sheet with a live preview priced by `priceFor` (each covered product at its smallest size, before and after); a warning from 30 % off; Arrêter asks first; Remettre en route; each row shows orders, takings and discount given.
+- Owner's decisions (ADR 0006): a cap set by the owner, 50 % and 500 DH to start, 90 % stays the hard ceiling. Owner and manager run promotions; the accountant reads them and their results; only the owner changes the cap, after the second step.
+- Migration `20261221000001_promotions_admin.sql`: `promotion_limits` (one row, RLS), a trigger that refuses a promotion over the cap (`promotion_over_cap`), history rows in `activity` for promotions and the cap, `promotion_results()` from `shop_orders.lines`. Applied to live 2026-12-10 with the owner's yes (relayed by site-1d), verified: cap 50 % / 500 DH, RLS on.
+- The hourly cron refreshes the shop cache when a promotion started or ended in the last 65 minutes (`turnedSince` in `lib/shop/promoAdmin.ts`), so a planned sale shows on time.
+- Tests: `lib/shop/promoAdmin.test.ts`, `lib/admin/nav.test.ts`, `tests/db/promotions_admin.test.ts` (6), browser `npm run e2e:promotions-admin` (23 checks at 1440×900 and 390×844).
+- Merged (#178). Next step: open the page on live as the owner.
 
 ### 2026-12-09: saved views (CON-90)
 
