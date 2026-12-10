@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"admin_views": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"owner_id": string,"page": string,"position": number,"query": Json,"shared": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"owner_id"?: string,"page": string,"position"?: number,"query": Json,"shared"?: boolean
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"page"?: string,"position"?: number,"query"?: Json,"shared"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"aftersales_cases": {
                   Row: {
                     "cost_c": number,"created_at": string,"created_by": string | null,"delivered_on": string,"description": string,"id": string,"kind": string,"number": string,"order_id": string,"photos": (string)[],"resolution": string | null,"resolved_at": string | null,"status": string,"updated_at": string,"updated_by": string | null,"version": number,"warranty_until": string

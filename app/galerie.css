@@ -1098,6 +1098,10 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
   .product .gal { gap: 4px; }
   .product-info { gap: 20px; padding-top: 0; }
   .buybox { gap: 20px; }
+  /* one long word ("Moucharabieh") at the desktop minimum of 44px is wider than a 390px screen:
+     the column grew past the screen, the page scrolled sideways and taps on "add" missed (CON-95) */
+  .product-head .title-h { font-size: clamp(2rem, 10vw, 2.75rem); }
+  .product-head .title-h, .product-head .title-h * { overflow-wrap: anywhere; }
 }
 .buy-price-wrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; }
 .buy-price { font: 400 clamp(1.875rem, 2.6vw, 2.5rem)/1 var(--font-display), Georgia, serif; letter-spacing: -0.01em; color: var(--ink); }

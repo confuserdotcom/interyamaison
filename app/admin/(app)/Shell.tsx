@@ -2,8 +2,8 @@
 import { Bell, ChevronRight, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -38,10 +38,14 @@ import type { Theme } from "@/lib/admin/theme";
 import { useThemeChoice } from "../Providers";
 import { ICONS, MOTION } from "./icons";
 import { openPalette } from "./CommandK";
+import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
 import { THEME_CHOICES } from "./ThemeSwitch";
 
 const INBOX = "/admin/requests";
+
+/** the saved views under a sidebar entry (CON-90), worked out once per address in Shell */
+const SavedCtx = createContext<(href: string) => ReturnType<typeof savedFor>>(() => []);
 
 /** the unanswered count, said to a screen reader as part of the link and shown as a badge */
 function Unanswered({ n }: { n: number }) {
@@ -64,6 +68,12 @@ function Item({
   unanswered: number;
 }) {
   const I = ICONS[item.icon];
+  // saved views sit under their page, always open; on the folded rail an entry with children
+  // would become a flyout instead of a link, so there they are left out
+  const rail = useSideNavCollapse().isCollapsed;
+  const views = use(SavedCtx)(item.href);
+  const sub = rail ? [] : views;
+  const onView = sub.some((v) => v.here);
   // the span carries the hover motion (admin.css, .nav-ic): a hammer taps, a box lifts, a cog turns
   return (
     <SideNavItem
@@ -71,11 +81,14 @@ function Item({
       href={item.href}
       icon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
       selectedIcon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
-      isSelected={here === item.href}
+      isSelected={here === item.href && !onView}
       endContent={
         item.href === INBOX ? <Unanswered n={unanswered} /> : undefined
       }
-    />
+      collapsible={sub.length ? false : undefined}
+    >
+      {sub.length ? sub.map((v) => <SavedViewItem key={v.id} view={v} />) : undefined}
+    </SideNavItem>
   );
 }
 
@@ -208,6 +221,7 @@ export function Shell({
   role,
   unanswered,
   ui: initialUi,
+  saved = [],
   children,
   nav,
 }: {
@@ -216,6 +230,8 @@ export function Shell({
   unanswered: number;
   /** the adm-ui cookie, read by the layout (ADR 0007) */
   ui: Ui;
+  /** saved views this person may see (CON-90), listed under their page */
+  saved?: readonly SavedView[];
   children: ReactNode;
   /** CON-72 previews only: try a new sidebar inside the real frame */
   nav?: ReactNode;
@@ -244,14 +260,21 @@ export function Shell({
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
   const here = currentHref(path, placesFor(role));
+  const search = useSearchParams();
+  const viewsFor = useMemo(() => {
+    const params = new URLSearchParams(search?.toString() ?? "");
+    return (href: string) => savedFor(href, saved, path, params);
+  }, [saved, path, search]);
   const primary = primaryFor(role);
   const more = moreFor(role);
   const bar = phoneBarFor(role);
   // a page change closes the drawer (the link inside it was the reason it was open). Done while
   // rendering, not in an effect, so the new page never paints once with the drawer still open.
-  const [seen, setSeen] = useState(path);
-  if (seen !== path) {
-    setSeen(path);
+  // The query counts too: a saved view opens the same page with another address.
+  const at = `${path}?${search?.toString() ?? ""}`;
+  const [seen, setSeen] = useState(at);
+  if (seen !== at) {
+    setSeen(at);
     setDrawer(false);
   }
 
@@ -324,7 +347,7 @@ export function Shell({
   );
 
   return (
-    <>
+    <SavedCtx value={viewsFor}>
       <AppShell
         height="auto"
         variant="section"
@@ -409,6 +432,6 @@ export function Shell({
           })}
         </ul>
       </nav>
-    </>
+    </SavedCtx>
   );
 }

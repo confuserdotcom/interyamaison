@@ -69,3 +69,13 @@ Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/a
 - Harder: a URL key, once in saved views, must keep meaning the same thing. Renaming a filter needs a mapping in `query.ts`, and the zod schema drops what it does not know rather than failing.
 - To carry it out: CON-86 (cookie `adm-ui`), CON-87 (`query.ts`, layout in `adm-ui`), CON-90 (`admin_views`), CON-91 (`admin_prefs`). Each table is created by the issue that first needs it, not before. Migrations run locally first; applying them to the demo or live database needs the owner's yes each time.
 - To undo: the URL and device parts can change in one release. The tables can be dropped after exporting saved views; nothing else reads them.
+
+## As built: saved views (CON-90, 2026-12-09)
+
+- Migration `20261219000101_admin_views`. `view_page_cap(page)` maps a page key to the capability that opens it (`clients` → `sales.read`); the read policy uses it for shared rows. A trigger keeps `owner_id` fixed on update.
+- `lib/admin/views/pages.ts` lists the pages that can be saved (`VIEW_PAGES`). Adding a page means one line there and one `when` in `view_page_cap`; `pages.test.ts` fails if the two disagree.
+- `lib/admin/views/saved.ts`: a row's `query` is read back through the page's own `parseView`, so a dropped filter falls back to the default. A saved view's link always carries `view=`, so the device's remembered layout cannot change it.
+- Server actions in `lib/admin/views/actions.ts` check the capability and the name again; RLS is the last word.
+- UI: "Enregistrer la vue" in the view bar appears once the view differs from the default. Saved views sit under their page in the sidebar and the phone drawer (hidden on the folded rail). The owner gets a "…" menu: rename, share with the team, delete. A colleague's shared view only opens.
+- Test: `npm run test:db` (`tests/db/views.test.ts`), unit tests in `lib/admin/views`, e2e `scripts/e2e/saved-views.mjs` at 1440×900 and 390×844.
+
