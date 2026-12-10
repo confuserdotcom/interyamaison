@@ -7,12 +7,17 @@ import type { SearchableItem, SearchSource } from "@astryxdesign/core/Typeahead"
 import type { Role } from "@/lib/auth/access";
 import { placesFor } from "@/lib/admin/nav";
 import { groupHits } from "@/lib/admin/search/kinds";
+import { openKeys } from "@/components/admin/ui";
+import { KEYS_TEXT } from "@/lib/admin/keys";
 import { searchAction } from "./search/actions";
 
 /** a row: its id is the page it opens, so selecting it is just going there */
 type Row = SearchableItem<{ group: string; meta: string }>;
 
 const row = (href: string, group: string, title: string, meta = ""): Row => ({ id: href, label: title, auxiliaryData: { group, meta } });
+
+/** not a page: the row that opens the shortcut sheet (CON-93) */
+const KEYS = "#keys";
 
 /**
  * The command palette (docs/ADMIN-DESIGN.md §4), on Astryx: places to go and search hits.
@@ -24,11 +29,14 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
   const router = useRouter();
 
   const source: SearchSource<Row> = useMemo(() => {
-    const places = (term: string) =>
-      placesFor(role)
+    const keysRow = row(KEYS, "Aide", KEYS_TEXT.fr.palette, "?");
+    const places = (term: string) => [
+      ...placesFor(role)
         .filter((i) => !term || i.label.toLowerCase().includes(term))
         .slice(0, term ? 5 : 8)
-        .map((i) => row(i.href, "Aller à", i.label));
+        .map((i) => row(i.href, "Aller à", i.label)),
+      ...(!term || /^(rac|cla|key|sho|aide|help)/.test(term) || keysRow.label.toLowerCase().includes(term) ? [keysRow] : []),
+    ];
     return {
       bootstrap: () => places(""),
       async search(q) {
@@ -55,7 +63,10 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
       onOpenChange={(o) => { if (!o) onClose(); }}
       searchSource={source}
       value=""
-      onValueChange={(href) => { if (href) router.push(href); }}
+      onValueChange={(href) => {
+        if (href === KEYS) { onClose(); openKeys(); }
+        else if (href) router.push(href);
+      }}
       label="Rechercher et aller à"
       width={640}
       // 480 px on a desk; the phone rule in astryx.css raises it to the whole screen
@@ -71,7 +82,8 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         if (!href || (lit && !(e.metaKey || e.ctrlKey))) return;
         e.preventDefault();
         e.stopPropagation();
-        if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
+        if (href === KEYS) { onClose(); openKeys(); }
+        else if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
         else { onClose(); router.push(href); }
       }}
       input={

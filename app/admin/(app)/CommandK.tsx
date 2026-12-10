@@ -15,7 +15,11 @@ export function openPalette() {
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** Cmd/Ctrl+K anywhere, or "/" outside a field, opens the command palette */
+/** the page's own search box, when it shows one (a list); never the palette's */
+const pageSearch = () =>
+  [...document.querySelectorAll<HTMLInputElement>('input[type="search"]:not([data-palette-input])')].find((i) => i.offsetParent) ?? null;
+
+/** Cmd/Ctrl+K anywhere, or "/" outside a field (on a page with no search box of its own), opens the command palette */
 export function CommandK({ role }: { role: Role }) {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
@@ -23,7 +27,16 @@ export function CommandK({ role }: { role: Role }) {
     const show = () => { setUsed(true); setOpen(true); };
     const onKey = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if ((k === "k" && (e.metaKey || e.ctrlKey)) || (k === "/" && !typing(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+      const slash = k === "/" && !typing(e.target) && !e.metaKey && !e.ctrlKey && !e.altKey;
+      // "/" on a list with its own search box goes there first (CON-93); elsewhere, the palette
+      const box = slash ? pageSearch() : null;
+      if (box) {
+        e.preventDefault();
+        box.focus();
+        box.select();
+        return;
+      }
+      if ((k === "k" && (e.metaKey || e.ctrlKey)) || slash) {
         e.preventDefault();
         setUsed(true);
         setOpen((o) => !o);

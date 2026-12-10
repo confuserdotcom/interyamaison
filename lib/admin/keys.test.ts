@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GO, goKeys, keyLabel, readKey, SHEET } from "./keys";
+import { GO, goKeys, readKey, SHEET } from "./keys";
 import { placesFor } from "./nav";
 
 const k = (key: string, o: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; typing: boolean }> = {}) => ({
@@ -74,12 +74,5 @@ describe("the sheet", () => {
       expect(g.fr && g.en).toBeTruthy();
       for (const l of g.lines) expect(l.fr && l.en && l.keys.length).toBeTruthy();
     }
-  });
-
-  it("key names follow the language", () => {
-    expect(keyLabel("Entrée", "en")).toBe("Enter");
-    expect(keyLabel("Échap", "en")).toBe("Esc");
-    expect(keyLabel("Entrée", "fr")).toBe("Entrée");
-    expect(keyLabel("j", "en")).toBe("j");
   });
 });

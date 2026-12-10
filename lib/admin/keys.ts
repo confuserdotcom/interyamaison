@@ -58,6 +58,7 @@ export function goKeys(places: readonly Pick<NavItem, "key" | "href" | "label" |
   });
 }
 
+/** `keys`: each one an Astryx <Kbd keys> string, so the badges match the palette's */
 type Line = { keys: string[]; fr: string; en: string };
 
 /** the sheet, in groups; the "Aller à" group is filled per person by `goKeys` */
@@ -68,9 +69,9 @@ export const SHEET: readonly { fr: string; en: string; lines: readonly Line[] }[
     lines: [
       { keys: ["j"], fr: "Ligne suivante", en: "Next row" },
       { keys: ["k"], fr: "Ligne précédente", en: "Previous row" },
-      { keys: ["Entrée"], fr: "Ouvrir la ligne", en: "Open the row" },
+      { keys: ["enter"], fr: "Ouvrir la ligne", en: "Open the row" },
       { keys: ["x"], fr: "Cocher la ligne, là où une liste le permet", en: "Tick the row, where a list allows it" },
-      { keys: ["Échap"], fr: "Lâcher la ligne ou la recherche", en: "Let go of the row or the search" },
+      { keys: ["esc"], fr: "Lâcher la ligne ou la recherche", en: "Let go of the row or the search" },
     ],
   },
   {
@@ -78,7 +79,7 @@ export const SHEET: readonly { fr: string; en: string; lines: readonly Line[] }[
     en: "Everywhere",
     lines: [
       { keys: ["/"], fr: "Rechercher dans la page, sinon partout", en: "Search this page, else everywhere" },
-      { keys: ["⌘", "K"], fr: "Rechercher et aller à", en: "Search and go to" },
+      { keys: ["mod+k"], fr: "Rechercher et aller à", en: "Search and go to" },
       { keys: ["["], fr: "Replier la barre latérale", en: "Fold the sidebar" },
       { keys: ["?"], fr: "Cette liste de raccourcis", en: "This list of shortcuts" },
     ],
@@ -89,9 +90,3 @@ export const KEYS_TEXT: Record<AdminLang, { title: string; go: string; then: str
   fr: { title: "Raccourcis clavier", go: "Aller à", then: "puis", hint: "raccourcis", palette: "Raccourcis clavier" },
   en: { title: "Keyboard shortcuts", go: "Go to", then: "then", hint: "shortcuts", palette: "Keyboard shortcuts" },
 };
-
-/** "Entrée" and "Échap" are written in English on an English sheet */
-export function keyLabel(k: string, lang: AdminLang): string {
-  if (lang === "fr") return k;
-  return k === "Entrée" ? "Enter" : k === "Échap" ? "Esc" : k;
-}
