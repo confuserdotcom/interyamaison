@@ -8,15 +8,18 @@ export const SWATCH: Record<string, string> = {
   warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff",
 };
 
-export function Choice<T extends string>({ name, ids, value, label, swatch, onPick }: {
-  name: string; ids: readonly T[]; value: T; label: (id: T) => string; swatch?: (id: T) => string; onPick: (id: T) => void;
+export function Choice<T extends string>({ name, ids, value, label, swatch, icon, onPick }: {
+  name: string; ids: readonly T[]; value: T; label: (id: T) => string; swatch?: (id: T) => string;
+  /** a small picture before the label, e.g. a frame's outline (decorative: the label names it) */
+  icon?: (id: T) => ReactNode;
+  onPick: (id: T) => void;
 }) {
   return (
     <div className="chips">
       {ids.map((id) => (
         <label key={id} className="chip">
           <input type="radio" name={name} checked={value === id} onChange={() => onPick(id)} />
-          <span>{swatch && <b style={{ background: swatch(id) }} />}{label(id)}</span>
+          <span>{swatch && <b style={{ background: swatch(id) }} />}{icon?.(id)}{label(id)}</span>
         </label>
       ))}
     </div>

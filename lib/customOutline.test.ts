@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BIT_RADIUS_MM, MAX_POINTS, type Contour, type Limits, aspectOf, chain, customPoints, decodeShape, encodeShape,
-  makeShape, outerContour, parseDxf, parseSvg, pathContours, readDesign, selfCrosses, signedArea,
-  simplify, tightestInside, toMillimetres, widthRange,
+  GAP, makeShape, outerContour, parseDxf, parseSvg, pathContours, readDesign, selfCrosses, signedArea,
+  readOutlines, shapeFrom, simplify, smoothInside, tightestInside, toMillimetres, widthRange,
 } from "./customOutline";
 
 const LIMITS: Limits = { width: [30, 140], height: [30, 200] };
@@ -122,16 +122,19 @@ describe("checking the design", () => {
     pts.push([300, 0], [300, 300], [0, 300]);
     return { pts, closed: true };
   };
-  it("makes a design larger when its inside curves are too tight for the 3 mm bit at the size asked", () => {
-    // 4 mm slots at 30 cm: the bit needs them at least 6 mm, so 45 cm
+  it("smooths inside curves too tight for the bit at the size asked, and keeps that size", () => {
+    // 4 mm slots at 30 cm: the bit cannot reach their bottoms, so they are filled
     const r = makeShape([comb(4)], 30, LIMITS);
-    expect(r.ok && r.width >= 42 && r.width <= 48).toBe(true);
-    expect(r.ok && r.widened).toBe("bit");
-    if (r.ok) expect(tightestInside(r.shape.mm, r.width * 10)).toBeGreaterThanOrEqual(BIT_RADIUS_MM - 0.05);
+    expect(r.ok && r.width).toBe(30);
+    expect(r.ok && r.widened).toBe(null);
+    expect(r.ok && r.smoothed.length).toBe(10);
+    if (r.ok) expect(tightestInside(r.shape.mm, r.width * 10)).toBeGreaterThanOrEqual(BIT_RADIUS_MM);
   });
-  it("refuses a design too tight inside for the 3 mm bit at any size", () => {
+  it("fills even a slot too narrow for the bit at any size, rather than refusing it", () => {
     const r = makeShape([comb(0.5)], 30, LIMITS);
-    expect(!r.ok && r.problem.code).toBe("radius");
+    expect(r.ok).toBe(true);
+    // every slot filled: the square is left
+    if (r.ok) expect(Math.abs(signedArea(r.shape.mm))).toBeCloseTo(300 * 300, -3);
   });
   it("refuses a design whose proportions fit no allowed size", () => {
     const thin: Contour = { pts: [[0, 0], [1000, 0], [1000, 10], [0, 10]], closed: true };
@@ -145,6 +148,58 @@ describe("checking the design", () => {
     expect(r.ok && r.width).toBe(100);
     expect(r.ok && r.widened).toBe("size");
     expect(widthRange(r.ok ? r.shape : { mm: [] }, LIMITS)).toEqual([30, 100]);
+  });
+});
+
+describe("fixing a file before it is used", () => {
+  const sq = (x: number, y: number, d: number): Contour => ({ pts: [[x, y], [x + d, y], [x + d, y + d], [x, y + d]], closed: true });
+  it("closes a small gap, and says so", () => {
+    // a square whose last side stops 2 units short of the start: 2 % of its size
+    const r = readOutlines([{ pts: [[0, 2], [0, 100], [100, 100], [100, 0], [2, 0]], closed: false }]);
+    expect(r.ok && r.outlines).toHaveLength(1);
+    expect(r.ok && r.fixes.gaps).toBe(1);
+  });
+  it("joins two pieces a little apart into one outline", () => {
+    const r = readOutlines([{ pts: [[0, 0], [100, 0], [100, 100]], closed: false }, { pts: [[98, 100], [0, 100], [0, 2]], closed: false }]);
+    expect(r.ok && r.fixes.gaps).toBe(2);
+    expect(r.ok && Math.abs(signedArea(r.outlines[0]))).toBeGreaterThan(9500);
+  });
+  it("still refuses a gap too wide to guess", () => {
+    // the ends are 100 * GAP + 5 apart on each axis
+    const d = 100 * GAP + 5;
+    expect(readOutlines([{ pts: [[0, d], [0, 100], [100, 100], [100, 0], [d, 0]], closed: false }])).toEqual({ ok: false, problem: { code: "open", detail: 1 } });
+  });
+  it("ignores specks, and counts them", () => {
+    const r = readOutlines([sq(0, 0, 100), sq(150, 150, 1), { pts: [[-20, -20], [-19, -20]], closed: false }]);
+    expect(r.ok && r.outlines).toHaveLength(1);
+    expect(r.ok && r.fixes.specks).toBe(2);
+  });
+  it("offers each separate shape, largest first, for the client to pick", () => {
+    const r = readOutlines([sq(0, 0, 50), sq(100, 0, 100)]);
+    expect(r.ok && r.outlines.map((o) => Math.abs(signedArea(o)))).toEqual([10000, 2500]);
+    const made = r.ok ? shapeFrom(r.outlines[1], 60, LIMITS) : null;
+    expect(made?.ok && aspectOf(made.shape)).toBe(1);
+  });
+  it("leaves out a shape that crosses itself when another can be used", () => {
+    const bow: Contour = { pts: [[200, 0], [300, 100], [300, 0], [200, 60]], closed: true };
+    const r = readOutlines([sq(0, 0, 100), bow]);
+    expect(r.ok && r.outlines).toHaveLength(1);
+  });
+  it("fills the notches the bit cannot reach and reports each place, as the outline was before", () => {
+    // a 2 mm notch, 20 mm deep, in a 400 mm square
+    const mm: [number, number][] = [[-200, -200], [-1, -200], [-1, -180], [1, -180], [1, -200], [200, -200], [200, 200], [-200, 200]];
+    const r = smoothInside(mm, 400);
+    expect(tightestInside(r.mm, 400)).toBeGreaterThanOrEqual(BIT_RADIUS_MM);
+    expect(r.mm).toEqual([[-200, -200], [-1, -200], [1, -200], [200, -200], [200, 200], [-200, 200]]);
+    expect(r.smoothed).toEqual([[[-1, -200], [-1, -180], [1, -180], [1, -200]]]);
+  });
+  it("leaves an outline the bit can follow as it is", () => {
+    const mm: [number, number][] = [[-200, -200], [200, -200], [200, 200], [-200, 200]];
+    expect(smoothInside(mm, 400)).toEqual({ mm, smoothed: [] });
+  });
+  it("gives the outline read, in the kept outline's millimetres, for the preview", () => {
+    const r = makeShape([sq(0, 0, 100)], 50, LIMITS);
+    expect(r.ok && r.read.map(([x, y]) => [Math.abs(x), Math.abs(y)])).toEqual(Array(4).fill([250, 250]));
   });
 });
 
@@ -238,5 +293,13 @@ describe("the fixture files the browser test uploads", () => {
     expect(result("pieces.svg")).toEqual({ ok: false, problem: { code: "pieces", detail: 2 } });
     expect(result("crossing.svg")).toEqual({ ok: false, problem: { code: "crossing" } });
     expect(read("notes.txt")).toBeNull();
+  });
+  it("offers both pieces of the two-piece file, and fixes the broken one", () => {
+    const pieces = readOutlines(read("pieces.svg")!);
+    expect(pieces.ok && pieces.outlines).toHaveLength(2);
+    const broken = readOutlines(read("broken.svg")!);
+    expect(broken.ok && broken.fixes).toEqual({ gaps: 1, specks: 1 });
+    const made = broken.ok ? shapeFrom(broken.outlines[0], 60, LIMITS) : null;
+    expect(made?.ok && made.smoothed.length).toBe(1);
   });
 });

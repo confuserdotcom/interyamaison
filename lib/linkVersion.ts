@@ -12,6 +12,9 @@
 //   order snapshot. The first change to the format sets LINK_VERSION to 2, makes
 //   the writers add `v=2`, and adds a step below that turns a version 1 address
 //   into version 2.
+// - Raise the version when an existing field changes meaning or goes away. An
+//   optional new field whose absence means exactly the old behaviour does not
+//   need one: `fo` and `pm` (a frame with its own outline, ADR 0010) are such.
 // - An address with a version newer than this code knows is still read field by
 //   field. Unknown or broken fields already fall back to safe values, which is
 //   better than throwing the whole design away.

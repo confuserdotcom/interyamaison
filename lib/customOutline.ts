@@ -15,8 +15,21 @@ import type { Pt } from "./sketch";
 
 export type { Pt };
 
-/** radius of the CNC bit that cuts the glass, mm: an inside curve can be no tighter */
-export const BIT_RADIUS_MM = 3;
+/**
+ * The tightest inside curve the atelier can cut in mirror glass, mm.
+ *
+ * PROVISIONAL (CON-70, 2026-12-09): the workshop has not given its own limit,
+ * so this follows the glass trade's rule rather than the cutter's: an inside
+ * corner in glass needs a radius at least the glass's thickness, and glass
+ * shops that cut on CNC glass machines publish 12 mm as their floor for 3 to
+ * 12 mm glass (Viracon, "Notches"). A tighter curve concentrates stress and the
+ * glass cracks there, when cut or later. Other tools reach tighter, but they
+ * are not the limit for a mirror: a 6 mm router bit leaves 3 mm in wood or MDF,
+ * and an abrasive waterjet about 0.5 to 0.75 mm. Mirrors here are 4 to 5 mm
+ * thick, so 12 mm is safely above the thickness rule. See ADR 0009. When the
+ * workshop gives its real limit, change this one number.
+ */
+export const BIT_RADIUS_MM = 12;
 /** the most points the outline keeps: it travels in the link */
 export const MAX_POINTS = 48;
 /** the largest file read, bytes */
@@ -461,63 +474,100 @@ export function parseDxf(text: string): Contour[] {
 
 // ── contours to one outline ─────────────────────────────────
 
-/** Joins open pieces end to end into loops (a DXF often draws a shape as separate lines and arcs). */
-export function chain(contours: Contour[]): Contour[] {
-  const all = contours.flatMap((c) => c.pts);
-  if (!all.length) return [];
-  const b = bounds(all);
-  const tol = Math.max(b.w, b.h) * 1e-3;
-  const loops: Contour[] = contours.filter((c) => c.closed);
-  const open = contours.filter((c) => !c.closed).map((c) => [...c.pts]);
+/** the widest gap closed on its own, as a share of the design's size: a slip of the pen, not a missing side */
+export const GAP = 0.03;
+/** a piece no larger than this share of the design is a speck (a dot, a stray handle), not a shape */
+const SPECK = 0.02;
+
+/**
+ * Joins pieces whose ends lie within `tol` of each other, and closes a loop
+ * whose two ends meet. Ends within `same` are one point; further apart, both
+ * are kept and the gap between them becomes a straight edge. `gaps` counts
+ * those edges.
+ */
+function join(pieces: Pt[][], tol: number, same: number): { loops: Contour[]; gaps: number } {
+  const loops: Contour[] = [];
+  const open = pieces.map((p) => [...p]);
+  let gaps = 0;
+  const glue = (a: Pt[], b: Pt[]) => {
+    const d = dist(a[a.length - 1], b[0]);
+    if (d > same) gaps++;
+    return d > same ? [...a, ...b] : [...a, ...b.slice(1)];
+  };
   while (open.length) {
     let cur = open.shift()!;
     let grew = true;
     while (grew) {
       grew = false;
-      if (dist(cur[0], cur[cur.length - 1]) <= tol && cur.length > 2) break;
+      if (cur.length > 2 && dist(cur[0], cur[cur.length - 1]) <= tol) break;
       for (let i = 0; i < open.length; i++) {
         const o = open[i], head = cur[cur.length - 1];
-        if (dist(head, o[0]) <= tol) cur = [...cur, ...o.slice(1)];
-        else if (dist(head, o[o.length - 1]) <= tol) cur = [...cur, ...[...o].reverse().slice(1)];
-        else if (dist(cur[0], o[o.length - 1]) <= tol) cur = [...o.slice(0, -1), ...cur];
-        else if (dist(cur[0], o[0]) <= tol) cur = [...[...o].reverse().slice(0, -1), ...cur];
+        if (dist(head, o[0]) <= tol) cur = glue(cur, o);
+        else if (dist(head, o[o.length - 1]) <= tol) cur = glue(cur, [...o].reverse());
+        else if (dist(cur[0], o[o.length - 1]) <= tol) cur = glue(o, cur);
+        else if (dist(cur[0], o[0]) <= tol) cur = glue([...o].reverse(), cur);
         else continue;
         open.splice(i, 1);
         grew = true;
         break;
       }
     }
-    if (cur.length > 2 && dist(cur[0], cur[cur.length - 1]) <= tol) loops.push({ pts: cur.slice(0, -1), closed: true });
-    else loops.push({ pts: cur, closed: false });
+    const d = dist(cur[0], cur[cur.length - 1]);
+    if (cur.length > 2 && d <= tol) {
+      if (d > same) gaps++;
+      loops.push({ pts: d > same ? cur : cur.slice(0, -1), closed: true });
+    } else loops.push({ pts: cur, closed: false });
   }
-  return loops;
+  return { loops, gaps };
 }
 
+/** Joins open pieces end to end into loops (a DXF often draws a shape as separate lines and arcs). */
+export function chain(contours: Contour[]): Contour[] {
+  const all = contours.flatMap((c) => c.pts);
+  if (!all.length) return [];
+  const b = bounds(all);
+  const tol = Math.max(b.w, b.h) * 1e-3;
+  return [...contours.filter((c) => c.closed), ...join(contours.filter((c) => !c.closed).map((c) => c.pts), tol, tol).loops];
+}
+
+/** what was put right in a file on its way in, to tell the client */
+export type Fixes = { gaps: number; specks: number };
+export type Outlines = { ok: true; outlines: Pt[][]; fixes: Fixes } | { ok: false; problem: Problem };
+
 /**
- * The one outer outline of a design, or what is wrong with it. Loops inside
- * the outer one (a hole, a pattern) are left aside: the glass is cut along
- * the outside only.
+ * Every outline a mirror could be cut from, largest first, or what is wrong
+ * with the file. On the way: small gaps are closed, specks left aside and
+ * counted, loops inside another (a hole, a pattern) ignored since the glass
+ * is cut along the outside only, and shapes that cross themselves left out
+ * when another can be used. With several outlines the client picks one.
  */
-export function outerContour(contours: Contour[]): { ok: true; pts: Pt[] } | { ok: false; problem: Problem } {
+export function readOutlines(contours: Contour[]): Outlines {
   const usable = contours.filter((c) => c.pts.length > 1 && c.pts.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
   if (!usable.length) return { ok: false, problem: { code: "empty" } };
   const loops = chain(usable);
-  const all = loops.flatMap((l) => l.pts);
-  const b = bounds(all);
+  const b = bounds(loops.flatMap((l) => l.pts));
   if (b.w <= 0 || b.h <= 0) return { ok: false, problem: { code: "empty" } };
-  // tiny strays (a dot, a stray handle) do not count as pieces
   const size = Math.max(b.w, b.h);
-  const real = loops.filter((l) => { const lb = bounds(l.pts); return Math.max(lb.w, lb.h) > size * 0.02; });
-  const open = real.filter((l) => !l.closed);
+  const real = loops.filter((l) => { const lb = bounds(l.pts); return Math.max(lb.w, lb.h) > size * SPECK; });
+  const bridged = join(real.filter((l) => !l.closed).map((l) => l.pts), size * GAP, size * 1e-3);
+  const open = bridged.loops.filter((l) => !l.closed);
   if (open.length) return { ok: false, problem: { code: "open", detail: open.length } };
-  const closed = real.filter((l) => l.pts.length >= 3 && Math.abs(signedArea(l.pts)) > 0);
+  const closed = [...real.filter((l) => l.closed), ...bridged.loops].filter((l) => l.pts.length >= 3 && Math.abs(signedArea(l.pts)) > 0);
   if (!closed.length) return { ok: false, problem: { code: "empty" } };
+  const area = (l: Contour) => Math.abs(signedArea(l.pts));
   // the outer loops: those not inside any other
-  const outer = closed.filter((l, i) => !closed.some((o, j) => j !== i && Math.abs(signedArea(o.pts)) > Math.abs(signedArea(l.pts)) && inside(l.pts[0], o.pts)));
-  if (outer.length > 1) return { ok: false, problem: { code: "pieces", detail: outer.length } };
-  const pts = outer[0].pts;
-  if (selfCrosses(pts)) return { ok: false, problem: { code: "crossing" } };
-  return { ok: true, pts };
+  const outer = closed.filter((l, i) => !closed.some((o, j) => j !== i && area(o) > area(l) && inside(l.pts[0], o.pts))).sort((a, c) => area(c) - area(a));
+  const clean = outer.filter((l) => !selfCrosses(l.pts));
+  if (!clean.length) return { ok: false, problem: { code: "crossing" } };
+  return { ok: true, outlines: clean.map((l) => l.pts), fixes: { gaps: bridged.gaps, specks: loops.length - real.length } };
+}
+
+/** The one outer outline of a design, or what is wrong with it (several shapes count as a problem here). */
+export function outerContour(contours: Contour[]): { ok: true; pts: Pt[] } | { ok: false; problem: Problem } {
+  const r = readOutlines(contours);
+  if (!r.ok) return r;
+  if (r.outlines.length > 1) return { ok: false, problem: { code: "pieces", detail: r.outlines.length } };
+  return { ok: true, pts: r.outlines[0] };
 }
 
 // ── simplify, size, check ───────────────────────────────────
@@ -540,12 +590,17 @@ export function simplify(pts: Pt[], max = MAX_POINTS): Pt[] {
   return ring;
 }
 
-/** Scales an outline so it is `widthMm` wide, centred, in whole millimetres, clockwise like the other shapes. */
-export function toMillimetres(pts: Pt[], widthMm: number): Pt[] {
-  const b = bounds(pts);
+/** Places `pts` as `ref` is placed when scaled `widthMm` wide and centred (not rounded). */
+function scaled(pts: Pt[], ref: Pt[], widthMm: number): Pt[] {
+  const b = bounds(ref);
   const k = widthMm / b.w;
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
-  let mm = pts.map(([x, y]) => [Math.round((x - cx) * k) || 0, Math.round((y - cy) * k) || 0] as Pt);
+  return pts.map(([x, y]) => [(x - cx) * k, (y - cy) * k] as Pt);
+}
+
+/** Scales an outline so it is `widthMm` wide, centred, in whole millimetres, clockwise like the other shapes. */
+export function toMillimetres(pts: Pt[], widthMm: number): Pt[] {
+  let mm = scaled(pts, pts, widthMm).map(([x, y]) => [Math.round(x) || 0, Math.round(y) || 0] as Pt);
   // two corners rounded onto the same millimetre become one
   mm = mm.filter((p, i) => { const q = mm[(i + 1) % mm.length]; return p[0] !== q[0] || p[1] !== q[1]; });
   // y down: clockwise on screen is a positive area, like lib/sketch.ts's shapes
@@ -570,23 +625,57 @@ export function aspectOf(shape: CustomShape) {
  * rounded by the bit by a hair and is not counted).
  */
 export function tightestInside(mm: Pt[], widthMm: number): number {
+  return Math.min(Infinity, ...insideRadii(mm, widthMm));
+}
+
+/** The inside radius at each corner, as `tightestInside` measures it; Infinity where the corner turns outward. */
+function insideRadii(mm: Pt[], widthMm: number): number[] {
   const b = bounds(mm);
   const k = widthMm / b.w;
   const pts = mm.map(([x, y]) => [x * k, y * k] as Pt);
   const sign = Math.sign(signedArea(pts));
-  let least = Infinity;
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[(i - 1 + pts.length) % pts.length], p = pts[i], c = pts[(i + 1) % pts.length];
+  return pts.map((p, i) => {
+    const a = pts[(i - 1 + pts.length) % pts.length], c = pts[(i + 1) % pts.length];
     const turn = cross(a, p, c);
     // in a clockwise (y-down positive) outline, an inward corner turns the other way
-    if (Math.sign(turn) !== -sign || turn === 0) continue;
+    if (Math.sign(turn) !== -sign || turn === 0) return Infinity;
     const u: Pt = [p[0] - a[0], p[1] - a[1]], v: Pt = [c[0] - p[0], c[1] - p[1]];
     const lu = Math.hypot(...u), lv = Math.hypot(...v);
     const theta = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv))));
-    if (theta < 1e-6) continue;
-    least = Math.min(least, Math.min(lu, lv) / 2 / Math.tan(theta / 2));
+    if (theta < 1e-6) return Infinity;
+    return Math.min(lu, lv) / 2 / Math.tan(theta / 2);
+  });
+}
+
+/**
+ * Fills the inside curves too tight for the bit, as the bit would leave
+ * them: the tightest inward corner is dropped, which fills its notch, then
+ * the next, until the bit reaches every one. A drop that would make the
+ * outline cross itself is skipped. Only corners are removed, so the outline
+ * stays in whole millimetres and its outer size does not change (an extreme
+ * point never turns inward). `smoothed` holds, for each place that changed,
+ * the outline as it was there, from kept corner to kept corner, to show it.
+ */
+export function smoothInside(mm: Pt[], widthMm: number): { mm: Pt[]; smoothed: Pt[][] } {
+  let kept = mm.map((_, i) => i);
+  for (;;) {
+    const r = insideRadii(kept.map((i) => mm[i]), widthMm);
+    const tight = r.map((v, j) => [v, j]).filter(([v]) => v < BIT_RADIUS_MM).sort((a, c) => a[0] - c[0]).map(([, j]) => j);
+    const drop = kept.length > 3 ? tight.find((j) => !selfCrosses(kept.filter((_, k) => k !== j).map((i) => mm[i]))) : undefined;
+    if (drop === undefined) break;
+    kept = kept.filter((_, k) => k !== drop);
   }
-  return least;
+  if (kept.length === mm.length) return { mm, smoothed: [] };
+  const n = mm.length, on = new Set(kept);
+  const smoothed: Pt[][] = [];
+  // each run of dropped corners, from the kept corner before it to the one after
+  for (const s of kept) {
+    if (on.has((s + 1) % n)) continue;
+    const run: Pt[] = [mm[s]];
+    for (let i = (s + 1) % n; ; i = (i + 1) % n) { run.push(mm[i]); if (on.has(i)) break; }
+    smoothed.push(run);
+  }
+  return { mm: kept.map((i) => mm[i]), smoothed };
 }
 
 /** The narrowest and widest a design can be made, in cm, within the size limits and the bit's reach. */
@@ -600,39 +689,41 @@ export function widthRange(shape: CustomShape, limits: Limits): [number, number]
   return [Math.ceil(lo), Math.floor(hi)];
 }
 
-/** why the width was changed from the one asked for: to fit the size limits, or so the bit reaches every inside curve */
-export type Widened = "size" | "bit" | null;
-export type Imported = { ok: true; shape: CustomShape; width: number; widened: Widened } | { ok: false; problem: Problem };
+/** why the width was changed from the one asked for: to fit the size limits */
+export type Widened = "size" | null;
+export type Imported =
+  | { ok: true; shape: CustomShape; width: number; widened: Widened; smoothed: Pt[][]; read: Pt[] }
+  | { ok: false; problem: Problem };
 
 /**
- * From contours to a kept design at the chosen width (cm), or the reason it
- * cannot be made. The width is moved into the range the design allows when
- * it can be.
+ * From one outline to a kept design at the chosen width (cm), or the reason
+ * it cannot be made. The width is moved into the size limits when it must
+ * be; inside curves too tight for the bit are smoothed at that width rather
+ * than the design being made larger. `read` is the outline as read, placed
+ * like the kept one, for the preview.
  */
+export function shapeFrom(pts: Pt[], wantWidth: number, limits: Limits): Imported {
+  // simplified on the shape itself, then put in millimetres at the chosen width
+  const few = simplify(pts, MAX_POINTS);
+  if (few.length < 3) return { ok: false, problem: { code: "empty" } };
+  const aspect = aspectOf({ mm: toMillimetres(few, 1000) });
+  const lo = Math.ceil(Math.max(limits.width[0], limits.height[0] / aspect));
+  const hi = Math.floor(Math.min(limits.width[1], limits.height[1] / aspect));
+  if (lo > hi) return { ok: false, problem: { code: "size", detail: Math.round(aspect * 100) / 100 } };
+  const want = Math.round(wantWidth);
+  const width = Math.max(lo, Math.min(hi, want));
+  const raw = toMillimetres(few, width * 10);
+  if (raw.length < 3 || selfCrosses(raw)) return { ok: false, problem: { code: "crossing" } };
+  const { mm, smoothed } = smoothInside(raw, width * 10);
+  const left = tightestInside(mm, width * 10);
+  if (left < BIT_RADIUS_MM) return { ok: false, problem: { code: "radius", detail: Math.round(left * 10) / 10 } };
+  return { ok: true, shape: { mm }, width, widened: width !== want ? "size" : null, smoothed, read: scaled(pts, few, width * 10) };
+}
+
+/** From a file's contours to a kept design, when the file holds one shape. */
 export function makeShape(contours: Contour[], wantWidth: number, limits: Limits): Imported {
   const outer = outerContour(contours);
-  if (!outer.ok) return outer;
-  // simplified on the shape itself, then put in millimetres at the chosen width
-  const few = simplify(outer.pts, MAX_POINTS);
-  if (few.length < 3) return { ok: false, problem: { code: "empty" } };
-  const probe = { mm: toMillimetres(few, 1000) };
-  const [lo, hi] = widthRange(probe, limits);
-  if (lo > hi) {
-    const r1 = tightestInside(probe.mm, 1000);
-    const bitWidth = Number.isFinite(r1) ? Math.ceil((BIT_RADIUS_MM / r1) * 100) : 0;
-    // too tight an inside curve even at the largest size, or simply out of proportion
-    if (bitWidth > Math.min(limits.width[1], limits.height[1] / aspectOf(probe))) return { ok: false, problem: { code: "radius", detail: Math.round(tightestInside(probe.mm, hi * 10) * 10) / 10 } };
-    return { ok: false, problem: { code: "size", detail: Math.round(aspectOf(probe) * 100) / 100 } };
-  }
-  const want = Math.round(wantWidth);
-  let width = Math.max(lo, Math.min(hi, want));
-  let mm = toMillimetres(few, width * 10);
-  // the range was worked out at one metre: the corners rounded to the millimetre at this width decide
-  while (width < hi && tightestInside(mm, width * 10) < BIT_RADIUS_MM) mm = toMillimetres(few, ++width * 10);
-  if (mm.length < 3 || selfCrosses(mm)) return { ok: false, problem: { code: "crossing" } };
-  let widened: Widened = null;
-  if (width !== want) widened = width > want && tightestInside(probe.mm, want * 10) < BIT_RADIUS_MM ? "bit" : "size";
-  return { ok: true, shape: { mm }, width, widened };
+  return outer.ok ? shapeFrom(outer.pts, wantWidth, limits) : outer;
 }
 
 // ── the link ────────────────────────────────────────────────
