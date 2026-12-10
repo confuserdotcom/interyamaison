@@ -148,6 +148,25 @@ describe("stock", () => {
     expect((await m.rpc("save_supplier", { p_id: id, p_version: 1, p: { name: "X", lead_days: "abc" } })).error).toMatchObject({ message: "bad_supplier" });
   });
 
+  // CON-101: every receipt writes the unit price into stock_moves.cost_c; purchase prices are for
+  // owner, manager and accountant only, so the column is not granted to authenticated at all
+  test("no one reads purchase prices through stock moves; the move history still works", async () => {
+    const id = await material({ name: "Verre fumé 5 mm", kind: "glass", variant: tag(), unit: "m2", cost_c: 0 });
+    ok(await m.rpc("move_stock", { p_material: id, p_version: await ver(id), p_kind: "receive", p_qty: 50, p_cost: 2500, p_reason: null }));
+    // the price was stored on the move (read with the service key)
+    expect(ok(await service().from("stock_moves").select("cost_c").eq("material_id", id).eq("kind", "receive").single())).toEqual({ cost_c: 2500 });
+
+    const art = await signedIn(await makeUser("artisan", "Artisan Stock"));
+    for (const c of [s, art, m]) {
+      expect((await c.from("stock_moves").select("cost_c").eq("material_id", id)).error).toMatchObject({ code: "42501" });
+      expect((await c.from("stock_moves").select("*").eq("material_id", id)).error).toMatchObject({ code: "42501" });
+      // every other column, and the history list, still read
+      const moves = ok(await c.from("stock_moves").select("id, kind, qty, reason, material_id, order_id, created_at, created_by").eq("material_id", id).eq("kind", "receive"));
+      expect(moves).toMatchObject([{ kind: "receive", qty: 50 }]);
+      expect(ok(await c.from("move_list").select("kind, qty").eq("material_id", id).eq("kind", "receive"))).toEqual([{ kind: "receive", qty: 50 }]);
+    }
+  });
+
   test("outsiders get nothing", async () => {
     const a = anon();
     for (const t of ["materials", "material_list", "suppliers", "stock_moves", "reservations", "reservation_list", "move_list"]) {
