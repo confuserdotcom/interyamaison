@@ -72,6 +72,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-10: checkout stores only what it priced (CON-99)
+
+- Done: `priceLine` refuses a size or finish the catalogue does not sell (it used to price an unknown size as the first one, an unknown finish without its extra), and writes a catalogue line's title and detail itself, in the client's language. `totals` throws on an unknown delivery zone (it used to charge it as the first zone). `placeOrder` refuses the order with a clear fr/en message when a line no longer prices or the zone is gone, instead of dropping the line quietly. The 4 `it.fails` pins in `lib/shop/order.integrity.test.ts` are now plain tests.
+- No price changed: main's `priceLine` and the new one give the same unit, list price, made-to-order and fragile flags for every seed product, size, finish and quantity 1 and 3; a test keeps that check.
+- Checks: `npm run check` green (1202 tests). `scripts/e2e/shop.mjs` places an order and reaches the confirmation page at 1440×900 and 390×844. That script, `price-parity.mjs` and `promotions.mjs` also have failures that fail the same way on main in this worktree (no local database configured; a dev-mode hydration warning), so they are not from this change.
+- Not done: the cart does not mark a line the catalogue stopped selling; the checkout message asks the client to remove it.
+- Next step: owner yes to merge (AGENTS.md: payment flows).
+
 ### 2026-12-10: the admin in black and white (CON-104)
 
 - Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.
