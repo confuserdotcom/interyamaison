@@ -1,5 +1,6 @@
 "use server";
 import { z } from "zod";
+import { requireCan } from "@/lib/auth/session";
 import { BOARD } from "@/lib/production/steps";
 import { setOrderStep } from "../orders/actions";
 
@@ -20,6 +21,8 @@ export type AdvanceResult = { moved: number; failed: { id: string; error: string
  * card was in, not where it goes: the next column is read from BOARD, so a card moves one step.
  */
 export async function advanceOrders(cards: unknown): Promise<AdvanceResult> {
+  // the same right as one card's button; checked up front so a refusal costs nothing
+  await requireCan("sales.write");
   const parsed = Input.safeParse(cards);
   if (!parsed.success) return { error: "Sélection invalide. Rechargez la page." };
   const failed: { id: string; error: string }[] = [];

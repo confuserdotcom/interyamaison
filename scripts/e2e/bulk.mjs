@@ -165,4 +165,4 @@ check(await s.wait(`!document.querySelector('${card(orders[2])}')`, 15000), `${t
 check((await statusOf(orders[2])) === "in_production", `${tag} board: and is in production`);
 
 s.close();
-done();
+process.exit(done());
