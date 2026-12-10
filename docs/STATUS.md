@@ -13,7 +13,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Testing audit and strategy | `alaerattale001/con-98-testing-audit-and-strategy-what-each` | CON-98 | PR open, merge on green CI. Adds money property tests, a gate test for every server action and admin route, a DB test, `docs/quality/TESTING_AUDIT.md` and `TESTING_STRATEGY.md`. Bugs found and pinned with `it.fails`: CON-99 (checkout stores unpriced variant, finish, zone, detail), CON-101 (staff and artisans read purchase prices). Filed: CON-100 (no rate limit on checkout and leads), CON-102 (nightly e2e), CON-103 (baselines). |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Each person's sidebar | `alaerattale001/con-91-sidebar-each-person-hides-shows-and` | CON-91 | PR open, merge on green CI. Migration `20261220000101_admin_prefs` applied locally only: live needs the owner's yes (asked via site-1d). Until it is live, the admin reads no row and shows the role's sidebar; saving fails with a toast. Next: CON-97. |
+| Each person's sidebar | `alaerattale001/con-91-sidebar-each-person-hides-shows-and` | CON-91 | PR #183, merge on green CI. Migration `20261220000101_admin_prefs` live 2026-12-10 (owner's yes via site-1d). Next: CON-97. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -84,8 +84,9 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - Done: `admin_prefs` table with RLS and db tests; account menu > "Personnaliser le menu" (switch, drag, arrows per entry, "Rétablir"); a hidden page stays reachable by ⌘K and its link and shows greyed while open. ADR 0007 "As built".
 - Checks: `npm run check` green; `scripts/e2e/nav-prefs.mjs` ALL PASSED at 1440×900 and 390×844 (another person's sidebar is checked with the artisan: the manager's login needs a TOTP code the script does not reach).
-- Live: migration not applied. Waiting for the owner's yes. Demo waits on CON-54.
-- Next step: apply `supabase/migrations/20261220000101_admin_prefs.sql` live once the owner says yes, then CON-97.
+- Live: migration `20261220000101_admin_prefs` applied 2026-12-10 with the owner's yes (site-1d): RLS on, 4 policies, 1 trigger. Demo not applied: waits on CON-54. Never edit that file again.
+- Not checked by the e2e: ⌘K finding a hidden page (search is unchanged, so it still lists it).
+- Next step: CON-97.
 
 ### 2026-12-10: the admin in black and white (CON-104)
 
