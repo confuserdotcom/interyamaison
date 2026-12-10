@@ -60,10 +60,10 @@ const part = (s, crop) => spread(s.png, s.at, crop);
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
 
 for (const room of rooms) {
-  await b.go(`${base}/fr/configurateur?r=${room}&fresh=1`);
+  await b.go(`${base}/fr/configurateur?r=${room}&fresh=1`, { wait: 0 });
   // the scene is loaded on demand: wait until the canvas exists and has drawn
   for (let i = 0; i < 40 && !(await box()); i++) await sleep(250);
-  await sleep(2500);
+  await b.still({ set: true });
   const r = await box();
   check(!!r && r.w > 200 && r.h > 200, `${room}: canvas is on the page (${r && Math.round(r.w)}x${r && Math.round(r.h)})`);
   const s = await shot(room);
@@ -76,23 +76,23 @@ for (const room of rooms) {
 }
 
 async function load(q) {
-  await b.go(`${base}/fr/configurateur?${q}&fresh=1`);
+  await b.go(`${base}/fr/configurateur?${q}&fresh=1`, { wait: 0 });
   for (let i = 0; i < 40 && !(await box()); i++) await sleep(250);
-  await sleep(2500);
+  await b.still({ set: true });
 }
 /** clicks a quick-bar chip by its label, with the mouse, as a person would */
 async function clickChip(label) {
   const at = await b.ev(`(()=>{const el=[...document.querySelectorAll('.studio-quick .chip')].find(c=>c.textContent.includes(${JSON.stringify(label)}));if(!el)return null;const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
   if (!at) return false;
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
-  await sleep(1200);
+  await b.still();
   return true;
 }
 
 /** picks a time of day in the view's list, as a person choosing from it would */
 async function pickMoment(id) {
   const ok = await b.ev(`(()=>{const el=document.querySelector('.studio-quick .chip-select select');if(!el||![...el.options].some(o=>o.value===${JSON.stringify(id)}))return false;el.focus();const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(el,${JSON.stringify(id)});el.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
-  await sleep(1200);
+  await b.still();
   return ok;
 }
 
@@ -148,7 +148,7 @@ const fx = r.x + r.w * 0.12, fy = top + Math.min(r.h, h) * 0.72;
 await mouse("mousePressed", fx, fy);
 for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", fx + i * 18, fy); await sleep(30); }
 await mouse("mouseReleased", fx + 216, fy, 0);
-await sleep(900);
+await b.still();
 const s2 = await shot("orbit-after");
 const still = await query();
 check(still.x === after.x && still.y === after.y, "turning the room does not move the mirror");
@@ -269,10 +269,10 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const atTop = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(700); return shot(name); };
   const home = await atTop("view-home");
   check(await clickEl(viewBtn("fit")), "the 'fit the piece' button is there");
-  await sleep(1400);
+  await b.still();
   const fit = await atTop("view-fit");
   check(await clickEl(viewBtn("reset")), "the 'starting view' button is there");
-  await sleep(1400);
+  await b.still();
   const back = await atTop("view-back");
   const moved = differ(home, fit), returned = differ(home, back);
   check(moved > 6 && returned < moved / 3, `fit flies the camera in, starting view brings it back (moved ${moved.toFixed(1)}, back ${returned.toFixed(1)})`);
@@ -297,10 +297,10 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("r=living&s=rect&w=50&h=60&y=90&q=3");
   await clickEl(tabBtn("Position"));
   await sleep(400);
-  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(900); return shot(name); };
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await b.still(); return shot(name); };
   const row = await top("set-row");
   check(await clickEl(option("En colonne")), "a set of three has a 'column' layout");
-  await sleep(900);
+  await b.still();
   let q = await query();
   check(q.arr === "column", `the column goes into the link (arr ${q.arr})`);
   const column = await top("set-column");
@@ -332,11 +332,11 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(q.x === "0" && q.y === "110" && !q.rot, `put it back: centred, eye level, upright (x ${q.x}, y ${q.y}, rot ${q.rot ?? 0})`);
   check(await b.ev(`${reset}.disabled`), "the button rests once the print is back");
   await b.ev("window.scrollTo(0,0)");
-  await sleep(900);
+  await b.still();
   const plain = await shot("art-plain");
   check(await clickChip("Cotes"), "a print has the dimensions toggle");
   await b.ev("window.scrollTo(0,0)");
-  await sleep(900);
+  await b.still();
   const dims = await shot("art-dims");
   check(differ(plain, dims) > 0.3, `dimensions are drawn around the print (${differ(plain, dims).toFixed(2)})`);
 }
@@ -355,7 +355,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 {
   await load("type=neon&color=pink&text=salam&r=living");
   await b.ev("window.scrollTo(0,0)");
-  await sleep(900);
+  await b.still();
   const pink = await shot("neon-pink");
   const hexField = `document.querySelector('[data-neon-picker] .np-hex-field input')`;
   await b.ev(`document.querySelector('[data-neon-picker] .np-more').open=true`);
@@ -363,11 +363,11 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.ev(`${hexField}.select()`);
   await b.send("Input.insertText", { text: "#12ABEF" });
   for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await sleep(1200);
+  await b.still();
   check((await query()).color === "12abef", `a typed neon colour goes into the link (color ${(await query()).color})`);
   check(await b.ev(`document.querySelector('.np-tube')?.dataset.nearest`) === "blue", "the nearest real tube is named (ice blue)");
   await b.ev("window.scrollTo(0,0)");
-  await sleep(1200);
+  await b.still();
   const blue = await shot("neon-hex");
   check(differ(pink, blue) > 0.5, `the sign takes the typed colour (${differ(pink, blue).toFixed(2)})`);
   check(await b.ev(`(()=>{const s=document.querySelector('[data-neon-picker] input[type=range]');return !!s && /Bleu glacier/.test(s.getAttribute('aria-valuetext')||'')})()`), "the hue slider says the colour and its nearest tube to screen readers");
@@ -384,7 +384,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("r=living&s=arch&w=80&h=160&f=brass");
   await clickEl(tabBtn("Mur"));
   await sleep(400);
-  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(900); return shot(name); };
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await b.still(); return shot(name); };
   const cream = await top("wall-cream");
   const hexField = `document.querySelector('.hex-input input')`;
   check(await b.ev(`(()=>{const el=${hexField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the Wall tab has a colour code field");
@@ -408,14 +408,14 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("r=living&s=arch&w=120&h=160&f=brass");
   await clickEl(tabBtn("Mur"));
   await sleep(400);
-  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(1200); return shot(name); };
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await b.still(); return shot(name); };
   const usual = await top("wall-600");
   const wwField = `document.querySelector('.wall-size input[aria-label^="Largeur du mur"]')`;
   check(await b.ev(`(()=>{const el=${wwField};if(!el)return false;el.scrollIntoView({block:'nearest'});el.focus();return document.activeElement===el})()`), "the Wall tab has a wall width field");
   await b.ev(`${wwField}.select()`);
   await b.send("Input.insertText", { text: "130" });
   for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await sleep(1000);
+  await b.still();
   const q = await query();
   check(q.ww === "150" && q.wh === "300", `a typed wall width goes into the link, kept at 150 cm at least (ww ${q.ww}, wh ${q.wh})`);
   check(+q.w <= 130, `the mirror narrows to fit the wall (w ${q.w})`);
@@ -431,19 +431,19 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await load("r=living&s=arch&w=80&h=160&f=brass");
   await clickEl(tabBtn("Mur"));
   await sleep(400);
-  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(1200); return shot(name); };
+  const top = async (name) => { await b.ev("window.scrollTo(0,0)"); await b.still(); return shot(name); };
   const furnished = await top("decor-styled");
   check(!(await query()).dc, "a furnished room leaves the décor out of the link");
   await clickEl(option("Terrazzo"));
   await sleep(800);
   check((await query()).fl === "terrazzo", `a floor chip goes into the link (fl ${(await query()).fl})`);
   await clickEl(option("Pièce vide"));
-  await sleep(1000);
+  await b.still();
   check((await query()).dc === "bare", `the empty room goes into the link (dc ${(await query()).dc})`);
   const empty = await top("decor-bare");
   check(differ(furnished, empty) > 3, `the furniture leaves the room (${differ(furnished, empty).toFixed(1)})`);
   await clickEl(option("Habitée"));
-  await sleep(1000);
+  await b.still();
   check((await query()).dc === "lived", `the lived-in room goes into the link (dc ${(await query()).dc})`);
   await load("r=bedroom&dc=bare");
   await clickEl(tabBtn("Mur"));
@@ -456,12 +456,12 @@ await load("r=living&s=arch&w=80&h=160&f=brass");
 const room = await shot("closeup-room");
 check(!(await b.ev(`!!${backBtn}`)), "no back button in the room view");
 check(await clickEl(summary("Cadre et verre")), "the frame and glass group opens with the mouse");
-await sleep(1500);
+await b.still();
 const near = await shot("closeup-brass");
 check(differ(room, near) > 12, `opening frame and glass flies to the close-up (picture changes by ${differ(room, near).toFixed(1)})`);
 check(await b.ev(`!!${backBtn}`), "the back button shows in the close-up");
 check(await clickEl(option("Chêne clair")), "the oak frame can be picked");
-await sleep(1000);
+await b.still();
 const oak = await shot("closeup-oak");
 check(differ(near, oak) > 1.5, `picking oak changes the frame in the close-up (${differ(near, oak).toFixed(1)})`);
 check(differ(room, oak) > 12, `and the view stays close (${differ(room, oak).toFixed(1)} from the room)`);
@@ -470,22 +470,22 @@ const v = await box();
 await b.ev(`window.scrollTo(0, ${Math.max(0, v.y - 10)})`); await sleep(300);
 const vt = v.y - (await b.ev("scrollY"));
 for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: v.x + v.w / 2, y: vt + Math.min(v.h, h) / 2, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
-await sleep(1500);
+await b.still();
 const tapped = await shot("closeup-tapped");
 check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${differ(room, tapped).toFixed(1)} from the room)`);
 // the button sits on the view, which is always on screen: no scrolling to reach it
 check(await clickEl(backBtn, false), "the back button can be clicked");
-await sleep(1500);
+await b.still();
 const home = await shot("closeup-home");
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
 check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
 // lighting zooms too; going to the Position tab brings the room back
 await clickEl(summary("Éclairage"));
-await sleep(1500);
+await b.still();
 const lightNear = await shot("closeup-light");
 check(differ(home, lightNear) > 12, `opening lighting flies to the close-up (${differ(home, lightNear).toFixed(1)})`);
 check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse");
-await sleep(1500);
+await b.still();
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
 // another kind of piece taken from the close-up, then the mirror again: the room view is back
@@ -496,13 +496,13 @@ check(differ(home, home2) < differ(home, lightNear) / 4, `opening position bring
   // the lighting group stays open from before; picking in it is what flies to the close-up
   if (!(await b.ev(`!!${summary("Éclairage")}?.parentElement.open`))) await clickEl(summary("Éclairage"));
   await clickEl(option("En façade"));
-  await sleep(1500);
+  await b.still();
   const lightAgain = await shot("closeup-light2");
   check(differ(home2, lightAgain) > 12, `lighting flies to the close-up again (${differ(home2, lightAgain).toFixed(1)})`);
   check(await clickEl(kindLabel("Néon")), "the neon can be picked from the close-up");
-  await sleep(1200);
+  await b.still();
   check(await clickEl(kindLabel("Miroir")), "and the mirror again");
-  await sleep(1500);
+  await b.still();
   const home3 = await shot("closeup-home3");
   check(differ(home2, home3) < differ(home2, lightAgain) / 4, `leaving the close-up for another piece brings the room back (${differ(home2, home3).toFixed(1)})`);
 }
