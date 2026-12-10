@@ -72,6 +72,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-10: nightly run of every browser test (CON-102)
+
+- Done: `.github/workflows/nightly.yml` runs every `e2e:*` script on `main` at 02:17 UTC, and on demand. Same setup as the "database e2e" job: local Supabase, synthetic users, test CMI values, no repository secrets.
+- `scripts/e2e/nightly.mjs` runs the scripts one after another and keeps going after a failure. It writes a table (script, minutes, result) to the run's summary, stops a script after 10 min, and keeps failed logs as the `nightly-logs` artifact for 14 days.
+- Docs: tier 3 is live in `docs/quality/TESTING_STRATEGY.md`; a nightly gate in `RELEASE_GATES.md`; a table for the first 14 nights in `METRICS.md`.
+- Checks: runner tried locally on `facts` (passed) and `budget` (failed, no server): table, exit 1 and logs as expected. The full run proves itself on the pull request (the workflow also runs when its own file changes).
+- Next step: read the first night's table; file a Linear issue per red script (CON-51, CON-67 are known flaky); fill `METRICS.md`.
+
 ### 2026-12-09: frame extras: open on spacers, raised glass, double line (CON-84)
 
 - Three new ways to build a frame with its own shape, picked in the studio under "Frame shape": "Between mirror and frame" (solid panel, or open on spacers so the wall shows through), "Raised glass" and "Double line" ("Entre le miroir et le cadre", "Verre surélevé", "Double filet").

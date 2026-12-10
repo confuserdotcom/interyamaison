@@ -1,0 +1,77 @@
+# Tier 3 (docs/quality/TESTING_STRATEGY.md): every `e2e:*` browser script, every night, on main.
+# The pull request job runs only the shop and request scripts; the admin and studio scripts
+# ran by hand until this (CON-102). Same setup as the "database e2e" job in ci.yml: a local
+# Supabase, synthetic users, a production build. No remote database, no repository secrets.
+#
+# A failed night is a red run on main, and GitHub e-mails whoever last changed this schedule.
+# The run's summary lists each script with its time and result; the logs of failed scripts
+# are kept as an artifact for 14 days.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC, 03:17 in Oujda
+  workflow_dispatch:
+  # a change to this file proves itself on its own pull request
+  pull_request:
+    paths: [.github/workflows/nightly.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: every browser script
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      # test values only, never real keys: the CMI gateway is never called (scripts/e2e/paylinks.mjs)
+      CMI_CLIENT_ID: "600000001"
+      CMI_STORE_KEY: e2e-store-key
+      CMI_GATEWAY_URL: https://testpayment.cmi.co.ma/fim/est3Dgate
+      NEXT_PUBLIC_SITE_URL: http://localhost:3112
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+      # the CLI's fixed local values, masked anyway so no key shows in a log
+      - name: Point the app at the local Supabase
+        run: |
+          json=$(npx supabase status -o json | sed -n '/{/,$p')
+          url=$(echo "$json" | jq -r .API_URL)
+          anon=$(echo "$json" | jq -r .ANON_KEY)
+          service=$(echo "$json" | jq -r .SERVICE_ROLE_KEY)
+          echo "::add-mask::$anon"
+          echo "::add-mask::$service"
+          case "$url" in http://127.0.0.1*|http://localhost*) ;; *) echo "not a local Supabase: refusing"; exit 1 ;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service"
+            echo "SITE_URL=http://localhost:3112"
+          } >> "$GITHUB_ENV"
+      - run: npm run db:seed-users
+      # the test promotions are written before the build so the cached pages carry them (CON-81)
+      - run: node scripts/e2e/promotions.mjs seed
+      - run: npm run build
+      - name: Run every e2e script
+        run: |
+          npx next start -p 3112 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
+          node scripts/e2e/nightly.mjs
+      - name: Keep the logs of failed scripts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-logs
+          path: ${{ runner.temp }}/nightly
+          retention-days: 14

@@ -24,6 +24,12 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 | Preview checked | Vercel preview, phone and desktop, fr and en | by hand |
 | Owner's review | — | the owner merges |
 
+## Every night, on `main`
+
+| Gate | Command | How |
+|---|---|---|
+| Every browser script, both sizes, including the admin and studio ones the pull request job skips | `node scripts/e2e/nightly.mjs` (all `e2e:*`) | automatic: `.github/workflows/nightly.yml` at 02:17 UTC, local Supabase, no secrets (CON-102). A red night is fixed before new admin work merges. |
+
 ## Before a production deploy
 
 The owner deploys by merging into `main`. Before that:
@@ -37,6 +43,5 @@ The owner deploys by merging into `main`. Before that:
 
 These are tracked in Linear, project "Foundations":
 
-- **Nightly extended run (proposed).** Every `e2e:*` script at both sizes on `main`, so the admin screens that are not in the pull request job are checked at least daily. See `TESTING_STRATEGY.md`, "When each check runs".
 - **More database e2e in CI.** `e2e:admin`, `e2e:invoices` and the rest, added to the "database e2e" job once the first four stay stable.
 - **Performance.** First measure Web Vitals for `/fr`, a product page and the studio for two weeks. Then fail a pull request that makes them worse beyond a tolerance set from those numbers.

@@ -26,6 +26,14 @@ From `../perf/2026-11-26-redesign.md`:
 | Room set, full plus probe | 5 MB | `scripts/rooms/budget.mjs`, in `npm run check` |
 | Room set, lite | 1.5 MB | same |
 
+## Nightly browser run (tier 3)
+
+`.github/workflows/nightly.yml` writes each script's minutes and result to the run's summary. The first 14 nights go here (CON-102); a script green on all 14 is proposed for the pull request job.
+
+| Night | Passed | Failed or timed out | Minutes |
+|---|---|---|---|
+| — | — | — | — |
+
 ## To measure first, no target yet
 
 | Metric | Why it matters | How we plan to measure |
