@@ -10,7 +10,8 @@ import { useRequest } from "@/components/request/useRequest";
 import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
-import { isRound, measure, toQuery } from "@/lib/mirror";
+import { measure, toQuery } from "@/lib/mirror";
+import { sizeRows } from "@/lib/requests/design";
 import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
 import { cart } from "@/components/shop/cart";
 import { useDeal } from "@/components/shop/Deal";
@@ -54,7 +55,6 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const shownPrice = usePriceCount(estimate.price);
   const pieceTitle = sc.types[kind];
 
-  const round = isRound(spec.shape);
   const wall = spec.mount === "wall";
   const { glassArea, weightKg, totalKg } = measure(spec);
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
@@ -62,8 +62,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const rows: [string, string][] = [
     [s.room, s.rooms[spec.room]],
     [t.config.shape, shapeName(t, spec.shape)],
-    [s.dimensions, round ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
-    [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`],
+    ...sizeRows(spec, lang),
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
     [t.config.led, spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
     [s.mount, wall ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts.floor],

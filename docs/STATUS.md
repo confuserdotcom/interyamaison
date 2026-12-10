@@ -12,7 +12,6 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Invoices: removing a staff account that issued an invoice | `alaerattale001/con-96-invoices-removing-a-staff-account-that` | CON-96 | PR open, merge on green CI. Migration `20261219000001_invoices_author_removal` is **not yet live**: it needs the owner's yes. |
 | Admin views: saved views | `alaerattale001/con-90-saved-views-name-a-view-find-it-in-the` | CON-90 | PR open, merge on green CI. CON-87 (#161), CON-89 (#167) merged. Migration `20261219000101_admin_views` is **not yet live**: it needs the owner's yes. Next: CON-91 (sidebar customise, `admin_prefs`), then CON-97. |
 
 Merged on 2026-12-03, with the owner's yes:
@@ -33,9 +32,11 @@ Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; th
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
+Merged on 2026-12-09, with the owner's yes: removing a staff account that issued an invoice no longer fails (CON-96), #166 as `c179ba7`; `20261219000001_invoices_author_removal` applied live with `supabase db push` (dry run listed only that version; read back: recorded, new trigger rule in place). Also #165: Tarifs in the sidebar opens the Prices page (CON-78).
+
 Merged on 2026-12-09, with the owner's yes: price editor and price history (CON-78, ADR 0008), #159 as `b3f8f26`; `20261218000001_shop_rate_sets` applied live with `supabase db push` (dry run listed only that file). Checked read-only after: RLS on, 1 select policy, `publish_shop_rates` present, 0 sets (live has no saved rates yet, so it runs on `DEFAULT_RATES`; the first publish writes the first set). Demo not changed: its dry run refused (remote-only versions, CON-54).
 
-The live database ("Interya") now has every migration in `main`, up to `20261218000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+The live database ("Interya") now has every migration in `main`, up to `20261219000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -75,6 +76,15 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checks: `npx tsc`, eslint, vitest (`lib/admin/views`, `components/admin/ui`), `tests/db/views.test.ts` 6/6, `scripts/e2e/saved-views.mjs` all passed at 1440×900 and 390×844.
 - Not live: the migration. Applying it to demo or live needs the owner's yes.
 - Next step: CON-91.
+
+### 2026-12-09: a frame with its own shape (CON-71)
+
+- A mirror's frame can now have its own outline (rectangle, square, rounded, round, oval, arch, hexagon, octagon, sun, organic) with a solid panel between frame and glass: a round mirror in a square oak frame. Picked in the studio under the frame ("Forme du cadre" / "Frame shape"), with a panel margin of 5 to 40 cm.
+- The link gains two optional fields, `fo` and `pm` (ADR 0010). With `fo`, `w`/`h` are the whole panel and the glass is fitted inside (`frameFit` in `lib/mirror.ts`); without it, links read exactly as before. `LINK_VERSION` stays 1; the golden test checks old links get the defaults.
+- Shown everywhere: the 3D model (panel with a glass-shaped hole), the flat view, the summary and request rows ("Forme du cadre", "Miroir" with the glass's own size), the workshop BOM.
+- Prices (owner-approved 2026-12-09, provisional, "as long as I can edit them later"): panel 650/850/950/1100 DH/m² (black/oak/walnut/brass), outline surcharge 0 to 35 %. All 14 values are rows in Admin > Boutique > Prix; no migration.
+- Checks: `npm run check` green (1156 tests). New `scripts/e2e/frame-outline.mjs`, in CI: ALL PASSED at 1440×900 and 390×844; `studio-link` and `price-parity` pass at both sizes.
+- Next: CON-84 (spacers, raised glass, double line) adds its fields the same way.
 
 ### 2026-12-09: smarter shape upload, a preview before use (CON-70)
 
@@ -157,7 +167,6 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `lib/admin/nav.ts`: every section has a stable `key` (never rename one: it is stored in the cookie). New "Prix" section (Tarifs, Promotions) marked `soon`, so it stays hidden until CON-78 and CON-80 ship those pages.
 - Shell: sections fold (150 ms, off under reduced motion), the one holding the current page never folds, `[` folds the rail (not while typing), all kept in the cookie and read by the layout, so a reload paints the right state with no jump. The phone drawer folds the same sections and ignores the desk rail. Icons move a little on hover (tap, lift, turn, pop; `admin.css`).
 - Checks: `npm run check` green; `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with new fold, rail, reload and drawer checks.
-
 
 ### 2026-12-09: promotions engine (CON-79)
 

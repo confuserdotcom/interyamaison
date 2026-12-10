@@ -5,7 +5,7 @@
 import { DEFAULT_WALL_SIZE, ROOMS, type DecorId, type FloorId, type StyleId, type RoomId, type WallColour, type WallSize, clampWallSize, decorIds, floorIds, styleIds, parseWall, roomBox, roomIds, wallParam } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
-import { type Pt, arch, blob, ellipse, rect, sun } from "./sketch";
+import { type Pt, arch, blob, ellipse, rect, resample, sun } from "./sketch";
 import { ROW_GAP, type Arrangement, arrangements, furnitureOf, layout, setBox, wallOf } from "./placement";
 import { toCurrentLink } from "./linkVersion";
 
@@ -21,6 +21,19 @@ export const ledIds = ["none", "back", "front"] as const;
 export type LedId = (typeof ledIds)[number];
 export const toneIds = ["warm", "neutral", "cool"] as const;
 export type ToneId = (typeof toneIds)[number];
+
+/**
+ * A frame with its own outline (CON-71, ADR 0010): the frame is a solid panel of this outline,
+ * and the glass sits inside it. "follow" is the frame of old, hugging the glass.
+ */
+export const frameOutlineIds = ["rect", "square", "rounded", "round", "oval", "arch", "hex", "oct", "sun", "organic"] as const;
+export type FrameOutlineId = (typeof frameOutlineIds)[number];
+export const studioOutlineIds = ["follow", ...frameOutlineIds] as const;
+export type StudioOutlineId = (typeof studioOutlineIds)[number];
+/** outlines drawn from one radius or as a square: as tall as they are wide */
+export const isSquareOutline = (fo: StudioOutlineId) => fo === "square" || fo === "round" || fo === "sun";
+/** cm of panel between the glass and the panel's edge, and the narrowest glass a panel may leave */
+export const PANEL = { margin: [5, 40], step: 5, default: 10, minGlass: 20 } as const;
 
 /** the catalogue's shapes, and the visitor's own design */
 export const studioShapeIds = [...shapeIds, "custom"] as const;
@@ -42,6 +55,13 @@ export type MirrorSpec = {
   /** centimetres */
   height: number;
   frame: StudioFrameId;
+  /**
+   * The frame's own outline, or "follow" (the frame hugs the glass). When it is not "follow",
+   * width and height above are the whole panel's, and the glass is fitted inside it (frameFit).
+   */
+  fo: StudioOutlineId;
+  /** cm of panel kept around the glass, when the frame has its own outline */
+  pm: number;
   thickness: ThicknessId;
   glass: GlassId;
   bevel: boolean;
@@ -71,7 +91,7 @@ export const LIMITS = { width: [30, 140], height: [30, 200], step: 5, qty: [1, 4
 const MARGIN = 10;
 
 export const DEFAULT_SPEC: MirrorSpec = {
-  room: "living", wall: "cream", floor: "herringbone", decor: "styled", style: "moderne", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", thickness: "regular",
+  room: "living", wall: "cream", floor: "herringbone", decor: "styled", style: "moderne", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", fo: "follow", pm: PANEL.default, thickness: "regular",
   glass: "clear", bevel: false, led: "none", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1,
   arr: "row", gap: ROW_GAP, ...DEFAULT_WALL_SIZE,
 };
@@ -124,14 +144,26 @@ export function sizeLimits(spec: Partial<WallSize>) {
   };
 }
 
-export function normalize(spec: MirrorSpec): MirrorSpec {
+export function normalize(input: MirrorSpec): MirrorSpec {
+  // a frameless mirror has no panel: its size becomes the glass's
+  const spec = input.frame === "none" && input.fo !== "follow" ? withOutline(input, "follow") : input;
   const wall = clampWallSize(spec);
   const fit = sizeLimits(wall);
   const custom = spec.custom ?? null;
   // a custom shape without its outline (a broken link) falls back to the usual shape
   const shape = spec.shape === "custom" && !custom ? DEFAULT_SPEC.shape : spec.shape;
-  let width: number, height: number;
-  if (shape === "custom" && custom) {
+  const fo: StudioOutlineId = spec.frame === "none" ? "follow" : pick(spec.fo, studioOutlineIds, "follow");
+  let width: number, height: number, pm: number = PANEL.default;
+  if (fo !== "follow") {
+    // width and height are the panel's; the glass is fitted inside, whatever its shape
+    width = clampStep(spec.width, fit.width);
+    height = clampStep(spec.height, fit.height);
+    if (isSquareOutline(fo)) height = width = Math.min(width, fit.height[1]);
+    if (fo === "arch") height = Math.max(height, clampStep(width / 2 + LIMITS.step, fit.height));
+    // the panel never leaves less than PANEL.minGlass cm of glass
+    const most = Math.floor((Math.min(width, height) - PANEL.minGlass) / 2 / PANEL.step) * PANEL.step;
+    pm = clampStep(Number.isFinite(spec.pm) ? spec.pm : PANEL.default, [PANEL.margin[0], Math.max(PANEL.margin[0], Math.min(PANEL.margin[1], most))]);
+  } else if (shape === "custom" && custom) {
     // the visitor's own design keeps its proportions: its height follows its width
     const [lo, hi] = widthRange(custom, fit);
     width = clamp(Math.round(spec.width), Math.min(lo, hi), hi);
@@ -166,7 +198,27 @@ export function normalize(spec: MirrorSpec): MirrorSpec {
     const sides = [f.x + f.w / 2 + half, f.x - f.w / 2 - half].filter((v) => Math.abs(v) <= reach);
     if (sides.length) x = Math.round(sides.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)));
   }
-  return { ...spec, shape, custom, width, height, qty, arr, gap, x, y, ...wall };
+  return { ...spec, shape, custom, fo, pm, width, height, qty, arr, gap, x, y, ...wall };
+}
+
+/**
+ * Gives the frame another outline, keeping the glass about the size it was: going from a frame
+ * that hugs the glass to a panel, the panel grows by the margin on each side; going back, the
+ * mirror takes the glass's size. Returns a spec still to be normalized.
+ */
+export function withOutline(spec: MirrorSpec, fo: StudioOutlineId): MirrorSpec {
+  if (fo === spec.fo) return spec;
+  const up = (n: number) => Math.ceil(n / LIMITS.step) * LIMITS.step;
+  if (fo === "follow") {
+    // the glass as it sat in its panel, even when the frame is being taken off
+    const g = spec.fo === "follow" ? glassSize(spec) : frameFit({ ...spec, fo: spec.fo });
+    return { ...spec, fo, width: Math.round(g.w), height: Math.round(g.h) };
+  }
+  if (spec.fo !== "follow") return { ...spec, fo };
+  const pm = Number.isFinite(spec.pm) ? spec.pm : PANEL.default;
+  const width = up(spec.width + 2 * pm), height = up((isRound(spec.shape) ? spec.width : spec.height) + 2 * pm);
+  const side = Math.max(width, height);
+  return { ...spec, fo, pm, width: isSquareOutline(fo) ? side : width, height: isSquareOutline(fo) ? side : height };
 }
 
 /** Moves the mirror into a room: that room's wall colour, and its usual spot. */
@@ -183,9 +235,96 @@ export function centres(spec: Pick<MirrorSpec, "x" | "width" | "qty"> & Partial<
 
 const N = 96;
 
-/** The outline of this spec's mirror: its shape, or the visitor's own design. */
-export const shapeOutline = (spec: Pick<MirrorSpec, "shape" | "width" | "height" | "custom">, n = N) =>
-  outline(spec.shape, spec.width, spec.height, n, spec.custom);
+type Outlined = Pick<MirrorSpec, "shape" | "width" | "height" | "custom"> & Partial<Pick<MirrorSpec, "frame" | "fo" | "pm">>;
+
+/** whether this mirror's frame is a panel of its own outline (else it hugs the glass) */
+export const hasPanel = (spec: Partial<Pick<MirrorSpec, "frame" | "fo">>): spec is { frame: FrameId; fo: FrameOutlineId } =>
+  !!spec.fo && spec.fo !== "follow" && !!spec.frame && spec.frame !== "none";
+
+/** The outline of this spec's glass, in metres: its shape, or the visitor's own design, fitted in its panel if it has one. */
+export const shapeOutline = (spec: Outlined, n = N): Pt[] =>
+  hasPanel(spec) ? frameFit(spec as Outlined & { fo: FrameOutlineId }, n).glass : outline(spec.shape, spec.width, spec.height, n, spec.custom);
+
+/** The outside of the mirror in metres: the panel when it has one, else the glass. */
+export const outerOutline = (spec: Outlined, n = N): Pt[] =>
+  hasPanel(spec) ? frameOutline(spec.fo as FrameOutlineId, spec.width, spec.height, n) : outline(spec.shape, spec.width, spec.height, n, spec.custom);
+
+/** The glass's width and height in cm (the mirror's own, unless it sits in a panel). */
+export function glassSize(spec: Outlined): { w: number; h: number } {
+  if (!hasPanel(spec)) return { w: spec.width, h: isRound(spec.shape) ? spec.width : spec.height };
+  const f = frameFit(spec as Outlined & { fo: FrameOutlineId });
+  return { w: f.w, h: f.h };
+}
+
+/** A frame panel's outline in metres, centred on the origin, y up, in `n` points. */
+export function frameOutline(fo: FrameOutlineId, widthCm: number, heightCm: number, n = N): Pt[] {
+  const w = widthCm / 100, h = heightCm / 100;
+  switch (fo) {
+    case "rect": return outline("rect", widthCm, heightCm, n);
+    case "square": return outline("rect", widthCm, widthCm, n);
+    case "rounded": return rect(0, 0, w, h, Math.min(w, h) * 0.18, n).map(([x, y]) => [x, -y]);
+    case "round": return outline("round", widthCm, widthCm, n);
+    case "oval": return outline("oval", widthCm, heightCm, n);
+    case "arch": return outline("arch", widthCm, heightCm, n);
+    case "sun": return outline("sun", widthCm, widthCm, n);
+    case "organic": return outline("organic", widthCm, heightCm, n);
+    case "hex": return fit(polygon(6, 0, n), w, h).map(([x, y]) => [x, -y]);
+    case "oct": return fit(polygon(8, 22.5, n), w, h).map(([x, y]) => [x, -y]);
+  }
+}
+
+/** a regular polygon of `sides`, its first corner `turn` degrees round from the top, as n points clockwise from the top */
+function polygon(sides: number, turn: number, n: number): Pt[] {
+  const corners: Pt[] = Array.from({ length: sides }, (_, i) => {
+    const a = ((turn + (360 * i) / sides) * Math.PI) / 180;
+    return [Math.sin(a), -Math.cos(a)];
+  });
+  return resample([...corners, corners[0]], n + 1).slice(0, n);
+}
+
+const fits = new Map<string, { glass: Pt[]; outer: Pt[]; w: number; h: number }>();
+
+/**
+ * The glass inside a frame panel (CON-71): the largest copy of the glass's shape that stays at
+ * least `pm` cm inside the panel's outline, centred. A shape with a fixed proportion (round, sun,
+ * the visitor's design) keeps it; the others take the proportion of the space inside the panel.
+ * Returns both outlines in metres (`n` points each) and the glass size in cm.
+ */
+export function frameFit(spec: Outlined & { fo: FrameOutlineId }, n = N) {
+  const pm = spec.pm !== undefined && Number.isFinite(spec.pm) ? spec.pm : PANEL.default;
+  const key = `${spec.fo}|${spec.shape}|${spec.width}|${spec.height}|${pm}|${n}|${spec.shape === "custom" && spec.custom ? encodeShape(spec.custom) : ""}`;
+  const hit = fits.get(key);
+  if (hit) return hit;
+  const outer = frameOutline(spec.fo, spec.width, spec.height, n);
+  const inner = offset(outer, -pm / 100);
+  const xs = inner.map((p) => p[0]), ys = inner.map((p) => p[1]);
+  const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+  const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const free = bh / bw;
+  const aspect = isRound(spec.shape) ? 1
+    : spec.shape === "custom" && spec.custom ? aspectOf(spec.custom)
+    : spec.shape === "arch" ? Math.max(free, 0.55)
+    : free;
+  // the shape at 1 m wide, then the largest scale that keeps every point inside
+  const unit = outline(spec.shape, 100, 100 * aspect, n, spec.custom);
+  const inside = (k: number) => unit.every(([x, y]) => within(inner, [x * k, y * k + cy]));
+  let lo = 0, hi = bw;
+  for (let i = 0; i < 32; i++) { const mid = (lo + hi) / 2; if (inside(mid)) lo = mid; else hi = mid; }
+  const out = { glass: unit.map(([x, y]) => [x * lo, y * lo + cy] as Pt), outer, w: lo * 100, h: lo * 100 * aspect };
+  if (fits.size > 200) fits.clear();
+  fits.set(key, out);
+  return out;
+}
+
+/** whether a point lies inside a closed outline (even-odd rule) */
+function within(pts: Pt[], [x, y]: Pt): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 
 /** Outline in metres, centred on the origin, y pointing up, in `n` points. */
 export function outline(shape: StudioShapeId, widthCm: number, heightCm: number, n = N, custom: CustomShape | null = null): Pt[] {
@@ -360,16 +499,22 @@ const FRAME_MATERIAL: Record<FrameId, { density: number; fill: number }> = {
   black: { density: 7850, fill: 0.2 },
 };
 
+/** m and kg/m³: a frame panel is cut from 12 mm board (MDF, veneered or painted); an assumption for the workshop to correct */
+export const PANEL_THICKNESS = 0.012;
+const PANEL_DENSITY = 750;
+
 export function measure(spec: MirrorSpec) {
   const pts = shapeOutline(spec);
   const glassArea = area(pts);
   const glassKg = glassArea * GLASS_THICKNESS * GLASS_DENSITY;
-  let frameKg = 0;
+  let frameKg = 0, panelKg = 0;
   if (spec.frame !== "none") {
     const m = FRAME_MATERIAL[spec.frame];
-    frameKg = perimeter(pts) * FRAME_WIDTH[spec.thickness] * FRAME_DEPTH * m.density * m.fill;
+    const outer = outerOutline(spec);
+    frameKg = perimeter(outer) * FRAME_WIDTH[spec.thickness] * FRAME_DEPTH * m.density * m.fill;
+    if (hasPanel(spec)) panelKg = Math.max(0, area(outer) - glassArea) * PANEL_THICKNESS * PANEL_DENSITY;
   }
-  const weightKg = glassKg + frameKg;
+  const weightKg = glassKg + frameKg + panelKg;
   return { glassArea, weightKg, totalKg: weightKg * spec.qty };
 }
 
@@ -389,6 +534,8 @@ export function toQuery(spec: MirrorSpec): string {
   if (spec.qty > 1 && spec.arr !== "row") q.set("arr", spec.arr);
   if (spec.qty > 1 && spec.gap !== ROW_GAP) q.set("gap", String(spec.gap));
   if (spec.shape === "custom" && spec.custom) q.set("p", encodeShape(spec.custom));
+  // a frame of its own outline (ADR 0010): absent, the frame hugs the glass as in every older link
+  if (hasPanel(spec)) { q.set("fo", spec.fo); if (spec.pm !== PANEL.default) q.set("pm", String(spec.pm)); }
   if (spec.ww !== DEFAULT_WALL_SIZE.ww || spec.wh !== DEFAULT_WALL_SIZE.wh) { q.set("ww", String(spec.ww)); q.set("wh", String(spec.wh)); }
   return q.toString();
 }
@@ -418,6 +565,8 @@ export function fromQuery(link: URLSearchParams): MirrorSpec {
     width: num(q.get("w"), d.width),
     height: num(q.get("h"), d.height),
     frame: pick(q.get("f"), studioFrameIds, d.frame),
+    fo: pick(q.get("fo"), studioOutlineIds, d.fo),
+    pm: num(q.get("pm"), d.pm),
     thickness: pick(q.get("t"), thicknessIds, d.thickness),
     glass: pick(q.get("g"), glassIds, d.glass),
     bevel: q.get("b") === "1",
