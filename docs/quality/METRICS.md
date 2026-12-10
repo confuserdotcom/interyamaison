@@ -32,7 +32,7 @@ From `../perf/2026-11-26-redesign.md`:
 
 | Night | Passed | Failed or timed out | Minutes |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-10, trial on PR #180 | 22 / 29 | lights, studio, people, export, wall-size, custom (runner setup, fixed in #180); budget (CON-114) | 47.1 |
 
 ## To measure first, no target yet
 
