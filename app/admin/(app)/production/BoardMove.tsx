@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { quietLook } from "@/components/admin/ui";
 import { Alert } from "../../Alert";
 import { type ActState, setOrderStep } from "../orders/actions";
 
@@ -15,7 +16,7 @@ export function BoardMove({ id, version, next, due, label }: { id: string; versi
       <input type="hidden" name="seq" value={state.seq} />
       <input type="hidden" name="status" value={next} />
       <input type="hidden" name="due_on" value={due} />
-      <button className="btn btn-quiet btn-small" disabled={busy}>{busy ? "…" : label}</button>
+      <button className={quietLook} disabled={busy}>{busy ? "…" : label}</button>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
     </form>
   );
