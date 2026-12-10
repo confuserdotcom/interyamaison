@@ -1,8 +1,12 @@
 import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import Link from "next/link";
+import type React from "react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { PageHeader, cardLook, chipLook, chipRowLook, quietLook } from "@/components/admin/ui";
 import { formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
-import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, deliveryPill, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
+import { SLOT_LABEL, type DeliveryStatus, type Mode, deliveryLabel, groupDeliveries, isSlot } from "@/lib/deliveries/plan";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { QuickOut } from "./QuickOut";
@@ -30,7 +34,12 @@ const GROUPS = [
 
 const OPEN_CAP = 200;
 
-/** the deliveries: what leaves today and this week, what is late, what couriers still carry, what is ready with no delivery yet */
+const TONE: Record<DeliveryStatus, BadgeVariant | undefined> = { planned: undefined, out: "blue", delivered: "success", cancelled: "error" };
+
+/**
+ * The deliveries, most urgent first (CON-73): what is late, what leaves today, what is ready with
+ * no delivery yet, then the rest of the week, couriers, and the last seven days.
+ * The deliveries: what leaves today and this week, what is late, what couriers still carry, what is ready with no delivery yet */
 export default async function Deliveries({ searchParams }: { searchParams: Promise<{ qui?: string }> }) {
   await requireCan("deliveries.read");
   const { qui = "" } = await searchParams;
@@ -74,93 +83,94 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   ].filter(Boolean).join(", ");
 
   const card = (d: Row, late = false) => (
-    <li key={d.id} className={late ? "board-card is-late" : "board-card"} data-delivery-card={d.number} data-delivery={d.status} data-late={late ? "1" : undefined}>
-      <Link className="board-link" href={`/admin/orders/${d.number}?tab=livraison#livraison`}>
-        <strong>{d.client_name}</strong>
-        <span className="meta">
+    <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3" data-delivery-card={d.number} data-delivery={d.status} data-late={late ? "1" : undefined}>
+      <Link href={`/admin/orders/${d.number}?tab=livraison#livraison`}
+        className="flex min-h-11 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <strong className="truncate font-semibold">{d.client_name}</strong>
+        <span className="truncate text-sm text-[var(--color-text-secondary)]">
           {d.number}{d.items_n > 1 ? `, ${d.items_n} miroirs` : ""}{(d.city ?? d.client_city) ? `, ${d.city ?? d.client_city}` : ""}
         </span>
       </Link>
-      <span className="meta delivery-how">
-        {d.mode === "van" ? <Truck aria-hidden="true" strokeWidth={1.75} /> : <PackageCheck aria-hidden="true" strokeWidth={1.75} />}
-        {d.mode === "van"
-          ? `${d.planned_on && d.planned_on !== today ? `${formatDay(d.planned_on)}, ` : ""}${isSlot(d.slot) ? SLOT_LABEL[d.slot].toLowerCase() : "heure à fixer"}${d.driver_id ? `, ${names.get(d.driver_id) ?? "ancien membre"}` : ""}${d.install ? ", avec pose" : ""}`
-          : `${d.courier}${d.tracking ? `, ${d.tracking}` : ""}${d.planned_on && d.status === "planned" && d.planned_on !== today ? `, le ${formatDay(d.planned_on)}` : ""}`}
+      <span className="flex min-w-0 basis-56 flex-col gap-0.5 text-sm max-sm:flex-1">
+        <span className="flex items-center gap-1.5 text-[var(--color-text-secondary)] [&_svg]:size-4 [&_svg]:shrink-0">
+          {d.mode === "van" ? <Truck aria-hidden="true" strokeWidth={1.75} /> : <PackageCheck aria-hidden="true" strokeWidth={1.75} />}
+          <span className="truncate">
+            {d.mode === "van"
+              ? `${d.planned_on && d.planned_on !== today ? `${formatDay(d.planned_on)}, ` : ""}${isSlot(d.slot) ? SLOT_LABEL[d.slot].toLowerCase() : "heure à fixer"}${d.driver_id ? `, ${names.get(d.driver_id) ?? "ancien membre"}` : ""}${d.install ? ", avec pose" : ""}`
+              : `${d.courier}${d.tracking ? `, ${d.tracking}` : ""}${d.planned_on && d.status === "planned" && d.planned_on !== today ? `, le ${formatDay(d.planned_on)}` : ""}`}
+          </span>
+        </span>
+        {d.cod_c > 0 && <span className="tabular-nums">À encaisser : {formatMAD(d.cod_c)}</span>}
       </span>
-      {d.cod_c > 0 && <span className="meta">À encaisser : {formatMAD(d.cod_c)}</span>}
-      <span className="row">
-        <span className={late ? "pill pill-bad" : deliveryPill(d.status)}>{late ? `Prévue le ${formatDay(d.planned_on!)}` : deliveryLabel(d.status, d.mode)}</span>
-        {d.tracking_url && <a className="link" href={d.tracking_url} target="_blank" rel="noopener noreferrer">Suivre le colis</a>}
+      <span className="flex shrink-0 flex-wrap items-center gap-2">
+        <Badge label={late ? `Prévue le ${formatDay(d.planned_on!)}` : deliveryLabel(d.status, d.mode)} variant={late ? "error" : TONE[d.status]} />
+        {d.tracking_url && <a className={quietLook} href={d.tracking_url} target="_blank" rel="noopener noreferrer">Suivre le colis</a>}
+        {d.status === "planned" && <QuickOut id={d.id} courier={d.mode === "courier"} />}
       </span>
-      {d.status === "planned" && <QuickOut id={d.id} courier={d.mode === "courier"} />}
     </li>
   );
 
+  // one section per group, most urgent first: late, today, then what is ready but not planned yet
+  const section = (key: string, label: string, n: number, body: React.ReactNode) => (
+    <section key={key} className="flex flex-col gap-1" aria-labelledby={`col-${key}`} data-col={key}>
+      <h2 id={`col-${key}`} className={`flex items-baseline gap-2 px-3 text-xs font-semibold tracking-wide uppercase ${key === "late" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
+        {label}<span className="tabular-nums font-normal">{n}</span>
+      </h2>
+      {body}
+    </section>
+  );
+  const rowsCard = (children: React.ReactNode) => <ul className={`${cardLook} gap-0! divide-y divide-[var(--color-border)] p-0!`}>{children}</ul>;
+  const group = (key: (typeof GROUPS)[number]["key"]) => {
+    const { label } = GROUPS.find((x) => x.key === key)!;
+    const rows = g[key];
+    if (rows.length === 0 && key !== "today") return null;
+    return section(key, label, rows.length, rows.length === 0
+      ? <p className="px-3 text-sm text-[var(--color-text-secondary)]">Rien de prévu aujourd&apos;hui.</p>
+      : rowsCard(rows.map((d) => card(d, key === "late"))));
+  };
+  const waitingSection = waiting.length > 0 && !qui && section("waiting", "Prêtes, à livrer", waiting.length, rowsCard(waiting.map((o) => (
+    <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3" data-waiting={o.number}>
+      <Link href={`/admin/orders/${o.number}?tab=livraison#livraison`}
+        className="flex min-h-11 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <strong className="truncate font-semibold">{o.client_name}</strong>
+        <span className="truncate text-sm text-[var(--color-text-secondary)]">{o.number}{o.due_on ? `, promise le ${formatDay(o.due_on)}` : ""}</span>
+      </Link>
+      <Link className={quietLook} href={`/admin/orders/${o.number}?tab=livraison#livraison`} data-plan-delivery>Prévoir la livraison</Link>
+    </li>
+  ))));
+
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Livraisons</h1>
-          <p className="meta">{summary || "Aucune livraison en cours"}</p>
-        </div>
-        <Link className="btn btn-quiet btn-small" href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" strokeWidth={1.75} />Agenda</Link>
-      </header>
-      {capped && <p className="alert" role="status" data-deliveries-capped>Plus de {OPEN_CAP} livraisons en cours : seules les {OPEN_CAP} plus proches sont affichées.</p>}
+      <PageHeader
+        title="Livraisons"
+        subtitle={summary || "Aucune livraison en cours"}
+        primary={<Link className={quietLook} href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" size={16} strokeWidth={1.75} />Agenda</Link>}
+      />
+      {capped && <p className="alert mb-3" role="status" data-deliveries-capped>Plus de {OPEN_CAP} livraisons en cours : seules les {OPEN_CAP} plus proches sont affichées.</p>}
       {all.length > 0 ? (
-        <nav aria-label="Qui livre">
-          <ul className="row chips">
-            {filters.map((f) => (
-              <li key={f.v}>
-                <Link className="chip" href={f.v ? `/admin/deliveries?qui=${encodeURIComponent(f.v)}` : "/admin/deliveries"} aria-current={qui === f.v ? "page" : undefined}>{f.label}</Link>
-              </li>
-            ))}
-          </ul>
+        <nav aria-label="Qui livre" className={`${chipRowLook} pb-4`} data-qui-chips>
+          {filters.map((f) => (
+            <Link key={f.v} className={chipLook(qui === f.v)} href={f.v ? `/admin/deliveries?qui=${encodeURIComponent(f.v)}` : "/admin/deliveries"} aria-current={qui === f.v ? "page" : undefined}>{f.label}</Link>
+          ))}
         </nav>
       ) : null}
 
       {error ? (
         <p className="alert alert-bad" role="alert">Les livraisons n&apos;ont pas pu être lues. Rechargez la page.</p>
       ) : all.length === 0 && waiting.length === 0 && (done ?? []).length === 0 ? (
-        <p className="card empty">
-          <Truck aria-hidden="true" strokeWidth={1.75} />
-          <span>Aucune livraison. Une commande prête apparaît ici : prévoyez sa livraison depuis sa page.</span>
-        </p>
+        <EmptyState headingLevel={2} title="Aucune livraison."
+          description="Une commande prête apparaît ici : prévoyez sa livraison depuis sa page." />
       ) : (
-        <div className="board deliveries-board">
-          {waiting.length > 0 && !qui && (
-            <section className="board-col" aria-labelledby="col-waiting" data-col="waiting">
-              <h2 id="col-waiting">Prêtes, à livrer<span className="meta">{waiting.length}</span></h2>
-              <ul className="board-cards">
-                {waiting.map((o) => (
-                  <li key={o.id} className="board-card" data-waiting={o.number}>
-                    <Link className="board-link" href={`/admin/orders/${o.number}?tab=livraison#livraison`}>
-                      <strong>{o.client_name}</strong>
-                      <span className="meta">{o.number}{o.due_on ? `, promise le ${formatDay(o.due_on)}` : ""}</span>
-                    </Link>
-                    <Link className="btn btn-quiet" href={`/admin/orders/${o.number}?tab=livraison#livraison`}>Prévoir la livraison</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {GROUPS.map(({ key, label }) => {
-            const rows = g[key];
-            if (rows.length === 0 && key !== "today") return null;
-            return (
-              <section key={key} className="board-col" aria-labelledby={`col-${key}`} data-col={key}>
-                <h2 id={`col-${key}`}>{label}<span className="meta">{rows.length}</span></h2>
-                {rows.length === 0 ? <p className="meta">Rien de prévu aujourd&apos;hui.</p> : (
-                  <ul className="board-cards">{rows.map((d) => card(d, key === "late"))}</ul>
-                )}
-              </section>
-            );
-          })}
-          {(done ?? []).length > 0 && (
-            <section className="board-col" aria-labelledby="col-done" data-col="done">
-              <h2 id="col-done">Livrées ces 7 jours<span className="meta">{done!.length}</span></h2>
-              <ul className="board-cards">{(done as Row[]).filter(match).map((d) => card(d))}</ul>
-            </section>
-          )}
+        <div className="flex flex-col gap-6" data-deliveries>
+          {group("late")}
+          {group("today")}
+          {waitingSection}
+          {group("tomorrow")}
+          {group("week")}
+          {group("later")}
+          {group("undated")}
+          {group("courier")}
+          {(done ?? []).length > 0 && section("done", "Livrées ces 7 jours", done!.length, rowsCard((done as Row[]).filter(match).map((d) => card(d))))}
         </div>
       )}
     </>
