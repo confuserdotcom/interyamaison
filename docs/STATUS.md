@@ -12,7 +12,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 |---|---|---|---|
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Admin views kit: list, board, cards, address-driven | `alaerattale001/con-87-admin-kit-views-list-board-cards-with` | CON-87 | PR open, merge on green CI. CON-88 merged (#157). Next: CON-89 (Clients uses the kit with `clientStage`), then CON-90, CON-91. |
+| Admin views: saved views | `alaerattale001/con-90-saved-views-name-a-view-find-it-in-the` | CON-90 | PR open, merge on green CI. CON-87 (#161), CON-89 (#167) merged. Migration `20261219000101_admin_views` is **live** (2026-12-10); demo waits on CON-54. Next: CON-91 (sidebar customise, `admin_prefs`), then CON-97. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -70,6 +70,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
 
 ## Session log
+
+### 2026-12-09: saved views (CON-90)
+
+- Done: `admin_views` table with RLS and 6 db tests; save from the Clients view bar, find under Clients in the sidebar and phone drawer, rename, share, delete. ADR 0007 has an "As built" section.
+- Fixed on the way: a long name in a sidebar row with a "…" menu pushed the row past the sidebar (Astryx grid and link widths, `app/admin/astryx.css`); the phone drawer now closes when a saved view of the same page opens.
+- Checks: `npx tsc`, eslint, vitest (`lib/admin/views`, `components/admin/ui`), `tests/db/views.test.ts` 6/6, `scripts/e2e/saved-views.mjs` all passed at 1440×900 and 390×844.
+- Live: migration `20261219000101_admin_views` applied 2026-12-10 with the owner's yes (site-1d). Demo not applied: waits on CON-54. Never edit that file again; changes go in a new migration.
+- Next step: CON-91.
 
 ### 2026-12-09: phone taps on "add" no longer miss on the claustra page (CON-95)
 

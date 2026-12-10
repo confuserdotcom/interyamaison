@@ -57,6 +57,21 @@
   }
 }
 
+/* SideNavItem with `actions` (saved views, CON-90): Astryx wraps the link and the "…" button in a
+   row, but the link keeps its content's width, so a long name pushed the row past the sidebar.
+   Let the link shrink so the name truncates and the button stays inside. */
+.astryx-side-nav-item > a[href] {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 0;
+}
+/* A folding group is a grid (it animates its row height); a grid item keeps its content's
+   min-content width, so one long saved-view name widened the whole group past the sidebar
+   (desk sidebar and phone drawer alike). */
+[role="group"]:has(.astryx-side-nav-item) > * {
+  min-width: 0;
+}
+
 /*
  * Bklit charts (components/admin/charts, ADR 0004). Bklit reads shadcn-style tokens; here they
  * point at the Astryx theme so charts match the admin in light and dark. tokens.css sets
