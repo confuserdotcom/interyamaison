@@ -64,10 +64,11 @@
  *
  * Series colours were checked with the dataviz palette validator (lightness band, chroma floor,
  * colour-blind separation, contrast) against the card surface in each mode:
- *   light  #9c640d brass, #0268a5 blue   on #ffffff  ALL PASS
- *   dark   #c98e3d brass, #469bd1 blue   on #1f1b18  ALL PASS
- * Brass is series 1 (the measure the chart is about), blue is series 2. A previous-period
- * comparison is not a series of its own: it is drawn in neutral gray (--chart-previous).
+ *   light  #0268a5 blue   on #ffffff  ALL PASS
+ *   dark   #469bd1 blue   on #1a1a1a  ALL PASS
+ * Ink is series 1 (the measure the chart is about, as in the black and white admin, ADR 0011),
+ * blue is series 2. A previous-period comparison is not a series of its own: it is drawn in a
+ * light gray (--chart-previous), well apart from ink in lightness.
  */
 @theme inline {
   --color-foreground: var(--foreground);
@@ -87,12 +88,12 @@
   --popover: var(--color-background-popover);
   --popover-foreground: var(--color-text-primary);
 
-  --chart-1: light-dark(#9c640d, #c98e3d);
+  --chart-1: light-dark(#262626, #e5e5e5);
   --chart-2: light-dark(#0268a5, #469bd1);
   --chart-3: var(--chart-1);
   --chart-4: var(--chart-2);
   --chart-5: var(--color-text-primary);
-  --chart-previous: light-dark(#a39d97, #6f665f);
+  --chart-previous: light-dark(#b3b3b3, #5c5c5c);
   --chart-positive: var(--color-success);
   --chart-negative: var(--color-error);
   --chart-background: var(--color-background-surface);
