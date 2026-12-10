@@ -39,6 +39,6 @@ site (`app/(site)`, `lib/fonts.ts` `display` and `text`) is untouched.
   14.0, 9.0, 6.2 on the dark one.
 - The `--a-brass*` token names stay (now ink values) so no component changed; renaming them is a
   later clean-up.
-- `app/fonts/manrope-latin.woff2` is no longer used. Deleting it needs the owner's yes.
+- `app/fonts/manrope-latin.woff2` was no longer used anywhere and is deleted (owner's yes, 2026-12-10). The PDFs keep their own Manrope files (`lib/pdf/register.ts`).
 - To undo: restore the brass and warm values in the two files above and the Manrope import in
   `app/admin/layout.tsx`.

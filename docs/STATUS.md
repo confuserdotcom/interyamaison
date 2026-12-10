@@ -74,7 +74,8 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.
 - Checks: `npm run check` green. Before and after shots at 1440×900 and 390×844, light and dark, sent to the owner.
-- Not done: `app/fonts/manrope-latin.woff2` is now unused; deleting it needs the owner's yes. The `--a-brass*` names stay (ink values); renaming is a later clean-up.
+- `app/fonts/manrope-latin.woff2` deleted (unused, owner's yes); PDFs keep their own Manrope files.
+- Not done: the `--a-brass*` names stay (ink values); renaming is a later clean-up.
 - Next step: CON-91.
 
 ### 2026-12-09: a frame with its own shape (CON-71)
