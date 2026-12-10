@@ -5,6 +5,7 @@ import { formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { BOARD, isLate } from "@/lib/production/steps";
 import { supabaseServer } from "@/lib/supabase/server";
+import { BoardBulk, CardBox, type MovableCard } from "./BoardBulk";
 import { BoardMove } from "./BoardMove";
 
 export const metadata = { title: "Atelier" };
@@ -44,6 +45,10 @@ export default async function Production({ searchParams }: { searchParams: Promi
   const failed = stages.some((s) => s.error);
   const total = stages.reduce((n, s) => n + s.count, 0);
   const late = await countLate(sb, today);
+  // the cards that can move on, top to bottom and left to right, for ticking several at once
+  const movable: MovableCard[] = stages.flatMap(({ col, rows }) =>
+    col.next ? rows.map((o) => ({ id: o.id!, number: o.number!, client: o.client_name ?? "", version: o.version!, from: col.status, due: o.due_on ?? "" })) : [],
+  );
 
   return (
     <>
@@ -65,6 +70,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
           <span>Aucune commande à fabriquer. Un devis accepté arrive ici, dans « À lancer ».</span>
         </p>
       ) : (
+        <BoardBulk cards={movable}>
         <div className={only ? "board board-one" : "board"}>
           {stages.map(({ col, rows, count, next }) => {
             if (!only && col.status === "on_hold" && count === 0) return null;
@@ -90,6 +96,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
             );
           })}
         </div>
+        </BoardBulk>
       )}
     </>
   );
@@ -99,6 +106,7 @@ function Card({ o, col, today }: { o: Row; col: Col; today: string }) {
   const red = isLate(o.due_on, today, o.status!);
   return (
     <li className="board-card" data-card={o.number} data-late={red ? "1" : undefined}>
+      {col.next && <CardBox id={o.id!} />}
       <Link className="board-link" href={`/admin/orders/${o.number}`}>
         <strong>{o.client_name}</strong>
         <span className="meta">{o.number}{o.items_n! > 1 ? `, ${o.items_n} miroirs` : ""}</span>

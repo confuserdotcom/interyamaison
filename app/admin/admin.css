@@ -740,6 +740,11 @@
 .adm .board-card a.board-link { display: grid; gap: 2px; color: inherit; text-decoration: none; min-height: 44px; }
 .adm .board-card a.board-link:hover strong { text-decoration: underline; }
 .adm .board-card form .btn { width: 100%; }
+/* CON-92: the tick box sits in the card's corner, clear of the name */
+.adm .board-card { position: relative; }
+.adm .board-card .board-box { position: absolute; top: 2px; right: 2px; }
+.adm .board-card:has(.board-box) a.board-link { padding-right: 40px; }
+.adm .board-card:has(.board-box input:checked) { border-color: var(--color-accent, var(--ink)); }
 .adm .photo-add { display: grid; gap: 8px; }
 @media (min-width: 600px) { .adm .photo-add { grid-template-columns: 1fr auto; align-items: end; } }
 .adm .photo-add .btn { cursor: pointer; position: relative; }
