@@ -149,3 +149,31 @@ describe("a frame with its own outline (CON-71)", () => {
     expect(e.lines.find((l) => l.label === "panel")).toBeUndefined();
   });
 });
+
+describe("frame extras (CON-84)", () => {
+  const at = (link: string) => mirrorEstimate(fromQuery(new URLSearchParams(link)), DEFAULT_RATES);
+  const line = (link: string, label: string) => at(link).lines.find((l) => l.label === label)?.amount;
+  const base = "s=round&w=90&h=90&f=oak&fo=square";
+
+  it("an open frame trades its panel for spacers at their price each", () => {
+    expect(line(`${base}&ff=open`, "panel")).toBeUndefined();
+    // a 70 cm round glass is held by 8 spacers of 40 DH
+    expect(line(`${base}&ff=open`, "spacers")).toBe(8 * DEFAULT_RATES.mirror.spacer);
+    expect(line(base, "spacers")).toBeUndefined();
+  });
+
+  it("raised glass adds its share of the glass price", () => {
+    expect(line(`${base}&gr=1`, "raised")).toBe(Math.round(line(base, "glass")! * DEFAULT_RATES.mirror.raisedPct));
+  });
+
+  it("a double line adds its share of the frame-edge price", () => {
+    expect(line(`${base}&fd=1`, "double")).toBe(Math.round(line(base, "frame")! * DEFAULT_RATES.mirror.doubleLinePct));
+    expect(line("s=round&w=70&h=70&f=none&fd=1", "double")).toBeUndefined();
+  });
+
+  it("follows the price editor", () => {
+    const r = { ...DEFAULT_RATES, mirror: { ...DEFAULT_RATES.mirror, spacer: 55 } };
+    const e = mirrorEstimate(fromQuery(new URLSearchParams(`${base}&ff=open`)), r);
+    expect(e.lines.find((l) => l.label === "spacers")?.amount).toBe(8 * 55);
+  });
+});
