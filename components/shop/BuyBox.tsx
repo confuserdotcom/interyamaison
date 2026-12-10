@@ -8,7 +8,7 @@ import { type Product, finishOf } from "@/lib/shop/catalog";
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { NeonPicker } from "@/components/neon/NeonPicker";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { mad, productLineText } from "@/lib/shop/order";
 import { priceFor, studioQuery } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
@@ -43,8 +43,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const add = () => {
     lastAdded.current = key;
     cart.add({
-      kind: "product", slug: p.slug, variant, finish, title: `${p.name} — ${p.kind[lang]}`,
-      detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", "), image: p.images[0]?.src,
+      kind: "product", slug: p.slug, variant, finish, ...productLineText(p, v, f, lang), image: p.images[0]?.src,
       qty, unit, ...(promotion ? { was, promo: promotion } : {}), estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
     });
     track("add_to_cart", { slug: p.slug, value: unit * qty });

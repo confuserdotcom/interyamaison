@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"admin_prefs": {
+                  Row: {
+                    "nav": NonNullable<Json>,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"admin_views": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"owner_id": string,"page": string,"position": number,"query": Json,"shared": boolean

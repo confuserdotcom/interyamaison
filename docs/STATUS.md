@@ -10,7 +10,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 
 ## Live database
 
-The live database ("Interya") now has every migration in `main`, up to `20261220000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+The live database ("Interya") now has every migration in `main`, up to `20261220000001`. Since then `20261220000101_admin_prefs` (CON-91) was applied on 2026-12-10 with the owner's yes. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -38,6 +38,7 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Blocked, or waiting for the owner
 
+- Sentry (CON-105): code is ready and does nothing until the owner adds `NEXT_PUBLIC_SENTRY_DSN` in Vercel; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` add readable stack traces (`docs/admin-setup.md`).
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
 - CON-80 promotions admin: `20261221000001_promotions_admin.sql` needs the owner's yes before it is applied to live (asked through site-1d). Until then the live page `/admin/boutique/promotions` errors, because `promotion_limits` and `promotion_results()` are missing there.

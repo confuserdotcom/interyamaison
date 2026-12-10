@@ -1,9 +1,9 @@
 "use client";
-import { Bell, ChevronRight, LogOut, Search } from "lucide-react";
+import { Bell, ChevronRight, LogOut, PanelLeft, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -22,6 +22,8 @@ import {
   type NavGroup,
   type NavItem,
 } from "@/lib/admin/nav";
+import { DEFAULT_PREFS, type NavPrefs, applyPrefs } from "@/lib/admin/prefs";
+import { resetPrefs, savePrefs } from "@/lib/admin/prefsActions";
 import { type Ui, toggleSection, uiCookie, withRail } from "@/lib/admin/ui-cookie";
 import {
   Menu,
@@ -34,9 +36,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/admin/ui/menu";
+import { toast } from "@/components/admin/ui";
 import type { Theme } from "@/lib/admin/theme";
 import { useThemeChoice } from "../Providers";
 import { ICONS, MOTION } from "./icons";
+import { NavEditor } from "./NavEditor";
 import { openPalette } from "./CommandK";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
@@ -86,6 +90,8 @@ function Item({
         item.href === INBOX ? <Unanswered n={unanswered} /> : undefined
       }
       collapsible={sub.length ? false : undefined}
+      data-nav-key={item.key}
+      data-muted={item.muted ? "" : undefined}
     >
       {sub.length ? sub.map((v) => <SavedViewItem key={v.id} view={v} />) : undefined}
     </SideNavItem>
@@ -170,7 +176,7 @@ function Section({
   );
 }
 
-function UserMenu({ name, role }: { name: string; role: Role }) {
+function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCustomise: () => void }) {
   const { theme, setTheme } = useThemeChoice();
   // a UI SDK menu (ADR 0005): arrows, typeahead and Esc built in; a sheet on a phone
   return (
@@ -200,6 +206,11 @@ function UserMenu({ name, role }: { name: string; role: Role }) {
           </MenuRadioGroup>
         </MenuGroup>
         <MenuSeparator />
+        <MenuItem value="customise" label="Personnaliser le menu" onSelect={onCustomise} data-nav-customise>
+          <PanelLeft aria-hidden="true" strokeWidth={1.75} size={16} />
+          Personnaliser le menu
+        </MenuItem>
+        <MenuSeparator />
         {/* ends the person's session: an agent may not press it (data-agent-confirm) */}
         <MenuItem value="signout" label="Se déconnecter" onSelect={() => void signOut()} data-agent-confirm data-signout>
           <LogOut aria-hidden="true" strokeWidth={1.75} size={16} />
@@ -222,6 +233,7 @@ export function Shell({
   unanswered,
   ui: initialUi,
   saved = [],
+  prefs: initialPrefs = DEFAULT_PREFS,
   children,
   nav,
 }: {
@@ -232,6 +244,8 @@ export function Shell({
   ui: Ui;
   /** saved views this person may see (CON-90), listed under their page */
   saved?: readonly SavedView[];
+  /** this person's own sidebar choices (CON-91), read from admin_prefs by the layout */
+  prefs?: NavPrefs;
   children: ReactNode;
   /** CON-72 previews only: try a new sidebar inside the real frame */
   nav?: ReactNode;
@@ -265,8 +279,27 @@ export function Shell({
     const params = new URLSearchParams(search?.toString() ?? "");
     return (href: string) => savedFor(href, saved, path, params);
   }, [saved, path, search]);
-  const primary = primaryFor(role);
-  const more = moreFor(role);
+  // the person's own sidebar (CON-91): shown at once, saved shortly after the last change so a
+  // drag that passes over five places writes once. The phone bar keeps the role's four primaries.
+  const [prefs, setPrefs] = useState(initialPrefs);
+  const [editing, setEditing] = useState(false);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const changePrefs = useCallback((p: NavPrefs) => {
+    setPrefs(p);
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = setTimeout(async () => {
+      pending.current = null;
+      if (!(await savePrefs(p)).ok) toast("Le menu n'a pas pu être enregistré. Réessayez.");
+    }, 400);
+  }, []);
+  const reset = useCallback(async () => {
+    if (pending.current) clearTimeout(pending.current);
+    pending.current = null;
+    setPrefs(DEFAULT_PREFS);
+    if (!(await resetPrefs()).ok) toast("Le menu n'a pas pu être rétabli. Réessayez.");
+  }, []);
+  const defaults = useMemo(() => ({ primary: primaryFor(role), more: moreFor(role) }), [role]);
+  const { primary, more } = applyPrefs(defaults, prefs, here);
   const bar = phoneBarFor(role);
   // a page change closes the drawer (the link inside it was the reason it was open). Done while
   // rendering, not in an effect, so the new page never paints once with the drawer still open.
@@ -340,7 +373,7 @@ export function Shell({
             icon={<Bell aria-hidden="true" strokeWidth={1.75} size={18} />}
             data-notif-link
           />
-          <UserMenu name={name} role={role} />
+          <UserMenu name={name} role={role} onCustomise={() => setEditing(true)} />
         </div>
       }
     />
@@ -432,6 +465,7 @@ export function Shell({
           })}
         </ul>
       </nav>
+      <NavEditor open={editing} onOpenChange={setEditing} sidebar={defaults} prefs={prefs} onChange={changePrefs} onReset={reset} />
     </SavedCtx>
   );
 }

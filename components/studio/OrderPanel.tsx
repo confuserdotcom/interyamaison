@@ -17,7 +17,7 @@ import { cart } from "@/components/shop/cart";
 import { useDeal } from "@/components/shop/Deal";
 import { Price } from "@/components/shop/Price";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { mad, productLineText } from "@/lib/shop/order";
 import { neonHeight, pieceToQuery } from "@/lib/shop/pieces";
 import { type Rates, priceFor } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
@@ -109,8 +109,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       const v = product.variants.find((x) => x.id === quote.variant)!;
       const f = product.finishes?.find((x) => x.id === quote.finish);
       cart.add({
-        kind: "product", slug: product.slug, variant: v.id, finish: f?.id, title: `${product.name} — ${product.kind[lang]}`,
-        detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", "), image: product.images[0]?.src,
+        kind: "product", slug: product.slug, variant: v.id, finish: f?.id, ...productLineText(product, v, f, lang), image: product.images[0]?.src,
         qty: quote.qty, unit: quote.unit, ...deal, estimate: false, madeToOrder: product.madeToOrder, fragile: !!product.fragile,
       });
       track("studio_add", { type: kind, value: quote.total });

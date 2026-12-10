@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fromQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery } from "./pieces";
+import { type Finish, type Variant, finishOf } from "./catalog";
 import { type Priced, type Quote, priceFor } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
@@ -68,12 +69,18 @@ export const checkoutSchema = z.object({
 });
 export type Checkout = z.infer<typeof checkoutSchema>;
 
+/** how a catalogue line reads in the cart, the order and the atelier's e-mail */
+export function productLineText(p: Pick<Priced, "name" | "kind">, v: Pick<Variant, "label">, f: Pick<Finish, "label"> | undefined, lang: "fr" | "en") {
+  return { title: `${p.name} — ${p.kind[lang]}`, detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", ") };
+}
+
 /**
  * The real price of a line, never the one the browser sent: catalogue pieces
  * from the catalogue, studio pieces from the rates. Null when the line names
- * something that does not exist.
+ * something that does not exist. A catalogue line's title and detail are written
+ * here too, in `lang`, so the order says what was priced.
  */
-export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal): CartLine | null {
+export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal, lang: "fr" | "en" = "fr"): CartLine | null {
   // whatever old price or promotion the browser sent is dropped; only priceFor's count
   const rest: CartLine = { ...line };
   delete rest.was;
@@ -81,9 +88,14 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   const keep = (q: Quote) => (q.promotion ? { unit: q.unit, was: q.was, promo: q.promotion } : { unit: q.unit });
   if (line.kind === "product") {
     const p = products.find((x) => x.slug === line.slug && x.active !== false);
-    if (!p || !p.variants.length) return null;
-    const q = priceFor({ from: "product", product: p, variant: line.variant ?? "", finish: line.finish }, s.rates, deal);
-    return { ...rest, ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    if (!p) return null;
+    // a size or finish the catalogue does not sell is refused, never priced as another one (CON-99)
+    const v = p.variants.find((x) => x.id === line.variant);
+    const f = finishOf(p, line.finish);
+    if (!v || (line.finish && !f)) return null;
+    const q = priceFor({ from: "product", product: p, variant: v.id, finish: f?.id }, s.rates, deal);
+    // the words on the order come from what was priced, not from the browser
+    return { ...rest, ...productLineText(p, v, f, lang), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const query = new URLSearchParams(line.config.query);
@@ -94,9 +106,11 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
 
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
 
+/** Throws on a zone the settings do not have: charging it as another zone would be a wrong price (CON-99). */
 export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Totals {
   const subtotal = lines.reduce((n, l) => n + l.unit * l.qty, 0);
-  const zone = s.zones.find((z) => z.id === zoneId) ?? s.zones[0];
+  const zone = s.zones.find((z) => z.id === zoneId);
+  if (!zone) throw new Error(`unknown delivery zone: ${zoneId}`);
   const fragile = lines.some((l) => l.fragile) && !zone.hanging && zone.id !== "abroad";
   const delivery = zone.price + (fragile ? s.fragileExtra : 0);
   const total = subtotal + delivery;

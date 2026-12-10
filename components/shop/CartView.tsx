@@ -41,7 +41,7 @@ export function LineList({ lines, lang, editable = true }: { lines: CartLine[]; 
 
 export function CartView({ lang, products, rates }: { lang: Locale; products: Priced[]; rates: Rates }) {
   const t = shopCopy[lang].cart;
-  const lines = useLivePrices(useCart(), products, rates);
+  const lines = useLivePrices(useCart(), products, rates, lang);
   const sub = lines.reduce((n, l) => n + l.unit * l.qty, 0);
   const home = `/${lang}`;
   if (!lines.length) {
