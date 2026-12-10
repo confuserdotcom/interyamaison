@@ -112,9 +112,9 @@ check(/20% off wallpaper, until 8 January/.test(await b.ev("document.querySelect
 
 // the cart, the checkout, the order the server stores, and the WhatsApp message
 await b.go(`${base}/fr/produit/${PIECE}`);
-// the button's own click: on a phone the claustra page still shifts after scrolling, so a mouse
-// click at the measured spot can land beside it (a separate issue, with or without promotions)
-await b.ev("document.querySelector('.buy-add').click()");
+// a long one-word title once made the page wider than a phone, and the tap missed the button (CON-95)
+check(await b.ev("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), `${tag}: the product page does not scroll sideways`);
+await b.click(".buy-add");
 await sleep(300);
 await b.go(`${base}/fr/panier`);
 check(await sr(".line-price") === pdp, `${tag}: cart line = product page (${await sr(".line-price")})`);

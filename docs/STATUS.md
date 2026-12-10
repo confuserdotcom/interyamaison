@@ -77,6 +77,12 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Prices (owner-approved 2026-12-09, provisional, editable in Admin > Boutique > Prix): spacer 40 DH each, raised glass +10 % of the glass, double line +60 % of the frame. No migration.
 - Shown in the 3D model (spacer bars, riser under raised glass, a second moulding), the flat view, the request picture and rows, and the BOM (double line = twice the moulding; spacers have no stock kind yet).
 - Checks: `npm run check` green (1166 tests); `frame-outline` e2e extended, ALL PASSED at 1440×900 and 390×844 (phone clicks during the close-up flight now retry); `studio-link` passes.
+### 2026-12-09: phone taps on "add" no longer miss on the claustra page (CON-95)
+
+- Cause: the title "Moucharabieh" is one word, and at the desktop minimum of 44 px it is 390 px wide. In a 358 px column it pushed the column and the buy box past the screen (page 406 px wide on a 390 px phone), so a tap at the button's measured spot landed on the buy box. Nothing shifted after load; the page was simply too wide.
+- Fix (`app/galerie.css`, phone only): the product title scales with the screen (`clamp(2rem, 10vw, 2.75rem)`) and long words may wrap.
+- `scripts/e2e/promotions.mjs` clicks the button again like a person (`b.click`) and checks that the product page does not scroll sideways.
+- Checks: `npm run check` green (1151 tests). All 15 product pages, fr and en, at 320 and 390 px: none wider than the screen; "add" lands on claustra and mirror at 320, 390 and 1440. The promotions e2e runs in CI (it needs the seeded local database build); locally it could not show promotions in this worktree.
 
 ### 2026-12-09: a frame with its own shape (CON-71)
 
