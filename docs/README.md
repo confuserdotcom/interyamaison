@@ -5,7 +5,7 @@ This folder is enough to pick up the work without anyone's help, whether you are
 ## Reading order for a newcomer
 
 1. `../AGENTS.md`: the working rules. Read it once in full.
-2. `STATUS.md`: what is in flight right now, what comes next, what is blocked.
+2. `STATUS.md`: what comes next, what is blocked, the live database. In flight: Linear and `gh pr list`. Session hand-overs: `status/log/`, one file each.
 3. `GLOSSARY.md`: the words used here (devis, acompte, SAV, tier, riad, and so on).
 4. `architecture/overview.md`: the ten parts of the system and how a client's order moves through them.
 5. `runbooks/setup.md`: from a fresh machine to the site running locally.
@@ -17,7 +17,8 @@ Then read whatever the Linear issue you picked up points to.
 
 | Where | What it holds |
 |---|---|
-| `STATUS.md` | The live handover. Every session updates it. |
+| `STATUS.md` | Next, blocked, live database. Changes rarely; no session notes. |
+| `status/log/` | One hand-over file per session, `<yyyy-mm-dd>-con-<n>.md`. |
 | `GLOSSARY.md` | Business and technical words in plain language. |
 | `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, assets, db, troubleshooting. |
 | `architecture/overview.md` | The systems, the client's journey, and the main data. |
