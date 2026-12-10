@@ -66,6 +66,12 @@ export type WebRow = {
   created_at: string; customer_name: string; phone: string; city: string; has_estimate: boolean;
 };
 
+/** the columns the rows need, read by the Orders list and a client's page */
+export const ATELIER_COLS = "id, number, status, left_c, held_c, due_on, created_at, client_name, client_phone";
+// `orders(id)` is the atelier order a web order was turned into (CON-24). Such a web order is
+// left out with `.is("orders", null)`: it is listed once, as that atelier order.
+export const WEB_COLS = "ref, status, payment_status, total, paid, created_at, customer_name, phone, city, has_estimate, orders(id)";
+
 /** one line of the list, whatever table it came from */
 export type ListRow =
   | { kind: "atelier"; key: string; number: string; href: string; created_at: string; row: AtelierRow }
