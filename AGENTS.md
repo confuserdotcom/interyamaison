@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 This file is for any AI (Claude, Codex, Cursor, Gemini) and for people. It is the one place where the working rules live. `CLAUDE.md` only points here.
 
-Start with `docs/README.md` (map of the docs), then `docs/STATUS.md` (what is in flight and what comes next).
+Start with `docs/README.md` (map of the docs), then `docs/STATUS.md` (what comes next, what is blocked). What is in flight lives in Linear (In Progress, In Review) and `gh pr list`.
 
 ## The one principle: quality
 
@@ -49,7 +49,7 @@ For the shape of the system, see `docs/architecture/overview.md`.
 
 1. **Start.**
    - Run `git status` and `git log origin/<branch>..HEAD` to see uncommitted or unpushed work. Never throw it away.
-   - Read `docs/STATUS.md` and the Linear issue. Move the issue to In Progress.
+   - Read `docs/STATUS.md`, the newest notes in `docs/status/log/` (`ls -r docs/status/log | head`), and the Linear issue. Move the issue to In Progress.
 2. **Branch** from up-to-date `origin/main`. Use the branch name Linear gives (`git fetch origin && git switch -c <name> origin/main`).
 3. **Decide before building.** If the change is hard to undo (data model, storage, payments, a new dependency), write an ADR first in `docs/architecture/decisions/`.
 4. **Build.** Where the logic is pure, write the test first. Follow `docs/DESIGN.md` for anything visible.
@@ -57,7 +57,7 @@ For the shape of the system, see `docs/architecture/overview.md`.
 6. **Ship.** Push and open a PR that links the Linear issue (put the issue id, e.g. `CON-12`, in the PR title or body). Move the issue to In Review.
 7. **Hand over.** Every session ends with this, even an unfinished one:
    - A comment on the Linear issue covering: what was done, what was not, the commands run with their results, the PR link, and **the exact next step**.
-   - An update to `docs/STATUS.md`.
+   - A new hand-over file, `docs/status/log/<yyyy-mm-dd>-con-<n>.md`, copied from `TEMPLATE.md` there. Never write a session note into `docs/STATUS.md` and never edit another session's file: one shared file made every pull request conflict (ADR 0012). `npm run check` enforces it. Edit `docs/STATUS.md` only when "Next, in order", "Blocked" or the live database line really change.
    - Any lasting decision written down in the repo (an ADR or a doc). Nothing that matters may live only in a chat or an AI's private memory.
 
 ## Ask the owner first
@@ -102,5 +102,5 @@ Apply these in order:
 - Types and input checks at every boundary.
 - Tests at the right level, and the gates in `docs/quality/RELEASE_GATES.md` all green.
 - Checked on phone and desktop, in fr and en.
-- Docs, ADR and `docs/STATUS.md` updated.
+- Docs and ADR updated, hand-over file in `docs/status/log/`.
 - The Linear issue carries the handover comment.

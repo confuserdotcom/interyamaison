@@ -6,6 +6,7 @@ const PLACES = [
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/boutique", label: "Réglages boutique" },
   { href: "/admin/boutique/prix", label: "Prix" },
+  { href: "/admin/boutique/promotions", label: "Promotions" },
   { href: "/admin/journal", label: "Journal" },
 ] as const;
 

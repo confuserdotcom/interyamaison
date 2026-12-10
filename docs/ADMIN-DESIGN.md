@@ -7,7 +7,9 @@ site, the client's private link and the PDFs are out of scope.
 **Being replaced (2026-12-03).** The admin is moving to Astryx components, Tailwind 4, Bklit charts and
 `motion`, one area per pull request: see ADR `architecture/decisions/0004-admin-ui-stack.md` and the
 spec `specs/2026-12-03-admin-redesign.md`. New screens use the shared kit in `components/admin/ui/`
-(PageHeader, StatusStepper, DataList, Sheet, ActionMenu, MotionList, StickyAction, ListSkeleton).
+(PageHeader, StatusStepper, DataList, Sheet, ActionMenu, MotionList, StickyAction, ListSkeleton),
+and `primaryLook`, `quietLook`, `fieldLook` and `cardLook` (`looks.ts`) for a plain `<Link>`, `<button>`,
+`<input>` or form section that is not a kit component.
 Screens not yet rebuilt keep the rules below until their area ships.
 
 The admin is a work tool. It is used all day at a desk in the office and one-handed on a phone in
