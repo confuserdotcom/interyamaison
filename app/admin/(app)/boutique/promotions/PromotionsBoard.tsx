@@ -29,6 +29,7 @@ const T = {
     emptyHint: "Créez-en une : elle s'affiche sur le site dès sa date de début.",
     scope: { all: "Tout le site", categories: "Familles", products: "Produits choisis", custom: "Sur-mesure du studio" } as Record<Promotion["scope"], string>,
     from: "Du", to: "au", noEnd: "sans date de fin", code: "Code",
+    productCount: (n: number) => `${n} produit${n > 1 ? "s" : ""}`,
     results: (o: number, s: string, d: string) => `${o} commande${o > 1 ? "s" : ""} · ${s} encaissés · ${d} de remise`,
     noResults: "Pas encore de commande.",
     form: {
@@ -64,6 +65,7 @@ const T = {
     emptyHint: "Create one: it shows on the site from its start date.",
     scope: { all: "The whole site", categories: "Families", products: "Chosen products", custom: "Studio made-to-measure" } as Record<Promotion["scope"], string>,
     from: "From", to: "to", noEnd: "no end date", code: "Code",
+    productCount: (n: number) => `${n} product${n === 1 ? "" : "s"}`,
     results: (o: number, s: string, d: string) => `${o} order${o > 1 ? "s" : ""} · ${s} taken · ${d} off`,
     noResults: "No order yet.",
     form: {
@@ -168,7 +170,7 @@ export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, cat
             const r = results[p.id];
             const what = p.scope === "categories"
               ? p.categories.map((c) => categories.find((x) => x.id === c)?.label ?? c).join(", ")
-              : p.scope === "products" ? `${p.products.length} ${t.form.products.toLowerCase()}` : t.scope[p.scope];
+              : p.scope === "products" ? t.productCount(p.products.length) : t.scope[p.scope];
             return (
               <li key={p.id} className={cn(card, "flex flex-col gap-3 md:flex-row md:items-center md:justify-between")} data-promo-row={p.id}>
                 <div className="flex min-w-0 flex-col gap-1">
@@ -265,7 +267,7 @@ function CapCard({ cap, canCap, lang }: { cap: Cap; canCap: boolean; lang: Lang 
           <button type="button" className={quiet} disabled={!changed || busy || pct == null || amount == null} onClick={() => void save()} data-cap-save>{t.capSave}</button>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-[var(--color-text-error,#b42318)]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--color-text-error)]">{error}</p>}
     </section>
   );
 }
@@ -327,7 +329,8 @@ function PromoEditor({ target, initial, cap, categories, products, lang, onClose
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">{f.scope}</span>
           <div className="overflow-x-auto">
-            <Segmented<Promotion["scope"]> label={f.scope} value={form.scope} onValueChange={(v) => set("scope", v)}
+            {/* four choices do not fit one row on a phone: two by two there, one row on a desk */}
+            <Segmented<Promotion["scope"]> label={f.scope} value={form.scope} onValueChange={(v) => set("scope", v)} className="grid grid-cols-2 md:inline-flex"
               options={(["all", "categories", "products", "custom"] as const).map((s) => ({ value: s, label: t.scope[s], attrs: { "data-promo-scope": s } }))} />
           </div>
         </div>
@@ -343,7 +346,7 @@ function PromoEditor({ target, initial, cap, categories, products, lang, onClose
                 </label>
               ))}
             </div>
-            {errors.categories && <p role="alert" className="text-sm text-[var(--color-text-error,#b42318)]">{errors.categories}</p>}
+            {errors.categories && <p role="alert" className="text-sm text-[var(--color-text-error)]">{errors.categories}</p>}
           </fieldset>
         )}
 
@@ -359,7 +362,7 @@ function PromoEditor({ target, initial, cap, categories, products, lang, onClose
                 </label>
               ))}
             </div>
-            {errors.products && <p role="alert" className="text-sm text-[var(--color-text-error,#b42318)]">{errors.products}</p>}
+            {errors.products && <p role="alert" className="text-sm text-[var(--color-text-error)]">{errors.products}</p>}
           </fieldset>
         )}
 
@@ -389,8 +392,8 @@ function PromoEditor({ target, initial, cap, categories, products, lang, onClose
 
         <section className="flex flex-col gap-2 rounded-[var(--radius-element)] bg-[var(--color-background-muted,transparent)] p-3" aria-live="polite" data-promo-preview>
           <h3 className="text-sm font-semibold">{t.preview}</h3>
-          {over && form.value && <p className="text-sm font-medium text-[var(--color-text-error,#b42318)]" data-promo-over-cap>{t.overCap(capText)}</p>}
-          {preview?.warn && !over && <p className="text-sm font-medium text-[var(--color-text-warning,#b54708)]" data-promo-warn>{t.warn(Math.round(preview.maxPercent))}</p>}
+          {over && form.value && <p className="text-sm font-medium text-[var(--color-text-error)]" data-promo-over-cap>{t.overCap(capText)}</p>}
+          {preview?.warn && !over && <p className="text-sm font-medium text-[var(--color-text-warning)]" data-promo-warn>{t.warn(Math.round(preview.maxPercent))}</p>}
           {preview && (preview.rows.length ? (
             <>
               <p className="text-sm">{t.previewCount(preview.rows.length)}</p>
@@ -412,7 +415,7 @@ function PromoEditor({ target, initial, cap, categories, products, lang, onClose
           {preview?.custom && <p className="text-sm text-[var(--color-text-secondary)]">{t.customToo}</p>}
         </section>
 
-        {error && <p role="alert" className="text-sm text-[var(--color-text-error,#b42318)]" data-promo-error>{error}</p>}
+        {error && <p role="alert" className="text-sm text-[var(--color-text-error)]" data-promo-error>{error}</p>}
       </div>
     </Sheet>
   );
