@@ -19,7 +19,9 @@ export type Icon =
   // section icons, shown alone on the folded rail (CON-94)
   | "shopping-bag" | "wrench" | "badge-percent" | "warehouse" | "library" | "gauge";
 /** soon: the page is not built yet; the entry stays out of every list until it is */
-export type NavItem = { href: string; label: string; en: string; icon: Icon; cap?: Cap | Cap[]; also?: string[]; soon?: true };
+/** key: the entry's stable slug, stored in admin_prefs when a person hides or moves it (CON-91); never rename one */
+/** muted: set by applyPrefs on the current page when the person hid its entry (lib/admin/prefs.ts) */
+export type NavItem = { key: string; href: string; label: string; en: string; icon: Icon; cap?: Cap | Cap[]; also?: string[]; soon?: true; muted?: true };
 /** key: a short slug, stored in the adm-ui cookie when the section is folded (ADR 0007); never rename one */
 /** icon: the section's own icon on the folded rail, never one of its entries' icons (CON-94) */
 export type NavGroup = { key: string; label: string; en: string; icon: Icon; items: NavItem[] };
@@ -46,9 +48,11 @@ const P = {
   promotions: { href: "/admin/promotions", label: "Promotions", en: "Promotions", icon: "ticket-percent", cap: "pricing.override", soon: true },
   dashboard: { href: "/admin/dashboard", label: "Tableau de bord", en: "Dashboard", icon: "chart", cap: "reports.read" },
   settings: { href: "/admin/settings", label: "Réglages", en: "Settings", icon: "settings", cap: ["automations", "users.manage", "company.manage", "invoices.write"] },
-} satisfies Record<string, NavItem>;
+} satisfies Record<string, Omit<NavItem, "key">>;
 
 type Key = keyof typeof P;
+
+const item = (k: Key): NavItem => ({ key: k, ...(P[k] as Omit<NavItem, "key">) });
 
 /** what each role reaches for most; the first four entries everywhere */
 const PRIMARY: Record<Role, Key[]> = {
@@ -73,11 +77,11 @@ const allowed = (i: NavItem, role: Role) => !i.soon && (!i.cap || [i.cap].flat()
 
 /** every place the role may open */
 export function placesFor(role: Role): NavItem[] {
-  return (Object.values(P) as NavItem[]).filter((i) => allowed(i, role));
+  return (Object.keys(P) as Key[]).map(item).filter((i) => allowed(i, role));
 }
 
 export function primaryFor(role: Role): NavItem[] {
-  return PRIMARY[role].map((k) => P[k] as NavItem).filter((i) => allowed(i, role));
+  return PRIMARY[role].map(item).filter((i) => allowed(i, role));
 }
 
 export function moreFor(role: Role): NavGroup[] {
@@ -87,11 +91,11 @@ export function moreFor(role: Role): NavGroup[] {
     label: g.label,
     en: g.en,
     icon: g.icon,
-    items: g.keys.filter((k) => !first.has(k)).map((k) => P[k] as NavItem).filter((i) => allowed(i, role)),
+    items: g.keys.filter((k) => !first.has(k)).map(item).filter((i) => allowed(i, role)),
   })).filter((g) => g.items.length > 0);
 }
 
-export const MENU: NavItem = { href: "/admin/menu", label: "Plus", en: "More", icon: "menu" };
+export const MENU: NavItem = { key: "menu", href: "/admin/menu", label: "Plus", en: "More", icon: "menu" };
 
 /** the phone's bottom bar: the four primaries, then Plus */
 export function phoneBarFor(role: Role): NavItem[] {
