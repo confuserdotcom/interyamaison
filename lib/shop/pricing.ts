@@ -4,7 +4,7 @@
 // (TTC) and editable from the admin (shop_settings.rates); the defaults are
 // test values until the owner sets the real ones.
 
-import { type MirrorSpec, area, hasPanel, outerOutline, perimeter, shapeOutline } from "@/lib/mirror";
+import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount } from "@/lib/mirror";
 import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
 import { type PieceSpec, neonTubeM } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
@@ -19,6 +19,12 @@ export type Rates = {
     panelM2: { brass: number; oak: number; walnut: number; black: number };
     /** surcharge on the panel for its outline */
     outlineExtra: { rect: number; square: number; rounded: number; round: number; oval: number; arch: number; hex: number; oct: number; sun: number; organic: number };
+    /** frame extras (CON-84): DH for each spacer of an open frame */
+    spacer: number;
+    /** raised glass: share of the glass price added */
+    raisedPct: number;
+    /** a double frame line: share of the frame-edge price added */
+    doubleLinePct: number;
     bevelPct: number;
     antifogM2: number;
     ledBase: number;
@@ -42,6 +48,10 @@ export const DEFAULT_RATES: Rates = {
     // approved by the owner on 2026-12-09 as starting values, editable in the price editor (ADR 0010)
     panelM2: { black: 650, oak: 850, walnut: 950, brass: 1100 },
     outlineExtra: { rect: 0, square: 0, rounded: 0, round: 0.05, oval: 0.08, arch: 0.1, hex: 0.08, oct: 0.08, sun: 0.35, organic: 0.2 },
+    // approved with the table above on 2026-12-09, provisional and editable (ADR 0011)
+    spacer: 40,
+    raisedPct: 0.1,
+    doubleLinePct: 0.6,
     bevelPct: 0.12,
     antifogM2: 650,
     ledBase: 380,
@@ -77,14 +87,19 @@ export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimat
   const outerP = perimeter(outer);
   // a visitor's own design is cut free-hand like the organic shape, and priced like it
   const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[s.shape === "custom" ? "organic" : s.shape]) * (s.bevel ? 1 + m.bevelPct : 1);
-  const panel = hasPanel(s) ? Math.max(0, area(outer) - a) * m.panelM2[s.frame] * (1 + m.outlineExtra[s.fo]) : 0;
+  // an open frame (CON-84) has no panel: the glass is held by spacers instead
+  const panel = hasPanel(s) && !isOpen(s) ? Math.max(0, area(outer) - a) * m.panelM2[s.frame] * (1 + m.outlineExtra[s.fo]) : 0;
+  const spacers = spacerCount(s) * m.spacer;
+  const raised = s.raised ? glass * m.raisedPct : 0;
   const frame = s.frame === "none" ? 0 : outerP * m.frameM[s.frame] * m.thickness[s.thickness];
+  const double = s.double ? frame * m.doubleLinePct : 0;
   // a light behind runs round the outside; a light in front runs round the glass
   const led = s.led === "none" ? 0 : m.ledBase + (s.led === "back" ? outerP : p) * m.ledM;
   const fog = s.antifog ? Math.max(150, a * m.antifogM2) : 0;
-  const each = Math.max(m.min, glass + panel + frame + led + fog);
+  const each = Math.max(m.min, glass + raised + panel + spacers + frame + double + led + fog);
   return est(each * s.qty, m.min, r.spread, [
-    { label: "glass", amount: Math.round(glass) }, { label: "panel", amount: Math.round(panel) }, { label: "frame", amount: Math.round(frame) },
+    { label: "glass", amount: Math.round(glass) }, { label: "raised", amount: Math.round(raised) }, { label: "panel", amount: Math.round(panel) },
+    { label: "spacers", amount: Math.round(spacers) }, { label: "frame", amount: Math.round(frame) }, { label: "double", amount: Math.round(double) },
     { label: "led", amount: Math.round(led) }, { label: "antifog", amount: Math.round(fog) },
   ].filter((l) => l.amount > 0));
 }

@@ -7,7 +7,7 @@ import { FRONT_BAND, FRONT_GLOW, glowBand, ledLevels, ringBand } from "@/lib/glo
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, hasPanel, offset, outerOutline, placement, shapeOutline } from "@/lib/mirror";
+import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, type ToneId, glassDepth, hasPanel, isOpen, offset, outerOutline, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
@@ -101,6 +101,10 @@ type Props = {
 
 /** m from the wall to the panel's face: just behind the glass, which sits on it (CON-71) */
 const PANEL_FRONT = glassDepth(true) - 0.0015;
+/** the second line of a double frame (CON-84): a thinner moulding, a little lower than the first */
+const LINE_WIDTH = 0.008, LINE_DEPTH = FRAME_DEPTH * 0.7;
+/** an open frame's spacer (CON-84): a small bar from the glass's edge to the frame, m */
+const SPACER = 0.012;
 
 export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution }: Props) {
   const h = spec.height / 100;
@@ -113,11 +117,17 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
 
   const geo = useMemo(() => {
     // finer than the maths needs: the close-up is near enough to see a curve break into facets
-    const dims = { shape: spec.shape, width: spec.width, height: spec.height, custom: spec.custom, frame: spec.frame, fo: spec.fo, pm: spec.pm };
+    const dims = { shape: spec.shape, width: spec.width, height: spec.height, custom: spec.custom, frame: spec.frame, fo: spec.fo, pm: spec.pm, fill: spec.fill };
     // o is the glass; edge is the outside, the panel when the frame has its own outline (CON-71)
     const o = shapeOutline(dims, SMOOTH);
     const panelled = hasPanel(dims);
+    // an open frame (CON-84): no board between, the glass held off the frame by spacers
+    const open = isOpen(dims);
     const edge = panelled ? outerOutline(dims, SMOOTH) : o;
+    // a double line (CON-84): on the panel just inside the frame, or just outside a frame that hugs the glass
+    const lineAt = panelled ? offset(edge, -DOUBLE_GAP - LINE_WIDTH) : offset(edge, FRAME_WIDTH[spec.thickness] + DOUBLE_GAP);
+    const line = toShape(offset(lineAt, LINE_WIDTH));
+    line.holes.push(new THREE.Path(v2(lineAt)));
     const ring = toShape(offset(edge, FRAME_WIDTH[spec.thickness]));
     ring.holes.push(new THREE.Path(v2(offset(edge, -0.002))));
     // the panel between frame and glass: a board of the frame's finish, the glass's shape cut out
@@ -137,8 +147,8 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     halo.setIndex(g.index);
     return {
       // the backing board: the whole outside, so nothing behind the mirror shows through
-      back: new THREE.ShapeGeometry(toShape(edge)),
-      panel: panelled ? new THREE.ExtrudeGeometry(board, { bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, depth: PANEL_FRONT - 0.003, UVGenerator: mouldingUV(edge) }) : null,
+      back: new THREE.ShapeGeometry(toShape(open ? o : edge)),
+      panel: panelled && !open ? new THREE.ExtrudeGeometry(board, { bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, depth: PANEL_FRONT - 0.003, UVGenerator: mouldingUV(edge) }) : null,
       // the visible pane: in a frame it stops just inside the opening, so the
       // frame's inner wall never cuts through it (that showed as a dotted line)
       pane: new THREE.ShapeGeometry(toShape(visible)),
@@ -146,16 +156,26 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       face: new THREE.ShapeGeometry(toShape(strip.inner)),
       chamfer,
       frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH, UVGenerator: mouldingUV(edge) }),
+      line: spec.double && framed ? new THREE.ExtrudeGeometry(line, { bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, depth: LINE_DEPTH, UVGenerator: mouldingUV(lineAt) }) : null,
+      // a bar per spacer, from the glass to the frame, behind the glass's face
+      spacers: open ? spacerPoints(dims, SMOOTH).map(([a, b]) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const bar = new THREE.BoxGeometry(len + FRAME_WIDTH[spec.thickness] / 2, SPACER, PANEL_FRONT - 0.004);
+        bar.rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0]));
+        bar.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (PANEL_FRONT - 0.004) / 2);
+        return bar;
+      }) : [],
       // a frameless mirror still has a body: the glass on its backing
       slab: new THREE.ExtrudeGeometry(toShape(o), { ...extrude, bevelSize: 0.0015, bevelThickness: 0.0015, depth: 0.012 }),
       ledGlow: band(o, FRONT_GLOW),
       ledStrip: band(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, framed]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();
+    for (const g of geo.spacers) g.dispose();
   }, [geo]);
 
   // a floor mirror rests against the wall: it does not swing
@@ -186,7 +206,8 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
   });
 
   const { base, z, lean } = placement(spec);
-  const glassZ = glassDepth(framed);
+  // raised glass (CON-84) stands proud of its panel
+  const glassZ = glassDepth(framed) + (spec.raised && framed ? RAISE : 0);
   const tone = TONE[spec.tone];
   const led = ledLevels(evening, night);
 
@@ -212,6 +233,25 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           {geo.panel && (
             <mesh geometry={geo.panel} castShadow receiveShadow>
               <meshStandardMaterial key={`panel-${spec.frame}-${!!real}`} {...frameMaterial(spec.frame as FrameId, real)} />
+            </mesh>
+          )}
+
+          {geo.spacers.map((g, i) => (
+            <mesh key={i} geometry={g} castShadow>
+              <meshStandardMaterial key={`spacer-${spec.frame}-${!!real}`} {...frameMaterial(spec.frame as FrameId, real)} />
+            </mesh>
+          ))}
+
+          {/* raised glass sits on a riser of its own shape: its green edge shows above the panel */}
+          {spec.raised && framed && (
+            <mesh geometry={geo.slab} position={[0, 0, glassZ - RAISE - 0.0015]} castShadow>
+              <meshStandardMaterial color="#9ec2b4" metalness={0.3} roughness={0.12} envMap={real?.studio ?? null} />
+            </mesh>
+          )}
+
+          {geo.line && (
+            <mesh geometry={geo.line} castShadow>
+              <meshStandardMaterial key={`line-${spec.frame}-${!!real}`} {...frameMaterial(spec.frame as FrameId, real)} />
             </mesh>
           )}
 

@@ -35,6 +35,19 @@ export const isSquareOutline = (fo: StudioOutlineId) => fo === "square" || fo ==
 /** cm of panel between the glass and the panel's edge, and the narrowest glass a panel may leave */
 export const PANEL = { margin: [5, 40], step: 5, default: 10, minGlass: 20 } as const;
 
+/**
+ * Frame extras (CON-84, ADR 0011). Between glass and frame: a solid panel, or nothing but the
+ * wall, the glass held to the frame by spacers. The glass sits flush or raised on the panel.
+ * The frame is one line or two. Which go together is the workshop's rule, kept in `extrasOf`.
+ */
+export const fillIds = ["panel", "open"] as const;
+export type FillId = (typeof fillIds)[number];
+/** cm of glass edge per spacer on an open frame, and the fewest a glass is held by: a workshop assumption */
+export const SPACERS = { every: 30, least: 4 } as const;
+/** m: how far raised glass stands proud of the panel, and the gap between the two lines of a double frame */
+export const RAISE = 0.012;
+export const DOUBLE_GAP = 0.012;
+
 /** the catalogue's shapes, and the visitor's own design */
 export const studioShapeIds = [...shapeIds, "custom"] as const;
 export type StudioShapeId = ShapeId | "custom";
@@ -62,6 +75,12 @@ export type MirrorSpec = {
   fo: StudioOutlineId;
   /** cm of panel kept around the glass, when the frame has its own outline */
   pm: number;
+  /** with a frame of its own outline: a solid panel, or an open frame with spacers (CON-84) */
+  fill: FillId;
+  /** glass raised on the panel instead of flush with it; only on a solid panel */
+  raised: boolean;
+  /** a frame of two lines instead of one; any frame */
+  double: boolean;
   thickness: ThicknessId;
   glass: GlassId;
   bevel: boolean;
@@ -91,7 +110,7 @@ export const LIMITS = { width: [30, 140], height: [30, 200], step: 5, qty: [1, 4
 const MARGIN = 10;
 
 export const DEFAULT_SPEC: MirrorSpec = {
-  room: "living", wall: "cream", floor: "herringbone", decor: "styled", style: "moderne", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", fo: "follow", pm: PANEL.default, thickness: "regular",
+  room: "living", wall: "cream", floor: "herringbone", decor: "styled", style: "moderne", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", fo: "follow", pm: PANEL.default, fill: "panel", raised: false, double: false, thickness: "regular",
   glass: "clear", bevel: false, led: "none", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1,
   arr: "row", gap: ROW_GAP, ...DEFAULT_WALL_SIZE,
 };
@@ -198,7 +217,77 @@ export function normalize(input: MirrorSpec): MirrorSpec {
     const sides = [f.x + f.w / 2 + half, f.x - f.w / 2 - half].filter((v) => Math.abs(v) <= reach);
     if (sides.length) x = Math.round(sides.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)));
   }
-  return { ...spec, shape, custom, fo, pm, width, height, qty, arr, gap, x, y, ...wall };
+  return { ...spec, shape, custom, fo, pm, ...extrasOf({ ...spec, fo }), width, height, qty, arr, gap, x, y, ...wall };
+}
+
+/**
+ * The extras this frame can have, the rest put back to plain (the workshop's rule, CON-84):
+ * spacers and raised glass need a frame of its own outline; raised glass needs a solid panel
+ * to stand on; a double line needs a frame.
+ */
+export function extrasOf(spec: Pick<MirrorSpec, "frame" | "fo"> & Partial<Pick<MirrorSpec, "fill" | "raised" | "double">>): Pick<MirrorSpec, "fill" | "raised" | "double"> {
+  const panel = hasPanel(spec);
+  const fill: FillId = panel && spec.fill === "open" ? "open" : "panel";
+  return { fill, raised: panel && fill === "panel" && spec.raised === true, double: spec.frame !== "none" && spec.double === true };
+}
+
+/** whether the glass is held by spacers in an open frame */
+export const isOpen = (spec: Partial<Pick<MirrorSpec, "frame" | "fo" | "fill">>) => hasPanel(spec) && spec.fill === "open";
+
+/**
+ * Where each spacer of an open frame sits, in metres: from a point on the glass's edge out to the
+ * frame, along the line from the glass's centre. Spread evenly round the glass's edge.
+ */
+export function spacerPoints(spec: Outlined & Partial<Pick<MirrorSpec, "fill">>, n = N): [Pt, Pt][] {
+  const count = spacerCount(spec);
+  if (!count) return [];
+  const glass = shapeOutline(spec, n), outer = outerOutline(spec, n);
+  const cx = glass.reduce((t, p) => t + p[0], 0) / glass.length, cy = glass.reduce((t, p) => t + p[1], 0) / glass.length;
+  const total = perimeter(glass), out: [Pt, Pt][] = [];
+  let at = 0, i = 0;
+  for (let k = 0; k < count; k++) {
+    const want = (k / count) * total;
+    // walk the glass's edge to the spacer's place
+    let seg = Math.hypot(glass[(i + 1) % glass.length][0] - glass[i][0], glass[(i + 1) % glass.length][1] - glass[i][1]);
+    while (at + seg < want && i < glass.length - 1) { at += seg; i++; seg = Math.hypot(glass[(i + 1) % glass.length][0] - glass[i][0], glass[(i + 1) % glass.length][1] - glass[i][1]); }
+    const a = glass[i], b = glass[(i + 1) % glass.length], f = seg ? (want - at) / seg : 0;
+    const p: Pt = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    out.push([p, rayHit([cx, cy], p, outer) ?? p]);
+  }
+  return out;
+}
+
+/**
+ * An outline drawn `m` metres inside another, for a picture (the second line of a double frame,
+ * the inner edge of an open frame): scaled about its middle, which is close enough for a drawing.
+ */
+export function insetOutline(pts: Pt[], m: number): Pt[] {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const half = Math.min(Math.max(...xs) - cx, Math.max(...ys) - cy);
+  const k = half > m ? (half - m) / half : 0.5;
+  return pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]);
+}
+
+/** where the ray from `from` through `through` first leaves the polygon, past `through` */
+function rayHit(from: Pt, through: Pt, poly: Pt[]): Pt | null {
+  const dx = through[0] - from[0], dy = through[1] - from[1];
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
+    const ex = x2 - x1, ey = y2 - y1, den = dx * ey - dy * ex;
+    if (Math.abs(den) < 1e-12) continue;
+    const t = ((x1 - from[0]) * ey - (y1 - from[1]) * ex) / den;
+    const u = ((x1 - from[0]) * dy - (y1 - from[1]) * dx) / den;
+    if (t >= 1 && u >= 0 && u <= 1 && t < best) best = t;
+  }
+  return Number.isFinite(best) ? [from[0] + dx * best, from[1] + dy * best] : null;
+}
+
+/** How many spacers hold the glass of an open frame: one per SPACERS.every cm of its edge, at least SPACERS.least. */
+export function spacerCount(spec: Outlined & Partial<Pick<MirrorSpec, "fill">>): number {
+  if (!isOpen(spec)) return 0;
+  return Math.max(SPACERS.least, Math.ceil((perimeter(shapeOutline(spec)) * 100) / SPACERS.every));
 }
 
 /**
@@ -235,10 +324,10 @@ export function centres(spec: Pick<MirrorSpec, "x" | "width" | "qty"> & Partial<
 
 const N = 96;
 
-type Outlined = Pick<MirrorSpec, "shape" | "width" | "height" | "custom"> & Partial<Pick<MirrorSpec, "frame" | "fo" | "pm">>;
+type Outlined = Pick<MirrorSpec, "shape" | "width" | "height" | "custom"> & Partial<Pick<MirrorSpec, "frame" | "fo" | "pm" | "fill">>;
 
 /** whether this mirror's frame is a panel of its own outline (else it hugs the glass) */
-export const hasPanel = (spec: Partial<Pick<MirrorSpec, "frame" | "fo">>): spec is { frame: FrameId; fo: FrameOutlineId } =>
+export const hasPanel = <T extends Partial<Pick<MirrorSpec, "frame" | "fo">>>(spec: T): spec is T & { frame: FrameId; fo: FrameOutlineId } =>
   !!spec.fo && spec.fo !== "follow" && !!spec.frame && spec.frame !== "none";
 
 /** The outline of this spec's glass, in metres: its shape, or the visitor's own design, fitted in its panel if it has one. */
@@ -512,7 +601,9 @@ export function measure(spec: MirrorSpec) {
     const m = FRAME_MATERIAL[spec.frame];
     const outer = outerOutline(spec);
     frameKg = perimeter(outer) * FRAME_WIDTH[spec.thickness] * FRAME_DEPTH * m.density * m.fill;
-    if (hasPanel(spec)) panelKg = Math.max(0, area(outer) - glassArea) * PANEL_THICKNESS * PANEL_DENSITY;
+    if (spec.double) frameKg *= 2;
+    // an open frame has no panel, only its spacers (light, left out)
+    if (hasPanel(spec) && !isOpen(spec)) panelKg = Math.max(0, area(outer) - glassArea) * PANEL_THICKNESS * PANEL_DENSITY;
   }
   const weightKg = glassKg + frameKg + panelKg;
   return { glassArea, weightKg, totalKg: weightKg * spec.qty };
@@ -536,6 +627,10 @@ export function toQuery(spec: MirrorSpec): string {
   if (spec.shape === "custom" && spec.custom) q.set("p", encodeShape(spec.custom));
   // a frame of its own outline (ADR 0010): absent, the frame hugs the glass as in every older link
   if (hasPanel(spec)) { q.set("fo", spec.fo); if (spec.pm !== PANEL.default) q.set("pm", String(spec.pm)); }
+  // frame extras (CON-84): each absent in every older link, and absent means plain
+  if (isOpen(spec)) q.set("ff", "open");
+  if (spec.raised) q.set("gr", "1");
+  if (spec.double) q.set("fd", "1");
   if (spec.ww !== DEFAULT_WALL_SIZE.ww || spec.wh !== DEFAULT_WALL_SIZE.wh) { q.set("ww", String(spec.ww)); q.set("wh", String(spec.wh)); }
   return q.toString();
 }
@@ -567,6 +662,9 @@ export function fromQuery(link: URLSearchParams): MirrorSpec {
     frame: pick(q.get("f"), studioFrameIds, d.frame),
     fo: pick(q.get("fo"), studioOutlineIds, d.fo),
     pm: num(q.get("pm"), d.pm),
+    fill: pick(q.get("ff"), fillIds, d.fill),
+    raised: q.get("gr") === "1",
+    double: q.get("fd") === "1",
     thickness: pick(q.get("t"), thicknessIds, d.thickness),
     glass: pick(q.get("g"), glassIds, d.glass),
     bevel: q.get("b") === "1",

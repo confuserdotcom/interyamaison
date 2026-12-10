@@ -144,7 +144,7 @@ const image = s.optional();
 const pieceSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("mirror"), shape: s, custom: z.object({ mm: z.array(z.tuple([n, n])).max(2000) }).nullable(),
-    width: n, height: n, frame: s, fo: s.optional(), pm: n.optional(), thickness: s, glass: s, bevel: z.boolean(), led: s, tone: s, antifog: z.boolean(),
+    width: n, height: n, frame: s, fo: s.optional(), pm: n.optional(), fill: s.optional(), raised: z.boolean().optional(), double: z.boolean().optional(), thickness: s, glass: s, bevel: z.boolean(), led: s, tone: s, antifog: z.boolean(),
     mount: s, qty: n, arr: s, gap: n,
   }),
   z.object({ kind: z.literal("neon"), text: s, font: s, color: s, width: n, backing: s, outdoor: z.boolean(), glow: n, image }),

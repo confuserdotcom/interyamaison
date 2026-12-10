@@ -82,6 +82,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checks: `npm run check` green (1190 tests); build and `check:secrets` clean; a forced crash (temporary route, removed) showed the right page at 1440×900 and 390×844, fr and en, including a crash of the root layout. The admin error page was type-checked, not opened in a browser (needs a signed-in session).
 - Next: the owner sets the Sentry variables in Vercel; then trigger one error on a preview and read it in Sentry to confirm nothing personal arrives.
 
+### 2026-12-09: frame extras: open on spacers, raised glass, double line (CON-84)
+
+- Three new ways to build a frame with its own shape, picked in the studio under "Frame shape": "Between mirror and frame" (solid panel, or open on spacers so the wall shows through), "Raised glass" and "Double line" ("Entre le miroir et le cadre", "Verre surélevé", "Double filet").
+- The link gains three optional fields, `ff=open`, `gr=1`, `fd=1` (ADR 0011). Old links read as before; `LINK_VERSION` stays 1.
+- Workshop rules (`extrasOf`, to confirm with the workshop): open needs a panel shape; raised glass needs a solid panel; a double line needs a frame. One spacer every 30 cm of glass edge, at least 4.
+- Prices (owner-approved 2026-12-09, provisional, editable in Admin > Boutique > Prix): spacer 40 DH each, raised glass +10 % of the glass, double line +60 % of the frame. No migration.
+- Shown in the 3D model (spacer bars, riser under raised glass, a second moulding), the flat view, the request picture and rows, and the BOM (double line = twice the moulding; spacers have no stock kind yet).
+- Checks: `npm run check` green (1166 tests); `frame-outline` e2e extended, ALL PASSED at 1440×900 and 390×844 (phone clicks during the close-up flight now retry); `studio-link` passes.
 ### 2026-12-10: the admin in black and white (CON-104)
 
 - Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.
