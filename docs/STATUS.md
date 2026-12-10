@@ -78,8 +78,16 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - No price changed: main's `priceLine` and the new one give the same unit, list price, made-to-order and fragile flags for every seed product, size, finish and quantity 1 and 3; a test keeps that check.
 - Checks: `npm run check` green (1202 tests). `scripts/e2e/shop.mjs` places an order and reaches the confirmation page at 1440×900 and 390×844. That script, `price-parity.mjs` and `promotions.mjs` also have failures that fail the same way on main in this worktree (no local database configured; a dev-mode hydration warning), so they are not from this change.
 - Not done: the cart does not mark a line the catalogue stopped selling; the checkout message asks the client to remove it.
-- Next step: owner yes to merge (AGENTS.md: payment flows).
+- Owner said yes to merge on 2026-12-10 (AGENTS.md: payment flows). Next step: none; a cart badge for lines no longer sold would be a new issue.
 
+### 2026-12-09: frame extras: open on spacers, raised glass, double line (CON-84)
+
+- Three new ways to build a frame with its own shape, picked in the studio under "Frame shape": "Between mirror and frame" (solid panel, or open on spacers so the wall shows through), "Raised glass" and "Double line" ("Entre le miroir et le cadre", "Verre surélevé", "Double filet").
+- The link gains three optional fields, `ff=open`, `gr=1`, `fd=1` (ADR 0011). Old links read as before; `LINK_VERSION` stays 1.
+- Workshop rules (`extrasOf`, to confirm with the workshop): open needs a panel shape; raised glass needs a solid panel; a double line needs a frame. One spacer every 30 cm of glass edge, at least 4.
+- Prices (owner-approved 2026-12-09, provisional, editable in Admin > Boutique > Prix): spacer 40 DH each, raised glass +10 % of the glass, double line +60 % of the frame. No migration.
+- Shown in the 3D model (spacer bars, riser under raised glass, a second moulding), the flat view, the request picture and rows, and the BOM (double line = twice the moulding; spacers have no stock kind yet).
+- Checks: `npm run check` green (1166 tests); `frame-outline` e2e extended, ALL PASSED at 1440×900 and 390×844 (phone clicks during the close-up flight now retry); `studio-link` passes.
 ### 2026-12-10: the admin in black and white (CON-104)
 
 - Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.

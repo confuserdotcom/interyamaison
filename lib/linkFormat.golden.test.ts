@@ -10,10 +10,10 @@ import { pieceFromQuery, pieceToQuery } from "./shop/pieces";
 
 describe("studio address format, as it is today", () => {
   it.each(MIRROR_LINKS)("mirror %s", (link) => {
-    const { fo, pm, ...spec } = fromQuery(new URLSearchParams(link));
+    const { fo, pm, fill, raised, double, ...spec } = fromQuery(new URLSearchParams(link));
     // the frame's own outline came later (CON-71, ADR 0010): every old link has none
-    expect({ fo, pm }).toEqual({ fo: "follow", pm: 10 });
-    expect({ spec, written: toQuery({ ...spec, fo, pm }) }).toMatchSnapshot();
+    expect({ fo, pm, fill, raised, double }).toEqual({ fo: "follow", pm: 10, fill: "panel", raised: false, double: false });
+    expect({ spec, written: toQuery({ ...spec, fo, pm, fill, raised, double }) }).toMatchSnapshot();
   });
 
   it.each(PIECE_LINKS)("%s %s", (kind, link) => {
