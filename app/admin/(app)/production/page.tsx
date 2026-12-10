@@ -7,6 +7,7 @@ import { formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { BOARD, isLate } from "@/lib/production/steps";
 import { supabaseServer } from "@/lib/supabase/server";
+import { BoardBulk, CardBox, type MovableCard } from "./BoardBulk";
 import { BoardMove } from "./BoardMove";
 
 export const metadata = { title: "Atelier" };
@@ -58,6 +59,10 @@ export default async function Production({ searchParams }: { searchParams: Promi
   const failed = stages.some((s) => s.error) || !!lateList?.error;
   const total = stages.reduce((n, s) => n + s.count, 0);
   const hold = stages.find((s) => s.col.status === "on_hold")!.count;
+  // the cards that can move on, top to bottom, for ticking several at once (CON-92)
+  const movable: MovableCard[] = stages.flatMap(({ col, rows }) =>
+    col.next ? rows.map((o) => ({ id: o.id!, number: o.number!, client: o.client_name ?? "", version: o.version!, from: col.status, due: o.due_on ?? "" })) : [],
+  );
 
   const here = lateOnly ? "late" : only?.status ?? "";
   const chips = [
@@ -95,6 +100,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
           {lateList.next && <More href={`/admin/production?col=late&after=${lateList.next}`} />}
         </div>
       ) : (
+        <BoardBulk cards={movable}>
         <div className="flex flex-col gap-6" data-board>
           {stages.filter((s) => s.shown).map(({ col, rows, count, next }) => {
             if (!only && col.status === "on_hold" && hold === 0) return null;
@@ -108,6 +114,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
             );
           })}
         </div>
+        </BoardBulk>
       )}
     </>
   );
@@ -133,7 +140,8 @@ const More = ({ href }: { href: string }) => <Link className={`${quietLook} self
 function Item({ o, col, today }: { o: Row; col: Col; today: string }) {
   const red = isLate(o.due_on, today, o.status!);
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2" data-card={o.number} data-late={red ? "1" : undefined}>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 has-[.board-box_input:checked]:bg-[var(--color-background-muted)]" data-card={o.number} data-late={red ? "1" : undefined}>
+      {col.next && <CardBox id={o.id!} />}
       <Link href={`/admin/orders/${o.number}`}
         className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-9">
         <strong className="truncate font-semibold">{o.client_name}</strong>

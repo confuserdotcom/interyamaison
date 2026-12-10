@@ -36,7 +36,7 @@ const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", 
   "/sav": "/admin/sav/", "/clients": "/admin/clients/", "/stock": "/admin/stock/", "/produits": "/admin/produits/" };
 
 const METRICS = `(()=>{
-  const main=document.querySelector('main')||document.body; const vis=e=>e.offsetParent!==null;
+  const main=document.querySelector('main, [role=main]')||document.body; const vis=e=>e.offsetParent!==null;
   const btn=[...main.querySelectorAll('button,a.btn,[role=button]')].filter(vis);
   const small=[...document.querySelectorAll('button,a,input:not([type=hidden]),select')].filter(vis).filter(e=>e.getBoundingClientRect().height<44).length;
   return { title:document.title, h1:main.querySelector('h1')?.textContent.trim(), url:location.pathname,
@@ -58,7 +58,7 @@ const visit = async (path) => {
 for (const p of lists) {
   await visit(p);
   if (details[p]) {
-    const href = await b.ev(`[...document.querySelectorAll('main a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!x.endsWith('/new'))`);
+    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!x.endsWith('/new'))`);
     if (href) await visit(href.replace("/admin", ""));
   }
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
+import { type RowSelect, SelectBox, selectAllLabel } from "../selection";
 import { viewText, type ViewLang } from "./strings";
 import type { ViewNav } from "./types";
 import { useViewNav } from "./useViewNav";
@@ -23,7 +24,8 @@ export type ViewColumn<T> = {
 /**
  * The list layout: a table with a sticky header and sortable columns (the address holds the sort,
  * so the server sorts). The first column holds the row's link (`a.dt-main`): j / k move between
- * rows and Enter opens one, through the page's <TableKeys />.
+ * rows and Enter opens one, through the page's <TableKeys />. With `select` (useSelection), a first
+ * column of tick boxes lets people act on several rows at once (CON-92); x ticks the focused row.
  */
 export function ViewTable<T>({
   nav,
@@ -33,6 +35,7 @@ export function ViewTable<T>({
   rowKey,
   href,
   lang = "fr",
+  select,
 }: {
   nav: ViewNav;
   /** read by screen readers only, e.g. "Clients" */
@@ -42,6 +45,7 @@ export function ViewTable<T>({
   rowKey: (row: T) => string;
   href: (row: T) => string;
   lang?: ViewLang;
+  select?: RowSelect;
 }) {
   const t = viewText(lang);
   const { go } = useViewNav(nav.spec, nav.query, nav.path, nav.page);
@@ -55,6 +59,11 @@ export function ViewTable<T>({
         </caption>
         <thead>
           <tr>
+            {select && (
+              <th scope="col" className={cn("sticky top-0 z-10 bg-[var(--color-background-card)]", "w-11 border-b border-[var(--color-border)] py-0 pr-0 pl-3 align-middle")}>
+                <SelectBox checked={select.all} onToggle={select.toggleAll} label={selectAllLabel(lang)} />
+              </th>
+            )}
             {columns.map((c) => {
               const on = c.sort !== undefined && sort.key === c.sort;
               const Icon = on ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
@@ -92,7 +101,16 @@ export function ViewTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="group relative hover:bg-[var(--color-overlay-hover)] has-[a.dt-main:focus-visible]:bg-[var(--color-overlay-hover)]" data-view-row={rowKey(row)}>
+            <tr
+              key={rowKey(row)}
+              className="group relative hover:bg-[var(--color-overlay-hover)] has-[a.dt-main:focus-visible]:bg-[var(--color-overlay-hover)] has-[input:checked]:bg-[var(--color-overlay-hover)]"
+              data-view-row={rowKey(row)}
+            >
+              {select && (
+                <td className={cn("w-11 border-b border-[var(--color-border)] py-0 pr-0 pl-3 align-middle", "group-last:border-b-0")}>
+                  <SelectBox checked={select.on(rowKey(row))} onToggle={(range) => select.toggle(rowKey(row), range)} label={select.label(rowKey(row))} />
+                </td>
+              )}
               {columns.map((c, i) => (
                 <td
                   key={c.key}
