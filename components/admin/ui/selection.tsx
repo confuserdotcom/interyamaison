@@ -102,19 +102,25 @@ export function SelectionBar({ count, onClear, lang = "fr", children }: { count:
     <div
       role="region"
       aria-label={t.bar}
-      className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-popover)] p-2 pl-4 text-sm shadow-[var(--shadow-med)] transition-[opacity,translate] duration-150 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none sm:w-fit"
+      className={cn(
+        // above the tab bar below md (StickyAction's offset); a floating pill from sm up
+        "sticky bottom-[calc(var(--adm-tabbar-h,0px)+env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto flex w-full flex-wrap items-center gap-2 sm:w-fit sm:flex-nowrap",
+        "rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-popover)] p-2 pl-4 text-sm shadow-[var(--shadow-med)]",
+        "transition-[opacity,translate] duration-150 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none",
+      )}
       data-selection-bar
     >
-      <span className="mr-auto font-medium tabular-nums sm:mr-2" aria-live="polite" data-selection-count>
+      <span className="mr-auto font-medium whitespace-nowrap tabular-nums sm:mr-2" aria-live="polite" data-selection-count>
         {selectedText(count, lang)}
       </span>
-      {children}
+      {/* on a phone the actions take a row of their own, shared equally */}
+      <div className="order-3 flex basis-full gap-2 sm:order-none sm:basis-auto [&>*]:flex-1 sm:[&>*]:flex-none">{children}</div>
       <button
         type="button"
         onClick={onClear}
         aria-label={t.clear}
         title={t.clear}
-        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:size-9"
+        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:size-9"
         data-selection-clear
       >
         <X aria-hidden="true" size={16} />
