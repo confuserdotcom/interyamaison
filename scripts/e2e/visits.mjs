@@ -32,11 +32,12 @@ const req = ok(await svc.from("requests").select("number, client_id").eq("id", r
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());
 const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
-const screen = async (b, name, scope = "main") => {
+// the admin body is a div with role=main; kit controls are 44 px on a phone, 36 px from md (32 allows rounding)
+const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} .chip, ${scope} .cal-item, ${scope} input:not([type=hidden]), ${scope} select, ${scope} textarea`)})]
-    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
-  check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
+  const small = await b.ev(`(() => { const min = innerWidth < 768 ? 44 : 32; return [...document.querySelectorAll(${JSON.stringify(`${scope} :is(button, a.btn, a[class*=min-h-11], .chip, .cal-item, [data-cal], input:not([type=hidden]), select, textarea)`)})]
+    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < min).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30)); })()`);
+  check(small.length === 0, `${tag} ${name}: every control is tall enough to touch (${small.join(", ")})`);
 };
 const setValue = (b, sel, v) => b.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 // React-controlled inputs need the native setter, then an input event
@@ -163,7 +164,7 @@ await screen(b, "calendar");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/calendar-${w}.png`, { full: true });
 if (new Date(`${tomorrow}T00:00:00Z`).getUTCDay() === 1) await b.click("[data-week-next]");
 check(await b.wait(`[...document.querySelectorAll('[data-day="${tomorrow}"] [data-cal="showroom"]')].some((e) => e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('15 h 00'))`, 8000), `${tag} calendar: tomorrow's showroom appointment at 15 h 00`);
-await b.click(`.chips a[href*="qui=${staffId}"]`);
+await b.click(`[data-people-chips] a[href*="qui=${staffId}"]`);
 check(await b.wait(`location.search.includes('qui=${staffId}')`, 8000) && await b.wait(`![...document.querySelectorAll('[data-cal]')].some((e) => e.dataset.cal === "showroom" && e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('00 h 30'))`, 8000), `${tag} calendar: one person's week hides what isn't theirs`);
 await b.click("[data-week-prev]");
 check(await b.wait(`!!document.querySelector('[data-week-now]')`, 8000), `${tag} calendar: a "this week" link once away from it`);
@@ -184,6 +185,32 @@ await b.click('[data-visit-kind="showroom"][data-visit="planned"] [data-visit-ca
 await b.click("[data-visit-cancel-yes]");
 check(await b.wait(`!document.querySelector('[data-visit-kind="showroom"][data-visit="planned"]')`, 10000), `${tag} client: the appointment is cancelled`);
 check(JSON.stringify(await visitsOf(b)).includes("measure:done"), `${tag} client: the done visit stays`);
+
+// ---- the agenda: jump to a week by date, then book a visit there for any client (CON-73)
+const later = new Date(Date.parse(`${today}T00:00:00Z`) + 15 * 86_400_000);
+const laterMonday = new Date(later.getTime() - ((later.getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
+const laterDay = new Date(Date.parse(`${laterMonday}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+await b.go(`${base}/admin/calendar`);
+await setValue(b, "#cal-jump", later.toISOString().slice(0, 10));
+await b.click("[data-week-jump] button");
+check(await b.wait(`document.querySelector('[data-week]')?.dataset.week === ${JSON.stringify(laterMonday)}`, 8000), `${tag} agenda: a date opens its week (${laterMonday})`);
+await b.click("[data-visit-add]");
+check(await b.wait(`location.pathname === "/admin/calendar/nouveau" && !!document.querySelector('[data-client-search]')`, 8000), `${tag} agenda: "Ajouter un rendez-vous" asks for the client`);
+await screen(b, "new visit search");
+await setValue(b, "[data-client-search] input[name=q]", name);
+await b.click("[data-client-search] button");
+check(await b.wait(`!!document.querySelector('[data-client-pick="${req.client_id}"]')`, 8000), `${tag} agenda: the client is found by name`);
+await b.click(`[data-client-pick="${req.client_id}"]`);
+check(await b.wait(`!!document.querySelector('[data-visit-form="new"] [data-visit-pick="measure"]')`, 8000), `${tag} agenda: both kinds can be booked from the agenda`);
+check(await b.ev(`document.querySelector('[data-visit-day]').value`) === laterMonday, `${tag} agenda: the form starts on the week being looked at`);
+await b.click('[data-visit-pick="measure"]');
+await b.wait(`!!document.querySelector('[data-visit-address]')`, 4000);
+await screen(b, "new visit form");
+await setValue(b, "[data-visit-day]", laterDay);
+await setValue(b, "[data-visit-time]", "11:00");
+await setValue(b, "[data-visit-address]", "12 rue des Orangers");
+await b.click("[data-visit-save]");
+check(await b.wait(`location.pathname === "/admin/calendar" && [...document.querySelectorAll('[data-day="${laterDay}"] [data-cal="measure"]')].some((e) => e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('11 h 00'))`, 10000), `${tag} agenda: the new visit shows on its day`);
 
 check(b.errors.length === 0, `${tag} admin: no script errors (${b.errors.join(" | ")})`);
 b.close();

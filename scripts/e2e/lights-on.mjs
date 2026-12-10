@@ -2,10 +2,12 @@
 // running build: npx next build && npx next start -p 3112, then
 //   node scripts/e2e/lights-on.mjs http://localhost:3112/fr/pieces/salle-de-bain 1440 900
 //   node scripts/e2e/lights-on.mjs http://localhost:3112/en/pieces/salle-de-bain 390 844
+import { CHROME } from "./browser.mjs";
 import { spawn } from "node:child_process"; import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
 const [url, W = "1440", H = "900"] = process.argv.slice(2); const w = +W, h = +H;
 const port = 9500 + Math.floor(Math.random() * 150);
-const c = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "e-"))}`, `--window-size=${w},${h}`, "about:blank"], { stdio: "ignore" });
+if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
+const c = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "e-"))}`, `--window-size=${w},${h}`, "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let t;
 for (let i = 0; i < 40; i++) { try { t = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(250); } }
 const ws = new WebSocket(t.find((x) => x.type === "page").webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));

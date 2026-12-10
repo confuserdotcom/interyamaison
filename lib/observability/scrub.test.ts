@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { scrubEvent, scrubText } from "./scrub";
+import { scrubEvent, scrubSpan, scrubText } from "./scrub";
 
 describe("scrubText", () => {
+  it("hides the query after a tracking or pay link token too", () => {
+    expect(scrubText("/fr/suivi/abc123?code=999")).toBe("/fr/suivi/[token]?[query]");
+  });
+
   it("hides e-mail addresses", () => {
     expect(scrubText("no client for sara.b+shop@gmail.com here")).toBe("no client for [email] here");
   });
@@ -73,5 +77,45 @@ describe("scrubEvent", () => {
     const a: Record<string, unknown> = { note: "a@b.co" };
     a.self = a;
     expect(() => scrubEvent({ extra: a })).not.toThrow();
+  });
+});
+
+describe("scrubSpan", () => {
+  // Sentry 11 streams spans one by one and skips beforeSendTransaction; beforeSendSpan is the net
+  const span = {
+    trace_id: "t1",
+    span_id: "s1",
+    name: "GET /fr/suivi/abc123secret?code=999",
+    start_timestamp: 1,
+    status: "ok" as const,
+    is_segment: true,
+    attributes: {
+      "url.full": "https://interya.ma/payer/tok_live_1?ref=CMD-1",
+      "db.query.text": "select * from clients where email = 'ana@client.ma'",
+      "http.request.header.cookie": "sb-access-token=xyz",
+      "http.request.header.authorization": "Bearer xyz",
+      "client.address": "41.250.1.2",
+      "http.response.status_code": 200,
+      "sentry.op": "http.server",
+    },
+  };
+  const out = scrubSpan(span);
+
+  it("hides link secrets, query strings, e-mails and phones in the name and attributes", () => {
+    expect(out.name).toBe("GET /fr/suivi/[token]?[query]");
+    expect(out.attributes["url.full"]).toBe("https://interya.ma/payer/[token]?[query]");
+    expect(out.attributes["db.query.text"]).toContain("[email]");
+  });
+
+  it("drops cookies, authorization and the client's IP address", () => {
+    expect(Object.keys(out.attributes)).not.toEqual(expect.arrayContaining(["http.request.header.cookie"]));
+    expect(out.attributes).not.toHaveProperty("http.request.header.authorization");
+    expect(out.attributes).not.toHaveProperty("client.address");
+  });
+
+  it("keeps ids, numbers and the operation so the trace still lines up", () => {
+    expect([out.trace_id, out.span_id, out.is_segment]).toEqual(["t1", "s1", true]);
+    expect(out.attributes["http.response.status_code"]).toBe(200);
+    expect(out.attributes["sentry.op"]).toBe("http.server");
   });
 });

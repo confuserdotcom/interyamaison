@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"admin_prefs": {
                   Row: {
-                    "nav": NonNullable<Json>,"updated_at": string,"user_id": string
+                    "lang": string | null,"nav": NonNullable<Json>,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                    "lang"?: string | null,"nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                    "lang"?: string | null,"nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

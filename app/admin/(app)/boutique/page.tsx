@@ -15,7 +15,10 @@ export default async function Shop() {
   const s = { ...merged, off: cleanOff(merged.off) };
   return (
     <>
-      <header className="page-head"><div><h1>Réglages boutique</h1><p className="meta">Paiements, acompte, livraison, choix du configurateur et tarifs du sur-mesure. Tout ce qui est ici s’affiche sur le site.</p></div></header>
+      <header className="flex flex-col gap-1 pb-4 sm:pb-6">
+        <h1 className="text-2xl font-semibold">Réglages boutique</h1>
+        <p className="text-sm text-[var(--color-text-secondary)]">Paiements, acompte, livraison, choix du configurateur et tarifs du sur-mesure. Tout ce qui est ici s’affiche sur le site.</p>
+      </header>
       <ShopNav here="/admin/boutique" />
       <ShopForm s={s} />
     </>

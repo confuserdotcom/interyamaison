@@ -85,6 +85,18 @@ Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/a
 - Migration `20261220000101_admin_prefs`: one row per person (`user_id` primary key, default `auth.uid()`), `nav jsonb`. RLS lets a person read, write and delete only their own row. `tests/db/prefs.test.ts`.
 - `lib/admin/prefs.ts`: `parsePrefs` reads the row and falls back to the defaults on anything odd; `applyPrefs` runs after the role's sidebar is built, so it can only hide or reorder, never add a place the role may not open. A key no entry has any more is ignored. The page that is open never vanishes: a hidden entry shows greyed (`data-muted`) while its page is open.
 - Order is kept inside each section; an entry never moves across sections.
-- UI: account menu > "Personnaliser le menu" opens a sheet with every section; each entry has a switch, a drag handle and up/down arrows for the keyboard. Changes show at once and save after 400 ms; "Rétablir" deletes the row.
+- UI: account menu > "Personnaliser le menu" opens a sheet with every section; each entry has a switch, a drag handle and up/down arrows for the keyboard. Changes show at once and save after 400 ms; "Rétablir" empties `nav` (CON-97 keeps the row for the language).
 - Not changed: the phone's bottom bar stays the role's, and `/admin/menu` still lists every place (it is the full map).
 - Test: unit `lib/admin/prefs.test.ts`, db `tests/db/prefs.test.ts`, e2e `scripts/e2e/nav-prefs.mjs` at 1440×900 and 390×844.
+
+## As built: admin language (CON-97, 2026-12-10)
+
+- Two places, as this ADR's storage steps say: the cookie `adm-lang` (`Path=/admin`, one year, `Lax`) sets `<html lang>` on the first byte, and `admin_prefs.lang` (migration `20261221000101_admin_prefs_lang`, `fr` or `en`, nothing else) carries the choice to the person's other devices.
+- Choosing: account menu > "Langue" / "Language". `setLang` in `app/admin/Providers.tsx` saves through the server action `saveLang` first (it writes the row and sets the cookie), then refreshes. Saving before the refresh stops the layout from reading the old cookie and switching back.
+- Another device: `app/admin/(app)/layout.tsx` compares the saved language with the cookie; when they differ, Shell's `adopt()` sets the cookie and `html.lang` and redraws.
+- Server pages read the language with `adminLang()` (`lib/admin/lang-server.ts`; `?lang=` still overrides for previews), client parts with `useAdminLang()`. Astryx's own words follow the same choice.
+- "Rétablir" on the sidebar now empties `nav` instead of deleting the row, so the language stays.
+- The layout reads the row with `select("*")`, so a database that does not have the `lang` column yet still returns the sidebar.
+- Done here: the frame (sidebar, top bar, account menu, phone bar). Page bodies are CON-109 to CON-113.
+- `lib/admin/strings-parity.test.ts` reads every `{ fr, en }` table under `app/admin`, `components/admin` and `lib/admin` and fails when one side lacks a key.
+- Test: unit `lib/admin/lang.test.ts` and the parity test, db `tests/db/prefs.test.ts`, e2e `scripts/e2e/admin-lang.mjs` at 1440×900 and 390×844.

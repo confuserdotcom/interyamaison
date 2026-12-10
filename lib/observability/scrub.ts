@@ -6,7 +6,8 @@ import type { Event } from "@sentry/nextjs";
  * Sentry is a third party: a failing checkout or admin action must not carry a client's
  * e-mail, phone number, cookies or form into it, nor the secret in a tracking (`/suivi/…`)
  * or pay (`/payer/…`) link, which opens that client's order to whoever holds it. Used as
- * `beforeSend` and `beforeSendTransaction` on the server and in the browser.
+ * `beforeSend` and `beforeSendTransaction` on the server and in the browser; `scrubSpan` as
+ * `beforeSendSpan`, because Sentry 11 streams spans one by one past `beforeSendTransaction`.
  *
  * Stack frames are left alone so the trace stays readable; they hold code, not client data.
  */
@@ -22,8 +23,9 @@ const QUERY = /(?<=[\w/])\?(?=[^\s#"']*=)[^\s#"']+/g;
 export function scrubText(s: string): string {
   return s
     .replace(EMAIL, "[email]")
-    .replace(LINK_SECRET, "/$1/[token]")
+    // the query first: once a link token reads "[token]", the query after it no longer matches
     .replace(QUERY, "?[query]")
+    .replace(LINK_SECRET, "/$1/[token]")
     .replace(PHONE_MA, "[phone]")
     .replace(PHONE_INTL, "[phone]");
 }
@@ -56,4 +58,16 @@ export function scrubEvent<E extends Event>(event: E): E {
   }
   if (e.user) e.user = e.user.id === undefined ? {} : { id: e.user.id };
   return e;
+}
+
+// span attributes that hold a cookie, a login, a key or the client's IP address
+const DROP_ATTRIBUTE = /cookie|authorization|token|secret|signature|api[-_]?key|forwarded-for|real-ip|connecting-ip|^client\.address$|^user\./i;
+
+/** One span, as Sentry 11 streams it: name and attributes scrubbed, sensitive attributes dropped. */
+export function scrubSpan<S extends { name: string; attributes: Record<string, unknown> }>(span: S): S {
+  const attributes: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(span.attributes ?? {})) {
+    if (!DROP_ATTRIBUTE.test(k)) attributes[k] = walk(v, new WeakSet());
+  }
+  return { ...span, name: scrubText(span.name), attributes };
 }

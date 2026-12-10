@@ -30,3 +30,13 @@ export function formatPhoneIntl(e164: string): string {
   const m = /^\+212(\d{3})(\d{6})$/.exec(e164);
   return m ? `+212 ${m[1]}-${m[2]}` : e164;
 }
+
+/**
+ * An `ilike` pattern that finds an E.164 number in free text, however it was typed (`06 12…`,
+ * `+212 6-12…`): the national digits with anything between them. It can over-match, so the
+ * caller checks each hit with `toE164`. Digits only, so it is safe inside a PostgREST filter.
+ */
+export function phoneLike(e164: string): string | null {
+  const d = e164.startsWith("+212") ? e164.slice(4) : e164.replace(/\D/g, "");
+  return /^\d{6,15}$/.test(d) ? `%${d.split("").join("%")}%` : null;
+}

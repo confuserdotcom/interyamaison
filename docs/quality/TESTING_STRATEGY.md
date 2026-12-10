@@ -53,10 +53,10 @@ Pinned today: CON-99 (4, checkout stores what it did not price). CON-101 (purcha
 |---|---|---|---|
 | 1. Local | before every push | `npm run check`; `npm run test:db` when SQL changed; the `e2e:*` for what changed | 1–5 min |
 | 2. Pull request | every push to a pull request | tier 1, build, `check:secrets`, browser checks without database, `test:db`, 8 database journeys | about 10 min |
-| 3. Extended | proposed: nightly on `main` | every `e2e:*` script, both sizes (the admin screens are not in tier 2 today) | about 40 min, to be measured |
+| 3. Extended | nightly on `main`, 02:17 UTC (`.github/workflows/nightly.yml`) | every `e2e:*` script, both sizes, through `scripts/e2e/nightly.mjs` (keeps going after a failure) | measured per run in the run's summary; see `METRICS.md` |
 | 4. Scheduled | proposed: weekly | Lighthouse on `/fr`, a product page and the studio; `npm audit`; mutation spot-check of money | to be measured |
 
-Tiers 3 and 4 are proposals: tier 3 is CON-102; baselines for tier 4 are CON-103. A check moves from tier 3 to tier 2 once it has stayed green for two weeks.
+Tier 3 runs since CON-102. Tier 4 is a proposal; its baselines are CON-103. A check moves from tier 3 to tier 2 once it has stayed green for two weeks.
 
 ## Mutation checks
 

@@ -8,7 +8,7 @@
 // share of the view that changes visibly: a pixel counts when one of its colour channels moves
 // by more than STEP of 255. Colour, not grey: a rust towel on brown wood has almost the same grey.
 // A cloth hanging under the mirror scores 1.2 to 2.6%; before CON-48 the best set scored 0.8%
-// (a few small props nobody noticed), most 0%.
+// (a few small props nobody noticed), most 0%. On a phone the chips at the bottom are left out.
 // With a shots-dir it saves both pictures and a side-by-side, to check by eye.
 //
 // Test rebuilt sets before they are published: build with NEXT_PUBLIC_ROOMS_BASE=/rooms/.
@@ -33,7 +33,9 @@ const { check, done } = checker();
 const b = await open(w, h);
 if (shots) mkdirSync(shots, { recursive: true });
 
-const onScreen = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
+// the part of the view a visitor sees: on the phone layout (900 px and under) the light, measures
+// and "see them in the room" chips run across its bottom, so only what is above them counts (CON-63)
+const onScreen = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const q=innerWidth<=900&&document.querySelector('.studio-view .studio-quick');const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom,q?q.getBoundingClientRect().top:Infinity);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 
 /** the view as a small RGB picture (160 px wide), through ffmpeg */
 function grey(png, at) {

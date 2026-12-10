@@ -7,7 +7,7 @@ import { join } from "node:path";
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Chrome on a Mac, or on a Linux CI runner; CHROME=/path overrides both */
-const CHROME = process.env.CHROME ?? [
+export const CHROME = process.env.CHROME ?? [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/usr/bin/google-chrome",
   "/usr/bin/google-chrome-stable",

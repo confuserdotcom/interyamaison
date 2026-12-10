@@ -89,7 +89,7 @@ if (phone) check(await s.wait("!document.querySelector('dialog[open]')", 3000), 
 await sidebar(s);
 check(await s.wait(`${entry(name)}?.getAttribute('aria-current') === 'page'`, 4000), `${tag}: the view is marked as the page on screen`);
 check(await s.ev(`(() => { const r = ${entry(name)}.closest('.astryx-side-nav-item').getBoundingClientRect(), n = document.querySelector('${phone ? "dialog[open] nav" : SIDE}').getBoundingClientRect(); return r.right <= n.right; })()`), `${tag}: the view's row, menu included, stays inside the sidebar`);
-await s.wait("!!document.querySelector('main h1')", 6000);
+await s.wait("!!document.querySelector(':is(main, [role=main]) h1')", 6000);
 if (shots) await s.shot(`${shots}/saved-views-sidebar-${w}.png`);
 
 // rename and share from the view's own menu

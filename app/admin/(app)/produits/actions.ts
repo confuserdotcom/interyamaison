@@ -40,12 +40,17 @@ export async function importSeed() {
   revalidatePath("/admin/produits");
 }
 
-export async function toggleProduct(form: FormData) {
+/** puts a product on the site or takes it off; answers what happened for the toast (CON-75) */
+export async function setProductOnline(id: string, active: boolean): Promise<{ ok?: true; error?: string }> {
   await requireCan("catalogue.write");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Produit inconnu." };
   const sb = await supabaseServer();
-  await sb.from("products").update({ active: form.get("active") === "1" }).eq("id", String(form.get("id")));
+  const { data, error } = await sb.from("products").update({ active }).eq("id", id).select("id");
+  if (error) return { error: `Modification impossible : ${error.message}` };
+  if (!data?.length) return { error: "Produit introuvable. Rechargez la page." };
   updateTag("shop");
   revalidatePath("/admin/produits");
+  return { ok: true };
 }
 
 /** stores a product photo in the public bucket and answers its address */

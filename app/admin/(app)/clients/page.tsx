@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { adminLang } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { UI_COOKIE, parseUi } from "@/lib/admin/ui-cookie";
 import { parseView } from "@/lib/admin/views/query";
@@ -30,7 +31,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   const params = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x]) : [[k, v]])));
   const remembered = parseUi((await cookies()).get(UI_COOKIE)?.value).views.clients;
   const query = parseView(clientsView, params, remembered);
-  const lang = params.get("lang") === "en" ? "en" : "fr";
+  const lang = await adminLang(params.get("lang"));
 
   const sb = await supabaseServer();
   const [clients, requests, quotes, orders, shop] = await Promise.all([

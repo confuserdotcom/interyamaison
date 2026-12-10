@@ -1,6 +1,6 @@
 import { CheckCheck, Image as ImageIcon, Inbox, LifeBuoy, MessageCircle, Phone, ShoppingBag, Sparkles, Star, Undo2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { DataList, type ListTab } from "@/components/admin/ui";
+import { DataList, type ListTab, chipLook } from "@/components/admin/ui";
 import { type InboxItem, type InboxKind, type InboxQuery, type InboxTab, inboxHref, pageOf, readInbox, sortInbox } from "@/lib/admin/inbox";
 import { formatPhone, toE164, waDigits } from "@/lib/admin/phone";
 import { requireCan } from "@/lib/auth/session";
@@ -89,17 +89,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
 /** source chips: Tout plus one per kind, with how many wait in the current tab */
 function Chips({ q, counts }: { q: InboxQuery; counts: Record<InboxKind, { todo: number; doing: number }> }) {
-  const chip = "inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2";
-  const on = "border-[var(--color-border-emphasized)] bg-[var(--color-background-muted)] font-semibold";
-  const off = "border-[var(--color-border)] hover:bg-[var(--color-overlay-hover)]";
   const n = (k: InboxKind) => (q.tab === "all" ? 0 : counts[k][q.tab]);
   const only = q.status ? STATUS[q.status as Status] : q.source || q.who ? "Filtre de demandes" : null;
   return (
     <>
       <nav aria-label="Origine" className="contents" data-inbox-chips>
-        <Link className={`${chip} ${!q.kind ? on : off}`} href={inboxHref(q, { kind: null, source: null, who: null })} aria-current={!q.kind ? "page" : undefined}>Tout</Link>
+        <Link className={chipLook(!q.kind)} href={inboxHref(q, { kind: null, source: null, who: null })} aria-current={!q.kind ? "page" : undefined}>Tout</Link>
         {(Object.keys(KINDS) as InboxKind[]).map((k) => (
-          <Link key={k} className={`${chip} ${q.kind === k ? on : off}`} href={inboxHref(q, { kind: k, source: null, who: null })} aria-current={q.kind === k ? "page" : undefined} data-kind-chip={k}>
+          <Link key={k} className={chipLook(q.kind === k)} href={inboxHref(q, { kind: k, source: null, who: null })} aria-current={q.kind === k ? "page" : undefined} data-kind-chip={k}>
             {KINDS[k].label}
             {n(k) > 0 && <span className="rounded-full bg-[var(--color-background-card)] px-2 text-xs leading-5 tabular-nums">{n(k)}</span>}
           </Link>

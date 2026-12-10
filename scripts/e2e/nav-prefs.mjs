@@ -3,7 +3,7 @@
 // Staff opens "Personnaliser le menu" from the account menu, hides an entry, and the sidebar drops
 // it at once; after a reload it is still gone (saved in admin_prefs). The page is still reachable
 // by its link, and while it is open its entry shows greyed. Moving an entry up changes the
-// sidebar's order. Rétablir brings back the role's sidebar and deletes the row. The artisan's
+// sidebar's order. Rétablir brings back the role's sidebar and empties the saved sidebar. The artisan's
 // sidebar does not change.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -70,7 +70,7 @@ async function closeEditor(b) {
 const b = await open(w, h);
 await loginAs(b, base, team.staff);
 await b.go(`${base}/admin`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 
 // ---- the editor lists every section with its entries
 await openEditor(b);
@@ -102,12 +102,12 @@ check(saved, `${tag}: the choice is saved in admin_prefs`);
 
 // ---- after a reload it is still gone; the page itself still opens by its link, greyed while open
 await b.go(`${base}/admin`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 await sidebar(b);
 check(!(await keysIn(b)).includes(target.key), `${tag}: still hidden after a reload`);
 await closeSidebar(b);
 await b.go(`${base}${href}`);
-await b.wait("!!document.querySelector('main h1')", 8000);
+await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 check((await b.url()).startsWith(href), `${tag}: a hidden page still opens by its link`);
 await sidebar(b);
 check(await b.ev(`!!document.querySelector('${SIDE} [data-nav-key="${target.key}"][data-muted]')`), `${tag}: while open, its entry shows greyed`);
@@ -129,14 +129,14 @@ await closeSidebar(b);
 const m = await open(w, h);
 await loginAs(m, base, team.artisan);
 await m.go(`${base}/admin`);
-await m.wait("!!document.querySelector('main h1')", 8000);
+await m.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 await sidebar(m);
 const theirs = await keysIn(m);
 check(theirs[0] === "today", `${tag}: another person's sidebar keeps its order (${theirs.slice(0, 3).join(",")})`);
 check((await prefsOf(artisanId)) === null, `${tag}: no row was written for them`);
 m.close();
 
-// ---- Rétablir: back to the role's sidebar, row gone
+// ---- Rétablir: back to the role's sidebar, the saved sidebar emptied (the row stays for the language)
 await openEditor(b);
 await b.click("[data-pref-reset]");
 await sleep(300);
@@ -146,8 +146,9 @@ const reset = await keysIn(b);
 check(reset.includes(target.key), `${tag}: Rétablir shows ${target.key} again`);
 check(reset.filter((k) => before.includes(k)).join() === before.join(), `${tag}: Rétablir restores the default order`);
 let gone = false;
-for (let t = 0; t < 20 && !gone; t++) { gone = (await prefsOf(staffId)) === null; if (!gone) await sleep(250); }
-check(gone, `${tag}: Rétablir deletes the row`);
+const empty = (n) => n === null || (!n.hidden?.length && !n.order?.length);
+for (let t = 0; t < 20 && !gone; t++) { gone = empty(await prefsOf(staffId)); if (!gone) await sleep(250); }
+check(gone, `${tag}: Rétablir empties the saved sidebar`);
 await shot(b, "reset");
 
 check(b.errors.length === 0, `${tag}: no page errors (${b.errors.slice(0, 2).join(" | ")})`);

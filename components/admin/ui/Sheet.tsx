@@ -45,7 +45,9 @@ export function Sheet({
       {body}
     </BottomSheet>
   ) : (
-    <Dialog isOpen={open} onOpenChange={onOpenChange} purpose={purpose} width={width}>
+    // the title names the dialog for a screen reader (BottomSheet gets it as `label`); without it
+    // a desktop sheet was announced as just "dialog" (CON-50)
+    <Dialog isOpen={open} onOpenChange={onOpenChange} purpose={purpose} width={width} aria-label={title}>
       {body}
     </Dialog>
   );

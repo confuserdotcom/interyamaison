@@ -18,7 +18,7 @@ export function Toaster({ lang = "fr" }: { lang?: KitLang }) {
   const t = kitText(lang);
   return (
     <ToastRegion
-      className="fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none sm:inset-x-auto sm:right-4 sm:bottom-4 sm:items-end sm:p-0"
+      className="adm-toasts fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none sm:inset-x-auto sm:right-4 sm:bottom-4 sm:items-end sm:p-0"
     >
       {() => (
         <Toast

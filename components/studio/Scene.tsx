@@ -20,6 +20,7 @@ import { readDevice, startTier } from "@/lib/deviceTier";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, type Look, POST, capture } from "./exportImage";
+import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
 import { type At, PieceModel } from "./PieceModel";
@@ -362,19 +363,37 @@ class SceneGuard extends Component<{ fallback: ReactNode; children: ReactNode },
 
 /**
  * The lens follows the view's shape: about a 35 mm lens on a wide screen, wider on a tall
- * phone so the wall still fits across (lib/closeup.ts lensFov).
+ * phone so the wall still fits across (lib/closeup.ts lensFov). On the phone layout the light,
+ * measures and "see them in the room" chips sit over the bottom of the view, where the furniture
+ * under the mirror is: the picture moves up above them (frameView.ts, CON-63).
  */
 function Lens() {
   const get = useThree((s) => s.get);
-  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const el = useThree((s) => s.gl.domElement);
+  const [covered, setCovered] = useState(0);
+  useEffect(() => {
+    const view = el.closest(".studio-view");
+    const bar = view?.querySelector<HTMLElement>(".studio-quick");
+    // the same breakpoint as the phone layout in app/galerie.css
+    const phone = matchMedia("(max-width: 900px)");
+    const measure = () => {
+      if (!bar || !phone.matches) return setCovered(0);
+      const c = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top;
+      setCovered(Math.max(0, Math.round(c)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (bar) ro.observe(bar);
+    phone.addEventListener("change", measure);
+    return () => { ro.disconnect(); phone.removeEventListener("change", measure); };
+  }, [el]);
   useEffect(() => {
     const { camera, invalidate } = get();
-    const fov = lensFov(aspect);
-    if (!(camera instanceof THREE.PerspectiveCamera) || Math.abs(camera.fov - fov) < 0.01) return;
-    camera.fov = fov;
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [get, aspect]);
+    if (applyFrame(camera, width, height, covered)) invalidate();
+  }, [get, width, height, covered]);
   return null;
 }
 

@@ -20,6 +20,7 @@ It runs, in order:
 Two kinds of unit test need a word:
 - **Property tests** (`*.property.test.ts`) throw hundreds of generated inputs at the real functions with a fixed seed. On failure the message holds the seed and the input: paste the input into a plain test to replay it.
 - **Pinned known bugs** (`it.fails("CON-99: ...")`) show as "expected fail". If one turns red with "Expect test to fail", the bug is fixed: switch `it.fails` to `it`. Details in `../quality/TESTING_STRATEGY.md`.
+- **Admin kit controls** (`components/admin/ui/**/*.test.tsx`) render in jsdom and run UI SDK's `checkPattern(root, pattern)`. It checks the control against its WAI-ARIA pattern: roles, names, one tab stop, arrows, Home and End, Escape, and that focus never falls to the body. **Every new kit control ships with one.** The existing ones are in `kit.test.tsx`, `patterns.test.tsx` and `views/views.test.tsx`. jsdom lacks popovers and modal dialogs. `tests/dom-setup.ts` stubs them for UI SDK controls. Astryx controls built on native popovers need the browser-like stand-in in `patterns.test.tsx` (`nativePopovers()`).
 
 Run one unit test file: `npx vitest run path/to/file.test.ts`. Re-run on save: `npx vitest path/to/file.test.ts`.
 
@@ -73,6 +74,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:invoices` | Invoices |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
+| `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
+| `npm run e2e:admin-lang` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French |
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
 

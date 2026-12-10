@@ -25,6 +25,7 @@ type Props = {
   requestId: string | null; clientId: string; visits: Visit[]; team: { id: string; name: string }[];
   address: string | null; city: string | null; tomorrow: string; locked: boolean;
 };
+type FormProps = Pick<Props, "requestId" | "clientId" | "team" | "address" | "city" | "tomorrow"> & { v?: Visit; onDone: () => void };
 
 /** PUT a file to its one-time link, three tries: a phone at a client's flat loses signal */
 async function put(url: string, body: Blob, type: string) {
@@ -64,7 +65,8 @@ export function VisitCard(p: Props) {
 
 const start: VisitState = { seq: 0 };
 
-function VisitForm({ requestId, clientId, team, address, city, tomorrow, v, onDone }: Props & { v?: Visit; onDone: () => void }) {
+/** book a visit, or change one; the agenda uses it on its own to add one from the week (CON-73) */
+export function VisitForm({ requestId, clientId, team, address, city, tomorrow, v, onDone }: FormProps) {
   const [state, act, busy] = useActionState(saveVisit, start);
   const [kind, setKind] = useState<Kind>(v?.kind ?? (requestId ? "measure" : "showroom"));
   const [minutes, setMinutes] = useState(v?.minutes ?? DEFAULT_MINUTES[kind]);
