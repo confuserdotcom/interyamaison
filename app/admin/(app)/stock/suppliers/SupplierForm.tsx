@@ -1,38 +1,82 @@
 "use client";
-import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useState } from "react";
+import { FormField, Sheet, toast } from "@/components/admin/ui";
 import { Alert } from "../../../Alert";
 import { type SupplierState, saveSupplier } from "../actions";
+import { field, primary, quiet } from "../ui";
 
 export type SupplierValues = { id?: string; version?: number; name: string; phone: string; email: string; lead: string; note: string; active: boolean };
 
-/** add a supplier, or change one (manager) */
-export function SupplierForm({ v }: { v: SupplierValues }) {
-  const [state, action, pending] = useActionState<SupplierState, FormData>(saveSupplier, { seq: 0 });
+const EMPTY: SupplierValues = { name: "", phone: "", email: "", lead: "", note: "", active: true };
+
+/**
+ * Add a supplier, or change one (manager), in a sheet over the list (CON-75: the old page
+ * had every supplier's form open inline, 395 inputs on one page).
+ */
+export function SupplierButton({ v, label, primaryLook }: { v?: SupplierValues; label: string; primaryLook?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={primaryLook ? primary : quiet} onClick={() => setOpen(true)}
+        aria-label={v ? `Modifier ${v.name}` : undefined} data-supplier-edit={v?.id ?? "new"}>
+        {label}
+      </button>
+      {open && <SupplierSheet v={v ?? EMPTY} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function SupplierSheet({ v, onClose }: { v: SupplierValues; onClose: () => void }) {
+  const router = useRouter();
+  const [state, action, pending] = useActionState<SupplierState, FormData>(async (prev, f) => {
+    const r = await saveSupplier(prev, f);
+    if (r.ok) {
+      toast(r.ok);
+      router.refresh();
+      onClose();
+    }
+    return r;
+  }, { seq: 0 });
   const isNew = !v.id;
   // after a refusal, show what was typed: the fields remount with it (React empties a form after its action)
   const shown = state.values ? { ...v, ...state.values, active: isNew ? true : state.values.active } : v;
-  return <Fields key={state.seq} v={shown} isNew={isNew} state={state} action={action} pending={pending} />;
-}
+  const formId = `supplier-${v.id ?? "new"}`;
 
-function Fields({ v, isNew, state, action, pending }: { v: SupplierValues; isNew: boolean; state: SupplierState; action: (f: FormData) => void; pending: boolean }) {
   return (
-    <form action={action} className="stack-s" noValidate data-supplier-form={v.id ?? "new"}>
-      {v.id && <input type="hidden" name="id" value={v.id} />}
-      <input type="hidden" name="version" value={v.version ?? 0} />
-      <div className="grid-2">
-        <label><span>Nom</span><input name="name" defaultValue={v.name} maxLength={120} required data-supplier-name /></label>
-        <label><span>Téléphone</span><input name="phone" type="tel" defaultValue={v.phone} maxLength={40} data-supplier-phone /></label>
-        <label><span>E-mail</span><input name="email" type="email" defaultValue={v.email} maxLength={200} /></label>
-        <label><span>Délai de livraison, en jours</span><input name="lead" inputMode="numeric" defaultValue={v.lead} maxLength={3} data-supplier-lead /></label>
-      </div>
-      <label><span>Note</span><input name="note" defaultValue={v.note} maxLength={500} /></label>
-      {!isNew && (
-        <label className="check"><input type="checkbox" name="active" value="on" defaultChecked={v.active} /><span>Fournisseur actif</span></label>
-      )}
-      {isNew && <input type="hidden" name="active" value="on" />}
-      {state.error && <Alert kind="bad">{state.error}</Alert>}
-      {state.ok && <Alert kind="ok">{state.ok}</Alert>}
-      <div className="row"><button className="btn btn-small" disabled={pending} data-supplier-save>{pending ? "Enregistrement…" : isNew ? "Ajouter le fournisseur" : "Enregistrer"}</button></div>
-    </form>
+    <Sheet
+      open
+      onOpenChange={(o) => { if (!o) onClose(); }}
+      title={isNew ? "Nouveau fournisseur" : v.name}
+      purpose="form"
+      width={560}
+      footer={<>
+        <button type="button" className={quiet} onClick={onClose}>Annuler</button>
+        <button type="submit" form={formId} className={primary} disabled={pending} data-supplier-save>
+          {pending ? "Enregistrement…" : isNew ? "Ajouter le fournisseur" : "Enregistrer"}
+        </button>
+      </>}
+    >
+      <form id={formId} key={state.seq} action={action} className="flex flex-col gap-4" noValidate data-supplier-form={v.id ?? "new"}>
+        {v.id && <input type="hidden" name="id" value={v.id} />}
+        <input type="hidden" name="version" value={v.version ?? 0} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Nom"><input name="name" defaultValue={shown.name} maxLength={120} required className={field} data-supplier-name autoFocus={isNew} /></FormField>
+          <FormField label="Téléphone"><input name="phone" type="tel" defaultValue={shown.phone} maxLength={40} className={field} data-supplier-phone /></FormField>
+          <FormField label="E-mail"><input name="email" type="email" defaultValue={shown.email} maxLength={200} className={field} /></FormField>
+          <FormField label="Délai de livraison, en jours"><input name="lead" inputMode="numeric" defaultValue={shown.lead} maxLength={3} className={field} data-supplier-lead /></FormField>
+        </div>
+        <FormField label="Note"><input name="note" defaultValue={shown.note} maxLength={500} className={field} /></FormField>
+        {isNew ? (
+          <input type="hidden" name="active" value="on" />
+        ) : (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" name="active" value="on" defaultChecked={shown.active} className="size-5 accent-[var(--color-accent)]" data-supplier-active />
+            <span>Fournisseur actif</span>
+          </label>
+        )}
+        {state.error && <Alert kind="bad">{state.error}</Alert>}
+      </form>
+    </Sheet>
   );
 }

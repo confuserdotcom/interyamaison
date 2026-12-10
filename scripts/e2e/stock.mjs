@@ -54,10 +54,25 @@ const login = async (b, who) => {
 const m = await open(w, h);
 await login(m, team.manager);
 await m.go(`${base}/admin/stock/suppliers`);
+// CON-75: adding and editing happen in a sheet, not in forms open on the page
+check(!(await m.ev("!!document.querySelector('[data-supplier-form]')")), `${tag} suppliers: no form open on the page`);
+await m.click('[data-supplier-edit="new"]');
+await m.wait('!!document.querySelector(\'[data-supplier-form="new"]\')');
 await m.fill('[data-supplier-form="new"] [data-supplier-name]', `Miroiterie Oujda ${run}`);
 await m.fill('[data-supplier-form="new"] [data-supplier-lead]', "7");
-await m.click('[data-supplier-form="new"] [data-supplier-save]');
-check(await m.wait(`[...document.querySelectorAll('[data-supplier]')].some((e) => e.dataset.supplier === 'Miroiterie Oujda ${run}')`, 10000), `${tag} suppliers: the supplier is added`);
+await screen(m, "new supplier sheet", '[role="dialog"]');
+await m.click("[data-supplier-save]");
+check(await m.wait("!document.querySelector('[data-supplier-form]')", 10000), `${tag} suppliers: the sheet closes after saving`);
+// the list is paged (earlier runs leave suppliers behind): the search finds the new one, alone
+await m.go(`${base}/admin/stock/suppliers?q=${encodeURIComponent(`Oujda ${run}`)}`);
+check(await m.ev(`[...document.querySelectorAll('[data-supplier]')].map((e) => e.dataset.supplier).join() === 'Miroiterie Oujda ${run}'`), `${tag} suppliers: the supplier is added, and the search keeps only it`);
+// edit in the sheet: the lead time changes
+const supRow = `[data-supplier="Miroiterie Oujda ${run}"]`;
+await m.click(`${supRow} [data-supplier-edit]`);
+await m.wait("!!document.querySelector('[data-supplier-form] [data-supplier-lead]')");
+await m.fill("[data-supplier-form] [data-supplier-lead]", "5");
+await m.click("[data-supplier-save]");
+check(await m.wait(`(document.querySelector(${JSON.stringify(supRow)})?.innerText ?? '').includes('5 jours')`, 10000), `${tag} suppliers: edited in the sheet, 5 days`);
 await screen(m, "suppliers");
 
 await m.go(`${base}/admin/stock`);
@@ -104,6 +119,15 @@ check(await m.wait(`(document.querySelector('[data-material-form] .alert')?.inne
 await m.go(`${base}/admin`);
 check(await m.ev(`[...document.querySelectorAll('[data-low-item]')].some((e) => e.innerText.includes('Verre clair 4 mm ${run}'))`), `${tag} home: the glass is listed under "Stock bas"`);
 
+// the manager's stock list: the low glass heads it with its Order button; the "Sous le minimum" tab and the search find it
+await m.go(`${base}/admin/stock`);
+check(await m.ev(`document.querySelector('[data-material]')?.dataset.low === '1'`), `${tag} stock: low materials come first`);
+check(await m.ev(`!!document.querySelector('[data-material="${glassId}"] [data-order-low]')`), `${tag} stock: the low glass has an Order button`);
+await m.go(`${base}/admin/stock?tab=low`);
+check(await m.ev(`[...document.querySelectorAll('[data-material]')].every((e) => e.dataset.low === '1') && !!document.querySelector('[data-material="${glassId}"]')`), `${tag} stock: the low tab lists only low materials`);
+await m.go(`${base}/admin/stock?q=${encodeURIComponent(`laiton ${run}`)}`);
+check(await m.ev(`document.querySelectorAll('[data-material]').length === 1 && !!document.querySelector('[data-material="${frameId}"]')`), `${tag} stock: the search keeps only the match`);
+
 // ---- staff, on the phone: receive glass, count the profile; no cost price, no edit form
 const s = await open(w, h);
 await login(s, team.staff);
@@ -111,20 +135,27 @@ await s.go(`${base}/admin/stock`);
 check(!(await s.ev("!!document.querySelector('[data-material-new]')")), `${tag} stock: staff can't add materials`);
 check(await s.ev(`!!document.querySelector('[data-material="${glassId}"][data-low]')`), `${tag} stock: the glass is marked low`);
 await screen(s, "stock list");
-await s.click(`[data-material="${glassId}"] [data-move-open="receive"]`);
-await s.fill(`[data-material="${glassId}"] [data-move-qty]`, "20");
-await s.fill(`[data-material="${glassId}"] [data-move-reason]`, "BL 2231");
-await screen(s, "receive form", `[data-material="${glassId}"]`);
-await s.click(`[data-material="${glassId}"] [data-move-save]`);
+// one button per row: the moves live in a sheet (CON-75)
+check(await s.ev(`document.querySelectorAll('[data-material="${glassId}"] button').length === 1`), `${tag} stock: one button on the row`);
+check(!(await s.ev(`!!document.querySelector('[data-material="${glassId}"] [data-order-low]')`)), `${tag} stock: staff see no Order button`);
+await s.click(`[data-material="${glassId}"] [data-move-open]`);
+await s.wait(`!!document.querySelector('[data-move-for="${glassId}"][data-move-form="receive"]')`);
+await s.fill(`[data-move-for="${glassId}"] [data-move-qty]`, "20");
+await s.fill(`[data-move-for="${glassId}"] [data-move-reason]`, "BL 2231");
+await screen(s, "receive sheet", '[role="dialog"]');
+await s.click("[data-move-save]");
 check(await s.wait(`(document.querySelector('[data-material="${glassId}"] [data-available]')?.innerText ?? '').includes('23,5 m²')`, 10000), `${tag} stock: received, 23,5 m² free`);
 check(await s.ev(`!document.querySelector('[data-material="${glassId}"][data-low]')`), `${tag} stock: no longer low`);
-await s.click(`[data-material="${frameId}"] [data-move-open="count"]`);
-await s.fill(`[data-material="${frameId}"] [data-move-qty]`, "28");
-await s.click(`[data-material="${frameId}"] [data-move-save]`);
+await s.click(`[data-material="${frameId}"] [data-move-open]`);
+await s.wait(`!!document.querySelector('[data-move-for="${frameId}"]')`);
+await s.click('[data-move-kind="count"]');
+await s.wait(`!!document.querySelector('[data-move-for="${frameId}"][data-move-form="count"]')`);
+await s.fill(`[data-move-for="${frameId}"] [data-move-qty]`, "28");
+await s.click("[data-move-save]");
 // the reason field is required: the phone itself stops the save and points at it
-check(await s.ev(`!!document.querySelector('[data-material="${frameId}"] [data-move-form="count"] [data-move-reason]:invalid')`), `${tag} stock: a count needs its reason`);
-await s.fill(`[data-material="${frameId}"] [data-move-reason]`, "Inventaire, 2 m abîmés");
-await s.click(`[data-material="${frameId}"] [data-move-save]`);
+check(await s.ev(`!!document.querySelector('[data-move-for="${frameId}"][data-move-form="count"] [data-move-reason]:invalid')`), `${tag} stock: a count needs its reason`);
+await s.fill(`[data-move-for="${frameId}"] [data-move-reason]`, "Inventaire, 2 m abîmés");
+await s.click("[data-move-save]");
 check(await s.wait(`(document.querySelector('[data-material="${frameId}"] [data-available]')?.innerText ?? '').includes('28 m')`, 10000), `${tag} stock: counted, 28 m`);
 await s.go(`${base}/admin/stock/${glassId}`);
 check(!(await s.ev("!!document.querySelector('[data-material-form]')")), `${tag} material: staff see no edit form`);
@@ -186,6 +217,8 @@ check((await text(s, "[data-moves]")).includes(number), `${tag} cut: the move na
 
 // ---- the manager: cost and margin
 await m.go(`${base}/admin/orders/${number}?tab=fabrication#materiaux`);
+// the materials card streams in after the page shell: wait for it before reading
+await m.wait("/MAD$/.test(document.querySelector('[data-margin-value]')?.innerText.trim() ?? '')", 10000);
 const cost = await text(m, "[data-cost]");
 const margin = await text(m, "[data-margin-value]");
 check(/MAD$/.test(cost.trim()) && /MAD$/.test(margin.trim()), `${tag} manager: cost ${cost.trim()} and margin ${margin.trim()} shown`);
