@@ -74,8 +74,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:invoices` | Invoices |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
-| `node scripts/e2e/nav-prefs.mjs http://localhost:3112 1440 900` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" (also at `390 844`) |
-| `node scripts/e2e/admin-lang.mjs http://localhost:3112 1440 900` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French (also at `390 844`) |
+| `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
+| `npm run e2e:admin-lang` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French |
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
 
