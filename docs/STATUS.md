@@ -67,11 +67,21 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Blocked, or waiting for the owner
 
+- Sentry (CON-105): code is ready and does nothing until the owner adds `NEXT_PUBLIC_SENTRY_DSN` in Vercel; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` add readable stack traces (`docs/admin-setup.md`).
+
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
 - CON-80 promotions admin: `20261221000001_promotions_admin.sql` needs the owner's yes before it is applied to live (asked through site-1d). Until then the live page `/admin/boutique/promotions` errors, because `promotion_limits` and `promotion_results()` are missing there.
 
 ## Session log
+
+### 2026-12-10: Sentry catches page crashes, without client data (CON-105)
+
+- New error pages: `app/[lang]/error.tsx` and `app/global-error.tsx` (fr/en, "try again" and "home", 44 px), `app/admin/(app)/error.tsx` (menu stays, retry or dashboard). A crash in the browser goes to Sentry; a server crash was already reported by `onRequestError` and is not sent twice.
+- Sentry 11 collects cookies, bodies, query strings, local variables and database values by default. `lib/observability/sentry.ts` switches each off; `scrub.ts` removes e-mails, phone numbers, `/suivi/` and `/payer/` tokens and query strings from whatever is left. Both tested.
+- Source maps upload, and `release` = commit, only when `SENTRY_AUTH_TOKEN` is set (`next.config.ts`).
+- Checks: `npm run check` green (1190 tests); build and `check:secrets` clean; a forced crash (temporary route, removed) showed the right page at 1440×900 and 390×844, fr and en, including a crash of the root layout. The admin error page was type-checked, not opened in a browser (needs a signed-in session).
+- Next: the owner sets the Sentry variables in Vercel; then trigger one error on a preview and read it in Sentry to confirm nothing personal arrives.
 
 ### 2026-12-09: frame extras: open on spacers, raised glass, double line (CON-84)
 
