@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DAY_HOUR, EVENING_HOUR, daylight } from "@/lib/daylight";
 import {
-  LIMITS, PANEL, type StudioOutlineId, frameOutline, glassSize, hasPanel, isRound, isSquareOutline, sizeLimits, studioOutlineIds,
+  LIMITS, PANEL, type StudioOutlineId, fillIds, frameOutline, glassSize, hasPanel, isRound, isSquareOutline, sizeLimits, studioOutlineIds,
   thicknessIds, toneIds, withOutline,
 } from "@/lib/mirror";
 import { widthRange } from "@/lib/customOutline";
@@ -205,6 +205,19 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             ) : <small className="studio-note">{s.outlineHint}</small>}
           </fieldset>
         )}
+        {/* frame extras (CON-84): what fills the panel, the glass raised on it, a second line */}
+        {panel && (
+          <fieldset>
+            <legend>{s.fill}</legend>
+            <Choice name="fill" ids={fillIds} value={spec.fill} label={(id) => s.fills[id]} onPick={(fill) => set({ fill })} />
+          </fieldset>
+        )}
+        {spec.frame !== "none" && (
+          <div className="chips gap-top">
+            {panel && spec.fill === "panel" && <Toggle on={spec.raised} label={s.raised} onChange={(raised) => set({ raised })} />}
+            <Toggle on={spec.double} label={s.double} onChange={(double) => set({ double })} />
+          </div>
+        )}
         <fieldset>
           <legend>{t.config.glass}</legend>
           <Choice name="glass" ids={allowed("glass", off)} value={spec.glass} label={(id) => t.config.glasses[id]} swatch={(id) => SWATCH[id]} onPick={(glass) => set({ glass })} />
@@ -219,7 +232,7 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
       <Group title={s.groups.light} zoom onZoom={setClose}>
         <fieldset>
           <legend>{t.config.led}</legend>
-          <Choice name="led" ids={allowed("led", off)} value={spec.led} label={(id) => s.leds[id]} onPick={(led) => set({ led })} />
+          <Choice name="led" ids={allowed("led", off)} value={spec.led} label={(id) => (panel ? s.ledsPanel : s.leds)[id]} onPick={(led) => set({ led })} />
         </fieldset>
         {spec.led !== "none" && (
           <fieldset>

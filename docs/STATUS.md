@@ -13,7 +13,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Testing audit and strategy | `alaerattale001/con-98-testing-audit-and-strategy-what-each` | CON-98 | PR open, merge on green CI. Adds money property tests, a gate test for every server action and admin route, a DB test, `docs/quality/TESTING_AUDIT.md` and `TESTING_STRATEGY.md`. Bugs found and pinned with `it.fails`: CON-99 (checkout stores unpriced variant, finish, zone, detail), CON-101 (staff and artisans read purchase prices). Filed: CON-100 (no rate limit on checkout and leads), CON-102 (nightly e2e), CON-103 (baselines). |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Admin views: saved views | `alaerattale001/con-90-saved-views-name-a-view-find-it-in-the` | CON-90 | PR open, merge on green CI. CON-87 (#161), CON-89 (#167) merged. Migration `20261219000101_admin_views` is **live** (2026-12-10); demo waits on CON-54. Next: CON-91 (sidebar customise, `admin_prefs`), then CON-97. |
+| Admin theme: neutral black and white | `alaerattale001/con-104-admin-theme-neutral-black-and-white` | CON-104 | PR open, merge on green CI. No migration. CON-90 merged (#172), its migration live. Next: CON-91, CON-97. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -73,14 +73,29 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Session log
 
+### 2026-12-09: frame extras: open on spacers, raised glass, double line (CON-84)
+
+- Three new ways to build a frame with its own shape, picked in the studio under "Frame shape": "Between mirror and frame" (solid panel, or open on spacers so the wall shows through), "Raised glass" and "Double line" ("Entre le miroir et le cadre", "Verre surélevé", "Double filet").
+- The link gains three optional fields, `ff=open`, `gr=1`, `fd=1` (ADR 0011). Old links read as before; `LINK_VERSION` stays 1.
+- Workshop rules (`extrasOf`, to confirm with the workshop): open needs a panel shape; raised glass needs a solid panel; a double line needs a frame. One spacer every 30 cm of glass edge, at least 4.
+- Prices (owner-approved 2026-12-09, provisional, editable in Admin > Boutique > Prix): spacer 40 DH each, raised glass +10 % of the glass, double line +60 % of the frame. No migration.
+- Shown in the 3D model (spacer bars, riser under raised glass, a second moulding), the flat view, the request picture and rows, and the BOM (double line = twice the moulding; spacers have no stock kind yet).
+- Checks: `npm run check` green (1166 tests); `frame-outline` e2e extended, ALL PASSED at 1440×900 and 390×844 (phone clicks during the close-up flight now retry); `studio-link` passes.
+### 2026-12-10: the admin in black and white (CON-104)
+
+- Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.
+- Checks: `npm run check` green. Before and after shots at 1440×900 and 390×844, light and dark, sent to the owner.
+- `app/fonts/manrope-latin.woff2` deleted (unused, owner's yes); PDFs keep their own Manrope files.
+- Not done: the `--a-brass*` names stay (ink values); renaming is a later clean-up.
+- Next step: CON-91.
 ### 2026-12-10: promotions admin (CON-80)
 
 - Page `/admin/boutique/promotions` (Prix section in the sidebar, "Promotions" in the shop tabs). Tabs En cours / À venir / Terminées; create and edit in a side sheet with a live preview priced by `priceFor` (each covered product at its smallest size, before and after); a warning from 30 % off; Arrêter asks first; Remettre en route; each row shows orders, takings and discount given.
 - Owner's decisions (ADR 0006): a cap set by the owner, 50 % and 500 DH to start, 90 % stays the hard ceiling. Owner and manager run promotions; the accountant reads them and their results; only the owner changes the cap, after the second step.
-- Migration `20261221000001_promotions_admin.sql`: `promotion_limits` (one row, RLS), a trigger that refuses a promotion over the cap (`promotion_over_cap`), history rows in `activity` for promotions and the cap, `promotion_results()` from `shop_orders.lines`. Applied to the local database only.
+- Migration `20261221000001_promotions_admin.sql`: `promotion_limits` (one row, RLS), a trigger that refuses a promotion over the cap (`promotion_over_cap`), history rows in `activity` for promotions and the cap, `promotion_results()` from `shop_orders.lines`. Applied to live 2026-12-10 with the owner's yes (relayed by site-1d), verified: cap 50 % / 500 DH, RLS on.
 - The hourly cron refreshes the shop cache when a promotion started or ended in the last 65 minutes (`turnedSince` in `lib/shop/promoAdmin.ts`), so a planned sale shows on time.
 - Tests: `lib/shop/promoAdmin.test.ts`, `lib/admin/nav.test.ts`, `tests/db/promotions_admin.test.ts` (6), browser `npm run e2e:promotions-admin` (23 checks at 1440×900 and 390×844).
-- Next step: owner's yes to apply `20261221000001` to live (`supabase db push`, dry run first), then open the page on live as the owner.
+- Merged (#178). Next step: open the page on live as the owner.
 
 ### 2026-12-09: saved views (CON-90)
 

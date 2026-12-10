@@ -41,7 +41,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/pages.mjs http://localhost:3112 1440 900` | Every sitemap page loads with no error (also run at `390 844`) |
 | `node scripts/e2e/keyboard.mjs http://localhost:3112 390 844` | Everything can be reached and used with the keyboard |
 | `node scripts/e2e/studio-link.mjs http://localhost:3112 390 844` | A studio link opens the same piece |
-| `node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844` | A frame with its own shape: picked, kept in the link, taken away again (also at `1440 900`) |
+| `node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844` | A frame with its own shape, and its extras (open on spacers, raised glass, double line): picked, kept in the link, taken away again (also at `1440 900`) |
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
