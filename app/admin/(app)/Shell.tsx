@@ -11,7 +11,7 @@ import { IconButton } from "@astryxdesign/core/IconButton";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { SideNav, SideNavItem, SideNavSection, useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
-import { ROLE_LABEL, type Role } from "@/lib/admin/permissions/matrix";
+import type { Role } from "@/lib/admin/permissions/matrix";
 import {
   MENU,
   currentHref,
@@ -38,12 +38,14 @@ import {
 } from "@/components/admin/ui/menu";
 import { toast } from "@/components/admin/ui";
 import type { Theme } from "@/lib/admin/theme";
-import { useThemeChoice } from "../Providers";
+import type { AdminLang } from "@/lib/admin/lang";
+import { useAdminLang, useThemeChoice } from "../Providers";
 import { ICONS, MOTION } from "./icons";
 import { NavEditor } from "./NavEditor";
 import { openPalette } from "./CommandK";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
+import { LANG_CHOICES, ROLE_TEXT, SHELL_TEXT } from "./shellText";
 import { THEME_CHOICES } from "./ThemeSwitch";
 
 const INBOX = "/admin/requests";
@@ -53,11 +55,12 @@ const SavedCtx = createContext<(href: string) => ReturnType<typeof savedFor>>(()
 
 /** the unanswered count, said to a screen reader as part of the link and shown as a badge */
 function Unanswered({ n }: { n: number }) {
+  const t = SHELL_TEXT[useAdminLang().lang];
   if (n <= 0) return null;
   return (
     <span data-unanswered={n}>
       <Badge variant="error" label={n > 99 ? "99+" : String(n)} />
-      <span className="sr-only">, {n} sans réponse</span>
+      <span className="sr-only">{t.unanswered(n)}</span>
     </span>
   );
 }
@@ -72,6 +75,7 @@ function Item({
   unanswered: number;
 }) {
   const I = ICONS[item.icon];
+  const { lang } = useAdminLang();
   // saved views sit under their page, always open; on the folded rail an entry with children
   // would become a flyout instead of a link, so there they are left out
   const rail = useSideNavCollapse().isCollapsed;
@@ -81,7 +85,7 @@ function Item({
   // the span carries the hover motion (admin.css, .nav-ic): a hammer taps, a box lifts, a cog turns
   return (
     <SideNavItem
-      label={item.label}
+      label={lang === "en" ? item.en : item.label}
       href={item.href}
       icon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
       selectedIcon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
@@ -93,7 +97,7 @@ function Item({
       data-nav-key={item.key}
       data-muted={item.muted ? "" : undefined}
     >
-      {sub.length ? sub.map((v) => <SavedViewItem key={v.id} view={v} />) : undefined}
+      {sub.length ? sub.map((v) => <SavedViewItem key={v.id} view={v} lang={lang} />) : undefined}
     </SideNavItem>
   );
 }
@@ -117,6 +121,9 @@ function Section({
   unanswered: number;
 }) {
   const reduce = useReducedMotion();
+  const { lang } = useAdminLang();
+  const t = SHELL_TEXT[lang];
+  const title = lang === "en" ? group.en : group.label;
   // the real state of this SideNav: folded on the desk rail, never in the phone drawer
   const rail = useSideNavCollapse().isCollapsed;
   const holdsHere = group.items.some((i) => i.href === here);
@@ -129,8 +136,8 @@ function Section({
       <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={w} size={18} /></span>
     );
     return (
-      <SideNavSection title={group.label} isHeaderHidden data-section={group.key}>
-        <SideNavItem label={group.label} icon={ic(1.75)} selectedIcon={ic(2.25)} isSelected={holdsHere} data-section-rail={group.key}>
+      <SideNavSection title={title} isHeaderHidden data-section={group.key}>
+        <SideNavItem label={title} icon={ic(1.75)} selectedIcon={ic(2.25)} isSelected={holdsHere} data-section-rail={group.key}>
           {group.items.map((i) => (
             <Item key={i.href} item={i} here={here} unanswered={unanswered} />
           ))}
@@ -140,14 +147,14 @@ function Section({
   }
   return (
     <SideNavSection
-      title={group.label}
+      title={title}
       data-section={group.key}
       endContent={
       <button
           type="button"
           onClick={onToggle}
           aria-expanded={shown}
-          aria-label={`${shown ? "Replier" : "Déplier"} ${group.label}`}
+          aria-label={shown ? t.fold(title) : t.unfold(title)}
           disabled={holdsHere}
           className="-my-2.5 -mr-3 flex size-11 items-center md:-my-0 md:-mr-1 md:size-6 justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-40"
           data-section-toggle={group.key}
@@ -178,12 +185,18 @@ function Section({
 
 function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCustomise: () => void }) {
   const { theme, setTheme } = useThemeChoice();
+  const { lang, setLang } = useAdminLang();
+  const t = SHELL_TEXT[lang];
+  const roleLabel = ROLE_TEXT[lang][role];
+  const pickLang = async (l: AdminLang) => {
+    if (l !== lang && !(await setLang(l))) toast(SHELL_TEXT[l].langFailed);
+  };
   // a UI SDK menu (ADR 0005): arrows, typeahead and Esc built in; a sheet on a phone
   return (
     <Menu>
       <MenuTrigger
         className="flex min-h-11 min-w-11 items-center justify-center rounded-full md:min-h-9 md:min-w-9"
-        aria-label={`${name}, ${ROLE_LABEL[role]} : menu du compte`}
+        aria-label={t.accountMenu(name, roleLabel)}
         data-user-menu
       >
         <Avatar name={name} size="sm" tooltip={false} />
@@ -191,30 +204,43 @@ function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCus
       <MenuContent align="end" className="w-60">
         <div className="px-2.5 pt-2 pb-1">
           <p className="text-sm font-semibold">{name}</p>
-          <p className="text-xs text-[var(--color-text-secondary)]">{ROLE_LABEL[role]}</p>
+          <p className="text-xs text-[var(--color-text-secondary)]">{roleLabel}</p>
         </div>
         <MenuSeparator />
         <MenuGroup>
-          <MenuGroupLabel>Thème</MenuGroupLabel>
-          <MenuRadioGroup<Theme> name="Thème" value={theme} onValueChange={(v) => v && setTheme(v)}>
-            {THEME_CHOICES.map(({ v, label, I }) => (
-              <MenuRadioItem key={v} value={v} label={label} closeOnSelect={false} data-theme-choice={v}>
+          <MenuGroupLabel>{t.theme}</MenuGroupLabel>
+          <MenuRadioGroup<Theme> name={t.theme} value={theme} onValueChange={(v) => v && setTheme(v)}>
+            {THEME_CHOICES.map(({ v, label, en, I }) => (
+              <MenuRadioItem key={v} value={v} label={lang === "en" ? en : label} closeOnSelect={false} data-theme-choice={v}>
                 <I aria-hidden="true" strokeWidth={1.75} size={16} />
+                {lang === "en" ? en : label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        {/* each language in its own words, with its code for a screen reader (lang on the item) */}
+        <MenuGroup>
+          <MenuGroupLabel>{t.language}</MenuGroupLabel>
+          <MenuRadioGroup<AdminLang> name={t.language} value={lang} onValueChange={(v) => v && void pickLang(v)}>
+            {LANG_CHOICES.map(({ v, label }) => (
+              <MenuRadioItem key={v} value={v} label={label} closeOnSelect={false} lang={v} data-lang-choice={v}>
+                <span aria-hidden="true" className="w-4 text-center text-[11px] font-semibold uppercase text-[var(--color-text-secondary)]">{v}</span>
                 {label}
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
         </MenuGroup>
         <MenuSeparator />
-        <MenuItem value="customise" label="Personnaliser le menu" onSelect={onCustomise} data-nav-customise>
+        <MenuItem value="customise" label={t.customise} onSelect={onCustomise} data-nav-customise>
           <PanelLeft aria-hidden="true" strokeWidth={1.75} size={16} />
-          Personnaliser le menu
+          {t.customise}
         </MenuItem>
         <MenuSeparator />
         {/* ends the person's session: an agent may not press it (data-agent-confirm) */}
-        <MenuItem value="signout" label="Se déconnecter" onSelect={() => void signOut()} data-agent-confirm data-signout>
+        <MenuItem value="signout" label={t.signOut} onSelect={() => void signOut()} data-agent-confirm data-signout>
           <LogOut aria-hidden="true" strokeWidth={1.75} size={16} />
-          Se déconnecter
+          {t.signOut}
         </MenuItem>
       </MenuContent>
     </Menu>
@@ -236,6 +262,7 @@ export function Shell({
   prefs: initialPrefs = DEFAULT_PREFS,
   children,
   nav,
+  adoptLang = null,
 }: {
   name: string;
   role: Role;
@@ -249,7 +276,14 @@ export function Shell({
   children: ReactNode;
   /** CON-72 previews only: try a new sidebar inside the real frame */
   nav?: ReactNode;
+  /** a language this person chose on another device (CON-97): this device takes it on */
+  adoptLang?: AdminLang | null;
 }) {
+  const { lang, adopt } = useAdminLang();
+  const t = SHELL_TEXT[lang];
+  useEffect(() => {
+    if (adoptLang) adopt(adoptLang);
+  }, [adoptLang, adopt]);
   const [ui, setUi] = useState(initialUi);
   // every change is saved at once in the cookie, so the next page load renders it server-side
   const save = useCallback((next: (u: Ui) => Ui) => {
@@ -282,6 +316,7 @@ export function Shell({
   // the person's own sidebar (CON-91): shown at once, saved shortly after the last change so a
   // drag that passes over five places writes once. The phone bar keeps the role's four primaries.
   const [prefs, setPrefs] = useState(initialPrefs);
+  const { saveFailed, resetFailed } = t;
   const [editing, setEditing] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const changePrefs = useCallback((p: NavPrefs) => {
@@ -289,15 +324,15 @@ export function Shell({
     if (pending.current) clearTimeout(pending.current);
     pending.current = setTimeout(async () => {
       pending.current = null;
-      if (!(await savePrefs(p)).ok) toast("Le menu n'a pas pu être enregistré. Réessayez.");
+      if (!(await savePrefs(p)).ok) toast(saveFailed);
     }, 400);
-  }, []);
+  }, [saveFailed]);
   const reset = useCallback(async () => {
     if (pending.current) clearTimeout(pending.current);
     pending.current = null;
     setPrefs(DEFAULT_PREFS);
-    if (!(await resetPrefs()).ok) toast("Le menu n'a pas pu être rétabli. Réessayez.");
-  }, []);
+    if (!(await resetPrefs()).ok) toast(resetFailed);
+  }, [resetFailed]);
   const defaults = useMemo(() => ({ primary: primaryFor(role), more: moreFor(role) }), [role]);
   const { primary, more } = applyPrefs(defaults, prefs, here);
   const bar = phoneBarFor(role);
@@ -318,11 +353,11 @@ export function Shell({
         isCollapsed: ui.rail,
         onCollapsedChange: (c: boolean) => save((u) => withRail(u, c)),
         hasButton: true,
-        buttonLabel: ui.rail ? "Déplier le menu ( [ )" : "Replier le menu ( [ )",
+        buttonLabel: ui.rail ? t.unfoldMenu : t.foldMenu,
       }}
       data-nav="side"
     >
-      <SideNavSection title="Principal" isHeaderHidden>
+      <SideNavSection title={t.main} isHeaderHidden>
         {primary.map((i) => (
           <Item key={i.href} item={i} here={here} unanswered={unanswered} />
         ))}
@@ -342,7 +377,7 @@ export function Shell({
 
   const topNav = (
     <TopNav
-      label="Barre du haut"
+      label={t.topBar}
       heading={<TopNavHeading heading="Interya" headingHref="/admin" />}
       endContent={
         <div className="flex items-center gap-1">
@@ -353,13 +388,13 @@ export function Shell({
             data-search-open
           >
             <Search aria-hidden="true" strokeWidth={1.75} size={16} />
-            <span className="flex-1 text-left">Rechercher…</span>
+            <span className="flex-1 text-left">{t.searchHint}</span>
             <Kbd keys="mod+k" />
           </button>
           <span className="md:hidden">
             <IconButton
               variant="ghost"
-              label="Rechercher"
+              label={t.search}
               icon={<Search aria-hidden="true" strokeWidth={1.75} size={18} />}
               onClick={openPalette}
               data-search-open
@@ -367,7 +402,7 @@ export function Shell({
           </span>
           <IconButton
             variant="ghost"
-            label="Notifications"
+            label={t.notifications}
             href="/admin/notifications"
             as={Link}
             icon={<Bell aria-hidden="true" strokeWidth={1.75} size={18} />}
@@ -401,7 +436,7 @@ export function Shell({
         </div>
       </AppShell>
       <nav
-        aria-label="Admin, raccourcis"
+        aria-label={t.shortcuts}
         className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--color-border)] bg-[var(--color-background-surface)] pb-[env(safe-area-inset-bottom)] md:hidden"
         data-nav="bar"
       >
@@ -430,9 +465,9 @@ export function Shell({
                   )}
                 </span>
                 <span className="max-w-full truncate text-[11px] leading-tight">
-                  {item.href === INBOX ? "Boîte" : item.label}
+                  {item.href === INBOX ? t.inboxShort : lang === "en" ? item.en : item.label}
                   {item.href === INBOX && unanswered > 0 && (
-                    <span className="sr-only">, {unanswered} sans réponse</span>
+                    <span className="sr-only">{t.unanswered(unanswered)}</span>
                   )}
                 </span>
               </>
@@ -465,7 +500,7 @@ export function Shell({
           })}
         </ul>
       </nav>
-      <NavEditor open={editing} onOpenChange={setEditing} sidebar={defaults} prefs={prefs} onChange={changePrefs} onReset={reset} />
+      <NavEditor lang={lang} open={editing} onOpenChange={setEditing} sidebar={defaults} prefs={prefs} onChange={changePrefs} onReset={reset} />
     </SavedCtx>
   );
 }
