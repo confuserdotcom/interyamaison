@@ -37,7 +37,7 @@ if (insErr) throw new Error(`web order: ${insErr.message}`);
 
 const screenRules = async (b, name) => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll("main button, main a.btn")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim().slice(0, 30))`);
+  const small = await b.ev(`[...document.querySelectorAll(":is(main, [role=main]) button, :is(main, [role=main]) a.btn")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
 };
 

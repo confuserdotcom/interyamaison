@@ -20,12 +20,11 @@ if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase 
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
-// the admin has no <main> yet (CON-115); the page's own part is the parent of its <h1>.
-// A search box's tap target is its wrapper (the Astryx input inside is text height).
+// The page's own part is the shell's [role=main] (Astryx AppShell renders a div with the role,
+// not a <main> tag). A search box's tap target is its wrapper (the Astryx input inside is text height).
 const screen = async (b, name) => {
-  await b.ev("(() => { document.querySelector('h1').closest('header').parentElement.setAttribute('data-page', ''); return true; })()");
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
-  const small = await b.ev(`[...document.querySelectorAll("[data-page] button, [data-page] a[class*=min-h-11], [data-page] input:not([type=hidden]), [data-page] textarea")]
+  const small = await b.ev(`[...document.querySelectorAll("[role=main] :is(button, a[class*=min-h-11], input:not([type=hidden]), textarea)")]
     .filter((e) => e.offsetParent).map((e) => e.type === "checkbox" && e.closest("label") ? e.closest("label") : e.type === "search" ? e.parentElement : e)
     .filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px")`);
   check(small.length === 0, `${tag} ${name}: every control is big enough to tap (${small.join(", ")})`);
