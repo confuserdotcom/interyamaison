@@ -17,6 +17,7 @@ export { DataList, type ListTab } from "./DataList";
 export { ListSkeleton } from "./ListSkeleton";
 export { MotionList } from "./MotionList";
 export { PageHeader, type Crumb } from "./PageHeader";
+export { SelectBox, SelectionBar, useSelection, type RowSelect } from "./selection";
 export { Sheet } from "./Sheet";
 export { StatusStepper } from "./StatusStepper";
 export { StickyAction } from "./StickyAction";
