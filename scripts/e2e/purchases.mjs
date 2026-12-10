@@ -107,7 +107,7 @@ check(await s.ev(`!!document.querySelector('[data-purchase="${number}"]')`), `${
 check(!(await s.ev("!!document.querySelector('[data-purchase-new]')")), `${tag} staff: can't write a purchase order`);
 await screen(s, "purchase list");
 await s.go(`${base}/admin/stock/commandes/${number}`);
-check(!(await s.ev("document.querySelector('main').innerText.includes('MAD')")), `${tag} staff: no price on the purchase order`);
+check(!(await s.ev("document.querySelector('main, [role=main]').innerText.includes('MAD')")), `${tag} staff: no price on the purchase order`);
 check(!(await s.ev("!!document.querySelector('[data-send-panel]')")), `${tag} staff: no send panel`);
 await screen(s, "receive");
 const rl = async (id) => s.ev(`[...document.querySelectorAll('[data-receive-line]')].find((e) => e.innerText.includes(${JSON.stringify(id)}))?.dataset.receiveLine`);
@@ -117,7 +117,7 @@ await s.fill(`[data-receive-line="${gl}"] [data-receive-qty]`, "5");
 await s.fill(`[data-receive-line="${ll}"] [data-receive-qty]`, "");
 await s.click("[data-receive-save]");
 check(await s.wait("document.querySelector('[data-purchase-status]')?.dataset.purchaseStatus === 'partial'", 10000), `${tag} receive: part of it, "Reçu en partie"`);
-check((await text(s, "main .alert-ok")).includes("Le reste est attendu"), `${tag} receive: says the rest is expected`);
+check((await text(s, ":is(main, [role=main]) .alert-ok")).includes("Le reste est attendu"), `${tag} receive: says the rest is expected`);
 check(await onHand(glass) === 6, `${tag} receive: the glass on the shelf went from 1 to 6 m²`);
 check(await s.wait(`document.querySelector('[data-receive-line="${gl}"] [data-receive-qty]')?.value === '4,5'`, 5000), `${tag} receive: the rest, 4,5 m², is still expected`);
 await s.click("[data-receive-save]");
