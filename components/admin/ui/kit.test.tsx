@@ -133,3 +133,12 @@ describe("toast", () => {
     expect(await screen.findByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 });
+
+describe("looks", () => {
+  test("buttons and fields are 44 px on phone, and a primary link keeps its text colour over admin.css", async () => {
+    const { fieldLook, primaryLook, quietLook } = await import("./looks");
+    for (const look of [primaryLook, quietLook, fieldLook]) expect(look).toMatch(/(^| )min-h-11( |$)/);
+    expect(primaryLook).toContain("text-[var(--color-on-accent)]!");
+    expect(fieldLook).toContain("text-base");
+  });
+});
