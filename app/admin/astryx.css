@@ -168,4 +168,7 @@
 /* CON-91: the page that is open whose entry the person hid. It stays in the sidebar while open,
    greyed, so the sidebar never jumps under them; it leaves on the next page. */
 [data-muted] { opacity: 0.5; }
-[data-muted]:is(:hover, :focus-visible, [aria-current="page"]) { opacity: 0.75; }
+[data-muted]:is(:hover, :focus-within) { opacity: 0.8; }
+
+/* the editor's section labels match the sidebar's (the admin's h3 rule would make them body size) */
+[data-nav-editor] h3.pref-h { font: 500 0.75rem/1.4 var(--font-text, inherit); color: var(--color-text-secondary); padding-bottom: 4px; margin: 0; }

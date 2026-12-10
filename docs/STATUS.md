@@ -13,7 +13,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Testing audit and strategy | `alaerattale001/con-98-testing-audit-and-strategy-what-each` | CON-98 | PR open, merge on green CI. Adds money property tests, a gate test for every server action and admin route, a DB test, `docs/quality/TESTING_AUDIT.md` and `TESTING_STRATEGY.md`. Bugs found and pinned with `it.fails`: CON-99 (checkout stores unpriced variant, finish, zone, detail), CON-101 (staff and artisans read purchase prices). Filed: CON-100 (no rate limit on checkout and leads), CON-102 (nightly e2e), CON-103 (baselines). |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Admin theme: neutral black and white | `alaerattale001/con-104-admin-theme-neutral-black-and-white` | CON-104 | PR open, merge on green CI. No migration. CON-90 merged (#172), its migration live. Next: CON-91, CON-97. |
+| Each person's sidebar | `alaerattale001/con-91-sidebar-each-person-hides-shows-and` | CON-91 | PR open, merge on green CI. Migration `20261220000101_admin_prefs` applied locally only: live needs the owner's yes (asked via site-1d). Until it is live, the admin reads no row and shows the role's sidebar; saving fails with a toast. Next: CON-97. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -80,6 +80,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Prices (owner-approved 2026-12-09, provisional, editable in Admin > Boutique > Prix): spacer 40 DH each, raised glass +10 % of the glass, double line +60 % of the frame. No migration.
 - Shown in the 3D model (spacer bars, riser under raised glass, a second moulding), the flat view, the request picture and rows, and the BOM (double line = twice the moulding; spacers have no stock kind yet).
 - Checks: `npm run check` green (1166 tests); `frame-outline` e2e extended, ALL PASSED at 1440×900 and 390×844 (phone clicks during the close-up flight now retry); `studio-link` passes.
+### 2026-12-10: each person hides, shows and orders their sidebar (CON-91)
+
+- Done: `admin_prefs` table with RLS and db tests; account menu > "Personnaliser le menu" (switch, drag, arrows per entry, "Rétablir"); a hidden page stays reachable by ⌘K and its link and shows greyed while open. ADR 0007 "As built".
+- Checks: `npm run check` green; `scripts/e2e/nav-prefs.mjs` ALL PASSED at 1440×900 and 390×844 (another person's sidebar is checked with the artisan: the manager's login needs a TOTP code the script does not reach).
+- Live: migration not applied. Waiting for the owner's yes. Demo waits on CON-54.
+- Next step: apply `supabase/migrations/20261220000101_admin_prefs.sql` live once the owner says yes, then CON-97.
+
 ### 2026-12-10: the admin in black and white (CON-104)
 
 - Done: the admin drops the shop's brass, warm greys, Manrope and Bodoni. Pure greys, ink as the accent, the device's own font, light and dark; status colours unchanged. The public site is untouched. ADR 0011; `docs/ADMIN-DESIGN.md` tokens updated.

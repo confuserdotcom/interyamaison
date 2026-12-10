@@ -134,12 +134,12 @@ export function NavEditor({
       }
     >
       <p className="text-sm text-[var(--color-text-secondary)]">{t.intro}</p>
-      <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto" data-nav-editor>
+      <div className="-mx-1 flex max-h-[60vh] flex-col gap-4 overflow-y-auto px-1 sm:max-h-[calc(75vh-220px)]" data-nav-editor>
         {sections.map((s) => {
           const keys = s.items.map((i) => i.key);
           return (
             <section key={s.key} aria-labelledby={`pref-${s.key}`} data-pref-section={s.key}>
-              <h3 id={`pref-${s.key}`} className="pb-1 text-xs font-semibold tracking-wide text-[var(--color-text-secondary)] uppercase">
+              <h3 id={`pref-${s.key}`} className="pref-h">
                 {s.label}
               </h3>
               <Reorder.Group
