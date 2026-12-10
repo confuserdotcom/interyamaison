@@ -13,7 +13,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 | Testing audit and strategy | `alaerattale001/con-98-testing-audit-and-strategy-what-each` | CON-98 | PR open, merge on green CI. Adds money property tests, a gate test for every server action and admin route, a DB test, `docs/quality/TESTING_AUDIT.md` and `TESTING_STRATEGY.md`. Bugs found and pinned with `it.fails`: CON-99 (checkout stores unpriced variant, finish, zone, detail), CON-101 (staff and artisans read purchase prices). Filed: CON-100 (no rate limit on checkout and leads), CON-102 (nightly e2e), CON-103 (baselines). |
 | Admin v2: five roles and permission matrix | `feat/admin-v2` (worktree `../site-admin-v2`) | CON-34 | **Frozen** until the owner releases it. Its worktree has uncommitted changes: do not touch. |
 | Admin redesign, one area per PR | CON-42 part 2 (one Orders list, atelier + web, with a stage filter): PR from `alaerattale001/con-42-part-2-one-orders-list`, merge on green CI. Then CON-43 | CON-42, CON-43 | Merged: #118 (CON-39), #120 (CON-40), #125 (CON-46), #135 (CON-41 Inbox), #138 (CON-66), #141 (CON-42 part 1). |
-| Each person's sidebar | `alaerattale001/con-91-sidebar-each-person-hides-shows-and` | CON-91 | PR #183, merge on green CI. Migration `20261220000101_admin_prefs` live 2026-12-10 (owner's yes via site-1d). Next: CON-97. |
+| Admin language (fr/en) per person | `alaerattale001/con-97-admin-staff-language-setting-fren` | CON-97 | PR open, merge on green CI. Migration `20261221000101_admin_prefs_lang` needs the owner's yes for live. Page bodies: CON-109 to CON-113. CON-91 (sidebar) merged as #183. |
 
 Merged on 2026-12-03, with the owner's yes:
 
@@ -71,9 +71,18 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
+- CON-97 admin language (live): `20261221000101_admin_prefs_lang.sql` needs the owner's yes before it is applied (asked through site-1d). Until then picking a language on live shows "could not save" and nothing changes; the sidebar still loads (the layout reads `admin_prefs` with `*`).
 - CON-80 promotions admin: `20261221000001_promotions_admin.sql` needs the owner's yes before it is applied to live (asked through site-1d). Until then the live page `/admin/boutique/promotions` errors, because `promotion_limits` and `promotion_results()` are missing there.
 
 ## Session log
+
+### 2026-12-10: admin language per person (CON-97)
+
+- Account menu > "Langue" / "Language": fr or en, per person. Cookie `adm-lang` for the first byte, `admin_prefs.lang` for other devices (ADR 0007, "As built: admin language").
+- The frame is translated (sidebar, top bar, account menu, phone bar) and Astryx follows the choice. Page bodies are still French: CON-109 to CON-113, one area each.
+- `lib/admin/strings-parity.test.ts` fails when a `{ fr, en }` table lacks a key on one side.
+- Checked: `npm run check`, `npm run test:db` (prefs), `scripts/e2e/admin-lang.mjs` and `nav-prefs.mjs` at 1440×900 and 390×844.
+- Next: owner's yes for `20261221000101_admin_prefs_lang` on live, then CON-74.
 
 ### 2026-12-10: checkout stores only what it priced (CON-99)
 
