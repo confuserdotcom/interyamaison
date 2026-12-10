@@ -1,0 +1,117 @@
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { formatPhone } from "@/lib/admin/phone";
+import { formatDay } from "@/lib/admin/time";
+import { formatMAD } from "@/lib/money";
+import { type ListRow, webLeft, webPill, webStatusLabel } from "@/lib/orders/list";
+import { ORDER_STATUS, orderPill } from "@/lib/quotes/labels";
+import { waited } from "@/lib/requests/labels";
+import { mad } from "@/lib/shop/order";
+
+// Order rows, shared by the Orders list and a client's page (CON-74), so an order reads the
+// same wherever it shows: a table from `sm` up, cards on a phone.
+
+/** state pills for one row, the same on the table and on the phone card */
+export function Pills({ r }: { r: ListRow }) {
+  if (r.kind === "web") {
+    const o = r.row;
+    return (
+      <>
+        <span className={webPill(o.status)}>{webStatusLabel(o.status)}</span>
+        {o.has_estimate && <span className="pill">Prix à confirmer</span>}
+        {o.status !== "cancelled" && o.payment_status === "paid" && <span className="pill pill-ok">Payée</span>}
+      </>
+    );
+  }
+  const o = r.row;
+  return (
+    <>
+      <span className={orderPill(o.status)}>{ORDER_STATUS[o.status]}</span>
+      {o.held_c > 0 && <span className="pill pill-brass">Chez le coursier</span>}
+      {o.status !== "cancelled" && o.left_c === 0 && o.held_c === 0 && <span className="pill pill-ok">Payée</span>}
+    </>
+  );
+}
+
+/** what is left to collect, or null */
+export function left(r: ListRow): string | null {
+  if (r.kind === "web") {
+    const n = webLeft(r.row);
+    return n === null ? null : mad(n);
+  }
+  return r.row.status !== "cancelled" && r.row.left_c > 0 ? formatMAD(r.row.left_c) : null;
+}
+const clientOf = (r: ListRow) => (r.kind === "web" ? r.row.customer_name : r.row.client_name);
+const phoneOf = (r: ListRow) => (r.kind === "web" ? r.row.phone : r.row.client_phone);
+const dueOf = (r: ListRow) => (r.kind === "web" ? null : r.row.due_on);
+
+/**
+ * The rows. `client` false drops the client column and names, for a page that is already
+ * one client's.
+ */
+export function OrderRows({ items, now, caption, client = true }: { items: ListRow[]; now: Date; caption: string; client?: boolean }) {
+  return (
+    <>
+      <div className="dt-wrap">
+        <table className="dt" data-orders-table>
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Commande</th>
+              {client && <th scope="col">Client</th>}
+              <th scope="col">État</th>
+              <th scope="col" className="num">Reste</th>
+              <th scope="col">Promise le</th>
+              <th scope="col" className="num">Âge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((r) => {
+              const phone = phoneOf(r);
+              const due = dueOf(r);
+              return (
+                <tr key={r.key} data-order-row={r.number} data-source={r.kind}>
+                  <td className="ref">
+                    <a className="dt-main" href={r.href}>{r.number}</a>
+                    {r.kind === "web" && <span className="sub">Site</span>}
+                  </td>
+                  {client && <td className="main-cell">{clientOf(r)}{phone && <span className="sub">{formatPhone(phone)}</span>}</td>}
+                  <td><span className="pills"><Pills r={r} /></span></td>
+                  <td className="num">{left(r) ?? "—"}</td>
+                  <td className="ref">{due ? formatDay(due) : "—"}</td>
+                  <td className="num meta">{waited(r.created_at, now)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <ul className="list inbox dt-cards">
+        {items.map((r) => {
+          const phone = phoneOf(r);
+          const due = dueOf(r);
+          const rest = left(r);
+          return (
+            <li key={r.key} data-order={r.number} data-source={r.kind}>
+              <Link href={r.href} className="inbox-row">
+                <span className="inbox-top">
+                  <strong>{client ? clientOf(r) : r.number}</strong>
+                  <span className="age">{waited(r.created_at, now)}</span>
+                </span>
+                <span className="inbox-sub">
+                  {client && <span>{r.number}</span>}
+                  {r.kind === "web" && <span className="meta">Site</span>}
+                  <Pills r={r} />
+                  {rest && <span className="meta">Reste {rest}</span>}
+                  {due && <span className="meta">Promise le {formatDay(due)}</span>}
+                  {client && phone && <span className="meta">{formatPhone(phone)}</span>}
+                </span>
+                <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

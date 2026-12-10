@@ -1,18 +1,14 @@
-import { ChevronRight, Package, Search } from "lucide-react";
+import { Package, Search } from "lucide-react";
 import Link from "next/link";
-import { formatPhone } from "@/lib/admin/phone";
-import { formatDay } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
-import { formatMAD } from "@/lib/money";
 import {
-  type AtelierRow, type ListRow, STAGES, type Stage, WEB_UNPAID_PAYMENTS, type WebRow,
-  atelierStatuses, mergePage, stageOf, webLeft, webPill, webSearchFilter, webStatusLabel, webStatuses,
+  ATELIER_COLS, type AtelierRow, STAGES, type Stage, WEB_COLS, WEB_UNPAID_PAYMENTS, type WebRow,
+  atelierStatuses, mergePage, stageOf, webSearchFilter, webStatuses,
 } from "@/lib/orders/list";
-import { ORDER_STATUS, orderPill } from "@/lib/quotes/labels";
-import { searchFilter, waited } from "@/lib/requests/labels";
-import { mad } from "@/lib/shop/order";
+import { searchFilter } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
+import { OrderRows } from "./OrderRows";
 
 export const metadata = { title: "Commandes" };
 
@@ -24,43 +20,6 @@ const href = (cur: Sp, patch: Sp) => {
   const s = p.toString();
   return `/admin/orders${s ? `?${s}` : ""}`;
 };
-const ATELIER_COLS = "id, number, status, left_c, held_c, due_on, created_at, client_name, client_phone";
-// `orders(id)` is the atelier order a web order was turned into (CON-24). Such a web order is
-// left out with `.is("orders", null)`: it is listed once, as that atelier order.
-const WEB_COLS = "ref, status, payment_status, total, paid, created_at, customer_name, phone, city, has_estimate, orders(id)";
-
-/** state pills for one row, the same on the table and on the phone card */
-function Pills({ r }: { r: ListRow }) {
-  if (r.kind === "web") {
-    const o = r.row;
-    return (
-      <>
-        <span className={webPill(o.status)}>{webStatusLabel(o.status)}</span>
-        {o.has_estimate && <span className="pill">Prix à confirmer</span>}
-        {o.status !== "cancelled" && o.payment_status === "paid" && <span className="pill pill-ok">Payée</span>}
-      </>
-    );
-  }
-  const o = r.row;
-  return (
-    <>
-      <span className={orderPill(o.status)}>{ORDER_STATUS[o.status]}</span>
-      {o.held_c > 0 && <span className="pill pill-brass">Chez le coursier</span>}
-      {o.status !== "cancelled" && o.left_c === 0 && o.held_c === 0 && <span className="pill pill-ok">Payée</span>}
-    </>
-  );
-}
-/** what is left to collect, or null */
-function left(r: ListRow): string | null {
-  if (r.kind === "web") {
-    const n = webLeft(r.row);
-    return n === null ? null : mad(n);
-  }
-  return r.row.status !== "cancelled" && r.row.left_c > 0 ? formatMAD(r.row.left_c) : null;
-}
-const clientOf = (r: ListRow) => (r.kind === "web" ? r.row.customer_name : r.row.client_name);
-const phoneOf = (r: ListRow) => (r.kind === "web" ? r.row.phone : r.row.client_phone);
-const dueOf = (r: ListRow) => (r.kind === "web" ? null : r.row.due_on);
 
 // One list for every order (CON-42): atelier orders (from an accepted quote) and web orders
 // (bought on the site), on the same stages, newest first.
@@ -166,66 +125,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<S
         </p>
       ) : items.length > 0 && (
         <>
-        <div className="dt-wrap">
-          <table className="dt" data-orders-table>
-            <caption className="sr-only">Commandes de l&apos;atelier et du site, les plus récentes d&apos;abord</caption>
-            <thead>
-              <tr>
-                <th scope="col">Commande</th>
-                <th scope="col">Client</th>
-                <th scope="col">État</th>
-                <th scope="col" className="num">Reste</th>
-                <th scope="col">Promise le</th>
-                <th scope="col" className="num">Âge</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((r) => {
-                const phone = phoneOf(r);
-                const due = dueOf(r);
-                return (
-                  <tr key={r.key} data-order-row={r.number} data-source={r.kind}>
-                    <td className="ref">
-                      <a className="dt-main" href={r.href}>{r.number}</a>
-                      {r.kind === "web" && <span className="sub">Site</span>}
-                    </td>
-                    <td className="main-cell">{clientOf(r)}{phone && <span className="sub">{formatPhone(phone)}</span>}</td>
-                    <td><span className="pills"><Pills r={r} /></span></td>
-                    <td className="num">{left(r) ?? "—"}</td>
-                    <td className="ref">{due ? formatDay(due) : "—"}</td>
-                    <td className="num meta">{waited(r.created_at, now)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <ul className="list inbox dt-cards">
-          {items.map((r) => {
-            const phone = phoneOf(r);
-            const due = dueOf(r);
-            const rest = left(r);
-            return (
-              <li key={r.key} data-order={r.number} data-source={r.kind}>
-                <Link href={r.href} className="inbox-row">
-                  <span className="inbox-top">
-                    <strong>{clientOf(r)}</strong>
-                    <span className="age">{waited(r.created_at, now)}</span>
-                  </span>
-                  <span className="inbox-sub">
-                    <span>{r.number}</span>
-                    {r.kind === "web" && <span className="meta">Site</span>}
-                    <Pills r={r} />
-                    {rest && <span className="meta">Reste {rest}</span>}
-                    {due && <span className="meta">Promise le {formatDay(due)}</span>}
-                    {phone && <span className="meta">{formatPhone(phone)}</span>}
-                  </span>
-                  <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <OrderRows items={items} now={now} caption="Commandes de l'atelier et du site, les plus récentes d'abord" />
         <TableKeys />
         </>
       )}
