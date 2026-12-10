@@ -1,6 +1,6 @@
 "use client";
 
-import { type MirrorSpec, shapeOutline, spots } from "@/lib/mirror";
+import { type MirrorSpec, hasPanel, outerOutline, shapeOutline, spots } from "@/lib/mirror";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
 import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
@@ -24,11 +24,13 @@ export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec
           <rect x={sx(furniture.x - furniture.w / 2)} y={sy(furniture.top)} width={furniture.w} height={furniture.top} fill="#7b5a3c" opacity={0.85} />
         )}
         {!piece && spots(spec).map((p, i) => {
-          const pts = shapeOutline(spec, 48);
           const base = spec.mount === "wall" ? spec.y + p.dy : 0;
           // outline is in metres, centred, y up: move it to the mirror's centre on the wall
-          const d = pts.map(([x, y], k) => `${k ? "L" : "M"}${sx(p.x + x * 100).toFixed(1)} ${sy(base + spec.height / 2 + y * 100).toFixed(1)}`).join(" ") + "Z";
-          return <path key={i} d={d} fill="#dfe4e6" stroke={spec.frame === "none" ? "#b9c0c4" : frame} strokeWidth={spec.frame === "none" ? 1 : 4} />;
+          const path = (pts: [number, number][]) => pts.map(([x, y], k) => `${k ? "L" : "M"}${sx(p.x + x * 100).toFixed(1)} ${sy(base + spec.height / 2 + y * 100).toFixed(1)}`).join(" ") + "Z";
+          const glass = <path d={path(shapeOutline(spec, 48))} fill="#dfe4e6" stroke={spec.frame === "none" ? "#b9c0c4" : frame} strokeWidth={spec.frame === "none" ? 1 : hasPanel(spec) ? 1.5 : 4} />;
+          // a frame of its own outline (CON-71): the panel first, the glass set in it
+          if (!hasPanel(spec)) return <g key={i}>{glass}</g>;
+          return <g key={i}><path d={path(outerOutline(spec, 48))} fill="#a98457" stroke={frame} strokeWidth={4} />{glass}</g>;
         })}
         {piece && piece.kind !== "wallpaper" && box && (
           <g transform={`rotate(${rot} ${sx(box.x)} ${sy(box.y + box.h / 2)})`}>

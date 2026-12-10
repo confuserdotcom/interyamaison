@@ -38,3 +38,22 @@ describe("a saved design in the admin", () => {
     expect((Math.max(...ys) - Math.min(...ys)) / (Math.max(...xs) - Math.min(...xs))).toBeCloseTo(2, 0);
   });
 });
+
+describe("a mirror in a frame of its own outline (CON-71)", () => {
+  const s = normalize({ ...DEFAULT_SPEC, shape: "round", frame: "oak", fo: "square", pm: 10, width: 90, height: 90 });
+
+  test("gives the panel's size, the frame's outline and the glass's own size, in fr and en", () => {
+    const fr = Object.fromEntries(designRows(s, "fr"));
+    expect(fr["Dimensions"]).toBe("90 × 90 cm");
+    expect(fr["Forme du cadre"]).toBe("Carré, panneau de 10 cm");
+    expect(fr["Miroir"]).toMatch(/^Ronde, 70 cm de diamètre$/);
+    const en = Object.fromEntries(designRows(s, "en"));
+    expect(en["Frame shape"]).toBe("Square, 10 cm panel");
+  });
+
+  test("draws the panel round the glass", () => {
+    const p = designPicture(s);
+    expect(p.framed).toBe(true);
+    expect(p.outer).not.toBe(p.glass);
+  });
+});

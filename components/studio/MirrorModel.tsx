@@ -7,7 +7,7 @@ import { FRONT_BAND, FRONT_GLOW, glowBand, ledLevels, ringBand } from "@/lib/glo
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, offset, placement, shapeOutline } from "@/lib/mirror";
+import { FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, type ToneId, glassDepth, hasPanel, offset, outerOutline, placement, shapeOutline } from "@/lib/mirror";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
@@ -99,6 +99,9 @@ type Props = {
   resolution: number;
 };
 
+/** m from the wall to the panel's face: just behind the glass, which sits on it (CON-71) */
+const PANEL_FRONT = glassDepth(true) - 0.0015;
+
 export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution }: Props) {
   const h = spec.height / 100;
   const pivot = useRef<THREE.Group>(null);
@@ -110,9 +113,16 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
 
   const geo = useMemo(() => {
     // finer than the maths needs: the close-up is near enough to see a curve break into facets
-    const o = shapeOutline({ shape: spec.shape, width: spec.width, height: spec.height, custom: spec.custom }, SMOOTH);
-    const ring = toShape(offset(o, FRAME_WIDTH[spec.thickness]));
-    ring.holes.push(new THREE.Path(v2(offset(o, -0.002))));
+    const dims = { shape: spec.shape, width: spec.width, height: spec.height, custom: spec.custom, frame: spec.frame, fo: spec.fo, pm: spec.pm };
+    // o is the glass; edge is the outside, the panel when the frame has its own outline (CON-71)
+    const o = shapeOutline(dims, SMOOTH);
+    const panelled = hasPanel(dims);
+    const edge = panelled ? outerOutline(dims, SMOOTH) : o;
+    const ring = toShape(offset(edge, FRAME_WIDTH[spec.thickness]));
+    ring.holes.push(new THREE.Path(v2(offset(edge, -0.002))));
+    // the panel between frame and glass: a board of the frame's finish, the glass's shape cut out
+    const board = toShape(edge);
+    board.holes.push(new THREE.Path(v2(o)));
     const extrude = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 };
     const visible = framed ? offset(o, -PANE_INSET) : o;
     const strip = bevelStrip(visible);
@@ -120,27 +130,29 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     chamfer.setAttribute("position", new THREE.BufferAttribute(strip.positions, 3));
     chamfer.setIndex(strip.index);
     chamfer.computeVertexNormals();
-    const g = glowBand(o);
+    const g = glowBand(edge);
     const halo = new THREE.BufferGeometry();
     halo.setAttribute("position", new THREE.BufferAttribute(g.positions, 3));
     halo.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(Array.from(g.strength).flatMap((k) => [k, k, k])), 3));
     halo.setIndex(g.index);
     return {
-      glass: new THREE.ShapeGeometry(toShape(o)),
+      // the backing board: the whole outside, so nothing behind the mirror shows through
+      back: new THREE.ShapeGeometry(toShape(edge)),
+      panel: panelled ? new THREE.ExtrudeGeometry(board, { bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, depth: PANEL_FRONT - 0.003, UVGenerator: mouldingUV(edge) }) : null,
       // the visible pane: in a frame it stops just inside the opening, so the
       // frame's inner wall never cuts through it (that showed as a dotted line)
       pane: new THREE.ShapeGeometry(toShape(visible)),
       // with a bevel, the flat face stops where the chamfer starts
       face: new THREE.ShapeGeometry(toShape(strip.inner)),
       chamfer,
-      frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH, UVGenerator: mouldingUV(o) }),
+      frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH, UVGenerator: mouldingUV(edge) }),
       // a frameless mirror still has a body: the glass on its backing
       slab: new THREE.ExtrudeGeometry(toShape(o), { ...extrude, bevelSize: 0.0015, bevelThickness: 0.0015, depth: 0.012 }),
       ledGlow: band(o, FRONT_GLOW),
       ledStrip: band(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, framed]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();
@@ -193,9 +205,15 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           )}
 
           {/* the backing board: nothing behind the mirror shows through it */}
-          <mesh geometry={geo.glass} position={[0, 0, 0.001]}>
+          <mesh geometry={geo.back} position={[0, 0, 0.001]}>
             <meshBasicMaterial color="#2a2622" />
           </mesh>
+
+          {geo.panel && (
+            <mesh geometry={geo.panel} castShadow receiveShadow>
+              <meshStandardMaterial key={`panel-${spec.frame}-${!!real}`} {...frameMaterial(spec.frame as FrameId, real)} />
+            </mesh>
+          )}
 
           {framed ? (
             <mesh geometry={geo.frame} castShadow>
