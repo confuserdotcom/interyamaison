@@ -1005,6 +1005,20 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"promotion_limits": {
+                  Row: {
+                    "id": number,"max_amount": number,"max_percent": number,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: number,"max_amount"?: number,"max_percent"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "id"?: number,"max_amount"?: number,"max_percent"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+
+                  ]
                 },"promotions": {
                   Row: {
                     "active": boolean,"banner": Json,"categories": string[],"code": string | null,"created_at": string,"ends_at": string | null,"id": string,"kind": string,"name": string,"products": string[],"scope": string,"starts_at": string,"updated_at": string,"updated_by": string | null,"value": number,"version": number
@@ -1961,6 +1975,9 @@ isOneToOne: false
                            },
 "orphan_files":
 { Args: { "p_bucket": string,"p_limit"?: number,"p_older"?: unknown }; Returns: string[]
+                           },
+"promotion_results":
+{ Args: never; Returns: { "discount": number,"orders": number,"pieces": number,"promotion_id": string,"sales": number }[]
                            },
 "publish_shop_rates":
 { Args: { "p_expected_version": number,"p_note"?: string,"p_rates": Json,"p_restored_from"?: string }; Returns: number

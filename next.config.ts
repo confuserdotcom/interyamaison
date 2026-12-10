@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 /**
@@ -63,4 +64,11 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+/**
+ * Readable stack traces in Sentry (CON-105): with SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT set
+ * in Vercel, the build uploads its source maps to Sentry and deletes them from the public files.
+ * Without the token the build is exactly as before.
+ */
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(config, { silent: !process.env.CI, telemetry: false, widenClientFileUpload: true, suppressOnRouterTransitionStartWarning: true })
+  : config;

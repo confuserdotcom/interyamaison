@@ -2,7 +2,7 @@
 
 The live handover. Every session updates this file before it ends. Newest notes go at the top of "Session log".
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is green and the PR's own "before merge" steps are done. Remote databases, secret keys and production data still need a yes each time.
 
@@ -67,8 +67,11 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 
 ## Blocked, or waiting for the owner
 
+- Sentry (CON-105): code is ready and does nothing until the owner adds `NEXT_PUBLIC_SENTRY_DSN` in Vercel; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` add readable stack traces (`docs/admin-setup.md`).
+
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
+- CON-80 promotions admin: `20261221000001_promotions_admin.sql` needs the owner's yes before it is applied to live (asked through site-1d). Until then the live page `/admin/boutique/promotions` errors, because `promotion_limits` and `promotion_results()` are missing there.
 
 ## Session log
 
@@ -79,6 +82,13 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Checks: `npm run check` green (1202 tests). `scripts/e2e/shop.mjs` places an order and reaches the confirmation page at 1440×900 and 390×844. That script, `price-parity.mjs` and `promotions.mjs` also have failures that fail the same way on main in this worktree (no local database configured; a dev-mode hydration warning), so they are not from this change.
 - Not done: the cart does not mark a line the catalogue stopped selling; the checkout message asks the client to remove it.
 - Owner said yes to merge on 2026-12-10 (AGENTS.md: payment flows). Next step: none; a cart badge for lines no longer sold would be a new issue.
+### 2026-12-10: Sentry catches page crashes, without client data (CON-105)
+
+- New error pages: `app/[lang]/error.tsx` and `app/global-error.tsx` (fr/en, "try again" and "home", 44 px), `app/admin/(app)/error.tsx` (menu stays, retry or dashboard). A crash in the browser goes to Sentry; a server crash was already reported by `onRequestError` and is not sent twice.
+- Sentry 11 collects cookies, bodies, query strings, local variables and database values by default. `lib/observability/sentry.ts` switches each off; `scrub.ts` removes e-mails, phone numbers, `/suivi/` and `/payer/` tokens and query strings from whatever is left. Both tested.
+- Source maps upload, and `release` = commit, only when `SENTRY_AUTH_TOKEN` is set (`next.config.ts`).
+- Checks: `npm run check` green (1190 tests); build and `check:secrets` clean; a forced crash (temporary route, removed) showed the right page at 1440×900 and 390×844, fr and en, including a crash of the root layout. The admin error page was type-checked, not opened in a browser (needs a signed-in session).
+- Next: the owner sets the Sentry variables in Vercel; then trigger one error on a preview and read it in Sentry to confirm nothing personal arrives.
 
 ### 2026-12-09: frame extras: open on spacers, raised glass, double line (CON-84)
 
@@ -95,6 +105,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `app/fonts/manrope-latin.woff2` deleted (unused, owner's yes); PDFs keep their own Manrope files.
 - Not done: the `--a-brass*` names stay (ink values); renaming is a later clean-up.
 - Next step: CON-91.
+### 2026-12-10: promotions admin (CON-80)
+
+- Page `/admin/boutique/promotions` (Prix section in the sidebar, "Promotions" in the shop tabs). Tabs En cours / À venir / Terminées; create and edit in a side sheet with a live preview priced by `priceFor` (each covered product at its smallest size, before and after); a warning from 30 % off; Arrêter asks first; Remettre en route; each row shows orders, takings and discount given.
+- Owner's decisions (ADR 0006): a cap set by the owner, 50 % and 500 DH to start, 90 % stays the hard ceiling. Owner and manager run promotions; the accountant reads them and their results; only the owner changes the cap, after the second step.
+- Migration `20261221000001_promotions_admin.sql`: `promotion_limits` (one row, RLS), a trigger that refuses a promotion over the cap (`promotion_over_cap`), history rows in `activity` for promotions and the cap, `promotion_results()` from `shop_orders.lines`. Applied to live 2026-12-10 with the owner's yes (relayed by site-1d), verified: cap 50 % / 500 DH, RLS on.
+- The hourly cron refreshes the shop cache when a promotion started or ended in the last 65 minutes (`turnedSince` in `lib/shop/promoAdmin.ts`), so a planned sale shows on time.
+- Tests: `lib/shop/promoAdmin.test.ts`, `lib/admin/nav.test.ts`, `tests/db/promotions_admin.test.ts` (6), browser `npm run e2e:promotions-admin` (23 checks at 1440×900 and 390×844).
+- Merged (#178). Next step: open the page on live as the owner.
 
 ### 2026-12-09: saved views (CON-90)
 
