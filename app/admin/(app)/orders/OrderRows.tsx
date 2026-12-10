@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { PAYMENT_LABEL } from "@/lib/admin/orders";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
 import { formatMAD } from "@/lib/money";
@@ -45,6 +46,10 @@ export function left(r: ListRow): string | null {
 const clientOf = (r: ListRow) => (r.kind === "web" ? r.row.customer_name : r.row.client_name);
 const phoneOf = (r: ListRow) => (r.kind === "web" ? r.row.phone : r.row.client_phone);
 const dueOf = (r: ListRow) => (r.kind === "web" ? null : r.row.due_on);
+/** a web order says where it came from and how it is paid: "Site · À la livraison" (CON-82) */
+const siteOf = (r: ListRow) =>
+  r.kind === "web" ? ["Site", PAYMENT_LABEL[r.row.payment_method] ?? r.row.payment_method].filter(Boolean).join(" · ") : null;
+const cityOf = (r: ListRow) => (r.kind === "web" && r.row.city ? r.row.city : null);
 
 /** a row that can be ticked to plan its delivery from the list (CON-124) */
 export const plannable = (r: ListRow) => r.kind === "atelier" && r.row.status === "ready";
@@ -74,14 +79,15 @@ export function OrderRows({ items, now, caption, client = true, select = false }
             {items.map((r) => {
               const phone = phoneOf(r);
               const due = dueOf(r);
+              const reach = [phone && formatPhone(phone), cityOf(r)].filter(Boolean).join(" · ");
               return (
                 <tr key={r.key} data-order-row={r.number} data-source={r.kind}>
                   {select && <td>{r.kind === "atelier" && plannable(r) && <OrderBox id={r.row.id} />}</td>}
                   <td className="ref">
                     <a className="dt-main" href={r.href}>{r.number}</a>
-                    {r.kind === "web" && <span className="sub">Site</span>}
+                    {r.kind === "web" && <span className="sub" data-site>{siteOf(r)}</span>}
                   </td>
-                  {client && <td className="main-cell">{clientOf(r)}{phone && <span className="sub">{formatPhone(phone)}</span>}</td>}
+                  {client && <td className="main-cell">{clientOf(r)}{reach && <span className="sub">{reach}</span>}</td>}
                   <td><span className="pills"><Pills r={r} /></span></td>
                   <td className="num">{left(r) ?? "—"}</td>
                   <td className="ref">{due ? formatDay(due) : "—"}</td>
@@ -107,11 +113,12 @@ export function OrderRows({ items, now, caption, client = true, select = false }
                 </span>
                 <span className="inbox-sub">
                   {client && <span>{r.number}</span>}
-                  {r.kind === "web" && <span className="meta">Site</span>}
+                  {r.kind === "web" && <span className="meta" data-site>{siteOf(r)}</span>}
                   <Pills r={r} />
                   {rest && <span className="meta">Reste {rest}</span>}
                   {due && <span className="meta">Promise le {formatDay(due)}</span>}
                   {client && phone && <span className="meta">{formatPhone(phone)}</span>}
+                  {cityOf(r) && <span className="meta">{cityOf(r)}</span>}
                 </span>
                 <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
               </Link>

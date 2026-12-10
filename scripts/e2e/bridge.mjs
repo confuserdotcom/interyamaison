@@ -69,6 +69,17 @@ await screenRules(b, "orders list");
 await b.go(`${base}/admin/orders`);
 check(await b.wait(shown(ref)), `${tag} list: a new web order is also "En cours"`);
 check(await b.ev(`!!document.querySelector('[data-source="atelier"]')`), `${tag} list: atelier orders are in the same list`);
+// the "Site" filter replaces the old shop list (CON-82): web orders only, with how they pay and the city
+await b.go(`${base}/admin/commandes?statut=new`);
+check(await b.wait(`location.pathname === "/admin/orders" && location.search.includes("source=site") && location.search.includes("stage=confirm")`, 15000), `${tag} site: the old shop list opens the Orders list on the site`);
+check(await b.wait(shown(ref)), `${tag} site: the web order is there`);
+check(await b.ev(`document.querySelector('[data-source-chip="site"]')?.getAttribute('aria-current') === "page"`), `${tag} site: "Site" is the current filter`);
+check(await b.ev(`!document.querySelector('[data-source="atelier"]')`), `${tag} site: no atelier order`);
+check(await b.ev(`[...document.querySelectorAll('${row(ref)} [data-site]')].some((e) => e.offsetParent && e.textContent.includes("À la livraison"))`), `${tag} site: the row names how it is paid (cash on delivery)`);
+check(await b.ev(`[...document.querySelectorAll('${row(ref)}')].some((e) => e.offsetParent && e.textContent.includes("Oujda"))`), `${tag} site: the row names the city`);
+await screenRules(b, "orders list, site");
+await b.go(`${base}/admin/orders?source=atelier`);
+check(await b.wait(`!!document.querySelector('[data-source="atelier"]')`) && await b.ev(`!document.querySelector('[data-source="web"]')`), `${tag} atelier: atelier orders only`);
 await b.go(`${base}/admin/orders?q=${ref}`);
 check(await b.wait(shown(ref)), `${tag} list: the search finds the web reference`);
 // the table on a wide screen, the cards on a phone: click whichever is shown

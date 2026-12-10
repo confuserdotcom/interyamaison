@@ -6,7 +6,7 @@ const { totp } = await import(`${WT}/scripts/e2e/totp.mjs`);
 const [base, w, h] = [process.argv[2], +process.argv[3], +process.argv[4]];
 const root = JSON.parse(readFileSync(`${WT}/scripts/db/.dev-root.json`, "utf8"));
 const ROUTES = ["/admin", "/admin/dashboard", "/admin/orders", "/admin/requests", "/admin/quotes", "/admin/production", "/admin/deliveries",
-  "/admin/stock", "/admin/clients", "/admin/commandes", "/admin/settings", "/admin/orders/C-2026-0445"];
+  "/admin/stock", "/admin/clients", "/admin/orders?source=site", "/admin/settings", "/admin/orders/C-2026-0445"];
 
 const b = await open(w, h);
 // wait for a fresh 30 s window so the code isn't a replay of a recent one

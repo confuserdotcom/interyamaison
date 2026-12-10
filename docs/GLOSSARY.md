@@ -28,7 +28,7 @@ The words used in the code, the admin and these docs. The French word is given w
 
 | Name in code | Admin page | What it is |
 |---|---|---|
-| `shop_orders` | `/admin/commandes` | An order placed on the website, through the cart and checkout. |
+| `shop_orders` | `/admin/orders?source=site` (one order: `/admin/commandes/<ref>`) | An order placed on the website, through the cart and checkout. |
 | `orders` | `/admin/orders` | An atelier order: it comes from a quote and goes through production, delivery, invoice and after-sales. |
 
 Today nothing turns a `shop_orders` row into an `orders` row. See `architecture/decisions/0002-shop-orders-bridge.md`.
