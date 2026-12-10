@@ -34,7 +34,7 @@ const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.te
   check((await b.url()) === "/admin", `${tag}: artisan lands on Today without a code`);
   const nav = await navText(b);
   for (const k of ["Commandes", "Clients", "Devis", "Rapports", "Réglages"]) check(!nav.includes(k), `${tag}: artisan has no ${k} link`);
-  check(!(await b.ev("/\\d\\s?MAD|DH\\b/.test(document.querySelector('main').innerText)")), `${tag}: artisan's Today shows no amounts`);
+  check(!(await b.ev("/\\d\\s?MAD|DH\\b/.test(document.querySelector('main, [role=main]').innerText)")), `${tag}: artisan's Today shows no amounts`);
   await opens(b, "/admin/production", "artisan");
   await opens(b, "/admin/stock", "artisan");
   for (const p of ["/admin/orders", "/admin/clients", "/admin/quotes", "/admin/dashboard", "/admin/settings/users"]) await refused(b, p, "artisan");

@@ -195,7 +195,7 @@ check(await b.ev(`!document.querySelector('[data-callback="${fromContact}"]')`),
 await b.go(`${base}/admin/requests/${fromStudio}`);
 await b.click('a[href^="/admin/clients/"]');
 await b.wait("location.pathname.startsWith('/admin/clients/')");
-check(await b.ev(`document.querySelectorAll('.mini-list li').length === 2`), `${tag} client: one card holds both requests`);
+check(await b.ev(`document.querySelectorAll('[data-section="requests"] .mini-list li').length`) === 2, `${tag} client: one card holds both requests`);
 await b.ev(`document.querySelector('[data-client-form] select[name="kind"]').value = "pro"`);
 await b.fill('[data-client-form] textarea[name="notes"]', "Architecte, Berkane");
 await b.click("[data-client-form] button.btn");

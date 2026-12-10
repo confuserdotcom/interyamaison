@@ -1,5 +1,5 @@
 import type { BrowserOptions, Breadcrumb } from "@sentry/nextjs";
-import { scrubEvent } from "./scrub";
+import { scrubEvent, scrubSpan } from "./scrub";
 
 /**
  * The one set of Sentry options, shared by the server (instrumentation.ts) and the browser
@@ -15,7 +15,8 @@ export function sentryOptions(dsn: string, environment: string, release: string 
     dsn,
     environment,
     release,
-    tracesSampleRate: 0.1,
+    // every trace while testing; one in ten in production keeps the free quota for errors
+    tracesSampleRate: environment === "production" ? 0.1 : 1,
     dataCollection: {
       userInfo: false,
       cookies: false,
@@ -32,6 +33,8 @@ export function sentryOptions(dsn: string, environment: string, release: string 
     },
     beforeSend: scrubEvent,
     beforeSendTransaction: scrubEvent,
+    // Sentry 11 streams spans and skips beforeSendTransaction for them (seen live, CON-105)
+    beforeSendSpan: scrubSpan,
     // console.log lines often print form data; keep only console errors
     beforeBreadcrumb: (b: Breadcrumb) => (b.category === "console" && b.level !== "error" ? null : b),
   } satisfies BrowserOptions;

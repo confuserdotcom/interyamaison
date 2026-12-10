@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatPhone, formatPhoneIntl, toE164, waDigits } from "./phone";
+import { formatPhone, formatPhoneIntl, phoneLike, toE164, waDigits } from "./phone";
 
 describe("toE164", () => {
   test.each([
@@ -25,4 +25,13 @@ test("formatPhone shows Moroccan numbers the local way", () => {
 test("formatPhoneIntl keeps the public site's style", () => {
   expect(formatPhoneIntl("+212713520615")).toBe("+212 713-520615");
   expect(formatPhoneIntl("+33612345678")).toBe("+33612345678");
+});
+test("phoneLike finds a number however the shop's form wrote it", () => {
+  const like = phoneLike("+212612345678")!;
+  expect(like).toBe("%6%1%2%3%4%5%6%7%8%");
+  // the same test Postgres `ilike` does, `%` = any run of characters
+  const re = new RegExp(`^${like.replace(/%/g, ".*")}$`);
+  for (const typed of ["06 12 34 56 78", "+212 6-12-34-56-78", "0612345678", "00212.612.345.678"]) expect(re.test(typed)).toBe(true);
+  expect(re.test("06 12 34 56 79")).toBe(false);
+  expect(phoneLike("+33612345678")).toBe("%3%3%6%1%2%3%4%5%6%7%8%");
 });

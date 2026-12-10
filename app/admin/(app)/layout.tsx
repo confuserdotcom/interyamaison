@@ -7,6 +7,7 @@ import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AgentBridge } from "./AgentBridge";
 import { CommandK } from "./CommandK";
+import { Keys } from "./Keys";
 import type { SavedView } from "./SavedViews";
 import { Shell } from "./Shell";
 
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <>
       <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)}>{children}</Shell>
       <CommandK role={me.role} />
+      <Keys role={me.role} />
       <AgentBridge />
     </>
   );
