@@ -32,9 +32,11 @@ Merged on 2026-12-09: studio arrow keys on phone (CON-55), #155 as `b398df0`; th
 
 Merged on 2026-12-09, with the owner's yes: promotions engine (CON-79, ADR 0006), #147 as `8911f93`; `20261217000001_promotions` applied live by site-1d in one transaction (table, 4 policies, RLS on, `convert_shop_order` updated, 0 rows).
 
+Merged on 2026-12-09, with the owner's yes: removing a staff account that issued an invoice no longer fails (CON-96), #166 as `c179ba7`; `20261219000001_invoices_author_removal` applied live with `supabase db push` (dry run listed only that version; read back: recorded, new trigger rule in place). Also #165: Tarifs in the sidebar opens the Prices page (CON-78).
+
 Merged on 2026-12-09, with the owner's yes: price editor and price history (CON-78, ADR 0008), #159 as `b3f8f26`; `20261218000001_shop_rate_sets` applied live with `supabase db push` (dry run listed only that file). Checked read-only after: RLS on, 1 select policy, `publish_shop_rates` present, 0 sets (live has no saved rates yet, so it runs on `DEFAULT_RATES`; the first publish writes the first set). Demo not changed: its dry run refused (remote-only versions, CON-54).
 
-The live database ("Interya") now has every migration in `main`, up to `20261218000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
+The live database ("Interya") now has every migration in `main`, up to `20261219000001`. That version is already recorded in the live `schema_migrations`. The demo database was not changed: its migration history has diverged from `main` (CON-54).
 
 ## Next, in order
 
@@ -84,6 +86,14 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Prices (owner-approved 2026-12-09, provisional, "as long as I can edit them later"): panel 650/850/950/1100 DH/m² (black/oak/walnut/brass), outline surcharge 0 to 35 %. All 14 values are rows in Admin > Boutique > Prix; no migration.
 - Checks: `npm run check` green (1156 tests). New `scripts/e2e/frame-outline.mjs`, in CI: ALL PASSED at 1440×900 and 390×844; `studio-link` and `price-parity` pass at both sizes.
 - Next: CON-84 (spacers, raised glass, double line) adds its fields the same way.
+
+### 2026-12-09: smarter shape upload, a preview before use (CON-70)
+
+- An SVG or DXF file no longer changes the mirror at once. A preview shows the outline read (dashed) and the shape that will be cut; "Utiliser cette forme" / "Use this shape" puts it on the mirror.
+- On the way in (`readOutlines` in `lib/customOutline.ts`): gaps up to 3 % of the design's size are closed, specks (2 % or less) ignored, both counted and said. A file with several shapes offers each one (radio chips and an overview); shapes that cross themselves are left out when another can be used.
+- Inside curves too tight for the bit are now smoothed at the size asked (`smoothInside`: the tightest inward corner is dropped until the bit reaches every one), marked in brass on the preview, instead of the design being made larger or refused.
+- `BIT_RADIUS_MM` is now 12 mm, provisional (ADR 0009): the owner did not know the workshop's limit and asked for the industry standard. Glass needs an inside radius of at least its thickness, and CNC glass shops publish 12 mm for 3–12 mm glass; 3 mm was a wood router-bit limit. When the workshop gives its real limit, change that one constant.
+- Checks: `npm run check` green (1124 tests). `custom.mjs` ALL PASSED at 1440×900 and 390×844, with a new broken fixture (`scripts/e2e/fixtures/broken.svg`: gap, speck, slit).
 
 ### 2026-12-09: promotions shown across the site (CON-81)
 
@@ -158,7 +168,6 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - `lib/admin/nav.ts`: every section has a stable `key` (never rename one: it is stored in the cookie). New "Prix" section (Tarifs, Promotions) marked `soon`, so it stays hidden until CON-78 and CON-80 ship those pages.
 - Shell: sections fold (150 ms, off under reduced motion), the one holding the current page never folds, `[` folds the rail (not while typing), all kept in the cookie and read by the layout, so a reload paints the right state with no jump. The phone drawer folds the same sections and ignores the desk rail. Icons move a little on hover (tap, lift, turn, pop; `admin.css`).
 - Checks: `npm run check` green; `scripts/e2e/admin-nav.mjs` ALL PASSED at 1440×900 and 390×844, with new fold, rail, reload and drawer checks.
-
 
 ### 2026-12-09: promotions engine (CON-79)
 

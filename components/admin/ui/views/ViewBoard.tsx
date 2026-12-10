@@ -161,7 +161,7 @@ export function ViewBoard<T extends BoardItem>({
               aria-label={`${c.label}, ${t.count(here.length)}`}
               data-board-column={c.value}
               className={cn(
-                "w-full shrink-0 flex-col gap-2 rounded-[var(--radius-container)] bg-[var(--color-background-muted)] p-2 transition-[box-shadow] md:flex md:w-72",
+                "w-full shrink-0 flex-col gap-2 rounded-[var(--radius-container)] bg-[var(--color-background-muted)] p-2 transition-[box-shadow] md:flex md:w-auto md:min-w-44 md:flex-1 md:basis-0",
                 c.value === phoneCol ? "flex" : "hidden",
                 target && "shadow-[inset_0_0_0_2px_var(--color-accent)]",
               )}
