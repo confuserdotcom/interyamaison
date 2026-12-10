@@ -45,7 +45,7 @@ When an audit finds a bug and the fix is someone else's task:
 
 Vitest shows the test green while the bug is there, and red the moment someone fixes it, so the fix must switch it to plain `it`. Never weaken an assertion to make a test pass; pin it instead.
 
-Pinned today: CON-99 (4, checkout stores what it did not price), CON-101 (2, purchase prices readable by staff and artisans).
+Pinned today: CON-99 (4, checkout stores what it did not price). CON-101 (purchase prices readable by staff and artisans) was pinned the same way and fixed in #174; its two tests now pass as plain `test`.
 
 ## When each check runs
 

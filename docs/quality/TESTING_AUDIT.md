@@ -14,7 +14,7 @@ Status words:
 | What | Count | Command |
 |---|---|---|
 | Unit test files / tests | 115 files, 1152 pass, 4 pinned known bugs | `npm run check` (about 50 s) |
-| Database test files / tests | 29 files, 201 pass, 2 pinned known bugs | `npm run test:db` (about 40 s, local Supabase) |
+| Database test files / tests | 29 files, 205 pass (after the CON-101 fix) | `npm run test:db` (about 40 s, local Supabase) |
 | Browser scripts | 62 files in `scripts/e2e/`, 29 `e2e:*` npm scripts | `ls scripts/e2e`, `package.json` |
 | Browser scripts in CI | 13 on every pull request (6 without database, 8 `e2e:*` with database) | `.github/workflows/ci.yml` |
 | Line coverage | **not measured**: no coverage tool is installed | — |
@@ -40,7 +40,7 @@ Status words:
 | Every server action and admin route handler (PDF, export) calls `requireCan` / `requireSignedIn` first, or is listed as public with a reason | Verified, mutation-checked | `lib/auth/serverActions.test.ts` (TypeScript parser over `app/`). Checked by removing the gate from `setBlocked` and from the invoice export |
 | Logged-out visitor sent away from `/admin` | Verified | `proxy.ts` matcher; `e2e:admin` (not in CI) |
 | Row-level security per role, per table | Verified for the tables with a `tests/db` file | `rls.test.ts`, `roles.test.ts`, one file per area |
-| Purchase prices hidden from staff and artisans | **Bug, pinned** (CON-101) | `tests/db/access.test.ts`: `stock_moves.cost_c` is readable by staff and artisans, without the second step |
+| Purchase prices hidden from staff and artisans | Verified (CON-101, fixed in #174) | `tests/db/access.test.ts`: staff and artisans get an error selecting `stock_moves.cost_c`; the manager reads it through `material_costs()` |
 | What each role sees in the admin UI | Not in CI | `e2e:admin`, `e2e:invoices` (staff rights), `e2e:people` |
 
 Measured on the local database: rows each role can read, for all 56 tables (owner, manager, staff, artisan, accountant, each at the second step). Read this way, three differences from the matrix are **by design**, and are written down here so nobody "fixes" them:

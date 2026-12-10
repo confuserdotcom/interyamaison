@@ -2,9 +2,8 @@
 //
 // Purchase prices are for owner, manager and accountant only: `materials.cost_c` and
 // `purchase_lines.unit_cost_c` are hidden by column grants and served through material_costs()
-// and purchase_costs(). Every receipt also writes the unit price into `stock_moves.cost_c`, which
-// staff and artisans can still read today (CON-101). That is pinned below with `test.fails`:
-// green while the leak is there, red once it is closed, so the fix must switch it to `test`.
+// and purchase_costs(). Every receipt also writes the unit price into `stock_moves.cost_c`; staff
+// and artisans could read it until CON-101 hid that column too (20261220000001_stock_moves_hide_cost).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, test } from "vitest";
@@ -41,12 +40,12 @@ describe("purchase prices stay with owner, manager and accountant", () => {
     }
   });
 
-  test.fails("CON-101: staff cannot read the purchase price through stock_moves.cost_c", async () => {
+  test("CON-101: staff cannot read the purchase price through stock_moves.cost_c", async () => {
     const { error } = await s.from("stock_moves").select("cost_c").eq("material_id", material);
     expect(error).toBeTruthy();
   });
 
-  test.fails("CON-101: the artisan cannot read the purchase price through stock_moves.cost_c", async () => {
+  test("CON-101: the artisan cannot read the purchase price through stock_moves.cost_c", async () => {
     const { error } = await a.from("stock_moves").select("cost_c").eq("material_id", material);
     expect(error).toBeTruthy();
   });
