@@ -21,6 +21,22 @@ export const ORBIT = { minDistance: 1.6, maxDistance: 4.6, minAzimuth: -0.95, ma
 /** where the studio opens: standing at the back of the room, eyes at 1.6 m, a little to the right */
 export const HOME: Pose = { position: [0.94, 1.6, 4.19], target: [0, 1.35, 0] };
 
+/**
+ * Framing for a view whose bottom `covered` px sit under controls (the phone studio's light,
+ * measures and "see them in the room" chips). The picture moves up and steps back a little, so
+ * what was at its bottom edge (the console or vanity under the mirror) ends at the top of the
+ * controls, and only half the covered height is given up at the top, where there is empty wall.
+ * `zoom` widens the lens (its half-angle's tangent times zoom), `shift` moves the picture up, in
+ * px (camera.setViewOffset's y). Never more than half the view counts as covered. (CON-63)
+ */
+export function frameAbove(height: number, covered: number): { zoom: number; shift: number } {
+  const c = Math.min(height / 2, covered);
+  if (!(c > 0) || !(height > 0)) return { zoom: 1, shift: 0 };
+  const top = c / 2;
+  const zoom = (height - top) / (height - c);
+  return { zoom, shift: height / 2 + (top - height / 2) / zoom };
+}
+
 /** a pose from where it looks, how far, how far round (azimuth) and how high (polar), in radians */
 function around(target: V3, distance: number, azimuth: number, polar: number): Pose {
   const d = Math.min(ORBIT.maxDistance, Math.max(ORBIT.minDistance, distance));

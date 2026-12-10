@@ -6,6 +6,7 @@ import { N8AOPostPass } from "n8ao";
 import * as THREE from "three";
 import { exportSize, jitter } from "@/lib/exportSize";
 import { type Grade, lutData } from "@/lib/grade";
+import { applyFrame, plain } from "./frameView";
 
 /** What the cream strip under the picture says. */
 export type Strip = { lines: string[]; link: string };
@@ -64,6 +65,8 @@ function render(state: RootState, retry: number, look: Look) {
     composer.setSize(width, height);
     const sum = new Uint16Array(width * height * 4), buf = new Uint8Array(width * height * 4);
     const nudges = jitter();
+    // the photo has no controls over it: the plain lens, not the phone's framing above them
+    plain(camera);
     for (const [jx, jy] of nudges) {
       camera.setViewOffset(width, height, jx, jy, width, height);
       composer.render();
@@ -74,6 +77,7 @@ function render(state: RootState, retry: number, look: Look) {
     return { width, height, sum, n: nudges.length };
   } finally {
     camera.clearViewOffset();
+    applyFrame(camera, state.size.width, state.size.height);
     composer.dispose();
     lut?.dispose();
     gl.setPixelRatio(ratio);
