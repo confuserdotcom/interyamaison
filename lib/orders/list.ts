@@ -43,6 +43,25 @@ const WEB: Record<Stage, readonly WebStatus[]> = {
 /** the statuses each table is read with, for one stage */
 export const atelierStatuses = (s: Stage) => ATELIER[s];
 export const webStatuses = (s: Stage) => WEB[s];
+/** where an order came from: atelier work, the site, or both (`?source=`, CON-82) */
+export type Source = "all" | "atelier" | "site";
+export const SOURCES = {
+  all: { label: "Toutes", en: "All" },
+  atelier: { label: "Atelier", en: "Atelier" },
+  site: { label: "Site", en: "Website" },
+} as const satisfies Record<Source, { label: string; en: string }>;
+export const sourceOf = (x: unknown): Source => (x === "atelier" || x === "site" ? x : "all");
+
+/**
+ * The old shop list (`/admin/commandes?statut=`) is now the Orders list filtered to the site.
+ * Each old status lands on the stage that holds it; "toutes" and the rest land on "En cours".
+ */
+export function legacyShopHref(statut: string | undefined): string {
+  const stage: Partial<Record<string, Stage>> = { new: "confirm", delivered: "delivered", cancelled: "cancelled" };
+  const s = statut && Object.hasOwn(stage, statut) ? stage[statut] : undefined;
+  return `/admin/orders?source=site${s ? `&stage=${s}` : ""}`;
+}
+
 /** "À encaisser" also needs money left: atelier `left_c > 0`, web not fully paid */
 export const WEB_UNPAID_PAYMENTS: readonly WebPayment[] = ["unpaid", "deposit_paid"];
 
@@ -62,7 +81,7 @@ export type AtelierRow = {
   due_on: string | null; created_at: string; client_name: string; client_phone: string | null;
 };
 export type WebRow = {
-  ref: string; status: WebStatus; payment_status: WebPayment; total: number; paid: number;
+  ref: string; status: WebStatus; payment_status: WebPayment; payment_method: string; total: number; paid: number;
   created_at: string; customer_name: string; phone: string; city: string; has_estimate: boolean;
 };
 
@@ -70,7 +89,7 @@ export type WebRow = {
 export const ATELIER_COLS = "id, number, status, left_c, held_c, due_on, created_at, client_name, client_phone";
 // `orders(id)` is the atelier order a web order was turned into (CON-24). Such a web order is
 // left out with `.is("orders", null)`: it is listed once, as that atelier order.
-export const WEB_COLS = "ref, status, payment_status, total, paid, created_at, customer_name, phone, city, has_estimate, orders(id)";
+export const WEB_COLS = "ref, status, payment_status, payment_method, total, paid, created_at, customer_name, phone, city, has_estimate, orders(id)";
 
 /** one line of the list, whatever table it came from */
 export type ListRow =

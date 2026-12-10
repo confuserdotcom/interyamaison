@@ -1,12 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { ORDER_TABS } from "@/lib/quotes/labels";
-import { type AtelierRow, type WebRow, atelierStatuses, mergePage, stageOf, webLeft, webSearchFilter, webStatuses } from "./list";
+import {
+  type AtelierRow, type WebRow, atelierStatuses, legacyShopHref, mergePage, sourceOf, stageOf, webLeft, webSearchFilter, webStatuses,
+} from "./list";
 
 const a = (n: number, at: string): AtelierRow => ({
   id: `id${n}`, number: `C-2026-${n}`, status: "confirmed", left_c: 0, held_c: 0, due_on: null, created_at: at, client_name: "A", client_phone: null,
 });
 const w = (ref: string, at: string, more: Partial<WebRow> = {}): WebRow => ({
-  ref, status: "new", payment_status: "unpaid", total: 1000, paid: 0, created_at: at, customer_name: "W", phone: "0600000000", city: "Oujda", has_estimate: false, ...more,
+  ref, status: "new", payment_status: "unpaid", payment_method: "cod", total: 1000, paid: 0, created_at: at, customer_name: "W", phone: "0600000000", city: "Oujda", has_estimate: false, ...more,
+});
+
+describe("source (CON-82)", () => {
+  it("reads ?source=atelier or site, anything else is both", () => {
+    expect(sourceOf("site")).toBe("site");
+    expect(sourceOf("atelier")).toBe("atelier");
+    expect(sourceOf("web")).toBe("all");
+    expect(sourceOf(undefined)).toBe("all");
+  });
+  it("sends the old shop list to the Orders list, on the stage that holds the same orders", () => {
+    expect(legacyShopHref(undefined)).toBe("/admin/orders?source=site");
+    expect(legacyShopHref("toutes")).toBe("/admin/orders?source=site");
+    expect(legacyShopHref("new")).toBe("/admin/orders?source=site&stage=confirm");
+    expect(legacyShopHref("in_production")).toBe("/admin/orders?source=site");
+    expect(legacyShopHref("delivered")).toBe("/admin/orders?source=site&stage=delivered");
+    expect(legacyShopHref("cancelled")).toBe("/admin/orders?source=site&stage=cancelled");
+    expect(legacyShopHref("../x")).toBe("/admin/orders?source=site");
+  });
 });
 
 describe("stages", () => {

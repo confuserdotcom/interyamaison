@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 const PLACES = [
-  { href: "/admin/commandes", label: "Commandes boutique" },
+  // the one Orders list, filtered to the site (CON-82)
+  { href: "/admin/orders?source=site", label: "Commandes du site" },
   { href: "/admin/requests?kind=lead", label: "Messages boutique" },
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/boutique", label: "Réglages boutique" },

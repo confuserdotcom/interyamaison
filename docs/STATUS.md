@@ -15,10 +15,9 @@ The live database ("Interya") now has every migration in `main`, up to `20261220
 ## Next, in order
 
 1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 part 2 (one Orders list) in review, then CON-43 the rest.
-2. CON-82: retire the separate "Commandes boutique" list once the one Orders list has a "Site" filter.
-3. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
-4. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-5. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
+2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
+3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
+4. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
 
 ## Linear map
 

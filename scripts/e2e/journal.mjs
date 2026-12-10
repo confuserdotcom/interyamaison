@@ -75,7 +75,7 @@ try {
   check(await s.wait("document.querySelectorAll('[data-article]').length >= 4"), `${tag} list: shows the articles`);
   check(await s.ev(`document.querySelector('[data-article="hauteur-miroir-salle-de-bain"]')?.dataset.status === "draft"`), `${tag} list: the first articles are on the site, not yet reviewed`);
   check(await s.ev(`!!document.querySelector('.subnav a[href="/admin/journal"][aria-current=page]')`), `${tag} list: "Journal" is in the site sub-menu`);
-  check(await s.ev(`!!document.querySelector('.nav a[href="/admin/commandes"][aria-current=page]')`), `${tag} list: under "Boutique" in the main menu`);
+  check(await s.ev(`!!document.querySelector('.nav a[href="/admin/journal"][aria-current=page]')`), `${tag} list: "Journal" is current in the main menu`);
   await screen(s, "journal list", "main");
   if (process.env.SHOTS) await s.shot(`${process.env.SHOTS}/journal-list-${w}.png`, { full: true });
 

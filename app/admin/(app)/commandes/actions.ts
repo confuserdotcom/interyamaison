@@ -30,7 +30,7 @@ export async function saveOrder(prev: OrderState, form: FormData): Promise<Order
   if (error) return { seq, error: "Enregistrement impossible. Réessayez." };
   if (!data) return { seq, error: "Modifiée entre-temps par quelqu'un d'autre. Rechargez la page." };
   revalidatePath(`/admin/commandes/${ref}`);
-  revalidatePath("/admin/commandes");
+  revalidatePath("/admin/orders");
   return { seq, ok: "Enregistré." };
 }
 

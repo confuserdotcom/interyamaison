@@ -28,11 +28,11 @@ if (await b.ev("document.querySelector('[data-demo]')?.dataset.demo === 'empty'"
   await b.wait("document.querySelector('[data-demo]')?.dataset.demo === 'loaded'", 60000);
 }
 
-const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/commandes", "/production", "/deliveries", "/calendar",
+const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/orders?source=site", "/production", "/deliveries", "/calendar",
   "/invoices", "/sav", "/reviews", "/clients", "/stock", "/stock/commandes", "/stock/suppliers", "/stock/inventaire",
   "/produits", "/boutique", "/journal", "/dashboard", "/menu", "/search", "/notifications", "/settings", "/settings/users",
   "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai"];
-const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/commandes": "/admin/commandes/",
+const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/orders?source=site": "/admin/commandes/",
   "/sav": "/admin/sav/", "/clients": "/admin/clients/", "/stock": "/admin/stock/", "/produits": "/admin/produits/" };
 
 const METRICS = `(()=>{
