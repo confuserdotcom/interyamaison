@@ -3,7 +3,7 @@
 // Staff opens "Personnaliser le menu" from the account menu, hides an entry, and the sidebar drops
 // it at once; after a reload it is still gone (saved in admin_prefs). The page is still reachable
 // by its link, and while it is open its entry shows greyed. Moving an entry up changes the
-// sidebar's order. Rétablir brings back the role's sidebar and deletes the row. The artisan's
+// sidebar's order. Rétablir brings back the role's sidebar and empties the saved sidebar. The artisan's
 // sidebar does not change.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -136,7 +136,7 @@ check(theirs[0] === "today", `${tag}: another person's sidebar keeps its order (
 check((await prefsOf(artisanId)) === null, `${tag}: no row was written for them`);
 m.close();
 
-// ---- Rétablir: back to the role's sidebar, row gone
+// ---- Rétablir: back to the role's sidebar, the saved sidebar emptied (the row stays for the language)
 await openEditor(b);
 await b.click("[data-pref-reset]");
 await sleep(300);
@@ -146,8 +146,9 @@ const reset = await keysIn(b);
 check(reset.includes(target.key), `${tag}: Rétablir shows ${target.key} again`);
 check(reset.filter((k) => before.includes(k)).join() === before.join(), `${tag}: Rétablir restores the default order`);
 let gone = false;
-for (let t = 0; t < 20 && !gone; t++) { gone = (await prefsOf(staffId)) === null; if (!gone) await sleep(250); }
-check(gone, `${tag}: Rétablir deletes the row`);
+const empty = (n) => n === null || (!n.hidden?.length && !n.order?.length);
+for (let t = 0; t < 20 && !gone; t++) { gone = empty(await prefsOf(staffId)); if (!gone) await sleep(250); }
+check(gone, `${tag}: Rétablir empties the saved sidebar`);
 await shot(b, "reset");
 
 check(b.errors.length === 0, `${tag}: no page errors (${b.errors.slice(0, 2).join(" | ")})`);

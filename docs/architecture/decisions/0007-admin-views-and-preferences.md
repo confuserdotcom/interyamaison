@@ -85,6 +85,6 @@ Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/a
 - Migration `20261220000101_admin_prefs`: one row per person (`user_id` primary key, default `auth.uid()`), `nav jsonb`. RLS lets a person read, write and delete only their own row. `tests/db/prefs.test.ts`.
 - `lib/admin/prefs.ts`: `parsePrefs` reads the row and falls back to the defaults on anything odd; `applyPrefs` runs after the role's sidebar is built, so it can only hide or reorder, never add a place the role may not open. A key no entry has any more is ignored. The page that is open never vanishes: a hidden entry shows greyed (`data-muted`) while its page is open.
 - Order is kept inside each section; an entry never moves across sections.
-- UI: account menu > "Personnaliser le menu" opens a sheet with every section; each entry has a switch, a drag handle and up/down arrows for the keyboard. Changes show at once and save after 400 ms; "Rétablir" deletes the row.
+- UI: account menu > "Personnaliser le menu" opens a sheet with every section; each entry has a switch, a drag handle and up/down arrows for the keyboard. Changes show at once and save after 400 ms; "Rétablir" empties `nav` (CON-97 keeps the row for the language).
 - Not changed: the phone's bottom bar stays the role's, and `/admin/menu` still lists every place (it is the full map).
 - Test: unit `lib/admin/prefs.test.ts`, db `tests/db/prefs.test.ts`, e2e `scripts/e2e/nav-prefs.mjs` at 1440×900 and 390×844.
