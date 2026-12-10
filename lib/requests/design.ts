@@ -1,4 +1,4 @@
-import { type MirrorSpec, glassSize, hasPanel, isRound, measure, outerOutline, shapeOutline } from "@/lib/mirror";
+import { type MirrorSpec, glassSize, hasPanel, insetOutline, isOpen, isRound, measure, outerOutline, shapeOutline, spacerCount } from "@/lib/mirror";
 import { type Pt, arch, blob, ellipse, rect, spline, sun } from "@/lib/sketch";
 import { customPoints } from "@/lib/customOutline";
 import { SITE_URL, dicts, shapeName } from "@/lib/site";
@@ -9,15 +9,15 @@ import { SITE_URL, dicts, shapeName } from "@/lib/site";
  */
 export function sizeRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string, string][] {
   const t = dicts[lang], s = t.studio;
-  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}`];
+  const frame: [string, string] = [t.config.frame, spec.frame === "none" ? s.noFrame : `${t.config.frames[spec.frame]}, ${s.thicknesses[spec.thickness].toLowerCase()}` + (spec.double ? `, ${s.double.toLowerCase()}` : "")];
   if (!hasPanel(spec)) return [[s.dimensions, isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height)], frame];
   const g = glassSize(spec), gw = Math.round(g.w), gh = Math.round(g.h);
   const roundPanel = spec.fo === "round" || spec.fo === "sun";
   return [
     [s.dimensions, roundPanel ? s.diameter(spec.width) : s.size(spec.width, spec.height)],
     frame,
-    [s.outline, `${s.outlines[spec.fo]}, ${s.panelOf(spec.pm)}`],
-    [s.glassSize, `${shapeName(t, spec.shape)}, ${isRound(spec.shape) ? s.diameter(gw) : s.size(gw, gh)}`],
+    [s.outline, `${s.outlines[spec.fo]}, ${isOpen(spec) ? s.openOf(spec.pm, spacerCount(spec)) : s.panelOf(spec.pm)}`],
+    [s.glassSize, `${shapeName(t, spec.shape)}, ${isRound(spec.shape) ? s.diameter(gw) : s.size(gw, gh)}` + (spec.raised ? `, ${s.raised.toLowerCase()}` : "")],
   ];
 }
 
@@ -30,7 +30,7 @@ export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string,
     [t.config.shape, shapeName(t, spec.shape)],
     ...sizeRows(spec, lang),
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
-    [t.config.led, spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
+    [t.config.led, spec.led === "none" ? s.leds.none : `${(hasPanel(spec) ? s.ledsPanel : s.leds)[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
     [s.mount, spec.mount === "wall" ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts.floor],
     [s.qty, String(spec.qty)],
     [s.room, s.rooms[spec.room]],
@@ -87,7 +87,8 @@ function panelPicture(spec: MirrorSpec, box: { w: number; h: number }) {
   const toBox = (pts: Pt[]) => pts.map(([x, y]) => [cx + x * k, cy - y * k] as Pt);
   return {
     viewBox: `0 0 ${box.w} ${box.h}`,
-    outer: spline(toBox(outerOutline(spec, 96)), true),
+    // an open frame (CON-84) is drawn as a ring: its inside, turned the other way, cuts a hole
+    outer: spline(toBox(outerOutline(spec, 96)), true) + (isOpen(spec) ? " " + spline(toBox(insetOutline(outerOutline(spec, 96), 0.04)).reverse(), true) : ""),
     glass: spline(toBox(shapeOutline(spec, 96)), true),
     frame: FRAME[spec.frame] ?? FRAME.none,
     fill: GLASS[spec.glass] ?? GLASS.clear,

@@ -68,3 +68,12 @@ describe("bill of materials", () => {
     expect(qtyLabel(1, "piece")).toBe("1 pièce");
   });
 });
+
+describe("frame extras (CON-84)", () => {
+  test("a double line takes twice the moulding; a design saved before reads as a single line", () => {
+    const one = get(needsFor(design({ frame: "oak" })), "frame")!.qty;
+    const two = get(needsFor(design({ frame: "oak", double: true })), "frame")!.qty;
+    expect(two).toBeCloseTo(one * 2, 2);
+    expect(specOf(design({ frame: "oak" }))).toMatchObject({ fill: "panel", double: false });
+  });
+});

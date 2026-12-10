@@ -1,6 +1,6 @@
 "use client";
 
-import { type MirrorSpec, hasPanel, outerOutline, shapeOutline, spots } from "@/lib/mirror";
+import { type MirrorSpec, hasPanel, insetOutline, isOpen, outerOutline, shapeOutline, spacerPoints, spots } from "@/lib/mirror";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
 import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
@@ -28,9 +28,24 @@ export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec
           // outline is in metres, centred, y up: move it to the mirror's centre on the wall
           const path = (pts: [number, number][]) => pts.map(([x, y], k) => `${k ? "L" : "M"}${sx(p.x + x * 100).toFixed(1)} ${sy(base + spec.height / 2 + y * 100).toFixed(1)}`).join(" ") + "Z";
           const glass = <path d={path(shapeOutline(spec, 48))} fill="#dfe4e6" stroke={spec.frame === "none" ? "#b9c0c4" : frame} strokeWidth={spec.frame === "none" ? 1 : hasPanel(spec) ? 1.5 : 4} />;
+          const outer = outerOutline(spec, 48);
+          // a double line (CON-84): a thin second line just inside the frame
+          const second = spec.double && spec.frame !== "none" ? <path d={path(hasPanel(spec) ? insetOutline(outer, 0.03) : insetOutline(outer, -0.05))} fill="none" stroke={frame} strokeWidth={1.2} /> : null;
           // a frame of its own outline (CON-71): the panel first, the glass set in it
-          if (!hasPanel(spec)) return <g key={i}>{glass}</g>;
-          return <g key={i}><path d={path(outerOutline(spec, 48))} fill="#a98457" stroke={frame} strokeWidth={4} />{glass}</g>;
+          if (!hasPanel(spec)) return <g key={i}>{glass}{second}</g>;
+          // an open frame (CON-84): the wall shows between, the glass held by spacers
+          if (isOpen(spec)) {
+            const at = (pt: [number, number]) => [sx(p.x + pt[0] * 100), sy(base + spec.height / 2 + pt[1] * 100)];
+            return (
+              <g key={i}>
+                <path d={path(outer)} fill="none" stroke={frame} strokeWidth={4} />
+                {second}
+                {spacerPoints(spec, 48).map(([a, b], k) => { const [x1, y1] = at(a), [x2, y2] = at(b); return <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={frame} strokeWidth={1.5} />; })}
+                {glass}
+              </g>
+            );
+          }
+          return <g key={i}><path d={path(outer)} fill="#a98457" stroke={frame} strokeWidth={4} />{second}{glass}</g>;
         })}
         {piece && piece.kind !== "wallpaper" && box && (
           <g transform={`rotate(${rot} ${sx(box.x)} ${sy(box.y + box.h / 2)})`}>

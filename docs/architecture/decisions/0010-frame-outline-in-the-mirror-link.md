@@ -43,5 +43,5 @@ Starting values: panel 650 DH/m² black, 850 oak, 950 walnut, 1100 brass; outlin
 - Old links, saved designs and orders open exactly as before (golden test).
 - A frame outline can never make a piece that does not fit: its outside is held to the same wall limits as a mirror, and the panel margin shrinks so the glass is always at least 20 cm wide.
 - Code that reads `width`/`height` as the glass size must ask `glassSize(spec)` instead; the price, the weight and the workshop summary do.
-- CON-84 (spacers, raised glass, double line) adds its own optional fields the same way.
+- CON-84 (spacers, raised glass, double line) adds its own optional fields the same way: ADR 0011.
 - To undo: stop offering a frame outline in the studio. Links that carry `fo` would still need reading, so `frameFit` would stay.
