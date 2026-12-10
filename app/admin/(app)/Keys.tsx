@@ -58,7 +58,8 @@ export function Keys({ role }: { role: Role }) {
       <div className="grid gap-6 sm:grid-cols-2" data-keys-sheet>
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title} className={g.title === t.go ? "sm:col-span-2" : undefined}>
-            <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">{g.title}</h3>
+            {/* the section's aria-label names the group; a plain line here, so the sheet's own h3 style stays out */}
+            <p aria-hidden="true" className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">{g.title}</p>
             <dl className={g.title === t.go ? "grid gap-x-6 gap-y-2 sm:grid-cols-2" : "grid gap-y-2"}>
               {g.lines.map((l) => (
                 <div key={l.keys.join(" ") + l.text} className="flex items-center justify-between gap-3 text-sm">

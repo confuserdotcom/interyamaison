@@ -29,7 +29,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
   const router = useRouter();
 
   const source: SearchSource<Row> = useMemo(() => {
-    const keysRow = row(KEYS, "Aide", KEYS_TEXT.fr.palette, "?");
+    const keysRow = row(KEYS, "Aide", KEYS_TEXT.fr.palette);
     const places = (term: string) => [
       ...placesFor(role)
         .filter((i) => !term || i.label.toLowerCase().includes(term))
