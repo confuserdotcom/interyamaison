@@ -319,6 +319,20 @@ function FieldProbe({ high }: { high: boolean }) {
   return null;
 }
 
+/**
+ * For the browser tests (scripts/e2e/browser.mjs `still`): when the view last drew a frame, and
+ * whether the furniture set has faded in. The view only draws when something changes, so a long
+ * gap since the last frame means the picture is still: a test waits for that instead of sleeping
+ * a fixed time, which was slow on a fast machine and too short on a loaded one (CON-108).
+ */
+type Drawn = { last: number; set: boolean };
+function DrawnMark({ set }: { set: boolean }) {
+  const mark = () => ((window as unknown as { __studioDrawn?: Drawn }).__studioDrawn ??= { last: 0, set: false });
+  useFrame(() => { mark().last = performance.now(); });
+  useEffect(() => { mark().set = set; }, [set]);
+  return null;
+}
+
 /** The flat drawing stands in for the 3D view: counted once, then shown. */
 function Flat({ reason, children }: { reason: FlatReason; children: ReactNode }) {
   useEffect(() => { fieldStats.flat(reason); }, [reason]);
@@ -498,6 +512,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
         <color attach="background" args={[wallHex(spec.wall)]} />
         <Lens />
+        {/* a bare room, or a room without a baked set, has no set to wait for */}
+        <DrawnMark set={setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
         <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
         {/* the sun through the window: one soft shadow that follows the hour (its direction, how
             dark, how soft). Its blur is set in cm on the floor and turned into texels for the map

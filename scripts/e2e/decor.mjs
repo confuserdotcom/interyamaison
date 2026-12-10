@@ -43,10 +43,10 @@ function grey(png, at) {
 }
 
 async function view(l, decor) {
-  await b.go(`${base}/fr/configurateur?r=${l.room}&st=${l.style}&dc=${decor}&fresh=1`);
+  await b.go(`${base}/fr/configurateur?r=${l.room}&st=${l.style}&dc=${decor}&fresh=1`, { wait: 0 });
   for (let i = 0; i < 40 && !(await onScreen()); i++) await sleep(250);
   // the set streams in and fades up; the lived-in pieces fade with it
-  await sleep(4000);
+  await b.still({ set: true });
   let res;
   for (let i = 0; i < 4 && !res?.data; i++) { if (i) await sleep(800); res = await b.send("Page.captureScreenshot", { format: "png" }); }
   const at = await onScreen();

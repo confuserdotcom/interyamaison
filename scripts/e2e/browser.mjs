@@ -46,7 +46,14 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.exception?.description?.split("\n")[0] ?? d.params.exceptionDetails.text);
     if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errors.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
   };
-  const send = (method, params = {}) => new Promise((r) => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  // every call gets an answer or a clear error: a Chrome that stops answering (it happened under
+  // load, CON-108) used to leave a test waiting for hours with nothing in its log
+  const send = (method, params = {}) => new Promise((r, reject) => {
+    const n = ++id;
+    const timer = setTimeout(() => { pending.delete(n); reject(new Error(`Chrome did not answer ${method} within 60 s`)); }, 60000);
+    pending.set(n, (v) => { clearTimeout(timer); pending.delete(n); r(v); });
+    ws.send(JSON.stringify({ id: n, method, params }));
+  });
   await send("Runtime.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
   if (reduce) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -68,7 +75,24 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       await sleep(60);
     },
     type: (text) => send("Input.insertText", { text }),
-    go: async (url) => { await send("Page.navigate", { url: "about:blank" }); await sleep(200); await send("Page.navigate", { url }); await sleep(3000); },
+    /** open a page; `wait` ms are left for it to load (0 when the test waits for something itself, e.g. `still`) */
+    go: async (url, { wait = 3000 } = {}) => { await send("Page.navigate", { url: "about:blank" }); await sleep(200); await send("Page.navigate", { url }); await sleep(wait); },
+    /**
+     * wait until the studio's 3D view is still: it has drawn, and drawn nothing for `quiet` ms
+     * (it only draws when something changes: a camera flying, a fade, a new finish arriving).
+     * `set`: also wait until the room's furniture set has faded in. `min` ms first, so a change
+     * just asked for has begun. Gives up after `max` ms and says so in the log; returns the ms
+     * waited. Replaces fixed sleeps: fast on a quick machine, patient on a loaded one (CON-108).
+     */
+    still: async ({ set = false, quiet = 500, min = 200, max = 15000 } = {}) => {
+      const t0 = Date.now();
+      await sleep(min);
+      const js = `(()=>{const d=window.__studioDrawn;return !!d&&d.last>0&&performance.now()-d.last>${quiet}&&(${!set}||d.set)})()`;
+      while (Date.now() - t0 < max) { if (await ev(js)) return Date.now() - t0; await sleep(100); }
+      const at = new Error().stack.split("\n")[2]?.trim().replace(/^at .*\//, "") ?? "";
+      console.log(`(the 3D view was not still after ${max} ms${set ? ", or its set did not show" : ""}, at ${at}: going on)`);
+      return Date.now() - t0;
+    },
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),
     /** path and query of the page now open */
     url: () => ev("location.pathname + location.search"),

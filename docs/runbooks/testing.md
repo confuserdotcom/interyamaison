@@ -34,6 +34,8 @@ npx next build && npx next start -p 3112
 
 Then run any of these from the first terminal. Most run at both sizes, 1440×900 and 390×844, on their own.
 
+**Waiting for the 3D view.** A studio test that takes a picture after a change waits with `await b.still()` (`scripts/e2e/browser.mjs`), not a fixed `sleep`. The view only draws when something changes, and it marks each frame it draws, so `still` waits until nothing has been drawn for half a second; `still({ set: true })` also waits for the room's furniture set. It is quick on a fast machine and patient on a loaded one. Where the picture never stops moving (an RGB neon, a mirror that was tapped and swings), keep a fixed wait and say why in a comment. When `still` gives up after 15 s it prints the line it was called from: that spot needs a look.
+
 **No database needed** (CI runs the first six on every pull request):
 
 | Command | Checks |
