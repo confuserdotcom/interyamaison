@@ -1,6 +1,6 @@
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { DataList, type ListTab } from "@/components/admin/ui";
+import { DataList, type ListTab, chipLook, chipRowLook } from "@/components/admin/ui";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
 import { listHref } from "@/lib/admin/ui/listQuery";
 import { requireCan } from "@/lib/auth/session";
@@ -124,15 +124,11 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Se
 
 /** type chips: Tout plus one per kind of material */
 function Kinds({ type, href }: { type: string; href: (c: { filters: Record<string, string | null> }) => string }) {
-  const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-9";
-  const on = "border-[var(--color-border-emphasized)] bg-[var(--color-background-muted)] font-semibold";
-  const off = "border-[var(--color-border)] hover:bg-[var(--color-overlay-hover)]";
-  // phone: one row that scrolls sideways, so ten chips do not push the list below the fold
   return (
-    <nav aria-label="Type" className="flex w-full gap-2 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap" data-kind-chips>
-      <Link className={`${chip} ${!type ? on : off}`} href={href({ filters: { type: null } })} aria-current={!type ? "page" : undefined}>Tout</Link>
+    <nav aria-label="Type" className={chipRowLook} data-kind-chips>
+      <Link className={chipLook(!type)} href={href({ filters: { type: null } })} aria-current={!type ? "page" : undefined}>Tout</Link>
       {MATERIAL_KINDS.map((k) => (
-        <Link key={k} className={`${chip} ${type === k ? on : off}`} href={href({ filters: { type: k } })} aria-current={type === k ? "page" : undefined}>{KIND_LABEL[k]}</Link>
+        <Link key={k} className={chipLook(type === k)} href={href({ filters: { type: k } })} aria-current={type === k ? "page" : undefined}>{KIND_LABEL[k]}</Link>
       ))}
     </nav>
   );
