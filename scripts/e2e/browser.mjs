@@ -89,7 +89,8 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       await sleep(min);
       const js = `(()=>{const d=window.__studioDrawn;return !!d&&d.last>0&&performance.now()-d.last>${quiet}&&(${!set}||d.set)})()`;
       while (Date.now() - t0 < max) { if (await ev(js)) return Date.now() - t0; await sleep(100); }
-      console.log(`(the 3D view was not still after ${max} ms${set ? ", or its set did not show" : ""}: going on)`);
+      const at = new Error().stack.split("\n")[2]?.trim().replace(/^at .*\//, "") ?? "";
+      console.log(`(the 3D view was not still after ${max} ms${set ? ", or its set did not show" : ""}, at ${at}: going on)`);
       return Date.now() - t0;
     },
     wheel: (dy, x = w / 2, y = h / 2) => send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }),

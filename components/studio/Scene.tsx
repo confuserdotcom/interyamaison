@@ -512,7 +512,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
         <color attach="background" args={[wallHex(spec.wall)]} />
         <Lens />
-        <DrawnMark set={setShown} />
+        {/* a bare room, or a room without a baked set, has no set to wait for */}
+        <DrawnMark set={setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
         <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
         {/* the sun through the window: one soft shadow that follows the hour (its direction, how
             dark, how soft). Its blur is set in cm on the floor and turned into texels for the map

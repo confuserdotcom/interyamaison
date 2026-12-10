@@ -75,10 +75,11 @@ for (const room of rooms) {
   check(sets.length > 0 && sets.every((n) => n.startsWith(from)), `${room}: the set is downloaded from ${from} (${sets.length} file(s))`);
 }
 
-async function load(q) {
+/** opens the studio and waits for the set and a still picture; `moving`: the view never stops drawing (an RGB neon), wait for the set only */
+async function load(q, { moving = false } = {}) {
   await b.go(`${base}/fr/configurateur?${q}&fresh=1`, { wait: 0 });
   for (let i = 0; i < 40 && !(await box()); i++) await sleep(250);
-  await b.still({ set: true });
+  await b.still({ set: true, quiet: moving ? 0 : 500 });
 }
 /** clicks a quick-bar chip by its label, with the mouse, as a person would */
 async function clickChip(label) {
@@ -151,7 +152,8 @@ const fx = r.x + r.w * 0.12, fy = top + Math.min(r.h, h) * (w < 600 ? 0.6 : 0.72
 await mouse("mousePressed", fx, fy);
 for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", fx + i * 18, fy); await sleep(30); }
 await mouse("mouseReleased", fx + 216, fy, 0);
-await b.still();
+// the orbit eases out frame by frame, which takes long in software WebGL: only its first move matters here
+await sleep(900);
 const s2 = await shot("orbit-after");
 const still = await query();
 check(still.x === after.x && still.y === after.y, "turning the room does not move the mirror");
@@ -172,7 +174,9 @@ check(turned > 3, `turning the room changes the view (${turned.toFixed(1)} grey 
   await mouse("mousePressed", px, py);
   for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", px + i * 8, py); await sleep(30); }
   await mouse("mouseReleased", px + 96, py, 0);
-  await sleep(600);
+  // the next press is aimed at where the panel was let go: wait until that position is drawn, or the
+  // press hits the old picture, misses the panel and turns the room (a random failure on slow runs)
+  await b.still();
   const p1 = await query();
   check(+p1.x > +(p0.x ?? 0) + 5, `dragging a wall panel right moves it right (x ${p0.x ?? 0} to ${p1.x})`);
   const qx = px + 96;
@@ -345,7 +349,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 }
 // an RGB neon runs through the colours instead of standing pink
 {
-  await load("type=neon&color=rgb&text=salam&r=living");
+  await load("type=neon&color=rgb&text=salam&r=living", { moving: true });
   await b.ev("window.scrollTo(0,0)");
   await sleep(1500);
   const a = await shot("neon-rgb-a");
@@ -457,6 +461,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 const backBtn = `document.querySelector('.studio-back')`;
 await load("r=living&s=arch&w=80&h=160&f=brass");
 const room = await shot("closeup-room");
+// the tap further on scrolls the page to the view: "back" pictures are taken from this scroll again
+const roomScroll = await b.ev("scrollY");
 check(!(await b.ev(`!!${backBtn}`)), "no back button in the room view");
 check(await clickEl(summary("Cadre et verre")), "the frame and glass group opens with the mouse");
 await b.still();
@@ -473,12 +479,19 @@ const v = await box();
 await b.ev(`window.scrollTo(0, ${Math.max(0, v.y - 10)})`); await sleep(300);
 const vt = v.y - (await b.ev("scrollY"));
 for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: v.x + v.w / 2, y: vt + Math.min(v.h, h) / 2, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
-await b.still();
+// the tapped mirror swings for several seconds (lib/pendulum.ts): the view is not still, wait a fixed time
+await sleep(1500);
 const tapped = await shot("closeup-tapped");
 check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${differ(room, tapped).toFixed(1)} from the room)`);
+// let the swing die out before the next pictures: a mirror still moving after "back" reads as a camera
+// that did not come back (the random "back to the room view" failure). The swing only advances 0.05 s
+// per drawn frame, so on a slow software renderer it can take most of a minute.
+const settled = await b.still({ max: 60000 });
+console.log(`(the tapped mirror came to rest after ${(settled / 1000).toFixed(1)} s)`);
 // the button sits on the view, which is always on screen: no scrolling to reach it
 check(await clickEl(backBtn, false), "the back button can be clicked");
 await b.still();
+await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home = await shot("closeup-home");
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
 check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
