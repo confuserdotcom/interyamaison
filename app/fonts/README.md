@@ -8,6 +8,5 @@ docs/perf/2026-11-26-redesign.md).
 |---|---|---|
 | bodoni-moda-500-latin.woff2 | Bodoni Moda, weight 500 | SIL Open Font License 1.1 |
 | inter-tight-latin.woff2 | Inter Tight, variable 100–900 | SIL Open Font License 1.1 |
-| manrope-latin.woff2 | Manrope, variable 200–800 (admin only) | SIL Open Font License 1.1 |
 
 Licence text: https://openfontlicense.org/open-font-license-official-text/
