@@ -959,6 +959,7 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 
 .not-found { min-height: 56svh; align-content: center; }
 .not-found-inner { display: grid; justify-items: start; gap: 24px; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .maintenance { min-height: 100svh; display: grid; align-items: center; }
 .maintenance .not-found-inner { padding-block: 48px; }
 
