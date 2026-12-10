@@ -163,3 +163,8 @@
   dialog[data-palette] { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
   dialog[data-palette] { --palette-max: calc(100dvh - 1px); }
 }
+
+/* CON-91: the page that is open whose entry the person hid. It stays in the sidebar while open,
+   greyed, so the sidebar never jumps under them; it leaves on the next page. */
+[data-muted] { opacity: 0.5; }
+[data-muted]:is(:hover, :focus-visible, [aria-current="page"]) { opacity: 0.75; }

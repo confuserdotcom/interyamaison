@@ -68,9 +68,17 @@ export function hideToggle(p: NavPrefs, key: string): NavPrefs {
 }
 
 /**
- * Moves `key` one step (`-1` up, `1` down) inside its section. `section` is the section's keys in
- * the order the person sees now. The section's whole order is written, so later moves stay put;
- * other sections' keys keep their place in the list.
+ * Writes one section's whole order (after a drag). Other sections' keys keep their place in the
+ * list, so dragging in Ventes never moves anything in Atelier.
+ */
+export function setSectionOrder(p: NavPrefs, section: string[]): NavPrefs {
+  const mine = new Set(section);
+  return { ...p, order: [...p.order.filter((k) => !mine.has(k)), ...section] };
+}
+
+/**
+ * Moves `key` one step (`-1` up, `1` down) inside its section, for the keyboard. `section` is the
+ * section's keys in the order the person sees now.
  */
 export function moveKey(p: NavPrefs, section: string[], key: string, by: -1 | 1): NavPrefs {
   const at = section.indexOf(key);
@@ -78,6 +86,5 @@ export function moveKey(p: NavPrefs, section: string[], key: string, by: -1 | 1)
   if (at < 0 || to < 0 || to >= section.length) return p;
   const next = [...section];
   [next[at], next[to]] = [next[to], next[at]];
-  const mine = new Set(section);
-  return { ...p, order: [...p.order.filter((k) => !mine.has(k)), ...next] };
+  return setSectionOrder(p, next);
 }

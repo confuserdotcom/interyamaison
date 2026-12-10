@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { moreFor, primaryFor } from "./nav";
-import { DEFAULT_PREFS, applyPrefs, hideToggle, moveKey, parsePrefs } from "./prefs";
+import { DEFAULT_PREFS, applyPrefs, hideToggle, moveKey, parsePrefs, setSectionOrder } from "./prefs";
 
 const owner = () => ({ primary: primaryFor("owner"), more: moreFor("owner") });
 const keys = (items: { key: string }[]) => items.map((i) => i.key);
@@ -77,7 +77,12 @@ describe("applyPrefs (the sidebar after a person's choices)", () => {
   });
 });
 
-describe("hideToggle and moveKey (the editing steps)", () => {
+describe("hideToggle, moveKey and setSectionOrder (the editing steps)", () => {
+  it("a drag writes the section's new order and leaves other sections alone", () => {
+    const p = setSectionOrder({ hidden: ["sav"], order: ["orders", "today", "quotes", "invoices"] }, ["invoices", "quotes", "sav"]);
+    expect(p).toEqual({ hidden: ["sav"], order: ["orders", "today", "invoices", "quotes", "sav"] });
+  });
+
   it("hides then shows again", () => {
     const p = hideToggle(DEFAULT_PREFS, "invoices");
     expect(p.hidden).toEqual(["invoices"]);
