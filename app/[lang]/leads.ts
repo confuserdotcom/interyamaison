@@ -2,7 +2,9 @@
 import { z } from "zod";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
+import { clientIp, ipHash } from "@/lib/requests/submit";
 import { supabaseService } from "@/lib/supabase/service";
+import { headers } from "next/headers";
 
 const leadSchema = z.object({
   kind: z.enum(["contact", "photo", "assistant"]),
@@ -14,7 +16,7 @@ const leadSchema = z.object({
   website: z.string().max(0).optional(),
 });
 
-export type LeadResult = { ok: true; stored: boolean } | { ok: false; field?: "name" | "phone" };
+export type LeadResult = { ok: true; stored: boolean } | { ok: false; field?: "name" | "phone"; rate?: true };
 
 /** a request the atelier answers by hand: a contact message, or a photo to quote */
 export async function sendLead(input: unknown): Promise<LeadResult> {
@@ -22,6 +24,14 @@ export async function sendLead(input: unknown): Promise<LeadResult> {
   if (!r.success) {
     const f = r.error.issues[0]?.path[0];
     return { ok: false, field: f === "name" || f === "phone" ? f : undefined };
+  }
+  // CON-100: before any work, a script flooding the contact form is held here (10 per address, 2000 overall per hour)
+  const h = await headers();
+  const ip = clientIp(h.get("x-forwarded-for"));
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (key && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    const { error: rateErr } = await supabaseService().rpc("lead_rate", { p_ip_hash: ip ? ipHash(ip, key) : undefined });
+    if (rateErr?.message === "rate_limited") return { ok: false, rate: true };
   }
   const l = r.data;
   let stored = false;
