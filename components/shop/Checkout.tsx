@@ -16,7 +16,7 @@ import { LineList } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
-type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone", true>>;
+type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate", true>>;
 
 export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null }) {
   const t = shopCopy[lang];
@@ -151,8 +151,8 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
           )}
         </dl>
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
-        {(err.server || err.lines || err.gone) && (
-          <p className="form-error" role="alert">{err.gone ? c.errors.gone : err.lines ? c.errors.lines : c.errors.server} {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}</p>
+        {(err.rate || err.server || err.lines || err.gone) && (
+          <p className="form-error" role="alert">{err.rate ? c.errors.rate : err.gone ? c.errors.gone : err.lines ? c.errors.lines : c.errors.server} {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}</p>
         )}
         <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : c.submit}</button>
         <p className="sum-note">{c.noAccount}</p>

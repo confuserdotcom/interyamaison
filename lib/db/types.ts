@@ -2094,6 +2094,9 @@ isOneToOne: false
 "is_team":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"lead_rate":
+{ Args: { "p_ip_hash"?: string }; Returns: undefined
+                           },
 "items_free":
 { Args: { "p_order": string,"p_skip": string }; Returns: (string)[]
                            },
@@ -2198,6 +2201,9 @@ isOneToOne: false
                            },
 "order_money":
 { Args: { "p_order": string }; Returns: Record<string, unknown>
+                           },
+"order_rate":
+{ Args: { "p_ip_hash"?: string }; Returns: undefined
                            },
 "order_work":
 { Args: { "p_client": boolean,"p_order": string }; Returns: Json

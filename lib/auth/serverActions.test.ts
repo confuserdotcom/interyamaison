@@ -19,10 +19,10 @@ const GATES = new Set(["requireCan", "requireSignedIn"]);
 /** open on purpose: file -> action -> what protects it instead */
 const OPEN: Record<string, Record<string, string>> = {
   "app/[lang]/commande/actions.ts": {
-    placeOrder: "public checkout: zod input, honeypot, every price recomputed on the server (priceLine). No rate limit yet: CON-100",
-    saveAbandoned: "public: zod input, stores a lead only. No rate limit yet: CON-100",
+    placeOrder: "public checkout: zod input, honeypot, every price recomputed on the server (priceLine), 5 orders per address and 300 overall per hour (order_rate)",
+    saveAbandoned: "public: stores a lead only, 10 leads per address and 2000 overall per hour (lead_rate), silently skipped when limited",
   },
-  "app/[lang]/leads.ts": { sendLead: "public contact form: zod input, honeypot. No rate limit yet: CON-100" },
+  "app/[lang]/leads.ts": { sendLead: "public contact form: zod input, honeypot, 10 leads per address and 2000 overall per hour (lead_rate)" },
   "app/actions/design.ts": {
     saveDesign: "public studio save: zod input, no price stored, 30 per address and 2000 overall per hour (save_design)",
     updateDesign: "public: needs the design's secret edit token",
