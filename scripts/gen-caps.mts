@@ -8,7 +8,8 @@ const sql = roleCapsSql();
 if (process.argv.includes("--check")) {
   let now = "";
   try { now = readFileSync(file, "utf8"); } catch {}
-  if (now !== sql) { console.error("role_caps.sql is out of date: run npm run gen:caps and add a migration"); process.exit(1); }
+  // Git on Windows checks text files out with CRLF (core.autocrlf); compare line endings agnostically.
+  if (now.replace(/\r\n/g, "\n") !== sql) { console.error("role_caps.sql is out of date: run npm run gen:caps and add a migration"); process.exit(1); }
   console.log("role_caps.sql matches the matrix");
 } else {
   writeFileSync(file, sql);

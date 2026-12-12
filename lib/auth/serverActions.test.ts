@@ -82,8 +82,10 @@ function scan() {
     const sf = ts.createSourceFile(path, src, ts.ScriptTarget.Latest, true);
     const head = sf.statements[0];
     const isActions = !!head && ts.isExpressionStatement(head) && ts.isStringLiteral(head.expression) && head.expression.text === "use server";
+    // Keys are always forward slashes, whatever the platform separator is (Windows checkouts use \).
+    const rel = relative(ROOT, path).replace(/\\/g, "/");
     // admin route handlers (PDFs, exports) are endpoints too and follow the same rule
-    const isAdminRoute = /^app\/admin\/.*\/route\.ts$/.test(relative(ROOT, path));
+    const isAdminRoute = /^app\/admin\/.*\/route\.ts$/.test(rel);
     if (!isActions && !isAdminRoute) continue;
     const fns = functionsOf(sf);
     // a local helper that gates counts as a gate (e.g. `const x = await load(id)` where load calls requireCan)
@@ -98,7 +100,7 @@ function scan() {
       if (!f.exported) continue;
       const first = ts.isBlock(f.body) ? f.body.statements[0] : f.body;
       const gate = first && isGate(first) ? "first" : gating.has(name) ? "later" : "none";
-      found.push({ file: relative(ROOT, path), name, gate });
+      found.push({ file: rel, name, gate });
     }
   }
   return found;
