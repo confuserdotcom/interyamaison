@@ -1006,6 +1006,14 @@
 .adm .dt .main-cell { min-width: 0; }
 .adm .dt a.dt-main { color: inherit; font-weight: 600; text-decoration: none; }
 .adm .dt a.dt-main:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* CON-132: click anywhere on a row to open it. The row's main link (a.dt-main) is stretched
+   over the whole row via an ::after overlay, so middle-click, ⌘-click, "open in new tab",
+   and screen readers still work. Controls inside a row (tick box, buttons, phone links)
+   sit above the overlay and keep their own click. */
+.adm .dt tbody tr { position: relative; }
+.adm .dt tbody tr:has(a.dt-main) { cursor: pointer; }
+.adm .dt tbody td :is(a, button, input, select, label):not(.dt-main) { position: relative; z-index: 1; }
+.adm .dt a.dt-main::after { content: ""; position: absolute; inset: 0; }
 .adm .dt .sub { display: block; font-size: 0.8125rem; color: var(--ink-3); font-weight: 400; }
 .adm .dt .pills { display: flex; flex-wrap: wrap; gap: 4px; }
 .adm .dt th a { color: inherit; text-decoration: none; }
