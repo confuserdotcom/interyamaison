@@ -59,7 +59,8 @@ export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }
           ))}
         </nav>
         <div className="menu-foot">
-          <LangSwitch lang={lang} label={langLabel} path={path} />
+          {/* switching language navigates; close the menu, as the menu links do */}
+          <LangSwitch lang={lang} label={langLabel} path={path} onNavigate={() => close(false)} />
           {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}
         </div>
       </div>

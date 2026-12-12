@@ -7,6 +7,7 @@
 // - keyboard only: arrow keys change the shape, Space flips a toggle, an arrow moves a slider,
 //   Enter opens a closed group; each change shows in the summary and in the address
 // - reloading the address brings back the same mirror
+// - switching language keeps the design: the query rides along to the other language (CON-125)
 // - no console errors (a mismatch between the built page and the browser would show here)
 import { checker, open, sleep } from "./browser.mjs";
 
@@ -85,6 +86,35 @@ await sleep(500);
 check((await q("location.search")) === saved, "reloading keeps the address as it was");
 check((await checked("shape")) === shapeLabel, `reloading brings back the shape (${await checked("shape")})`);
 check(+(await q(`document.querySelector('.slider input[type=range]').value`)) === w1, "and the size");
+
+// 5. switching language keeps the design (CON-125): the query rides along to the other language
+const savedSearch = await q("location.search");
+const h1 = () => q(`document.querySelector('main h1')?.textContent?.trim()`);
+check(await h1() === "Your mirror, to your measurements", `the page is in English (${await h1()})`);
+
+async function switchLang(to) {
+  // desktop: the header's switch; below 900 px the header's one is hidden and the phone menu holds it
+  if (+W >= 900) await b.click(`.site-header-end > .lang a[href^="/${to}/configurateur"]`);
+  else {
+    await b.click(".menu-btn");
+    await b.wait(`!!document.querySelector('.site-menu[data-open]')`);
+    await b.click(`.site-menu .lang a[href^="/${to}/configurateur"]`);
+  }
+  check(await b.wait(`location.pathname === "/${to}/configurateur"`, 10000), `the address is /${to}/configurateur (${await q("location.pathname")})`);
+  await sleep(600);
+}
+
+await switchLang("fr");
+if (+W < 900) check(await q(`!document.querySelector('.site-menu[data-open]')`), "switching language closes the phone menu");
+check((await q("location.search")) === savedSearch, `the design rides along (${await q("location.search")})`);
+check(await h1() === "Votre miroir, à vos mesures", `and the page is in French (${await h1()})`);
+check((await param("s")) === after, `the picked shape survived (${await param("s")})`);
+check(+(await q(`document.querySelector('.slider input[type=range]').value`)) === w1, "and the size");
+check((await param("f")) === "oak" && (await param("g")) === "bronze" && (await param("q")) === "2", "and the frame, glass and LED choices");
+
+await switchLang("en");
+check((await q("location.search")) === savedSearch, `and back to English with the same design (${await q("location.search")})`);
+check((await param("s")) === after, "the shape is still the picked one");
 
 const errs = b.errors.filter((e) => !/DevTools|_vercel|WebGL|THREE/.test(e));
 check(errs.length === 0, `no script errors${errs.length ? ": " + errs.slice(0, 2).join(" | ") : ""}`);
