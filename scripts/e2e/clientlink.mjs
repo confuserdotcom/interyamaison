@@ -2,7 +2,7 @@
 // database and test CMI values (never real keys), as for paylinks.mjs:
 //   npm run db:seed-users && node scripts/e2e/clientlink.mjs http://localhost:3141 390 844
 // The client's side is a fresh browser with no login, the way the client opens it.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
@@ -13,7 +13,7 @@ const tag = `${w}px`;
 const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

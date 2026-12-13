@@ -5,7 +5,7 @@
 //   CRON_SECRET=<same> node scripts/e2e/reminders.mjs http://localhost:3187 390 844 http://localhost:3198
 // A client with an e-mail gets the balance reminder by e-mail from the hourly call; a client with only a
 // phone waits on the home page, where WhatsApp opens with the text ready and "Envoyé" takes it off for good.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
@@ -18,7 +18,7 @@ if (!secret) throw new Error("CRON_SECRET, as given to the build");
 const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

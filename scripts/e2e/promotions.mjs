@@ -16,7 +16,7 @@
 //   node scripts/e2e/promotions.mjs seed                          (before the build)
 //   node scripts/e2e/promotions.mjs http://localhost:3113 1440 900
 //   node scripts/e2e/promotions.mjs off                           (switches both off again)
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
 
@@ -30,8 +30,7 @@ const AFTER = Date.parse("2040-06-01T12:00:00Z");
 
 // the local database only: this script writes rows
 const db = () => {
-  const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  const st = JSON.parse(out.slice(out.indexOf("{")));
+  const st = supabaseStatus();
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new Error("promotions e2e runs against the local database only");
   return createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 };
