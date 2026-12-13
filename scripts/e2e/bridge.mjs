@@ -15,7 +15,7 @@ const { check, done } = checker();
 const tag = `${w}px`;
 
 // the local database only: this script writes rows
-const st = supabaseStatus();
+const st = await supabaseStatus();
 if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new Error("bridge e2e runs against the local database only");
 const db = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 

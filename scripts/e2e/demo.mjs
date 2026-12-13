@@ -14,7 +14,7 @@ const tag = `${w}px`;
 const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
 const { check, done } = checker();
 
-const st = supabaseStatus();
+const st = await supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const count = async (table, col, v) => (await svc.from(table).select("id", { count: "exact", head: true }).eq(col, v)).count;

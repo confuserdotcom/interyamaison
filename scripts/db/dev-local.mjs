@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 
 const port = process.argv[2] ?? "3113";
 const mode = process.argv[3] === "start" ? "start" : "dev";
-const st = supabaseStatus();
+const st = await supabaseStatus();
 const url = st.API_URL;
 if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url ?? "")) {
   console.error("refusing: the Supabase in `supabase status` is not local");

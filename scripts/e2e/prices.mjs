@@ -11,7 +11,7 @@ const w = Number(W), h = Number(H), phone = w < 768;
 const tag = `${w}px`;
 const { check, done } = checker();
 
-const st = supabaseStatus();
+const st = await supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
