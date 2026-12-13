@@ -26,6 +26,7 @@
     "db:types": "supabase gen types typescript --local > lib/db/types.ts",
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:seed-users": "node scripts/db/seed-users.mjs",
+    "db:drift": "node scripts/db/migration-drift.mjs",
     "check:secrets": "node scripts/check-client-secrets.mjs",
     "check:tokens": "node scripts/check-admin-tokens.mjs",
     "gen:caps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-caps.mts",
