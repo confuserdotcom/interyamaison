@@ -1,11 +1,11 @@
 // Local test team: one person per role. Owner, manager and accountant get the two-step login set up.
 // Refuses to run against anything but the local Supabase.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "./local-status.mjs";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { totp } from "../e2e/totp.mjs";
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

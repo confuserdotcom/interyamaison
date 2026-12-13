@@ -1,7 +1,7 @@
 // Price editor (CON-78): raise a family by a percentage, see the examples move, review in a dialog,
 // publish, undo from the toast, and find the sets in the history. Local Supabase only.
 //   node scripts/db/dev-root.mjs && node scripts/e2e/prices.mjs http://localhost:3112 1440 900
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
 import { loginAs } from "./login.mjs";
@@ -11,7 +11,7 @@ const w = Number(W), h = Number(H), phone = w < 768;
 const tag = `${w}px`;
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };

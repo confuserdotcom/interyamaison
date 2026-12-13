@@ -6,8 +6,8 @@
 // The client writes first (signed by Meta); the request's history shows it, the client gets one free
 // confirmation with their link, Meta's retry changes nothing, a bad signature is refused; the team
 // answers from the request page; an unknown number becomes a WhatsApp request with no link sent.
+import { supabaseStatus } from "../db/local-status.mjs";
 import { createHmac } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
@@ -19,7 +19,7 @@ const SECRET = "e2e-app-secret-123456";
 const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

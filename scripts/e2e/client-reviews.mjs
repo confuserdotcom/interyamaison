@@ -4,7 +4,7 @@
 // the home page; staff only read it, the manager answers and publishes it; the site then shows it
 // with the reply, and the client's page shows the reply and no longer lets them change it. An
 // order with no review offers the staff a ready WhatsApp message asking for one.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
@@ -16,7 +16,7 @@ const tag = `${w}px`;
 const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

@@ -3,7 +3,7 @@
 //   npm run db:seed-users && node scripts/e2e/bulk-orders.mjs http://localhost:3192 1440 900
 // Only "Prête" orders carry a box. Two ticked, one day and one slot, one delivery each; an order
 // someone else planned meanwhile is refused, not planned twice. Nothing goes to the clients.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
@@ -17,7 +17,7 @@ const { check, done } = checker();
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

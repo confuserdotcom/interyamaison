@@ -3,7 +3,7 @@
 // The manager adds glass (under its minimum, so the home page warns) and a brass profile
 // with a supplier; staff receive and count from the phone; accepting a quote reserves the
 // mirror's glass and frame; the cut step uses them; the manager sees cost and margin.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
@@ -15,7 +15,7 @@ const tag = `${w}px`;
 const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);

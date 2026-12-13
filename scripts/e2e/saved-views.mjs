@@ -3,7 +3,7 @@
 // A staff member filters the clients list, saves it under a name, finds it under Clients in the
 // sidebar (the drawer on a phone) after a reload, opens it from there, renames it and shares it.
 // The manager then sees the shared view and can open it but not change it. The owner deletes it.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
@@ -17,7 +17,7 @@ const { check, done } = checker();
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const run = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");

@@ -1,7 +1,7 @@
 // The buying path, end to end: catalogue → product → order → confirmation,
 // plus every new shop page loading without errors and without sideways scroll.
 // usage: node scripts/e2e/shop.mjs http://localhost:3112 1440 900 [screenshot-dir]
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { join } from "node:path";
@@ -130,8 +130,7 @@ function digits(text) {
 async function storedSubtotal(ref) {
   let st;
   try {
-    const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    st = JSON.parse(out.slice(out.indexOf("{")));
+    st = supabaseStatus();
   } catch {
     return undefined;
   }

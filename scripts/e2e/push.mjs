@@ -5,8 +5,8 @@
 // A staff member turns alerts on from the bell, chooses them, gets a test; a site request makes one
 // alert; the morning brief goes once however often the hour runs; a dead device cleans itself up;
 // an iPhone that isn't on the home screen sees the guide; removing the device stops it all.
+import { supabaseStatus } from "../db/local-status.mjs";
 import { createECDH, randomBytes } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
@@ -19,7 +19,7 @@ const { check, done } = checker();
 const secret = process.env.CRON_SECRET;
 if (!secret) throw new Error("CRON_SECRET is needed");
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };

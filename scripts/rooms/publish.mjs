@@ -9,7 +9,7 @@
 //     node scripts/rooms/publish.mjs --yes
 //       to a remote project. The owner runs this: it writes to a remote storage bucket.
 //       The key comes from the shell only. Never put it in a file in the repo.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -21,8 +21,7 @@ const TYPES = { glb: "model/gltf-binary", hdr: "image/vnd.radiance" };
 
 let url, key;
 if (process.argv.includes("--local")) {
-  const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  const st = JSON.parse(out.slice(out.indexOf("{")));
+  const st = supabaseStatus();
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL)) throw new Error("--local: the Supabase running here is not local");
   url = st.API_URL;
   key = st.SERVICE_ROLE_KEY;

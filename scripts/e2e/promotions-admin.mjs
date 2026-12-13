@@ -2,7 +2,7 @@
 // is warned from 30 % off, is stopped above the cap the database holds, saves it as planned,
 // finds it under "Programmées", and stops it again. Local Supabase only; rows it makes are removed.
 //   node scripts/db/dev-root.mjs && node scripts/e2e/promotions-admin.mjs http://localhost:3112 1440 900
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
 import { loginAs } from "./login.mjs";
@@ -13,7 +13,7 @@ const tag = `${w}px`;
 const NAME = `E2E soldes ${w}`;
 const { check, done } = checker();
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };

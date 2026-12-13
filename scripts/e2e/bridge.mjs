@@ -3,7 +3,7 @@
 //   npm run db:seed-users && node scripts/e2e/bridge.mjs http://localhost:3112 1440 900
 // The web order is written straight into the local database, as checkout writes it; the shop
 // e2e (scripts/e2e/shop.mjs) already proves checkout. This one proves what happens next.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
@@ -15,10 +15,7 @@ const { check, done } = checker();
 const tag = `${w}px`;
 
 // the local database only: this script writes rows
-const st = (() => {
-  const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-  return JSON.parse(out.slice(out.indexOf("{")));
-})();
+const st = supabaseStatus();
 if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new Error("bridge e2e runs against the local database only");
 const db = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 

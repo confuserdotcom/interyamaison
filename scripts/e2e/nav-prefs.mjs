@@ -5,7 +5,7 @@
 // by its link, and while it is open its entry shows greyed. Moving an entry up changes the
 // sidebar's order. Rétablir brings back the role's sidebar and empties the saved sidebar. The artisan's
 // sidebar does not change.
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
@@ -20,7 +20,7 @@ const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 const shot = async (b, n) => shots && b.shot(`${shots}/nav-prefs-${n}-${w}.png`);
 
-const st = JSON.parse((s => s.slice(s.indexOf("{")))(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" })));
+const st = supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 async function userId(email) {
