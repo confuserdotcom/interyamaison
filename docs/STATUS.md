@@ -14,7 +14,8 @@ The live database ("Interya") now has every migration in `main`, up to `20261220
 
 ## Next, in order
 
-1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 part 2 (one Orders list) in review, then CON-43 the rest.
+1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 parts 1 and 2 are merged; what is left of the redesign is CON-43.
+1. CON-143: the row-click end-to-end test (`scripts/e2e/table-row-click.mjs`) exists but CI never runs it; wire it into the "database e2e" job.
 2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
 4. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
