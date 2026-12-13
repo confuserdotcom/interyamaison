@@ -12,22 +12,30 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);
 const ROOT = { email: "root@interya.local", password: "rootrootroot", name: "Root (dev)" };
 
-const { data: list } = await svc.auth.admin.listUsers({ perPage: 1000 });
+// Every call below returns an error in the result instead of throwing, so each one is checked:
+// a failure must stop the script here, not leave a half-built account and exit 0.
+const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
+if (le) throw le;
 let user = list.users.find((x) => x.email === ROOT.email);
 if (!user) {
-  const r = await svc.auth.admin.createUser({ email: ROOT.email, password: ROOT.password, email_confirm: true });
-  if (r.error) throw r.error;
-  user = r.data.user;
+  const { data: created, error: ce } = await svc.auth.admin.createUser({ email: ROOT.email, password: ROOT.password, email_confirm: true });
+  if (ce) throw ce;
+  user = created.user;
 }
-else await svc.auth.admin.updateUserById(user.id, { password: ROOT.password });
+else {
+  const { error: ue } = await svc.auth.admin.updateUserById(user.id, { password: ROOT.password });
+  if (ue) throw ue;
+}
+if (!user) throw new Error("Supabase returned no user");
 const { error: pe } = await svc.from("profiles").upsert({ id: user.id, full_name: ROOT.name, role: "owner", active: true });
 if (pe) throw pe;
 
 const c = createClient(st.API_URL, st.ANON_KEY, opts);
-const { error: le } = await c.auth.signInWithPassword({ email: ROOT.email, password: ROOT.password });
-if (le) throw le;
-const { data: factors } = await c.auth.mfa.listFactors();
-for (const f of factors.all) await svc.auth.admin.mfa.deleteFactor({ userId: user.id, id: f.id });
+const { error: se } = await c.auth.signInWithPassword({ email: ROOT.email, password: ROOT.password });
+if (se) throw se;
+const { data: factors, error: fe } = await c.auth.mfa.listFactors();
+if (fe) throw fe;
+for (const f of factors?.all ?? []) await svc.auth.admin.mfa.deleteFactor({ userId: user.id, id: f.id });
 const { data: en, error: ee } = await c.auth.mfa.enroll({ factorType: "totp", friendlyName: "dev-root" });
 if (ee) throw ee;
 const { error } = await c.auth.mfa.challengeAndVerify({ factorId: en.id, code: totp(en.totp.secret) });
