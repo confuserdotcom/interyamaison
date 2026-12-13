@@ -56,7 +56,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:motion` | Animations respect "reduce motion" |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews`, `e2e:budget` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design` and `e2e:promo` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:promo` and `e2e:rowclick` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|
@@ -77,6 +77,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
+| `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
 | `npm run e2e:admin-lang` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French |
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
