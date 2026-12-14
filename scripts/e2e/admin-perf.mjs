@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 const WT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const { open, sleep } = await import(`${WT}/scripts/e2e/browser.mjs`);
-const { totp } = await import(`${WT}/scripts/e2e/totp.mjs`);
+const { freshCode } = await import(`${WT}/scripts/e2e/login.mjs`);
 const [base, w, h] = [process.argv[2], +process.argv[3], +process.argv[4]];
 const root = JSON.parse(readFileSync(`${WT}/scripts/db/.dev-root.json`, "utf8"));
 const ROUTES = ["/admin", "/admin/dashboard", "/admin/orders", "/admin/requests", "/admin/quotes", "/admin/production", "/admin/deliveries",
@@ -17,7 +17,7 @@ await b.fill('input[name="password"]', root.password);
 await b.click("[data-login]");
 await b.wait("location.pathname !== '/admin/login'");
 if ((await b.url()).startsWith("/admin/mfa")) {
-  await b.fill('input[name="code"]', totp(root.totpSecret));
+  await b.fill('input[name="code"]', await freshCode(root.totpSecret));
   await b.click("[data-verify]");
   await b.wait("!location.pathname.startsWith('/admin/mfa')");
 }

@@ -2,7 +2,7 @@
 //   node scripts/db/seed-users.mjs && node scripts/e2e/roles.mjs http://localhost:3113 1440 900
 import { readFileSync } from "node:fs";
 import { checker, open } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -50,7 +50,7 @@ const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.te
   const b = await open(w, h);
   await login(b, team.accountant);
   check((await b.url()) === "/admin/mfa", `${tag}: accountant is asked for the code`);
-  await b.fill('input[name="code"]', totp(team.accountant.totpSecret));
+  await b.fill('input[name="code"]', await freshCode(team.accountant.totpSecret));
   await b.click("[data-verify]");
   check(await b.wait("location.pathname === '/admin'"), `${tag}: accountant is in after the code`);
   await opens(b, "/admin/orders", "accountant");

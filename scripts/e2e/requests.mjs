@@ -3,7 +3,7 @@
 //   npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -36,7 +36,7 @@ const login = async (b, who) => {
   await b.click("[data-login]");
   await b.wait("!location.pathname.startsWith('/admin/login')");
   if (who.totpSecret) {
-    await b.fill('input[name="code"]', totp(who.totpSecret));
+    await b.fill('input[name="code"]', await freshCode(who.totpSecret));
     await b.click("[data-verify]");
     await b.wait("location.pathname === '/admin'");
   }

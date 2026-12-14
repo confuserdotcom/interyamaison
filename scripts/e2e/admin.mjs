@@ -2,7 +2,7 @@
 //   npm run db:seed-users && node scripts/e2e/admin.mjs http://localhost:3112 1440 900
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -62,7 +62,7 @@ const screenRules = async (b, name) => {
   const m = await open(w, h);
   await login(m, team.manager.email, team.manager.password);
   check((await m.url()) === "/admin/mfa", `${tag}: manager is asked for the code`);
-  await m.fill('input[name="code"]', totp(team.manager.totpSecret));
+  await m.fill('input[name="code"]', await freshCode(team.manager.totpSecret));
   await m.click("[data-verify]");
   check(await m.wait("location.pathname === '/admin'"), `${tag}: manager is in after the code`);
   await m.go(`${base}/admin/settings/users`);
@@ -80,7 +80,7 @@ check((await b.url()) === "/admin/mfa", `${tag}: no page opens before the code`)
 await b.fill('input[name="code"]', "000000");
 await b.click("[data-verify]");
 check(await b.wait("document.querySelector('[role=alert]')?.textContent.includes('Code incorrect')"), `${tag}: a wrong code is refused`);
-await b.fill('input[name="code"]', totp(team.owner.totpSecret));
+await b.fill('input[name="code"]', await freshCode(team.owner.totpSecret));
 await b.click("[data-verify]");
 check(await b.wait("location.pathname === '/admin'"), `${tag}: correct code opens the admin`);
 await screenRules(b, "today");
