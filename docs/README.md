@@ -2,6 +2,8 @@
 
 This folder is enough to pick up the work without anyone's help, whether you are the owner, a developer who is new to the repo, or an AI (Claude, Codex, Cursor and others).
 
+**Just want to change something?** [`HANDBOOK.md`](HANDBOOK.md) answers "I want to…" for every part of the app. To read all the docs in a browser: `npm run docs`, then http://localhost:4000.
+
 ## Reading order for a newcomer
 
 1. `../AGENTS.md`: the working rules. Read it once in full.
