@@ -21,7 +21,7 @@ const TYPES = { glb: "model/gltf-binary", hdr: "image/vnd.radiance" };
 
 let url, key;
 if (process.argv.includes("--local")) {
-  const st = supabaseStatus();
+  const st = await supabaseStatus();
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL)) throw new Error("--local: the Supabase running here is not local");
   url = st.API_URL;
   key = st.SERVICE_ROLE_KEY;
