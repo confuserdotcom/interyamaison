@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { type ReactNode, useActionState } from "react";
-import { FormField, cardLook, fieldLook, primaryLook } from "@/components/admin/ui";
+import { FormField, cardLook, checkLook, fieldLook, legendLook, primaryLook } from "@/components/admin/ui";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
 import { OPTION_GROUPS, optionGroups } from "@/lib/shop/options";
@@ -20,10 +20,8 @@ const optionLabel = (g: string, id: string): string =>
     : fr.studio.leds[id as keyof typeof fr.studio.leds];
 
 const pair = "grid gap-4 sm:grid-cols-2";
-// A whole row is the tap target, 44 px on phone. The `!`s beat admin.css's unlayered
-// `.adm label { display: grid }` and `.adm legend` rules; drop them when CON-76 deletes admin.css.
-const check = "flex! min-h-11 cursor-pointer items-center gap-2.5! rounded-[var(--radius-element)] px-2 text-sm font-normal! hover:bg-[var(--color-overlay-hover)] md:min-h-9 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
-const legend = "mb-0! pb-1 text-sm! font-medium!";
+const check = checkLook;
+const legend = legendLook;
 const checks = "grid grid-cols-1 gap-x-2 sm:grid-cols-2 lg:grid-cols-3";
 
 function Section({ title, hint, children, ...rest }: { title: string; hint?: ReactNode; children?: ReactNode } & Record<`data-${string}`, string | boolean>) {

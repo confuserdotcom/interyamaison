@@ -1,3 +1,5 @@
+import { Badge } from "@astryxdesign/core/Badge";
+import { metaLook } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { AUTOMATIONS, isAutomation } from "@/lib/automations/labels";
@@ -21,28 +23,38 @@ export default async function Automations() {
   const order = Object.keys(AUTOMATIONS);
   const list = (rows ?? []).filter((r) => isAutomation(r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   return (
-    <div className="stack">
-      <section className="section" aria-labelledby="a-head">
-        <div className="stack-s">
-          <h2 id="a-head">Automatisations</h2>
-          <p className="help">Ce que l&apos;admin envoie tout seul. Chaque envoi part une seule fois ; une vérification a lieu chaque heure, heure d&apos;Oujda.</p>
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-3" aria-labelledby="a-head">
+        <div className="flex flex-col gap-1">
+          <h2 id="a-head" className="text-base font-semibold text-[var(--color-text-primary)]">Automatisations</h2>
+          <p className={metaLook}>Ce que l&apos;admin envoie tout seul. Chaque envoi part une seule fois ; une vérification a lieu chaque heure, heure d&apos;Oujda.</p>
         </div>
-        {!mail && <p className="alert alert-note" role="status" data-mail-off>Les e-mails ne sont pas encore branchés : rien ne part tant que la clé n&apos;est pas dans Vercel. Les listes de l&apos;accueil restent à jour.</p>}
-        {mail && !clock && <p className="alert alert-note" role="status" data-clock-off>La vérification de chaque heure n&apos;est pas encore branchée (CRON_SECRET dans Vercel et GitHub). En attendant, utilisez « Envoyer maintenant ».</p>}
+        {!mail && (
+          <p className="rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)]" role="status" data-mail-off>
+            Les e-mails ne sont pas encore branchés : rien ne part tant que la clé n&apos;est pas dans Vercel. Les listes de l&apos;accueil restent à jour.
+          </p>
+        )}
+        {mail && !clock && (
+          <p className="rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)]" role="status" data-clock-off>
+            La vérification de chaque heure n&apos;est pas encore branchée (CRON_SECRET dans Vercel et GitHub). En attendant, utilisez « Envoyer maintenant ».
+          </p>
+        )}
         <RunNow disabled={!mail} />
       </section>
-      <ul className="list auto-list">
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
         {list.map((r) => {
           const a = AUTOMATIONS[r.id as keyof typeof AUTOMATIONS];
           const at = last.get(r.id);
           return (
-            <li key={r.id} data-automation-row={r.id} data-on={r.enabled}>
-              <div className="list-main">
-                <strong>{a.title}</strong>
-                <span className={r.enabled ? "pill pill-ok" : "pill"}>{r.enabled ? "Activée" : "Arrêtée"}</span>
+            <li key={r.id} data-automation-row={r.id} data-on={r.enabled} className="flex flex-col gap-2 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="font-semibold text-[var(--color-text-primary)]">{a.title}</strong>
+                <Badge variant={r.enabled ? "success" : "neutral"} label={r.enabled ? "Activée" : "Arrêtée"} />
               </div>
-              <p className="meta">{a.text}</p>
-              {r.id !== "auto_reply" && <p className="meta" data-last-sent>{at ? `Dernier envoi : ${formatDateTime(at)}` : "Rien envoyé pour l'instant."}</p>}
+              <p className={`${metaLook} max-w-[68ch]`}>{a.text}</p>
+              {r.id !== "auto_reply" && (
+                <p className={metaLook} data-last-sent>{at ? `Dernier envoi : ${formatDateTime(at)}` : "Rien envoyé pour l'instant."}</p>
+              )}
               <AutomationForm id={r.id as keyof typeof AUTOMATIONS} enabled={r.enabled} wait={r.wait} version={r.version} />
             </li>
           );

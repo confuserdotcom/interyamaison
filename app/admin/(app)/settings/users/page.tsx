@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { quietLook } from "@/components/admin/ui";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -31,9 +32,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         })}
       />
       {(cur || page.next) && (
-        <p className="row">
-          {cur && <Link className="btn btn-small" href="/admin/settings/users">Début de la liste</Link>}
-          {page.next && <Link className="btn btn-small" href={`/admin/settings/users?after=${page.next}`} data-users-next>Suivants</Link>}
+        <p className="flex flex-wrap gap-2">
+          {cur && <Link className={quietLook} href="/admin/settings/users">Début de la liste</Link>}
+          {page.next && <Link className={quietLook} href={`/admin/settings/users?after=${page.next}`} data-users-next>Suivants</Link>}
         </p>
       )}
     </>

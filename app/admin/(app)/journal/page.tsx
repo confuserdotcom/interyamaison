@@ -1,5 +1,7 @@
 import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@astryxdesign/core/Badge";
+import { PageHeader, cardLook, linkLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { STATUS_LABEL } from "@/lib/admin/journalForm";
 import { requireCan } from "@/lib/auth/session";
 import type { JournalStatus } from "@/lib/journal";
@@ -10,7 +12,7 @@ import { setArticleStatus } from "./actions";
 
 export const metadata = { title: "Journal" };
 
-const PILL: Record<JournalStatus, string> = { hidden: "pill", draft: "pill pill-brass", reviewed: "pill pill-ok" };
+const TONE: Record<JournalStatus, "neutral" | "info" | "success"> = { hidden: "neutral", draft: "info", reviewed: "success" };
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 export default async function Journal({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
@@ -21,42 +23,46 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
     .order("published_on", { ascending: false }).order("created_at", { ascending: false });
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Journal</h1>
-          <p className="meta">Les articles conseils du site. Un article reste hors de Google tant que l&apos;atelier ne l&apos;a pas relu.</p>
-        </div>
-        <Link className="btn" href="/admin/journal/nouveau"><Plus aria-hidden="true" strokeWidth={1.75} /> Nouvel article</Link>
-      </header>
+      <PageHeader
+        title="Journal"
+        subtitle="Les articles conseils du site. Un article reste hors de Google tant que l'atelier ne l'a pas relu."
+        primary={<Link className={primaryLook} href="/admin/journal/nouveau"><Plus aria-hidden="true" strokeWidth={1.75} size={16} /> Nouvel article</Link>}
+      />
       <ShopNav here="/admin/journal" />
       {err && <Alert kind="bad">« {err} » n&apos;a pas changé : il manque l&apos;anglais. Ouvrez l&apos;article pour le compléter.</Alert>}
       {error ? <Alert kind="bad">Liste indisponible : {error.message}</Alert> : !rows?.length ? (
-        <section className="card"><p className="empty"><BookOpen aria-hidden="true" strokeWidth={1.75} /><span>Aucun article pour l&apos;instant.</span></p></section>
+        <section className={`${cardLook} flex-row items-start gap-3 text-sm text-[var(--color-text-secondary)]`}>
+          <BookOpen aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-[var(--color-icon-secondary)]" />
+          <span>Aucun article pour l&apos;instant.</span>
+        </section>
       ) : (
-        <ul className="list" data-journal-list>
+        <ul
+          className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0"
+          data-journal-list
+        >
           {rows.map((r) => {
             const s = r.status as JournalStatus;
             const next: { to: JournalStatus; label: string }[] = s === "hidden" ? [{ to: "draft", label: "Mettre sur le site" }]
               : s === "draft" ? [{ to: "reviewed", label: "Marquer relu" }, { to: "hidden", label: "Cacher" }]
               : [{ to: "draft", label: "Retirer de Google" }, { to: "hidden", label: "Cacher" }];
             return (
-              <li key={r.id} data-article={r.slug} data-status={s}>
-                <div className="list-main">
-                  <span className="who">
-                    <strong><Link className="link" href={`/admin/journal/${r.slug}`}>{r.title_fr}</Link></strong>
-                    <span className="meta">{day(r.published_on)}{r.title_en ? "" : " · anglais à écrire"}</span>
-                  </span>
-                  <span className="list-actions">
-                    <span className={PILL[s]}>{STATUS_LABEL[s]}</span>
-                    {next.map((n) => (
-                      <form key={n.to} action={setArticleStatus}>
-                        <input type="hidden" name="id" value={r.id} />
-                        <input type="hidden" name="slug" value={r.slug} />
-                        <input type="hidden" name="status" value={n.to} />
-                        <button className={`btn btn-small ${n.to === "reviewed" ? "" : "btn-quiet"}`} data-to={n.to}>{n.label}</button>
-                      </form>
-                    ))}
-                  </span>
+              <li key={r.id} data-article={r.slug} data-status={s} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <strong className="font-semibold text-[var(--color-text-primary)]">
+                    <Link className={linkLook} href={`/admin/journal/${r.slug}`}>{r.title_fr}</Link>
+                  </strong>
+                  <span className={metaLook}>{day(r.published_on)}{r.title_en ? "" : " · anglais à écrire"}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={TONE[s]} label={STATUS_LABEL[s]} />
+                  {next.map((n) => (
+                    <form key={n.to} action={setArticleStatus}>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="slug" value={r.slug} />
+                      <input type="hidden" name="status" value={n.to} />
+                      <button className={n.to === "reviewed" ? primaryLook : quietLook} data-to={n.to}>{n.label}</button>
+                    </form>
+                  ))}
                 </div>
               </li>
             );

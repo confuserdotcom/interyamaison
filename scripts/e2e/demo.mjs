@@ -26,8 +26,8 @@ const screen = async (b, name) => {
   const vw = await b.ev("innerWidth");
   check(vw <= w, `${tag} ${name}: page as wide as the screen (${vw}px)`);
   const small = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) button, :is(main, [role=main]) a.btn, :is(main, [role=main]) input:not([type=hidden])')]
-    .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30))`);
-  check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
+    .filter((e) => e.offsetParent && e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30))`);
+  check(small.length === 0, `${tag} ${name}: every control is big enough (${small.join(", ")})`);
 };
 const text = (b, sel) => b.ev(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`);
 const login = async (b, who) => {

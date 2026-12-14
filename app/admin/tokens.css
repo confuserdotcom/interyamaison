@@ -1,6 +1,6 @@
 /*
  * Admin tokens. Source of truth: docs/ADMIN-DESIGN.md. Components use these (or the short aliases
- * in admin.css), never raw colours: scripts/check-admin-tokens.mjs fails on a hex outside this file.
+ * in shared.css), never raw colours: scripts/check-admin-tokens.mjs fails on a hex outside this file.
  * Light by default; dark follows the system unless the profile forces a theme with data-theme.
  */
 .adm {

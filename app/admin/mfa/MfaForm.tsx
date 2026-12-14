@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { primaryLook } from "@/components/admin/ui/looks";
 import { Alert } from "../Alert";
 import { verifyCode } from "./actions";
 import { CodeField } from "./CodeField";
@@ -7,11 +8,11 @@ import { CodeField } from "./CodeField";
 export function MfaForm({ factorId }: { factorId: string }) {
   const [state, action, pending] = useActionState(verifyCode, {});
   return (
-    <form action={action} className="stack">
+    <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="factorId" value={factorId} />
       <CodeField label="Code à 6 chiffres" autoFocus />
       {state.error && <Alert kind="bad">{state.error}</Alert>}
-      <button className="btn btn-block" data-verify disabled={pending}>{pending ? "Vérification…" : "Valider le code"}</button>
+      <button className={`${primaryLook} w-full`} data-verify disabled={pending}>{pending ? "Vérification…" : "Valider le code"}</button>
     </form>
   );
 }

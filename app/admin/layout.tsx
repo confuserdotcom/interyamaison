@@ -6,7 +6,6 @@ import { THEME_COOKIE, parseTheme } from "@/lib/admin/theme";
 import { AdminProviders } from "./Providers";
 import "./astryx.css"; // first: it declares the cascade layer order (ADR 0004)
 import "./tokens.css";
-import "./admin.css";
 
 export const metadata: Metadata = { title: { default: "Admin Interya", template: "%s · Admin Interya" }, robots: { index: false, follow: false } };
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f7f7f7" }, { media: "(prefers-color-scheme: dark)", color: "#111111" }], width: "device-width", initialScale: 1 }; // token-check: allow (browser chrome colour, not CSS)

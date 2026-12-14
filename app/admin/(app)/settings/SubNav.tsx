@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SubNav as KitSubNav, PageHeader } from "@/components/admin/ui";
 import { SETTINGS_TABS } from "./tabs";
 
 const ITEMS = SETTINGS_TABS;
@@ -9,20 +9,10 @@ const ITEMS = SETTINGS_TABS;
 export function SettingsTitle() {
   const path = usePathname();
   const here = ITEMS.find((i) => i.href === path);
-  return <h1>{here ? `Réglages · ${here.label}` : "Réglages"}</h1>;
+  return <PageHeader title={here ? `Réglages · ${here.label}` : "Réglages"} />;
 }
 
 export function SubNav({ show }: { show: string[] }) {
   const path = usePathname();
-  return (
-    <nav aria-label="Réglages">
-      <ul className="subnav">
-        {ITEMS.filter((i) => show.includes(i.href)).map((i) => (
-          <li key={i.href}>
-            <Link href={i.href} aria-current={path === i.href ? "page" : undefined}>{i.label}</Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+  return <KitSubNav label="Réglages" items={ITEMS.filter((i) => show.includes(i.href))} here={path} />;
 }

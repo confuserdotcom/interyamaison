@@ -1,19 +1,34 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { metaLook, quietLook } from "@/components/admin/ui";
+import { Alert } from "../../Alert";
 import { type PushState, testPush, unsubscribe } from "./actions";
 
 const day = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Casablanca" }).format(new Date(iso));
 
-export function DeviceRow({ id, label, since }: { id: string; label: string; since: string }) {
+export function DeviceRow({ id, label, since, onChanged }: { id: string; label: string; since: string; onChanged?: () => void }) {
   const [s, act, busy] = useActionState<PushState, FormData>(unsubscribe, { seq: 0 });
+  const doneSeq = useRef(0);
+  useEffect(() => {
+    if (s.ok && s.seq !== doneSeq.current) {
+      doneSeq.current = s.seq;
+      onChanged?.();
+    }
+  }, [s.ok, s.seq, onChanged]);
   return (
-    <li data-push-device={id} className="device-row">
-      <span><strong>{label}</strong> <span className="meta">depuis le {day(since)}</span></span>
-      <form action={act}>
-        <input type="hidden" name="id" value={id} /><input type="hidden" name="seq" value={s.seq} />
-        <button className="btn btn-quiet btn-small" disabled={busy} data-push-remove>Retirer</button>
-      </form>
-      {s.error && <p className="alert alert-bad" role="alert">{s.error}</p>}
+    <li data-push-device={id} className="flex flex-col gap-2 py-2.5 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0">
+          <strong className="font-semibold text-[var(--color-text-primary)]">{label}</strong>{" "}
+          <span className={metaLook}>depuis le {day(since)}</span>
+        </span>
+        <form action={act}>
+          <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="seq" value={s.seq} />
+          <button className={quietLook} disabled={busy} data-push-remove>Retirer</button>
+        </form>
+      </div>
+      {s.error && <Alert kind="bad">{s.error}</Alert>}
     </li>
   );
 }
@@ -21,11 +36,13 @@ export function DeviceRow({ id, label, since }: { id: string; label: string; sin
 export function TestButton() {
   const [s, act, busy] = useActionState<PushState, FormData>(testPush, { seq: 0 });
   return (
-    <form action={act}>
+    <form action={act} className="flex flex-col gap-2">
       <input type="hidden" name="seq" value={s.seq} />
-      <button className="btn btn-quiet" disabled={busy} data-push-test>Envoyer un test</button>
-      {s.ok && <p className="alert alert-good" key={s.seq} data-push-tested>Test envoyé.</p>}
-      {s.error && <p className="alert alert-bad" role="alert">{s.error}</p>}
+      <div>
+        <button className={quietLook} disabled={busy} data-push-test>Envoyer un test</button>
+      </div>
+      {s.ok && <Alert kind="ok" key={s.seq}><span data-push-tested>Test envoyé.</span></Alert>}
+      {s.error && <Alert kind="bad">{s.error}</Alert>}
     </form>
   );
 }

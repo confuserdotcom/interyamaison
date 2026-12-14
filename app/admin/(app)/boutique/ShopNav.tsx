@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SubNav } from "@/components/admin/ui";
 
 const PLACES = [
   // the one Orders list, filtered to the site (CON-82)
@@ -13,15 +13,5 @@ const PLACES = [
 
 /** the website's own places: checkout orders, leads, catalogue, settings, articles (quote-based orders live under Commandes) */
 export function ShopNav({ here }: { here: (typeof PLACES)[number]["href"] }) {
-  return (
-    <nav aria-label="Site et boutique">
-      <ul className="subnav">
-        {PLACES.map((p) => (
-          <li key={p.href}>
-            <Link href={p.href} aria-current={p.href === here ? "page" : undefined}>{p.label}</Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+  return <SubNav label="Site et boutique" items={[...PLACES]} here={here} />;
 }

@@ -1,6 +1,8 @@
 "use client";
 import { Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { FormSection, SaveBar, cardLook, dangerLook, fieldLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
 import type { FactsValues } from "@/lib/admin/factsForm";
 import { DAYS, type Day, type Range, type Week, describeWeek, validWeek } from "@/lib/admin/week";
 import { Alert } from "../../Alert";
@@ -34,64 +36,85 @@ function Fields({ values: v, version, state, action, pending, last }: {
   const preview = validWeek(week) ? describeWeek(week, "fr") : null;
 
   return (
-    <form action={action} className="stack" noValidate>
+    <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="week" value={JSON.stringify(week)} />
 
-      <section className="card stack" aria-labelledby="f-contact">
-        <h2 id="f-contact">Contact</h2>
-        <Field id="f-name" label="Nom de l'atelier" error={e.name}>{(a) => <input {...a} name="name" defaultValue={v.name} autoComplete="organization" maxLength={160} />}</Field>
-        <Field id="f-email" label="E-mail" help="Les demandes du site et les réponses aux clients partent de là." error={e.email}>
-          {(a) => <input {...a} name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} defaultValue={v.email} />}
+      <FormSection title="Contact">
+        <Field id="f-name" label="Nom de l'atelier" error={e.name}>
+          {(a) => <input {...a} name="name" defaultValue={v.name} autoComplete="organization" maxLength={160} className={fieldLook} />}
         </Field>
-        <div className="grid-2">
+        <Field id="f-email" label="E-mail" help="Les demandes du site et les réponses aux clients partent de là." error={e.email}>
+          {(a) => <input {...a} name="email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} defaultValue={v.email} className={fieldLook} />}
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field id="f-wa" label="WhatsApp" help="Le numéro des boutons WhatsApp du site." error={e.whatsapp}>
-            {(a) => <input {...a} name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" defaultValue={v.whatsapp} />}
+            {(a) => <input {...a} name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" defaultValue={v.whatsapp} className={fieldLook} />}
           </Field>
           <Field id="f-phones" label="Téléphones" help="Un numéro par ligne, quatre au plus." error={e.phones}>
-            {(a) => <textarea {...a} name="phones" inputMode="tel" rows={2} defaultValue={v.phones} />}
+            {(a) => <textarea {...a} name="phones" inputMode="tel" rows={2} defaultValue={v.phones} className={`${fieldLook} min-h-[88px] py-2`} />}
           </Field>
         </div>
-      </section>
+      </FormSection>
 
-      <section className="card stack" aria-labelledby="f-place">
-        <h2 id="f-place">Adresse du showroom</h2>
-        <div className="grid-2">
+      <FormSection title="Adresse du showroom">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field id="f-street" label="Rue et quartier" help="Sans numéro de maison." error={e.street}>
-            {(a) => <input {...a} name="street" autoComplete="address-line1" defaultValue={v.street} maxLength={160} />}
+            {(a) => <input {...a} name="street" autoComplete="address-line1" defaultValue={v.street} maxLength={160} className={fieldLook} />}
           </Field>
-          <Field id="f-city" label="Ville" error={e.city}>{(a) => <input {...a} name="city" autoComplete="address-level2" defaultValue={v.city} maxLength={160} />}</Field>
+          <Field id="f-city" label="Ville" error={e.city}>
+            {(a) => <input {...a} name="city" autoComplete="address-level2" defaultValue={v.city} maxLength={160} className={fieldLook} />}
+          </Field>
         </div>
-      </section>
+      </FormSection>
 
-      <section className="card stack" aria-labelledby="f-hours">
-        <div className="stack-s">
-          <h2 id="f-hours">Horaires du showroom</h2>
-          <p className="help">Une ou deux plages par jour. Un jour sans plage est fermé.</p>
-        </div>
-        <div className="week" role="group" aria-labelledby="f-hours" aria-describedby={e.week ? "f-week-err" : undefined}>
+      <FormSection title="Horaires du showroom" hint="Une ou deux plages par jour. Un jour sans plage est fermé.">
+        <div
+          className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-surface)]"
+          role="group"
+          aria-label="Horaires du showroom"
+          aria-describedby={e.week ? "f-week-err" : undefined}
+        >
           {DAYS.map((d) => (
-            <div key={d} className="day" data-day={d}>
-              <div className="day-head">
-                <strong>{LABEL[d]}</strong>
-                {week[d].length === 0 && <span className="pill">Fermé</span>}
+            <div key={d} className="grid gap-2.5 p-3.5 sm:grid-cols-[140px_1fr] sm:items-start" data-day={d}>
+              <div className="flex min-h-9 items-center justify-between gap-2">
+                <strong className="font-semibold text-[var(--color-text-primary)]">{LABEL[d]}</strong>
+                {week[d].length === 0 && <Badge variant="neutral" label="Fermé" />}
               </div>
-              <div className="ranges">
+              <div className="flex flex-col gap-2">
                 {week[d].map((r, i) => (
-                  <div key={i} className="range">
-                    <input aria-label={`${LABEL[d]}, plage ${i + 1}, ouverture`} type="time" step={900} value={r[0]} onChange={(ev) => setRange(d, i, 0, ev.target.value)} />
-                    <span className="to" aria-hidden="true">à</span>
-                    <input aria-label={`${LABEL[d]}, plage ${i + 1}, fermeture`} type="time" step={900} value={r[1]} onChange={(ev) => setRange(d, i, 1, ev.target.value)} />
-                    <button type="button" className="icon-btn" aria-label={`Retirer la plage ${i + 1} du ${LABEL[d].toLowerCase()}`}
-                      onClick={() => setWeek((w) => ({ ...w, [d]: w[d].filter((_, k) => k !== i) }))}>
-                      <Trash2 aria-hidden="true" strokeWidth={1.75} />
+                  <div key={i} className="range grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 sm:grid-cols-[140px_auto_140px_auto]">
+                    <input
+                      aria-label={`${LABEL[d]}, plage ${i + 1}, ouverture`}
+                      type="time"
+                      step={900}
+                      value={r[0]}
+                      onChange={(ev) => setRange(d, i, 0, ev.target.value)}
+                      className={fieldLook}
+                    />
+                    <span className={metaLook} aria-hidden="true">à</span>
+                    <input
+                      aria-label={`${LABEL[d]}, plage ${i + 1}, fermeture`}
+                      type="time"
+                      step={900}
+                      value={r[1]}
+                      onChange={(ev) => setRange(d, i, 1, ev.target.value)}
+                      className={fieldLook}
+                    />
+                    <button
+                      type="button"
+                      className={`${dangerLook} min-w-11 px-0 md:min-w-9`}
+                      aria-label={`Retirer la plage ${i + 1} du ${LABEL[d].toLowerCase()}`}
+                      onClick={() => setWeek((w) => ({ ...w, [d]: w[d].filter((_, k) => k !== i) }))}
+                    >
+                      <Trash2 aria-hidden="true" strokeWidth={1.75} size={16} />
                     </button>
                   </div>
                 ))}
                 {week[d].length < 3 && (
                   <div>
-                    <button type="button" className="btn btn-quiet btn-small" data-add-range={d} onClick={() => addRange(d)}>
-                      <Plus aria-hidden="true" strokeWidth={1.75} />
+                    <button type="button" className={quietLook} data-add-range={d} onClick={() => addRange(d)}>
+                      <Plus aria-hidden="true" strokeWidth={1.75} size={16} />
                       {week[d].length ? "Ajouter une plage" : "Ouvrir ce jour"}
                     </button>
                   </div>
@@ -100,40 +123,54 @@ function Fields({ values: v, version, state, action, pending, last }: {
             </div>
           ))}
         </div>
-        {e.week && <p className="field-error" id="f-week-err">{e.week}</p>}
-        <div className="stack-s" aria-live="polite">
-          <p className="label">Ce que le site affichera</p>
+        {e.week && <p className="field-error text-sm text-[var(--color-text-error)]" id="f-week-err">{e.week}</p>}
+        <div className="flex flex-col gap-1.5" aria-live="polite">
+          <p className="text-sm font-medium text-[var(--color-text-primary)]">Ce que le site affichera</p>
           {preview ? (
-            <ul className="preview" data-preview>{preview.map((l) => <li key={l}>{l}</li>)}</ul>
+            <ul className="m-0 flex list-none flex-col gap-0.5 rounded-[var(--radius-element)] bg-[var(--color-background-muted)] px-3.5 py-3 text-sm text-[var(--color-text-secondary)]" data-preview>
+              {preview.map((l) => <li key={l}>{l}</li>)}
+            </ul>
           ) : (
-            <p className="field-error">Une plage ferme avant d&apos;ouvrir ou en chevauche une autre.</p>
+            <p className="field-error text-sm text-[var(--color-text-error)]">Une plage ferme avant d&apos;ouvrir ou en chevauche une autre.</p>
           )}
         </div>
-      </section>
+      </FormSection>
 
-      <details className="card">
-        <summary>Carte et réseaux sociaux</summary>
-        <div className="stack details-body">
-          <Field id="f-maps" label="Lien Google Maps" error={e.maps_url}>{(a) => <input {...a} name="maps_url" type="url" inputMode="url" defaultValue={v.maps_url} />}</Field>
-          <div className="grid-2">
-            <Field id="f-lat" label="Latitude" error={e.lat}>{(a) => <input {...a} name="lat" inputMode="decimal" defaultValue={v.lat} />}</Field>
-            <Field id="f-lng" label="Longitude" error={e.lng}>{(a) => <input {...a} name="lng" inputMode="decimal" defaultValue={v.lng} />}</Field>
+      <details className={cardLook}>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-[var(--color-text-primary)] md:min-h-9">Carte et réseaux sociaux</summary>
+        <div className="flex flex-col gap-4 pt-2">
+          <Field id="f-maps" label="Lien Google Maps" error={e.maps_url}>
+            {(a) => <input {...a} name="maps_url" type="url" inputMode="url" defaultValue={v.maps_url} className={fieldLook} />}
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="f-lat" label="Latitude" error={e.lat}>
+              {(a) => <input {...a} name="lat" inputMode="decimal" defaultValue={v.lat} className={fieldLook} />}
+            </Field>
+            <Field id="f-lng" label="Longitude" error={e.lng}>
+              {(a) => <input {...a} name="lng" inputMode="decimal" defaultValue={v.lng} className={fieldLook} />}
+            </Field>
           </div>
           <Field id="f-plus" label="Plus code" help="Le code Google du lieu, par exemple 8C6WM3J8+3CM." error={e.plus_code}>
-            {(a) => <input {...a} name="plus_code" autoCapitalize="characters" defaultValue={v.plus_code} />}
+            {(a) => <input {...a} name="plus_code" autoCapitalize="characters" defaultValue={v.plus_code} className={fieldLook} />}
           </Field>
-          <Field id="f-fb" label="Facebook" error={e.facebook}>{(a) => <input {...a} name="facebook" type="url" inputMode="url" defaultValue={v.facebook} />}</Field>
-          <Field id="f-ig" label="Instagram" error={e.instagram}>{(a) => <input {...a} name="instagram" type="url" inputMode="url" defaultValue={v.instagram} />}</Field>
-          <Field id="f-tt" label="TikTok" error={e.tiktok}>{(a) => <input {...a} name="tiktok" type="url" inputMode="url" defaultValue={v.tiktok} />}</Field>
+          <Field id="f-fb" label="Facebook" error={e.facebook}>
+            {(a) => <input {...a} name="facebook" type="url" inputMode="url" defaultValue={v.facebook} className={fieldLook} />}
+          </Field>
+          <Field id="f-ig" label="Instagram" error={e.instagram}>
+            {(a) => <input {...a} name="instagram" type="url" inputMode="url" defaultValue={v.instagram} className={fieldLook} />}
+          </Field>
+          <Field id="f-tt" label="TikTok" error={e.tiktok}>
+            {(a) => <input {...a} name="tiktok" type="url" inputMode="url" defaultValue={v.tiktok} className={fieldLook} />}
+          </Field>
         </div>
       </details>
 
-      <div className="savebar">
-        {state.error ? <Alert kind="bad">{state.error}</Alert>
-          : state.ok ? <Alert kind="ok">{state.ok}</Alert>
-          : <p className="meta" role="status">{last ?? "Les changements apparaissent sur le site dès l'enregistrement."}</p>}
-        <button className="btn" data-save disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer les changements"}</button>
-      </div>
+      <SaveBar>
+        {state.error ? <Alert kind="bad" className="sm:mr-auto">{state.error}</Alert>
+          : state.ok ? <Alert kind="ok" className="sm:mr-auto">{state.ok}</Alert>
+          : <p className={`${metaLook} sm:mr-auto`} role="status">{last ?? "Les changements apparaissent sur le site dès l'enregistrement."}</p>}
+        <button className={`${primaryLook} max-sm:w-full`} data-save disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer les changements"}</button>
+      </SaveBar>
     </form>
   );
 }
