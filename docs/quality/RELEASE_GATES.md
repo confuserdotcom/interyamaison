@@ -6,7 +6,7 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 
 | Gate | Command | How |
 |---|---|---|
-| Local gate, all of it | `npm run check`: lint, types, unit tests, admin capabilities (`gen:caps -- --check`), admin colour tokens (`check:tokens`), Astryx theme `--check`, room budget | automatic: CI runs `npm run check` itself, so CI and a laptop run the same list (CON-49) |
+| Local gate, all of it | `npm run check`: lint, types, unit tests, admin capabilities (`gen:caps -- --check`), admin colour tokens (`check:tokens`), Astryx theme `--check`, room budget, room manifest points at files that exist (`check-manifest.mjs`) | automatic: CI runs `npm run check` itself, so CI and a laptop run the same list (CON-49). The manifest check makes 75 HEAD requests to the room-sets bucket when the base is remote (CON-56) |
 | Build | `npm run build` | automatic |
 | No secret in browser files | `npm run check:secrets` after a build | automatic (CI has no real keys, so there it checks names and the photo scripts; run it by hand after a local build to check real key values) |
 | SEO | `scripts/e2e/seo.mjs` | automatic |

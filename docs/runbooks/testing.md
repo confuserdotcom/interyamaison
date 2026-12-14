@@ -4,7 +4,7 @@ There are four levels. Run the lower ones first: they are faster, and when they 
 
 | Level | Command | Proves | Time | Needs |
 |---|---|---|---|---|
-| 1. Full fast gate | `npm run check` | Lint, types, unit tests and the 3D room budget all pass | 1–2 min | nothing |
+| 1. Full fast gate | `npm run check` | Lint, types, unit tests, the 3D room budget and the room manifest all pass | 1–2 min | nothing; the manifest check needs internet when the base is remote |
 | 2. Database rules | `npm run test:db` | Row-level security and triggers behave: who can read and write what | 1 min | local database (`npm run db:start`) |
 | 3. Browser, no database | `npm run e2e:<name>` (see below) | Pages work in a real Chrome at 1440×900 and 390×844 | 1–5 min each | a production build on port 3112 |
 | 4. Browser, with database | `npm run e2e:<name>` (see below) | Whole admin and client journeys work end to end | 2–10 min each | build on port 3112 and the local database |
@@ -16,6 +16,7 @@ It runs, in order:
 - `npm run typecheck`: `tsc --noEmit`.
 - `npm run test`: Vitest unit tests, the `*.test.ts` files next to the code in `lib/` (and `components/motion/`). The database tests are separate, in `tests/db/`.
 - `node scripts/rooms/budget.mjs`: every room set stays under its download budget (see `assets.md`).
+- `node scripts/rooms/check-manifest.mjs`: every file `lib/roomFiles.json` names exists, is reachable and is the size it claims (see `assets.md`). With the base pointing at storage it makes 75 HEAD requests; with `/rooms/` it only checks the shape.
 
 Two kinds of unit test need a word:
 - **Property tests** (`*.property.test.ts`) throw hundreds of generated inputs at the real functions with a fixed seed. On failure the message holds the seed and the input: paste the input into a plain test to replay it.

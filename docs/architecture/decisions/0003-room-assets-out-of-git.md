@@ -60,6 +60,7 @@ As built in CON-14:
 - **Offline work:** `NEXT_PUBLIC_ROOMS_BASE=/rooms/` serves the plain names from `public/rooms/` whatever the manifest says, after `pack.mjs`.
 - **`budget.mjs` reads sizes from the manifest**, so it works with the files in storage. While the base is `/rooms/` it also fails when a file is missing from `public/rooms/` or differs from the manifest.
 - **`e2e:studio` checks each room's set is downloaded from the manifest's base.**
+- **`check-manifest.mjs` proves the manifest points where it says, in `npm run check` (CON-56).** With a storage base it HEADs every entry and compares the size in storage with the size the manifest claims; a file that was rebuilt and never published, or published as a different byte, fails the build with its name and the fix. With a local base it only checks every entry has a path, a sha256 and a size, because `budget.mjs` already compares the disk copy then. It does not repeat `budget.mjs`'s disk check: that one owns the files in `public/rooms/`.
 - **Order of the move:**
   1. Code (this change): files still in git, manifest base `/rooms/`. Nothing changes for visitors.
   2. Owner: apply the bucket migration to the remote project, run `publish.mjs`, commit the new manifest.
