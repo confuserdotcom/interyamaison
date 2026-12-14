@@ -11,6 +11,7 @@ Known failures and their fixes. When you solve a new one, add it here.
 | Request forms say "too many requests" during tests | Every local test shares the same rate limit (127.0.0.1) | `npm run db:seed-users` clears it |
 | Types fail after a migration | `lib/db/types.ts` is out of date | `npm run db:types` |
 | `budget.mjs` fails | A room set is too heavy | See `assets.md`, "The budget" |
+| `check-manifest.mjs` fails | A file the manifest names is missing in storage, or a different size | Re-publish the sets and commit the new manifest. See `assets.md`, "Where the files live" |
 | `check:secrets` fails | A server key's name or value reached a browser file | Find the import: a server-only file is used by a client component. Move the code behind a server action or a route. |
 | The studio shows a flat picture instead of 3D | The browser lost WebGL (weak phone, too many tabs) | This is the intended fallback. Close other tabs and reload. |
 | `/api/cron` answers 503 | `CRON_SECRET` is not set | Set it in Vercel (see `../admin-setup.md`) |

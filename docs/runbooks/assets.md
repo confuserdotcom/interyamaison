@@ -91,6 +91,8 @@ The cue is a cloth left on the furniture under the mirror: a throw, a towel or a
 
 `npm run check` fails if a file the manifest serves from the site is missing from `public/rooms/` or differs from it: run `node scripts/rooms/manifest.mjs` after packing by hand.
 
+`npm run check` also runs `node scripts/rooms/check-manifest.mjs` (CON-56). With the base pointing at storage it HEADs every entry, so a set that was rebuilt and never published, or published as a different byte, fails the build before a visitor hits a 404. The message names the file, the URL, the HTTP status and, when storage answers a size, the size difference; then the fix. It needs internet from wherever it runs (CI, a laptop). With the base `/rooms/` it only checks each entry has a path, a sha256 and a size.
+
 ### Moving the sets to storage (one time, owner)
 
 1. Apply `supabase/migrations/20261215000001_room_sets_bucket.sql` to the project (see `db.md`).
