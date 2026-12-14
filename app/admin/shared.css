@@ -310,6 +310,27 @@
   .adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }
   .adm .timeline ~ [data-draft] + .note-form { margin-top: 16px; }
   @media (max-width: 639px) { .adm [data-request-page], .adm [data-client-page] { padding-bottom: 80px; } }
+  /* Sticky save bar for long forms (product page). On a phone it sits above the bottom nav. */
+  .adm .savebar {
+    position: sticky;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px var(--pad);
+    margin: 0 calc(-1 * var(--pad));
+    background: var(--a-veil);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line);
+  }
+  .adm .savebar [role="status"], .adm .savebar [role="alert"] { flex: 1 1 200px; }
+  @media (min-width: 900px) {
+    .adm .savebar { bottom: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
+  }
   .adm .reply-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .adm .reply-bar .btn { min-height: 52px; }
   @media (max-width: 639px) {
