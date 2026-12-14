@@ -4,6 +4,7 @@ import { ViewTransition } from "react";
 import { Pic } from "@/components/site/Pic";
 import type { Img } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
+import { imgShows, isIllustration } from "@/lib/shop/images";
 import type { Locale } from "@/lib/site";
 import { Lightbox } from "./Lightbox";
 
@@ -25,9 +26,10 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const n = images.length;
   const sizes = "(min-width:901px) 52vw, 100vw";
-  // generated pictures carry their shot; real photographs do not (decision 14A labels the former)
-  const illustrative = images.some((im) => im.shot);
-  const byFinish = images.some((im) => im.finish);
+  // AI pictures and renders are labelled as illustrations (decision 14A, ADR 0013)
+  const illustrative = images.some(isIllustration);
+  // a picture's finish is in shows (ADR 0013), or in the older single finish field; imgShows reads both
+  const byFinish = images.some((im) => imgShows(im).finish);
 
   const unlock = () => { target.current = null; clearTimeout(timer.current); };
 
@@ -52,7 +54,7 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
   useEffect(() => {
     const onFinish = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
-      const k = images.findIndex((im) => im.finish === id);
+      const k = images.findIndex((im) => imgShows(im).finish === id);
       setMissing(byFinish && k < 0);
       go(k < 0 ? 0 : k);
     };

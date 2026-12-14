@@ -1,5 +1,6 @@
 import { type CategoryId, type ConfigType, type Img, type OptionGroup, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
 import { checkOptions } from "@/lib/shop/choices";
+import { IMG_SOURCES, checkImages, imgShows, showsToText, textToShows } from "@/lib/shop/images";
 import { roomSlugs } from "@/lib/roomPages";
 
 /**
@@ -50,6 +51,30 @@ export type ProductValues = {
 const split = (line: string) => line.split("|").map((x) => x.trim());
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
 
+/**
+ * One picture as a line of the "Photos" field:
+ * `src | w | h | alt FR | alt EN | shot | shows | source | sha256 | bytes`, everything after alt EN optional.
+ * shows is written `finish=oak, size=80x120`. An older line whose 7th field is a bare finish id still reads.
+ */
+export function imageToLine(i: Img): string {
+  const shows = imgShows(i);
+  return [i.src, i.w, i.h, i.alt.fr, i.alt.en, i.shot ?? "", showsToText(shows), i.source ?? "", i.sha256 ?? "", i.bytes ?? ""]
+    .join(" | ").replace(/( \|\s*)+$/, "");
+}
+
+/** the picture a line describes, or what is wrong with it (in French, for the form) */
+export function lineToImage(line: string, name: string): Img | string {
+  const [src, w, h, fr, en, shot, showsText, source, sha256, bytes] = split(line);
+  const shows = showsText && !showsText.includes("=") ? { finish: showsText } : textToShows(showsText ?? "");
+  if (!shows) return `Photo ${src} : écrivez ce qu’elle montre comme « finish=chene, size=80x120 ».`;
+  if (source && !IMG_SOURCES.includes(source as never)) return `Photo ${src} : origine « ${source} » inconnue (photo, standin, ai, render).`;
+  return {
+    src, w: Number(w) || 1200, h: Number(h) || 1500, alt: { fr: fr || name, en: en || fr || name },
+    ...(shot ? { shot } : {}), ...(Object.keys(shows).length ? { shows } : {}),
+    ...(source ? { source: source as Img["source"] } : {}), ...(sha256 ? { sha256 } : {}), ...(bytes ? { bytes: Number(bytes) } : {}),
+  };
+}
+
 export function toValues(p: Product, position = 100): ProductValues {
   return {
     slug: p.slug, name: p.name, category: p.category, kind_fr: p.kind.fr, kind_en: p.kind.en,
@@ -59,8 +84,7 @@ export function toValues(p: Product, position = 100): ProductValues {
     variants: p.variants.map((v) => `${v.id} | ${v.label.fr} | ${v.label.en} | ${v.price} | ${v.dims.fr} | ${v.dims.en}`).join("\n"),
     finishes: (p.finishes ?? []).map((f) => `${f.id} | ${f.label.fr} | ${f.label.en} | ${f.swatch} | ${f.delta ?? 0}`).join("\n"),
     options: optionsToText(p.options),
-    // src | w | h | alt FR | alt EN | shot | finish (the last two optional, kept on save)
-    images: p.images.map((i) => [i.src, i.w, i.h, i.alt.fr, i.alt.en, ...(i.shot || i.finish ? [i.shot ?? "", i.finish ?? ""] : [])].join(" | ").replace(/( \| )+$/, "")).join("\n"),
+    images: p.images.map(imageToLine).join("\n"),
     lead_min: String(p.leadDays[0]), lead_max: String(p.leadDays[1]),
     made_to_order: p.madeToOrder, fragile: !!p.fragile, featured: !!p.featured, active: p.active !== false,
     rooms: [...p.rooms], position: String(position), config_type: p.config?.type ?? "", config_query: p.config?.query ?? "",
@@ -88,11 +112,16 @@ export function parseProduct(v: ProductValues): Parsed {
   const options = textToOptions(v.options);
   if (options.error) e.options = options.error;
 
-  const images: Img[] = lines(v.images).map(split).map(([src, w, h, fr, en, shot, finish]) => ({
-    src, w: Number(w) || 1200, h: Number(h) || 1500, alt: { fr: fr || v.name, en: en || fr || v.name },
-    ...(shot ? { shot } : {}), ...(finish ? { finish } : {}),
-  }));
-  if (!images.length || images.some((i) => !/^(\/|https:\/\/)/.test(i.src))) e.images = "Au moins une photo (téléversez-la ou collez son adresse).";
+  const read = lines(v.images).map((l) => lineToImage(l, v.name));
+  const images = read.filter((i): i is Img => typeof i !== "string");
+  const bad = read.find((i): i is string => typeof i === "string");
+  if (bad) e.images = bad;
+  else if (!images.length || images.some((i) => !/^(\/|https:\/\/)/.test(i.src))) e.images = "Au moins une photo (téléversez-la ou collez son adresse).";
+  else {
+    // ADR 0013: every picture names only choices this product offers, once per shot
+    const problems = checkImages({ variants, finishes, options: options.groups, images });
+    if (problems.length) e.images = problems.join(" ");
+  }
 
   const materials = lines(v.materials).map(split).map(([fr, en]) => ({ fr, en: en || fr }));
   const lead: [number, number] = [Number(v.lead_min), Number(v.lead_max)];

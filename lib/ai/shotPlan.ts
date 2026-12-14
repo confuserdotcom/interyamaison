@@ -90,7 +90,8 @@ const SCENE: Record<Category, Record<ShotId, string>> = {
   },
 };
 
-const MIN: Record<ShotId, number> = { packshot: 1000, angle: 1000, profile: 900, macro: 900, room: 1000, scale: 1000 };
+/** the smallest width each shot may have; a render batch must deliver at least twice this (ADR 0013) */
+export const MIN: Record<ShotId, number> = { packshot: 1000, angle: 1000, profile: 900, macro: 900, room: 1000, scale: 1000 };
 
 export function shotPrompt(job: PhotoJob, shot: ShotId, finish?: { id: string; desc: string }): string {
   const variant = finish ? ` Finish for this picture: ${finish.desc}; everything else identical to the reference.` : "";

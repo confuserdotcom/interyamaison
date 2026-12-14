@@ -1,6 +1,6 @@
 "use client";
 import { ImagePlus } from "lucide-react";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import type { ProductValues } from "@/lib/admin/productForm";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, ROOM_LABELS, configTypes } from "@/lib/shop/catalog";
@@ -27,6 +27,9 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
   const e = state.errors ?? {};
   const [images, setImages] = useState(v.images);
   const [up, setUp] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  // the slug as typed so far: an upload goes into the product's own Storage folder
+  const slugOf = () => String(form.current ? new FormData(form.current).get("slug") ?? "" : v.slug).trim().toLowerCase();
 
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -37,16 +40,18 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
       const [w, h] = await size(f);
       const fd = new FormData();
       fd.append("file", f);
+      fd.append("slug", slugOf());
       const r = await uploadProductPhoto(fd);
       if (r.error) { setUp(r.error); return; }
-      added.push(`${r.url} | ${w} | ${h} | ${v.name} | ${v.name}`);
+      // empty view and choices; origin photo; the hash and size let check-images.mjs spot a changed file
+      added.push(`${r.url} | ${w} | ${h} | ${v.name} | ${v.name} |  |  | photo | ${r.sha256} | ${r.bytes}`);
     }
     setImages((cur) => [cur.trim(), ...added].filter(Boolean).join("\n"));
     setUp(null);
   };
 
   return (
-    <form action={action} className="stack" noValidate>
+    <form ref={form} action={action} className="stack" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
       {version != null && <input type="hidden" name="version" value={version} />}
 
@@ -108,7 +113,7 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(ev) => upload(ev.target.files)} />
         </label>
         {up && <p className="help">{up}</p>}
-        <Field id="images" label="Photos de la fiche" help="Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN. La première est la photo principale. Le Studio photo peut en créer d’autres angles." error={e.images}>
+        <Field id="images" label="Photos de la fiche" help="Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN | vue | ce qu’elle montre | origine. La première est la photo principale. « Ce qu’elle montre » nomme chaque choix visible, ex. finish=chene, size=80x120 : la fiche ne montre jamais une photo d’un autre choix. Laissez vide si aucun choix ne se voit. Le Studio photo peut en créer d’autres angles." error={e.images}>
           {(a) => <textarea {...a} name="images" rows={5} value={images} onChange={(ev) => setImages(ev.target.value)} />}
         </Field>
         {images && (

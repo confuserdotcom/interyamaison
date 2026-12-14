@@ -44,7 +44,13 @@ The numbers above are an example of the format, not prices. Prices are the owner
 
 ## Pictures for a configuration
 
-ADR 0013 sets how a picture says which options it shows (`shows`), so the page never shows a picture of another configuration. Until CON-157 and CON-159 are built, a picture can name one finish only.
+ADR 0013 sets how a picture says which options it shows (`shows`), so the page never shows a picture of another configuration.
+
+- **By hand:** in the product form, each line of "Photos" is `src | w | h | alt FR | alt EN | shot | shows | source | sha256 | bytes`. Write `shows` as `finish=oak, size=80x120`. An upload fills the line for you. On save the form refuses a picture that shows a choice the product does not offer, or two pictures of the same shot showing the same choices.
+- **From a render pipeline:** deliver a folder with a `batch.json`, import it, then approve each picture in the contact sheet. Format and commands: `RENDERS.md`.
+- **Check everything:** `node scripts/catalogue/check-images.mjs`.
+
+The product page choosing the picture that matches the client's choices is CON-159.
 
 ## What the code knows about, and where
 
@@ -55,6 +61,8 @@ ADR 0013 sets how a picture says which options it shows (`shows`), so the page n
 | The one price function | `lib/shop/pricing.ts` `priceFor` |
 | The order re-prices every line on the server | `lib/shop/order.ts` `priceLine` |
 | The admin text format | `lib/admin/productForm.ts` |
+| Picture rules: what a picture shows, checks, file names | `lib/shop/images.ts` |
+| Render batches | `scripts/catalogue/batch.mjs`, `RENDERS.md` |
 | The buy box | `components/shop/BuyBox.tsx` |
 
 A new kind of product that the 3D studio should draw (a new studio type) is the one addition that needs code. See `docs/3d/platform.md`.

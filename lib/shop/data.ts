@@ -25,7 +25,12 @@ const productsFromDb = unstable_cache(
     const { data, error } = await sb.from("products").select("slug, category, featured, active, data").eq("active", true).order("position").abortSignal(TIMEOUT(4000));
     if (error) throw new Error(`products: ${error.message}`);
     if (!data?.length) return null;
-    return data.map((r) => ({ ...(r.data as unknown as Product), slug: r.slug, category: r.category as Product["category"], featured: r.featured, active: r.active }));
+    // pictures waiting for approval (ADR 0013) never reach the shop
+    return data.map((r) => {
+      const p = { ...(r.data as unknown as Product) };
+      delete p.proposed;
+      return { ...p, slug: r.slug, category: r.category as Product["category"], featured: r.featured, active: r.active };
+    });
   },
   ["shop-products"],
   { tags: ["shop"], revalidate: 600 },
