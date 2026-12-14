@@ -1,6 +1,10 @@
 # Adding to the catalogue
 
-A product, a size, a finish or an option is data. No code changes, no deploy. Everything below is done in the admin, at **Admin › Produits**. A product is one row of `products` (`data` jsonb), and its prices are read by `priceFor` (`lib/shop/pricing.ts`) only.
+A product, a size, a finish or an option is data. No code changes, no deploy.
+
+**Many products at once** (the whole catalogue, a new price list): use the three spreadsheets in `catalogue/`, explained in plain words in [`catalogue/README.md`](../../catalogue/README.md). They run the same checks as the form below.
+
+**One product**: everything below is done in the admin, at **Admin › Produits**. A product is one row of `products` (`data` jsonb), and its prices are read by `priceFor` (`lib/shop/pricing.ts`) only.
 
 ## A new product
 

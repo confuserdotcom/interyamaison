@@ -1,0 +1,40 @@
+﻿id,family,name,kind (fr),kind (en),collection (fr),collection (en),description (fr),description (en),materials (fr),materials (en),days min,days max,made to order,fragile,featured,on sale,rooms
+miroir-organique-laiton,miroirs,Sable,Miroir organique,Organic mirror,Collection Galets,Pebble collection,"Une forme de galet poli, un fin cadre en laiton brossé. Le verre de 5 mm est coupé et biseauté à l’atelier, le cadre est monté à la main.","A polished-pebble outline with a thin brushed-brass frame. The 5 mm glass is cut and bevelled in the atelier, the frame is fitted by hand.","Verre argenté 5 mm, sans plomb
+Cadre aluminium finition laiton brossé
+Fixation murale invisible incluse","5 mm lead-free silvered glass
+Aluminium frame, brushed-brass finish
+Hidden wall fixing included",5,8,yes,yes,yes,yes,"entree, chambre, bureau"
+miroir-rond-led,miroirs,Lune,Miroir rond rétroéclairé,Round backlit mirror,Salle de bain,Bathroom,"Un halo de lumière derrière le verre, un interrupteur tactile, une alimentation étanche. Pensé pour la salle de bain.","A halo of light behind the glass, a touch switch and a sealed power supply. Made for bathrooms.","Verre argenté 5 mm
+Ruban LED IP65, 24 V
+Interrupteur tactile","5 mm silvered glass
+IP65 24 V LED strip
+Touch switch",5,8,yes,yes,yes,yes,"salle-de-bain, salon-de-coiffure"
+miroir-capsule-led,miroirs,Capsule,Miroir capsule LED,LED capsule mirror,,,"Une capsule allongée qui grandit la pièce, rétroéclairée en blanc chaud.","A tall capsule that makes the room feel bigger, warm-white backlit.","Verre argenté 5 mm
+LED IP65","5 mm silvered glass
+IP65 LED",5,8,yes,yes,no,yes,salle-de-bain
+miroir-ondule-sur-pied,miroirs,Vague,Miroir ondulé sur pied,Wavy floor mirror,,,"Un grand miroir aux bords ondulés, posé contre le mur ou fixé.","A tall wavy-edged mirror, leaning on the wall or fixed.","Verre 5 mm
+Dos en MDF hydrofuge","5 mm glass
+Moisture-resistant MDF back",6,10,yes,yes,no,yes,"chambre, entree"
+neon-salam,neons,Salam,Néon LED,LED neon,,,"Un néon LED souple sur plaque acrylique transparente découpée à la forme. Variateur et télécommande inclus, 50 000 heures de lumière.","Flexible LED neon on clear acrylic cut to shape. Dimmer and remote included, 50,000 hours of light.","Néon LED silicone 8 mm
+Plaque acrylique 5 mm
+Transformateur 12 V, câble 2 m","8 mm silicone LED neon
+5 mm acrylic backing
+12 V adapter, 2 m cable",4,7,yes,no,yes,yes,"salon, chambre, commerces"
+neon-logo,neons,Votre logo,Néon d’enseigne,Sign neon,Professionnels,Trade,Envoyez votre logo : on le trace en néon et on vous montre le rendu avant de fabriquer.,Send your logo: we trace it in neon and show you the result before we make it.,"Néon LED silicone
+Acrylique transparent ou noir","Silicone LED neon
+Clear or black acrylic",5,9,yes,no,no,yes,"commerces, salon-de-coiffure"
+tasseaux-chene,bois,Atlas,Panneau à tasseaux,Slat panel,,,Des tasseaux plaqués bois sur un feutre acoustique noir. Ils réchauffent un mur et calment l’écho.,Wood-veneer slats on black acoustic felt. They warm a wall and soften echo.,"MDF plaqué bois véritable
+Feutre acoustique PET 9 mm","Real wood-veneer MDF
+9 mm PET acoustic felt",4,7,no,no,yes,yes,"salon, chambre, bureau"
+claustra-moucharabieh,bois,Moucharabieh,Claustra découpé CNC,CNC-cut screen,,,"Un motif traditionnel découpé à la CNC dans notre atelier, en décor mural ou en séparation.","A traditional pattern cut on our CNC, as wall decor or a room divider.",MDF 10 mm peint ou plaqué,10 mm painted or veneered MDF,5,8,yes,no,no,yes,"entree, salon, commerces"
+papier-peint-arches,papier-peint,Arches,Papier peint,Wallpaper,,,"Un motif d’arches doux, intissé lavable. La pose est proposée à Oujda.",A soft arch pattern on washable non-woven paper. Hanging is offered in Oujda.,"Intissé 150 g/m², lavable",150 g/m² washable non-woven,3,6,no,no,yes,yes,"salon, chambre, entree"
+papier-peint-zellige,papier-peint,Zellige,Papier peint,Wallpaper,,,"L’étoile du zellige en papier peint, pour une entrée ou une cuisine.","The zellige star as wallpaper, for a hallway or a kitchen.",Intissé lessivable,Scrubbable non-woven,3,6,no,no,no,yes,"entree, commerces"
+tableau-pivoine,tableaux,Pivoine,Tableau en relief,Textured painting,,,"Peint à la main, en relief, rehaussé à la feuille d’or. Chaque pièce est unique.","Hand-painted in relief, highlighted with gold leaf. Each piece is one of a kind.","Toile coton sur châssis bois
+Enduit, acrylique, feuille d’or","Cotton canvas on a wooden stretcher
+Plaster, acrylic, gold leaf",7,12,yes,no,yes,yes,"salon, chambre"
+tableau-arbre-or,tableaux,Arbre d’or,Tableau,Painting,,,"Un arbre aux feuilles dorées, dans un cadre fin.",A tree with golden leaves in a slim frame.,"Toile, acrylique, dorure","Canvas, acrylic, gilding",3,5,no,no,no,yes,"salon, bureau"
+tableau-medina,tableaux,Bab,Tableau,Painting,,,"La foule devant une porte de médina, en couleurs chaudes.","A crowd at a medina gate, in warm colours.","Toile, acrylique","Canvas, acrylic",3,5,no,no,no,yes,"bureau, salon, commerces"
+tableau-votre-photo,tableaux,Votre image,Impression sur toile,Canvas print,Sur mesure,Made to measure,"Envoyez une photo, un dessin ou une image trouvée : on l’imprime sur toile tendue et on l’encadre.","Send a photo, a drawing or an image you found: we print it on stretched canvas and frame it.","Toile 380 g, encres pigmentaires
+Châssis bois 2 cm","380 g canvas, pigment inks
+2 cm wooden stretcher",3,6,yes,no,no,yes,"salon, chambre, bureau"
+coin-priere-cnc,sur-mesure,Coin prière,Organiseur découpé CNC,CNC-cut organiser,,,"Tapis, chapelet et Coran rangés au même endroit, dans un bois ajouré.","Prayer mat, beads and Quran kept in one place, in pierced wood.",MDF 10 mm,10 mm MDF,4,7,yes,no,no,yes,"chambre, entree"

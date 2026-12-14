@@ -15,9 +15,9 @@ export function needKeys(why) {
 
 export const auth = () => ({ apikey: KEY, Authorization: `Bearer ${KEY}` });
 
-/** every product row, active or not, as { id, version, slug, data } */
+/** every product row, active or not, as { id, version, slug, position, data } */
 export async function readProducts() {
-  const res = await fetch(`${SB_URL}/rest/v1/products?select=id,version,slug,data&order=slug`, { headers: auth(), signal: AbortSignal.timeout(30000) });
+  const res = await fetch(`${SB_URL}/rest/v1/products?select=id,version,slug,position,data&order=slug`, { headers: auth(), signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`products: HTTP ${res.status} ${(await res.text()).slice(0, 160)}`);
   return res.json();
 }

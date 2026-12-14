@@ -149,6 +149,8 @@ Not a rule today: anti-fog with no LED, LED on a floor mirror, bronze or smoked 
 
 ## 9. What is missing (needs the owner)
 
+Asked, in order, in `OWNER_QUESTIONS.md` (CON-154).
+
 1. **The real mirror catalogue.** Which mirror products, sizes and prices are real. All of `SEED_PRODUCTS` is test data. Is the live `products` table filled?
 2. **The real option list.** Are the frames (brass, oak, walnut, black), glasses (clear, bronze, smoked), LED placements and tones, anti-fog and bevel what the atelier makes? Any missing?
 3. **Compatibility rules** beyond CON-84: anti-fog without LED, LED on floor mirrors, tinted glass with a backlight, size limits per shape or per LED.
