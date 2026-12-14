@@ -47,6 +47,22 @@ Client links (`client_links`) and saved designs (`designs`) follow one pattern. 
 
 ## Applying migrations to demo or live (owner's yes each time)
 
+Before touching anything remote, read the drift without changing a thing:
+
+```bash
+node scripts/db/migration-drift.mjs --local
+node scripts/db/migration-drift.mjs --remote=<ref>
+```
+
+`--local` needs the stack running (`npm run db:start`); the script asks
+`scripts/db/local-status.mjs` for the real port, because `supabase migration list`
+ignores `[db] port` and would try 54322, which Hyper-V often reserves.
+`--remote` needs `supabase login` first.
+
+The tool lists and only lists: files missing on the target, versions the target has
+that `main` does not, and the totals. Any target-only version means the two histories
+have diverged. Stop and ask the owner; do not push.
+
 Run these from a clean checkout of `origin/main`, so only merged migrations go out. A separate worktree keeps the link out of your own work:
 
 ```bash
