@@ -91,7 +91,9 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
           {d.number}{d.items_n > 1 ? `, ${d.items_n} miroirs` : ""}{(d.city ?? d.client_city) ? `, ${d.city ?? d.client_city}` : ""}
         </span>
       </Link>
-      <span className="flex min-w-0 basis-56 flex-col gap-0.5 text-sm max-sm:flex-1">
+      {/* on a phone this takes its own line: as flex-1 (basis 0) it squeezed in beside the name and
+          "3 750 MAD" ran out of the card (CON-136) */}
+      <span className="flex min-w-0 basis-56 flex-col gap-0.5 text-sm max-sm:basis-full">
         <span className="flex items-center gap-1.5 text-[var(--color-text-secondary)] [&_svg]:size-4 [&_svg]:shrink-0">
           {d.mode === "van" ? <Truck aria-hidden="true" strokeWidth={1.75} /> : <PackageCheck aria-hidden="true" strokeWidth={1.75} />}
           <span className="truncate">
