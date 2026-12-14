@@ -1,6 +1,8 @@
 "use client";
 import { Camera, Check, FileText, PackageCheck, Pencil, Plus, Truck, X } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { checkLook, fieldLook, legendLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { cn } from "@/lib/admin/cn";
 import { formatDay } from "@/lib/admin/time";
 import {
   COURIERS, MODE_LABEL, SLOTS, SLOT_LABEL, type DeliveryStatus, type Mode, type Slot, deliveryLabel, deliveryPill,
@@ -8,6 +10,7 @@ import {
 import { formatMAD, toInput } from "@/lib/money";
 import { Alert } from "../../../Alert";
 import { type DeliveryState, moveDelivery, saveDelivery, saveDeliveryPhoto, startUpload } from "../../deliveries/actions";
+import { Field, choiceCardLook, pairLook } from "../../deliveries/fields";
 import { shrink } from "./PhotoCard";
 
 export type Delivery = {
@@ -78,8 +81,10 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   const out = d?.status === "out";
   const pickItems = !d && mirrors.length > 1;
+  // CON-135: one grid. Label above, every field the same height (fieldLook), pairs side by side
+  // from sm up with their tops aligned, one gap (gap-5) between rows, one column on a phone.
   return (
-    <form action={act} className="panel stack" data-delivery-form={d ? "edit" : "new"}>
+    <form action={act} className="flex flex-col gap-5 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4" data-delivery-form={d ? "edit" : "new"}>
       <input type="hidden" name="seq" value={state.seq} />
       <input type="hidden" name="number" value={number} />
       {d ? <>
@@ -88,11 +93,11 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
         {d.items.map((i) => <input key={i} type="hidden" name="items" value={i} />)}
       </>
         : <input type="hidden" name="order" value={orderId} />}
-      <fieldset className="stack-s" ref={first} disabled={out}>
-        <legend>Comment ?</legend>
-        <div className="choices">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0" ref={first} disabled={out}>
+        <legend className={legendLook}>Comment ?</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
           {(["van", "courier"] as Mode[]).map((m) => (
-            <label key={m} className="choice">
+            <label key={m} className={choiceCardLook}>
               <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} />
               <span>{MODE_LABEL[m]}</span>
             </label>
@@ -101,103 +106,100 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
         {out && <input type="hidden" name="mode" value={mode} />}
       </fieldset>
 
-      <div className="grid-2">
-        <label className="field">
-          <span>{mode === "van" ? "Jour" : "Remis au coursier le"} <small>(facultatif)</small></span>
-          <input type="date" name="planned_on" defaultValue={d?.planned_on ?? ""} />
-        </label>
+      <div className={pairLook}>
+        <Field label={mode === "van" ? "Jour" : "Remis au coursier le"} optional>
+          {(a) => <input {...a} type="date" name="planned_on" defaultValue={d?.planned_on ?? ""} className={fieldLook} />}
+        </Field>
         {mode === "van" ? (
-          <label className="field">
-            <span>Moment</span>
-            <select name="slot" defaultValue={d?.slot ?? ""}>
-              <option value="">Pas encore fixé</option>
-              {SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABEL[s]}</option>)}
-            </select>
-          </label>
+          <Field label="Moment">
+            {(a) => (
+              <select {...a} name="slot" defaultValue={d?.slot ?? ""} className={fieldLook}>
+                <option value="">Pas encore fixé</option>
+                {SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABEL[s]}</option>)}
+              </select>
+            )}
+          </Field>
         ) : (
-          <label className="field">
-            <span>Coursier</span>
-            <input name="courier" list="couriers" defaultValue={d?.courier ?? ""} maxLength={60} required autoComplete="off" />
-            <datalist id="couriers">{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
-          </label>
+          <Field label="Coursier">
+            {(a) => <>
+              <input {...a} name="courier" list="couriers" placeholder={`${COURIERS.slice(0, 2).join(", ")}…`} defaultValue={d?.courier ?? ""} maxLength={60} required autoComplete="off" className={fieldLook} />
+              <datalist id="couriers">{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
+            </>}
+          </Field>
         )}
       </div>
 
       {mode === "van" ? (
-        <div className="grid-2">
-          <label className="field">
-            <span>Qui part livrer</span>
-            <select name="driver_id" defaultValue={d?.driver_id ?? ""}>
-              <option value="">Pas encore choisi</option>
-              {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </label>
-          <label className="check">
+        <div className="flex flex-col gap-2">
+          <div className={pairLook}>
+            <Field label="Qui part livrer">
+              {(a) => (
+                <select {...a} name="driver_id" defaultValue={d?.driver_id ?? ""} className={fieldLook}>
+                  <option value="">Pas encore choisi</option>
+                  {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              )}
+            </Field>
+          </div>
+          {/* its own row, the box beside its words: it used to wrap under the select */}
+          <label className={cn(checkLook, "-mx-2 self-start")}>
             <input type="checkbox" name="install" defaultChecked={d?.install ?? false} />
             <span>Avec la pose au mur</span>
           </label>
         </div>
       ) : (
         <>
-          <div className="grid-2">
-            <label className="field">
-              <span>Numéro de suivi <small>(facultatif)</small></span>
-              <input name="tracking" defaultValue={d?.tracking ?? ""} maxLength={60} autoComplete="off" />
-            </label>
-            <label className="field">
-              <span>Lien de suivi <small>(facultatif)</small></span>
-              <input name="tracking_url" type="url" inputMode="url" placeholder="https://" defaultValue={d?.tracking_url ?? ""} maxLength={400} />
-            </label>
+          <div className={pairLook}>
+            <Field label="Numéro de suivi" optional>
+              {(a) => <input {...a} name="tracking" defaultValue={d?.tracking ?? ""} maxLength={60} autoComplete="off" className={fieldLook} />}
+            </Field>
+            <Field label="Lien de suivi" optional>
+              {(a) => <input {...a} name="tracking_url" type="url" inputMode="url" placeholder="https://" defaultValue={d?.tracking_url ?? ""} maxLength={400} className={fieldLook} />}
+            </Field>
           </div>
-          <div className="grid-2">
-            <label className="field">
-              <span>À encaisser par le coursier (MAD)</span>
-              <input name="cod" inputMode="decimal" defaultValue={toInput(d ? d.cod_c : Math.max(0, left))} />
-              <small className="meta">Reste à payer : {formatMAD(Math.max(0, left))}. Mettez 0 si le client a tout payé.</small>
-            </label>
-            <label className="field">
-              <span>Prix du coursier (MAD) <small>(facultatif)</small></span>
-              <input name="fee" inputMode="decimal" defaultValue={d && d.fee_c ? toInput(d.fee_c) : ""} />
-            </label>
+          <div className={pairLook}>
+            <Field label="À encaisser (MAD)" hint={<>Reste à payer : {formatMAD(Math.max(0, left))}. Mettez 0 si le client a tout payé.</>}>
+              {(a) => <input {...a} name="cod" inputMode="decimal" defaultValue={toInput(d ? d.cod_c : Math.max(0, left))} className={fieldLook} />}
+            </Field>
+            <Field label="Prix du coursier (MAD)" optional>
+              {(a) => <input {...a} name="fee" inputMode="decimal" defaultValue={d && d.fee_c ? toInput(d.fee_c) : ""} className={fieldLook} />}
+            </Field>
           </div>
         </>
       )}
 
-      <div className="grid-2">
-        <label className="field">
-          <span>Adresse</span>
-          <textarea name="address" rows={2} maxLength={300} defaultValue={d?.address ?? ""} />
-        </label>
-        <label className="field">
-          <span>Ville</span>
-          <input name="city" maxLength={80} defaultValue={d?.city ?? city ?? ""} autoComplete="off" />
-        </label>
+      <div className={pairLook}>
+        <Field label="Adresse">
+          {(a) => <input {...a} name="address" maxLength={300} defaultValue={d?.address ?? ""} autoComplete="off" className={fieldLook} />}
+        </Field>
+        <Field label="Ville">
+          {(a) => <input {...a} name="city" maxLength={80} defaultValue={d?.city ?? city ?? ""} autoComplete="off" className={fieldLook} />}
+        </Field>
       </div>
 
       {pickItems && (
-        <fieldset className="stack-s">
-          <legend>Miroirs dans cette livraison</legend>
-          <div className="checks">
+        <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+          <legend className={legendLook}>Miroirs dans cette livraison</legend>
+          <div className="-mx-2 grid sm:grid-cols-2">
             {mirrors.map((m) => (
-              <label key={m.id} className="check">
+              <label key={m.id} className={checkLook}>
                 <input type="checkbox" name="items" value={m.id} defaultChecked data-item={m.label} />
                 <span>{m.label}{m.qty > 1 ? ` × ${m.qty}` : ""}</span>
               </label>
             ))}
           </div>
-          <small className="meta">Décochez un miroir pour le livrer une autre fois.</small>
+          <p className={metaLook}>Décochez un miroir pour le livrer une autre fois.</p>
         </fieldset>
       )}
 
-      <label className="field">
-        <span>Note pour l&apos;équipe <small>(facultatif)</small></span>
-        <input name="note" maxLength={500} defaultValue={d?.note ?? ""} />
-      </label>
+      <Field label="Note pour l'équipe" optional>
+        {(a) => <input {...a} name="note" maxLength={500} defaultValue={d?.note ?? ""} className={fieldLook} />}
+      </Field>
 
       {state.error && <Alert kind="bad">{state.error}</Alert>}
-      <div className="row">
-        <button className="btn" disabled={busy} data-delivery-save>{busy ? "Enregistrement…" : d ? "Enregistrer" : "Prévoir la livraison"}</button>
-        <button type="button" className="btn btn-quiet" onClick={onDone}>Fermer</button>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className={quietLook} onClick={onDone}>Fermer</button>
+        <button className={primaryLook} disabled={busy} data-delivery-save>{busy ? "Enregistrement…" : d ? "Enregistrer" : "Prévoir la livraison"}</button>
       </div>
     </form>
   );

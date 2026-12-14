@@ -5,6 +5,7 @@ import { createContext, type ReactNode, useCallback, useContext, useId, useMemo,
 import { Truck } from "lucide-react";
 import { fieldLook, primaryLook, quietLook, type RowSelect, SelectBox, SelectionBar, Sheet, toast, useSelection } from "@/components/admin/ui";
 import { SLOT_LABEL, SLOTS } from "@/lib/deliveries/plan";
+import { Field } from "../deliveries/fields";
 import { planDeliveries } from "./bulkActions";
 
 /** an order that can be planned from the list: a "Prête" atelier order */
@@ -32,7 +33,7 @@ export function OrdersBulk({ orders, today, children }: { orders: PlannableOrder
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   const router = useRouter();
-  const dayId = useId(), slotId = useId(), errId = useId();
+  const errId = useId();
 
   const submit = (f: FormData) =>
     start(async () => {
@@ -68,22 +69,22 @@ export function OrdersBulk({ orders, today, children }: { orders: PlannableOrder
         purpose="form"
         title={`Livrer ${plural(count, "commande", "commandes")}`}
       >
-        <form action={submit} className="flex flex-col gap-4" data-bulk-plan-form>
+        <form action={submit} className="flex flex-col gap-5" data-bulk-plan-form>
           <p className="text-sm text-[var(--color-text-secondary)]">
             Une livraison par commande, dans la camionnette de l&apos;atelier, à l&apos;adresse du client. Pour un coursier ou une autre adresse, prévoyez-la depuis la commande.
           </p>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={dayId} className="text-sm font-medium">Jour</label>
-            <input id={dayId} type="date" name="planned_on" min={today} defaultValue={today} required className={fieldLook}
-              aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={slotId} className="text-sm font-medium">Moment <span className="font-normal text-[var(--color-text-secondary)]">(facultatif)</span></label>
-            <select id={slotId} name="slot" defaultValue="" className={fieldLook}>
-              <option value="">À fixer</option>
-              {SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABEL[s]}</option>)}
-            </select>
-          </div>
+          <Field label="Jour">
+            {(a) => <input {...a} type="date" name="planned_on" min={today} defaultValue={today} required className={fieldLook}
+              aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />}
+          </Field>
+          <Field label="Moment" optional>
+            {(a) => (
+              <select {...a} name="slot" defaultValue="" className={fieldLook}>
+                <option value="">Pas encore fixé</option>
+                {SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABEL[s]}</option>)}
+              </select>
+            )}
+          </Field>
           {error && <p id={errId} role="alert" className="text-sm text-[var(--color-text-error)]">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2 pt-2">
             <button type="button" className={quietLook} onClick={() => setOpen(false)}>Annuler</button>

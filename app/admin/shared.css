@@ -463,6 +463,9 @@
   .adm .deliveries .delivery .who strong { display: inline-flex; align-items: center; gap: 6px; }
   .adm .deliveries .delivery .who strong svg { width: 18px; height: 18px; flex: none; color: var(--ink-2); }
   .adm .deliveries .delivery[data-delivery="cancelled"] .who { opacity: 0.6; }
+  /* one column: a trip has up to six buttons, and the wide two-column list row gave them the
+     space and squeezed the words to a sliver under them (CON-135) */
+  .adm .list.deliveries > li { grid-template-columns: minmax(0, 1fr); }
   .adm .deliveries .btn { cursor: pointer; position: relative; }
   .adm .deliveries label.btn.is-busy { opacity: 0.55; cursor: progress; }
   .adm .deliveries label.btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
