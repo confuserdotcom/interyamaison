@@ -160,10 +160,12 @@ await b.ev(`document.querySelector('[data-step-form] input[name="due_on"]').valu
   await m.go(`${base}/admin/orders/${order}`);
   check(await m.ev(`!!document.querySelector('[data-change-price]')`), `${tag} manager: the manager can change the price`);
   await m.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "on_hold"`);
+  await m.side();
   await m.click("[data-step-form] button");
   check(await m.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "on_hold"`), `${tag} step: the manager puts it on hold`);
   m.close();
 }
+await b.side();
 await b.click("[data-step-form] button");
 check(await b.wait(`document.querySelector('[data-step-form] [role=alert]')?.textContent.includes("vient de modifier")`), `${tag} step: a stale save is refused and says who`);
 await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
@@ -175,6 +177,31 @@ await b.tab("historique");
 check(await b.ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} order: no sideways scroll`);
 check(await b.ev(`(() => { const r = document.querySelector('[data-order-tabs] [aria-current="true"]')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth; })()`), `${tag} order: the open tab is in sight`);
 check(await b.ev(`document.querySelectorAll('[data-event="payment"]').length === 2 && !!document.querySelector('[data-event="courier_paid"]')`), `${tag} order: payments are in the history`);
+
+// ---- the client, tracking link, step and manager cards show once, outside the tabs (CON-131):
+// beside the tabs on a wide screen, folded into "Détails" above them on a phone
+const wide = w >= 1100;
+await b.go(`${base}/admin/orders/${order}`); // fresh: the step saves above opened Détails
+for (const t of ["paiements", "fabrication", "livraison", "documents", "historique"]) {
+  await b.tab(t);
+  const side = await b.ev(`(() => {
+    const ids = ["h-client", "h-step"].map((id) => document.querySelectorAll('[aria-labelledby="' + id + '"]').length);
+    const inTab = !!document.querySelector('[data-tab-panel] :is([aria-labelledby="h-client"], [data-client-link], [data-step-form])');
+    const s = document.querySelector('[data-order-side]').getBoundingClientRect(), p = document.querySelector('[data-tab-panel]').getBoundingClientRect();
+    const body = document.querySelector('.order-side-body');
+    return { once: ids.every((n) => n === 1) && document.querySelectorAll('[data-client-link]').length === 1, inTab,
+      beside: s.left >= p.right, above: s.bottom <= p.top, shut: body.offsetParent === null };
+  })()`);
+  check(side.once && !side.inTab, `${tag} order ${t}: each side card shows once, outside the tab`);
+  check(wide ? side.beside : side.above && side.shut, `${tag} order ${t}: ${wide ? "the cards sit beside the tabs" : "the cards fold into Détails above the tabs"}`);
+}
+if (!wide) {
+  await b.side();
+  check(await b.ev(`document.querySelector('[data-order-side-toggle]').getAttribute('aria-expanded') === 'true' && document.querySelector('[data-step-form]').offsetParent !== null`), `${tag} order: Détails opens and shows the step form`);
+}
+// the header menu's "Changer l'étape" link lands on the step form, opening Détails on a phone
+await b.go(`${base}/admin/orders/${order}#suivi`);
+check(await b.wait(`document.querySelector('[data-step-form]')?.offsetParent !== null`), `${tag} order: a #suivi link shows the step form`);
 
 // ---- lists
 await b.go(`${base}/admin/orders`);

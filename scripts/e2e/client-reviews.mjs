@@ -90,6 +90,7 @@ check(await s.wait("!!document.querySelector('[data-review-ask]')"), `${tag} ord
 const ask = await s.ev("document.querySelector('[data-review-ask]').href");
 const askText = decodeURIComponent(ask.split("text=")[1] ?? "");
 check(ask.startsWith("https://wa.me/2126") && askText.includes(silent.number) && askText.includes(`/suivi/${silent.token}#avis`), `${tag} order: the message has the number and the review link`);
+await s.side();
 await s.click("[data-review-ask]");
 await sleep(1500);
 const ev = ok(await svc.from("order_events").select("kind, body").eq("order_id", silent.id).eq("kind", "whatsapp"));
