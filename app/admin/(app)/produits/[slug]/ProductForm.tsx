@@ -3,11 +3,12 @@ import { ImagePlus } from "lucide-react";
 import { useActionState, useRef, useState } from "react";
 import type { ProductValues } from "@/lib/admin/productForm";
 import { roomSlugs } from "@/lib/roomPages";
-import { CATEGORIES, ROOM_LABELS, configTypes } from "@/lib/shop/catalog";
+import { CATEGORIES, ROOM_LABELS } from "@/lib/shop/catalog";
 import { shrinkImage } from "@/lib/shrink";
 import { Alert } from "../../../Alert";
 import { Field } from "../../../Field";
 import { type ProductState, saveProduct, uploadProductPhoto } from "../actions";
+import { Config3D } from "./Config3D";
 
 const size = (file: File) => new Promise<[number, number]>((ok) => {
   const url = URL.createObjectURL(file);
@@ -128,18 +129,13 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
 
       <section className="card stack">
         <h2>Où et comment</h2>
-        <fieldset className="row">
-          <legend className="label">Pièces de la maison</legend>
-          {roomSlugs.map((r) => <label key={r} className="row"><input type="checkbox" name="rooms" value={r} defaultChecked={v.rooms.includes(r)} /> {ROOM_LABELS[r].fr}</label>)}
+        <fieldset className="checks">
+          <legend>Pièces de la maison</legend>
+          {roomSlugs.map((r) => (
+            <label key={r} className="check"><input type="checkbox" name="rooms" value={r} defaultChecked={v.rooms.includes(r)} /><span>{ROOM_LABELS[r].fr}</span></label>
+          ))}
         </fieldset>
-        <div className="grid-2">
-          <Field id="config_type" label="Voir en 3D comme" help="Laisse vide si la pièce ne se montre pas en 3D.">
-            {(a) => <select {...a} name="config_type" defaultValue={v.config_type}><option value="">—</option>{configTypes.map((c) => <option key={c} value={c}>{c}</option>)}</select>}
-          </Field>
-          <Field id="config_query" label="Réglages 3D" help="Ouvrez le configurateur, réglez la pièce, copiez ce qui suit le « ? » de l’adresse.">
-            {(a) => <input {...a} name="config_query" defaultValue={v.config_query} />}
-          </Field>
-        </div>
+        <Config3D type={v.config_type} query={v.config_query} />
       </section>
 
       {state.error && <Alert kind="bad">{state.error}</Alert>}

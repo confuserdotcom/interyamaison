@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Shell, isLocale } from "@/components/shop/Shell";
+import { Framed } from "@/components/studio/Framed";
 import { Studio } from "@/components/studio/Studio";
 import { getBusiness } from "@/lib/businessFacts";
 import { getProducts, getShopSettings } from "@/lib/shop/data";
@@ -24,6 +25,7 @@ export default async function Page({ params }: Props) {
   const products = all.filter((p) => p.config).map((p) => ({ ...p, images: p.images.slice(0, 1), description: { fr: "", en: "" }, materials: [] }));
   return (
     <Shell lang={lang} path="/configurateur" className="studio-page" advisor={false}>
+      <Framed />
       <Studio lang={lang} rates={s.rates} depositPct={s.depositPct} whatsapp={b.whatsapp} products={products} off={s.off} />
     </Shell>
   );
