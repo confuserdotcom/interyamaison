@@ -99,3 +99,16 @@ The cue is a cloth left on the furniture under the mirror: a throw, a towel or a
 2. Run the publish command above with `--yes`, and commit `lib/roomFiles.json` on a branch.
 3. Check the preview: `npm run e2e:studio` against it says each set is downloaded from storage.
 4. A follow-up change removes `public/rooms/*.glb` and `*.hdr` from the working tree and adds them to `.gitignore`. Git history is not rewritten.
+
+## Product pictures from a render batch
+
+Product pictures (not room sets) follow ADR 0013: each one says which choices it shows, and nothing goes live until a person approves it. The batch format and every rule are in `docs/catalogue/RENDERS.md`. The usual run, on the atelier computer with the keys of the database you mean (live needs the owner's yes):
+
+```sh
+node scripts/catalogue/import-batch.mjs ./renders/<batch>             # checks only; one problem refuses the batch
+node scripts/catalogue/import-batch.mjs ./renders/<batch> --upload    # uploads, lists them as proposed
+# approve each one: Admin › Produits › Studio photo
+node scripts/catalogue/check-images.mjs                               # read-only: every product's pictures, every file's size
+```
+
+`import-batch.mjs` says "changed by someone else meanwhile" when someone saved the product during the import: run it again, files already sent are kept.
