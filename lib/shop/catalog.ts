@@ -22,6 +22,18 @@ export type Category = { id: CategoryId; name: T; line: T; config: ConfigType | 
 
 export type Variant = { id: string; label: T; price: number; dims: T };
 export type Finish = { id: string; label: T; swatch: string; delta?: number };
+/**
+ * One value of an option group (CON-156). `delta` is its supplement in dirhams, added
+ * by priceFor only. `studio` is what goes into the studio link when the group names a
+ * `studio` parameter: the value's id by default, nothing when null.
+ */
+export type OptionValue = { id: string; label: T; swatch?: string; delta?: number; studio?: string | null };
+/**
+ * A choice made on top of size and finish: LED tone, anti-fog, fixing... The first value
+ * is chosen when the page opens. A group or a value is data only: the buy box, the price,
+ * the cart, the order and the admin all read this list (docs/catalogue/ADDING.md).
+ */
+export type OptionGroup = { id: string; label: T; values: OptionValue[]; studio?: string };
 
 export type Product = {
   slug: string;
@@ -31,6 +43,8 @@ export type Product = {
   collection?: T;
   variants: Variant[];
   finishes?: Finish[];
+  /** further choices, each priced by its values' delta (lib/shop/choices.ts) */
+  options?: OptionGroup[];
   images: Img[];
   description: T;
   materials: T[];

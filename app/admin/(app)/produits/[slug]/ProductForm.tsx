@@ -82,6 +82,12 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
         <Field id="finishes" label="Finitions (facultatif)" help="Une ligne par finition : id | libellé FR | libellé EN | couleur (#hex) | supplément en DH" error={e.finishes}>
           {(a) => <textarea {...a} name="finishes" rows={4} defaultValue={v.finishes} />}
         </Field>
+        <Field
+          id="options" label="Autres options (facultatif)" error={e.options}
+          help="Une option commence par « # id | libellé FR | libellé EN », puis un choix par ligne : id | libellé FR | libellé EN | supplément en DH | couleur. Le premier choix est celui proposé d’abord."
+        >
+          {(a) => <textarea {...a} name="options" rows={5} defaultValue={v.options} placeholder={"# antibuee | Anti-buée | Anti-fog\nnon | Sans | Without | 0\noui | Avec | With | 0"} />}
+        </Field>
         <Field id="materials" label="Matières" help="Une ligne par matière : français | anglais">{(a) => <textarea {...a} name="materials" rows={3} defaultValue={v.materials} />}</Field>
         <div className="grid-2">
           <Field id="lead_min" label="Délai minimum (jours ouvrés)" error={e.lead_min}>{(a) => <input {...a} name="lead_min" type="number" defaultValue={v.lead_min} />}</Field>

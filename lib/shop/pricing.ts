@@ -6,6 +6,7 @@
 
 import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount } from "@/lib/mirror";
 import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
+import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
 import { type PieceSpec, neonTubeM } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
@@ -159,6 +160,8 @@ export type Quote = {
   /** the catalogue variant and finish the price came from, when it did */
   variant?: string;
   finish?: string;
+  /** the option choices it was priced with, every group of the product (CON-156) */
+  choices?: Choices;
   /** the list price of one piece, when a promotion lowered `unit` (ADR 0006) */
   was?: number;
   /** the one promotion applied, and what it took off each piece */
@@ -166,14 +169,15 @@ export type Quote = {
 };
 
 /** what priceFor reads from a product: enough to price it, small enough to send to the browser */
-export type Priced = Pick<Product, "slug" | "name" | "kind" | "category" | "variants" | "finishes" | "config" | "active" | "madeToOrder" | "fragile">;
+export type Priced = Pick<Product, "slug" | "name" | "kind" | "category" | "variants" | "finishes" | "options" | "config" | "active" | "madeToOrder" | "fragile">;
 export const priced = (p: Product): Priced => ({
-  slug: p.slug, name: p.name, kind: p.kind, category: p.category, variants: p.variants, finishes: p.finishes, config: p.config,
+  slug: p.slug, name: p.name, kind: p.kind, category: p.category, variants: p.variants, finishes: p.finishes, options: p.options, config: p.config,
   active: p.active, madeToOrder: p.madeToOrder, fragile: p.fragile,
 });
 
 export type PriceConfig =
-  | { from: "product"; product: Priced; variant: string; finish?: string; qty?: number }
+  /** `choices` not sent take the group's first value, as the product page opens on */
+  | { from: "product"; product: Priced; variant: string; finish?: string; choices?: Choices; qty?: number }
   | { from: "studio"; spec: MirrorSpec | PieceSpec; product?: Priced | null; qty?: number };
 
 /** "60x90" is 60 × 90 cm, "80" is a round or a width-only piece; "roll" has no size */
@@ -216,8 +220,8 @@ export function matchVariant(p: Pick<Product, "variants">, x: MirrorSpec | Piece
   });
 }
 
-const fixed = (unit: number, qty: number, variant?: string, finish?: string): Quote =>
-  ({ unit, qty, total: unit * qty, estimate: false, low: unit * qty, high: unit * qty, variant, finish });
+const fixed = (unit: number, qty: number, variant?: string, finish?: string, choices?: Choices): Quote =>
+  ({ unit, qty, total: unit * qty, estimate: false, low: unit * qty, high: unit * qty, variant, finish, ...(choices && Object.keys(choices).length ? { choices } : {}) });
 
 /** the catalogue family of a studio piece, so a promotion on mirrors covers a drawn mirror too */
 const STUDIO_FAMILY: Record<PieceSpec["kind"] | "mirror", CategoryId> = {
@@ -230,7 +234,9 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
     const p = c.product;
     const v = p.variants.find((x) => x.id === c.variant) ?? p.variants[0];
     const f = finishOf(p, c.finish);
-    return { q: fixed(v.price + (f?.delta ?? 0), Math.max(1, c.qty ?? 1), v.id, f?.id), scope: { category: p.category, slug: p.slug, estimate: false } };
+    // a choice the product does not offer is refused before this, in priceLine; here it falls back to the first values
+    const ch = resolveChoices(p, c.choices) ?? defaultChoices(p);
+    return { q: fixed(v.price + (f?.delta ?? 0) + choicesDelta(p, ch), Math.max(1, c.qty ?? 1), v.id, f?.id, ch), scope: { category: p.category, slug: p.slug, estimate: false } };
   }
   const x = c.spec;
   const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
@@ -238,7 +244,9 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
   if (c.product && v) {
     const want = studioFinishes(x);
     const f = want.map((id) => finishOf(c.product!, id)).find(Boolean);
-    return { q: fixed(v.price + (f?.delta ?? 0), qty, v.id, f?.id), scope: { category: c.product.category, slug: c.product.slug, estimate: false } };
+    // the studio does not carry the product's option groups yet: it keeps their first values (CON-156)
+    const ch = defaultChoices(c.product);
+    return { q: fixed(v.price + (f?.delta ?? 0) + choicesDelta(c.product, ch), qty, v.id, f?.id, ch), scope: { category: c.product.category, slug: c.product.slug, estimate: false } };
   }
   const scope: LineScope = { category: STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: null, estimate: true };
   if (isMirror(x)) {
@@ -280,7 +288,7 @@ export function lowestPrice(p: Priced, r: Rates = DEFAULT_RATES, deal?: Deal): Q
  * with the chosen size, finish and quantity written in, and from=<slug> so the
  * studio shows the same price and a way back.
  */
-export function studioQuery(p: Product, variant: string, finish?: string, qty = 1): string | null {
+export function studioQuery(p: Product, variant: string, finish?: string, qty = 1, choices?: Choices): string | null {
   if (!p.config) return null;
   const type = p.config.type;
   const q = new URLSearchParams(p.config.query);
@@ -297,6 +305,14 @@ export function studioQuery(p: Product, variant: string, finish?: string, qty = 
       else if (["warm", "neutral", "cool"].includes(finish)) q.set("k", finish);
       else q.set("f", finish);
     } else q.set({ neon: "color", art: "frame", wood: "wood", wallpaper: "color" }[type], finish.replace(/^#/, ""));
+  }
+  // an option group that names a studio parameter writes its chosen value there
+  for (const g of p.options ?? []) {
+    const v = g.values.find((x) => x.id === choices?.[g.id]) ?? g.values[0];
+    if (!g.studio || !v) continue;
+    const val = v.studio === undefined ? v.id : v.studio;
+    if (val === null) q.delete(g.studio);
+    else q.set(g.studio, val);
   }
   if (type === "mirror" && qty > 1) q.set("q", String(Math.min(4, qty)));
   q.set("from", p.slug);
