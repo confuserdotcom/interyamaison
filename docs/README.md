@@ -31,7 +31,7 @@ Then read whatever the Linear issue you picked up points to.
 | `quality/TESTING_AUDIT.md` | What each part of the system is checked by today, measured, with the gaps and known bugs. |
 | `quality/TESTING_STRATEGY.md` | Which level a test goes at, how known bugs are pinned, and when each check runs. |
 | `../catalogue/` (repo root) | The catalogue as three spreadsheets anyone can edit, and their plain-words guide (`README.md`). |
-| `catalogue/` | The product catalogue and the configurator: audit of what exists (`AUDIT.md`), the mirror products as the code has them (`PRODUCTS.md`), how to add a product, a size, a finish or an option without code (`ADDING.md`), the questions for the atelier that turn the test data into the real catalogue (`OWNER_QUESTIONS.md`), the render batch format (`RENDERS.md`). |
+| `catalogue/` | The product catalogue and the configurator: audit of what exists (`AUDIT.md`), the mirror products as the code has them (`PRODUCTS.md`), how to add a product, a size, a finish or an option without code (`ADDING.md`), the questions for the atelier that turn the test data into the real catalogue (`OWNER_QUESTIONS.md`), the render batch format (`RENDERS.md`), and the Stage 2 design for configuration, pictures, preview, option rules, prices and the admin editor (`ARCHITECTURE.md`, with ADR 0014). |
 | `3d/platform.md` | The 3D studio: how it works, what is missing, where it is going. |
 | `DESIGN.md` | The visual rules for anything a person sees. |
 | `admin-setup.md` | Setting up Supabase and Vercel for the admin, and what each admin phase does. |
