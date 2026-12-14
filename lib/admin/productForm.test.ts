@@ -19,4 +19,14 @@ describe("product form", () => {
     const r = parseProduct(toValues(p));
     expect(!r.ok && r.errors.images).toMatch(/finish = teak/);
   });
+  it("reads and checks the rules field (ADR 0014)", () => {
+    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    const v = toValues(lune);
+    expect(v.rules).toBe("size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm.");
+    const err = (rules: string) => { const r = parseProduct({ ...v, rules }); return r.ok ? "" : r.errors.rules; };
+    expect(err("size=60 -> antifog=maybe | a | b")).toMatch(/antifog=maybe/);
+    expect(err("size=60 antifog=yes")).toMatch(/^Ligne 1/);
+    const none = parseProduct({ ...v, rules: "" });
+    expect(none.ok && none.product.rules).toBeUndefined();
+  });
 });

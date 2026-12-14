@@ -20,7 +20,9 @@ const args = process.argv.slice(2);
 const cmd = args[0];
 const has = (f) => args.includes(f);
 const dir = has("--dir") ? args[args.indexOf("--dir") + 1] : "catalogue";
-const FILES = ["products", "sizes", "choices"];
+// rules.csv is optional: without it, each product keeps the rules it has (ADR 0014)
+const FILES = ["products", "sizes", "choices", "rules"];
+const OPTIONAL = ["rules"];
 const fromCode = has("--from-code") || !(SB_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 const where = fromCode ? "the test data in the code" : `the database at ${new URL(SB_URL).host}`;
 
@@ -44,7 +46,7 @@ if (cmd === "export") {
   }
   mkdirSync(dir, { recursive: true });
   for (const f of FILES) writeFileSync(join(dir, `${f}.csv`), writeCsv(sheets[f]));
-  console.log(`Wrote ${dir}/products.csv, sizes.csv and choices.csv from ${where}: ${now.length} products.`);
+  console.log(`Wrote ${dir}/products.csv, sizes.csv, choices.csv and rules.csv from ${where}: ${now.length} products.`);
   process.exit(0);
 }
 
@@ -64,12 +66,12 @@ if (cmd === "save") {
   }
 }
 
-const missing = FILES.filter((f) => !existsSync(join(dir, `${f}.csv`)));
+const missing = FILES.filter((f) => !OPTIONAL.includes(f) && !existsSync(join(dir, `${f}.csv`)));
 if (missing.length) {
   console.error(`Not found in ${dir}/: ${missing.map((f) => `${f}.csv`).join(", ")}. Download each tab of the spreadsheet as CSV with these names.`);
   process.exit(2);
 }
-const sheets = Object.fromEntries(FILES.map((f) => [f, readCsv(readFileSync(join(dir, `${f}.csv`), "utf8"))]));
+const sheets = Object.fromEntries(FILES.filter((f) => existsSync(join(dir, `${f}.csv`))).map((f) => [f, readCsv(readFileSync(join(dir, `${f}.csv`), "utf8"))]));
 const now = await current();
 const { products, problems } = sheetsToProducts(sheets, now.map((x) => x.p));
 

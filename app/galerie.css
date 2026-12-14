@@ -1122,6 +1122,11 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .swatch input:checked + span { border-color: var(--ink); }
 
 .buybox .btn { width: 100%; }
+/* a choice a rule moved by itself (ADR 0014): said plainly, next to the buttons */
+.buy-moved { margin: 0; font-size: 0.9375rem; color: var(--ink); }
+.buy-moved:empty { display: none; }
+.buy-moved span { display: block; padding: 12px 16px; border-left: 2px solid var(--ink); background: var(--surface); }
+.buy-moved span + span { margin-top: 8px; }
 .buy-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
 .qty { display: inline-flex; align-items: center; min-height: 52px; border: 1px solid var(--line); }
 .qty button { display: grid; place-items: center; width: 48px; height: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }

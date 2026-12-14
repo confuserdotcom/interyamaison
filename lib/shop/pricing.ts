@@ -4,10 +4,10 @@
 // (TTC) and editable from the admin (shop_settings.rates); the defaults are
 // test values until the owner sets the real ones.
 
-import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount } from "@/lib/mirror";
+import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, toQuery } from "@/lib/mirror";
 import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
 import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
-import { type PieceSpec, neonTubeM } from "./pieces";
+import { type PieceSpec, neonTubeM, pieceToQuery } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
 export type Rates = {
@@ -169,9 +169,9 @@ export type Quote = {
 };
 
 /** what priceFor reads from a product: enough to price it, small enough to send to the browser */
-export type Priced = Pick<Product, "slug" | "name" | "kind" | "category" | "variants" | "finishes" | "options" | "config" | "active" | "madeToOrder" | "fragile">;
+export type Priced = Pick<Product, "slug" | "name" | "kind" | "category" | "variants" | "finishes" | "options" | "rules" | "config" | "active" | "madeToOrder" | "fragile">;
 export const priced = (p: Product): Priced => ({
-  slug: p.slug, name: p.name, kind: p.kind, category: p.category, variants: p.variants, finishes: p.finishes, options: p.options, config: p.config,
+  slug: p.slug, name: p.name, kind: p.kind, category: p.category, variants: p.variants, finishes: p.finishes, options: p.options, ...(p.rules?.length ? { rules: p.rules } : {}), config: p.config,
   active: p.active, madeToOrder: p.madeToOrder, fragile: p.fragile,
 });
 
@@ -204,6 +204,22 @@ function studioFinishes(x: MirrorSpec | PieceSpec): string[] {
   if (x.kind === "art") return [x.frame];
   if (x.kind === "wood") return [x.wood];
   return [x.color];
+}
+
+/**
+ * The option values a studio piece stands for: a group that names a studio parameter
+ * (`studio: "fog"`) takes the value written there, the mirror of studioQuery. A group with
+ * no parameter, or a parameter the piece does not match, keeps its first value.
+ */
+export function studioChoices(p: Pick<Product, "options">, x: MirrorSpec | PieceSpec): Choices {
+  const q = new URLSearchParams(isMirror(x) ? toQuery(x) : pieceToQuery(x));
+  const out: Choices = {};
+  for (const g of p.options ?? []) {
+    const at = g.studio ? q.get(g.studio) : undefined;
+    const v = (g.studio && g.values.find((v) => (v.studio === undefined ? v.id : v.studio) === at)) || g.values[0];
+    if (v) out[g.id] = v.id;
+  }
+  return out;
 }
 
 /** the product variant a studio piece matches, if its size is one the product is sold in */
@@ -244,8 +260,8 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
   if (c.product && v) {
     const want = studioFinishes(x);
     const f = want.map((id) => finishOf(c.product!, id)).find(Boolean);
-    // the studio does not carry the product's option groups yet: it keeps their first values (CON-156)
-    const ch = defaultChoices(c.product);
+    // option groups tied to a studio parameter follow the drawing; the others keep their first values
+    const ch = studioChoices(c.product, x);
     return { q: fixed(v.price + (f?.delta ?? 0) + choicesDelta(c.product, ch), qty, v.id, f?.id, ch), scope: { category: c.product.category, slug: c.product.slug, estimate: false } };
   }
   const scope: LineScope = { category: STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: null, estimate: true };

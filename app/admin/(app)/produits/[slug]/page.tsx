@@ -10,7 +10,7 @@ export const metadata = { title: "Produit" };
 
 const EMPTY: ProductValues = {
   slug: "", name: "", category: "miroirs", kind_fr: "", kind_en: "", collection_fr: "", collection_en: "", description_fr: "", description_en: "",
-  materials: "", variants: "std | 60 × 90 cm | 60 × 90 cm | 1490 | 60 × 90 cm | 60 × 90 cm", finishes: "", options: "", images: "", lead_min: "5", lead_max: "8",
+  materials: "", variants: "std | 60 × 90 cm | 60 × 90 cm | 1490 | 60 × 90 cm | 60 × 90 cm", finishes: "", options: "", rules: "", images: "", lead_min: "5", lead_max: "8",
   made_to_order: true, fragile: false, featured: false, active: true, rooms: [], position: "100", config_type: "", config_query: "",
 };
 

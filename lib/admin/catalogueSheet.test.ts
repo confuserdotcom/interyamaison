@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "@/lib/shop/catalog";
-import { type Sheets, codeFrom, describeChanges, productsToSheets, readCsv, readDirhams, readYes, sheetsToProducts, writeCsv } from "./catalogueSheet";
+import { type Sheets, HEADERS, codeFrom, describeChanges, productsToSheets, readCsv, readDirhams, readYes, sheetsToProducts, writeCsv } from "./catalogueSheet";
 
 const seedSheets = () => productsToSheets(SEED_PRODUCTS);
 const viaCsv = (s: Sheets): Sheets => ({ products: readCsv(writeCsv(s.products)), sizes: readCsv(writeCsv(s.sizes)), choices: readCsv(writeCsv(s.choices)) });
@@ -109,6 +109,18 @@ describe("a filled-in sheet", () => {
   it("runs the admin form's own checks", () => {
     const one = sheetsToProducts({ ...s, choices: [s.choices[0], [sable.slug, "Lumière", "Light", "Chaude", "Warm", "", "", "", ""]] }, SEED_PRODUCTS);
     expect(one.problems.join(" ")).toMatch(/choices\.csv, Sable: .*au moins deux choix/);
+  });
+  it("reads rules.csv, refuses a rule that cannot work, and keeps the rules when the file is left out (ADR 0014)", () => {
+    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    expect(s.rules).toEqual([[...HEADERS.rules], [lune.slug, "size=60", "antifog=yes", lune.rules![0].why.fr, lune.rules![0].why.en]]);
+    const none = sheetsToProducts({ ...s, rules: [s.rules[0]] }, SEED_PRODUCTS).products.find((x) => x.product.slug === lune.slug)!;
+    expect(none.product.rules).toBeUndefined();
+    expect(describeChanges(lune, none.product)).toEqual(["rules: 1 before, 0 after"]);
+    const kept = sheetsToProducts({ products: s.products, sizes: s.sizes, choices: s.choices }, SEED_PRODUCTS).products.find((x) => x.product.slug === lune.slug)!;
+    expect(kept.product.rules).toEqual(lune.rules);
+    const bad = sheetsToProducts({ ...s, rules: [s.rules[0], [lune.slug, "size=40", "antifog=yes", "a", "b"], [lune.slug, "size 60", "antifog=yes", "a", "b"]] }, SEED_PRODUCTS).problems.join("\n");
+    expect(bad).toMatch(/rules\.csv line 3: écrivez les choix/);
+    expect(bad).toMatch(/rules\.csv, Lune: .*« size=40 »/);
   });
   it("takes a product off sale", () => {
     const r = sheetsToProducts({ ...s, products: edit(s.products, 1, { "on sale": "non" }) }, SEED_PRODUCTS);

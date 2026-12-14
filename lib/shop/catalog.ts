@@ -48,6 +48,12 @@ export type OptionValue = { id: string; label: T; swatch?: string; delta?: numbe
  * the cart, the order and the admin all read this list (docs/catalogue/ADDING.md).
  */
 export type OptionGroup = { id: string; label: T; values: OptionValue[]; studio?: string };
+/**
+ * Which options go together (ADR 0014): when every value in `if` is chosen, none of the
+ * values in `not` may be. Keys are option group ids, plus `size` and `finish`. `why` is
+ * shown to the client. Checked and applied in lib/shop/rules.ts; never changes a price.
+ */
+export type OptionRule = { if: Record<string, string>; not: Record<string, string[]>; why: T };
 
 export type Product = {
   slug: string;
@@ -59,6 +65,8 @@ export type Product = {
   finishes?: Finish[];
   /** further choices, each priced by its values' delta (lib/shop/choices.ts) */
   options?: OptionGroup[];
+  /** options that do not go together (ADR 0014); none means any combination is sold */
+  rules?: OptionRule[];
   images: Img[];
   /** pictures imported from a render batch, waiting for a person to approve them in the contact sheet (ADR 0013); never shown on the site */
   proposed?: ProposedImg[];
@@ -136,7 +144,14 @@ export const SEED_PRODUCTS: Product[] = [
     slug: "miroir-rond-led", category: "miroirs", name: "Lune", kind: { fr: "Miroir rond rétroéclairé", en: "Round backlit mirror" },
     collection: { fr: "Salle de bain", en: "Bathroom" },
     variants: [v("60", "Ø 60 cm", "Ø 60 cm", 1490, "Ø 60 cm, 6 kg"), v("80", "Ø 80 cm", "Ø 80 cm", 2190, "Ø 80 cm, 10 kg"), v("100", "Ø 100 cm", "Ø 100 cm", 2990, "Ø 100 cm, 15 kg")],
-    finishes: [{ id: "warm", label: { fr: "LED blanc chaud", en: "Warm white LED" }, swatch: "#ffd49a" }, { id: "neutral", label: { fr: "LED neutre", en: "Neutral LED" }, swatch: "#fff0dc" }, { id: "antifog", label: { fr: "LED + anti-buée", en: "LED + anti-fog" }, swatch: "#dfeeff", delta: 450 }],
+    finishes: [{ id: "warm", label: { fr: "LED blanc chaud", en: "Warm white LED" }, swatch: "#ffd49a" }, { id: "neutral", label: { fr: "LED neutre", en: "Neutral LED" }, swatch: "#fff0dc" }],
+    // test data (CON-165): anti-fog as an option group, and one example rule to show how rules work.
+    // The atelier's real answer replaces both through catalogue/choices.csv and rules.csv.
+    options: [{
+      id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog",
+      values: [{ id: "no", label: { fr: "Sans", en: "Without" }, studio: null }, { id: "yes", label: { fr: "Avec anti-buée", en: "With anti-fog" }, delta: 450, studio: "1" }],
+    }],
+    rules: [{ if: { size: "60" }, not: { antifog: ["yes"] }, why: { fr: "L’anti-buée commence à Ø 80 cm.", en: "Anti-fog starts at Ø 80 cm." } }],
     images: [img(PHOTOS.bathRound), img(PHOTOS.bathPebble), img(PHOTOS.bathOrganic)],
     description: { fr: "Un halo de lumière derrière le verre, un interrupteur tactile, une alimentation étanche. Pensé pour la salle de bain.", en: "A halo of light behind the glass, a touch switch and a sealed power supply. Made for bathrooms." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "Ruban LED IP65, 24 V", en: "IP65 24 V LED strip" }, { fr: "Interrupteur tactile", en: "Touch switch" }],
