@@ -83,6 +83,14 @@ describe("view query in the URL (ADR 0007, CON-87)", () => {
     expect(a).toBe(b);
   });
 
+  it("keeps \"no group\" when the page groups by default (CON-133)", () => {
+    const grouped = defineView({ ...clients, defaults: { view: "list", sort: "-last", group: "stage" } });
+    const none = { ...parseView(grouped, p("")), group: null };
+    expect(writeView(grouped, none)).toBe("group=");
+    expect(parseView(grouped, p("group=")).group).toBeNull();
+    expect(parseView(grouped, p("group=colour")).group).toBe("stage");
+  });
+
   it("refuses a page set up wrong, at load time, not on a client's click", () => {
     expect(() => defineView({ layouts: ["list"], filters: {}, sorts: ["a"], groups: [], defaults: { view: "board", sort: "a", group: null } })).toThrow();
     expect(() => defineView({ layouts: ["list"], filters: {}, sorts: ["a"], groups: [], defaults: { view: "list", sort: "-b", group: null } })).toThrow();

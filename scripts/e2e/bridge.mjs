@@ -34,6 +34,8 @@ if (insErr) throw new Error(`web order: ${insErr.message}`);
 
 const screenRules = async (b, name) => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
+  // docs/ADMIN-DESIGN.md: 44 px to tap on a phone; the desk's compact controls (the views bar, 28-36 px) are clicked
+  if (w >= 768) return;
   const small = await b.ev(`[...document.querySelectorAll(":is(main, [role=main]) button, :is(main, [role=main]) a.btn")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
 };
@@ -55,32 +57,38 @@ const late = await open(w, h);
 await signIn(late);
 await late.go(`${base}/admin/commandes/${ref}`);
 
-// one Orders list (CON-42): the new web order is in "À confirmer", next to atelier orders, and opens from there
-const row = (r) => `[data-order-row="${r}"], [data-order="${r}"]`;
-const shown = (r) => `[...document.querySelectorAll('${row(r)}')].some((e) => e.offsetParent)`;
-await b.go(`${base}/admin/orders?stage=confirm`);
+// one Orders list (CON-42, CON-133): the new web order is "À confirmer", next to atelier orders, and opens from there
+const cell = (r) => `[data-orders-table] [data-order-number="${r}"]`;
+const row = (r) => `[data-orders-table] tr:has([data-order-number="${r}"])`;
+const shown = (r) => `!!document.querySelector('${cell(r)}')?.checkVisibility()`;
+const section = (r) => `document.querySelector('${cell(r)}')?.closest('[data-view-section]')?.dataset.viewSection`;
+await b.go(`${base}/admin/orders?f=stage:confirm`);
 check(await b.wait(shown(ref)), `${tag} list: the web order is in "À confirmer"`);
-check(await b.ev(`document.querySelector('[data-stage="confirm"]')?.getAttribute('aria-current') === "page"`), `${tag} list: "À confirmer" is the current stage`);
-check(await b.ev(`[...document.querySelectorAll('${row(ref)}')].every((e) => e.dataset.source === "web")`), `${tag} list: the row says it came from the site`);
+check(await b.ev(`!!document.querySelector('[data-view-chip="stage:confirm"]')`), `${tag} list: "À confirmer" is the filter in force`);
+check(await b.ev(`document.querySelector('${cell(ref)}').dataset.source === "site"`), `${tag} list: the row says it came from the site`);
 await screenRules(b, "orders list");
+// the old links still land on the same list
+await b.go(`${base}/admin/orders?stage=confirm`);
+check(await b.wait(`new URLSearchParams(location.search).get("f") === "stage:confirm" && !location.search.includes("stage=")`, 15000), `${tag} list: an old ?stage= link becomes the filter`);
 await b.go(`${base}/admin/orders`);
-check(await b.wait(shown(ref)), `${tag} list: a new web order is also "En cours"`);
-check(await b.ev(`!!document.querySelector('[data-source="atelier"]')`), `${tag} list: atelier orders are in the same list`);
+check(await b.wait(shown(ref)), `${tag} list: every stage shows, grouped`);
+check(await b.ev(`${section(ref)} === "confirm"`), `${tag} list: the web order sits under "À confirmer"`);
+check(await b.ev(`!!document.querySelector('[data-orders-table] [data-source="atelier"]')`), `${tag} list: atelier orders are in the same list`);
 // the "Site" filter replaces the old shop list (CON-82): web orders only, with how they pay and the city
 await b.go(`${base}/admin/commandes?statut=new`);
-check(await b.wait(`location.pathname === "/admin/orders" && location.search.includes("source=site") && location.search.includes("stage=confirm")`, 15000), `${tag} site: the old shop list opens the Orders list on the site`);
+check(await b.wait(`location.pathname === "/admin/orders" && new URLSearchParams(location.search).get("f") === "source:site,stage:confirm"`, 15000), `${tag} site: the old shop list opens the Orders list on the site`);
 check(await b.wait(shown(ref)), `${tag} site: the web order is there`);
-check(await b.ev(`document.querySelector('[data-source-chip="site"]')?.getAttribute('aria-current') === "page"`), `${tag} site: "Site" is the current filter`);
-check(await b.ev(`!document.querySelector('[data-source="atelier"]')`), `${tag} site: no atelier order`);
-check(await b.ev(`[...document.querySelectorAll('${row(ref)} [data-site]')].some((e) => e.offsetParent && e.textContent.includes("À la livraison"))`), `${tag} site: the row names how it is paid (cash on delivery)`);
-check(await b.ev(`[...document.querySelectorAll('${row(ref)}')].some((e) => e.offsetParent && e.textContent.includes("Oujda"))`), `${tag} site: the row names the city`);
+check(await b.ev(`!!document.querySelector('[data-view-chip="source:site"]')`), `${tag} site: "Site" is the filter in force`);
+check(await b.ev(`!document.querySelector('[data-orders-table] [data-source="atelier"]')`), `${tag} site: no atelier order`);
+check(await b.ev(`document.querySelector('${cell(ref)} [data-site]')?.textContent.includes("À la livraison")`), `${tag} site: the row names how it is paid (cash on delivery)`);
+// the city sits in the client column, which a phone hides
+if (w >= 768) check(await b.ev(`document.querySelector('${row(ref)}')?.textContent.includes("Oujda")`), `${tag} site: the row names the city`);
 await screenRules(b, "orders list, site");
-await b.go(`${base}/admin/orders?source=atelier`);
-check(await b.wait(`!!document.querySelector('[data-source="atelier"]')`) && await b.ev(`!document.querySelector('[data-source="web"]')`), `${tag} atelier: atelier orders only`);
+await b.go(`${base}/admin/orders?f=source:atelier`);
+check(await b.wait(`!!document.querySelector('[data-orders-table] [data-source="atelier"]')`) && await b.ev(`!document.querySelector('[data-orders-table] [data-source="site"]')`), `${tag} atelier: atelier orders only`);
 await b.go(`${base}/admin/orders?q=${ref}`);
 check(await b.wait(shown(ref)), `${tag} list: the search finds the web reference`);
-// the table on a wide screen, the cards on a phone: click whichever is shown
-await b.click(await b.ev(`document.querySelector('[data-order-row="${ref}"] a')?.offsetParent ? '[data-order-row="${ref}"] a' : '[data-order="${ref}"] a'`));
+await b.click(`${row(ref)} a.dt-main`);
 check(await b.wait(`location.pathname === "/admin/commandes/${ref}"`, 15000), `${tag} list: the row opens the web order`);
 
 await b.go(`${base}/admin/commandes/${ref}`);
@@ -120,7 +128,7 @@ await screenRules(b, "converted");
 // in the list, the converted order shows once: as the atelier order, not as the web one
 await b.go(`${base}/admin/orders`);
 check(await b.wait(shown(number)), `${tag} list: the atelier order ${number} is listed`);
-check(!(await b.ev(`!!document.querySelector('${row(ref)}')`)), `${tag} list: the web order is not listed a second time`);
+check(!(await b.ev(`!!document.querySelector('${cell(ref)}')`)), `${tag} list: the web order is not listed a second time`);
 await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-after-${w}.png`, { full: true });
 b.close();
 

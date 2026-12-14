@@ -178,7 +178,7 @@ check(await b.ev(`document.querySelectorAll('[data-event="payment"]').length ===
 
 // ---- lists
 await b.go(`${base}/admin/orders`);
-check(await b.ev(`!!document.querySelector('[data-order="${order}"]')`), `${tag} orders: the order is in "En cours"`);
+check(await b.ev(`document.querySelector('[data-order-number="${order}"]')?.closest('[data-view-section]')?.dataset.viewSection === "open"`), `${tag} orders: the order is in "En cours"`);
 check(await b.ev(`!!document.querySelector('nav a[href="/admin/orders"][aria-current="page"]')`), `${tag} orders: the menu shows where we are`);
 await screenRules(b, "orders");
 await b.go(`${base}/admin/quotes?tab=closed`);

@@ -37,11 +37,11 @@ if (await b.ev("document.querySelector('[data-demo]')?.dataset.demo === 'empty'"
 }
 
 // the same pages as the UX audit (audit-admin.mjs), plus one detail page of each kind
-const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/orders?source=site", "/production", "/deliveries", "/calendar",
+const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/orders?f=source:site", "/production", "/deliveries", "/calendar",
   "/invoices", "/sav", "/reviews", "/clients", "/stock", "/stock/commandes", "/stock/suppliers", "/stock/inventaire",
   "/produits", "/boutique", "/journal", "/dashboard", "/menu", "/search", "/notifications", "/settings", "/settings/users",
   "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai"];
-const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/orders?source=site": "/admin/commandes/",
+const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/orders?f=source:site": "/admin/commandes/",
   "/sav": "/admin/sav/", "/clients": "/admin/clients/", "/stock": "/admin/stock/", "/produits": "/admin/produits/" };
 
 // What the eye sees as "spilling out": a line of text, or a drawn box (a pill, a button, a

@@ -10,7 +10,7 @@ import { LAYOUTS, type Layout } from "@/lib/admin/ui-cookie";
  *   f      field:value pairs, comma separated; one field twice means either value
  *          (`f=stage:new,stage:quoted,city:oujda`)
  *   sort   a sort key, `-` in front for descending   (`-last`)
- *   group  a filter field the board makes columns of
+ *   group  a filter field the board makes columns of, or a list makes sections of; empty is none
  *
  * Every read falls back to the page's default part by part and never throws: links live for
  * years in chats and saved views. Renaming a filter or a value needs a mapping here, never a
@@ -77,7 +77,8 @@ export function parseView(spec: ViewSpec, params: URLSearchParams, remembered?: 
   const sort = readSort(params.get("sort") ?? "", spec.sorts) ?? spec.defaultSort;
 
   const g = params.get("group");
-  const group = g !== null && spec.groups.includes(g) ? g : spec.defaults.group;
+  // `group=` (empty) is "no group", written when the page groups by default and someone turns it off
+  const group = g === "" ? null : g !== null && spec.groups.includes(g) ? g : spec.defaults.group;
 
   return { view, q, f, sort, group };
 }

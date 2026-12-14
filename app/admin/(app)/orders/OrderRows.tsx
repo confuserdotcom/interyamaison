@@ -8,10 +8,9 @@ import { type ListRow, webLeft, webPill, webStatusLabel } from "@/lib/orders/lis
 import { ORDER_STATUS, orderPill } from "@/lib/quotes/labels";
 import { waited } from "@/lib/requests/labels";
 import { mad } from "@/lib/shop/order";
-import { AllOrdersBox, OrderBox } from "./OrdersBulk";
 
-// Order rows, shared by the Orders list and a client's page (CON-74), so an order reads the
-// same wherever it shows: a table from `sm` up, cards on a phone.
+// A client's orders on their page (CON-74): a table from `sm` up, cards on a phone. The Orders
+// list itself is a view (`OrdersView.tsx`, CON-133); the pills and amounts here read the same.
 
 /** state pills for one row, the same on the table and on the phone card */
 export function Pills({ r }: { r: ListRow }) {
@@ -51,14 +50,8 @@ const siteOf = (r: ListRow) =>
   r.kind === "web" ? ["Site", PAYMENT_LABEL[r.row.payment_method] ?? r.row.payment_method].filter(Boolean).join(" · ") : null;
 const cityOf = (r: ListRow) => (r.kind === "web" && r.row.city ? r.row.city : null);
 
-/** a row that can be ticked to plan its delivery from the list (CON-124) */
-export const plannable = (r: ListRow) => r.kind === "atelier" && r.row.status === "ready";
-
-/**
- * The rows. `client` false drops the client column and names, for a page that is already
- * one client's. `select` adds a tick box to ready orders; the list wraps them in <OrdersBulk>.
- */
-export function OrderRows({ items, now, caption, client = true, select = false }: { items: ListRow[]; now: Date; caption: string; client?: boolean; select?: boolean }) {
+/** The rows. `client` false drops the client column and names, for a page that is already one client's. */
+export function OrderRows({ items, now, caption, client = true }: { items: ListRow[]; now: Date; caption: string; client?: boolean }) {
   return (
     <>
       <div className="dt-wrap">
@@ -66,7 +59,6 @@ export function OrderRows({ items, now, caption, client = true, select = false }
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
-              {select && <th scope="col" className="w-10"><AllOrdersBox /><span className="sr-only">Sélection</span></th>}
               <th scope="col">Commande</th>
               {client && <th scope="col">Client</th>}
               <th scope="col">État</th>
@@ -82,7 +74,6 @@ export function OrderRows({ items, now, caption, client = true, select = false }
               const reach = [phone && formatPhone(phone), cityOf(r)].filter(Boolean).join(" · ");
               return (
                 <tr key={r.key} data-order-row={r.number} data-source={r.kind}>
-                  {select && <td>{r.kind === "atelier" && plannable(r) && <OrderBox id={r.row.id} />}</td>}
                   <td className="ref">
                     <a className="dt-main" href={r.href}>{r.number}</a>
                     {r.kind === "web" && <span className="sub" data-site>{siteOf(r)}</span>}
@@ -104,8 +95,7 @@ export function OrderRows({ items, now, caption, client = true, select = false }
           const due = dueOf(r);
           const rest = left(r);
           return (
-            <li key={r.key} data-order={r.number} data-source={r.kind} className={select && plannable(r) ? "has-box" : undefined}>
-              {select && r.kind === "atelier" && plannable(r) && <span className="row-box"><OrderBox id={r.row.id} /></span>}
+            <li key={r.key} data-order={r.number} data-source={r.kind}>
               <Link href={r.href} className="inbox-row">
                 <span className="inbox-top">
                   <strong>{client ? clientOf(r) : r.number}</strong>

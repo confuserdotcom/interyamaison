@@ -716,11 +716,6 @@
   @keyframes nav-lift { 45% { transform: translateY(-2px); } }
   @keyframes nav-turn { to { transform: rotate(90deg); } }
   @keyframes nav-pop { 45% { transform: scale(1.14); } }
-
-  /* Commandes on a phone: a ready order's tick box sits left of its card (CON-124) */
-  .dt-cards li.has-box { display: flex; align-items: center; }
-  .dt-cards li.has-box > .row-box { flex: none; padding-inline-start: 0.75rem; }
-  .dt-cards li.has-box > a { flex: 1; min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

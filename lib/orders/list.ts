@@ -12,57 +12,21 @@ import type { OrderStatus } from "@/lib/quotes/labels";
 export type WebStatus = "new" | "confirmed" | "deposit_paid" | "in_production" | "ready" | "delivered" | "cancelled";
 export type WebPayment = "unpaid" | "deposit_paid" | "paid" | "refunded";
 
-export const STAGES = {
-  open: { label: "En cours", en: "Open" },
-  confirm: { label: "À confirmer", en: "To confirm" },
-  unpaid: { label: "À encaisser", en: "To collect" },
-  delivered: { label: "Livrées", en: "Delivered" },
-  cancelled: { label: "Annulées", en: "Cancelled" },
-} as const;
-export type Stage = keyof typeof STAGES;
-export const isStage = (x: unknown): x is Stage => typeof x === "string" && Object.hasOwn(STAGES, x);
-/** the old atelier tabs used the same names, so `?tab=` links keep working */
-export const stageOf = (sp: { stage?: string; tab?: string }): Stage =>
-  isStage(sp.stage) ? sp.stage : isStage(sp.tab) ? sp.tab : "open";
-
-const ATELIER: Record<Stage, readonly OrderStatus[]> = {
-  open: ["confirmed", "in_production", "ready", "out_for_delivery", "on_hold"],
-  // atelier orders are confirmed when they are made from an accepted quote
-  confirm: [],
-  unpaid: ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold"],
-  delivered: ["delivered", "done"],
-  cancelled: ["cancelled"],
-};
-const WEB: Record<Stage, readonly WebStatus[]> = {
-  open: ["new", "confirmed", "deposit_paid", "in_production", "ready"],
-  confirm: ["new"],
-  unpaid: ["new", "confirmed", "deposit_paid", "in_production", "ready", "delivered"],
-  delivered: ["delivered"],
-  cancelled: ["cancelled"],
-};
-/** the statuses each table is read with, for one stage */
-export const atelierStatuses = (s: Stage) => ATELIER[s];
-export const webStatuses = (s: Stage) => WEB[s];
-/** where an order came from: atelier work, the site, or both (`?source=`, CON-82) */
-export type Source = "all" | "atelier" | "site";
-export const SOURCES = {
-  all: { label: "Toutes", en: "All" },
-  atelier: { label: "Atelier", en: "Atelier" },
-  site: { label: "Site", en: "Website" },
-} as const satisfies Record<Source, { label: string; en: string }>;
-export const sourceOf = (x: unknown): Source => (x === "atelier" || x === "site" ? x : "all");
-
 /**
  * The old shop list (`/admin/commandes?statut=`) is now the Orders list filtered to the site.
  * Each old status lands on the stage that holds it; "toutes" and the rest land on "En cours".
+ * Written in the view's own form (`lib/orders/view.ts`, fields in name order), so no second redirect.
  */
 export function legacyShopHref(statut: string | undefined): string {
-  const stage: Partial<Record<string, Stage>> = { new: "confirm", delivered: "delivered", cancelled: "cancelled" };
-  const s = statut && Object.hasOwn(stage, statut) ? stage[statut] : undefined;
-  return `/admin/orders?source=site${s ? `&stage=${s}` : ""}`;
+  const stage: Record<string, string> = { new: "confirm", delivered: "delivered", cancelled: "cancelled" };
+  const s = statut && Object.hasOwn(stage, statut) ? stage[statut] : "open";
+  return `/admin/orders?f=${encodeURIComponent(`source:site,stage:${s}`)}`;
 }
 
-/** "À encaisser" also needs money left: atelier `left_c > 0`, web not fully paid */
+/** the site's own orders, still open: where the shop's menu sends people */
+export const SITE_ORDERS_HREF = legacyShopHref(undefined);
+
+/** a web order still owes money while it is not fully paid */
 export const WEB_UNPAID_PAYMENTS: readonly WebPayment[] = ["unpaid", "deposit_paid"];
 
 const WEB_LABEL: Record<WebStatus, string> = {
@@ -106,25 +70,4 @@ export function webLeft(r: Pick<WebRow, "status" | "payment_status" | "total" | 
   if (r.status === "cancelled" || !WEB_UNPAID_PAYMENTS.includes(r.payment_status)) return null;
   const left = r.total - r.paid;
   return left > 0 ? left : null;
-}
-
-/**
- * Newest first, one page. Each table was read with `limit = page * size + 1`, so the first
- * `page * size` rows of the merge are exact and one more row anywhere means there is a next page.
- */
-export function mergePage(atelier: AtelierRow[], web: WebRow[], page: number, size: number) {
-  const all = [...atelier.map(fromAtelier), ...web.map(fromWeb)]
-    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.key < b.key ? -1 : 1));
-  const start = (page - 1) * size;
-  return { items: all.slice(start, start + size), more: all.length > start + size };
-}
-
-/** `ilike` filter for web orders: reference, name or phone. Same cleaning as the atelier search. */
-export function webSearchFilter(q: string): string | null {
-  const s = q.replace(/[,()*%\\:"]/g, " ").trim().replace(/\s+/g, " ").slice(0, 60);
-  if (!s) return null;
-  const parts = [`ref.ilike.*${s}*`, `customer_name.ilike.*${s}*`, `email.ilike.*${s}*`];
-  const digits = s.replace(/\D/g, "");
-  if (digits.length >= 4 && /^[\d\s+.-]+$/.test(s)) parts.push(`phone.ilike.*${digits.replace(/^0+/, "")}*`);
-  return parts.join(",");
 }

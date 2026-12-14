@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
 import { type RowSelect, SelectBox, selectAllLabel } from "../selection";
@@ -21,11 +21,19 @@ export type ViewColumn<T> = {
   hideOnPhone?: boolean;
 };
 
+/** a run of rows under one heading, when the list is grouped (CON-133): "En cours · 12 · 8 400 MAD" */
+export type ViewSection<T> = { key: string; title: ReactNode; meta?: ReactNode; rows: readonly T[] };
+
+/** rows a long section shows before "Voir n de plus", so a big group never floods the page */
+const SECTION_ROWS = 50;
+
 /**
  * The list layout: a table with a sticky header and sortable columns (the address holds the sort,
  * so the server sorts). The first column holds the row's link (`a.dt-main`): j / k move between
  * rows and Enter opens one, through the page's <TableKeys />. With `select` (useSelection), a first
  * column of tick boxes lets people act on several rows at once (CON-92); x ticks the focused row.
+ * `selectable` limits the boxes to the rows an action applies to. With `sections`, the rows come
+ * under one heading per group (a `tbody` each, its heading a row header for screen readers).
  */
 export function ViewTable<T>({
   nav,
@@ -36,6 +44,8 @@ export function ViewTable<T>({
   href,
   lang = "fr",
   select,
+  selectable,
+  sections,
 }: {
   nav: ViewNav;
   /** read by screen readers only, e.g. "Clients" */
@@ -46,8 +56,14 @@ export function ViewTable<T>({
   href: (row: T) => string;
   lang?: ViewLang;
   select?: RowSelect;
+  /** which rows get a box; every row when left out */
+  selectable?: (row: T) => boolean;
+  /** the rows cut into groups; `rows` still holds them all (the caption counts them) */
+  sections?: readonly ViewSection<T>[];
 }) {
   const t = viewText(lang);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const width = columns.length + (select ? 1 : 0);
   const { go } = useViewNav(nav.spec, nav.query, nav.path, nav.page);
   const { sort } = nav.query;
 
@@ -99,43 +115,79 @@ export function ViewTable<T>({
             })}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              className="group relative hover:bg-[var(--color-overlay-hover)] has-[a.dt-main:focus-visible]:bg-[var(--color-overlay-hover)] has-[input:checked]:bg-[var(--color-overlay-hover)]"
-              data-view-row={rowKey(row)}
-            >
-              {select && (
-                <td className={cn("w-11 border-b border-[var(--color-border)] py-0 pr-0 pl-3 align-middle", "group-last:border-b-0")}>
-                  <SelectBox checked={select.on(rowKey(row))} onToggle={(range) => select.toggle(rowKey(row), range)} label={select.label(rowKey(row))} />
-                </td>
+        {(sections ?? [{ key: "", title: null, rows }]).map((sec) => {
+          const all = opened.has(sec.key) || sec.rows.length <= SECTION_ROWS + 10;
+          const shown = all ? sec.rows : sec.rows.slice(0, SECTION_ROWS);
+          return (
+            <tbody key={sec.key} data-view-section={sections ? sec.key : undefined}>
+              {sections && (
+                <tr>
+                  <th
+                    scope="rowgroup"
+                    colSpan={width}
+                    className="border-b border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2 text-left text-sm font-medium text-[var(--color-text-primary)]"
+                  >
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      {sec.title}
+                      {sec.meta && <span className="text-xs font-normal tabular-nums text-[var(--color-text-secondary)]">{sec.meta}</span>}
+                    </span>
+                  </th>
+                </tr>
               )}
-              {columns.map((c, i) => (
-                <td
-                  key={c.key}
-                  className={cn(
-                    "border-b border-[var(--color-border)] px-3 py-2.5 align-middle group-last:border-b-0",
-                    c.numeric && "text-right tabular-nums",
-                    c.hideOnPhone && "hidden md:table-cell",
-                  )}
+              {shown.map((row) => (
+                <tr
+                  key={rowKey(row)}
+                  className="group relative hover:bg-[var(--color-overlay-hover)] has-[a.dt-main:focus-visible]:bg-[var(--color-overlay-hover)] has-[input:checked]:bg-[var(--color-overlay-hover)]"
+                  data-view-row={rowKey(row)}
                 >
-                  {i === 0 ? (
-                    // the whole row is the link's target area (the ::after), the text stays one tab stop
-                    <Link
-                      href={href(row)}
-                      className="dt-main font-medium text-[var(--color-text-primary)] outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
-                    >
-                      {c.cell(row)}
-                    </Link>
-                  ) : (
-                    c.cell(row)
+                  {select && (
+                    <td className={cn("w-11 border-b border-[var(--color-border)] py-0 pr-0 pl-3 align-middle", "group-last:border-b-0")}>
+                      {(!selectable || selectable(row)) && (
+                        <SelectBox checked={select.on(rowKey(row))} onToggle={(range) => select.toggle(rowKey(row), range)} label={select.label(rowKey(row))} />
+                      )}
+                    </td>
                   )}
-                </td>
+                  {columns.map((c, i) => (
+                    <td
+                      key={c.key}
+                      className={cn(
+                        "border-b border-[var(--color-border)] px-3 py-2.5 align-middle group-last:border-b-0",
+                        c.numeric && "text-right tabular-nums",
+                        c.hideOnPhone && "hidden md:table-cell",
+                      )}
+                    >
+                      {i === 0 ? (
+                        // the whole row is the link's target area (the ::after), the text stays one tab stop
+                        <Link
+                          href={href(row)}
+                          className="dt-main font-medium text-[var(--color-text-primary)] outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
+                        >
+                          {c.cell(row)}
+                        </Link>
+                      ) : (
+                        c.cell(row)
+                      )}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
+              {!all && (
+                <tr>
+                  <td colSpan={width} className="border-b border-[var(--color-border)] px-3 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpened((s) => new Set(s).add(sec.key))}
+                      className="inline-flex min-h-11 items-center rounded-[var(--radius-element)] px-1 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9"
+                      data-view-more={sec.key}
+                    >
+                      {t.showMore(sec.rows.length - shown.length)}
+                    </button>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          );
+        })}
       </table>
     </div>
   );

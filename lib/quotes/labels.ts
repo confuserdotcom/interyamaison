@@ -31,15 +31,6 @@ export const orderPill = (s: OrderStatus) =>
 export const ORDER_STEPS = (Object.keys(ORDER_STATUS) as OrderStatus[]).filter((s) => s !== "cancelled");
 export const isOrderStep = (x: unknown): x is OrderStatus => typeof x === "string" && (ORDER_STEPS as string[]).includes(x);
 
-export const ORDER_TABS = {
-  open: { label: "En cours", statuses: ["confirmed", "in_production", "ready", "out_for_delivery", "on_hold"] },
-  unpaid: { label: "À encaisser", statuses: ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold"] },
-  delivered: { label: "Livrées", statuses: ["delivered", "done"] },
-  cancelled: { label: "Annulées", statuses: ["cancelled"] },
-} as const satisfies Record<string, { label: string; statuses: readonly OrderStatus[] }>;
-export type OrderTab = keyof typeof ORDER_TABS;
-export const isOrderTab = (x: unknown): x is OrderTab => typeof x === "string" && Object.hasOwn(ORDER_TABS, x);
-
 export const QUOTE_TABS = {
   open: { label: "En cours", statuses: ["draft", "sent"] },
   accepted: { label: "Acceptés", statuses: ["accepted"] },
