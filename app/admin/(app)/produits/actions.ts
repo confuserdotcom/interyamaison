@@ -3,7 +3,8 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ProductValues, formToValues, parseProduct } from "@/lib/admin/productForm";
 import { requireCan } from "@/lib/auth/session";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { type Product, SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { hashedName } from "@/lib/shop/images";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type ProductState = { seq: number; values?: ProductValues; errors?: Record<string, string>; error?: string; ok?: string };
@@ -17,7 +18,14 @@ export async function saveProduct(prev: ProductState, form: FormData): Promise<P
   const r = parseProduct(values);
   if (!r.ok) return { seq, values, errors: r.errors, error: "Corrigez les champs signalés." };
   const sb = await supabaseServer();
-  const row = { slug: r.product.slug, category: r.product.category, position: r.position, active: r.product.active !== false, featured: !!r.product.featured, data: r.product as never };
+  // pictures waiting in the contact sheet are not in the form: keep them (ADR 0013)
+  let product: Product = r.product;
+  if (id) {
+    const { data: cur } = await sb.from("products").select("data").eq("id", id).eq("version", version).maybeSingle();
+    const proposed = (cur?.data as unknown as Product | undefined)?.proposed;
+    if (proposed?.length) product = { ...product, proposed };
+  }
+  const row = { slug: product.slug, category: product.category, position: r.position, active: product.active !== false, featured: !!product.featured, data: product as never };
   const q = id
     ? sb.from("products").update(row).eq("id", id).eq("version", version).select("id").maybeSingle()
     : sb.from("products").insert(row).select("id").maybeSingle();
@@ -53,15 +61,24 @@ export async function setProductOnline(id: string, active: boolean): Promise<{ o
   return { ok: true };
 }
 
-/** stores a product photo in the public bucket and answers its address */
-export async function uploadProductPhoto(form: FormData): Promise<{ url?: string; error?: string }> {
+/**
+ * Stores a product photo in the public bucket under a name made from its content (ADR 0013):
+ * `<slug>/photo-<hash12>.<ext>`. A new file never replaces one an order or a page already shows,
+ * so the file can be cached for a year. Answers its address, sha256 and size for the picture record.
+ */
+export async function uploadProductPhoto(form: FormData): Promise<{ url?: string; sha256?: string; bytes?: number; error?: string }> {
   await requireCan("catalogue.write");
   const file = form.get("file");
   if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) return { error: "JPG, PNG ou WebP, 10 Mo au plus." };
+  const slug = String(form.get("slug") ?? "");
   const sb = await supabaseServer();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const sha256 = Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex");
   const ext = file.type.split("/")[1].replace("jpeg", "jpg");
-  const path = `${new Date().toISOString().slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await sb.storage.from("products").upload(path, file, { contentType: file.type });
-  if (error) return { error: `Envoi impossible : ${error.message}` };
-  return { url: sb.storage.from("products").getPublicUrl(path).data.publicUrl };
+  // a product not saved yet may have no valid slug: its photos wait in nouveau/
+  const path = `${/^[a-z0-9-]{2,80}$/.test(slug) ? slug : "nouveau"}/${hashedName("photo", sha256, ext)}`;
+  // same name means same bytes: a file already there is this one (the bucket allows insert, not update)
+  const { error } = await sb.storage.from("products").upload(path, bytes, { contentType: file.type, cacheControl: "31536000" });
+  if (error && !/exists|duplicate/i.test(error.message)) return { error: `Envoi impossible : ${error.message}` };
+  return { url: sb.storage.from("products").getPublicUrl(path).data.publicUrl, sha256, bytes: bytes.byteLength };
 }

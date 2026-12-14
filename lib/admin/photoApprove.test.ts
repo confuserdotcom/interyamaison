@@ -14,10 +14,12 @@ describe("photo approval", () => {
     expect(isOwnPhotoUrl(`${SB}/storage/v1/object/public/products/${p.slug}/a.jpg`, undefined, p.slug)).toBe(false);
   });
   it("labels the image as an illustration, with the finish", () => {
-    const img = approvedImage(p, "u", 896, 1152, "packshot", "oak");
+    const img = approvedImage(p, "u", 896, 1152, "packshot", { finish: "oak" });
     expect(img.alt.fr).toContain("visuel d’illustration");
     expect(img.alt.fr).toContain("Chêne");
-    expect(img).toMatchObject({ shot: "packshot", finish: "oak", w: 896 });
+    expect(img).toMatchObject({ shot: "packshot", shows: { finish: "oak" }, source: "ai", w: 896 });
+    // a photograph brought in by a batch is not called an illustration
+    expect(approvedImage(p, "u", 1, 1, "angle", {}, { source: "photo" }).alt.fr).not.toContain("illustration");
   });
   it("puts a new main packshot first and replaces the same shot", () => {
     const a = approvedImage(p, "u1", 1, 1, "packshot");

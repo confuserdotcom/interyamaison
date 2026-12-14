@@ -15,8 +15,22 @@ export const configTypes = ["mirror", "neon", "art", "wood", "wallpaper"] as con
 export type ConfigType = (typeof configTypes)[number];
 
 export type T = { fr: string; en: string };
-/** shot: which picture of the shot system (lib/ai/shotPlan.ts) this is; finish: the finish id it shows */
-export type Img = { src: string; w: number; h: number; alt: T; shot?: string; finish?: string };
+/** where a picture comes from: a photograph of the piece, a stand-in of a similar piece, an AI picture, a 3D render */
+export type ImgSource = "photo" | "standin" | "ai" | "render";
+/**
+ * One product picture (ADR 0013). shot: which picture of the shot system (lib/ai/shotPlan.ts) it is.
+ * shows: every option group that changes how it looks, with the value it shows ({ size, finish, led... });
+ * none means no option is visible. finish: the older single-finish form, read as shows { finish }.
+ * sha256 and bytes: of the stored file, so a check can tell when it changed. Rules: lib/shop/images.ts.
+ */
+export type Img = {
+  src: string; w: number; h: number; alt: T; shot?: string; finish?: string;
+  shows?: Record<string, string>; source?: ImgSource; sha256?: string; bytes?: number;
+};
+/** a picture waiting for approval: its file is in Storage, these are its details. from: the pipeline and version that made it */
+export type ProposedImg = {
+  src: string; shot: string; shows: Record<string, string>; source: ImgSource; sha256: string; bytes: number; w: number; h: number; from?: string; at?: string;
+};
 
 export type Category = { id: CategoryId; name: T; line: T; config: ConfigType | null; cover: Img };
 
@@ -46,6 +60,8 @@ export type Product = {
   /** further choices, each priced by its values' delta (lib/shop/choices.ts) */
   options?: OptionGroup[];
   images: Img[];
+  /** pictures imported from a render batch, waiting for a person to approve them in the contact sheet (ADR 0013); never shown on the site */
+  proposed?: ProposedImg[];
   description: T;
   materials: T[];
   /** working days from confirmed order to delivery */

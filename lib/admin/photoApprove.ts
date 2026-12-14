@@ -1,4 +1,5 @@
-import type { Img, Product } from "@/lib/shop/catalog";
+import type { Img, ImgSource, Product } from "@/lib/shop/catalog";
+import { imgShows, isIllustration, showsLabel } from "@/lib/shop/images";
 
 const SHOT_ALT: Record<string, { fr: string; en: string }> = {
   packshot: { fr: "de face", en: "front view" },
@@ -19,25 +20,35 @@ export function isOwnPhotoUrl(url: string, supabaseUrl: string | undefined, slug
   return url.startsWith(prefix) && !url.slice(prefix.length).includes("..") && /^[a-z0-9-]+\.(jpg|png|webp)$/.test(url.slice(prefix.length));
 }
 
-/** the generated shot as a catalogue image, with an alt text that says what it shows and that it is an illustration */
-export function approvedImage(p: Product, url: string, w: number, h: number, shot: string, finish?: string): Img {
-  const label = p.finishes?.find((f) => f.id === finish)?.label;
+/**
+ * A proposed picture as a catalogue image (ADR 0013): what it shows, where it comes from, and an
+ * alt text that names the choices it shows and, for an AI picture or a render, says it is an illustration.
+ */
+export function approvedImage(
+  p: Product, url: string, w: number, h: number, shot: string,
+  shows: Record<string, string> = {}, meta: { source?: ImgSource; sha256?: string; bytes?: number } = {},
+): Img {
+  const source = meta.source ?? "ai";
   const s = SHOT_ALT[shot] ?? { fr: "", en: "" };
+  const illus = isIllustration({ source });
+  const alt = (lang: "fr" | "en", note: string) => {
+    const what = showsLabel(p, shows, lang);
+    return `${p.kind[lang]} ${p.name}${what ? `, ${what}` : ""}${s[lang] ? `, ${s[lang]}` : ""}${illus ? ` (${note})` : ""}`;
+  };
   return {
-    src: url, w, h, shot, ...(finish ? { finish } : {}),
-    alt: {
-      fr: `${p.kind.fr} ${p.name}${label ? `, ${label.fr}` : ""}, ${s.fr} (visuel d’illustration)`.replace(/ ,/g, ","),
-      en: `${p.kind.en} ${p.name}${label ? `, ${label.en}` : ""}, ${s.en} (illustration)`.replace(/ ,/g, ","),
-    },
+    src: url, w, h, shot, ...(Object.keys(shows).length ? { shows } : {}), source,
+    ...(meta.sha256 ? { sha256: meta.sha256 } : {}), ...(meta.bytes ? { bytes: meta.bytes } : {}),
+    alt: { fr: alt("fr", "visuel d’illustration"), en: alt("en", "illustration") },
   };
 }
 
 /**
- * The product's images with this one approved: replaces the image of the same shot and finish
- * if there is one, else adds it. A packshot without finish goes first (it becomes the main picture).
+ * The product's images with this one approved: replaces the picture of the same shot showing the
+ * same choices if there is one, else adds it. A packshot that shows no choice goes first (the main picture).
  */
 export function withApproved(images: Img[], img: Img): Img[] {
-  const same = (i: Img) => i.src === img.src || (!!i.shot && i.shot === img.shot && (i.finish ?? "") === (img.finish ?? ""));
+  const key = (i: Img) => JSON.stringify(Object.entries(imgShows(i)).sort());
+  const same = (i: Img) => i.src === img.src || (!!i.shot && i.shot === img.shot && key(i) === key(img));
   const rest = images.filter((i) => !same(i));
-  return img.shot === "packshot" && !img.finish ? [img, ...rest] : [...rest, img];
+  return img.shot === "packshot" && !Object.keys(imgShows(img)).length ? [img, ...rest] : [...rest, img];
 }
