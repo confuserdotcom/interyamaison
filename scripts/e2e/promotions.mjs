@@ -29,7 +29,7 @@ const BETWEEN = Date.parse("2035-06-01T12:00:00Z");
 const AFTER = Date.parse("2040-06-01T12:00:00Z");
 
 // the local database only: this script writes rows
-const db = () => {
+const db = async () => {
   const st = await supabaseStatus();
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new Error("promotions e2e runs against the local database only");
   return createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
@@ -42,7 +42,7 @@ if (arg === "seed" || arg === "off") {
     { id: RUNNING, name: "Test e2e claustra", scope: "products", categories: [], products: [PIECE], kind: "percent", value: 15, starts_at: "2026-01-01T00:00:00Z", ends_at: "2040-01-01T00:00:00Z" },
     { id: ENDING, name: "Test e2e papier peint", scope: "categories", categories: ["papier-peint"], products: [], kind: "percent", value: 20, starts_at: "2026-01-01T00:00:00Z", ends_at: "2031-01-08T23:00:00Z" },
   ].map((r) => ({ ...r, active: arg === "seed" }));
-  const sb = db();
+  const sb = await db();
   // the checks expect only these two: other test promotions left in the local database are switched off
   if (arg === "seed") {
     const { error } = await sb.from("promotions").update({ active: false }).eq("active", true).not("id", "in", `(${RUNNING},${ENDING})`);
@@ -128,7 +128,7 @@ await sleep(3000);
 const ref = (await b.url()).split("/").pop();
 check(/^INT-[2-9A-Z]{6}$/.test(ref), `${tag}: the order went through (${ref})`);
 {
-  const { data } = await db().from("shop_orders").select("lines").eq("ref", ref).maybeSingle();
+  const { data } = await (await db()).from("shop_orders").select("lines").eq("ref", ref).maybeSingle();
   const l = data?.lines?.[0];
   check(l?.unit === now && l?.was === was && l?.promo?.id === RUNNING, `${tag}: the server stored the new price, the list price and the promotion (${l?.unit} / ${l?.was})`);
 }

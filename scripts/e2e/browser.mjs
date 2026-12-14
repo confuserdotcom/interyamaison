@@ -131,7 +131,12 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       await this.click(`[data-order-tabs] a[href="?tab=${name}"]`);
       return this.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 10000);
     },
-    close: () => { kill(); clean(); },
+    close: () => {
+      // CON-51: closing the CDP socket is what lets the Node process exit. Without it the
+      // WebSocket keeps the event loop alive and every e2e run hangs after printing its results.
+      try { ws.close(); } catch { /* Chrome already gone */ }
+      kill(); clean();
+    },
   };
 }
 
