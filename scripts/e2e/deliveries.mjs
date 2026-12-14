@@ -45,7 +45,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }
 const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} a[class*=min-h-11], ${scope} input:not([type=hidden]), ${scope} select`)})]
-    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.getAttribute("aria-label") || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px"${process.env.DEBUG ? ' + " " + e.className' : ""})`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall on phone, 32px+ on desktop (${small.join(", ")})`);
 };
 const statusOf = (b) => b.ev(`document.querySelector('[data-order-status]')?.dataset.orderStatus`);
@@ -73,11 +73,12 @@ check(await b.wait(`!!document.querySelector('[data-delivery-form="new"]')`), `$
 check(await b.ev(`document.querySelector('[data-delivery-form] input[name="mode"][value="van"]').checked`), `${tag} order: the van is the default for Oujda`);
 check(await b.ev(`document.querySelectorAll('[data-delivery-form] input[name="items"]').length`) === 2, `${tag} order: both mirrors can be picked`);
 await screen(b, "delivery form (van)", "[data-delivery-form]");
+if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/delivery-form-van-${w}.png`, { full: true });
 await setValue(b, '[data-delivery-form] input[name="planned_on"]', today);
 await setValue(b, '[data-delivery-form] select[name="slot"]', "morning");
 await setValue(b, '[data-delivery-form] select[name="driver_id"]', staffId);
 await b.click('[data-delivery-form] input[name="install"]');
-await b.fill('[data-delivery-form] textarea[name="address"]', "Rue des Orangers, quartier Lazaret");
+await b.fill('[data-delivery-form] input[name="address"]', "Rue des Orangers, quartier Lazaret");
 // the round mirror goes another time
 await b.click('[data-delivery-form] input[data-item="Rond sans cadre"]');
 await b.click("[data-delivery-save]");
@@ -101,6 +102,7 @@ const courierTrip = async () => {
   await b.fill('[data-delivery-form] input[name="tracking_url"]', "https://example.com/suivi?n=AM123456789MA");
   await b.fill('[data-delivery-form] input[name="city"]', "Casablanca");
   await screen(b, "delivery form (courier)", "[data-delivery-form]");
+  if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/delivery-form-courier-${w}.png`, { full: true });
   await b.click("[data-delivery-save]");
 };
 await courierTrip();

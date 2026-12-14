@@ -27,9 +27,13 @@ export function Field({
   const hintId = `${id}-hint`;
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      {/* one span inside: the old `.adm label` rule makes a label a grid, which would put
+          "(facultatif)" on a line of its own and push this field below its neighbour */}
       <label htmlFor={id} className="text-sm font-medium text-[var(--color-text-primary)]">
-        {label}
-        {optional && <span className="font-normal text-[var(--color-text-secondary)]"> (facultatif)</span>}
+        <span>
+          {label}
+          {optional && <span className="font-normal text-[var(--color-text-secondary)]"> (facultatif)</span>}
+        </span>
       </label>
       {children({ id, "aria-describedby": hint ? hintId : undefined })}
       {hint && <p id={hintId} className="text-sm text-[var(--color-text-secondary)]">{hint}</p>}
