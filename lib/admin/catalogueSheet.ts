@@ -1,9 +1,11 @@
 import { type CategoryId, CATEGORIES, type Finish, type OptionGroup, type Product, type Variant, categoryIds } from "@/lib/shop/catalog";
 import { roomSlugs } from "@/lib/roomPages";
+import { readRule } from "@/lib/shop/rules";
 import { parseProduct, toValues } from "./productForm";
 
 /**
- * The catalogue as three spreadsheets (CON-154): products, sizes, choices. A person who
+ * The catalogue as spreadsheets (CON-154): products, sizes, choices, and rules (which
+ * options do not go together, ADR 0014). A person who
  * never opens the code fills them in Google Sheets or Excel; `npm run catalogue:check`
  * reads them back, checks them with the same rules as the admin form, and says in plain
  * words what would change. Guide: catalogue/README.md.
@@ -14,12 +16,14 @@ import { parseProduct, toValues } from "./productForm";
  */
 
 export type Sheet = string[][];
-export type Sheets = { products: Sheet; sizes: Sheet; choices: Sheet };
+/** rules is optional: without the file, each product keeps the rules it has */
+export type Sheets = { products: Sheet; sizes: Sheet; choices: Sheet; rules?: Sheet };
 
 export const HEADERS = {
   products: ["id", "family", "name", "kind (fr)", "kind (en)", "collection (fr)", "collection (en)", "description (fr)", "description (en)", "materials (fr)", "materials (en)", "days min", "days max", "made to order", "fragile", "featured", "on sale", "rooms"],
   sizes: ["product", "size (fr)", "size (en)", "price (DH)", "details (fr)", "details (en)", "size code"],
   choices: ["product", "choice (fr)", "choice (en)", "option (fr)", "option (en)", "extra (DH)", "colour", "choice code", "option code"],
+  rules: ["product", "when", "not possible", "reason (fr)", "reason (en)"],
 } as const;
 
 /** the choice whose code is this one is the product's main finish (frame, colour, LED tone...): it shows a colour dot */
@@ -65,9 +69,10 @@ export function writeCsv(sheet: Sheet): string {
 
 const yes = (b: boolean) => (b ? "yes" : "no");
 
-/** the three sheets of a list of products, in their order */
-export function productsToSheets(products: Product[]): Sheets {
-  const out: Sheets = { products: [[...HEADERS.products]], sizes: [[...HEADERS.sizes]], choices: [[...HEADERS.choices]] };
+/** the sheets of a list of products, in their order */
+export function productsToSheets(products: Product[]): Required<Sheets> {
+  const out: Required<Sheets> = { products: [[...HEADERS.products]], sizes: [[...HEADERS.sizes]], choices: [[...HEADERS.choices]], rules: [[...HEADERS.rules]] };
+  const pairs = (m: Record<string, string | string[]>) => Object.entries(m).flatMap(([k, vs]) => [vs].flat().map((v) => `${k}=${v}`)).join(", ");
   for (const p of products) {
     out.products.push([
       p.slug, p.category, p.name, p.kind.fr, p.kind.en, p.collection?.fr ?? "", p.collection?.en ?? "", p.description.fr, p.description.en,
@@ -78,6 +83,7 @@ export function productsToSheets(products: Product[]): Sheets {
     for (const f of p.finishes ?? []) out.choices.push([p.slug, FINISH_LABEL.fr, FINISH_LABEL.en, f.label.fr, f.label.en, String(f.delta ?? 0), f.swatch, FINISH, f.id]);
     for (const g of p.options ?? [])
       for (const v of g.values) out.choices.push([p.slug, g.label.fr, g.label.en, v.label.fr, v.label.en, String(v.delta ?? 0), v.swatch ?? "", g.id, v.id]);
+    for (const r of p.rules ?? []) out.rules.push([p.slug, pairs(r.if), pairs(r.not), r.why.fr, r.why.en]);
   }
   return out;
 }
@@ -110,7 +116,7 @@ export function readYes(s: string, blank: boolean): boolean | null {
 type Row = Record<string, string>;
 
 /** the rows of a sheet as header-to-cell maps, with each row's line number in the file (the header is line 1) */
-function rowsOf(sheet: Sheet, file: keyof Sheets, problems: string[]): { line: number; cell: Row }[] {
+function rowsOf(sheet: Sheet, file: keyof typeof HEADERS, problems: string[]): { line: number; cell: Row }[] {
   const [head = [], ...rest] = sheet;
   // column names match whatever their case; each cell is then found by the name in HEADERS
   const keys = head.map((h) => HEADERS[file].find((x) => x.toLowerCase() === h.trim().toLowerCase()) ?? "");
@@ -258,6 +264,19 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
     });
   }
 
+  // rules: when the file is there, it says every rule; a product it does not name has none
+  if (sheets.rules) {
+    for (const b of built) delete b.p.rules;
+    const ruleOf = owner("rules");
+    for (const { line, cell } of rowsOf(sheets.rules, "rules", problems)) {
+      const p = ruleOf(line, cell["product"]);
+      if (!p) continue;
+      const r = readRule(cell["when"], cell["not possible"], cell["reason (fr)"], cell["reason (en)"]);
+      if (typeof r === "string") { at("rules", line, r); continue; }
+      (p.rules ??= []).push(r);
+    }
+  }
+
   // each product through the admin form's own checks
   const products: SheetResult["products"] = [];
   built.forEach(({ p, line }, i) => {
@@ -270,7 +289,7 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
     const probe = hidden ? { ...p, images: [{ src: "/catalog/none.jpg", w: 1, h: 1, alt: { fr: p.name, en: p.name } }] } : p;
     const r = parseProduct(toValues(probe, position));
     if (!r.ok) {
-      const where = (k: string) => (k === "variants" ? "sizes.csv" : k === "finishes" || k === "options" ? "choices.csv" : `products.csv line ${line}`);
+      const where = (k: string) => (k === "variants" ? "sizes.csv" : k === "finishes" || k === "options" ? "choices.csv" : k === "rules" ? "rules.csv" : `products.csv line ${line}`);
       // no size at all is said once below, in the sheets' words
       for (const [k, m] of Object.entries(r.errors)) if (k !== "variants" || p.variants.length) problems.push(`${where(k)}, ${p.name}: ${m}`);
     }
@@ -337,5 +356,6 @@ export function describeChanges(before: Product, after: Product): string[] {
   if (!same(groups(before), groups(after)) || !same([...ob.keys()], [...oa.keys()])) {
     if (!out.some((l) => /option/.test(l))) out.push("choices renamed or reordered");
   }
+  if (!same(before.rules ?? [], after.rules ?? [])) out.push(`rules: ${(before.rules ?? []).length} before, ${(after.rules ?? []).length} after`);
   return out;
 }

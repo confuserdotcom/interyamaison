@@ -46,6 +46,22 @@ cool | Blanc froid | Cool white | 300
 
 The numbers above are an example of the format, not prices. Prices are the owner's to set.
 
+## Options that do not go together
+
+When the atelier does not make a pair ("no anti-fog on the 60 cm"), write a rule. In the product form, the field **Ce qui ne va pas ensemble** takes one rule per line; in the sheets, `rules.csv` takes the same rule in columns (see `catalogue/README.md`).
+
+```
+size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm.
+```
+
+- Left of `->`: when the rule applies, as `code=value`, all of them true (`size=60, finish=oak`). Right: what is then refused (`antifog=yes`, or `led=warm, led=cool` for two values). Then the reason in French and English.
+- `size` names a size id, `finish` a finish id, any other code an option group id with one of its value ids.
+- On the product page every value stays clickable: the value picked stays, a clashing one moves to the first value that works, and the reason shows under the choices (and is read out by screen readers).
+- Checkout refuses a configuration that breaks a rule, like an unknown value (CON-99). A rule never changes a price.
+- On save, the form refuses a rule naming something the product does not have, a reason missing in one language, a rule that forbids the opening configuration (first size, first finish, first value of each group), or one that leaves a value nobody can buy.
+
+The test product *Lune* carries one such rule as an example. Design: ADR 0014; code: `lib/shop/rules.ts`.
+
 ## Pictures for a configuration
 
 ADR 0013 sets how a picture says which options it shows (`shows`), so the page never shows a picture of another configuration.
@@ -61,7 +77,8 @@ The product page choosing the picture that matches the client's choices is CON-1
 | What | Where |
 |---|---|
 | Product, size, finish and option types | `lib/shop/catalog.ts` |
-| Option rules: defaults, checks, refusing unknown values | `lib/shop/choices.ts` |
+| Option groups: defaults, checks, refusing unknown values | `lib/shop/choices.ts` |
+| Which options go together: checks, checkout refusal, buy-box moves | `lib/shop/rules.ts` (ADR 0014) |
 | The one price function | `lib/shop/pricing.ts` `priceFor` |
 | The order re-prices every line on the server | `lib/shop/order.ts` `priceLine` |
 | The admin text format | `lib/admin/productForm.ts` |

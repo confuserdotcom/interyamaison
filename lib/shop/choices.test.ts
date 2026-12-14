@@ -57,7 +57,7 @@ describe("option choices (CON-156)", () => {
   });
 
   it("a product without options prices exactly as before", () => {
-    for (const p of SEED_PRODUCTS) for (const v of p.variants) {
+    for (const p of SEED_PRODUCTS.filter((x) => !x.options?.length)) for (const v of p.variants) {
       const q = priceFor({ from: "product", product: priced(p), variant: v.id });
       expect(q.unit).toBe(v.price);
       expect(q.choices).toBeUndefined();

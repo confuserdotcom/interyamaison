@@ -1,6 +1,6 @@
 # 0014. Which options go together: "not with" rules stored on the product
 
-- Status: Proposed
+- Status: Accepted (2026-12-14, built in CON-165 and CON-168)
 - Date: 2026-12-14
 - Decided by: Claude (Opus 5.5), under the owner's standing go-ahead of 2026-12-14 ("take the smartest decisions"). It adds no rule and changes no price. Every real rule comes from the atelier's answers (OWNER_QUESTIONS.md, part C).
 - Linear: CON-164 (design). Carried out in CON-165 (engine and server) and CON-168 (buy box).
@@ -62,7 +62,7 @@ Product.rules?: OptionRule[];
 
 ### One function, used everywhere
 
-- `ruleErrors(product, configuration)` returns the rules a configuration breaks. It is pure and lives in `lib/shop/choices.ts`.
+- `ruleErrors(product, configuration)` returns the rules a configuration breaks. It is pure and lives in `lib/shop/rules.ts`, next to `settle` (the buy box) and `checkRules` (save and sheets).
 - `resolveConfiguration(product, sent)` checks the size, the finish, the choices and the rules. It returns the configuration or the reason it is refused. It is used by:
   - `priceLine` at checkout;
   - the studio link;

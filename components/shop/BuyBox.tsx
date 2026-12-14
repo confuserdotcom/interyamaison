@@ -15,6 +15,7 @@ import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
+import { type Configuration, type Moved, settle } from "@/lib/shop/rules";
 import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
 import { useDeal } from "./Deal";
@@ -27,6 +28,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
   const [choices, setChoices] = useState<Choices>(() => defaultChoices(p));
   const [qty, setQty] = useState(1);
+  // what a rule just changed by itself, said in words (ADR 0014); empty when nothing moved
+  const [moved, setMoved] = useState<Moved[]>([]);
   const router = useRouter();
   const [added, setAdded] = useState(false);
   const v = p.variants.find((x) => x.id === variant)!;
@@ -62,9 +65,28 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
     setTimeout(() => setAdded(false), 2200);
   };
 
-  const pickFinish = (id: string) => {
-    setFinish(id);
-    window.dispatchEvent(new CustomEvent("product:finish", { detail: id }));
+  // every pick goes through the product's rules: the value picked stays, a clashing one moves
+  const pick = (key: string, value: string) => {
+    const now: Configuration = { size: variant, finish, choices };
+    const next: Configuration = key === "size" ? { ...now, size: value } : key === "finish" ? { ...now, finish: value } : { ...now, choices: { ...choices, [key]: value } };
+    const s = settle(p, next, key);
+    setVariant(s.configuration.size);
+    setChoices(s.configuration.choices);
+    setMoved(s.moved);
+    if (s.configuration.finish && s.configuration.finish !== finish) {
+      setFinish(s.configuration.finish);
+      window.dispatchEvent(new CustomEvent("product:finish", { detail: s.configuration.finish }));
+    }
+  };
+  const pickFinish = (id: string) => pick("finish", id);
+
+  // the moved choice in the client's words: "Anti-fog: Without."
+  const movedText = (m: Moved) => {
+    const g = p.options?.find((x) => x.id === m.key);
+    const what = m.key === "size" ? t.size : m.key === "finish" ? t.finish : g?.label[lang] ?? m.key;
+    const to = m.key === "size" ? p.variants.find((x) => x.id === m.to)?.label[lang]
+      : m.key === "finish" ? finishOf(p, m.to)?.label[lang] : g?.values.find((x) => x.id === m.to)?.label[lang];
+    return `${m.rule.why[lang]} ${t.moved(what, to ?? m.to)}`;
   };
 
   const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${[v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ")})`)}` : null;
@@ -108,15 +130,15 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
             <legend>{g.label[lang]} : <b>{cur?.label[lang]}</b>{cur?.delta ? ` (+${mad(cur.delta, lang)})` : ""}</legend>
             <div className="opt-row">
               {g.values.map((x) => {
-                const pick = () => setChoices((c) => ({ ...c, [g.id]: x.id }));
+                const choose = () => pick(g.id, x.id);
                 return swatches ? (
                   <label key={x.id} className="swatch" title={x.label[lang]}>
-                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={pick} aria-label={x.label[lang]} />
+                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={choose} aria-label={x.label[lang]} />
                     <span><i style={{ background: x.swatch }} /></span>
                   </label>
                 ) : (
                   <label key={x.id} className="opt-btn">
-                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={pick} />
+                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={choose} />
                     <span>{x.label[lang]}{x.delta ? ` +${mad(x.delta, lang)}` : ""}</span>
                   </label>
                 );
@@ -132,13 +154,18 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <div className="opt-row">
             {p.variants.map((x) => (
               <label key={x.id} className="opt-btn">
-                <input type="radio" name="variant" checked={variant === x.id} onChange={() => setVariant(x.id)} />
+                <input type="radio" name="variant" checked={variant === x.id} onChange={() => pick("size", x.id)} />
                 <span>{x.label[lang]}</span>
               </label>
             ))}
           </div>
         </fieldset>
       )}
+
+      {/* always in the page, so a screen reader hears the change when it happens */}
+      <p className="buy-moved" role="status" aria-live="polite" data-moved={moved.length ? moved.map((m) => m.key).join(" ") : undefined}>
+        {moved.map((m) => <span key={m.key}>{movedText(m)}</span>)}
+      </p>
 
       <Btn className="buy-now" onClick={() => { if (lastAdded.current !== key) add(); router.push(`/${lang}/commande`); }}>{t.buy}</Btn>
       <div className="buy-row">

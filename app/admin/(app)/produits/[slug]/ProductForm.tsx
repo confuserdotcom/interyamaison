@@ -94,6 +94,12 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
         >
           {(a) => <textarea {...a} name="options" rows={5} defaultValue={v.options} placeholder={"# antibuee | Anti-buée | Anti-fog\nnon | Sans | Without | 0\noui | Avec | With | 0"} />}
         </Field>
+        <Field
+          id="rules" label="Ce qui ne va pas ensemble (facultatif)" error={e.rules}
+          help="Une règle par ligne : quand | ce qui n’est alors pas possible | raison FR | raison EN. Les choix s’écrivent code=valeur (size pour la taille, finish pour la finition). Le client voit la raison ; le prix ne change jamais."
+        >
+          {(a) => <textarea {...a} name="rules" rows={3} defaultValue={v.rules} placeholder={"size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm."} />}
+        </Field>
         <Field id="materials" label="Matières" help="Une ligne par matière : français | anglais">{(a) => <textarea {...a} name="materials" rows={3} defaultValue={v.materials} />}</Field>
         <div className="grid-2">
           <Field id="lead_min" label="Délai minimum (jours ouvrés)" error={e.lead_min}>{(a) => <input {...a} name="lead_min" type="number" defaultValue={v.lead_min} />}</Field>

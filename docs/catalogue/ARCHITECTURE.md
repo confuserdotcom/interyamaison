@@ -238,7 +238,7 @@ A catalogue editor in the redesigned admin, in plain French and English for the 
 | Need | Reused | Where |
 |---|---|---|
 | Price | `priceFor`, `priceLine`, the parity test, the property tests | `lib/shop/pricing.ts`, `lib/shop/order.ts` |
-| Refusing what is not sold | `resolveChoices`, now under `resolveConfiguration` | `lib/shop/choices.ts` |
+| Refusing what is not sold | `resolveChoices`, now under `resolveConfiguration` | `lib/shop/choices.ts`, `lib/shop/rules.ts` |
 | A picture's configuration | `shows`, `checkImages`, `imgShows` | `lib/shop/images.ts`, ADR 0013 |
 | Asset contract | `batch.json`, `import-batch.mjs`, hashed names, approval of proposed pictures | `scripts/catalogue/`, [RENDERS.md](RENDERS.md) |
 | Image delivery | `next/image` and long caching | `next.config.ts` |

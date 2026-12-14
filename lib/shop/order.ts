@@ -2,7 +2,8 @@ import { z } from "zod";
 import { fromQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery } from "./pieces";
 import { type Finish, type Variant, finishOf } from "./catalog";
-import { type Choices, choiceLabels, resolveChoices } from "./choices";
+import { type Choices, choiceLabels } from "./choices";
+import { resolveConfiguration } from "./rules";
 import { type Priced, type Quote, priceFor } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
@@ -93,11 +94,13 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   if (line.kind === "product") {
     const p = products.find((x) => x.slug === line.slug && x.active !== false);
     if (!p) return null;
-    // a size or finish the catalogue does not sell is refused, never priced as another one (CON-99)
-    const v = p.variants.find((x) => x.id === line.variant);
-    const f = finishOf(p, line.finish);
-    const ch = resolveChoices(p, line.choices);
-    if (!v || (line.finish && !f) || !ch) return null;
+    // a size, finish or choice the catalogue does not sell is refused, never priced as another one (CON-99),
+    // and so is a mix the atelier does not make (ADR 0014)
+    const r = resolveConfiguration(p, { size: line.variant, finish: line.finish, choices: line.choices });
+    if (!r.ok) return null;
+    const v = p.variants.find((x) => x.id === r.configuration.size)!;
+    const f = finishOf(p, r.configuration.finish);
+    const ch = r.configuration.choices;
     const q = priceFor({ from: "product", product: p, variant: v.id, finish: f?.id, choices: ch }, s.rates, deal);
     // the words on the order come from what was priced, not from the browser; every group is written down
     const choices = Object.keys(ch).length ? { choices: ch } : {};

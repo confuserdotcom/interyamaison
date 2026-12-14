@@ -5,7 +5,8 @@ miroir-organique-laiton,Finition,Finish,Noyer,Walnut,150,#7a5238,finish,walnut
 miroir-organique-laiton,Finition,Finish,Noir mat,Matt black,0,#2b2420,finish,black
 miroir-rond-led,Finition,Finish,LED blanc chaud,Warm white LED,0,#ffd49a,finish,warm
 miroir-rond-led,Finition,Finish,LED neutre,Neutral LED,0,#fff0dc,finish,neutral
-miroir-rond-led,Finition,Finish,LED + anti-buée,LED + anti-fog,450,#dfeeff,finish,antifog
+miroir-rond-led,Anti-buée,Anti-fog,Sans,Without,0,,antifog,no
+miroir-rond-led,Anti-buée,Anti-fog,Avec anti-buée,With anti-fog,450,,antifog,yes
 miroir-ondule-sur-pied,Finition,Finish,Laiton brossé,Brushed brass,0,#a8865a,finish,brass
 miroir-ondule-sur-pied,Finition,Finish,Chêne clair,Light oak,0,#c9a77c,finish,oak
 miroir-ondule-sur-pied,Finition,Finish,Noyer,Walnut,150,#7a5238,finish,walnut

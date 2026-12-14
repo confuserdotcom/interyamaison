@@ -28,6 +28,8 @@ const fr = {
     view3d: "Voir chez moi en 3D",
     whatsapp: "Une question ? WhatsApp",
     madeToOrder: "Fait à la main sur commande dans notre atelier d’Oujda.",
+    // a choice the page moved by itself because of a rule (ADR 0014)
+    moved: (what: string, to: string) => `${what} : ${to}.`,
     inStock: "Disponible au showroom.",
     bespoke: "Autre taille, autre finition ? Tout se fait sur mesure.",
     bespokeCta: "Personnaliser",
@@ -277,6 +279,7 @@ const en: ShopCopy = {
     view3d: "See it at home in 3D",
     whatsapp: "A question? WhatsApp",
     madeToOrder: "Handmade to order in our Oujda atelier.",
+    moved: (what: string, to: string) => `${what}: ${to}.`,
     inStock: "Available in the showroom.",
     bespoke: "Another size or finish? Everything can be made to measure.",
     bespokeCta: "Customise",
