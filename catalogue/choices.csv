@@ -1,0 +1,33 @@
+﻿product,choice (fr),choice (en),option (fr),option (en),extra (DH),colour,choice code,option code
+miroir-organique-laiton,Finition,Finish,Laiton brossé,Brushed brass,0,#a8865a,finish,brass
+miroir-organique-laiton,Finition,Finish,Chêne clair,Light oak,0,#c9a77c,finish,oak
+miroir-organique-laiton,Finition,Finish,Noyer,Walnut,150,#7a5238,finish,walnut
+miroir-organique-laiton,Finition,Finish,Noir mat,Matt black,0,#2b2420,finish,black
+miroir-rond-led,Finition,Finish,LED blanc chaud,Warm white LED,0,#ffd49a,finish,warm
+miroir-rond-led,Finition,Finish,LED neutre,Neutral LED,0,#fff0dc,finish,neutral
+miroir-rond-led,Finition,Finish,LED + anti-buée,LED + anti-fog,450,#dfeeff,finish,antifog
+miroir-ondule-sur-pied,Finition,Finish,Laiton brossé,Brushed brass,0,#a8865a,finish,brass
+miroir-ondule-sur-pied,Finition,Finish,Chêne clair,Light oak,0,#c9a77c,finish,oak
+miroir-ondule-sur-pied,Finition,Finish,Noyer,Walnut,150,#7a5238,finish,walnut
+miroir-ondule-sur-pied,Finition,Finish,Noir mat,Matt black,0,#2b2420,finish,black
+neon-salam,Finition,Finish,Blanc chaud,Warm white,0,#ffc27a,finish,warm
+neon-salam,Finition,Finish,Rose,Pink,0,#ff4fa0,finish,pink
+neon-salam,Finition,Finish,Bleu glacier,Ice blue,0,#4cc3ff,finish,blue
+neon-salam,Finition,Finish,Multicolore (télécommande),Multicolour (remote),250,"conic-gradient(#ff3b3b, #ffd23b, #3dffa0, #4cc3ff, #b46bff, #ff3b3b)",finish,rgb
+neon-logo,Finition,Finish,Blanc chaud,Warm white,0,#ffc27a,finish,warm
+neon-logo,Finition,Finish,Rose,Pink,0,#ff4fa0,finish,pink
+neon-logo,Finition,Finish,Bleu glacier,Ice blue,0,#4cc3ff,finish,blue
+neon-logo,Finition,Finish,Multicolore (télécommande),Multicolour (remote),250,"conic-gradient(#ff3b3b, #ffd23b, #3dffa0, #4cc3ff, #b46bff, #ff3b3b)",finish,rgb
+tasseaux-chene,Finition,Finish,Chêne,Oak,0,#c9a77c,finish,oak
+tasseaux-chene,Finition,Finish,Noyer,Walnut,200,#7a5238,finish,walnut
+tasseaux-chene,Finition,Finish,Noir,Black,0,#2b2420,finish,black
+claustra-moucharabieh,Finition,Finish,Bois naturel,Natural wood,0,#c9a77c,finish,oak
+claustra-moucharabieh,Finition,Finish,Blanc,White,0,#f2eee6,finish,white
+claustra-moucharabieh,Finition,Finish,Noir,Black,0,#2b2420,finish,black
+papier-peint-arches,Finition,Finish,Terre cuite,Terracotta,0,#c5734f,finish,terracotta
+papier-peint-arches,Finition,Finish,Sauge,Sage,0,#9caf88,finish,sage
+papier-peint-arches,Finition,Finish,Sable,Sand,0,#dcc7a5,finish,sand
+papier-peint-zellige,Finition,Finish,Vert,Green,0,#3f6b5a,finish,green
+papier-peint-zellige,Finition,Finish,Bleu de Fès,Fez blue,0,#2f5d8a,finish,blue
+coin-priere-cnc,Finition,Finish,Bois naturel,Natural wood,0,#c9a77c,finish,oak
+coin-priere-cnc,Finition,Finish,Blanc,White,0,#f2eee6,finish,white
