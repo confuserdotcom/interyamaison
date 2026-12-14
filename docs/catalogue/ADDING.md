@@ -1,0 +1,60 @@
+# Adding to the catalogue
+
+A product, a size, a finish or an option is data. No code changes, no deploy. Everything below is done in the admin, at **Admin › Produits**. A product is one row of `products` (`data` jsonb), and its prices are read by `priceFor` (`lib/shop/pricing.ts`) only.
+
+## A new product
+
+1. **Admin › Produits › Nouveau.**
+2. Fill in the name, the family, the type and the description, in French and in English.
+3. **Tailles**: one line per size. `id | libellé FR | libellé EN | prix en DH | dimensions FR | dimensions EN`.
+   - For mirrors, write the id as `60x90`, or `80` for a round. The 3D studio then opens on that size, and a piece drawn at that size keeps the catalogue price.
+4. **Finitions** (optional): one line per finish. `id | libellé FR | libellé EN | couleur #hex | supplément en DH`.
+   - For mirrors, the ids the studio knows are `brass`, `oak`, `walnut`, `black` (frame), `warm`, `neutral`, `cool` (light) and `antifog`.
+5. **Autres options** (optional): see the next section.
+6. **Photos**: upload them. The first picture is the main one. Pictures made in the photo studio arrive through **Studio photo** and are approved there.
+7. **3D**: choose a studio type and paste a studio link query (open the configurator, set the piece, copy what follows `?`). Leave it empty for a piece that has no 3D.
+8. Tick **En ligne** and save. The catalogue, the product page, the cart, the order and the assistant all pick it up.
+
+## An option group
+
+Use an option for any choice on top of size and finish: LED tone, anti-fog, a fixing, a gift box. Every option group behaves the same way:
+- It shows as a row of buttons in the buy box. When every value has a colour, the buttons are colour swatches.
+- Its supplement is added to the price by `priceFor`.
+- The choice is written on the cart line and the order, in fr and en.
+- The order refuses a value the product does not offer.
+
+In the **Autres options** field, start each group with a `#` line, then write one value per line:
+
+```
+# led | Éclairage | Lighting | k
+none | Sans | None | 0 | | -
+warm | Blanc chaud | Warm white | 300
+cool | Blanc froid | Cool white | 300
+```
+
+- Group line: `# id | libellé FR | libellé EN | paramètre 3D`. The last field is optional. When set, the chosen value is written into the studio link under that name, so "See it in 3D" opens with it.
+- Value line: `id | libellé FR | libellé EN | supplément en DH | couleur | valeur 3D`.
+  - The colour is optional.
+  - The 3D value is optional and defaults to the id. `-` leaves the parameter out of the link.
+- **The first value is the one the page opens on**, and the one the "from" price uses. Put the choice with no supplement first.
+- Ids use lower case, digits and dashes. `size`, `finish`, `variant` and `qty` are reserved.
+- Every group needs at least two values, and labels in both languages. A supplement is a whole number of dirhams, 0 or more. The form refuses anything else and says why.
+
+The numbers above are an example of the format, not prices. Prices are the owner's to set.
+
+## Pictures for a configuration
+
+ADR 0013 sets how a picture says which options it shows (`shows`), so the page never shows a picture of another configuration. Until CON-157 and CON-159 are built, a picture can name one finish only.
+
+## What the code knows about, and where
+
+| What | Where |
+|---|---|
+| Product, size, finish and option types | `lib/shop/catalog.ts` |
+| Option rules: defaults, checks, refusing unknown values | `lib/shop/choices.ts` |
+| The one price function | `lib/shop/pricing.ts` `priceFor` |
+| The order re-prices every line on the server | `lib/shop/order.ts` `priceLine` |
+| The admin text format | `lib/admin/productForm.ts` |
+| The buy box | `components/shop/BuyBox.tsx` |
+
+A new kind of product that the 3D studio should draw (a new studio type) is the one addition that needs code. See `docs/3d/platform.md`.

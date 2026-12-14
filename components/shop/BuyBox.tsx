@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { type Product, finishOf } from "@/lib/shop/catalog";
+import { type Choices, choiceLabels, defaultChoices } from "@/lib/shop/choices";
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { NeonPicker } from "@/components/neon/NeonPicker";
 import { shopCopy } from "@/lib/shop/copy";
@@ -24,6 +25,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const t = shopCopy[lang].product;
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
+  const [choices, setChoices] = useState<Choices>(() => defaultChoices(p));
   const [qty, setQty] = useState(1);
   const router = useRouter();
   const [added, setAdded] = useState(false);
@@ -32,18 +34,19 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const neon = p.config?.type === "neon";
   const [evening, setEvening] = useState(true);
   // the promotion running now, if any, is applied here as at the checkout (CON-81)
-  const { unit, was, promotion } = priceFor({ from: "product", product: p, variant, finish }, undefined, useDeal());
+  const { unit, was, promotion } = priceFor({ from: "product", product: p, variant, finish, choices }, undefined, useDeal());
   const total = usePriceCount(unit * qty);
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
-  const studio = studioQuery(p, variant, finish, qty);
+  const studio = studioQuery(p, variant, finish, qty, choices);
+  const hasChoices = Object.keys(choices).length > 0;
 
   // "Order now" right after "Add" must not put the same piece in twice
   const lastAdded = useRef<string | null>(null);
-  const key = `${variant}|${finish}|${qty}`;
+  const key = `${variant}|${finish}|${JSON.stringify(choices)}|${qty}`;
   const add = () => {
     lastAdded.current = key;
     cart.add({
-      kind: "product", slug: p.slug, variant, finish, ...productLineText(p, v, f, lang), image: p.images[0]?.src,
+      kind: "product", slug: p.slug, variant, finish, ...(hasChoices ? { choices } : {}), ...productLineText(p, v, f, lang, choices), image: p.images[0]?.src,
       qty, unit, ...(promotion ? { was, promo: promotion } : {}), estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
     });
     track("add_to_cart", { slug: p.slug, value: unit * qty });
@@ -64,7 +67,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
     window.dispatchEvent(new CustomEvent("product:finish", { detail: id }));
   };
 
-  const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${v.label[lang]}${f ? `, ${f.label[lang]}` : ""})`)}` : null;
+  const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${[v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ")})`)}` : null;
 
   return (
     <div className="buybox">
@@ -96,6 +99,32 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           </div>
         </fieldset>
       )}
+
+      {(p.options ?? []).map((g) => {
+        const cur = g.values.find((x) => x.id === choices[g.id]);
+        const swatches = g.values.every((x) => x.swatch);
+        return (
+          <fieldset key={g.id} className="opt">
+            <legend>{g.label[lang]} : <b>{cur?.label[lang]}</b>{cur?.delta ? ` (+${mad(cur.delta, lang)})` : ""}</legend>
+            <div className="opt-row">
+              {g.values.map((x) => {
+                const pick = () => setChoices((c) => ({ ...c, [g.id]: x.id }));
+                return swatches ? (
+                  <label key={x.id} className="swatch" title={x.label[lang]}>
+                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={pick} aria-label={x.label[lang]} />
+                    <span><i style={{ background: x.swatch }} /></span>
+                  </label>
+                ) : (
+                  <label key={x.id} className="opt-btn">
+                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={pick} />
+                    <span>{x.label[lang]}{x.delta ? ` +${mad(x.delta, lang)}` : ""}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        );
+      })}
 
       {p.variants.length > 1 && (
         <fieldset className="opt">

@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import type { CartLine } from "@/lib/shop/order";
+import { sameChoices } from "@/lib/shop/choices";
 
 /**
  * The order being built, kept in this browser only (no account). Every page
@@ -39,7 +40,7 @@ function subscribe(fn: () => void) {
 export const useCart = () => useSyncExternalStore(subscribe, read, () => EMPTY);
 
 const same = (a: CartLine, b: CartLine) =>
-  a.kind === b.kind && a.slug === b.slug && a.variant === b.variant && a.finish === b.finish && a.config?.query === b.config?.query && a.upload === b.upload;
+  a.kind === b.kind && a.slug === b.slug && a.variant === b.variant && a.finish === b.finish && sameChoices(a.choices, b.choices) && a.config?.query === b.config?.query && a.upload === b.upload;
 
 export const cart = {
   add(line: Omit<CartLine, "id">) {

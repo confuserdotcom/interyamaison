@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fromQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery } from "./pieces";
 import { type Finish, type Variant, finishOf } from "./catalog";
+import { type Choices, choiceLabels, resolveChoices } from "./choices";
 import { type Priced, type Quote, priceFor } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
@@ -14,6 +15,8 @@ export type CartLine = {
   slug?: string;
   variant?: string;
   finish?: string;
+  /** catalogue piece: its option choices, group id to value id (CON-156) */
+  choices?: Choices;
   /** studio piece: its type and the link query that describes it */
   config?: { type: "mirror" | PieceKind; query: string };
   /** a picture the customer sent (photo, drawing, logo) */
@@ -39,6 +42,7 @@ export const lineSchema = z.object({
   slug: z.string().max(80).optional(),
   variant: z.string().max(40).optional(),
   finish: z.string().max(40).optional(),
+  choices: z.record(z.string().max(40), z.string().max(40)).refine((c) => Object.keys(c).length <= 12).optional(),
   config: z.object({ type: z.enum(["mirror", "neon", "art", "wood", "wallpaper"]), query: z.string().max(600) }).optional(),
   upload: z.string().max(400).optional(),
   title: z.string().max(120),
@@ -70,8 +74,8 @@ export const checkoutSchema = z.object({
 export type Checkout = z.infer<typeof checkoutSchema>;
 
 /** how a catalogue line reads in the cart, the order and the atelier's e-mail */
-export function productLineText(p: Pick<Priced, "name" | "kind">, v: Pick<Variant, "label">, f: Pick<Finish, "label"> | undefined, lang: "fr" | "en") {
-  return { title: `${p.name} — ${p.kind[lang]}`, detail: [v.label[lang], f?.label[lang]].filter(Boolean).join(", ") };
+export function productLineText(p: Pick<Priced, "name" | "kind" | "options">, v: Pick<Variant, "label">, f: Pick<Finish, "label"> | undefined, lang: "fr" | "en", choices: Choices = {}) {
+  return { title: `${p.name} — ${p.kind[lang]}`, detail: [v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ") };
 }
 
 /**
@@ -92,10 +96,13 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
     // a size or finish the catalogue does not sell is refused, never priced as another one (CON-99)
     const v = p.variants.find((x) => x.id === line.variant);
     const f = finishOf(p, line.finish);
-    if (!v || (line.finish && !f)) return null;
-    const q = priceFor({ from: "product", product: p, variant: v.id, finish: f?.id }, s.rates, deal);
-    // the words on the order come from what was priced, not from the browser
-    return { ...rest, ...productLineText(p, v, f, lang), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    const ch = resolveChoices(p, line.choices);
+    if (!v || (line.finish && !f) || !ch) return null;
+    const q = priceFor({ from: "product", product: p, variant: v.id, finish: f?.id, choices: ch }, s.rates, deal);
+    // the words on the order come from what was priced, not from the browser; every group is written down
+    const choices = Object.keys(ch).length ? { choices: ch } : {};
+    if (!Object.keys(ch).length) delete rest.choices;
+    return { ...rest, ...choices, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const query = new URLSearchParams(line.config.query);

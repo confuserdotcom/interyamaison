@@ -1,5 +1,40 @@
-import { type CategoryId, type ConfigType, type Img, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
+import { type CategoryId, type ConfigType, type Img, type OptionGroup, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
+import { checkOptions } from "@/lib/shop/choices";
 import { roomSlugs } from "@/lib/roomPages";
+
+/**
+ * Option groups as text (CON-156). A group starts with a "#" line, its values follow:
+ *   # led | Éclairage | Lighting | k        (id | label FR | label EN | studio parameter, optional)
+ *   warm | Chaud | Warm | 0 | #f3c27a | -   (id | label FR | label EN | supplement in DH | colour, optional | studio value, optional; "-" leaves it out)
+ */
+export function optionsToText(groups: OptionGroup[] = []): string {
+  return groups.map((g) => [
+    ["#", [g.id, g.label.fr, g.label.en, ...(g.studio ? [g.studio] : [])].join(" | ")].join(" "),
+    ...g.values.map((v) => [v.id, v.label.fr, v.label.en, v.delta ?? 0, v.swatch ?? "", v.studio === null ? "-" : v.studio ?? ""].join(" | ").replace(/( \| )+$/, "")),
+  ].join("\n")).join("\n\n");
+}
+
+/** the text back into groups; a value line before any "#" line is an error */
+export function textToOptions(text: string): { groups: OptionGroup[]; error?: string } {
+  const groups: OptionGroup[] = [];
+  for (const raw of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    if (raw.startsWith("#")) {
+      const [id, fr, en, studio] = raw.slice(1).split("|").map((x) => x.trim());
+      groups.push({ id, label: { fr: fr ?? "", en: en || fr || "" }, values: [], ...(studio ? { studio } : {}) });
+      continue;
+    }
+    const g = groups.at(-1);
+    if (!g) return { groups, error: "Commencez chaque option par une ligne « # id | libellé FR | libellé EN »." };
+    const [id, fr, en, delta, swatch, studio] = raw.split("|").map((x) => x.trim());
+    const d = delta ? Number(delta) : 0;
+    g.values.push({
+      id, label: { fr: fr ?? "", en: en || fr || "" }, ...(d ? { delta: d } : {}), ...(swatch ? { swatch } : {}),
+      ...(studio === "-" ? { studio: null } : studio ? { studio } : {}),
+    });
+  }
+  const errors = checkOptions({ options: groups });
+  return errors.length ? { groups, error: errors.join(" ") } : { groups };
+}
 
 /**
  * The product form keeps lists as one line per item, fields split by " | ",
@@ -7,7 +42,7 @@ import { roomSlugs } from "@/lib/roomPages";
  */
 export type ProductValues = {
   slug: string; name: string; category: string; kind_fr: string; kind_en: string; collection_fr: string; collection_en: string;
-  description_fr: string; description_en: string; materials: string; variants: string; finishes: string; images: string;
+  description_fr: string; description_en: string; materials: string; variants: string; finishes: string; options: string; images: string;
   lead_min: string; lead_max: string; made_to_order: boolean; fragile: boolean; featured: boolean; active: boolean;
   rooms: string[]; position: string; config_type: string; config_query: string;
 };
@@ -23,6 +58,7 @@ export function toValues(p: Product, position = 100): ProductValues {
     materials: p.materials.map((m) => `${m.fr} | ${m.en}`).join("\n"),
     variants: p.variants.map((v) => `${v.id} | ${v.label.fr} | ${v.label.en} | ${v.price} | ${v.dims.fr} | ${v.dims.en}`).join("\n"),
     finishes: (p.finishes ?? []).map((f) => `${f.id} | ${f.label.fr} | ${f.label.en} | ${f.swatch} | ${f.delta ?? 0}`).join("\n"),
+    options: optionsToText(p.options),
     // src | w | h | alt FR | alt EN | shot | finish (the last two optional, kept on save)
     images: p.images.map((i) => [i.src, i.w, i.h, i.alt.fr, i.alt.en, ...(i.shot || i.finish ? [i.shot ?? "", i.finish ?? ""] : [])].join(" | ").replace(/( \| )+$/, "")).join("\n"),
     lead_min: String(p.leadDays[0]), lead_max: String(p.leadDays[1]),
@@ -49,6 +85,9 @@ export function parseProduct(v: ProductValues): Parsed {
   const finishes = lines(v.finishes).map(split).map(([id, fr, en, swatch, delta]) => ({ id, label: { fr: fr ?? "", en: en || fr || "" }, swatch: swatch || "#cccccc", delta: Number(delta) || 0 }));
   if (finishes.some((f) => !f.id || !f.label.fr)) e.finishes = "Chaque finition : id | libellé FR | libellé EN | couleur | supplément.";
 
+  const options = textToOptions(v.options);
+  if (options.error) e.options = options.error;
+
   const images: Img[] = lines(v.images).map(split).map(([src, w, h, fr, en, shot, finish]) => ({
     src, w: Number(w) || 1200, h: Number(h) || 1500, alt: { fr: fr || v.name, en: en || fr || v.name },
     ...(shot ? { shot } : {}), ...(finish ? { finish } : {}),
@@ -68,7 +107,7 @@ export function parseProduct(v: ProductValues): Parsed {
     product: {
       slug: v.slug, category: v.category as CategoryId, name: v.name.trim(), kind: { fr: v.kind_fr.trim(), en: v.kind_en.trim() },
       ...(v.collection_fr.trim() ? { collection: { fr: v.collection_fr.trim(), en: v.collection_en.trim() || v.collection_fr.trim() } } : {}),
-      variants, ...(finishes.length ? { finishes } : {}), images, description: { fr: v.description_fr.trim(), en: v.description_en.trim() },
+      variants, ...(finishes.length ? { finishes } : {}), ...(options.groups.length ? { options: options.groups } : {}), images, description: { fr: v.description_fr.trim(), en: v.description_en.trim() },
       materials, leadDays: lead, madeToOrder: v.made_to_order, ...(config ? { config } : {}), rooms,
       featured: v.featured, fragile: v.fragile, active: v.active,
     },
@@ -80,7 +119,7 @@ export function formToValues(f: FormData): ProductValues {
   return {
     slug: s("slug").trim().toLowerCase(), name: s("name"), category: s("category"), kind_fr: s("kind_fr"), kind_en: s("kind_en"),
     collection_fr: s("collection_fr"), collection_en: s("collection_en"), description_fr: s("description_fr"), description_en: s("description_en"),
-    materials: s("materials"), variants: s("variants"), finishes: s("finishes"), images: s("images"), lead_min: s("lead_min"), lead_max: s("lead_max"),
+    materials: s("materials"), variants: s("variants"), finishes: s("finishes"), options: s("options"), images: s("images"), lead_min: s("lead_min"), lead_max: s("lead_max"),
     made_to_order: f.get("made_to_order") === "on", fragile: f.get("fragile") === "on", featured: f.get("featured") === "on", active: f.get("active") === "on",
     rooms: f.getAll("rooms").map(String), position: s("position"), config_type: s("config_type"), config_query: s("config_query"),
   };
