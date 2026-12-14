@@ -171,6 +171,17 @@ Board cards move by drag (grip), by keyboard (Space, arrows, Space; Escape cance
 phone by "Déplacer vers"; the move shows at once and goes back if the save fails. Every row or card
 link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j`/`k`/`Enter`.
 
+**Groups in a list (CON-133, Orders first).** A list may group too: `ViewBar groupInList` shows the
+group menu with an extra "Aucun groupe", and `ViewTable sections` draws one `<tbody>` per group with a
+heading row (name, count, a money line if it matters). When the page groups by default, turning it
+off writes `group=` (empty) so the choice survives a link and a reload. A section shows 50 rows and a
+"Voir n de plus" button (none under 61 rows: no button for ten). A field the rows themselves supply
+(a client, a supplier) takes `menu: false`: it filters and groups, its chip shows, but it stays out
+of the Filter menu, which would list hundreds of names; a group heading links to "only these" instead.
+`selectable(row)` leaves the box off rows that cannot be acted on (Orders: only ready ones). On phone
+the table stays a table: columns hide (`hideOnPhone`) and the row's first cell says what was hidden
+that matters (the client under the order number).
+
 **Status pill.** 22 px desk / 26 px phone, radius 999, `--a-t-meta` 500, word required.
 
 **Stepper (production).** Steps as a horizontal list on desk, vertical on phone; done (ink check),

@@ -34,6 +34,7 @@ export function ViewBar({
   fields,
   sorts,
   searchLabel,
+  groupInList = false,
   lang = "fr",
 }: {
   nav: ViewNav;
@@ -42,6 +43,8 @@ export function ViewBar({
   sorts: readonly ViewSortOption[];
   /** says what can be searched, e.g. "Nom, téléphone ou ville" */
   searchLabel: string;
+  /** the list layout is cut into sections by a group (Orders, CON-133); the board always is */
+  groupInList?: boolean;
   lang?: ViewLang;
 }) {
   const { spec, query } = nav;
@@ -85,6 +88,9 @@ export function ViewBar({
   };
   const chips = Object.entries(query.f).flatMap(([k, vs]) => vs.map((v) => ({ k, v, ...label(k, v) })));
   const groupFields = fields.filter((fd) => spec.groups.includes(fd.key));
+  // a list may also show everything as one block; a board always needs columns
+  const listGroups = groupInList && query.view === "list";
+  const menuFields = fields.filter((fd) => fd.menu !== false);
   const sortLabel = sorts.find((s) => s.key === query.sort.key)?.label ?? query.sort.key;
   const Dir = query.sort.dir === "desc" ? ArrowDownWideNarrow : ArrowUpNarrowWide;
 
@@ -129,7 +135,7 @@ export function ViewBar({
           />
         </div>
 
-        {fields.length > 0 && (
+        {menuFields.length > 0 && (
           <Menu>
             <MenuTrigger className={trigger} data-view-filter>
               <ListFilter aria-hidden="true" size={16} strokeWidth={1.75} />
@@ -137,7 +143,7 @@ export function ViewBar({
               {chips.length > 0 && <span className="tabular-nums text-[var(--color-text-secondary)]">{chips.length}</span>}
             </MenuTrigger>
             <MenuContent align="end" className="w-64">
-              {fields.map((fd, i) => (
+              {menuFields.map((fd, i) => (
                 <MenuGroup key={fd.key}>
                   {i > 0 && <MenuSeparator />}
                   <MenuGroupLabel>{fd.label}</MenuGroupLabel>
@@ -192,7 +198,7 @@ export function ViewBar({
           </Menu>
         )}
 
-        {query.view === "board" && groupFields.length > 0 && (
+        {(query.view === "board" || listGroups) && groupFields.length > 0 && (
           <Menu>
             <MenuTrigger className={trigger} data-view-group>
               <Columns3 aria-hidden="true" size={16} strokeWidth={1.75} />
@@ -208,6 +214,11 @@ export function ViewBar({
                       {g.label}
                     </MenuRadioItem>
                   ))}
+                  {listGroups && (
+                    <MenuRadioItem value="" label={t.noGroup}>
+                      {t.noGroup}
+                    </MenuRadioItem>
+                  )}
                 </MenuRadioGroup>
               </MenuGroup>
             </MenuContent>

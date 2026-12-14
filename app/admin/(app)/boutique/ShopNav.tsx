@@ -1,8 +1,9 @@
 import { SubNav } from "@/components/admin/ui";
+import { SITE_ORDERS_HREF } from "@/lib/orders/list";
 
 const PLACES = [
   // the one Orders list, filtered to the site (CON-82)
-  { href: "/admin/orders?source=site", label: "Commandes du site" },
+  { href: SITE_ORDERS_HREF, label: "Commandes du site" },
   { href: "/admin/requests?kind=lead", label: "Messages boutique" },
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/boutique", label: "Réglages boutique" },

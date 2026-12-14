@@ -54,7 +54,8 @@ const idOf = async (n) => ok(await svc.from("orders").select("id").eq("number", 
 const deliveriesOf = async (n) => ok(await svc.from("deliveries").select("mode, status, planned_on, slot").eq("order_id", await idOf(n)));
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" }); };
 
-const row = (n) => (phone ? `li[data-order="${n}"]` : `tr[data-order-row="${n}"]`);
+// the Orders view is one table at every width (CON-133); a phone hides columns, not rows
+const row = (n) => `tr:has([data-order-number="${n}"])`;
 const box = (n) => `${row(n)} input[data-select-box]`;
 const count = () => sleep(150).then(() => s.ev("document.querySelector('[data-selection-count]')?.textContent ?? ''"));
 const toast = (re) => s.wait(`[...document.querySelectorAll('[data-sonner-toast], [role=status], li[role=status]')].some((e) => ${re}.test(e.textContent))`, 6000);
@@ -71,7 +72,7 @@ const s = await open(w, h);
 await loginAs(s, base, team.staff);
 
 await s.go(`${base}/admin/orders?q=${word}`);
-check(await s.wait(`document.querySelectorAll('${phone ? "li[data-order]" : "tr[data-order-row]"}').length === 4`), `${tag} list: the four test orders are listed`);
+check(await s.wait(`document.querySelectorAll('[data-orders-table] tr[data-view-row]').length === 4`), `${tag} list: the four test orders are listed`);
 check(await s.ev(`!!document.querySelector('${box(orders[0])}')`), `${tag} list: a ready order carries a box`);
 check(!(await s.ev(`!!document.querySelector('${box(orders[3])}')`)), `${tag} list: an order still in the workshop has none`);
 check(await s.ev(`document.querySelector('${box(orders[0])}').getAttribute('aria-label')`) === `Sélectionner ${orders[0]} Hiba ${word}`, `${tag} list: each box names its order and client`);

@@ -1,5 +1,6 @@
 import type { Cap } from "@/lib/admin/permissions/matrix";
 import { clientsView } from "@/app/admin/(app)/clients/spec";
+import { ordersView } from "@/lib/orders/view";
 import type { ViewSpec } from "./query";
 
 /**
@@ -10,6 +11,7 @@ import type { ViewSpec } from "./query";
  */
 export const VIEW_PAGES = {
   clients: { href: "/admin/clients", spec: clientsView, cap: "sales.read" },
+  orders: { href: "/admin/orders", spec: ordersView, cap: "sales.read" },
 } as const satisfies Record<string, { href: string; spec: ViewSpec; cap: Cap }>;
 
 export type ViewPage = keyof typeof VIEW_PAGES;

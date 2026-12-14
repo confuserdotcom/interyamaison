@@ -30,7 +30,7 @@ try {
 
     // j / k
     await b.key("j");
-    const first = await b.ev("document.activeElement?.matches('table.dt tbody a.dt-main') ? document.activeElement.textContent : null");
+    const first = await b.ev("document.activeElement?.matches('table.dt tbody a.dt-main, [data-list] a.dt-main') ? document.activeElement.textContent : null");
     await b.key("j");
     const second = await b.ev("document.activeElement?.textContent");
     await b.key("k");
