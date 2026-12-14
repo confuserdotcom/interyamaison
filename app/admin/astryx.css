@@ -2,8 +2,9 @@
  * The admin's design-system stylesheet (ADR 0004): Tailwind 4 + Astryx with the Interya theme.
  * Imported FIRST by app/admin/layout.tsx. The @layer order is what lets a Tailwind class
  * override an Astryx component style; without it component styles win.
- * tokens.css and admin.css load after this, unlayered, so old screens keep their look
- * until each area is rebuilt (docs/specs/2026-12-03-admin-redesign.md).
+ * tokens.css loads after this; shared.css holds the remaining legacy classes inside @layer base
+ * and @layer components so old screens keep their look until each area is rebuilt
+ * (docs/specs/2026-12-03-admin-redesign.md).
  */
 @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
@@ -16,6 +17,7 @@
 @import "@astryxdesign/core/tailwind-theme.css";
 /* utilities only for admin code, so public-site class names never land here */
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./shared.css";
 /* Tailwind's dark: variant follows the admin's own theme choice (data-theme on <html>, or the
    system when the choice is "system"), not shadcn's .dark class. Used by the Bklit tooltips. */
 @custom-variant dark {
@@ -135,7 +137,7 @@
 }
 
 /* ---- Motion (plan: under 250 ms, none when the system asks for reduced motion) ----
-   CSS, not JS: a page that has not hydrated yet still shows, and admin.css already turns every
+   CSS, not JS: a page that has not hydrated yet still shows, and shared.css turns every
    admin animation off under prefers-reduced-motion. */
 @keyframes adm-page-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes adm-row-in { from { opacity: 0; transform: translateY(6px); } }

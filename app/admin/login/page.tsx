@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/auth/session";
 import { Alert } from "../Alert";
-import { AuthFrame } from "../AuthFrame";
+import { AuthFrame, authLinkLook } from "../AuthFrame";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Connexion" };
@@ -15,8 +15,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     : link === "expired" ? "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau."
     : null;
   return (
-    <AuthFrame title="Connexion à l'admin" foot={<Link className="link" href="/admin/forgot">Mot de passe oublié</Link>}>
-      <div className="stack">
+    <AuthFrame title="Connexion à l'admin" foot={<Link className={authLinkLook} href="/admin/forgot">Mot de passe oublié</Link>}>
+      <div className="flex flex-col gap-4">
         {note && <Alert kind="bad">{note}</Alert>}
         <LoginForm />
       </div>

@@ -1,6 +1,8 @@
 "use client";
 import { RotateCcw } from "lucide-react";
 import { useActionState, useState } from "react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { FormSection, fieldLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { Alert } from "../../../Alert";
 import { savePrompt } from "./actions";
 
@@ -17,29 +19,41 @@ export function PromptForm({ id, title, help, body, fallback, version }: { id: s
   }
   const custom = text.trim() !== fallback.trim();
   return (
-    <form action={act} className="card stack" data-prompt={id} key={state.version}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="version" value={state.version ?? version} />
-      <div className="card-head">
-        <h3>{title}</h3>
-        <span className={custom ? "pill pill-brass" : "pill"}>{custom ? "Modifié" : "Texte d'origine"}</span>
-      </div>
-      <p className="help">{help}</p>
-      <label className="field">
-        <span className="sr-only">{title}</span>
-        <textarea name="body" rows={12} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} spellCheck data-prompt-body />
-        <small className="meta">{text.length} / 4 000</small>
-      </label>
-      {state.error && <Alert kind="bad">{state.error}</Alert>}
-      {state.ok && <Alert kind="ok">{state.ok}</Alert>}
-      <div className="row">
-        <button className="btn" disabled={busy} data-prompt-save>{busy ? "Enregistrement…" : "Enregistrer"}</button>
-        {custom && (
-          <button className="btn btn-quiet" name="reset" value="1" disabled={busy} data-prompt-reset>
-            <RotateCcw aria-hidden="true" strokeWidth={1.75} />Texte d&apos;origine
-          </button>
-        )}
-      </div>
+    <form action={act} data-prompt={id} key={state.version}>
+      <FormSection
+        title={title}
+        hint={help}
+        action={<Badge variant={custom ? "info" : "neutral"} label={custom ? "Modifié" : "Texte d'origine"} />}
+      >
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="version" value={state.version ?? version} />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={`prompt-${id}`} className="sr-only">{title}</label>
+          <textarea
+            id={`prompt-${id}`}
+            name="body"
+            rows={12}
+            maxLength={4000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            spellCheck
+            data-prompt-body
+            className={`${fieldLook} min-h-[220px] py-2`}
+          />
+          <small className={metaLook}>{text.length} / 4 000</small>
+        </div>
+        {state.error && <Alert kind="bad">{state.error}</Alert>}
+        {state.ok && <Alert kind="ok">{state.ok}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          <button className={primaryLook} disabled={busy} data-prompt-save>{busy ? "Enregistrement…" : "Enregistrer"}</button>
+          {custom && (
+            <button className={quietLook} name="reset" value="1" disabled={busy} data-prompt-reset>
+              <RotateCcw aria-hidden="true" strokeWidth={1.75} size={16} />
+              Texte d&apos;origine
+            </button>
+          )}
+        </div>
+      </FormSection>
     </form>
   );
 }

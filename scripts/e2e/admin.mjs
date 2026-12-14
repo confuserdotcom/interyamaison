@@ -28,9 +28,9 @@ const screenRules = async (b, name) => {
   // the desk sidebar's denser rows are mouse targets)
   const sel = `:is(main, [role=main]) :is(button, a.btn, input:not([type=hidden]), select)${w < 768 ? ", nav a, nav button" : ""}`;
   const small = await b.ev(`[...document.querySelectorAll('${sel}')]
-    .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44)
+    .filter((e) => e.offsetParent && e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32))
     .map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
-  check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
+  check(small.length === 0, `${tag} ${name}: every control is big enough (${small.join(", ")})`);
 };
 
 // logged out

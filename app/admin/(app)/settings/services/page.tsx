@@ -1,3 +1,5 @@
+import { Badge } from "@astryxdesign/core/Badge";
+import { metaLook } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { serviceStatus } from "@/lib/integrations/registry";
@@ -12,43 +14,43 @@ export default async function Services() {
   await requireCan("catalogue.write");
   const { data: events } = await (await supabaseServer()).from("integration_events").select("id, at, service, kind, ok, detail").order("at", { ascending: false }).limit(20);
   return (
-    <div className="stack">
-      <section className="section" aria-labelledby="s-list">
-        <div className="stack-s">
-          <h2 id="s-list">Services branchés</h2>
-          <p className="help">Les clés se règlent dans Vercel, jamais ici. Un service sans clé reste éteint et le site fonctionne sans lui.</p>
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-3" aria-labelledby="s-list">
+        <div className="flex flex-col gap-1">
+          <h2 id="s-list" className="text-base font-semibold text-[var(--color-text-primary)]">Services branchés</h2>
+          <p className={metaLook}>Les clés se règlent dans Vercel, jamais ici. Un service sans clé reste éteint et le site fonctionne sans lui.</p>
         </div>
-        <ul className="list">
+        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
           {serviceStatus().map((s) => (
-            <li key={s.id} data-service={s.id} data-on={s.on}>
-              <div className="list-main">
-                <strong>{s.label}</strong>
-                <span className={s.on ? "pill pill-ok" : "pill"}>{s.on ? "Activé" : `Éteint, prévu à l'étape ${s.phase}`}</span>
+            <li key={s.id} data-service={s.id} data-on={s.on} className="flex flex-col gap-3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="font-semibold text-[var(--color-text-primary)]">{s.label}</strong>
+                <Badge variant={s.on ? "success" : "neutral"} label={s.on ? "Activé" : `Éteint, prévu à l'étape ${s.phase}`} />
               </div>
               {s.id === "email" && s.on && <TestEmail />}
             </li>
           ))}
         </ul>
       </section>
-      <section className="section" aria-labelledby="s-events">
-        <h2 id="s-events">Derniers échanges</h2>
+      <section className="flex flex-col gap-3" aria-labelledby="s-events">
+        <h2 id="s-events" className="text-base font-semibold text-[var(--color-text-primary)]">Derniers échanges</h2>
         {events?.length ? (
-          <ul className="list">
+          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
             {events.map((e) => (
-              <li key={e.id}>
-                <div className="list-main">
-                  <span className="who">
-                    <strong>{NAMES[e.service] ?? e.service}, {e.kind === "test" ? "test" : e.kind}</strong>
-                    <span className="meta">{formatDateTime(e.at)}</span>
+              <li key={e.id} className="flex flex-col gap-1.5 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <strong className="font-semibold text-[var(--color-text-primary)]">{NAMES[e.service] ?? e.service}, {e.kind === "test" ? "test" : e.kind}</strong>
+                    <span className={metaLook}>{formatDateTime(e.at)}</span>
                   </span>
-                  <span className={e.ok ? "pill pill-ok" : "pill pill-bad"}>{e.ok ? "Réussi" : "Échec"}</span>
+                  <Badge variant={e.ok ? "success" : "error"} label={e.ok ? "Réussi" : "Échec"} />
                 </div>
-                {!e.ok && <p className="meta">{String((e.detail as { message?: string })?.message ?? "")}</p>}
+                {!e.ok && <p className={metaLook}>{String((e.detail as { message?: string })?.message ?? "")}</p>}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="muted">Aucun échange pour l&apos;instant. Chaque envoi ou réception d&apos;un service s&apos;inscrira ici.</p>
+          <p className={metaLook}>Aucun échange pour l&apos;instant. Chaque envoi ou réception d&apos;un service s&apos;inscrira ici.</p>
         )}
       </section>
     </div>

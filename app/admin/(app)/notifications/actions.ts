@@ -1,11 +1,44 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { can } from "@/lib/admin/permissions/matrix";
+import { pushSender } from "@/lib/integrations/push";
 import { requireCan } from "@/lib/auth/session";
-import { ALERTS, isAlert } from "@/lib/push/alerts";
+import { ALERTS, type Alert, isAlert } from "@/lib/push/alerts";
 import { testNow } from "@/lib/push/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type PushState = { ok?: boolean; error?: string; seq: number };
+
+export type NotificationsData =
+  | { enabled: false }
+  | {
+      enabled: true;
+      publicKey: string;
+      devices: { id: string; label: string; created_at: string }[];
+      endpoints: string[];
+      prefs: Record<Alert, boolean>;
+      manager: boolean;
+    };
+
+export async function loadNotifications(): Promise<NotificationsData> {
+  const me = await requireCan("team");
+  const push = pushSender();
+  if (!push) return { enabled: false };
+  const sb = await supabaseServer();
+  const [{ data: subs }, { data: prefs }] = await Promise.all([
+    sb.from("push_subscriptions").select("id, endpoint, label, created_at").order("created_at"),
+    sb.rpc("my_notify_prefs"),
+  ]);
+  const list = subs ?? [];
+  return {
+    enabled: true,
+    publicKey: push.publicKey,
+    devices: list.map((s) => ({ id: s.id, label: s.label, created_at: s.created_at })),
+    endpoints: list.map((s) => s.endpoint),
+    prefs: (prefs ?? {}) as Record<Alert, boolean>,
+    manager: can(me.role, "reports.read"),
+  };
+}
 
 export async function subscribe(s: { endpoint: string; p256dh: string; auth: string; label: string }): Promise<{ ok: boolean }> {
   await requireCan("team");

@@ -41,7 +41,7 @@ const ASTRYX = { fr: astryx("fr-FR", frFR), en: astryx("en", en) };
  * client-side, and Astryx's own words (skip link, close, menus) in the person's language (CON-97). LayerProvider hosts toasts and overlays; toasts sit at the bottom, near the
  * thumb and the action that caused them.
  *
- * A new choice applies at once: Astryx re-renders in the new mode, the old admin.css reads
+ * A new choice applies at once: Astryx re-renders in the new mode, the CSS tokens read
  * data-theme on <html>, and the cookie keeps it for the next visit (the root layout reads it, so
  * the first byte is already in the right theme).
  */

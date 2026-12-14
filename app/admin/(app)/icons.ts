@@ -15,7 +15,7 @@ export const ICONS: Record<Icon, LucideIcon> = {
 
 /**
  * How each icon moves on hover, focus and when its page opens (CON-86). The keyframes live in
- * admin.css (.nav-ic) and switch off under prefers-reduced-motion. Tools tap, boxes lift, cogs
+ * shared.css (.nav-ic) and switch off under prefers-reduced-motion. Tools tap, boxes lift, cogs
  * turn, the rest pop.
  */
 export type IconMotion = "tap" | "lift" | "turn" | "pop";

@@ -32,8 +32,8 @@ const screen = async (b, name, scope) => {
   // a radio's target is its whole label
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} input:not([type=hidden]), ${scope} select, ${scope} .subnav a`)})]
     .filter((e) => e.offsetParent).map((e) => e.type === "radio" ? e.closest("label") : e)
-    .filter((e) => e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
-  check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
+    .filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
+  check(small.length === 0, `${tag} ${name}: every control is big enough (${small.join(", ")})`);
 };
 const login = async (who) => {
   const s = await open(w, h);

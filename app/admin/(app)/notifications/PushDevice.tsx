@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
+import { FormSection, metaLook, primaryLook } from "@/components/admin/ui";
+import { Alert } from "../../Alert";
 import { subscribe } from "./actions";
 
 type State = "checking" | "unsupported" | "ios-guide" | "denied" | "ready" | "on";
@@ -12,7 +14,7 @@ const label = () => {
   return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? "Android" : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "PC" : "Appareil";
 };
 
-export function PushDevice({ publicKey, endpoints }: { publicKey: string; endpoints: string[] }) {
+export function PushDevice({ publicKey, endpoints, onChanged }: { publicKey: string; endpoints: string[]; onChanged?: () => void }) {
   const [state, setState] = useState<State>("checking");
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
@@ -38,29 +40,45 @@ export function PushDevice({ publicKey, endpoints }: { publicKey: string; endpoi
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(publicKey) }));
       const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
       const r = await subscribe({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, label: label() });
-      if (r.ok) setState("on"); else setError("L'activation n'a pas marché. Réessayez.");
+      if (r.ok) { setState("on"); onChanged?.(); }
+      else setError("L'activation n'a pas marché. Réessayez.");
     } catch {
       setError("L'activation n'a pas marché sur ce navigateur.");
     }
   });
 
   return (
-    <section className="card push-device" data-push-state={state}>
-      {state === "on" && <p className="alert alert-good">Cet appareil reçoit les notifications.</p>}
-      {state === "ready" && <button type="button" className="btn" onClick={turnOn} disabled={busy} data-push-on>Activer sur cet appareil</button>}
-      {state === "denied" && <p className="alert alert-bad" role="alert">Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur (le cadenas à côté de l&apos;adresse), puis rechargez la page.</p>}
-      {state === "unsupported" && <p className="meta">Ce navigateur ne reçoit pas de notifications. Sur Android, utilisez Chrome ; sur iPhone, ajoutez d&apos;abord l&apos;admin à l&apos;écran d&apos;accueil.</p>}
+    <FormSection title="Cet appareil" data-push-state={state}>
+      {state === "checking" && <p className={metaLook}>Vérification de cet appareil…</p>}
+      {state === "on" && <Alert kind="ok">Cet appareil reçoit les notifications.</Alert>}
+      {state === "ready" && (
+        <div>
+          <button type="button" className={primaryLook} onClick={turnOn} disabled={busy} data-push-on>Activer sur cet appareil</button>
+        </div>
+      )}
+      {state === "denied" && (
+        <Alert kind="bad">
+          Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur (le cadenas à côté de l&apos;adresse), puis rechargez la page.
+        </Alert>
+      )}
+      {state === "unsupported" && (
+        <p className={metaLook}>
+          Ce navigateur ne reçoit pas de notifications. Sur Android, utilisez Chrome ; sur iPhone, ajoutez d&apos;abord l&apos;admin à l&apos;écran d&apos;accueil.
+        </p>
+      )}
       {state === "ios-guide" && (
-        <div data-ios-guide>
-          <p><strong>Sur iPhone, ajoutez d&apos;abord l&apos;admin à l&apos;écran d&apos;accueil :</strong></p>
-          <ol className="steps">
+        <div className="flex flex-col gap-2" data-ios-guide>
+          <p className="text-sm font-medium text-[var(--color-text-primary)]">
+            Sur iPhone, ajoutez d&apos;abord l&apos;admin à l&apos;écran d&apos;accueil :
+          </p>
+          <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm text-[var(--color-text-secondary)]">
             <li>Touchez le bouton Partager, en bas de Safari.</li>
             <li>Choisissez « Sur l&apos;écran d&apos;accueil », puis « Ajouter ».</li>
             <li>Ouvrez Interya depuis l&apos;écran d&apos;accueil et revenez sur cette page.</li>
           </ol>
         </div>
       )}
-      {error && <p className="alert alert-bad" role="alert">{error}</p>}
-    </section>
+      {error && <Alert kind="bad">{error}</Alert>}
+    </FormSection>
   );
 }

@@ -10,15 +10,11 @@ import { cn } from "@/lib/admin/cn";
 const button =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-element)] border px-4 text-sm font-medium whitespace-nowrap no-underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
 
-/**
- * The page's one main action. The `!` on the text colour: admin.css's unlayered
- * `.adm a { color: inherit }` beats every utility, so a primary <Link> showed ink on ink in the
- * neutral theme (CON-104). Drop the `!` when CON-76 deletes admin.css.
- */
-export const primaryLook = cn(button, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)]! hover:opacity-90");
+/** the page's one main action */
+export const primaryLook = cn(button, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90");
 
 /** every other action: outlined, the text colour of the page */
-export const quietLook = cn(button, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)]! hover:bg-[var(--color-overlay-hover)]");
+export const quietLook = cn(button, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)]");
 
 /** a text, number or e-mail input; 16 px text on phone so iOS does not zoom in */
 export const fieldLook =
@@ -39,3 +35,20 @@ export const chipRowLook = "flex w-full gap-2 max-md:overflow-x-auto max-md:[scr
 
 /** a section of a long form or settings page */
 export const cardLook = "flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4";
+
+/** an action that removes or cuts something: outlined, in the error colour */
+export const dangerLook = cn(button, "border-[var(--color-border)] bg-transparent text-[var(--color-text-error)] hover:border-[var(--color-border-error)] hover:bg-[var(--color-error-muted)]");
+
+/** a text link, in a sentence or on its own */
+export const linkLook =
+  "cursor-pointer font-medium text-[var(--color-text-primary)] underline decoration-1 underline-offset-4 hover:decoration-2";
+
+/** a tick box or radio with its words: the whole row is the tap target, 44 px on phone */
+export const checkLook =
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-element)] px-2 text-sm font-normal hover:bg-[var(--color-overlay-hover)] md:min-h-9 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
+
+/** the name of a group of tick boxes */
+export const legendLook = "pb-1 text-sm font-medium text-[var(--color-text-primary)]";
+
+/** a secondary line under a title or a row: dates, counts, hints */
+export const metaLook = "text-sm text-[var(--color-text-secondary)]";

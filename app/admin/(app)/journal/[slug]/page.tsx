@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageHeader, linkLook } from "@/components/admin/ui";
 import type { ArticleValues } from "@/lib/admin/journalForm";
 import { requireCan } from "@/lib/auth/session";
 import type { JournalStatus } from "@/lib/journal";
@@ -29,15 +29,15 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
   }
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="meta"><Link className="link" href="/admin/journal">Journal</Link></p>
-          <h1>{id ? initial.title_fr : "Nouvel article"}</h1>
-          {id && initial.status !== "hidden" && (
-            <p className="meta"><a className="link" href={`/fr/journal/${slug}`} target="_blank" rel="noopener">Voir sur le site</a></p>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        crumbs={[{ label: "Journal", href: "/admin/journal" }]}
+        title={id ? initial.title_fr : "Nouvel article"}
+        subtitle={
+          id && initial.status !== "hidden" ? (
+            <a className={linkLook} href={`/fr/journal/${slug}`} target="_blank" rel="noopener">Voir sur le site</a>
+          ) : undefined
+        }
+      />
       <ArticleForm id={id} version={version} initial={initial} ok={ok === "1"} />
     </>
   );

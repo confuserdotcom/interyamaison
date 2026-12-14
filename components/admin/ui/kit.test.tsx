@@ -5,8 +5,10 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { FormSection, SaveBar } from "./FormSection";
 import { NumberField } from "./NumberField";
 import { SelectField } from "./SelectField";
+import { SubNav } from "./SubNav";
 import { toast, Toaster } from "./toast";
 
 const OPTIONS = [{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }];
@@ -135,10 +137,50 @@ describe("toast", () => {
 });
 
 describe("looks", () => {
-  test("buttons and fields are 44 px on phone, and a primary link keeps its text colour over admin.css", async () => {
-    const { fieldLook, primaryLook, quietLook } = await import("./looks");
-    for (const look of [primaryLook, quietLook, fieldLook]) expect(look).toMatch(/(^| )min-h-11( |$)/);
-    expect(primaryLook).toContain("text-[var(--color-on-accent)]!");
+  test("buttons and fields are 44 px on phone, and a primary link keeps its text colour", async () => {
+    const { checkLook, dangerLook, fieldLook, primaryLook, quietLook } = await import("./looks");
+    for (const look of [primaryLook, quietLook, dangerLook, fieldLook, checkLook]) expect(look).toMatch(/(^| )min-h-11( |$)/);
+    expect(primaryLook).toContain("text-[var(--color-on-accent)]");
     expect(fieldLook).toContain("text-base");
+  });
+});
+
+describe("SubNav", () => {
+  test("renders a named navigation with current tab and optional count", () => {
+    render(
+      <SubNav
+        label="Réglages"
+        here="/admin/settings/users"
+        items={[
+          { href: "/admin/settings", label: "L'atelier" },
+          { href: "/admin/settings/users", label: "Équipe", count: 4 },
+        ]}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Réglages" });
+    expect(nav).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "L'atelier" })).not.toHaveAttribute("aria-current");
+    const active = screen.getByRole("link", { name: /Équipe/ });
+    expect(active).toHaveAttribute("aria-current", "page");
+    expect(active).toHaveTextContent("4");
+  });
+});
+
+describe("FormSection and SaveBar", () => {
+  test("renders heading, hint, action and polite save bar", () => {
+    render(
+      <>
+        <FormSection title="Contact" hint="Pour les clients." action={<button type="button">Tester</button>}>
+          <p>Champ</p>
+        </FormSection>
+        <SaveBar>
+          <button type="submit">Enregistrer</button>
+        </SaveBar>
+      </>,
+    );
+    expect(screen.getByRole("heading", { name: "Contact", level: 2 })).toBeInTheDocument();
+    expect(screen.getByText("Pour les clients.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tester" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enregistrer" }).closest("[data-savebar]")).toHaveAttribute("aria-live", "polite");
   });
 });

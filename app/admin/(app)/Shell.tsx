@@ -42,6 +42,7 @@ import type { AdminLang } from "@/lib/admin/lang";
 import { useAdminLang, useThemeChoice } from "../Providers";
 import { ICONS, MOTION } from "./icons";
 import { NavEditor } from "./NavEditor";
+import { NotificationsSheet } from "./notifications/NotificationsView";
 import { openPalette } from "./CommandK";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
@@ -82,7 +83,7 @@ function Item({
   const views = use(SavedCtx)(item.href);
   const sub = rail ? [] : views;
   const onView = sub.some((v) => v.here);
-  // the span carries the hover motion (admin.css, .nav-ic): a hammer taps, a box lifts, a cog turns
+  // the span carries the hover motion (shared.css, .nav-ic): a hammer taps, a box lifts, a cog turns
   return (
     <SideNavItem
       label={lang === "en" ? item.en : item.label}
@@ -318,6 +319,7 @@ export function Shell({
   const [prefs, setPrefs] = useState(initialPrefs);
   const { saveFailed, resetFailed } = t;
   const [editing, setEditing] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const changePrefs = useCallback((p: NavPrefs) => {
     setPrefs(p);
@@ -344,6 +346,7 @@ export function Shell({
   if (seen !== at) {
     setSeen(at);
     setDrawer(false);
+    setNotifOpen(false);
   }
 
   const sideNav = nav ?? (
@@ -403,8 +406,7 @@ export function Shell({
           <IconButton
             variant="ghost"
             label={t.notifications}
-            href="/admin/notifications"
-            as={Link}
+            onClick={() => setNotifOpen(true)}
             icon={<Bell aria-hidden="true" strokeWidth={1.75} size={18} />}
             data-notif-link
           />
@@ -429,7 +431,7 @@ export function Shell({
           breakpoint: "md",
         }}
       >
-        {/* .page is a grid (admin.css): without minmax(0, 1fr) a wide child (a scrolling strip, a
+        {/* .page is a grid (shared.css): without minmax(0, 1fr) a wide child (a scrolling strip, a
             table) widens the one column past the screen, and the shell clips it out of sight */}
         <div key={path} className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
           {children}
@@ -501,6 +503,7 @@ export function Shell({
         </ul>
       </nav>
       <NavEditor lang={lang} open={editing} onOpenChange={setEditing} sidebar={defaults} prefs={prefs} onChange={changePrefs} onReset={reset} />
+      <NotificationsSheet open={notifOpen} onOpenChange={setNotifOpen} title={t.notifications} />
     </SavedCtx>
   );
 }

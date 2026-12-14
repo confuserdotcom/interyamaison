@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const dirs = ["app/admin", "components/admin"].map((d) => join(root, d));
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
-// The token homes (ADR 0004): tokens.css for the old admin.css, astryx.css for the Astryx theme
+// The token homes (ADR 0004): tokens.css for the shared --a- tokens, astryx.css for the Astryx theme
 // layer and chart colours. components/admin/charts is Bklit's vendored code with its upstream
 // default colours; Interya screens give it --chart-* tokens from astryx.css.
 const skip = new Set([join(root, "app/admin/tokens.css"), join(root, "app/admin/astryx.css")]);

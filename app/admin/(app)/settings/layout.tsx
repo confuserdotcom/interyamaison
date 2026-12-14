@@ -9,9 +9,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
   const show = SETTINGS_TABS.filter((t) => t.caps.some((c) => can(me.role, c))).map((t) => t.href);
   return (
     <>
-      <header className="page-head">
-        <SettingsTitle />
-      </header>
+      <SettingsTitle />
       <SubNav show={show} />
       {children}
     </>

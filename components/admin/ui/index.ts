@@ -21,5 +21,7 @@ export { SelectBox, SelectionBar, useSelection, type RowSelect } from "./selecti
 export { Sheet } from "./Sheet";
 export { StatusStepper } from "./StatusStepper";
 export { StickyAction } from "./StickyAction";
-export { cardLook, chipLook, chipRowLook, fieldLook, primaryLook, quietLook } from "./looks";
+export { cardLook, checkLook, chipLook, chipRowLook, dangerLook, fieldLook, legendLook, linkLook, metaLook, primaryLook, quietLook } from "./looks";
+export { FormSection, SaveBar } from "./FormSection";
+export { SubNav, type SubNavItem } from "./SubNav";
 export { openKeys, useListKeys } from "./useListKeys";
