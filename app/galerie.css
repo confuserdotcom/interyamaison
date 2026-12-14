@@ -654,6 +654,9 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
    The studio panel: tokens, square chips, a serif price
    --------------------------------------------------------------- */
 .studio-page { padding-top: 0; }
+/* inside the admin's "Régler en 3D" sheet (components/studio/Framed.tsx): the studio alone */
+html[data-framed] :is(.site-header, .site-footer, .promo-banner, .skip, .studio-bar) { display: none; }
+html[data-framed] .studio { min-height: 100svh; }
 .studio { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px); min-height: calc(100svh - 72px); }
 .studio-view { position: sticky; top: 0; height: 100svh; margin-top: -72px; background: var(--surface); touch-action: none; }
 .studio-view canvas { cursor: grab; }

@@ -22,6 +22,7 @@ export function Sheet({
   footer,
   purpose = "info",
   width = 480,
+  maxHeight,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -31,6 +32,8 @@ export function Sheet({
   footer?: ReactNode;
   purpose?: "info" | "form" | "required";
   width?: number;
+  /** a desktop sheet's tallest size; leave it to the dialog's own unless the content needs the room */
+  maxHeight?: string;
 }) {
   const phone = useMediaQuery(PHONE, false);
   const body = (
@@ -47,7 +50,7 @@ export function Sheet({
   ) : (
     // the title names the dialog for a screen reader (BottomSheet gets it as `label`); without it
     // a desktop sheet was announced as just "dialog" (CON-50)
-    <Dialog isOpen={open} onOpenChange={onOpenChange} purpose={purpose} width={width} aria-label={title}>
+    <Dialog isOpen={open} onOpenChange={onOpenChange} purpose={purpose} width={width} maxHeight={maxHeight} aria-label={title}>
       {body}
     </Dialog>
   );

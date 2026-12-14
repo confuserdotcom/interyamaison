@@ -139,6 +139,14 @@ reason in a tooltip/description), busy (label becomes "Enregistrement…", width
 in `--a-bad` with an icon and `aria-describedby`. Height 36 desk / 44 phone. Right `inputmode` and
 `autocomplete`. Money inputs right-aligned with "MAD" suffix; phone inputs show `+212` prefix.
 
+**No field a non-technical person cannot fill.** The atelier runs the admin, not a developer. A value
+only a machine reads (an address, a code, an id) is never the field staff fill: they set it with the
+tool that makes it and see the result in plain words. The raw value sits folded under "Avancé", for
+the rare hand edit. Example: a product's 3D setting is set in the studio itself ("Régler en 3D", the
+studio in a sheet, "Garder ce réglage") and reads "Ovale, 60 × 120 cm, sans cadre, rétroéclairé,
+salle de bain"; the studio address is under "Avancé" (CON-137, `lib/admin/config3d.ts`). Codes in a
+select read as words ("Néon LED", not `neon`).
+
 **Table.** `<table>` with `th scope`, sticky header on `--a-surface-2`, 40 px rows, zebra none, hover
 row `--a-surface-2`, selected row ink 8 % tint. Columns: checkbox, reference (tabular), primary name
 (strong) with secondary line, status pill, money right-aligned, date, chevron. Sort: header button
