@@ -7,7 +7,7 @@ export const devRoot = () => JSON.parse(readFileSync(new URL("../db/.dev-root.js
 
 /** a code from a 30 s window no earlier login used, so the server never sees a replay */
 let lastWindow = 0;
-async function freshCode(secret) {
+export async function freshCode(secret) {
   let win = Math.floor(Date.now() / 30000);
   if (win <= lastWindow) { await sleep((lastWindow + 1) * 30000 - Date.now() + 1500); win = Math.floor(Date.now() / 30000); }
   if (Date.now() % 30000 > 27000) { await sleep(3500); win = Math.floor(Date.now() / 30000); }

@@ -3,7 +3,7 @@
 //   npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -36,7 +36,7 @@ const login = async (b, who) => {
   await b.click("[data-login]");
   await b.wait("!location.pathname.startsWith('/admin/login')");
   if (who.totpSecret) {
-    await b.fill('input[name="code"]', totp(who.totpSecret));
+    await b.fill('input[name="code"]', await freshCode(who.totpSecret));
     await b.click("[data-verify]");
     await b.wait("location.pathname === '/admin'");
   }
@@ -48,6 +48,9 @@ let fromContact, fromStudio;
 {
   const b = await open(w, h);
   await b.go(`${base}/fr/contact`);
+  // wait past MIN_OPEN_MS (2.5 s) before the real send: a submit inside
+  // the first seconds is taken for a robot and silently "succeeds" (CON-51)
+  await sleep(3000);
   await b.click('.contact-form button[type="submit"]');
   check(await b.wait("document.querySelectorAll('.contact-form [aria-invalid=true]').length >= 3"), `${tag} contact: sending it empty marks the fields to fix`);
   check(await b.ev(`document.activeElement?.name === "name"`), `${tag} contact: focus goes to the first field to fix`);
@@ -79,7 +82,7 @@ let fromContact, fromStudio;
 {
   const b = await open(w, h);
   await b.go(`${base}/fr/configurateur?s=round&w=70&h=70&f=oak&l=back`);
-  await sleep(1500);
+  await sleep(3000); // past MIN_OPEN_MS: a cold first submit would be told it worked (CON-51)
   // on a phone the 3D view stays stuck at the top: the button is tapped at the bottom of the screen
   // "ask the atelier" is the last of the panel's secondary actions since the studio redesign
   await b.click(".studio-actions > button:last-child", { block: "end" });
@@ -210,6 +213,7 @@ b.close();
 {
   const s = await open(w, h);
   await s.go(`${base}/fr/contact`);
+  await sleep(3000); // past MIN_OPEN_MS, or the spam block never fills (CON-51)
   await s.fill('input[name="name"]', "Salma Benali");
   await s.fill('input[name="phone"]', phone);
   await s.fill('textarea[name="message"]', "Encore moi");

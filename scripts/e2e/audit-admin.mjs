@@ -3,7 +3,7 @@
 //   npm run db:seed-users && node scripts/e2e/audit-admin.mjs http://localhost:3114 1440 900 <outdir>
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { open, sleep } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900", out = "audit"] = process.argv.slice(2);
 if (!/^http:\/\/localhost:\d+$/.test(base)) throw new Error("audit runs against a local server only");
@@ -17,7 +17,7 @@ await b.fill('input[name="email"]', team.owner.email);
 await b.fill('input[name="password"]', team.owner.password);
 await b.click("[data-login]");
 await b.wait("location.pathname === '/admin/mfa'");
-await b.fill('input[name="code"]', totp(team.owner.totpSecret));
+await b.fill('input[name="code"]', await freshCode(team.owner.totpSecret));
 await b.click("[data-verify]");
 await b.wait("location.pathname === '/admin'");
 

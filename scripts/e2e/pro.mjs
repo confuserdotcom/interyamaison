@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -145,7 +145,7 @@ const login = async (who) => {
   await s.click("[data-login]");
   await s.wait("!location.pathname.startsWith('/admin/login')");
   if (who.totpSecret) {
-    await s.fill('input[name="code"]', totp(who.totpSecret));
+    await s.fill('input[name="code"]', await freshCode(who.totpSecret));
     await s.click("[data-verify]");
     await s.wait("location.pathname === '/admin'");
   }

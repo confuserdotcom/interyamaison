@@ -9,7 +9,7 @@
 // site's funnel, its sources and pages, and exports them.
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
-import { totp } from "./totp.mjs";
+import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900", ph = "http://localhost:3199"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -79,7 +79,7 @@ await m.fill('input[name="email"]', team.manager.email);
 await m.fill('input[name="password"]', team.manager.password);
 await m.click("[data-login]");
 await m.wait("!location.pathname.startsWith('/admin/login')");
-await m.fill('input[name="code"]', totp(team.manager.totpSecret));
+await m.fill('input[name="code"]', await freshCode(team.manager.totpSecret));
 await m.click("[data-verify]");
 await m.wait("location.pathname === '/admin'");
 await m.go(`${base}/admin/dashboard`);
