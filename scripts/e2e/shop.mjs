@@ -130,7 +130,7 @@ function digits(text) {
 async function storedSubtotal(ref) {
   let st;
   try {
-    st = supabaseStatus();
+    st = await supabaseStatus();
   } catch {
     return undefined;
   }

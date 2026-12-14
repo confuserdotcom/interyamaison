@@ -30,7 +30,7 @@ const AFTER = Date.parse("2040-06-01T12:00:00Z");
 
 // the local database only: this script writes rows
 const db = () => {
-  const st = supabaseStatus();
+  const st = await supabaseStatus();
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) throw new Error("promotions e2e runs against the local database only");
   return createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 };

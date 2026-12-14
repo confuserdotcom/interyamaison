@@ -21,6 +21,8 @@ const PEOPLE = [
   { key: "staff", email: "atelier@interya.demo", name: "Atelier (démo)", role: "staff", mfa: false },
 ];
 
+// Every call below returns an error in the result instead of throwing, so each one is
+// checked: a failure must stop the script here, not leave a half-built team and exit 0.
 const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
 if (le) throw le;
 const result = {};
@@ -28,12 +30,13 @@ for (const p of PEOPLE) {
   const password = pw();
   let user = list.users.find((u) => u.email === p.email);
   if (!user) {
-    const r = await svc.auth.admin.createUser({ email: p.email, password, email_confirm: true });
-    if (r.error) throw r.error;
-    user = r.data.user;
+    const { data: created, error: ce } = await svc.auth.admin.createUser({ email: p.email, password, email_confirm: true });
+    if (ce) throw new Error(`${p.key}: create: ${ce.message}`);
+    user = created.user;
+    if (!user) throw new Error(`${p.key}: createUser returned no user`);
   } else {
-    const r = await svc.auth.admin.updateUserById(user.id, { password });
-    if (r.error) throw r.error;
+    const { error: ue } = await svc.auth.admin.updateUserById(user.id, { password });
+    if (ue) throw new Error(`${p.key}: update: ${ue.message}`);
   }
   const { error: pe } = await svc.from("profiles").upsert({ id: user.id, full_name: p.name, role: p.role, active: true });
   if (pe) throw pe;
@@ -42,7 +45,8 @@ for (const p of PEOPLE) {
     const c = createClient(url, anon, opts);
     const { error: se } = await c.auth.signInWithPassword({ email: p.email, password });
     if (se) throw se;
-    const { data: factors } = await c.auth.mfa.listFactors();
+    const { data: factors, error: fe } = await c.auth.mfa.listFactors();
+    if (fe) throw new Error(`${p.key}: list factors: ${fe.message}`);
     for (const f of factors?.all ?? []) await svc.auth.admin.mfa.deleteFactor({ userId: user.id, id: f.id });
     const { data: en, error: ee } = await c.auth.mfa.enroll({ factorType: "totp", friendlyName: "demo" });
     if (ee) throw ee;
