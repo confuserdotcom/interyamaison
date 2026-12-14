@@ -1,6 +1,6 @@
 # Mirror products in the code, 2026-12-14 (CON-153)
 
-What `SEED_PRODUCTS` in `lib/shop/catalog.ts` says about the four mirrors. The file itself labels names, prices and sizes as **test data**. Nothing here is a verified product spec: it is the list the owner has to confirm, correct or replace.
+What `SEED_PRODUCTS` in `lib/shop/catalog.ts` says about the four mirrors. The file itself labels names, prices and sizes as **test data**. Nothing here is a verified product spec: it is the list the owner has to confirm, correct or replace. The questions below are gathered, for the meeting, in `OWNER_QUESTIONS.md`.
 
 Prices are in MAD. "Studio preset" is the query the product opens the 3D studio with.
 
