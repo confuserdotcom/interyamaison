@@ -4,8 +4,10 @@ import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMon
 import { Bloom, EffectComposer, LUT, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { LookupTexture, ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { Component, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Component, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { posed } from "@/lib/scenePose";
 import { type V3, closeup, lensFov } from "@/lib/closeup";
 import { HOME, ORBIT } from "@/lib/camera";
 import { daylight } from "@/lib/daylight";
@@ -91,7 +93,7 @@ function useWallDrag(start: () => { x: number; y: number }, onPlace: Place, onEn
 }
 
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
+function MirrorRow({ spec, view, onPlace, resolution, hold }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number; hold: boolean }) {
   const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
   const at = spots(spec);
   const hand = useWallDrag(() => ({ x: spec.x, y: spec.y }), onPlace, (moved, dir, hx) => {
@@ -103,7 +105,7 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
   return (
     <group {...hand}>
       {at.map((p, i) => (
-        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} />
+        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} holdReflection={hold} />
       ))}
     </group>
   );
@@ -192,18 +194,26 @@ function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
   const tag = side === "left" ? left - 0.26 : side === "right" ? left + 0.26 : x;
   const tagY = side === "above" ? Math.min(base + h + 0.1, H - 0.08) : base + h / 2;
   const under = base - 0.1;
-  const line = "#7a5c33";
+  // the measuring lines, as one mesh: one draw call instead of six (CON-114)
+  const lines = useMemo(() => {
+    const bars: [V3, V3][] = [
+      [[left, base + h / 2, 0], [0.006, h, 0.002]], [[left, base, 0], [0.06, 0.006, 0.002]], [[left, base + h, 0], [0.06, 0.006, 0.002]],
+    ];
+    if (onWall) bars.push([[x, under, 0], [w, 0.006, 0.002]], [[x - w / 2, under, 0], [0.006, 0.06, 0.002]], [[x + w / 2, under, 0], [0.006, 0.06, 0.002]]);
+    const parts = bars.map(([at, size]) => new THREE.BoxGeometry(...size).translate(...at));
+    const merged = mergeGeometries(parts);
+    for (const part of parts) part.dispose();
+    return merged;
+  }, [left, base, h, onWall, x, under, w]);
+  useEffect(() => () => lines.dispose(), [lines]);
   return (
     <group position={[0, 0, 0.012]}>
-      <Box at={[left, base + h / 2, 0]} size={[0.006, h, 0.002]} color={line} />
-      <Box at={[left, base, 0]} size={[0.06, 0.006, 0.002]} color={line} />
-      <Box at={[left, base + h, 0]} size={[0.06, 0.006, 0.002]} color={line} />
+      <mesh geometry={lines} castShadow receiveShadow>
+        <meshStandardMaterial color="#7a5c33" roughness={0.85} />
+      </mesh>
       <Label at={[tag, tagY, 0.001]} text={`${side === "above" ? "h " : ""}${Math.round(b.h)} cm`} />
       {onWall && (
         <>
-          <Box at={[x, under, 0]} size={[w, 0.006, 0.002]} color={line} />
-          <Box at={[x - w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
-          <Box at={[x + w / 2, under, 0]} size={[0.006, 0.06, 0.002]} color={line} />
           <Label at={[x, under - 0.08, 0.001]} text={`${Math.round(b.w)} cm`} />
           <Label at={[side === "above" ? x : tag, base / 2, 0.03]} text={`↕ ${Math.round(b.y)} cm`} soft />
         </>
@@ -307,6 +317,44 @@ function Budget({ tier }: { tier: number }) {
     };
     return () => { delete w.__studioCost; };
   }, [get, tier]);
+  return null;
+}
+
+/**
+ * The sun's shadow map is redrawn only when the room changes, never because the camera moved: it
+ * looks the same from every angle, and redrawing it costs one draw call per shadow-casting mesh on
+ * every frame of an orbit (CON-114). Checked just before each picture is drawn (scene.onBeforeRender,
+ * which three calls before the shadow pass), so the last frame of a move, a swing or a set fading in
+ * already has its shadow. Once the sun is down the map stops updating, as before.
+ * The light keeps `shadow.autoUpdate` off; a light rebuilt for a new map size counts as a change.
+ */
+function SunShadow({ sun, up }: { sun: RefObject<THREE.DirectionalLight | null>; up: boolean }) {
+  const get = useThree((s) => s.get);
+  const isUp = useRef(up);
+  // set at commit, before the frame the change asks for is drawn
+  useLayoutEffect(() => { isUp.current = up; }, [up]);
+  // a new frame has begun: the room is looked at once in it (set before every other frame callback)
+  const fresh = useRef(false);
+  useFrame(() => { fresh.current = true; }, -1001);
+  useEffect(() => {
+    const { scene } = get();
+    const seen = { pose: [] as number[], up: false };
+    const before = scene.onBeforeRender;
+    scene.onBeforeRender = function (...args) {
+      before.apply(this, args);
+      const light = sun.current;
+      // Only the frame's first pass that can draw shadows is looked at. The others change the room
+      // for themselves and put it back: the mirror's reflection hides its own glass (it turns
+      // shadows off for that pass), the ambient occlusion's transparency passes hide every opaque
+      // mesh. Read there, those changes would redraw the shadow on every frame.
+      if (!light || !fresh.current || !get().gl.shadowMap.autoUpdate) return;
+      fresh.current = false;
+      const moved = posed(scene, seen.pose);
+      if (isUp.current && (moved || !seen.up)) light.shadow.needsUpdate = true;
+      seen.up = isUp.current;
+    };
+    return () => { scene.onBeforeRender = before; };
+  }, [get, sun]);
   return null;
 }
 
@@ -452,6 +500,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const stand = standings(spec, people.heights.length, people.active, standDistance(spec.room));
   const showPeople = !piece && (view.figure || people.eye);
   const eye: Eye | null = !piece && people.eye ? { ...stand[people.active], height: people.heights[people.active] } : null;
+  const sun = useRef<THREE.DirectionalLight>(null);
   const [tier, setTier] = useState(START_TIER);
   // a step pinned from the link holds still: the frame-rate monitor leaves it alone
   const [pinned, setPinned] = useState(false);
@@ -517,17 +566,18 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
         {/* the sun through the window: one soft shadow that follows the hour (its direction, how
             dark, how soft). Its blur is set in cm on the floor and turned into texels for the map
-            size, held between 2 and 5 (wider PCF blur costs more taps than it is worth). Once the sun is down the shadow map stops updating, so there is
-            no shadow pass at night; castShadow itself stays on, because switching it recompiles every
+            size, held between 2 and 5 (wider PCF blur costs more taps than it is worth). The map is redrawn
+            only when the room changes, and not at all once the sun is down (SunShadow); castShadow itself stays on, because switching it recompiles every
             material in the room (a visible stall the first time the hour crosses sunrise or sunset). */}
         <directionalLight
-          key={q.shadow}
-          position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow shadow-autoUpdate={day.sun > 0.02}
+          key={q.shadow} ref={sun}
+          position={sunAt} intensity={mood.sun * day.sun} color={day.sunColor} castShadow shadow-autoUpdate={false}
           shadow-mapSize={[q.shadow, q.shadow]} shadow-bias={-0.0006} shadow-normalBias={0.01}
           shadow-radius={Math.min(5, Math.max(2, (day.shadowSoft / 100) * (q.shadow / (2 * half)) / 2))}
           shadow-intensity={day.shadowDark}
           shadow-camera-left={-half} shadow-camera-right={half} shadow-camera-top={Math.max(3, rb.height / 100)} shadow-camera-bottom={-1}
         />
+        <SunShadow sun={sun} up={day.sun > 0.02} />
 
         {/* a fill from the mirror's side: it lights what the glass looks at */}
         <directionalLight position={[0.8, 2.2, -2]} intensity={1.2 * day.ambient * (1 - 0.6 * day.lamps) + 0.25} color={day.lamps > 0.5 ? "#ffd9a8" : "#ffffff"} />
@@ -540,7 +590,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} setUrl={setUrl} onSet={setSetShown} />
+        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} clear={!piece && spec.mount === "floor" ? spec.width / 200 : 0} setUrl={setUrl} onSet={setSetShown} />
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <ContactShadows
           // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
@@ -551,7 +601,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         />
         {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
           <>
-            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
+            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} hold={q.reflectStatic} />
             <Shots spec={spec} close={close} eye={eye} />
           </>
         )}

@@ -74,9 +74,12 @@ export function ChoiceCards<T extends string = string>({
             type="radio"
             name={name}
             value={c.value}
-            checked={value === c.value}
+            // controlled only when the page holds the state; otherwise `value` is the starting
+            // choice and the browser keeps the pick (a locked `checked` made the card unclickable)
+            {...(onChange
+              ? { checked: value === c.value, onChange: () => onChange(c.value as T) }
+              : { defaultChecked: value === c.value })}
             disabled={c.disabled}
-            onChange={onChange ? () => onChange(c.value as T) : undefined}
             {...(label ? { "aria-label": label } : null)}
             {...inputProps}
             {...(perInput?.[c.value] as Record<string, string> | undefined)}

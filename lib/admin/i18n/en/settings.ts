@@ -237,4 +237,5 @@ export const SETTINGS: Record<string, string> = {
   "L'ICE compte 15 chiffres.": "The ICE has 15 digits.",
   "Des chiffres seulement, 12 au plus.": "Digits only, 12 at most.",
   "Choisissez un taux.": "Choose a rate.",
+  " (vous)": " (you)",
 };

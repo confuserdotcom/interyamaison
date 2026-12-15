@@ -255,7 +255,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             {agenda.map((a) => (
               <li key={a.key} className="w-64 shrink-0 snap-start">
                 <Link href={a.href} {...a.hook}
-                  className="flex h-full min-h-16 gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] p-3 transition-colors hover:border-[var(--color-border-emphasized)] focus-visible:outline-2 focus-visible:outline-offset-2">
+                  className="flex h-full min-h-16 gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-3 transition-colors hover:border-[var(--color-border-emphasized)] focus-visible:outline-2 focus-visible:outline-offset-2">
                   <a.I aria-hidden="true" strokeWidth={1.75} size={18} className="mt-0.5 shrink-0 text-[var(--color-icon-secondary)]" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold tabular-nums">{a.time}</span>
@@ -284,14 +284,14 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             <Link className="link inline-flex min-h-11 items-center" href="/admin/requests">{t("Ouvrir la boîte de réception")}</Link>
           </div>
         ) : (
-          <div className="grid gap-6">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
             {groups.map((gr) => (
               <div key={gr.bucket} data-bucket={gr.bucket}>
                 <h3 className={`mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide ${gr.bucket === "late" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
                   {t(HEADING[gr.bucket])}
                   <span className="rounded-full bg-[var(--color-background-muted)] px-2 text-xs leading-5 tabular-nums text-[var(--color-text-primary)]">{gr.rows.length}</span>
                 </h3>
-                <ul data-stagger className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)]">
+                <ul data-stagger className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
                   {gr.rows.map((r) => <TodoRow key={r.key} r={r} t={t} />)}
                 </ul>
               </div>

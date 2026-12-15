@@ -38,7 +38,7 @@ export default async function AiSettings() {
           <h2 id="ai-now" className="text-base font-semibold text-[var(--color-text-primary)]">{t("Fournisseurs")}</h2>
           <p className={metaLook}>{t("Les clés se mettent dans Vercel (jamais ici). Changer de fournisseur, c'est changer de clé : rien d'autre. Sans clé, tout continue à marcher avec les messages types et les prompts à copier.")}</p>
         </div>
-        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-0">
           <li data-ai-text={text?.id ?? "off"} className="flex flex-col gap-1.5 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="font-semibold text-[var(--color-text-primary)]">{t("Textes")}</strong>

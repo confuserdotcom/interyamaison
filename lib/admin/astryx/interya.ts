@@ -1,7 +1,8 @@
 /**
  * The admin's Astryx theme (ADR 0004, ADR 0011): Astryx's neutral black and white scheme. The
  * brand (warm browns, brass, its typefaces) stays on the public site; the admin is a work tool,
- * so ink is the accent and colour is left to status. Values match app/admin/tokens.css so old
+ * so ink is the accent and colour is left to status. ADR 0016 adds the Shopify-admin layout of
+ * surfaces: a grey frame, a lighter grey canvas, white cards. Values match app/admin/tokens.css so old
  * and new screens agree while the redesign moves page by page. Each pair is [light, dark].
  *
  * This is the SOURCE. The admin loads the BUILT files in ./built (interya.js, interya.css), so
@@ -25,11 +26,11 @@ export const interyaTheme = defineTheme({
     "--color-on-accent": ["#ffffff", "#111111"],
     "--color-accent-muted": ["#ededed", "#2a2a2a"],
 
-    "--color-background-body": ["#f7f7f7", "#111111"],
-    "--color-background-surface": ["#ffffff", "#1a1a1a"],
-    "--color-background-card": ["#ffffff", "#1a1a1a"],
-    "--color-background-popover": ["#ffffff", "#232323"],
-    "--color-background-muted": ["#f0f0f0", "#232323"],
+    "--color-background-body": ["#f1f1f1", "#161616"],
+    "--color-background-surface": ["#ffffff", "#1f1f1f"],
+    "--color-background-card": ["#ffffff", "#1f1f1f"],
+    "--color-background-popover": ["#ffffff", "#2a2a2a"],
+    "--color-background-muted": ["#f3f3f3", "#262626"],
     "--color-background-inverted": ["#171717", "#f2f2f2"],
 
     "--color-text-primary": ["#171717", "#f2f2f2"],
@@ -37,7 +38,7 @@ export const interyaTheme = defineTheme({
     "--color-icon-primary": ["#171717", "#f2f2f2"],
     "--color-icon-secondary": ["#666666", "#a3a3a3"],
 
-    "--color-border": ["#e5e5e5", "#333333"],
+    "--color-border": ["#e3e3e3", "#333333"],
     "--color-border-emphasized": ["#d0d0d0", "#444444"],
 
     "--color-success": ["#276b3f", "#7fcb9e"],
@@ -46,6 +47,10 @@ export const interyaTheme = defineTheme({
     "--color-error-muted": ["#fbe9e6", "#3a1f1a"],
     "--color-info": ["#1e5a8a", "#93bde3"],
     "--color-info-muted": ["#e3eef7", "#1b2733"],
+
+    // Shopify-admin proportions (ADR 0016): 12 px cards and panels, 8 px controls.
+    "--radius-element": "0.5rem",
+    "--radius-container": "0.75rem",
 
     // The device's own UI font (SF on Apple, Segoe on Windows, Roboto on Android): nothing to
     // download, and it reads as the system the staff already know.

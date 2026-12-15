@@ -1,17 +1,17 @@
 "use client";
 
-import { MeshReflectorMaterial } from "@react-three/drei";
 import { bevelStrip } from "@/lib/bevel";
 import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
-import { FRONT_BAND, FRONT_GLOW, glowBand, ledLevels, ringBand } from "@/lib/glow";
+import { FRONT_GLOW, FRONT_STRIP, glowBand, ledLevels, ringBand } from "@/lib/glow";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, type ToneId, glassDepth, hasPanel, isOpen, offset, outerOutline, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
+import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, type ToneId, glassDepth, hasPanel, isOpen, offset, outerOutline, perimeter, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
 import { type Real, useReal } from "./materials";
+import { MirrorGlass } from "./MirrorGlass";
 
 const FRAME: Record<FrameId, { color: string; metalness: number; roughness: number }> = {
   brass: { color: "#b8935a", metalness: 1, roughness: 0.32 },
@@ -20,6 +20,10 @@ const FRAME: Record<FrameId, { color: string; metalness: number; roughness: numb
   // powder coat: a satin paint on metal, not a polished metal
   black: { color: "#1f1c1a", metalness: 0.15, roughness: 0.62 },
 };
+/** m: how far in front of the glass the front LEDs' room light sits; further out, its pool on the wall and counter is wider and softer */
+const FRONT_THROW = 0.6;
+/** candela per metre of LED at full `room` level */
+const ROOM_LIGHT = 0.4;
 const TINT: Record<GlassId, string> = { clear: "#ffffff", bronze: "#e0b98c", smoked: "#8f8a86" };
 export const TONE: Record<ToneId, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff" };
 
@@ -97,6 +101,8 @@ type Props = {
   night?: number;
   kick: Kick;
   resolution: number;
+  /** keep the reflection still while the camera moves (lib/quality.ts reflectStatic) */
+  holdReflection?: boolean;
 };
 
 /** m from the wall to the panel's face: just behind the glass, which sits on it (CON-71) */
@@ -106,7 +112,7 @@ const LINE_WIDTH = 0.008, LINE_DEPTH = FRAME_DEPTH * 0.7;
 /** an open frame's spacer (CON-84): a small bar from the glass's edge to the frame, m */
 const SPACER = 0.012;
 
-export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution }: Props) {
+export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution, holdReflection = false }: Props) {
   const h = spec.height / 100;
   const pivot = useRef<THREE.Group>(null);
   const mist = useRef<THREE.MeshBasicMaterial>(null);
@@ -168,7 +174,9 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       // a frameless mirror still has a body: the glass on its backing
       slab: new THREE.ExtrudeGeometry(toShape(o), { ...extrude, bevelSize: 0.0015, bevelThickness: 0.0015, depth: 0.012 }),
       ledGlow: band(o, FRONT_GLOW),
-      ledStrip: band(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]),
+      ledStrip: band(o, FRONT_STRIP),
+      // metres of LED: the light the band throws into the room grows with it
+      ledLength: perimeter(o),
       halo,
     };
   }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, framed]);
@@ -268,10 +276,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           )}
 
           <mesh geometry={spec.bevel ? geo.face : geo.pane} position={[0, 0, glassZ]}>
-            <MeshReflectorMaterial
-              resolution={resolution} mirror={1} mixStrength={1} mixBlur={0} blur={0}
-              color={TINT[spec.glass]} metalness={0} roughness={1}
-            />
+            <MirrorGlass resolution={resolution} color={TINT[spec.glass]} hold={holdReflection} />
           </mesh>
 
           {/* the chamfer: the glass drops towards its edge and catches the light at an angle */}
@@ -287,8 +292,13 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
                 <meshBasicMaterial color={hot(tone, 1.2)} vertexColors transparent opacity={led.stripGlow} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
               </mesh>
               <mesh geometry={geo.ledStrip} ref={inGlass}>
-                <meshBasicMaterial color={hot(tone, led.strip)} toneMapped={false} />
+                <meshBasicMaterial color={hot(tone, led.strip)} vertexColors toneMapped={false} />
               </mesh>
+              {/* a front-lit mirror is a lamp: at night it lights the basin, the counter and the
+                  wall around it, and the glass shows that lit room back (CON-129) */}
+              {led.room > 0 && (
+                <pointLight position={[0, 0, FRONT_THROW]} color={tone} intensity={led.room * geo.ledLength * ROOM_LIGHT} distance={0} decay={2} />
+              )}
             </group>
           )}
 

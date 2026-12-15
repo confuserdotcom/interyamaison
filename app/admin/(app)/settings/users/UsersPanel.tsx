@@ -24,12 +24,12 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3" aria-labelledby="u-team">
         <h2 id="u-team" className="text-base font-semibold text-[var(--color-text-primary)]">{t("L'équipe")}</h2>
-        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-0">
           {people.map((p) => (
             <li key={p.id} data-person={p.email} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <strong className="font-semibold text-[var(--color-text-primary)]">{p.full_name}{p.id === me && " (vous)"}</strong>
+                  <strong className="font-semibold text-[var(--color-text-primary)]">{p.full_name}{p.id === me && t(" (vous)")}</strong>
                   <span className={metaLook}>{p.email}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-1.5">

@@ -186,6 +186,8 @@ export function distances(b: Box, furniture: Furniture | null, wall: Wall = WALL
 /** the furniture against the wall of a room, for snapping and "centre on the furniture" */
 export function furnitureOf(room: RoomId, wall: Wall = WALL): Furniture | null {
   const r = ROOMS[room];
+  // a counter runs the wall, as far as a mirror can slide (10 cm from each end)
+  if (r.counter) return { x: 0, w: wall.width - 20, top: r.surface };
   // on a narrow wall the furniture is narrower too, leaving 15 cm at each end (as the 3D room draws it)
   return r.under ? { x: 0, w: Math.min(r.under, wall.width - 30), top: r.surface } : null;
 }

@@ -73,9 +73,18 @@ export type RoomDef = {
   /** where a hung mirror's bottom edge starts, in cm from the floor */
   y: number;
   mount: "wall" | "floor";
-  /** width, in cm, of the furniture standing against the wall at its middle (none in a salon or a shop) */
+  /** width, in cm, of the furniture standing against the wall at its middle (none in a shop) */
   under?: number;
+  /**
+   * the furniture is a counter running the wall's length, 10 cm short of each end (a salon's
+   * styling stations): a standing mirror stands on it, never on the floor (CON-127)
+   */
+  counter?: true;
 };
+
+/** what the visitor calls a standing mirror in this room: on the counter in a salon, on the floor elsewhere */
+export const mountKey = (mount: "wall" | "floor", room: RoomId): "wall" | "floor" | "counter" =>
+  mount === "floor" && ROOMS[room].counter ? "counter" : mount;
 
 export const ROOMS: Record<RoomId, RoomDef> = {
   living: { floor: "herringbone", wall: "cream", surface: 84, y: 100, mount: "wall", under: 130 },
@@ -83,6 +92,6 @@ export const ROOMS: Record<RoomId, RoomDef> = {
   bath: { floor: "zellige", wall: "mist", surface: 108, y: 115, mount: "wall", under: 130 },
   bedroom: { floor: "oak", wall: "linen", surface: 84, y: 98, mount: "wall", under: 130 },
   office: { floor: "oak", wall: "sage", surface: 74, y: 92, mount: "wall", under: 170 },
-  salon: { floor: "terrazzo", wall: "cream", surface: 84, y: 96, mount: "wall" },
+  salon: { floor: "terrazzo", wall: "cream", surface: 84, y: 96, mount: "wall", counter: true },
   shop: { floor: "concrete", wall: "cream", surface: 0, y: 40, mount: "floor" },
 };
