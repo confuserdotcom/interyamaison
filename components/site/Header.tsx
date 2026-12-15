@@ -15,7 +15,7 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
   const c = shopCopy[lang].nav;
   const t = dicts[lang];
   const b = await getBusiness();
-  const wa = whatsappLink(b, lang === "fr" ? "Bonjour Interya !" : "Hello Interya!");
+  const wa = whatsappLink(b, t.nav.hello);
   const at = `${home}${path}`;
   const current = (href: string) => {
     if (at === href) return true;
@@ -25,7 +25,7 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
   };
   const items = [
     { href: `${home}/catalogue`, label: c.shop },
-    { href: `${home}/creer`, label: lang === "fr" ? "Créer en 3D" : "Design in 3D" },
+    { href: `${home}/creer`, label: t.nav.design3d },
     { href: `${home}/photo`, label: c.photo },
     { href: `${home}/atelier`, label: c.atelier },
   ].map((i) => ({ ...i, current: current(i.href) }));
@@ -33,7 +33,7 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
     <header className="site-header" data-site-header data-tone={tone}>
       <div className="wrap site-header-row">
         <Link href={home} className="site-wordmark" aria-label="Interya"><Wordmark /></Link>
-        <nav className="site-nav" aria-label={lang === "fr" ? "Principal" : "Main"}>
+        <nav className="site-nav" aria-label={t.nav.main}>
           {items.map((i) => (
             <Link key={i.href} href={i.href} aria-current={i.current ? "page" : undefined}>{i.label}</Link>
           ))}

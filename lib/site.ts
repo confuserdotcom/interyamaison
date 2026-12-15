@@ -22,7 +22,7 @@ const fr = {
     description:
       "Atelier de décoration à Oujda : miroirs, supports et tableaux prêts à poser ou sur mesure. Composez votre pièce et prenez rendez-vous au showroom.",
   },
-  nav: { ways: "Commander", custom: "Sur mesure", rooms: "Inspirations", book: "Prendre rendez-vous", skip: "Aller au contenu" },
+  nav: { ways: "Commander", custom: "Sur mesure", rooms: "Inspirations", book: "Prendre rendez-vous", skip: "Aller au contenu", design3d: "Créer en 3D", main: "Principal", hello: "Bonjour Interya !" },
   hero: {
     h1: ["Le miroir que ", "votre mur", " attendait."],
     sub: "Atelier de décoration à Oujda. Miroirs, supports et tableaux : choisissez une pièce prête à poser, ou composez la vôtre.",
@@ -207,7 +207,8 @@ const fr = {
     subject: "Demande de rendez-vous",
     pay: "Paiement par carte, par virement ou à la livraison.",
   },
-  footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue", photos: "Photos d’illustration : Wikimedia Commons et images générées par IA." },
+  footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue", photos: "Photos d’illustration : Wikimedia Commons et images générées par IA.",
+    marquee: ["Fait main à Oujda", "Miroirs", "Néons", "Bois", "Sur mesure"], talk: "Parlons de votre mur.", write: "Nous écrire", shop: "Boutique", help: "Aide", legal: "Légal" },
 };
 
 const en: typeof fr = {
@@ -216,7 +217,7 @@ const en: typeof fr = {
     description:
       "A decoration workshop in Oujda: mirrors, stands and framed art, ready to hang or made to measure. Compose your piece and book a showroom visit.",
   },
-  nav: { ways: "Ordering", custom: "Made to measure", rooms: "Ideas", book: "Book a visit", skip: "Skip to content" },
+  nav: { ways: "Ordering", custom: "Made to measure", rooms: "Ideas", book: "Book a visit", skip: "Skip to content", design3d: "Design in 3D", main: "Main", hello: "Hello Interya!" },
   hero: {
     h1: ["The mirror ", "your wall", " was waiting for."],
     sub: "A decoration workshop in Oujda. Mirrors, stands and framed art: pick a piece that is ready to hang, or compose your own.",
@@ -399,7 +400,8 @@ const en: typeof fr = {
     subject: "Appointment request",
     pay: "Pay by card, by bank transfer or on delivery.",
   },
-  footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Illustration photos: Wikimedia Commons and AI-generated images." },
+  footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Illustration photos: Wikimedia Commons and AI-generated images.",
+    marquee: ["Handmade in Oujda", "Mirrors", "Neon", "Wood", "Made to measure"], talk: "Let’s talk about your wall.", write: "Write to us", shop: "Shop", help: "Help", legal: "Legal" },
 };
 
 export type Dict = typeof fr;
