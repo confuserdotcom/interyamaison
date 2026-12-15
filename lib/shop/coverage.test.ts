@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { MIN, REQUIRED } from "@/lib/ai/shotPlan";
 import { checkBatch } from "@/scripts/catalogue/batch.mjs";
-import type { Img, OptionRule, Product } from "./catalog";
+import type { Img, OptionRule, Product, ProposedImg } from "./catalog";
 import { SEED_PRODUCTS } from "./catalog";
 import { COVERAGE_CAP, coverage, lookingKeys, worklistItem } from "./coverage";
 
@@ -55,7 +55,7 @@ describe("coverage", () => {
   });
 
   test("proposed pictures count, unless asked not to", () => {
-    const proposed = [{ ...pic("packshot", {}), shot: "packshot", source: "render" as const, sha256: "a".repeat(64), bytes: 1 }];
+    const proposed: ProposedImg[] = [{ src: "p.png", w: 2000, h: 2500, shot: "packshot", shows: {}, source: "render", sha256: "a".repeat(64), bytes: 1 }];
     expect(coverage({ ...P, proposed }, ["packshot"]).total).toBe(0);
     expect(coverage({ ...P, proposed }, ["packshot"], { proposed: false }).total).toBe(8);
   });
