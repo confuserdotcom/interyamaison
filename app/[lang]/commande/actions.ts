@@ -9,6 +9,7 @@ import {
 } from "@/lib/shop/order";
 import type { PaymentId } from "@/lib/shop/settings";
 import { supabaseService } from "@/lib/supabase/service";
+import { SITE_URL } from "@/lib/site";
 
 export type PlaceResult =
   | { ok: true; ref: string; stored: boolean; lines: CartLine[]; totals: Totals; payment: PaymentId; message: string }
@@ -64,7 +65,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   const mail = emailSender();
   if (mail) {
     const b = await getBusiness();
-    const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.promo ? ` (promo « ${l.promo.name} » : −${mad(l.promo.off * l.qty)}, prix catalogue ${mad((l.was ?? l.unit) * l.qty)})` : ""}${l.upload ? `\n   image : ${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
+    const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.promo ? ` (promo « ${l.promo.name} » : −${mad(l.promo.off * l.qty)}, prix catalogue ${mad((l.was ?? l.unit) * l.qty)})` : ""}${l.upload ? `\n   image : ${SITE_URL}${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
     const text = `Nouvelle commande ${ref}${stored ? "" : " (NON enregistrée en base)"}\n\n${c.name} — ${c.phone}${c.email ? ` — ${c.email}` : ""}\n${c.city}, ${c.address ?? ""}\nLivraison : ${c.zone} — Paiement : ${c.payment}\n\n${rows}\n\nTotal ${mad(t.total)} (livraison ${mad(t.delivery)})${t.deposit ? `, acompte ${mad(t.deposit)}` : ""}\n${c.note ? `\nNote : ${c.note}` : ""}`;
     await mail.send({ to: b.email, subject: `Commande ${ref} — ${mad(t.total)} — ${c.name}`, text, html: `<pre style="font:14px/1.5 system-ui">${text.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</pre>`, replyTo: c.email || undefined })
       .catch((e) => console.error("[placeOrder] email failed:", e instanceof Error ? e.message : e));

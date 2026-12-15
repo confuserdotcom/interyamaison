@@ -5,6 +5,8 @@ import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
 import { supabaseService } from "@/lib/supabase/service";
 import { headers } from "next/headers";
+import { SITE_URL } from "@/lib/site";
+import { photoRef } from "@/lib/uploads/photo";
 
 const leadSchema = z.object({
   kind: z.enum(["contact", "photo", "assistant"]),
@@ -32,7 +34,7 @@ export async function sendLead(input: unknown): Promise<LeadResult> {
   let stored = false;
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
     const { error } = await supabaseService().from("leads").insert({
-      kind: l.kind, name: l.name, phone: l.phone, message: l.message || null, upload: l.upload || null, analysis: (l.analysis ?? null) as never,
+      kind: l.kind, name: l.name, phone: l.phone, message: l.message || null, upload: photoRef(l.upload), analysis: (l.analysis ?? null) as never,
     });
     stored = !error;
     if (error) console.error("[sendLead]", error.message);
@@ -40,7 +42,7 @@ export async function sendLead(input: unknown): Promise<LeadResult> {
   const mail = emailSender();
   if (mail) {
     const b = await getBusiness();
-    const text = `Nouvelle demande (${l.kind})\n\n${l.name} — ${l.phone}\n\n${l.message ?? ""}${l.upload ? `\n\nImage : ${l.upload}` : ""}`;
+    const text = `Nouvelle demande (${l.kind})\n\n${l.name} — ${l.phone}\n\n${l.message ?? ""}${photoRef(l.upload) ? `\n\nImage : ${SITE_URL}${photoRef(l.upload)}` : ""}`;
     await mail.send({ to: b.email, subject: `Demande ${l.kind} — ${l.name}`, text, html: `<pre style="font:14px/1.5 system-ui">${text.replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]!)}</pre>` })
       .catch((e) => console.error("[sendLead] email:", e instanceof Error ? e.message : e));
   }

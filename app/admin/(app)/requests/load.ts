@@ -5,6 +5,7 @@ import { type InboxItem, type InboxKind, type InboxQuery, INBOX_KINDS, isInboxLa
 import { SOURCE, STATUS, type Source, type Status, searchFilter } from "@/lib/requests/labels";
 import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
+import { photoRef } from "@/lib/uploads/photo";
 
 // Reads the Inbox's five sources (CON-41) and turns their rows into InboxItems. Each source is
 // read on its own, in parallel, at most LIMIT rows: an atelier's inbox never holds more, and the
@@ -65,7 +66,7 @@ async function leads(sb: Sb, q: InboxQuery, now: Date): Promise<(InboxItem & { l
       key: `lead:${l.id}`, kind: "lead", ref: null, who: l.name ?? fr("Sans nom"), phone: l.phone,
       summary: l.message ?? null, at: l.created_at, status, late: isInboxLate("lead", status, l.created_at, false, now),
       href: "", tags: [{ label: LEAD_KIND[l.kind] ?? l.kind }],
-      lead: { kind: l.kind, upload: l.upload, ai: a?.summary_fr ?? null, handled: l.handled },
+      lead: { kind: l.kind, upload: photoRef(l.upload), ai: a?.summary_fr ?? null, handled: l.handled },
     };
   });
 }
