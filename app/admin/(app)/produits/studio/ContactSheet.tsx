@@ -44,7 +44,7 @@ export async function ContactSheet() {
       <p className="help">
         {total
           ? t.n(total, "{n} photo proposée. Publiez celles qui montrent exactement la pièce (même forme, mêmes lettres, lignes droites, lumière chaude) et exactement les choix indiqués ; retirez les autres.", "{n} photos proposées. Publiez celles qui montrent exactement la pièce (même forme, mêmes lettres, lignes droites, lumière chaude) et exactement les choix indiqués ; retirez les autres.")
-          : t("Aucune photo proposée pour l’instant. Lancez node scripts/photos/generate.mjs --upload, ou importez un lot de rendus avec node scripts/catalogue/import-batch.mjs, sur l’ordinateur de l’atelier.")}
+          : t("Aucune photo proposée pour l’instant. Lancez le script de photos, ou importez un lot de rendus, sur l’ordinateur de l’atelier (docs/catalogue/RENDERS.md).")}
       </p>
       {rows.filter((r) => r.pics.length).map(({ p, pics, missing }) => (
         <section key={p.slug} className="card stack">

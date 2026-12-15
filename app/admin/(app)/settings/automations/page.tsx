@@ -41,7 +41,7 @@ export default async function Automations() {
         )}
         {mail && !clock && (
           <p className="rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)]" role="status" data-clock-off>
-            {t("La vérification de chaque heure n'est pas encore branchée (CRON_SECRET dans Vercel et GitHub). En attendant, utilisez « Envoyer maintenant ».")}
+            {t("La vérification de chaque heure n'est pas encore branchée : sa clé manque dans Vercel et GitHub (docs/admin-setup.md). En attendant, utilisez « Envoyer maintenant ».")}
           </p>
         )}
         <RunNow disabled={!mail} />

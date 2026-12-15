@@ -33,7 +33,7 @@ export const SETTINGS: Record<string, string> = {
   "Activée": "On",
   "Ce que l'admin envoie tout seul. Chaque envoi part une seule fois ; une vérification a lieu chaque heure, heure d'Oujda.": "What the admin sends on its own. Each message goes out once; a check runs every hour, Oujda time.",
   "Les e-mails ne sont pas encore branchés : rien ne part tant que la clé n'est pas dans Vercel. Les listes de l'accueil restent à jour.": "E-mails are not connected yet: nothing goes out until the key is in Vercel. The lists on Today stay up to date.",
-  "La vérification de chaque heure n'est pas encore branchée (CRON_SECRET dans Vercel et GitHub). En attendant, utilisez « Envoyer maintenant ».": "The hourly check is not connected yet (CRON_SECRET in Vercel and GitHub). Until then, use “Send now”.",
+  "La vérification de chaque heure n'est pas encore branchée : sa clé manque dans Vercel et GitHub (docs/admin-setup.md). En attendant, utilisez « Envoyer maintenant ».": "The hourly check is not connected yet: its key is missing in Vercel and GitHub (docs/admin-setup.md). Until then, use “Send now”.",
   "Arrêtée": "Off",
   "Dernier envoi : {date}": "Last sent: {date}",
   "Rien envoyé pour l'instant.": "Nothing sent yet.",
