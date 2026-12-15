@@ -22,7 +22,7 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 | Studio request to admin inbox, both sizes | `npm run e2e:requests` | automatic: CI job "database e2e" (CON-44). Fails when a studio button it uses is renamed or moved. |
 | The other e2e for what changed | see `../runbooks/testing.md`, "Which tests to run" | by hand |
 | Preview checked | Vercel preview, phone and desktop, fr and en | by hand |
-| 3D studio cost: every room at every quality step within its draw-call and triangle budget | `npm run e2e:budget` | automatic on a pull request that changes what the studio draws (a file the studio imports, a room set, its tools or the dependencies, found by `scripts/e2e/studio-touched.mjs`); other pull requests skip it, the nightly run covers main (CON-190). A failure names the room, the tier and the count. About 3 minutes. |
+| 3D studio cost: every room at every quality step within its draw-call and triangle budget | `npm run e2e:budget` | automatic on a pull request that changes what the studio draws (a file the studio imports, a room set, its tools or the dependencies, found by `scripts/e2e/studio-touched.mjs`); other pull requests skip it, the nightly run covers main (CON-190). A failure names the room, the tier and the count. About 7.5 minutes in CI (the limit is 10). |
 | Owner's review | — | the owner merges |
 
 ## Every night, on `main`
