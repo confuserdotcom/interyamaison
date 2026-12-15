@@ -4,6 +4,8 @@ ADR 0013 sets the rules, ADR 0015 the delivery. This page is the round trip: whi
 
 ## The round trip, in four commands
 
+Once per machine, fetch what the renderer photographs with (about 60 MB, kept outside the repo in `~/Library/Caches/interya-renders`, each file checked against Poly Haven's MD5): `node scripts/renders/hdri.mjs`.
+
 ```sh
 npm run catalogue:worklist -- --test miroir-rond-led --out wl.json     # 1. what is missing (--test: the test catalogue; without it, the live one)
 blender -b --factory-startup -P scripts/renders/render.py -- wl.json renders/lune   # 2. render it, writes renders/lune/batch.json
@@ -12,7 +14,16 @@ node scripts/catalogue/import-batch.mjs renders/lune --upload           # 3b. li
 ```
 
 1. **Worklist.** For each product, each required shot (`lib/ai/shotPlan.ts` `REQUIRED`) and each configuration that no picture covers yet (`lib/shop/coverage.ts`). Only what shows in a picture counts: size, finish, and every option group unless it is marked invisible (an anti-fog film; in the admin, "invisible" as 5th part of the group's `#` line). Configurations the rules forbid (ADR 0014) are not asked for. Each item is a batch item without `file` and `sha256`; a mirror's item also carries `model`, the mirror exactly as the 3D studio draws it.
-2. **Render.** `scripts/renders/render.py` (Blender 4.2 or later, Cycles) builds each mirror from its `model`: frame, glass, back light at the chosen colour temperature. Studio shots (`packshot`, `angle`, `macro`) are made once per look when every size has the same shape ratio, since a packshot cannot tell 60 cm from 80 cm; room shots are made per size, in the bathroom set `public/rooms/bath.glb`. Options: `--samples 96` (quality), `--preview` (quarter size, 16 samples, no batch.json: to look before a long render), `--slug s`, `--shots packshot,room`. A picture already rendered with the same inputs and the same script is skipped.
+2. **Render.** `scripts/renders/render.py` (Blender 5.3 or later, Cycles) builds each mirror from its `model`, as the atelier makes it: 5 mm float glass with a polished arris and the green of its edge, silvered on the back, on a 3.5 cm stand-off, the frame behind, the LED strip between mirror and wall at the chosen colour temperature. Studio shots (`packshot`, `angle`, `macro`) are made once per look when every size has the same shape ratio, since a packshot cannot tell 60 cm from 80 cm; room shots are made per size, in the bathroom set `public/rooms/bath.glb`. Options: `--samples 256` (quality), `--preview` (half size, 64 samples, no batch.json: to look before a long render), `--slug s`, `--shots packshot,room`. A picture already rendered with the same inputs and the same script is skipped. To render pictures a product already has again (a new pipeline version), add `--redo` to the worklist command.
+
+   **The pictures must pass for photographs.** That is their purpose: a client should not be able to tell them from the atelier's own product photography. What makes them so, and must not be taken out:
+   - *A real room in the mirror.* A mirror shows what is in front of it. Each scene is lit by, and reflects, a photographed interior (an HDRI): a white loft with a window and plants for the studio shots, a sunlit room for the room shot. For angle and macro the interior turns with the camera, so every studio shot shows the same window. A flat colour or a plain wall in front makes the mirror a grey disc: the script warns when an HDRI is missing, and such a render is not for the catalogue.
+   - *Softboxes hidden from the glass.* The studio's lights light the piece but do not show in the mirror, neither as reflection nor through the glass (a mirror is silver behind glass, so the ray that meets a light leaves the glass as transmission).
+   - *Photographed surfaces.* The room's wall, floor and counter are textures of real plaster, tile and marble (Poly Haven, CC0), painted over where a wall would be.
+   - *Light as a photographer has it.* Sun through a window on the right, the sky in the window as soft side light, the HDRI as fill. The LED's halo is a physical light on the wall, with a little lens bloom only on what is far brighter than the wall.
+   - *A camera's traces.* Depth of field at f/4 to f/5.6, a trace of lateral colour at the corners, fine sensor grain. A denoised render is too clean to be a photograph.
+
+   Judge every batch at full size against a real product photograph before importing it. If anything reads as computer graphics, it is not done.
 3. **a. Test catalogue.** `catalogue:fixtures` runs the batch checks against the test products, writes JPEGs named by their hash under `public/catalog/test-renders/<slug>/`, and regenerates `lib/shop/testRenders.ts`. Each alt text says "illustration" and "test render". Commit both. Running it again for a product replaces that product's pictures.
 3. **b. Live catalogue.** Below: the checks, the upload, the approval.
 
@@ -79,6 +90,17 @@ Admin › Produits › Studio photo lists each proposed picture under its produc
 ## AI pictures
 
 `scripts/photos/generate.mjs` (Gemini) makes the same kind of batch: `--batch` copies its product pictures into `<out>/batch/` with a `batch.json` (`source: "ai"`). Then `import-batch.mjs <out>/batch --upload` as above. It no longer uploads by itself (CON-162).
+
+### By hand in the Gemini app (how Lune's test pictures were made, CON-142)
+
+The Blender renders did not pass for photographs, so Lune's pictures were made in the free Gemini app (Nano Banana) and imported as `source: "ai"`. Any product can be done the same way:
+
+1. **Make each shot in Gemini.** Start from a real reference photo of the piece, then build each next shot by attaching the previous picture ("same mirror, same wall, now ..."), so the scene stays the same across shots. One picture per look (e.g. warm and neutral LED); one room picture per size. Name files `<shot>[-<size>]-<finish>.jpeg`.
+2. **Check the size by eye.** Gemini does not hit an exact size. Measure the piece against something of known size in the picture (a basin is about 48 cm). Throw away a picture that shows the wrong size: Lune's 100 cm room came out 80 cm and was not used.
+3. **Upscale.** The free app gives 1K pictures (895×1120, 1344×756); the batch needs at least 2000 px wide. Real-ESRGAN (`realesrgan-ncnn-vulkan -n realesrgan-x4plus -m <its folder>/models`, free, open source) ×4, then blend 80 % upscaled with 20 % plain lanczos resize (keeps the wall grain) and crop to 2000×2500 (4:5) or 2000×1125 (16:9) with sharp.
+4. **Batch and import.** A `batch.json` as above with `"source": "ai"`, then `npm run catalogue:fixtures -- <folder>` for the test catalogue, or `import-batch.mjs` for the live one. `fixtures.mjs` keeps each item's `source`, so the site labels the pictures as illustrations.
+
+Lune still lacks its straight-on packshot and its 100 cm room pictures (Gemini kept giving an angle and an 80 cm mirror); the gallery shows the closest pictures meanwhile (CON-179).
 
 ## When a picture is missing
 
