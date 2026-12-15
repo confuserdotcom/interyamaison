@@ -346,12 +346,6 @@
   .adm .remind-actions { display: flex; gap: 8px; flex: none; }
   .adm .remind-actions form { display: contents; }
   .adm .panel { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--ground); }
-  .adm .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-  .adm .choice { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); font-weight: 500; cursor: pointer; }
-  .adm .choice:hover { border-color: var(--ink-3); }
-  .adm .choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
-  .adm .choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-  .adm .choice:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
   .adm .design { display: grid; gap: 16px; }
   .adm .design-pic { width: 100%; max-width: 220px; height: auto; justify-self: center; background: var(--ground); border-radius: var(--r); }

@@ -2,6 +2,7 @@
 import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { ChoiceCards } from "@/components/admin/ui";
 import { formatMAD } from "@/lib/money";
 import { Alert } from "../../../Alert";
 import { type InvState, cancelInvoice, emailInvoice, issueInvoice } from "../invoiceActions";
@@ -82,20 +83,13 @@ function IssueForm({ orderId, whole, payables, buyer, pro }: { orderId: string; 
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>Ce que la facture couvre</legend>
-        <div className="choices">
-          {whole && (
-            <label className="choice">
-              <input type="radio" name="payment" value="" defaultChecked />
-              <span>Toute la commande</span>
-            </label>
-          )}
-          {payables.map((p, k) => (
-            <label key={p.id} className="choice">
-              <input type="radio" name="payment" value={p.id} defaultChecked={!whole && k === 0} />
-              <span>{p.label}</span>
-            </label>
-          ))}
-        </div>
+        <ChoiceCards
+          name="payment"
+          choices={[
+            ...(whole ? [{ value: "", label: "Toute la commande" }] : []),
+            ...payables.map((p) => ({ value: p.id, label: p.label })),
+          ]}
+        />
         {whole && <p className="help">Toute la commande : une seule facture, avec ce qui est déjà payé et ce qui reste. Un paiement : une facture pour cet argent reçu.</p>}
       </fieldset>
       <label className="field">

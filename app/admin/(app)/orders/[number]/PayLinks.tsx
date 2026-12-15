@@ -2,6 +2,7 @@
 import { Copy, CreditCard, MessageCircle, X } from "lucide-react";
 import { useActionState, useCallback, useEffect, useState, useTransition } from "react";
 import { formatDateTime } from "@/lib/admin/time";
+import { ChoiceCards, choiceGridLook } from "@/components/admin/ui";
 import { formatMAD, toInput } from "@/lib/money";
 import { PAY_KIND } from "@/lib/quotes/labels";
 import { payLinkMessage } from "@/lib/quotes/message";
@@ -106,14 +107,13 @@ function NewLink({ id, left, depositLeft, onDone, hasOpen }: { id: string; left:
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>Pour quoi ?</legend>
-        <div className="choices">
-          {(["deposit", "balance", "other"] as const).filter((k) => k !== "deposit" || depositLeft > 0).map((k) => (
-            <label key={k} className="choice">
-              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => pick(k)} />
-              <span>{PAY_KIND[k]}</span>
-            </label>
-          ))}
-        </div>
+        <ChoiceCards
+          name="kind"
+          value={kind}
+          onChange={pick}
+          choices={(["deposit", "balance", "other"] as const).filter((k) => k !== "deposit" || depositLeft > 0).map((k) => ({ value: k, label: PAY_KIND[k] }))}
+          className={choiceGridLook}
+        />
       </fieldset>
       <div className="grid-2">
         <label className="field">

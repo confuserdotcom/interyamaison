@@ -6,6 +6,7 @@ import {
 } from "@/lib/visits/plan";
 import { Alert } from "../../Alert";
 import { shrink } from "../orders/[number]/PhotoCard";
+import { ChoiceCards, choiceGridLook } from "@/components/admin/ui";
 import { type VisitState, saveVisit, saveVisitPhoto, startVisitUpload, stepVisit } from "./actions";
 
 export type Visit = {
@@ -65,13 +66,16 @@ export function VisitCard(p: Props) {
 
 const start: VisitState = { seq: 0 };
 
+/** the two kinds of visit, in the order they read */
+const KINDS: readonly Kind[] = ["measure", "showroom"];
+
 /** book a visit, or change one; the agenda uses it on its own to add one from the week (CON-73) */
 export function VisitForm({ requestId, clientId, team, address, city, tomorrow, v, onDone }: FormProps) {
   const [state, act, busy] = useActionState(saveVisit, start);
   const [kind, setKind] = useState<Kind>(v?.kind ?? (requestId ? "measure" : "showroom"));
   const [minutes, setMinutes] = useState(v?.minutes ?? DEFAULT_MINUTES[kind]);
-  const first = useRef<HTMLDivElement>(null);
-  useEffect(() => { first.current?.querySelector("input")?.focus(); }, []);
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => { first.current?.focus(); }, []);
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   const pick = (k: Kind) => { setKind(k); if (!v) setMinutes(DEFAULT_MINUTES[k]); };
   return (
@@ -85,14 +89,10 @@ export function VisitForm({ requestId, clientId, team, address, city, tomorrow, 
       {!v && requestId && (
         <fieldset className="stack-s">
           <legend>Pour quoi ?</legend>
-          <div className="choices" ref={first}>
-            {(["measure", "showroom"] as Kind[]).map((k) => (
-              <label key={k} className="choice">
-                <input type="radio" name="kind-pick" value={k} checked={kind === k} onChange={() => pick(k)} data-visit-pick={k} />
-                <span>{k === "measure" ? "Prendre les mesures chez le client" : "Le client vient au showroom"}</span>
-              </label>
-            ))}
-          </div>
+          <ChoiceCards name="kind-pick" value={kind} firstRef={first} onChange={(k) => pick(k as Kind)}
+            className={choiceGridLook}
+            choices={KINDS.map((k) => ({ value: k, label: k === "measure" ? "Prendre les mesures chez le client" : "Le client vient au showroom" }))}
+            perInput={Object.fromEntries(KINDS.map((k) => [k, { "data-visit-pick": k }]))} />
         </fieldset>
       )}
 

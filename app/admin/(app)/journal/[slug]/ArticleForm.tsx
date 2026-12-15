@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { FormSection, SaveBar, fieldLook, legendLook, metaLook, primaryLook } from "@/components/admin/ui";
+import { ChoiceCards, FormSection, SaveBar, fieldLook, legendLook, metaLook, primaryLook } from "@/components/admin/ui";
 import { type ArticleValues, STATUS_LABEL } from "@/lib/admin/journalForm";
 import { journalStatuses } from "@/lib/journal";
 import { roomSlugs } from "@/lib/roomPages";
@@ -23,17 +23,12 @@ export function ArticleForm({ id, version, initial, ok }: { id?: string; version
       <FormSection title="Publication">
         <fieldset className="flex flex-col gap-2">
           <legend className={legendLook}>Où en est l&apos;article</legend>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {journalStatuses.map((s) => (
-              <label
-                key={s}
-                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-surface)] px-3.5 text-sm font-medium text-[var(--color-text-primary)] hover:border-[var(--color-border-emphasized)] has-checked:border-[var(--color-accent)] has-checked:ring-1 has-checked:ring-[var(--color-accent)]"
-              >
-                <input type="radio" name="status" value={s} defaultChecked={v.status === s} className="size-4 shrink-0 accent-[var(--color-accent)]" />
-                <span>{STATUS_LABEL[s]}</span>
-              </label>
-            ))}
-          </div>
+          <ChoiceCards
+            name="status"
+            value={v.status}
+            choices={journalStatuses.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+            className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+          />
           <p className={metaLook}>« Relu » seulement quand quelqu&apos;un de l&apos;atelier a lu l&apos;article en entier : il entre alors dans Google.</p>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">

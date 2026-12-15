@@ -1,6 +1,8 @@
 "use client";
 import { type ReactNode, useId } from "react";
 import { cn } from "@/lib/admin/cn";
+/** CON-130: the card look lives in the kit now; pages importing this path keep working */
+export { choiceCardLook } from "@/components/admin/ui/choice-cards";
 
 /**
  * The pieces of the delivery form (CON-135), shared by the order page and the "plan together"
@@ -44,6 +46,3 @@ export function Field({
 /** two fields side by side from a small tablet up, one column on a phone; tops aligned */
 export const pairLook = "grid items-start gap-4 sm:grid-cols-2";
 
-/** one of a few choices drawn as a card: the dot sits on the left, centred on its words */
-export const choiceCardLook =
-  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-element)] border border-[var(--color-border)] px-3 text-sm hover:bg-[var(--color-overlay-hover)] md:min-h-9 has-[:checked]:border-[var(--color-border-emphasized)] has-[:checked]:bg-[var(--color-background-muted)] has-[:checked]:font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 [&>input]:m-0 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
