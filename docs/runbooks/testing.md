@@ -80,6 +80,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:aftersales` | After-sales cases |
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
 | `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
+| `npm run e2e:lighthouse-admin` | Lighthouse 12 accessibility on Réglages, Journal, Notifications (signed in as the dev root) and the sign-in page, at 1440×900 and 390×844 (CON-161). Fails under 95 and lists what Lighthouse flagged. Lighthouse comes through `npx`, not a dependency. `PAGES=orders,clients` measures other admin pages |
 | `npm run e2e:admin-lang` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French |
 | `npm run e2e:overflow`, `e2e:overflow-en` | Nothing spills out (CON-136): every admin page, in French or English, at 1440×900, at 125, 150 and 200 % browser zoom (1152×720, 960×600, 720×450) and at 390×844. Fails when a line of text, a pill or a button reaches past the card, row or button drawn around it, or when the page scrolls sideways. Loads demo data like the audit. A box that is allowed to overflow takes `data-overflow-ok` |
 
