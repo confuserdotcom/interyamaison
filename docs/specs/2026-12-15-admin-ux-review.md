@@ -50,7 +50,7 @@ Screenshots of the audit (1440 and 390) were taken on the local stack; they are 
 | D8 | Quote draft | Auto-save draft, deliberate send |
 | D9 | After the main action | Advance to the next row (split view only) |
 | D10 | Buttons | One primary + split "Envoyer ▾" |
-| D11 | Type | Inter + tabular numbers (amended 2026-12-15: was Inter Tight) |
+| D11 | Type | The device's own UI font + tabular numbers (amended 2026-12-15: no web font, ADR 0011 and CON-104 stand) |
 | D12 | List controls | One ListToolbar |
 | D13 | Phone records | Hide tab bar, one bottom action bar |
 | D14 | Rollout | 7 slices, one Linear issue and PR each |
@@ -136,7 +136,7 @@ Button rule for the whole admin: one solid ink primary per view; everything else
 
 ### D11 and D12 Type and lists
 
-- Inter, self-hosted through `next/font`, admin only (amended 2026-12-15: Inter instead of Inter Tight, to match the Shopify-like look below). `font-variant-numeric: tabular-nums` on tables, money and dates.
+- The device's own UI font (San Francisco, Segoe UI, Roboto), as ADR 0011 and CON-104 decided: no web font to download for a work tool. Amended 2026-12-15: an earlier draft of this spec said Inter Tight, then Inter; both are dropped, because the owner already chose the system font in CON-104 and the Shopify feel comes from the canvas, cards and spacing, not the typeface. `font-variant-numeric: tabular-nums` on tables, money and dates.
 - No uppercase eyebrows. Group headers: sentence case, 13 px semibold, with a count.
 - `ListToolbar` on every list: row 1 saved views as tabs with counts; row 2 search, Filtrer (facets, not chips), Trier, Affichage (liste / tableau / cartes). It builds on the existing views kit (CON-87, CON-133) and absorbs CON-173 to CON-176.
 
@@ -175,7 +175,40 @@ Under `prefers-reduced-motion` nothing moves: only colour and opacity change. Th
 **No overflow**
 - Every flex or grid child in the kit has `min-w-0`. Long words wrap (`overflow-wrap: anywhere`). Text that is cut off keeps its full value in a `title`.
 - Tables scroll sideways inside their card, never the page.
-- The e2e helper `noOverflow` fails when a card, a section or `main` is wider than its box, or when the page scrolls sideways. It runs at 1440 and 390 on every admin e2e. The local seed includes very long names and very large amounts.
+- The check already exists: `scripts/e2e/overflow-admin.mjs` (CON-136) visits every admin page and fails when text or a box spills out, at 1440, at 125/150/200 % zoom (1152, 960, 720 px wide) and at 390, in fr and en (`npm run e2e:overflow`, `npm run e2e:overflow-en`). Slices reuse it and add their new pages to its list; nobody writes a second one. Slice 0 adds very long names and very large amounts to the data it loads, so it sees the worst case.
+
+## Lessons from earlier Admin redesign issues (added 2026-12-15)
+
+The owner asked that this redesign learn from the 60 issues already in the Admin redesign project, so no work is done twice. Each lesson names the issue it comes from and the slice that must honour it.
+
+**Decided already: do not reopen**
+
+| Lesson | From | Applies to |
+|---|---|---|
+| The admin is neutral black and white; colour is kept for state. The font is the device's own UI font, no web font. | CON-104, ADR 0011 | 0, all |
+| One overflow check covers every page at 1440, 125/150/200 % zoom and 390, fr and en. Reuse `overflow-admin.mjs`, add pages to it. | CON-136 | 0, all |
+| One `ChoiceCards` control for radio groups: dot and label on one line, 44 px at every width (the `md:min-h-9` shortcut broke CI). 2 or 3 short choices use a segmented control. | CON-130, CON-188 | 0, 2, 4 |
+| No field a non-technical person cannot fill: plain label, one-line hint, a sensible default, rows instead of pipe text. | CON-137, CON-172, CON-177 | 2, 3, 4 |
+| A form sits on one grid: same field heights, aligned columns, no control that wraps under the others. | CON-135 | 2, 3, 4 |
+| The whole row opens the record (one real link stretched over the row). | CON-132 | 5 |
+| Lists use the views kit (filter, group, sort, display, all in the address) and saved views in the sidebar. `ListToolbar` is a new face on that kit, not a new kit. | CON-87, CON-90, CON-133, CON-173 to 176 | 5 |
+| Ticking several rows and acting on them stays (Clients, Atelier, Commandes). | CON-92, CON-124 | 5 |
+| The same keys on every list (j, k, Enter, x, /, g then a letter) and the "?" sheet. Split view adds to them, it does not invent its own. | CON-93 | 5 |
+| The order page's standing facts (client, tracking link, review, follow-up, manager) appear once, in a side column. `RecordLayout` keeps that, it does not bring the repeats back. | CON-131 | 2, 3 |
+| The request page is a conversation with one main reply button. | CON-66 | 3 |
+| Sidebar: sections fold, the rail shows one icon per section with a flyout, each person hides and reorders entries. The new 9-place nav maps everyone's saved choices; nobody loses them. The whole section title folds the section. | CON-86, CON-91, CON-94, CON-134 | 1 |
+| Every admin page has one `<main>` landmark, and the skip link points at it. | CON-115 | 1, 2 |
+| `admin.css` is gone; everything is on the kit and its tokens. A raw colour in a component fails `check-admin-tokens`. | CON-76 | all |
+| Lighthouse accessibility 95 or more on each redesigned page, measured, not assumed. | CON-76, CON-161 | every slice's proof |
+| New text ships in fr and en; translating old pages stays in CON-109 to 113. | CON-97 | all |
+
+**Mistakes that cost a second pass**
+
+- A test that is already red hides new breakage (CON-138, CON-139, CON-171, CON-188). Each slice starts by running its e2e on clean `main` and fixes or files what is red before changing anything.
+- Shortcuts in a shared control spread to every page (CON-188: one `md:min-h-9` turned main's CI red). Kit changes run the full admin e2e, not only the page in hand.
+- Tests that seed data must follow the row-level security rules of today, not of the day they were written (CON-139).
+- A fast undo can lose the next click (CON-178). Optimistic saves in `useInlineSave` (slice 2) wait for the server state before taking a new click on the same row.
+- Mockups were redone when the owner preferred real, clickable builds (CON-72). Proof is screenshots of the running admin.
 
 ## Journeys this must make easy
 
@@ -207,7 +240,7 @@ Each slice: own branch and PR, e2e at 1440×900 and 390×844, before/after scree
 
 | Slice | Issue | Content | Blocked by |
 |---|---|---|---|
-| 0 | CON-189 | Shopify-like tokens, Inter, motion kit, `noOverflow` e2e check, bug sweep | — |
+| 0 | CON-189 | Shopify-like tokens, motion kit, long-data overflow run, bug sweep | — |
 | 1 | CON-181 | Workflow nav, full-width shell, no eyebrows, ADR for URLs and prefs | CON-189 |
 | 2 | CON-182 | `RecordLayout`, `useInlineSave`, button rule | CON-181 |
 | 3 | CON-183 | Request and order pages on the template | CON-182 |
