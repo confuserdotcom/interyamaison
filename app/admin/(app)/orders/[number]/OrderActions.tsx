@@ -65,7 +65,7 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>{t("Quoi ?")}</legend>
-        <ChoiceCards name="kind" choices={kinds.map((k) => ({ value: k, label: PAY_KIND[k] }))} value={kind} onChange={pick} className={choiceGridLook} />
+        <ChoiceCards name="kind" choices={kinds.map((k) => ({ value: k, label: t(PAY_KIND[k]) }))} value={kind} onChange={pick} className={choiceGridLook} />
       </fieldset>
       <div className="grid-2">
         <label className="field">

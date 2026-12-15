@@ -27,7 +27,7 @@ export function ReviewCard({ id, review, ask, asked }: {
       </div>
       {review ? (
         <>
-          <p className="stars-ink" aria-label={`${review.stars} sur 5`}>{"★".repeat(review.stars)}<span className="stars-off">{"★".repeat(5 - review.stars)}</span></p>
+          <p className="stars-ink" aria-label={t("{stars} sur 5", { stars: review.stars })}>{"★".repeat(review.stars)}<span className="stars-off">{"★".repeat(5 - review.stars)}</span></p>
           {review.text && <blockquote className="review-text">{review.text}</blockquote>}
         </>
       ) : (

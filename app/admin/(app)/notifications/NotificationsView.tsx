@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { BellOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -11,11 +12,12 @@ import { type NotificationsData, loadNotifications } from "./actions";
 
 /** Shared notifications body: used inside the top-bar panel and on `/admin/notifications`. */
 export function NotificationsContent({ data, onChanged }: { data: NotificationsData; onChanged?: () => void }) {
+  const t = useT();
   if (!data.enabled) {
     return (
       <div className={`${cardLook} flex-row items-start gap-3 text-sm text-[var(--color-text-secondary)]`} data-push-off>
         <BellOff aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-[var(--color-icon-secondary)]" />
-        <span>Les notifications ne sont pas encore activées pour l&apos;atelier. Les e-mails continuent d&apos;arriver comme avant.</span>
+        <span>{t("Les notifications ne sont pas encore activées pour l'atelier. Les e-mails continuent d'arriver comme avant.")}</span>
       </div>
     );
   }
@@ -23,7 +25,7 @@ export function NotificationsContent({ data, onChanged }: { data: NotificationsD
     <div className="flex flex-col gap-4">
       <PushDevice publicKey={data.publicKey} endpoints={data.endpoints} onChanged={onChanged} />
       {data.devices.length > 0 && (
-        <FormSection title="Vos appareils">
+        <FormSection title={t("Vos appareils")}>
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] p-0">
             {data.devices.map((s) => (
               <DeviceRow key={s.id} id={s.id} label={s.label} since={s.created_at} onChanged={onChanged} />
@@ -39,6 +41,7 @@ export function NotificationsContent({ data, onChanged }: { data: NotificationsD
 
 /** Top-bar panel for notifications: opens over any admin page without leaving it. */
 export function NotificationsSheet({ open, onOpenChange, title }: { open: boolean; onOpenChange: (open: boolean) => void; title: string }) {
+  const t = useT();
   const router = useRouter();
   const [data, setData] = useState<NotificationsData | null>(null);
   const [error, setError] = useState(false);
@@ -71,11 +74,11 @@ export function NotificationsSheet({ open, onOpenChange, title }: { open: boolea
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={title} purpose="info" width={540}>
       <div data-notif-panel className="flex flex-col gap-4">
-        <p className={metaLook}>Les alertes de l&apos;atelier sur votre téléphone. Chacun choisit les siennes.</p>
+        <p className={metaLook}>{t("Les alertes de l'atelier sur votre téléphone. Chacun choisit les siennes.")}</p>
         {error ? (
-          <Alert kind="bad">Impossible de charger les notifications. Réessayez.</Alert>
+          <Alert kind="bad">{t("Impossible de charger les notifications. Réessayez.")}</Alert>
         ) : !data ? (
-          <p role="status" className={metaLook}>Chargement…</p>
+          <p role="status" className={metaLook}>{t("Chargement…")}</p>
         ) : (
           <NotificationsContent data={data} onChanged={handleChanged} />
         )}

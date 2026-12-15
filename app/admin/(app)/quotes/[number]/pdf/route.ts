@@ -5,8 +5,8 @@ import { quoteFile } from "../../pdf";
 
 /** the quote as a PDF: opened in the browser, or saved with ?telecharger */
 export async function GET(req: Request, { params }: { params: Promise<{ number: string }> }) {
-  const t = await adminT();
   await requireCan("sales.read");
+  const t = await adminT();
   const { number } = await params;
   if (!/^DV-\d{4}-\d{4,}$/.test(number)) return new Response(t("Devis introuvable."), { status: 404 });
   const f = await quoteFile(await supabaseServer(), { number });

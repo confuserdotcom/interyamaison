@@ -60,7 +60,7 @@ function WorkItemRow({ number, item, locked, onError }: { number: string; item: 
             <button type="button" className="work-step" aria-pressed={!!s.done_at} disabled={locked} data-step={s.step} data-done={s.done_at ? "1" : "0"}
               onClick={() => tap(s.id, !s.done_at)}>
               <span className="work-tick" aria-hidden="true">{s.done_at && <Check strokeWidth={2.5} />}</span>
-              <span className="work-name">{STEP_LABEL[s.step]}</span>
+              <span className="work-name">{t(STEP_LABEL[s.step])}</span>
               {s.done_at && <span className="meta">{s.who}{s.when ? `, ${s.when}` : ""}</span>}
             </button>
           </li>
@@ -91,7 +91,7 @@ function StepsForm({ number, item, onDone }: { number: string; item: WorkItem; o
             <input type="checkbox" name="steps" value={s} defaultChecked={have.has(s)} disabled={done.has(s)} />
             {/* a done step stays: send it along, since a disabled box is not sent */}
             {done.has(s) && <input type="hidden" name="steps" value={s} />}
-            <span>{STEP_LABEL[s]}{done.has(s) ? " (faite)" : ""}</span>
+            <span>{t(STEP_LABEL[s])}{done.has(s) ? t(" (faite)") : ""}</span>
           </label>
         ))}
       </fieldset>

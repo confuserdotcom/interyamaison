@@ -280,7 +280,7 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
 
       {d.signature && (
         // eslint-disable-next-line @next/next/no-img-element -- a short-lived private link
-        <img className="signature" src={d.signature} alt={`Signature${d.signed_by ? ` de ${d.signed_by}` : ""}`} width={300} height={120} />
+        <img className="signature" src={d.signature} alt={d.signed_by ? t("Signature de {name}", { name: d.signed_by }) : t("Signature")} width={300} height={120} />
       )}
 
       {!p.locked && (

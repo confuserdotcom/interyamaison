@@ -7,8 +7,8 @@ import { purchaseFile } from "../../file";
 
 /** the purchase order as a PDF (it carries prices: manager only); ?telecharger saves it */
 export async function GET(req: Request, { params }: { params: Promise<{ number: string }> }) {
-  const t = await adminT();
   await requireCan("purchasing.read");
+  const t = await adminT();
   const { number } = await params;
   if (!PURCHASE_NUMBER.test(number)) return new Response(t("Bon introuvable."), { status: 404 });
   const data = await purchaseFile(await supabaseServer(), number);

@@ -14,13 +14,14 @@ export async function generateMetadata() {
 
 /** every place the person can use, grouped as in the sidebar; old "Plus" links and bookmarks land here */
 export default async function MenuPage() {
+  const t = await adminT();
   const me = await requireCan("team");
   const groups = [{ label: null as string | null, items: primaryFor(me.role) }, ...moreFor(me.role)];
   return (
     <>
       <header className="page-head">
         <div>
-          <h1>Menu</h1>
+          <h1>{t("Menu")}</h1>
           <p className="meta">{me.name}</p>
         </div>
       </header>
@@ -44,7 +45,7 @@ export default async function MenuPage() {
         </section>
       ))}
       <section className="section" aria-labelledby="menu-theme">
-        <h2 id="menu-theme" className="nav-group-label">Affichage</h2>
+        <h2 id="menu-theme" className="nav-group-label">{t("Affichage")}</h2>
         <ThemeSwitch />
       </section>
       <section className="section">
@@ -52,7 +53,7 @@ export default async function MenuPage() {
           <li>
             <Link className="row-link" href="/admin/notifications">
               <Bell aria-hidden="true" strokeWidth={1.75} />
-              <span>Notifications</span>
+              <span>{t("Notifications")}</span>
               <ChevronRight aria-hidden="true" strokeWidth={1.75} />
             </Link>
           </li>
@@ -60,7 +61,7 @@ export default async function MenuPage() {
             <form action={signOut}>
               <button className="row-link">
                 <LogOut aria-hidden="true" strokeWidth={1.75} />
-                <span>Se déconnecter</span>
+                <span>{t("Se déconnecter")}</span>
               </button>
             </form>
           </li>

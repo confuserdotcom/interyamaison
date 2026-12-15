@@ -342,4 +342,11 @@ export const ORDERS: Record<string, string> = {
   "Nouveau prix : {price}.": "New price: {price}.",
   "Lien de {amount} prêt.": "Link for {amount} ready.",
   "{who} vient de modifier cette commande. La page montre maintenant son choix : vérifiez, puis refaites votre changement.": "{who} has just changed this order. The page now shows their choice: check it, then make your change again.",
+  "Signature de {name}": "Signature of {name}",
+  "Signature": "Signature",
+  "({kind}), valable jusqu'au {date}.": "({kind}), valid until {date}.",
+  "Lien de paiement ouvert : {amount}": "Payment link open: {amount}",
+  "Photo de l'atelier, {step}": "Workshop photo, {step}",
+  " (faite)": " (done)",
+  "Inventaire du {date}": "Stock count of {date}",
 };

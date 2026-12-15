@@ -83,7 +83,7 @@ function LinkToSend({ id, link, phone, msg }: { id: string; link: OpenLink; phon
   return (
     <div className="panel stack" data-paylink-open={link.amount_c}>
       <p>
-        <strong>Lien de paiement ouvert : {formatMAD(link.amount_c)}</strong> <span className="meta">({PAY_KIND[link.kind as keyof typeof PAY_KIND].toLowerCase()}), valable jusqu&apos;au {formatDateTime(link.expires_at)}.</span>
+        <strong>{t("Lien de paiement ouvert : {amount}", { amount: formatMAD(link.amount_c) })}</strong> <span className="meta">{t("({kind}), valable jusqu'au {date}.", { kind: t(PAY_KIND[link.kind as keyof typeof PAY_KIND]).toLowerCase(), date: formatDateTime(link.expires_at) })}</span>
       </p>
       <SendButtons id={id} url={link.url} kind={link.kind} amount={link.amount_c} phone={phone} msg={msg} />
       <form action={act} className="row">
@@ -117,7 +117,7 @@ function NewLink({ id, left, depositLeft, onDone, hasOpen }: { id: string; left:
           name="kind"
           value={kind}
           onChange={pick}
-          choices={(["deposit", "balance", "other"] as const).filter((k) => k !== "deposit" || depositLeft > 0).map((k) => ({ value: k, label: PAY_KIND[k] }))}
+          choices={(["deposit", "balance", "other"] as const).filter((k) => k !== "deposit" || depositLeft > 0).map((k) => ({ value: k, label: t(PAY_KIND[k]) }))}
           className={choiceGridLook}
         />
       </fieldset>

@@ -12,6 +12,7 @@ export async function generateMetadata() {
 }
 
 export default async function Mfa() {
+  const t = await adminT();
   await requireSignedIn();
   const sb = await supabaseServer();
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -20,7 +21,7 @@ export default async function Mfa() {
   const factor = data?.totp.find((f) => f.status === "verified");
   if (!factor) redirect("/admin/mfa/setup");
   return (
-    <AuthFrame title="Code de sécurité" lead="Ouvrez votre application d'authentification et entrez le code affiché pour Interya." foot={<SignOutLink />}>
+    <AuthFrame title={t("Code de sécurité")} lead={t("Ouvrez votre application d'authentification et entrez le code affiché pour Interya.")} foot={<SignOutLink />}>
       <MfaForm factorId={factor.id} />
     </AuthFrame>
   );

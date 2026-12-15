@@ -20,24 +20,26 @@ const TONE: Record<JournalStatus, "neutral" | "info" | "success"> = { hidden: "n
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 export default async function Journal({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
+  const t = await adminT();
   await requireCan("catalogue.write");
   const { err } = await searchParams;
   const sb = await supabaseServer();
   const { data: rows, error } = await sb.from("journal_articles").select("id, slug, status, published_on, title_fr, title_en")
     .order("published_on", { ascending: false }).order("created_at", { ascending: false });
+  if (error) console.error("[journal] list", error);
   return (
     <>
       <PageHeader
-        title="Journal"
-        subtitle="Les articles conseils du site. Un article reste hors de Google tant que l'atelier ne l'a pas relu."
-        primary={<Link className={primaryLook} href="/admin/journal/nouveau"><Plus aria-hidden="true" strokeWidth={1.75} size={16} /> Nouvel article</Link>}
+        title={t("Journal")}
+        subtitle={t("Les articles conseils du site. Un article reste hors de Google tant que l'atelier ne l'a pas relu.")}
+        primary={<Link className={primaryLook} href="/admin/journal/nouveau"><Plus aria-hidden="true" strokeWidth={1.75} size={16} /> {t("Nouvel article")}</Link>}
       />
       <ShopNav here="/admin/journal" />
-      {err && <Alert kind="bad">« {err} » n&apos;a pas changé : il manque l&apos;anglais. Ouvrez l&apos;article pour le compléter.</Alert>}
-      {error ? <Alert kind="bad">Liste indisponible : {error.message}</Alert> : !rows?.length ? (
+      {err && <Alert kind="bad">{t("« {slug} » n'a pas changé : il manque l'anglais. Ouvrez l'article pour le compléter.", { slug: err })}</Alert>}
+      {error ? <Alert kind="bad">{t("La liste n'a pas pu être lue. Rechargez la page.")}</Alert> : !rows?.length ? (
         <section className={`${cardLook} flex-row items-start gap-3 text-sm text-[var(--color-text-secondary)]`}>
           <BookOpen aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-[var(--color-icon-secondary)]" />
-          <span>Aucun article pour l&apos;instant.</span>
+          <span>{t("Aucun article pour l'instant.")}</span>
         </section>
       ) : (
         <ul
@@ -46,19 +48,19 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
         >
           {rows.map((r) => {
             const s = r.status as JournalStatus;
-            const next: { to: JournalStatus; label: string }[] = s === "hidden" ? [{ to: "draft", label: "Mettre sur le site" }]
-              : s === "draft" ? [{ to: "reviewed", label: "Marquer relu" }, { to: "hidden", label: "Cacher" }]
-              : [{ to: "draft", label: "Retirer de Google" }, { to: "hidden", label: "Cacher" }];
+            const next: { to: JournalStatus; label: string }[] = s === "hidden" ? [{ to: "draft", label: t("Mettre sur le site") }]
+              : s === "draft" ? [{ to: "reviewed", label: t("Marquer relu") }, { to: "hidden", label: t("Cacher") }]
+              : [{ to: "draft", label: t("Retirer de Google") }, { to: "hidden", label: t("Cacher") }];
             return (
               <li key={r.id} data-article={r.slug} data-status={s} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <strong className="font-semibold text-[var(--color-text-primary)]">
                     <Link className={linkLook} href={`/admin/journal/${r.slug}`}>{r.title_fr}</Link>
                   </strong>
-                  <span className={metaLook}>{day(r.published_on)}{r.title_en ? "" : " · anglais à écrire"}</span>
+                  <span className={metaLook}>{day(r.published_on)}{r.title_en ? "" : t(" · anglais à écrire")}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={TONE[s]} label={STATUS_LABEL[s]} />
+                  <Badge variant={TONE[s]} label={t(STATUS_LABEL[s])} />
                   {next.map((n) => (
                     <form key={n.to} action={setArticleStatus}>
                       <input type="hidden" name="id" value={r.id} />

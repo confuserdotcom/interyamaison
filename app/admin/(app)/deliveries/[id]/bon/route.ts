@@ -15,8 +15,8 @@ const missing = (t: T) => new Response(t("Livraison introuvable."), { status: 40
 
 /** the delivery note (bon de livraison): printed and taped to the parcel, or shown to the client */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const t = await adminT();
   await requireCan("deliveries.read");
+  const t = await adminT();
   const { id } = await params;
   if (!UUID.test(id)) return missing(t);
   const sb = await supabaseServer();

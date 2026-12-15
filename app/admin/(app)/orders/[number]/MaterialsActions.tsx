@@ -21,7 +21,7 @@ export function MaterialsActions({ number, materials, drop }: { number: string; 
   if (drop) {
     return (
       <button type="button" className="link-btn" disabled={pending} data-reservation-drop onClick={() => run(() => dropReservation(number, drop))}>
-        Retirer{msg.error ? ` : ${msg.error}` : ""}
+        {t("Retirer")}{msg.error ? ` : ${msg.error}` : ""}
       </button>
     );
   }

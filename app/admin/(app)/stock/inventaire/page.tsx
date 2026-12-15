@@ -37,7 +37,7 @@ export default async function Count() {
       ) : rows.length === 0 ? (
         <p className="card empty"><span>{t("Aucun matériau à compter.")}</span></p>
       ) : (
-        <CountForm groups={groups} reason={`Inventaire du ${formatDay(todayLocal())}`} />
+        <CountForm groups={groups} reason={t("Inventaire du {date}", { date: formatDay(todayLocal()) })} />
       )}
     </>
   );

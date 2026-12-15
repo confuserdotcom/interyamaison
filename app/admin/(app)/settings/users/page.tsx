@@ -16,6 +16,7 @@ const PAGE = 50;
 
 /** the team, newest first (a fresh invitation is on top), 50 at a time (D6) */
 export default async function Users({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("users.manage");
   const { after } = await searchParams;
   const cur = decodeCursor(after);
@@ -37,8 +38,8 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       />
       {(cur || page.next) && (
         <p className="flex flex-wrap gap-2">
-          {cur && <Link className={quietLook} href="/admin/settings/users">Début de la liste</Link>}
-          {page.next && <Link className={quietLook} href={`/admin/settings/users?after=${page.next}`} data-users-next>Suivants</Link>}
+          {cur && <Link className={quietLook} href="/admin/settings/users">{t("Début de la liste")}</Link>}
+          {page.next && <Link className={quietLook} href={`/admin/settings/users?after=${page.next}`} data-users-next>{t("Suivants")}</Link>}
         </p>
       )}
     </>

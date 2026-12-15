@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { RotateCcw } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -8,6 +9,7 @@ import { savePrompt } from "./actions";
 
 /** one editable instruction; "Texte d'origine" puts the built-in text back */
 export function PromptForm({ id, title, help, body, fallback, version }: { id: string; title: string; help: string; body: string; fallback: string; version: number }) {
+  const t = useT();
   const [state, act, busy] = useActionState(savePrompt, { seq: 0, version });
   const [text, setText] = useState(body || fallback);
   // after each answer, show what is now stored. Not done in the reset button's onClick: hiding
@@ -45,11 +47,11 @@ export function PromptForm({ id, title, help, body, fallback, version }: { id: s
         {state.error && <Alert kind="bad">{state.error}</Alert>}
         {state.ok && <Alert kind="ok">{state.ok}</Alert>}
         <div className="flex flex-wrap gap-2">
-          <button className={primaryLook} disabled={busy} data-prompt-save>{busy ? "Enregistrement…" : "Enregistrer"}</button>
+          <button className={primaryLook} disabled={busy} data-prompt-save>{busy ? t("Enregistrement…") : t("Enregistrer")}</button>
           {custom && (
             <button className={quietLook} name="reset" value="1" disabled={busy} data-prompt-reset>
               <RotateCcw aria-hidden="true" strokeWidth={1.75} size={16} />
-              Texte d&apos;origine
+              {t("Texte d'origine")}
             </button>
           )}
         </div>

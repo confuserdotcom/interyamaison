@@ -11,8 +11,8 @@ import { monthInvoices } from "../rows";
  * plus the CSV in one file.
  */
 export async function GET(req: Request) {
-  const t = await adminT();
   await requireCan("export");
+  const t = await adminT();
   const q = new URL(req.url).searchParams;
   const m = monthRange(q.get("mois"));
   if (!m) return new Response(t("Mois inconnu."), { status: 400 });

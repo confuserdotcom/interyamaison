@@ -6,15 +6,15 @@ import { load, loadSite } from "../data";
 
 /** the dashboard as CSV for Excel: one part (?part=money) or every part; manager only */
 export async function GET(req: Request) {
-  const t = await adminT();
   await requireCan("reports.read");
+  const t = await adminT();
   const u = new URL(req.url).searchParams;
   const part = u.get("part");
   if (part && !isPart(part)) return new Response(t("Partie inconnue."), { status: 404 });
   const { period, data } = await load({ p: u.get("p") ?? undefined, from: u.get("from") ?? undefined, to: u.get("to") ?? undefined });
   if (!data) return new Response(t("Les chiffres n'ont pas pu être lus."), { status: 500 });
   const site = !part || part === "site" ? await loadSite(period.from, period.to) : null;
-  const all = csvParts(data, typeof site === "object" ? site : null);
+  const all = csvParts(data, typeof site === "object" ? site : null, t);
   const keys = (part ? [part] : PARTS).filter((k) => k in all);
   if (!keys.length) return new Response(t("Les statistiques du site ne sont pas branchées."), { status: 404 });
   const body = csvFile(keys.map((k) => all[k]));

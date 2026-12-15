@@ -9,12 +9,13 @@ export async function generateMetadata() {
 }
 
 export default async function Notifications() {
+  const t = await adminT();
   const data = await loadNotifications();
   return (
     <>
       <PageHeader
-        title="Notifications"
-        subtitle="Les alertes de l'atelier sur votre téléphone. Chacun choisit les siennes."
+        title={t("Notifications")}
+        subtitle={t("Les alertes de l'atelier sur votre téléphone. Chacun choisit les siennes.")}
       />
       <NotificationsContent data={data} />
     </>

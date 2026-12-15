@@ -12,26 +12,27 @@ export async function generateMetadata() {
 
 /** search everything: the phone's "Rechercher", and the page the palette falls back to without JavaScript */
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("team");
   const q = String((await searchParams).q ?? "").slice(0, 100);
   const { hits, failed } = await searchAll(me.role, q, 50);
   const groups = groupHits(hits);
   return (
     <>
-      <header className="page-head"><div><h1>Rechercher</h1></div></header>
+      <header className="page-head"><div><h1>{t("Rechercher")}</h1></div></header>
       <form role="search" action="/admin/search">
         <label className="search">
-          <span className="sr-only">Rechercher un client, une commande, un devis</span>
+          <span className="sr-only">{t("Rechercher un client, une commande, un devis")}</span>
           <Search aria-hidden="true" strokeWidth={1.75} />
-          <input name="q" type="search" defaultValue={q} placeholder="Nom, téléphone, C-2026-…" autoComplete="off" enterKeyHint="search" autoFocus />
+          <input name="q" type="search" defaultValue={q} placeholder={t("Nom, téléphone, C-2026-…")} autoComplete="off" enterKeyHint="search" autoFocus />
         </label>
       </form>
       {failed ? (
-        <p className="alert alert-bad" role="alert">La recherche n&apos;a pas répondu. Réessayez.</p>
+        <p className="alert alert-bad" role="alert">{t("La recherche n'a pas répondu. Réessayez.")}</p>
       ) : q.trim().length < 2 ? (
-        <p className="meta">Tapez au moins deux lettres ou chiffres : un nom, un téléphone, un numéro de commande, de devis ou de demande.</p>
+        <p className="meta">{t("Tapez au moins deux lettres ou chiffres : un nom, un téléphone, un numéro de commande, de devis ou de demande.")}</p>
       ) : groups.length === 0 ? (
-        <p className="card empty"><span>Aucun résultat pour « {q} ».</span></p>
+        <p className="card empty"><span>{t("Aucun résultat pour « {q} ».", { q })}</span></p>
       ) : (
         groups.map((g) => (
           <section key={g.kind} className="section" aria-labelledby={`s-${g.kind}`}>

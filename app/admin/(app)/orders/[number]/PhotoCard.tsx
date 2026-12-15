@@ -69,7 +69,7 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
               <span>{t("Étape")} <small>{t("(facultatif)")}</small></span>
               <select id={sel} value={step} onChange={(e) => setStep(e.target.value)} data-photo-step>
                 <option value="">{t("Aucune en particulier")}</option>
-                {steps.map((s) => <option key={s} value={s}>{STEP_LABEL[s]}</option>)}
+                {steps.map((s) => <option key={s} value={s}>{t(STEP_LABEL[s])}</option>)}
               </select>
             </label>
           )}
@@ -91,10 +91,10 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className="photo-frame">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link, not a site image */}
-                  <img src={p.url} alt={p.delivery ? t("Photo de la livraison") : `Photo de l'atelier${p.step ? `, ${STEP_LABEL[p.step]}` : ""}`} width={300} height={300} loading="lazy" />
+                  <img src={p.url} alt={p.delivery ? t("Photo de la livraison") : (p.step ? t("Photo de l'atelier, {step}", { step: t(STEP_LABEL[p.step]) }) : t("Photo de l'atelier"))} width={300} height={300} loading="lazy" />
                 </a>
               ) : <span className="photo-frame photo-missing">{t("Photo introuvable")}</span>}
-              <span className="meta">{p.delivery ? t("Livraison, ") : p.step ? `${STEP_LABEL[p.step]}, ` : ""}{p.who}, {p.at}</span>
+              <span className="meta">{p.delivery ? t("Livraison, ") : p.step ? `${t(STEP_LABEL[p.step])}, ` : ""}{p.who}, {p.at}</span>
               {!locked && (
                 <button type="button" className="btn btn-quiet btn-small" aria-pressed={!p.shown} data-photo-toggle
                   onClick={() => run(async () => { flip(p.id); setError(undefined); const r = await showPhoto(p.id, !p.shown, number); setError(r.error); })}>

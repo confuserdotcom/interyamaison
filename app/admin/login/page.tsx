@@ -12,14 +12,15 @@ export async function generateMetadata() {
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ link?: string; acces?: string }> }) {
+  const t = await adminT();
   const { link, acces } = await searchParams;
   if (await getStaff()) redirect("/admin");
   const note =
-    acces === "coupe" ? "Votre accès a été coupé. Parlez-en au gérant."
-    : link === "expired" ? "Ce lien a expiré ou a déjà servi. Demandez-en un nouveau."
+    acces === "coupe" ? t("Votre accès a été coupé. Parlez-en au gérant.")
+    : link === "expired" ? t("Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.")
     : null;
   return (
-    <AuthFrame title="Connexion à l'admin" foot={<Link className={authLinkLook} href="/admin/forgot">Mot de passe oublié</Link>}>
+    <AuthFrame title={t("Connexion à l'admin")} foot={<Link className={authLinkLook} href="/admin/forgot">Mot de passe oublié</Link>}>
       <div className="flex flex-col gap-4">
         {note && <Alert kind="bad">{note}</Alert>}
         <LoginForm />

@@ -1,4 +1,6 @@
 "use server";
+import { type T } from "@/lib/admin/i18n/core";
+import { adminT } from "@/lib/admin/lang-server";
 import { revalidatePath } from "next/cache";
 import { ROLE_LABEL, type Role, isRole } from "@/lib/admin/permissions/matrix";
 import { requireCan, type FormState } from "@/lib/auth/session";
@@ -24,55 +26,58 @@ async function inviteLink(email: string, name: string) {
 
 export async function invite(prev: InviteState, form: FormData): Promise<InviteState> {
   await requireCan("users.manage");
+  const t = await adminT();
   const seq = prev.seq + 1;
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const name = String(form.get("name") ?? "").trim();
   const asked = form.get("role");
   const values = { name, email, role: String(asked ?? "staff") };
-  if (!isRole(asked)) return { seq, values, error: "Choisissez un rôle." };
+  if (!isRole(asked)) return { seq, values, error: t("Choisissez un rôle.") };
   const role: Role = asked;
-  if (!name || name.length > 80) return { seq, values, error: "Entrez un nom (80 caractères au plus)." };
-  if (!EMAIL.test(email)) return { seq, values, error: "Entrez une adresse e-mail valide." };
+  if (!name || name.length > 80) return { seq, values, error: t("Entrez un nom (80 caractères au plus).") };
+  if (!EMAIL.test(email)) return { seq, values, error: t("Entrez une adresse e-mail valide.") };
   let made: { userId: string; link: string };
   try {
     made = await inviteLink(email, name);
   } catch {
-    return { seq, values, error: "Cette adresse a déjà un accès. Retrouvez-la dans la liste ci-dessus." };
+    return { seq, values, error: t("Cette adresse a déjà un accès. Retrouvez-la dans la liste ci-dessus.") };
   }
   const { error } = await supabaseService().from("profiles").insert({ id: made.userId, full_name: name, role });
   if (error) {
     await supabaseService().auth.admin.deleteUser(made.userId); // never leave a login without a profile
-    return { seq, values, error: "Invitation annulée : la fiche n'a pas pu être créée. Réessayez." };
+    return { seq, values, error: t("Invitation annulée : la fiche n'a pas pu être créée. Réessayez.") };
   }
   revalidatePath("/admin/settings/users");
-  return { seq, link: made.link, name, ok: `Invitation prête pour ${name}.` };
+  return { seq, link: made.link, name, ok: t("Invitation prête pour {name}.", { name }) };
 }
 
-function friendly(message: string) {
-  return /active owner/.test(message) ? "Il faut toujours au moins un propriétaire actif." : "Modification impossible. Réessayez.";
+function friendly(message: string, t: T) {
+  return /active owner/.test(message) ? t("Il faut toujours au moins un propriétaire actif.") : t("Modification impossible. Réessayez.");
 }
 
 export async function setRole(id: string, role: Role, version: number): Promise<FormState> {
   const me = await requireCan("users.manage");
-  if (!UUID.test(id) || !isRole(role) || !Number.isInteger(version)) return { error: "Demande invalide." };
-  if (id === me.id) return { error: "Un autre propriétaire doit changer votre rôle." };
+  const t = await adminT();
+  if (!UUID.test(id) || !isRole(role) || !Number.isInteger(version)) return { error: t("Demande invalide.") };
+  if (id === me.id) return { error: t("Un autre propriétaire doit changer votre rôle.") };
   const { data, error } = await (await supabaseServer()).from("profiles").update({ role }).eq("id", id).eq("version", version).select("full_name").maybeSingle();
-  if (error) return { error: friendly(error.message) };
-  if (!data) return { error: "Modifié entre-temps. Rechargez la page." };
+  if (error) return { error: friendly(error.message, t) };
+  if (!data) return { error: t("Modifié entre-temps. Rechargez la page.") };
   revalidatePath("/admin/settings/users");
-  return { ok: `${data.full_name} : ${ROLE_LABEL[role]}.` };
+  return { ok: t("{name} : {role}.", { name: data.full_name, role: t(ROLE_LABEL[role]) }) };
 }
 
 export async function setActive(id: string, active: boolean, version: number): Promise<FormState> {
   const me = await requireCan("users.manage");
-  if (!UUID.test(id) || typeof active !== "boolean" || !Number.isInteger(version)) return { error: "Demande invalide." };
-  if (id === me.id) return { error: "Vous ne pouvez pas couper votre propre accès." };
+  const t = await adminT();
+  if (!UUID.test(id) || typeof active !== "boolean" || !Number.isInteger(version)) return { error: t("Demande invalide.") };
+  if (id === me.id) return { error: t("Vous ne pouvez pas couper votre propre accès.") };
   const { data, error } = await (await supabaseServer()).from("profiles").update({ active }).eq("id", id).eq("version", version).select("full_name").maybeSingle();
-  if (error) return { error: friendly(error.message) };
-  if (!data) return { error: "Modifié entre-temps. Rechargez la page." };
+  if (error) return { error: friendly(error.message, t) };
+  if (!data) return { error: t("Modifié entre-temps. Rechargez la page.") };
   // second wall: also block the login itself (the profile flag already cuts access everywhere)
   const { error: banError } = await supabaseService().auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
   if (banError) console.error("[setActive] ban", banError.message);
   revalidatePath("/admin/settings/users");
-  return { ok: active ? `Accès rétabli pour ${data.full_name}.` : `Accès coupé pour ${data.full_name}.` };
+  return { ok: active ? t("Accès rétabli pour {name}.", { name: data.full_name }) : t("Accès coupé pour {name}.", { name: data.full_name }) };
 }

@@ -1,3 +1,4 @@
+import { fr } from "@/lib/admin/i18n/core";
 import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft, Star } from "lucide-react";
 import Link from "next/link";
@@ -12,11 +13,12 @@ export async function generateMetadata() {
   return { title: t("Avis") };
 }
 
-const TABS = { new: "À lire", approved: "Gardés", hidden: "Masqués" } as const;
+const TABS = { new: fr("À lire"), approved: fr("Gardés"), hidden: fr("Masqués") } as const;
 type Tab = keyof typeof TABS;
 const PAGE = 30;
 
 export default async function Reviews({ searchParams }: { searchParams: Promise<{ tab?: string; page?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("sales.read");
   const sp = await searchParams;
   const tab: Tab = sp.tab && sp.tab in TABS ? (sp.tab as Tab) : "new";
@@ -40,23 +42,23 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <Link href="/admin/clients" className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />Clients</Link>
+      <Link href="/admin/clients" className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />{t("Clients")}</Link>
       <header className="page-head">
         <div>
-          <h1>Avis des clients</h1>
+          <h1>{t("Avis des clients")}</h1>
           <p className="meta" data-review-avg={all.length ? avg.toFixed(1) : ""}>
-            {all.length ? `${avg.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} sur 5, ${all.length} avis` : "Aucun avis pour l'instant."}
-            {" "}Le client écrit son avis sur sa page de suivi, une fois la commande livrée.
+            {all.length ? t("{avg} sur 5, {n} avis", { avg: avg.toLocaleString("fr-FR", { maximumFractionDigits: 1 }), n: all.length }) : t("Aucun avis pour l'instant.")}
+            {" "}{t("Le client écrit son avis sur sa page de suivi, une fois la commande livrée.")}
           </p>
         </div>
       </header>
 
-      <nav aria-label="État des avis">
+      <nav aria-label={t("État des avis")}>
         <ul className="subnav tabs">
-          {(Object.keys(TABS) as Tab[]).map((t) => (
-            <li key={t}>
-              <Link href={qs(t)} aria-current={t === tab ? "page" : undefined} data-review-tab={t}>
-                {TABS[t]}{t === "new" && fresh.count ? <span className="count">{fresh.count}</span> : null}
+          {(Object.keys(TABS) as Tab[]).map((k) => (
+            <li key={k}>
+              <Link href={qs(k)} aria-current={k === tab ? "page" : undefined} data-review-tab={k}>
+                {t(TABS[k])}{k === "new" && fresh.count ? <span className="count">{fresh.count}</span> : null}
               </Link>
             </li>
           ))}
@@ -64,11 +66,11 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
       </nav>
 
       {error ? (
-        <p className="alert alert-bad" role="alert">La liste n&apos;a pas pu être lue. Rechargez la page.</p>
+        <p className="alert alert-bad" role="alert">{t("La liste n'a pas pu être lue. Rechargez la page.")}</p>
       ) : rows.length === 0 ? (
         <p className="card empty">
           <Star aria-hidden="true" strokeWidth={1.75} />
-          <span>{tab === "new" ? "Aucun avis à lire." : tab === "approved" ? "Aucun avis gardé." : "Aucun avis masqué."}</span>
+          <span>{tab === "new" ? t("Aucun avis à lire.") : tab === "approved" ? t("Aucun avis gardé.") : t("Aucun avis masqué.")}</span>
         </p>
       ) : (
         <ul className="review-list">
@@ -78,25 +80,25 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
               <li key={r.id} className="card stack" data-review={r.orders?.number}>
                 <div className="card-head">
                   <p className="review-head">
-                    <span className="stars-ink" aria-label={`${r.stars} sur 5`} data-review-stars={r.stars}>{"★".repeat(r.stars)}<span className="stars-off">{"★".repeat(5 - r.stars)}</span></span>
+                    <span className="stars-ink" aria-label={t("{stars} sur 5", { stars: r.stars })} data-review-stars={r.stars}>{"★".repeat(r.stars)}<span className="stars-off">{"★".repeat(5 - r.stars)}</span></span>
                     <strong>{r.clients?.name ?? r.author}</strong>
                   </p>
                   <span className="meta">{formatDateTime(r.created_at)}</span>
                 </div>
                 {r.text
                   ? <blockquote className="review-text" lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined}>{r.text}</blockquote>
-                  : <p className="meta">Des étoiles, sans texte.</p>}
+                  : <p className="meta">{t("Des étoiles, sans texte.")}</p>}
                 <p className="row">
                   {r.orders?.number && <Link className="link" href={`/admin/orders/${r.orders.number}`}>{r.orders.number}</Link>}
                   {shown
-                    ? <span className="pill pill-ok" data-review-live>Sur le site, signé {r.author}{r.city ? `, ${r.city}` : ""}</span>
-                    : r.publish ? <span className="pill pill-brass">D&apos;accord pour le site</span>
-                    : <span className="pill">Pas pour le site</span>}
+                    ? <span className="pill pill-ok" data-review-live>{t("Sur le site, signé {author}", { author: r.city ? `${r.author}, ${r.city}` : r.author })}</span>
+                    : r.publish ? <span className="pill pill-brass">{t("D'accord pour le site")}</span>
+                    : <span className="pill">{t("Pas pour le site")}</span>}
                 </p>
                 {manager ? (
                   <ReviewActions id={r.id} version={r.version} status={r.status} publish={r.publish && !!r.text} reply={r.reply} />
                 ) : r.reply ? (
-                  <p className="meta">Réponse de l&apos;atelier : {r.reply}</p>
+                  <p className="meta">{t("Réponse de l'atelier : {reply}", { reply: r.reply })}</p>
                 ) : null}
               </li>
             );
@@ -104,9 +106,9 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
         </ul>
       )}
       {(page > 1 || more) && (
-        <nav className="pager" aria-label="Pages">
-          {page > 1 && <Link className="btn btn-quiet btn-small" href={qs(tab, page - 1)}>Page précédente</Link>}
-          {more && <Link className="btn btn-quiet btn-small" href={qs(tab, page + 1)}>Page suivante</Link>}
+        <nav className="pager" aria-label={t("Pages")}>
+          {page > 1 && <Link className="btn btn-quiet btn-small" href={qs(tab, page - 1)}>{t("Page précédente")}</Link>}
+          {more && <Link className="btn btn-quiet btn-small" href={qs(tab, page + 1)}>{t("Page suivante")}</Link>}
         </nav>
       )}
     </>
