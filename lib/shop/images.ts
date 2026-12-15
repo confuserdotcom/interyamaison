@@ -4,11 +4,25 @@
  * vitest tests it. The page, the admin and the scripts all go through these rules.
  */
 import type { Img, ImgSource, Product, ProposedImg } from "./catalog";
+import type { Configuration } from "./rules";
 
 export const IMG_SOURCES: readonly ImgSource[] = ["photo", "standin", "ai", "render"];
 /** the shots a picture may name (lib/ai/shotPlan.ts), plus "photo" for a picture uploaded by hand */
 export const SHOTS = ["packshot", "angle", "macro", "room", "profile", "scale"] as const;
 export const SHA256 = /^[0-9a-f]{64}$/;
+/** a picture's placeholder colour */
+export const BG = /^#[0-9a-f]{6}$/;
+
+/**
+ * What shows where a product has no picture, or none of the choice made (lib/shop/data.ts, the
+ * gallery): a quiet cream card at the packshot's 4:5, never an empty box or a crash on images[0].
+ */
+export const PLACEHOLDER: Img = {
+  src: "/catalog/placeholder.svg", w: 1000, h: 1250, bg: "#efe9df",
+  alt: { fr: "Photo à venir", en: "Photo coming soon" },
+};
+/** a product's pictures, or the placeholder alone when it has none */
+export const withPlaceholder = (images: Img[] | undefined): Img[] => (images?.length ? images : [PLACEHOLDER]);
 const SLUG = /^[a-z0-9-]+$/;
 
 type Offer = Pick<Product, "variants" | "finishes" | "options">;
@@ -62,6 +76,7 @@ export function checkImages(p: Offer & Pick<Product, "images">): string[] {
       out.push(`${where} : une image ${img.source} doit dire « illustration » dans son texte, en français et en anglais.`);
     if (img.sha256 !== undefined && !SHA256.test(img.sha256)) out.push(`${where} : empreinte sha256 mal formée.`);
     if (img.bytes !== undefined && !(Number.isInteger(img.bytes) && img.bytes > 0)) out.push(`${where} : taille en octets mal formée.`);
+    if (img.bg !== undefined && !BG.test(img.bg)) out.push(`${where} : couleur de fond « ${img.bg} » mal formée (#rrggbb).`);
     if (img.shot) {
       const k = key(img.shot, shows);
       if (seen.has(k)) out.push(`${where} : une autre photo « ${img.shot} » montre déjà exactement les mêmes choix.`);
@@ -124,4 +139,36 @@ export function textToShows(text: string): Record<string, string> | null {
     out[k] = v;
   }
   return out;
+}
+
+/** the value a configuration has for a key a picture can show: size, finish or an option group */
+const chosen = (c: Configuration, k: string) => (k === "size" ? c.size : k === "finish" ? c.finish : c.choices[k]);
+
+/** ADR 0013 rule 1: a picture matches when every value it shows is the one chosen */
+export const matchesConfiguration = (img: Pick<Img, "shows" | "finish">, c: Configuration) =>
+  Object.entries(imgShows(img)).every(([k, v]) => chosen(c, k) === v);
+
+const specific = (img: Pick<Img, "shows" | "finish">) => Object.keys(imgShows(img)).length > 0;
+
+/**
+ * The pictures the gallery shows for one configuration (ADR 0013, CON-159), in the admin's order:
+ * 1. only pictures that match; a picture of another configuration is never shown as this one;
+ * 2. of several matching pictures of the same shot, the one naming the most choices wins (ties: the first);
+ * 3. the packshot opens the gallery when there is one, otherwise the first matching picture does.
+ * `exact` is false when the product has pictures of particular choices but none of this one:
+ * the page then says a photo of this exact choice is still to come. The list can be empty
+ * (every picture shows another choice); the gallery then shows its placeholder.
+ */
+export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish">>(images: I[], c: Configuration): { images: I[]; exact: boolean } {
+  const matching = images.filter((im) => matchesConfiguration(im, c));
+  const best = new Map<string, I>();
+  for (const im of matching) {
+    if (!im.shot) continue;
+    const was = best.get(im.shot);
+    if (!was || Object.keys(imgShows(im)).length > Object.keys(imgShows(was)).length) best.set(im.shot, im);
+  }
+  const kept = matching.filter((im) => !im.shot || best.get(im.shot) === im);
+  const lead = best.get("packshot");
+  const out = lead ? [lead, ...kept.filter((im) => im !== lead)] : kept;
+  return { images: out, exact: !images.some(specific) || out.some(specific) };
 }

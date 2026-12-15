@@ -121,6 +121,7 @@ The line in the test data is an example to show how this works, not a rule of th
 ## What the sheets do not hold
 
 - **Photos.** Add them in *Admin › Produits*, on the product. A new product from the sheets stays hidden until it has a photo.
+- **Whether a choice shows in photos.** An anti-fog film does not: mark its choice "invisible" in *Admin › Produits* (Autres options, 5th part of the `#` line), so nobody is asked for a photo of each of its options. The sheets keep that mark as it is.
 - **The 3D studio's preset** for a product, and the studio's own prices per m² (glass, frame, LED…). Those are in *Admin › Boutique › Prix*.
 
 ## For developers

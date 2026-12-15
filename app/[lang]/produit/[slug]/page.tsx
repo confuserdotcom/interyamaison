@@ -13,8 +13,10 @@ import { getBusiness } from "@/lib/businessFacts";
 import { SEED_PRODUCTS, category } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProduct, getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
+import { galleryFor } from "@/lib/shop/images";
 import { mad } from "@/lib/shop/order";
-import { priced } from "@/lib/shop/pricing";
+import { priced, studioQuery } from "@/lib/shop/pricing";
+import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";
 import { seoMeta } from "@/lib/seo";
 
@@ -51,11 +53,14 @@ export default async function Page({ params }: Props) {
   const home = `/${lang}`;
   const custom = p.madeToOrder;
   const abs = (src: string) => (src.startsWith("http") ? src : `${SITE_URL}${src}`);
+  // what the buy box opens on: the gallery and the bands show its pictures only (ADR 0013)
+  const opening = openingConfiguration(p);
+  const shown = galleryFor(p.images, opening).images;
   // the editorial bands under the fold: the room shot and the close-up when the shot system made
   // them, otherwise the later photographs (never the first, which leads the gallery)
-  const n = p.images.length;
-  const room = p.images.find((im) => im.shot === "room") ?? (n >= 3 ? p.images[n - 1] : undefined);
-  const macro = p.images.find((im) => im.shot === "macro" && im !== room) ?? (n >= 2 && p.images[1] !== room ? p.images[1] : undefined);
+  const n = shown.length;
+  const room = shown.find((im) => im.shot === "room") ?? (n >= 3 ? shown[n - 1] : undefined);
+  const macro = shown.find((im) => im.shot === "macro" && im !== room) ?? (n >= 2 && shown[1] !== room ? shown[1] : undefined);
 
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: `${p.name} — ${p.kind[lang]}`, description: p.description[lang],
@@ -73,7 +78,7 @@ export default async function Page({ params }: Props) {
       </nav>
 
       <div className="wrap grid product">
-        <Gallery images={p.images} lang={lang} slug={p.slug} />
+        <Gallery images={p.images} lang={lang} slug={p.slug} opening={opening} studio={studioQuery(p, opening.size, opening.finish, 1, opening.choices)} />
         <div className="product-info">
           <header className="product-head">
             <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />
@@ -86,7 +91,7 @@ export default async function Page({ params }: Props) {
       {room && (
         <section className="pdp-room" aria-label={t.product.atHome}>
           <span className="pdp-room-pic" data-reveal="clip" data-parallax="0.15">
-            <Pic src={room.src} alt={room.alt[lang]} w={room.w} h={room.h} sizes="100vw" />
+            <Pic src={room.src} alt={room.alt[lang]} w={room.w} h={room.h} sizes="100vw" bg={room.bg} />
           </span>
         </section>
       )}
@@ -94,7 +99,7 @@ export default async function Page({ params }: Props) {
       {macro && (
         <section className="wrap grid pdp-macro">
           <span className="pdp-macro-pic" data-reveal="clip">
-            <Pic src={macro.src} alt={macro.alt[lang]} w={macro.w} h={macro.h} sizes="(min-width:901px) 45vw, 100vw" />
+            <Pic src={macro.src} alt={macro.alt[lang]} w={macro.w} h={macro.h} sizes="(min-width:901px) 45vw, 100vw" bg={macro.bg} />
           </span>
           <div className="pdp-macro-text stack">
             <Title lines={[t.product.upClose]} eyebrow={p.kind[lang]} />

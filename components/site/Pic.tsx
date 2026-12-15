@@ -13,15 +13,17 @@ type Props = {
   priority?: boolean;
   ripple?: boolean;
   className?: string;
+  /** the picture's average colour (#rrggbb, set at import): painted under it while it loads, so a swap never flashes */
+  bg?: string;
 };
 
 /** The one image: next/image with a reserved box (aspect-ratio from w/h), so nothing jumps. */
-export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, ripple, className = "" }: Props) {
+export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, ripple, className = "", bg }: Props) {
   const cls = ["pic", shape !== "rect" && `shape-${shape}`, className].filter(Boolean).join(" ");
   return (
     <span
       className={cls}
-      style={{ "--r": `${w} / ${h}` } as React.CSSProperties}
+      style={{ "--r": `${w} / ${h}`, ...(bg ? { backgroundColor: bg } : {}) } as React.CSSProperties}
       data-reveal={reveal ? "" : undefined}
       data-ripple={ripple ? "" : undefined}
     >

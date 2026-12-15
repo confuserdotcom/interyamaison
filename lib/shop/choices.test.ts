@@ -102,6 +102,17 @@ describe("option choices (CON-156)", () => {
 });
 
 describe("options in the admin form (CON-156)", () => {
+  it("a group that does not show in pictures says \"invisible\", with or without a studio parameter (CON-166)", () => {
+    const groups = [
+      { id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog", looks: false, values: [{ id: "no", label: { fr: "Sans", en: "Without" } }, { id: "yes", label: { fr: "Avec", en: "With" }, delta: 300 }] },
+      { id: "box", label: { fr: "Coffret", en: "Box" }, looks: false, values: [{ id: "no", label: { fr: "Non", en: "No" } }, { id: "yes", label: { fr: "Oui", en: "Yes" }, delta: 50 }] },
+    ];
+    const text = optionsToText(groups);
+    expect(text).toContain("# antifog | Anti-buée | Anti-fog | fog | invisible");
+    expect(text).toContain("# box | Coffret | Box | - | invisible");
+    expect(textToOptions(text)).toEqual({ groups });
+    expect(textToOptions("# box | Coffret | Box | - | hidden\nyes | Oui | Yes").error).toMatch(/invisible/);
+  });
   it("round-trips through the text field", () => {
     const text = optionsToText(P.options);
     expect(textToOptions(text)).toEqual({ groups: P.options });

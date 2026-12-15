@@ -73,8 +73,8 @@ No product, size, option, price or rule below is real. Every catalogue entry is 
 
 ### Issues
 
-- CON-166 (coverage and worklist).
-- CON-162 (the photo script writes hashed names and proposes) stays as it is.
+- CON-166 (coverage and worklist). **Built** (stage 3): `lib/shop/coverage.ts`, `npm run catalogue:worklist`, the `looks` flag in the admin ("invisible") and carried by the sheets, a coverage line in `check-images.mjs`. The Blender pipeline that answers the worklist is `scripts/renders/render.py`; its first batch is the test renders of Lune ([ADR 0015](../architecture/decisions/0015-asset-delivery-and-test-renders.md)).
+- CON-162 (the photo script writes a batch and proposes through it). **Built** with CON-166.
 
 ## 3. How pictures reach the visitor
 
@@ -83,7 +83,7 @@ No product, size, option, price or rule below is real. Every catalogue entry is 
 - **Optimisation.** Pictures go through `next/image` in AVIF or WebP, with sizes from 390 to 2400 px and qualities 70 and 78 (`next.config.ts:11-16`). The only remote source allowed is Supabase public storage.
 - **Caching.** Uploads from the admin and the batch import set `cache-control: 31536000` (`app/admin/(app)/produits/actions.ts:81`, `import-batch.mjs:48`). Hashed names make that safe: a changed file gets a new name.
 - **Loading.** The gallery loads its first picture with `priority` and the others lazily (`components/shop/Gallery.tsx:83`). It switches pictures only when the finish changes (`Gallery.tsx:32, 57`).
-- **Gap.** The legacy AI script still uploads with `x-upsert: true` to a name without a hash (`scripts/photos/generate.mjs:74`). An overwritten file there can stay cached as the old picture. CON-162 already covers this.
+- **Gap (closed in CON-162).** The legacy AI script uploaded with `x-upsert: true` to a name without a hash. It now writes a batch instead, and `import-batch.mjs` stores it under hashed names.
 - The page-weight budget is checked by `e2e:budget`.
 
 ### Proposal
@@ -99,8 +99,8 @@ No product, size, option, price or rule below is real. Every catalogue entry is 
 
 ### Issues
 
-- CON-159 (the gallery picks the matching picture, gains the placeholder, and fetches early).
-- CON-162 (the AI script uses hashed names).
+- CON-159 (the gallery picks the matching picture, gains the placeholder, and fetches early). **Built** with CON-166 ([ADR 0015](../architecture/decisions/0015-asset-delivery-and-test-renders.md)): `galleryFor` on the page and in the gallery, `bg` on every imported picture, early fetch at the `next/image` URL (`lib/imageSrc.ts` `optimizedUrl`), a line and a 3D link when no exact picture exists, the placeholder when a product has none, and the cart line pictures the chosen configuration.
+- CON-162 (the AI script writes a batch). **Built** with CON-166.
 
 ## 4. The interactive preview
 

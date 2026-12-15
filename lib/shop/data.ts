@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
 import { type Product, SEED_PRODUCTS } from "./catalog";
 import { supabaseService } from "@/lib/supabase/service";
+import { withPlaceholder } from "./images";
 import { cleanOff } from "./options";
 import { type Promotion, normCode, rowToPromotion } from "./promotions";
 import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
@@ -29,7 +30,8 @@ const productsFromDb = unstable_cache(
     return data.map((r) => {
       const p = { ...(r.data as unknown as Product) };
       delete p.proposed;
-      return { ...p, slug: r.slug, category: r.category as Product["category"], featured: r.featured, active: r.active };
+      // a product saved without pictures still has one to show: the placeholder (images.ts)
+      return { ...p, images: withPlaceholder(p.images), slug: r.slug, category: r.category as Product["category"], featured: r.featured, active: r.active };
     });
   },
   ["shop-products"],

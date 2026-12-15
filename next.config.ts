@@ -1,5 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { DEVICE_SIZES } from "./lib/imageSrc";
 
 /**
  * Set MAINTENANCE_MODE=1 in the Vercel project and redeploy: every page then
@@ -10,7 +11,8 @@ const maintenance = process.env.MAINTENANCE_MODE === "1";
 const config: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
-    deviceSizes: [390, 640, 828, 1080, 1440, 1920, 2400],
+    // one list, so the early fetch of the next picture (lib/imageSrc.ts optimizedUrl) asks for the same file
+    deviceSizes: DEVICE_SIZES,
     qualities: [70, 78],
     // product photos uploaded later live in Supabase public storage
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],

@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
+import { averageColour } from "./colour.mjs";
 import { checkBatch } from "./batch.mjs";
 import { SB_URL, auth, needKeys, publicUrl, readProducts, writeProductData } from "./lib.mjs";
 
@@ -57,8 +58,10 @@ let failed = 0;
 const sent = new Map(); // slug → records whose file is in Storage
 for (const u of plan) {
   try {
-    console.log(`  ↑ ${u.path} (${await put(u.path, readFileSync(join(dir, u.file)), u.contentType)})`);
-    sent.set(u.slug, [...(sent.get(u.slug) ?? []), { src: publicUrl(u.path), ...u.record }]);
+    const body = readFileSync(join(dir, u.file));
+    console.log(`  ↑ ${u.path} (${await put(u.path, body, u.contentType)})`);
+    // its average colour, painted behind it while it loads (kept when approved)
+    sent.set(u.slug, [...(sent.get(u.slug) ?? []), { src: publicUrl(u.path), ...u.record, bg: await averageColour(body) }]);
   } catch (e) { failed++; console.error(`  ✗ ${e.message}`); }
 }
 

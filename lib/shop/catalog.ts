@@ -1,4 +1,5 @@
 import { PHOTOS, type Photo } from "@/lib/photos";
+import { TEST_RENDERS } from "./testRenders";
 import type { RoomSlug } from "@/lib/roomPages";
 import { RGB, colorLabel, neonHex, parseNeonColor, tube } from "@/lib/neon/spectrum";
 
@@ -21,15 +22,16 @@ export type ImgSource = "photo" | "standin" | "ai" | "render";
  * One product picture (ADR 0013). shot: which picture of the shot system (lib/ai/shotPlan.ts) it is.
  * shows: every option group that changes how it looks, with the value it shows ({ size, finish, led... });
  * none means no option is visible. finish: the older single-finish form, read as shows { finish }.
- * sha256 and bytes: of the stored file, so a check can tell when it changed. Rules: lib/shop/images.ts.
+ * sha256 and bytes: of the stored file, so a check can tell when it changed. bg: the picture's average
+ * colour (#rrggbb), painted under it while it loads so a swap never flashes white. Rules: lib/shop/images.ts.
  */
 export type Img = {
   src: string; w: number; h: number; alt: T; shot?: string; finish?: string;
-  shows?: Record<string, string>; source?: ImgSource; sha256?: string; bytes?: number;
+  shows?: Record<string, string>; source?: ImgSource; sha256?: string; bytes?: number; bg?: string;
 };
 /** a picture waiting for approval: its file is in Storage, these are its details. from: the pipeline and version that made it */
 export type ProposedImg = {
-  src: string; shot: string; shows: Record<string, string>; source: ImgSource; sha256: string; bytes: number; w: number; h: number; from?: string; at?: string;
+  src: string; shot: string; shows: Record<string, string>; source: ImgSource; sha256: string; bytes: number; w: number; h: number; bg?: string; from?: string; at?: string;
 };
 
 export type Category = { id: CategoryId; name: T; line: T; config: ConfigType | null; cover: Img };
@@ -47,7 +49,12 @@ export type OptionValue = { id: string; label: T; swatch?: string; delta?: numbe
  * is chosen when the page opens. A group or a value is data only: the buy box, the price,
  * the cart, the order and the admin all read this list (docs/catalogue/ADDING.md).
  */
-export type OptionGroup = { id: string; label: T; values: OptionValue[]; studio?: string };
+/**
+ * A group of options. `looks`: whether the choice changes how the piece looks in a picture
+ * (true when left out). An anti-fog film does not show, so it is false there, and the list of
+ * pictures a product needs (lib/shop/coverage.ts) is not multiplied by it. Size and finish always count.
+ */
+export type OptionGroup = { id: string; label: T; values: OptionValue[]; studio?: string; looks?: boolean };
 /**
  * Which options go together (ADR 0014): when every value in `if` is chosen, none of the
  * values in `not` may be. Keys are option group ids, plus `size` and `finish`. `why` is
@@ -85,6 +92,12 @@ export type Product = {
 };
 
 const img = (p: Photo): Img => ({ src: p.src, w: p.w, h: p.h, alt: p.alt });
+/**
+ * A test product's pictures: its test renders when a batch was imported for it (lib/shop/testRenders.ts,
+ * written by scripts/catalogue/fixtures.mjs), else the stock stand-ins given here. Test data only:
+ * the database's products carry their own pictures.
+ */
+const pictures = (slug: string, stock: Img[]): Img[] => TEST_RENDERS[slug]?.length ? TEST_RENDERS[slug] : stock;
 // Licensed stand-in photographs (see docs/shop-setup.md); the owner's own photos replace them in Admin.
 const stand = (name: string, w: number, h: number, fr: string, en: string): Img => ({ src: `/catalog/${name}.jpg`, w, h, alt: { fr, en } });
 
@@ -148,11 +161,11 @@ export const SEED_PRODUCTS: Product[] = [
     // test data (CON-165): anti-fog as an option group, and one example rule to show how rules work.
     // The atelier's real answer replaces both through catalogue/choices.csv and rules.csv.
     options: [{
-      id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog",
+      id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog", looks: false,
       values: [{ id: "no", label: { fr: "Sans", en: "Without" }, studio: null }, { id: "yes", label: { fr: "Avec anti-buée", en: "With anti-fog" }, delta: 450, studio: "1" }],
     }],
     rules: [{ if: { size: "60" }, not: { antifog: ["yes"] }, why: { fr: "L’anti-buée commence à Ø 80 cm.", en: "Anti-fog starts at Ø 80 cm." } }],
-    images: [img(PHOTOS.bathRound), img(PHOTOS.bathPebble), img(PHOTOS.bathOrganic)],
+    images: pictures("miroir-rond-led", [img(PHOTOS.bathRound), img(PHOTOS.bathPebble), img(PHOTOS.bathOrganic)]),
     description: { fr: "Un halo de lumière derrière le verre, un interrupteur tactile, une alimentation étanche. Pensé pour la salle de bain.", en: "A halo of light behind the glass, a touch switch and a sealed power supply. Made for bathrooms." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "Ruban LED IP65, 24 V", en: "IP65 24 V LED strip" }, { fr: "Interrupteur tactile", en: "Touch switch" }],
     leadDays: [5, 8], madeToOrder: true, config: { type: "mirror", query: "r=bath&s=round&w=80&h=80&f=none&l=back" }, rooms: ["salle-de-bain", "salon-de-coiffure"], featured: true, fragile: true,

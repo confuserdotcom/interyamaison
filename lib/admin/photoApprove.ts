@@ -1,5 +1,5 @@
 import type { Img, ImgSource, Product } from "@/lib/shop/catalog";
-import { imgShows, isIllustration, showsLabel } from "@/lib/shop/images";
+import { BG, imgShows, isIllustration, showsLabel } from "@/lib/shop/images";
 
 const SHOT_ALT: Record<string, { fr: string; en: string }> = {
   packshot: { fr: "de face", en: "front view" },
@@ -26,7 +26,7 @@ export function isOwnPhotoUrl(url: string, supabaseUrl: string | undefined, slug
  */
 export function approvedImage(
   p: Product, url: string, w: number, h: number, shot: string,
-  shows: Record<string, string> = {}, meta: { source?: ImgSource; sha256?: string; bytes?: number } = {},
+  shows: Record<string, string> = {}, meta: { source?: ImgSource; sha256?: string; bytes?: number; bg?: string } = {},
 ): Img {
   const source = meta.source ?? "ai";
   const s = SHOT_ALT[shot] ?? { fr: "", en: "" };
@@ -38,6 +38,7 @@ export function approvedImage(
   return {
     src: url, w, h, shot, ...(Object.keys(shows).length ? { shows } : {}), source,
     ...(meta.sha256 ? { sha256: meta.sha256 } : {}), ...(meta.bytes ? { bytes: meta.bytes } : {}),
+    ...(meta.bg && BG.test(meta.bg) ? { bg: meta.bg } : {}),
     alt: { fr: alt("fr", "visuel d’illustration"), en: alt("en", "illustration") },
   };
 }

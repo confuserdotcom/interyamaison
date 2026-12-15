@@ -28,6 +28,8 @@
     "db:seed-users": "node scripts/db/seed-users.mjs",
     "catalogue:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalogue/sheet.mjs check",
     "catalogue:save": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalogue/sheet.mjs save",
+    "catalogue:fixtures": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalogue/fixtures.mjs",
+    "catalogue:worklist": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalogue/worklist.mjs",
     "catalogue:export": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalogue/sheet.mjs export",
     "db:drift": "node scripts/db/migration-drift.mjs",
     "check:secrets": "node scripts/check-client-secrets.mjs",

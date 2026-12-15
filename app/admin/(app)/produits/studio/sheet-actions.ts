@@ -34,7 +34,7 @@ export async function approvePhoto(form: FormData): Promise<SheetResult> {
   if (name.hash) {
     const prop = p.proposed?.find((x) => x.src === url);
     if (!prop) return { error: "Cette photo n’est pas proposée pour ce produit : relancez l’import du lot." };
-    img = approvedImage(p, url, prop.w, prop.h, prop.shot, prop.shows, { source: prop.source, sha256: prop.sha256, bytes: prop.bytes });
+    img = approvedImage(p, url, prop.w, prop.h, prop.shot, prop.shows, { source: prop.source, sha256: prop.sha256, bytes: prop.bytes, bg: prop.bg });
   } else {
     // a picture of the photo script: <shot>[-<finish>].jpg, its size as the browser measured it
     img = approvedImage(p, url, size("w", 1200), size("h", 1500), name.shot, name.finish ? { finish: name.finish } : {});
