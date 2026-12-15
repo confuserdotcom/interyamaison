@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft, Star } from "lucide-react";
 import Link from "next/link";
 import { formatDateTime } from "@/lib/admin/time";
@@ -6,7 +7,10 @@ import { can } from "@/lib/admin/permissions/matrix";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ReviewActions } from "./ReviewActions";
 
-export const metadata = { title: "Avis" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Avis") };
+}
 
 const TABS = { new: "À lire", approved: "Gardés", hidden: "Masqués" } as const;
 type Tab = keyof typeof TABS;

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -10,7 +11,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { BoardBulk, CardBox, type MovableCard } from "./BoardBulk";
 import { BoardMove } from "./BoardMove";
 
-export const metadata = { title: "Atelier" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Atelier") };
+}
 
 const PER_COLUMN = 12;
 const PAGE = 50;

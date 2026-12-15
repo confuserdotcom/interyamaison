@@ -1,6 +1,7 @@
 // What one order item uses: glass, frame, LED, driver, anti-fog pad, mount and box,
 // worked out from the configurator design it was quoted with. Pure maths, no database.
 
+import { type T, frT } from "@/lib/admin/i18n/core";
 import { area, outerOutline, perimeter, shapeOutline, studioOutlineIds, type MirrorSpec, type StudioOutlineId } from "@/lib/mirror";
 
 export const MATERIAL_KINDS = ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"] as const;
@@ -87,9 +88,10 @@ export function sumNeeds(list: Need[]): Need[] {
 }
 
 /** "1,25 m²", "3 pièces" */
-export function qtyLabel(qty: number, unit: Unit): string {
+export function qtyLabel(qty: number, unit: Unit, t: T = frT): string {
+  // numbers keep the French form ("1,25") in both languages, like amounts and dates (ADR 0017)
   const n = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: unit === "piece" ? 0 : 2 }).format(qty);
-  return unit === "piece" ? `${n} ${Math.abs(qty) > 1 ? "pièces" : "pièce"}` : `${n} ${UNIT_LABEL[unit]}`;
+  return unit === "piece" ? t.n(qty, "{q} pièce", "{q} pièces", { q: n }) : `${n} ${UNIT_LABEL[unit]}`;
 }
 
 /** reads a typed quantity, "1,5" or "1.5"; null when it is not a number in range */

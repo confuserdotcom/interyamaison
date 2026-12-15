@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/auth/session";
@@ -5,7 +6,10 @@ import { Alert } from "../Alert";
 import { AuthFrame, authLinkLook } from "../AuthFrame";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "Connexion" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Connexion") };
+}
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ link?: string; acces?: string }> }) {
   const { link, acces } = await searchParams;

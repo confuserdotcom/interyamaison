@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Package, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { DataList, type ListTab, cardLook, chipLook, chipRowLook, primaryLook, quietLook } from "@/components/admin/ui";
@@ -11,7 +12,10 @@ import { importSeed } from "./actions";
 import { OnlineButton } from "./OnlineButton";
 import { ShopNav } from "../boutique/ShopNav";
 
-export const metadata = { title: "Produits" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Produits") };
+}
 
 const TABS = ["online", "hidden"] as const;
 type Tab = (typeof TABS)[number];

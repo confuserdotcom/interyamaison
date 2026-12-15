@@ -1,9 +1,13 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { BackLink } from "../BackLink";
 import { MaterialForm } from "../MaterialForm";
 
-export const metadata = { title: "Nouveau matériau" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Nouveau matériau") };
+}
 
 export default async function NewMaterial() {
   await requireCan("purchasing.write");

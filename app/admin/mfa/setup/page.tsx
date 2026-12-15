@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { requireSignedIn } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -5,7 +6,10 @@ import { AuthFrame } from "../../AuthFrame";
 import { SignOutLink } from "../../SignOutLink";
 import { SetupForm } from "./SetupForm";
 
-export const metadata = { title: "Activer le code de sécurité" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Activer le code de sécurité") };
+}
 
 export default async function Setup() {
   await requireSignedIn();

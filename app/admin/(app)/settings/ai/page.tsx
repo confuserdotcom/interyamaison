@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Badge } from "@astryxdesign/core/Badge";
 import { metaLook } from "@/components/admin/ui";
 import { imageAI, textAI } from "@/lib/ai/index";
@@ -8,7 +9,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { Alert } from "../../../Alert";
 import { PromptForm } from "./PromptForm";
 
-export const metadata = { title: "IA" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("IA") };
+}
 
 const LABEL: Record<string, string> = { anthropic: "Anthropic (Claude)", openai: "OpenAI", gemini: "Google Gemini", higgsfield: "Higgsfield" };
 

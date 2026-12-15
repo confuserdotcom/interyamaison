@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import { formatDay } from "@/lib/admin/time";
@@ -10,7 +11,10 @@ import { Bars, Csv, Stat } from "./Charts";
 import { Funnel, type Point, ReceivedTrend, ReplyRing, RequestsOrders } from "./Viz";
 import { type Query, keep, load, loadSite } from "./data";
 
-export const metadata = { title: "Tableau de bord" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Tableau de bord") };
+}
 
 const DIMS: Dim[] = ["shape", "size", "frame", "glass", "option"];
 

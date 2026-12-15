@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { todayLocal, formatDay } from "@/lib/admin/time";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, type Unit } from "@/lib/stock/bom";
@@ -6,7 +7,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { StockNav } from "../StockNav";
 import { CountForm } from "./CountForm";
 
-export const metadata = { title: "Inventaire" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Inventaire") };
+}
 
 /** the count screen for the phone: type what is on the shelf, by kind */
 export default async function Count() {

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { DataList, type ListTab, chipLook, chipRowLook } from "@/components/admin/ui";
@@ -12,7 +13,10 @@ import { MoveForm } from "./MoveForm";
 import { StockNav } from "./StockNav";
 import { primary } from "./ui";
 
-export const metadata = { title: "Stock" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Stock") };
+}
 
 const PAGE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

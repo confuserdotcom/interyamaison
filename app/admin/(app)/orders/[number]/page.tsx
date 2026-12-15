@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Ban, Banknote, Camera, FileText, FileMinus, Hammer, CircleDollarSign, CreditCard, Flag, MessageCircle, Phone, Mail, PackageCheck, StickyNote, Truck, CalendarDays, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,10 @@ import { OrderSide } from "./OrderSide";
 import { OrderTabs } from "./OrderTabs";
 import { pickTab } from "./tabs";
 
-export const metadata = { title: "Commande" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Commande") };
+}
 
 const ICON = {
   created: PackageCheck, note: StickyNote, whatsapp: MessageCircle, call: Phone, email: Mail, status: Flag, due: CalendarDays,

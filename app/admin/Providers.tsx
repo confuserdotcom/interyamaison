@@ -11,6 +11,7 @@ import frFR from "@astryxdesign/core/locales/fr-FR.generated.js";
 import { interyaTheme } from "@/lib/admin/astryx/built/interya";
 import { Toaster } from "@/components/admin/ui/toast";
 import { type AdminLang, langCookie } from "@/lib/admin/lang";
+import { translator } from "@/lib/admin/i18n";
 import { saveLang } from "@/lib/admin/prefsActions";
 import { type Theme as AdminTheme, themeCookie } from "@/lib/admin/theme";
 
@@ -30,6 +31,9 @@ const LangChoice = createContext<LangChoice>({ lang: "fr", setLang: async () => 
 
 /** the admin language (CON-97): every client part reads it here */
 export const useAdminLang = () => useContext(LangChoice);
+
+/** `t` for a client part: the admin's words in the person's language (ADR 0017) */
+export const useT = () => translator(useContext(LangChoice).lang);
 
 /** Astryx's own words (skip link, close, menus, dates) in the admin language */
 const astryx = (locale: string, messages: typeof en) => ({ locale, messages: { [locale]: messages } });

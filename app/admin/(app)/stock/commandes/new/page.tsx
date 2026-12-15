@@ -1,10 +1,14 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { toOrder } from "@/lib/stock/purchase";
 import { BackLink } from "../../BackLink";
 import { PurchaseForm } from "../PurchaseForm";
 import { formOptions } from "../data";
 
-export const metadata = { title: "Nouveau bon de commande" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Nouveau bon de commande") };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

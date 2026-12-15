@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Banknote, CalendarPlus, FileText, Mail, MessageCircle, MessageSquareReply, Package, PackageCheck, PencilLine, Phone, Plus, Send } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,10 @@ import { loadVisits } from "../../visits/load";
 import { VisitCard } from "../../visits/VisitCard";
 import { BlockButton, ClientForm } from "./ClientForm";
 
-export const metadata = { title: "Client" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Client") };
+}
 
 const icon = (I: typeof Plus) => <I aria-hidden="true" strokeWidth={1.75} />;
 

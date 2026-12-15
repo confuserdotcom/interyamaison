@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { formatDateTime } from "@/lib/admin/time";
 import { type BillingRow, missing, rowValues } from "@/lib/invoices/settingsForm";
 import { requireCan } from "@/lib/auth/session";
@@ -5,7 +6,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { Alert } from "../../../Alert";
 import { BillingForm } from "./BillingForm";
 
-export const metadata = { title: "Facturation" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Facturation") };
+}
 
 export default async function Billing() {
   await requireCan("invoices.write");

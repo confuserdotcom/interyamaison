@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,10 @@ import { formOptions } from "../data";
 import { CancelPurchase, SendPanel } from "./PurchaseActions";
 import { ReceiveForm } from "./ReceiveForm";
 
-export const metadata = { title: "Bon de commande" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Bon de commande") };
+}
 
 const OK: Record<string, string> = {
   cree: "Bon créé. Envoyez-le au fournisseur.", modifie: "Bon enregistré.",

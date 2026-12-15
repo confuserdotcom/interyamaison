@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Badge } from "@astryxdesign/core/Badge";
 import { metaLook } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/admin/time";
@@ -6,7 +7,10 @@ import { serviceStatus } from "@/lib/integrations/registry";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TestEmail } from "./TestEmail";
 
-export const metadata = { title: "Services externes" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Services externes") };
+}
 
 const NAMES: Record<string, string> = { email: "E-mail", supabase: "Base de données", sentry: "Erreurs", whatsapp: "WhatsApp", cmi: "Paiement", posthog: "Statistiques", ai: "IA", images: "Images IA", advisor: "Assistant", anthropic: "IA (Anthropic)", openai: "IA (OpenAI)", gemini: "IA (Gemini)", higgsfield: "Images (Higgsfield)", studio: "Studio photo" };
 

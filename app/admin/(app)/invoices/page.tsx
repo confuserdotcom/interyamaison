@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -11,7 +12,10 @@ import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { monthInvoices } from "./rows";
 
-export const metadata = { title: "Factures" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Factures") };
+}
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const label = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;

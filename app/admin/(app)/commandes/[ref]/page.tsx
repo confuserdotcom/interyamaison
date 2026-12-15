@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ArrowRight, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +12,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ConvertForm } from "./ConvertForm";
 import { OrderForm } from "./OrderForm";
 
-export const metadata = { title: "Commande" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Commande") };
+}
 
 export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
   const me = await requireCan("sales.read");

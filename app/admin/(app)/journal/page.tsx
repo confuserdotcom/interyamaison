@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -10,7 +11,10 @@ import { Alert } from "../../Alert";
 import { ShopNav } from "../boutique/ShopNav";
 import { setArticleStatus } from "./actions";
 
-export const metadata = { title: "Journal" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Journal") };
+}
 
 const TONE: Record<JournalStatus, "neutral" | "info" | "success"> = { hidden: "neutral", draft: "info", reviewed: "success" };
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });

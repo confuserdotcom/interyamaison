@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +11,10 @@ import { viewLinks } from "@/lib/production/photos";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CaseEdit, CasePhotoAdd } from "../CaseForms";
 
-export const metadata = { title: "Dossier SAV" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Dossier SAV") };
+}
 
 export default async function CasePage({ params }: { params: Promise<{ number: string }> }) {
   await requireCan("sales.read");

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { formatDay } from "@/lib/admin/time";
@@ -7,7 +8,10 @@ import { PURCHASE_STATUS, type PurchaseStatus, isPurchaseStatus, purchasePill } 
 import { supabaseServer } from "@/lib/supabase/server";
 import { StockNav } from "../StockNav";
 
-export const metadata = { title: "Bons de commande" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Bons de commande") };
+}
 
 const OPEN: PurchaseStatus[] = ["draft", "sent", "partial"];
 

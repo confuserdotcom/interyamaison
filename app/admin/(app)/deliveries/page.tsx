@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
@@ -11,7 +12,10 @@ import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { QuickOut } from "./QuickOut";
 
-export const metadata = { title: "Livraisons" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Livraisons") };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ChevronRight, FileText, Search } from "lucide-react";
 import Link from "next/link";
 import { formatDay, todayLocal } from "@/lib/admin/time";
@@ -8,7 +9,10 @@ import { searchFilter, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
 
-export const metadata = { title: "Devis" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Devis") };
+}
 
 const PAGE = 30;
 type Sp = { tab?: string; q?: string; page?: string };

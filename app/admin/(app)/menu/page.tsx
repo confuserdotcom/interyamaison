@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Bell, ChevronRight, LogOut } from "lucide-react";
 import Link from "next/link";
 import { moreFor, primaryFor } from "@/lib/admin/nav";
@@ -6,7 +7,10 @@ import { ICONS } from "../icons";
 import { signOut } from "../signout/actions";
 import { ThemeSwitch } from "../ThemeSwitch";
 
-export const metadata = { title: "Menu" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Menu") };
+}
 
 /** every place the person can use, grouped as in the sidebar; old "Plus" links and bookmarks land here */
 export default async function MenuPage() {

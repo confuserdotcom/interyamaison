@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
 import { quietLook } from "@/components/admin/ui";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
@@ -6,7 +7,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 import { UsersPanel } from "./UsersPanel";
 
-export const metadata = { title: "Équipe" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Équipe") };
+}
 
 const PAGE = 50;
 

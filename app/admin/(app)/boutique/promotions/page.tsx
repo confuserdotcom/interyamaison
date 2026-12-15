@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
@@ -8,7 +9,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ShopNav } from "../ShopNav";
 import { type Cap, type Listed, type Results, PromotionsBoard } from "./PromotionsBoard";
 
-export const metadata = { title: "Promotions" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Promotions") };
+}
 
 /**
  * Promotions (CON-80, ADR 0006). Owner and manager create, change and switch them; the accountant

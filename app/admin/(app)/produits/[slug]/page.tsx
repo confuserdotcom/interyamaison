@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ProductValues, toValues } from "@/lib/admin/productForm";
@@ -6,7 +7,10 @@ import type { Product } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ProductForm } from "./ProductForm";
 
-export const metadata = { title: "Produit" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Produit") };
+}
 
 const EMPTY: ProductValues = {
   slug: "", name: "", category: "miroirs", kind_fr: "", kind_en: "", collection_fr: "", collection_en: "", description_fr: "", description_en: "",

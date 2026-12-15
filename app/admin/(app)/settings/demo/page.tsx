@@ -1,9 +1,13 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { FormSection } from "@/components/admin/ui";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { DemoPanel } from "./DemoPanel";
 
-export const metadata = { title: "Démo" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Démo") };
+}
 // loading runs some eighty database calls in a row
 export const maxDuration = 60;
 

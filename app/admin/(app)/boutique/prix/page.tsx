@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { PageHeader } from "@/components/admin/ui";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
@@ -7,7 +8,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ShopNav } from "../ShopNav";
 import { PriceEditor, type HistoryRow } from "./PriceEditor";
 
-export const metadata = { title: "Prix" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Prix") };
+}
 
 export default async function Prices() {
   await requireCan("catalogue.write");

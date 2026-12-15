@@ -1,10 +1,14 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { groupHits } from "@/lib/admin/search/kinds";
 import { searchAll } from "@/lib/admin/search/server";
 import { requireCan } from "@/lib/auth/session";
 
-export const metadata = { title: "Rechercher" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Rechercher") };
+}
 
 /** search everything: the phone's "Rechercher", and the page the palette falls back to without JavaScript */
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

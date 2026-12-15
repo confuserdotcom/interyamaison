@@ -1,9 +1,13 @@
+import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
 import { requireCan } from "@/lib/auth/session";
 import { ContactSheet } from "./ContactSheet";
 import { PhotoStudio } from "./PhotoStudio";
 
-export const metadata = { title: "Studio photo" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Studio photo") };
+}
 /** the photos are made after the answer (next/server after), within this limit */
 export const maxDuration = 300;
 

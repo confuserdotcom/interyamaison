@@ -1,8 +1,12 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { PageHeader } from "@/components/admin/ui";
 import { NotificationsContent } from "./NotificationsView";
 import { loadNotifications } from "./actions";
 
-export const metadata = { title: "Notifications" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Notifications") };
+}
 
 export default async function Notifications() {
   const data = await loadNotifications();

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { notFound } from "next/navigation";
 import { PageHeader, linkLook } from "@/components/admin/ui";
 import type { ArticleValues } from "@/lib/admin/journalForm";
@@ -6,7 +7,10 @@ import type { JournalStatus } from "@/lib/journal";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ArticleForm } from "./ArticleForm";
 
-export const metadata = { title: "Article" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Article") };
+}
 
 export default async function ArticlePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string }> }) {
   await requireCan("catalogue.write");

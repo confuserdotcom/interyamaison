@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { DEFAULT_SETTINGS, mergeDeep } from "@/lib/shop/settings";
 import { cleanOff } from "@/lib/shop/options";
@@ -5,7 +6,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ShopForm } from "./ShopForm";
 import { ShopNav } from "./ShopNav";
 
-export const metadata = { title: "Réglages boutique" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Réglages boutique") };
+}
 
 export default async function Shop() {
   await requireCan("catalogue.write");

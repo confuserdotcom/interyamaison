@@ -14,10 +14,10 @@ export async function saveClient(prev: ClientState, f: FormData): Promise<Client
   const seq = prev.seq + 1;
   const id = String(f.get("id") ?? "");
   const version = Number(f.get("version"));
-  const t = (k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
+  const field = (k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
   const values: ClientValues = {
-    name: t("name", 120), email: t("email", 160).toLowerCase(), city: t("city", 80),
-    kind: f.get("kind") === "pro" ? "pro" : "private", lang: f.get("lang") === "en" ? "en" : "fr", notes: t("notes", 4000),
+    name: field("name", 120), email: field("email", 160).toLowerCase(), city: field("city", 80),
+    kind: f.get("kind") === "pro" ? "pro" : "private", lang: f.get("lang") === "en" ? "en" : "fr", notes: field("notes", 4000),
   };
   if (!UUID.test(id) || !Number.isInteger(version)) return { seq, version, values, error: "Fiche inconnue." };
   const errors: ClientState["errors"] = {};

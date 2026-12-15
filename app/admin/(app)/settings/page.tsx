@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDateTime } from "@/lib/admin/time";
 import type { FactsValues } from "@/lib/admin/factsForm";
@@ -5,7 +6,10 @@ import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { FactsForm } from "./FactsForm";
 
-export const metadata = { title: "Réglages" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Réglages") };
+}
 
 export default async function Settings() {
   await requireCan("automations", "users.manage", "company.manage");

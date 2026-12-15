@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ChevronRight, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
@@ -6,7 +7,10 @@ import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export const metadata = { title: "Service après-vente" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Service après-vente") };
+}
 
 const TABS = { open: { label: "À traiter", statuses: ["open", "in_progress"] }, resolved: { label: "Réglés", statuses: ["resolved"] } } as const;
 type Tab = keyof typeof TABS;

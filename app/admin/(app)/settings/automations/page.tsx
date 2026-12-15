@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Badge } from "@astryxdesign/core/Badge";
 import { metaLook } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/admin/time";
@@ -8,7 +9,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { AutomationForm } from "./AutomationForm";
 import { RunNow } from "./RunNow";
 
-export const metadata = { title: "Automatisations" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Automatisations") };
+}
 
 export default async function Automations() {
   await requireCan("automations");

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDateTime } from "@/lib/admin/time";
@@ -14,7 +15,10 @@ import { MoveForm } from "../MoveForm";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const metadata = { title: "Matériau" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Matériau") };
+}
 
 /** one material: its numbers, the orders holding it, every move; the manager edits it here */
 export default async function Material({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import { DataList, type ListTab } from "@/components/admin/ui";
@@ -11,7 +12,10 @@ import { StockNav } from "../StockNav";
 import { quiet } from "../ui";
 import { SupplierButton } from "./SupplierForm";
 
-export const metadata = { title: "Fournisseurs" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Fournisseurs") };
+}
 
 const PAGE = 30;
 const TABS = ["active", "inactive"] as const;

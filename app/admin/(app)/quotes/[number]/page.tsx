@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,7 +23,10 @@ import { SentActions } from "./QuoteActions";
 import { QuoteEditor, type SendInfo } from "./QuoteEditor";
 import { StockCheck } from "./StockCheck";
 
-export const metadata = { title: "Devis" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Devis") };
+}
 
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
   const me = await requireCan("sales.read");
