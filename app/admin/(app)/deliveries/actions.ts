@@ -1,4 +1,6 @@
 "use server";
+import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
@@ -34,7 +36,7 @@ export async function saveDelivery(_: DeliveryState, f: FormData): Promise<Deliv
   const { error } = await sb.rpc("save_delivery", {
     p_id: (id || null) as string, p_version: Number(f.get("version") ?? 0), p_order: (id ? null : order) as string, p: r.p,
   });
-  if (error) return { seq, error: refusal(error, formatMAD, error.details) };
+  if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
   refresh(number);
   return { seq, ok: id ? "Livraison modifiée." : "Livraison prévue." };
 }
@@ -85,7 +87,8 @@ export async function saveDeliveryPhoto(deliveryId: string, path: string): Promi
   const x = await delivery(deliveryId);
   if (!x) return { error: "Cette livraison n'existe plus." };
   const { error } = await x.sb.rpc("add_delivery_photo", { p_delivery: x.d.id, p_path: String(path ?? "") });
-  if (error) return { error: error.message === "bad_photo" ? "La photo n'est pas arrivée. Réessayez." : refusal(error, formatMAD) };
+  if (error) return { error: error.message === "bad_photo" ? fr("La photo n'est pas arrivée. Réessayez.") :
+ refusal(error, formatMAD) };
   refresh(x.d.orders?.number);
   return {};
 }

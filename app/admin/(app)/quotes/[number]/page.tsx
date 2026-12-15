@@ -29,6 +29,7 @@ export async function generateMetadata() {
 }
 
 export default async function QuotePage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("sales.read");
   const { number } = await params;
   const { erreur } = await searchParams;
@@ -47,7 +48,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
     sb.rpc("client_link_for", { p_quote: q.id, p_order: null as unknown as string }),
   ]);
   const lines = (rows ?? []) as Line[];
-  const t = totals(lines, q.deposit_pct);
+  const sum = totals(lines, q.deposit_pct);
   const tl = track?.[0];
   const trackLink = tl ? { id: tl.id, url: trackUrl(tl.token), expires_at: tl.expires_at, expired: !!tl.expires_at && tl.expires_at <= new Date().toISOString() } : null;
   const msg = quoteMessage({
@@ -60,42 +61,42 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
     whatsapp: c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(msg.text)}` : null,
     email: c.email, emailOn: !!emailSender(), subject: msg.subject, body: msg.text,
     pdf: { href: `/admin/quotes/${q.number}/pdf`, name: quotePdfName(q.number, q.lang) },
-    blocked: !lines.length || t.total === 0 ? "Ajoutez au moins une ligne avec un prix, puis enregistrez." : expired ? "La date de validité est passée : changez-la, puis enregistrez." : null,
+    blocked: !lines.length || sum.total === 0 ? t("Ajoutez au moins une ligne avec un prix, puis enregistrez.") : expired ? t("La date de validité est passée : changez-la, puis enregistrez.") : null,
   };
   const status = q.status as QuoteStatus;
-  const back = q.requests?.number ? { href: `/admin/requests/${q.requests.number}`, label: q.requests.number } : { href: "/admin/quotes", label: "Devis" };
+  const back = q.requests?.number ? { href: `/admin/requests/${q.requests.number}`, label: q.requests.number } : { href: "/admin/quotes", label: t("Devis") };
 
   return (
     <>
       <Link href={back.href} className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />{back.label}</Link>
       <header className="page-head">
         <div>
-          <h1>Devis pour {c.name}</h1>
+          <h1>{t("Devis pour {name}", { name: c.name })}</h1>
           <p className="meta">
-            {q.number}, créé le {formatDateTime(q.created_at)}
-            {q.sent_at && <>, envoyé le {formatDateTime(q.sent_at)} {q.sent_by ? `(${CHANNEL[q.sent_by as Channel]})` : ""}</>}
+            {t("{number}, créé le {date}", { number: q.number, date: formatDateTime(q.created_at) })}
+            {q.sent_at && <>{t(", envoyé le {date}", { date: formatDateTime(q.sent_at) })} {q.sent_by ? `(${t(CHANNEL[q.sent_by as Channel])})` : ""}</>}
           </p>
         </div>
         <p className="row">
-          <span className={pillClass(status)} data-quote-status={status}>{QUOTE_STATUS[status]}</span>
-          {status === "sent" && expired && <span className="pill pill-bad">Validité passée</span>}
+          <span className={pillClass(status)} data-quote-status={status}>{t(QUOTE_STATUS[status])}</span>
+          {status === "sent" && expired && <span className="pill pill-bad">{t("Validité passée")}</span>}
         </p>
       </header>
 
-      {erreur === "version" && <p className="alert alert-bad" role="alert">La nouvelle version n&apos;a pas été créée. Réessayez.</p>}
-      {older && <p className="meta">Nouvelle version de <Link className="link" href={`/admin/quotes/${older.number}`}>{older.number}</Link>.</p>}
+      {erreur === "version" && <p className="alert alert-bad" role="alert">{t("La nouvelle version n'a pas été créée. Réessayez.")}</p>}
+      {older && <p className="meta">{t("Nouvelle version de")} <Link className="link" href={`/admin/quotes/${older.number}`}>{older.number}</Link>.</p>}
       {newer && (
         <p className="alert alert-ok" role="note">
-          <span>Ce devis a une nouvelle version : <Link className="link" href={`/admin/quotes/${newer.number}`}>{newer.number}</Link> ({QUOTE_STATUS[newer.status as QuoteStatus].toLowerCase()}).</span>
+          <span>{t("Ce devis a une nouvelle version :")} <Link className="link" href={`/admin/quotes/${newer.number}`}>{newer.number}</Link> ({t(QUOTE_STATUS[newer.status as QuoteStatus]).toLowerCase()}).</span>
         </p>
       )}
       {order && (
         <p className="alert alert-ok" role="note">
-          <span>Accepté le {formatDateTime(q.decided_at!)} : <Link className="link" href={`/admin/orders/${order.number}`}>commande {order.number}</Link>.</span>
+          <span>{t("Accepté le {date} :", { date: formatDateTime(q.decided_at!) })} <Link className="link" href={`/admin/orders/${order.number}`}>{t("commande {number}", { number: order.number })}</Link>.</span>
         </p>
       )}
       {status === "declined" && (
-        <p className="alert alert-bad" role="note"><span>Refusé le {formatDateTime(q.decided_at!)}{q.decline_reason ? ` : ${q.decline_reason}` : "."}</span></p>
+        <p className="alert alert-bad" role="note"><span>{t("Refusé le {date}", { date: formatDateTime(q.decided_at!) })}{q.decline_reason ? ` : ${q.decline_reason}` : "."}</span></p>
       )}
 
       {status === "draft" ? (
@@ -110,29 +111,30 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       ) : (
         <div className="detail-grid">
           <section className="card stack" aria-labelledby="h-doc">
-            <h2 id="h-doc">Le devis</h2>
+            <h2 id="h-doc">{t("Le devis")}</h2>
             <QuoteDoc lines={lines} depositPct={q.deposit_pct} />
             <dl className="facts">
-              {q.lead_time && <div><dt>Délai</dt><dd>{q.lead_time}</dd></div>}
-              {q.valid_until && <div><dt>Valable jusqu&apos;au</dt><dd>{formatDay(q.valid_until)}</dd></div>}
-              {q.note && <div><dt>Mot pour le client</dt><dd className="message">{q.note}</dd></div>}
+              {q.lead_time && <div><dt>{t("Délai")}</dt><dd>{q.lead_time}</dd></div>}
+              {q.valid_until && <div><dt>{t("Valable jusqu'au")}</dt><dd>{formatDay(q.valid_until)}</dd></div>}
+              {q.note && <div><dt>{t("Mot pour le client")}</dt><dd className="message">{q.note}</dd></div>}
             </dl>
             <PdfButtons href={send.pdf.href} name={send.pdf.name} />
           </section>
           <div className="stack">
             {status === "sent" && <StockCheck lines={lines} />}
-            {status === "sent" && <SentActions id={q.id} version={q.version} total={t.total} deposit={t.deposit} send={send} />}
+            {status === "sent" && <SentActions id={q.id} version={q.version} total={sum.total} deposit={sum.deposit} send={send} />}
             {status === "declined" && !newer && <SentActionsDeclined id={q.id} />}
             {trackLink && !order && (status === "sent" || status === "declined") && (
               <ClientLink link={trackLink} path={`/admin/quotes/${q.number}`} manager={can(me.role, "pricing.override")} />
             )}
             <section className="card" aria-labelledby="h-client">
               <div className="card-head">
-                <h2 id="h-client">Client</h2>
-                <Link className="link" href={`/admin/clients/${c.id}`}>Fiche</Link>
+                <h2 id="h-client">{t("Client")}</h2>
+                <Link className="link" href={`/admin/clients/${c.id}`}>{t("Fiche")}</Link>
               </div>
               <p>{c.name}</p>
-              <p className="meta">Total {formatMAD(t.total)}</p>
+              <p className="meta">{t("Total {amount}", { amount: formatMAD(sum.total) })}</p>
+
             </section>
           </div>
         </div>
@@ -141,13 +143,15 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   );
 }
 
-function SentActionsDeclined({ id }: { id: string }) {
+async function SentActionsDeclined({ id }: { id: string }) {
+  const t = await adminT();
   return (
+
     <section className="card stack" aria-labelledby="h-again">
-      <h2 id="h-again">Proposer autre chose</h2>
+      <h2 id="h-again">{t("Proposer autre chose")}</h2>
       <form action={reviseQuote}>
         <input type="hidden" name="id" value={id} />
-        <button className="btn btn-quiet" data-revise>Faire une nouvelle version</button>
+        <button className="btn btn-quiet" data-revise>{t("Faire une nouvelle version")}</button>
       </form>
     </section>
   );

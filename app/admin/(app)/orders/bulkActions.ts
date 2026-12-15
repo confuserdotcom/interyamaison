@@ -1,4 +1,5 @@
 "use server";
+import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -49,7 +50,7 @@ export async function planDeliveries(ids: unknown, plan: unknown): Promise<PlanR
       continue;
     }
     const { error: e } = await sb.rpc("save_delivery", { p_id: null as unknown as string, p_version: 0, p_order: id, p: p.p });
-    if (e) failed.push({ id, error: refusal(e, formatMAD, e.details) });
+    if (e) failed.push({ id, error: refusal(e, formatMAD, e.details, await adminT()) });
     else {
       planned++;
       revalidatePath(`/admin/orders/${o.number}`);

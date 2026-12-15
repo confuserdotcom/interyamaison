@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { Download, FileText, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { Alert } from "../../Alert";
@@ -14,6 +15,7 @@ const canShareFiles = () =>
  * marked sent; a cancelled share changes nothing.
  */
 export function PdfButtons({ href, name, disabled, onShared }: { href: string; name: string; disabled?: string | null; onShared?: () => void }) {
+  const t = useT();
   const share = useSyncExternalStore(noop, canShareFiles, () => false);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,8 @@ export function PdfButtons({ href, name, disabled, onShared }: { href: string; n
       onShared?.();
     } catch (e) {
       // closing the share sheet is not an error
-      if (!(e instanceof DOMException && e.name === "AbortError")) setError("Le PDF n'a pas pu être partagé. Réessayez, ou téléchargez-le.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) setError(t("Le PDF n'a pas pu être partagé. Réessayez, ou téléchargez-le."))
+;
     } finally {
       setBusy(false);
     }
@@ -38,7 +41,7 @@ export function PdfButtons({ href, name, disabled, onShared }: { href: string; n
   if (disabled) {
     return (
       <div className="reply-bar">
-        <button type="button" className="btn btn-quiet" disabled title={disabled}><FileText aria-hidden="true" strokeWidth={1.75} />Voir le PDF</button>
+        <button type="button" className="btn btn-quiet" disabled title={disabled}><FileText aria-hidden="true" strokeWidth={1.75} />{t("Voir le PDF")}</button>
       </div>
     );
   }
@@ -47,11 +50,11 @@ export function PdfButtons({ href, name, disabled, onShared }: { href: string; n
       <div className="reply-bar" data-pdf>
         {share && (
           <button type="button" className="btn btn-quiet" onClick={shareFile} disabled={busy} data-pdf-share>
-            <Share2 aria-hidden="true" strokeWidth={1.75} />{busy ? "Préparation…" : "Partager le PDF"}
+            <Share2 aria-hidden="true" strokeWidth={1.75} />{busy ? t("Préparation…") : t("Partager le PDF")}
           </button>
         )}
-        <a className="btn btn-quiet" href={href} target="_blank" rel="noopener" data-pdf-view><FileText aria-hidden="true" strokeWidth={1.75} />Voir le PDF</a>
-        <a className="btn btn-quiet" href={`${href}?telecharger`} download={name} data-pdf-save><Download aria-hidden="true" strokeWidth={1.75} />Télécharger</a>
+        <a className="btn btn-quiet" href={href} target="_blank" rel="noopener" data-pdf-view><FileText aria-hidden="true" strokeWidth={1.75} />{t("Voir le PDF")}</a>
+        <a className="btn btn-quiet" href={`${href}?telecharger`} download={name} data-pdf-save><Download aria-hidden="true" strokeWidth={1.75} />{t("Télécharger")}</a>
       </div>
       {error && <Alert kind="bad">{error}</Alert>}
     </>

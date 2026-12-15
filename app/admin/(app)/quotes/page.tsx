@@ -23,6 +23,7 @@ const href = (cur: Sp, patch: Sp) => {
 };
 
 export default async function Quotes({ searchParams }: { searchParams: Promise<Sp> }) {
+  const t = await adminT();
   await requireCan("sales.read");
   const sp = await searchParams;
   const tab: QuoteTab = isQuoteTab(sp.tab) ? sp.tab : "open";
@@ -49,31 +50,31 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
     <>
       <header className="page-head">
         <div>
-          <h1>Devis</h1>
-          <p className="meta">{open.count ? `${open.count} en cours` : "Aucun devis en cours"}</p>
+          <h1>{t("Devis")}</h1>
+          <p className="meta">{open.count ? t("{n} en cours", { n: open.count }) : t("Aucun devis en cours")}</p>
         </div>
       </header>
 
       <form className="filters" role="search" action="/admin/quotes">
         <label className="search">
-          <span className="sr-only">Chercher un devis</span>
+          <span className="sr-only">{t("Chercher un devis")}</span>
           <Search aria-hidden="true" strokeWidth={1.75} />
-          <input type="search" name="q" defaultValue={q} placeholder="Nom, téléphone ou DV-2026-…" autoComplete="off" enterKeyHint="search" />
+          <input type="search" name="q" defaultValue={q} placeholder={t("Nom, téléphone ou DV-2026-…")} autoComplete="off" enterKeyHint="search" />
         </label>
         {!filter && <input type="hidden" name="tab" value={tab} />}
       </form>
 
       {filter ? (
         <p className="meta" role="status">
-          {items.length ? `Résultats pour « ${q} »` : `Aucun devis pour « ${q} ».`} <Link className="link" href={href(sp, { q: undefined })}>Effacer la recherche</Link>
+          {items.length ? t("Résultats pour « {q} »", { q }) : t("Aucun devis pour « {q} ».", { q })} <Link className="link" href={href(sp, { q: undefined })}>{t("Effacer la recherche")}</Link>
         </p>
       ) : (
-        <nav aria-label="État des devis">
+        <nav aria-label={t("État des devis")}>
           <ul className="subnav tabs">
-            {(Object.keys(QUOTE_TABS) as QuoteTab[]).map((t) => (
-              <li key={t}>
-                <Link href={href(sp, { tab: t === "open" ? undefined : t })} aria-current={t === tab ? "page" : undefined}>
-                  {QUOTE_TABS[t].label}{t === "open" && open.count ? <span className="count">{open.count}</span> : null}
+            {(Object.keys(QUOTE_TABS) as QuoteTab[]).map((k) => (
+              <li key={k}>
+                <Link href={href(sp, { tab: k === "open" ? undefined : k })} aria-current={k === tab ? "page" : undefined}>
+                  {t(QUOTE_TABS[k].label)}{k === "open" && open.count ? <span className="count">{open.count}</span> : null}
                 </Link>
               </li>
             ))}
@@ -82,20 +83,20 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
       )}
 
       {error ? (
-        <p className="alert alert-bad" role="alert">La liste n&apos;a pas pu être lue. Rechargez la page.</p>
+        <p className="alert alert-bad" role="alert">{t("La liste n'a pas pu être lue. Rechargez la page.")}</p>
       ) : items.length === 0 && !filter ? (
         <p className="card empty">
           <FileText aria-hidden="true" strokeWidth={1.75} />
-          <span>{tab === "open" ? "Aucun devis en cours. Faites un devis depuis une demande ou une fiche client." : "Aucun devis ici."}</span>
+          <span>{tab === "open" ? t("Aucun devis en cours. Faites un devis depuis une demande ou une fiche client.") : t("Aucun devis ici.")}</span>
         </p>
       ) : items.length > 0 && (
         <>
         <div className="dt-wrap">
           <table className="dt" data-quotes-table>
-            <caption className="sr-only">Devis, les plus récents d&apos;abord</caption>
+            <caption className="sr-only">{t("Devis, les plus récents d'abord")}</caption>
             <thead><tr>
-              <th scope="col">Devis</th><th scope="col">Client</th><th scope="col">État</th>
-              <th scope="col" className="num">Montant</th><th scope="col">Valable jusqu&apos;au</th><th scope="col" className="num">Âge</th>
+              <th scope="col">{t("Devis")}</th><th scope="col">{t("Client")}</th><th scope="col">{t("État")}</th>
+              <th scope="col" className="num">{t("Montant")}</th><th scope="col">{t("Valable jusqu'au")}</th><th scope="col" className="num">{t("Âge")}</th>
             </tr></thead>
             <tbody>
               {items.map((d) => {
@@ -105,10 +106,10 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
                   <tr key={d.id} data-quote-row={d.number}>
                     <td className="ref"><a className="dt-main" href={`/admin/quotes/${d.number}`}>{d.number}</a></td>
                     <td className="main-cell">{d.client_name}</td>
-                    <td><span className="pills"><span className={quotePill(status)}>{QUOTE_STATUS[status]}</span>{expired && <span className="pill pill-bad">Validité passée</span>}</span></td>
+                    <td><span className="pills"><span className={quotePill(status)}>{t(QUOTE_STATUS[status])}</span>{expired && <span className="pill pill-bad">{t("Validité passée")}</span>}</span></td>
                     <td className="num">{formatMAD(d.total_c!)}</td>
                     <td className="ref">{d.valid_until ? formatDay(d.valid_until) : "—"}</td>
-                    <td className="num meta">{waited(d.sent_at ?? d.created_at!, now)}</td>
+                    <td className="num meta">{waited(d.sent_at ?? d.created_at!, now, t)}</td>
                   </tr>
                 );
               })}
@@ -124,14 +125,15 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
                 <Link href={`/admin/quotes/${d.number}`} className="inbox-row">
                   <span className="inbox-top">
                     <strong>{d.client_name}</strong>
-                    <span className="age">{waited(d.sent_at ?? d.created_at!, now)}</span>
+                    <span className="age">{waited(d.sent_at ?? d.created_at!, now, t)}</span>
                   </span>
                   <span className="inbox-sub">
                     <span>{d.number}</span>
-                    <span className={quotePill(status)}>{QUOTE_STATUS[status]}</span>
+                    <span className={quotePill(status)}>{t(QUOTE_STATUS[status])}</span>
                     <span className="meta">{formatMAD(d.total_c!)}</span>
-                    {expired && <span className="pill pill-bad">Validité passée</span>}
-                    {status === "sent" && d.valid_until && !expired && <span className="meta">Valable jusqu&apos;au {formatDay(d.valid_until)}</span>}
+                    {expired && <span className="pill pill-bad">{t("Validité passée")}</span>}
+                    {status === "sent" && d.valid_until && !expired && <span className="meta">{t("Valable jusqu'au {date}", { date: formatDay(d.valid_until) })}</span>
+}
                   </span>
                   <ChevronRight className="chev" aria-hidden="true" strokeWidth={1.75} />
                 </Link>
@@ -143,9 +145,9 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<S
         </>
       )}
       {(page > 1 || more) && (
-        <nav className="pager" aria-label="Pages">
-          {page > 1 && <Link className="btn btn-quiet btn-small" href={href(sp, { page: String(page - 1) })}>Page précédente</Link>}
-          {more && <Link className="btn btn-quiet btn-small" href={href(sp, { page: String(page + 1) })}>Page suivante</Link>}
+        <nav className="pager" aria-label={t("Pages")}>
+          {page > 1 && <Link className="btn btn-quiet btn-small" href={href(sp, { page: String(page - 1) })}>{t("Page précédente")}</Link>}
+          {more && <Link className="btn btn-quiet btn-small" href={href(sp, { page: String(page + 1) })}>{t("Page suivante")}</Link>}
         </nav>
       )}
     </>

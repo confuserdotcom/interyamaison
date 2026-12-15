@@ -44,7 +44,7 @@ async function why(sb: Sb, e: { message?: string; code?: string; details?: strin
     const t = await adminT();
     if (p?.full_name) return t("{who} vient de modifier cette commande. La page montre maintenant son choix : vérifiez, puis refaites votre changement.", { who: p.full_name });
   }
-  return refusal(e, formatMAD, e.details);
+  return refusal(e, formatMAD, e.details, await adminT());
 }
 
 export async function recordPayment(_: ActState, f: FormData): Promise<ActState> {
@@ -85,7 +85,7 @@ export async function courierPaid(_: ActState, f: FormData): Promise<ActState> {
   const on = text(f, "on", 10);
   if (!DAY.test(on)) return { seq, error: fr("Indiquez la date.") };
   const { error } = await x.sb.rpc("courier_paid", { p_payment: x.p.id, p_on: on });
-  if (error) return { seq, error: refusal(error, formatMAD, error.details) };
+  if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
   refresh(x.o);
   return { seq, ok: fr("Noté : l'argent est arrivé à l'atelier.") };
 }
@@ -96,7 +96,7 @@ export async function voidPayment(_: ActState, f: FormData): Promise<ActState> {
   const x = await payment(f.get("payment"));
   if (!x) return { seq, error: fr("Ce paiement n'existe plus.") };
   const { error } = await x.sb.rpc("void_payment", { p_payment: x.p.id, p_reason: text(f, "reason", 500) });
-  if (error) return { seq, error: refusal(error, formatMAD, error.details) };
+  if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
   refresh(x.o);
   return { seq, ok: fr("Paiement barré.") };
 }
@@ -206,7 +206,7 @@ export async function createPayLink(_: LinkState, f: FormData): Promise<LinkStat
   if (!amount) return { seq, error: fr("Le montant n'est pas valable (par exemple 1 200 ou 1 200,50).") };
   const days = int(f.get("days")) ?? 7;
   const { data: token, error } = await x.sb.rpc("create_payment_link", { p_order: x.o.id, p_kind: kind, p_amount: amount, p_days: days });
-  if (error || !token) return { seq, error: error ? refusal(error, formatMAD, error.details) : fr("Le lien n'a pas été créé. Réessayez.") };
+  if (error || !token) return { seq, error: error ? refusal(error, formatMAD, error.details, await adminT()) : fr("Le lien n'a pas été créé. Réessayez.") };
   refresh(x.o);
   const t = await adminT();
   return { seq, ok: t("Lien de {amount} prêt.", { amount: formatMAD(amount) }), url: `${SITE_URL}/payer/${token}` };

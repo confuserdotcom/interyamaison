@@ -91,7 +91,8 @@ export function sumNeeds(list: Need[]): Need[] {
 export function qtyLabel(qty: number, unit: Unit, t: T = frT): string {
   // numbers keep the French form ("1,25") in both languages, like amounts and dates (ADR 0017)
   const n = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: unit === "piece" ? 0 : 2 }).format(qty);
-  return unit === "piece" ? t.n(qty, "{q} pièce", "{q} pièces", { q: n }) : `${n} ${UNIT_LABEL[unit]}`;
+  return unit === "piece" ? t.n(qty, "{q} pièce", "{q} pièces", { q: n }) : `${n} ${t(UNIT_LABEL[unit])}`;
+
 }
 
 /** reads a typed quantity, "1,5" or "1.5"; null when it is not a number in range */
