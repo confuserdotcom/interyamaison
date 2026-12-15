@@ -36,6 +36,7 @@ import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
 import { ORDER_STAGES, nextStep, orderStage } from "@/lib/orders/next";
 import { StatusStepper } from "@/components/admin/ui/StatusStepper";
 import { OrderHeader } from "./OrderHeader";
+import { OrderSide } from "./OrderSide";
 import { OrderTabs } from "./OrderTabs";
 import { pickTab } from "./tabs";
 
@@ -193,7 +194,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         <div className={left > 0 ? "money-left" : "money-left money-done"}><dt>Reste à payer</dt><dd>{formatMAD(Math.max(0, left))}</dd></div>
       </dl>
 
-      <div className="detail-grid">
+      {/* tabs on the left, the order's standing facts once on the right (CON-131) */}
+      <div className="detail-grid order-grid">
         <div className="stack">
           <OrderTabs active={tab} explicit={asked !== undefined} />
 
@@ -337,7 +339,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           )}
         </div>
 
-        <div className="stack">
+        <OrderSide summary={[
+          "Client", trackLink && !cancelled && "lien de suivi", delivered && "avis", !cancelled && "étape", manager && !cancelled && "gérant",
+        ].filter(Boolean).join(", ")}>
           <section className="card stack" aria-labelledby="h-client">
             <div className="card-head">
               <h2 id="h-client">Client</h2>
@@ -366,7 +370,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <ManagerForms id={o.id} version={o.version} agreed={o.agreed_c} paid={paid + held} />
             </section>
           )}
-        </div>
+        </OrderSide>
       </div>
     </div>
   );

@@ -131,6 +131,11 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       await this.click(`[data-order-tabs] a[href="?tab=${name}"]`);
       return this.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 10000);
     },
+    /** on a narrow screen the order page folds its side cards into "Détails" (CON-131): open it as a person would */
+    async side() {
+      const shut = await ev(`(()=>{const t=document.querySelector('[data-order-side-toggle]');return !!t&&t.offsetParent!==null&&t.getAttribute('aria-expanded')!=='true'})()`);
+      if (shut) await this.click("[data-order-side-toggle]");
+    },
     close: () => {
       // CON-51: closing the CDP socket is what lets the Node process exit. Without it the
       // WebSocket keeps the event loop alive and every e2e run hangs after printing its results.
