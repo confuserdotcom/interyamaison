@@ -2,7 +2,8 @@
 // Headless Chrome draws on a software GPU, so frame rates mean nothing here; what a frame
 // costs (draw calls and triangles over every pass: shadows, reflection, glow) does not change.
 // The frame held to the budget is one drawn while the camera moves (a zoom), the frames that make
-// the view smooth or not. The view draws only on change, so a still room costs nothing per second;
+// the view smooth or not: the median of seven, so a one-off rebuild frame does not decide it.
+// The view draws only on change, so a still room costs nothing per second;
 // its one-off frames (the set fading in, the contact shadow and reflections rebuilt) are printed
 // in the table as "still", not held to the per-frame budget.
 // Needs Google Chrome and a running build: npx next build && npx next start -p 3112, then
@@ -31,11 +32,22 @@ for (const tier of [0, 1, 2]) {
     await b.wheel(1, 300, 450);
     await sleep(1500);
     const still = await b.ev(`window.__studioCost && window.__studioCost()`);
-    // a moving frame: zoom in on the left wall (clear of the mirror, so nothing is picked up)
-    await b.wheel(-240, 300, 450);
-    await b.ev(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
-    const cost = await b.ev(`window.__studioCost && window.__studioCost()`);
-    if (!cost) { check(false, `${room} @ tier ${tier}: the view reported its cost`); continue; }
+    // moving frames: zoom in on the left wall in steps (clear of the mirror, so nothing is picked
+    // up), one frame read after each. On a slow software GPU (CI) one read alone sometimes lands on
+    // a frame that also rebuilds the shadow map or the reflection, and the same build measured 90
+    // or 144 draw calls from run to run (CON-190). The median of seven is the frame the view draws
+    // while moving; the worst one is printed next to it.
+    const frames = [];
+    for (let i = 0; i < 7; i++) {
+      await b.wheel(-35, 300, 450);
+      await b.ev(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      const c = await b.ev(`window.__studioCost && window.__studioCost()`);
+      if (c) frames.push(c);
+    }
+    if (!frames.length) { check(false, `${room} @ tier ${tier}: the view reported its cost`); continue; }
+    frames.sort((x, y) => x.calls - y.calls);
+    const cost = frames[frames.length >> 1];
+    cost.worst = frames.at(-1).calls;
     cost.still = still?.calls;
     rows.push({ room, ...cost });
     check(cost.tier === tier, `${room}: runs on the pinned step ${tier} (got ${cost.tier})`);
