@@ -19,6 +19,7 @@ const EMPTY: ProductValues = {
 };
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string; photo?: string }> }) {
+  const t = await adminT();
   await requireCan("sales.read");
   const { slug } = await params;
   const { ok } = await searchParams;
@@ -34,9 +35,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <>
       <header className="page-head">
         <div>
-          <p className="meta"><Link className="link" href="/admin/produits">Produits</Link></p>
-          <h1>{id ? initial.name : "Nouveau produit"}</h1>
-          {id && <p className="meta"><a className="link" href={`/fr/produit/${slug}`} target="_blank" rel="noopener">Voir la fiche sur le site</a></p>}
+          <p className="meta"><Link className="link" href="/admin/produits">{t("Produits")}</Link></p>
+          <h1>{id ? initial.name : t("Nouveau produit")}</h1>
+          {id && <p className="meta"><a className="link" href={`/fr/produit/${slug}`} target="_blank" rel="noopener">{t("Voir la fiche sur le site")}</a></p>}
         </div>
       </header>
       <ProductForm id={id} version={version} initial={initial} ok={ok === "1"} />

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import type { Img, Product, ProposedImg } from "@/lib/shop/catalog";
 import { imgShows, readPictureName, showsLabel } from "@/lib/shop/images";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ const REQUIRED = new Set(["packshot", "angle", "macro", "room"]);
  * Read from the database, not the shop's cache, so an import shows at once, inactive products too.
  */
 export async function ContactSheet() {
+  const t = await adminT();
   const sb = await supabaseServer();
   const { data: rowsDb } = await sb.from("products").select("slug, data").order("position");
   const products = (rowsDb ?? []).map((r) => ({ ...(r.data as unknown as Product), slug: r.slug }));
@@ -41,13 +43,14 @@ export async function ContactSheet() {
     <div className="stack">
       <p className="help">
         {total
-          ? `${total} photos proposées. Publiez celles qui montrent exactement la pièce (même forme, mêmes lettres, lignes droites, lumière chaude) et exactement les choix indiqués ; retirez les autres.`
-          : "Aucune photo proposée pour l’instant. Lancez node scripts/photos/generate.mjs --upload, ou importez un lot de rendus avec node scripts/catalogue/import-batch.mjs, sur l’ordinateur de l’atelier."}
+          ? t.n(total, "{n} photo proposée. Publiez celles qui montrent exactement la pièce (même forme, mêmes lettres, lignes droites, lumière chaude) et exactement les choix indiqués ; retirez les autres.", "{n} photos proposées. Publiez celles qui montrent exactement la pièce (même forme, mêmes lettres, lignes droites, lumière chaude) et exactement les choix indiqués ; retirez les autres.")
+          : t("Aucune photo proposée pour l’instant. Lancez node scripts/photos/generate.mjs --upload, ou importez un lot de rendus avec node scripts/catalogue/import-batch.mjs, sur l’ordinateur de l’atelier.")}
       </p>
       {rows.filter((r) => r.pics.length).map(({ p, pics, missing }) => (
         <section key={p.slug} className="card stack">
-          <h2>{p.name} <span className="meta">{p.kind.fr}</span></h2>
-          {missing.length > 0 && <p className="meta">Manquent encore : {missing.join(", ")}</p>}
+          <h2>{p.name} <span className="meta">{p.kind[t.lang]}</span></h2>
+          {missing.length > 0 && <p className="meta">{t("Manquent encore : {shots}", { shots: missing.join(", ") })}</p>
+}
           <div className="sheet-grid">
             {pics.map((x) => <SheetCard key={x.name} slug={p.slug} url={x.url} shot={x.shot} label={x.label} live={x.live} />)}
           </div>

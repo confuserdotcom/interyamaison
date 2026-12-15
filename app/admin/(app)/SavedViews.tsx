@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,8 @@ export function savedFor(href: string, views: readonly SavedView[], path: string
  * One saved view under its page in the sidebar (CON-90): "Clients › À relancer". The owner gets
  * a "…" menu to rename, share with the team or delete it; a colleague's shared view only opens.
  */
-export function SavedViewItem({ view, lang = "fr" }: { view: SavedView & { href: string; here: boolean }; lang?: ViewLang }) {
+export function SavedViewItem({ view, lang: forcedLang }: { view: SavedView & { href: string; here: boolean }; lang?: ViewLang }) {
+  const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const router = useRouter();
   const [renaming, setRenaming] = useState(false);

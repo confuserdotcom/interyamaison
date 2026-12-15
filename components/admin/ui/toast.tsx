@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as sdkToast } from "@ui-sdk/react/toast";
 import { X } from "lucide-react";
 import { type KitLang, kitText } from "./strings";
@@ -14,7 +15,8 @@ import { type KitLang, kitText } from "./strings";
  */
 export const toast = sdkToast;
 
-export function Toaster({ lang = "fr" }: { lang?: KitLang }) {
+export function Toaster({ lang: forcedLang }: { lang?: KitLang }) {
+  const lang = useKitLang(forcedLang);
   const t = kitText(lang);
   return (
     <ToastRegion

@@ -18,6 +18,7 @@ export async function generateMetadata() {
 }
 
 export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
+  const t = await adminT();
   const me = await requireCan("sales.read");
   const { ref } = await params;
   const sb = await supabaseServer();
@@ -35,22 +36,22 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
     <>
       <header className="page-head">
         <div>
-          <p className="meta"><Link className="link" href="/admin/commandes">Commandes boutique</Link></p>
+          <p className="meta"><Link className="link" href="/admin/commandes">{t("Commandes boutique")}</Link></p>
           <h1>{o.ref} — {o.customer_name}</h1>
-          <p className="meta">{formatDateTime(o.created_at)} · <span className={`pill ${ORDER_STATUS[o.status].pill}`}>{ORDER_STATUS[o.status].label}</span></p>
+          <p className="meta">{formatDateTime(o.created_at)} · <span className={`pill ${ORDER_STATUS[o.status].pill}`}>{t(ORDER_STATUS[o.status].label)}</span></p>
         </div>
       </header>
       <section className="card stack">
-        <h2>Client</h2>
-        <p>{o.customer_name}<br />{o.phone}{o.email ? <><br />{o.email}</> : null}<br />{o.city}{o.address ? `, ${o.address}` : ""}<br />Livraison : {o.zone}</p>
+        <h2>{t("Client")}</h2>
+        <p>{o.customer_name}<br />{o.phone}{o.email ? <><br />{o.email}</> : null}<br />{o.city}{o.address ? `, ${o.address}` : ""}<br />{t("Livraison : {zone}", { zone: o.zone })}</p>
         {o.note && <p className="muted">« {o.note} »</p>}
         <div className="row">
           <a className="btn" href={customerWhatsApp(o.phone, msg)}><MessageCircle aria-hidden="true" strokeWidth={1.75} /> WhatsApp</a>
-          <a className="btn btn-quiet" href={`tel:${o.phone.replace(/[^+\d]/g, "")}`}><Phone aria-hidden="true" strokeWidth={1.75} /> Appeler</a>
+          <a className="btn btn-quiet" href={`tel:${o.phone.replace(/[^+\d]/g, "")}`}><Phone aria-hidden="true" strokeWidth={1.75} /> {t("Appeler")}</a>
         </div>
       </section>
       <section className="card stack">
-        <h2>Pièces</h2>
+        <h2>{t("Pièces")}</h2>
         <ul className="list">
           {lines.map((l) => (
             <li key={l.id}>
@@ -58,23 +59,24 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                 <span className="who">
                   <strong>{l.qty} × {l.title}</strong>
                   <span className="meta">{l.detail}</span>
-                  {l.config && <a className="link" href={`/${o.lang}/configurateur?${l.config.query}`} target="_blank" rel="noopener">Ouvrir en 3D</a>}
-                  {l.upload && <a className="link" href={l.upload} target="_blank" rel="noopener">Image du client</a>}
+                  {l.config && <a className="link" href={`/${o.lang}/configurateur?${l.config.query}`} target="_blank" rel="noopener">{t("Ouvrir en 3D")}</a>}
+                  {l.upload && <a className="link" href={l.upload} target="_blank" rel="noopener">{t("Image du client")}</a>}
                 </span>
-                <span className="row">{l.estimate && <span className="pill">Estimation</span>}<strong>{mad(l.unit * l.qty)}</strong></span>
+                <span className="row">{l.estimate && <span className="pill">{t("Estimation")}</span>}<strong>{mad(l.unit * l.qty)}</strong></span>
               </div>
             </li>
           ))}
         </ul>
-        <p>Sous-total {mad(o.subtotal)} · Livraison {mad(o.delivery)} · <strong>Total {mad(o.total)}</strong>{o.deposit ? ` · Acompte ${mad(o.deposit)}` : ""}</p>
-        <p className="meta">Paiement choisi : {PAYMENT_LABEL[o.payment_method] ?? o.payment_method}{o.has_estimate ? " · Prix estimé : confirmez le prix final au client avant fabrication." : ""}</p>
+        <p>{t("Sous-total {amount}", { amount: mad(o.subtotal) })} · {t("Livraison {amount}", { amount: mad(o.delivery) })} · <strong>{t("Total {amount}", { amount: mad(o.total) })}</strong>{o.deposit ? ` · ${t("Acompte {amount}", { amount: mad(o.deposit) })}` : ""}</p>
+        <p className="meta">{t("Paiement choisi : {method}", { method: PAYMENT_LABEL[o.payment_method] ? t(PAYMENT_LABEL[o.payment_method]) : o.payment_method })}{o.has_estimate ? t(" · Prix estimé : confirmez le prix final au client avant fabrication.") : ""}</p>
       </section>
       {atelier ? (
         <section className="card stack" aria-labelledby="atelier-title">
-          <h2 id="atelier-title">Commande atelier</h2>
-          <p>Transformée en commande atelier <strong style={{ whiteSpace: "nowrap" }}>{atelier.number}</strong> : production, livraison, facture et SAV se suivent là-bas.</p>
-          {o.paid > 0 && <p className="help">{mad(o.paid)} déjà encaissés sur la boutique : enregistrez-les dans les paiements de la commande atelier, avec le moyen et la date.</p>}
-          <p><Link className="btn btn-quiet" href={`/admin/orders/${atelier.number}`}>Ouvrir {atelier.number} <ArrowRight aria-hidden="true" strokeWidth={1.75} /></Link></p>
+          <h2 id="atelier-title">{t("Commande atelier")}</h2>
+          <p>{t("Transformée en commande atelier")} <strong style={{ whiteSpace: "nowrap" }}>{atelier.number}</strong>{t(" : production, livraison, facture et SAV se suivent là-bas.")}</p>
+          {o.paid > 0 && <p className="help">{t("{amount} déjà encaissés sur la boutique : enregistrez-les dans les paiements de la commande atelier, avec le moyen et la date.", { amount: mad(o.paid) })}</p>}
+          <p><Link className="btn btn-quiet" href={`/admin/orders/${atelier.number}`}>{t("Ouvrir {number}", { number: atelier.number })} <ArrowRight
+ aria-hidden="true" strokeWidth={1.75} /></Link></p>
         </section>
       ) : (
         !linkError && o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm o={{ ref: o.ref, version: o.version, total: mad(o.total), paid: o.paid > 0 ? mad(o.paid) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />

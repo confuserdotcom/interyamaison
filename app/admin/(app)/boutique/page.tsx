@@ -12,6 +12,7 @@ export async function generateMetadata() {
 }
 
 export default async function Shop() {
+  const t = await adminT();
   await requireCan("catalogue.write");
   const sb = await supabaseServer();
   const { data } = await sb.from("shop_settings").select("data").eq("id", 1).maybeSingle();
@@ -20,8 +21,8 @@ export default async function Shop() {
   return (
     <>
       <header className="flex flex-col gap-1 pb-4 sm:pb-6">
-        <h1 className="text-2xl font-semibold">Réglages boutique</h1>
-        <p className="text-sm text-[var(--color-text-secondary)]">Paiements, acompte, livraison, choix du configurateur et tarifs du sur-mesure. Tout ce qui est ici s’affiche sur le site.</p>
+        <h1 className="text-2xl font-semibold">{t("Réglages boutique")}</h1>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t("Paiements, acompte, livraison, choix du configurateur et tarifs du sur-mesure. Tout ce qui est ici s’affiche sur le site.")}</p>
       </header>
       <ShopNav here="/admin/boutique" />
       <ShopForm s={s} />

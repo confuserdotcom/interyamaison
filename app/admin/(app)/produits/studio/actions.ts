@@ -4,6 +4,7 @@ import { getPrompt } from "@/lib/ai/getPrompt";
 import { AIError, imageAI, textAI } from "@/lib/ai/index";
 import { runJob } from "@/lib/ai/jobs";
 import { Plan, type Shot, planPrompt, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
+import { fr } from "@/lib/admin/i18n/core";
 import { requireCan } from "@/lib/auth/session";
 import { type CategoryId, categoryIds } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -37,8 +38,8 @@ export async function planShots(form: FormData): Promise<StudioPlan> {
   const canGenerate = !!imageAI();
   const style = await getPrompt("studio");
   const fallback = (error?: string, source?: string): StudioPlan => ({ ai: false, canGenerate, source, product: "the product in the reference photo", category, issues: [], shots: templateShots(category, undefined, style), error });
-  if (!(file instanceof File) || !TYPES.includes(file.type as (typeof TYPES)[number])) return fallback("Choisissez une photo JPG, PNG ou WebP.");
-  if (file.size > MAX_BYTES) return fallback("Photo trop lourde (8 Mo au plus).");
+  if (!(file instanceof File) || !TYPES.includes(file.type as (typeof TYPES)[number])) return fallback(fr("Choisissez une photo JPG, PNG ou WebP."));
+  if (file.size > MAX_BYTES) return fallback(fr("Photo trop lourde (8 Mo au plus)."));
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sb = await supabaseServer();
@@ -58,7 +59,7 @@ export async function planShots(form: FormData): Promise<StudioPlan> {
   const source = up && !up.error ? sb.storage.from("products").getPublicUrl(path).data.publicUrl : undefined;
   if (up?.error) console.error("[photo studio] source upload", up.error.message);
   if (!ai) return fallback(undefined, source);
-  if (!plan) return fallback("L’IA ne répond pas : voici les prises de vue standard.", source);
+  if (!plan) return fallback(fr("L’IA ne répond pas : voici les prises de vue standard."), source);
   return {
     ai: true, canGenerate, source, product: plan.product, name: plan.name_fr, kind: plan.kind_fr, description: plan.description_fr, category: plan.category, issues: plan.photo_issues,
     shots: plan.shots.slice(0, 6).map((s) => ({ id: s.id, angle: s.angle, purpose: s.purpose, prompt: shotPrompt(plan.product, s.scene, style) })),
@@ -73,13 +74,17 @@ export type QueuedShot = { job?: string; error?: string };
  */
 export async function queueShot(source: string, prompt: string, angle: string): Promise<QueuedShot> {
   const me = await requireCan("sales.write");
-  if (!imageAI()) return { error: "Aucune clé d’images : copiez le prompt dans votre outil d’images." };
-  if (!source.startsWith("https://") && !source.startsWith("http://")) return { error: "La photo de départ n’a pas été enregistrée : rechargez-la." };
+  if (!imageAI()) return { error: fr("Aucune clé d’images : copiez le prompt dans votre outil d’images.") };
+  if (!source.startsWith("https://") && !source.startsWith("http://")) return { error: fr("La photo de départ n’a pas été enregistrée : rechargez-la.") };
   const p = prompt.trim().slice(0, 6000);
-  if (!p) return { error: "Prompt vide." };
+  if (!p) return { error: fr("Prompt vide.") };
   const sb = await supabaseServer();
   const { data, error } = await sb.from("ai_jobs").insert({ kind: "studio_shot", input: { prompt: p, source, angle: angle.slice(0, 120) }, created_by: me.id }).select("id").single();
-  if (error || !data) return { error: `File d’attente indisponible : ${error?.message ?? "inconnu"}` };
+  if (error || !data) {
+    console.error("queueShot", error?.message);
+    return { error: fr("File d’attente indisponible. Réessayez dans un moment.") };
+  }
+
   after(() => runJob(data.id));
   return { job: data.id };
 }

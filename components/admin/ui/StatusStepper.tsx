@@ -1,3 +1,5 @@
+"use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import { Step, Stepper } from "@astryxdesign/core/Stepper";
 import { stepState } from "@/lib/admin/ui/steps";
 import { kitText, type AdminLang } from "@/lib/admin/ui/strings";
@@ -12,7 +14,7 @@ export function StatusStepper<Key extends string>({
   current,
   finished = false,
   late = false,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   steps: readonly { key: Key; label: string; description?: string }[];
   current: Key | string;
@@ -22,6 +24,7 @@ export function StatusStepper<Key extends string>({
   late?: boolean;
   lang?: AdminLang;
 }) {
+  const lang = useKitLang(forcedLang);
   const { active } = stepState(
     steps.map((s) => s.key),
     current,

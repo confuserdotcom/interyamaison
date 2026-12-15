@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useId, useMemo, useState, useTransition } from "react";
@@ -53,7 +54,8 @@ const T = {
  * sends nothing to the clients (their message goes when the van leaves), and a planned delivery
  * is changed or cancelled from its order, so the toast has no Annuler.
  */
-export function OrdersBulk({ orders, today, lang = "fr", children }: { orders: PlannableOrder[]; today: string; lang?: Lang; children: ReactNode }) {
+export function OrdersBulk({ orders, today, lang: forcedLang, children }: { orders: PlannableOrder[]; today: string; lang?: Lang; children: ReactNode }) {
+  const lang = useKitLang(forcedLang);
   const t = T[lang];
   const order = useMemo(() => orders.map((o) => o.id), [orders]);
   const byId = useMemo(() => new Map(orders.map((o) => [o.id, o])), [orders]);

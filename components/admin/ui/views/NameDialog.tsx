@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -31,7 +32,7 @@ export function NameDialog({
   initial = "",
   submitLabel,
   onSubmit,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -43,6 +44,7 @@ export function NameDialog({
   onSubmit: (name: string) => Promise<string | void>;
   lang?: ViewLang;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const [name, setName] = useState(initial);
   const [error, setError] = useState<string | null>(null);

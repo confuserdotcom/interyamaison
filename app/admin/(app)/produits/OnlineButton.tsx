@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { quietLook, toast } from "@/components/admin/ui";
@@ -10,13 +11,14 @@ import { setProductOnline } from "./actions";
  * no field to put it next to.
  */
 export function OnlineButton({ id, name, active }: { id: string; name: string; active: boolean }) {
+  const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const set = (on: boolean, undo: boolean) =>
     start(async () => {
       const r = await setProductOnline(id, on);
       if (r.error) {
-        toast(r.error);
+        toast(t(r.error));
         return;
       }
       router.refresh();
@@ -25,7 +27,7 @@ export function OnlineButton({ id, name, active }: { id: string; name: string; a
   return (
     <button type="button" className={quietLook} disabled={pending} onClick={() => set(!active, false)}
       aria-label={`${active ? "Masquer" : "Remettre en ligne"} : ${name}`} data-product-online={active ? "hide" : "show"}>
-      {active ? "Masquer" : "Remettre en ligne"}
+      {active ? t("Masquer") : t("Remettre en ligne")}
     </button>
   );
 }

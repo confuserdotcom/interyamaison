@@ -14,6 +14,7 @@ export async function generateMetadata() {
 }
 
 export default async function Prices() {
+  const t = await adminT();
   await requireCan("catalogue.write");
   const sb = await supabaseServer();
   const { data } = await sb.from("shop_settings").select("data, version").eq("id", 1).maybeSingle();
@@ -28,7 +29,7 @@ export default async function Prices() {
   }));
   return (
     <>
-      <PageHeader title="Prix" crumbs={[{ label: "Réglages boutique", href: "/admin/boutique" }]} subtitle="Les prix estimés du configurateur 3D. Les prix fixes des produits se changent dans Produits." />
+      <PageHeader title={t("Prix")} crumbs={[{ label: "Réglages boutique", href: "/admin/boutique" }]} subtitle={t("Les prix estimés du configurateur 3D. Les prix fixes des produits se changent dans Produits.")} />
       <ShopNav here="/admin/boutique/prix" />
       {/* keyed by the settings version: after a publish the editor starts again from what is now live */}
       <PriceEditor key={data?.version ?? 1} live={rates} version={data?.version ?? 1} history={history} initialExamples={priceExamples(rates, rates)} />

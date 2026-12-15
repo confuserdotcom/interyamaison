@@ -3,6 +3,7 @@ import { Package, Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { DataList, type ListTab, cardLook, chipLook, chipRowLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { can } from "@/lib/admin/permissions/matrix";
+import { type T } from "@/lib/admin/i18n";
 import { listHref } from "@/lib/admin/ui/listQuery";
 import { requireCan } from "@/lib/auth/session";
 import { CATEGORIES, type CategoryId, type Product, minPrice } from "@/lib/shop/catalog";
@@ -21,7 +22,7 @@ const TABS = ["online", "hidden"] as const;
 type Tab = (typeof TABS)[number];
 type Row = { id: string; slug: string; category: CategoryId; active: boolean; featured: boolean; data: Product; position: number };
 const CAT_IDS = CATEGORIES.map((c) => c.id) as string[];
-const CAT_NAME = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.name.fr])) as Record<CategoryId, string>;
+const catName = (id: CategoryId, t: T) => CATEGORIES.find((c) => c.id === id)!.name[t.lang];
 
 /** search is accent- and case-blind: "neon" finds "Néon" */
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -32,6 +33,7 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
  * paging would only add clicks.
  */
 export default async function Products({ searchParams }: { searchParams: Promise<{ tab?: string; cat?: string; q?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("sales.read");
   const sp = await searchParams;
   const tab: Tab = sp.tab === "hidden" ? "hidden" : "online";
@@ -45,13 +47,13 @@ export default async function Products({ searchParams }: { searchParams: Promise
   const header = (
     <header className="flex flex-wrap items-end justify-between gap-3 pb-4 sm:pb-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Produits</h1>
-        <p className="text-sm text-[var(--color-text-secondary)]">Le catalogue du site : prix, tailles, finitions, photos.</p>
+        <h1 className="text-2xl font-semibold">{t("Produits")}</h1>
+        <p className="text-sm text-[var(--color-text-secondary)]">{t("Le catalogue du site : prix, tailles, finitions, photos.")}</p>
       </div>
       {writer && (
         <div className="flex flex-wrap gap-2">
-          <Link className={quietLook} href="/admin/produits/studio"><Sparkles aria-hidden="true" size={16} strokeWidth={1.75} />Studio photo</Link>
-          <Link className={primaryLook} href="/admin/produits/nouveau"><Plus aria-hidden="true" size={16} strokeWidth={1.75} />Nouveau produit</Link>
+          <Link className={quietLook} href="/admin/produits/studio"><Sparkles aria-hidden="true" size={16} strokeWidth={1.75} />{t("Studio photo")}</Link>
+          <Link className={primaryLook} href="/admin/produits/nouveau"><Plus aria-hidden="true" size={16} strokeWidth={1.75} />{t("Nouveau produit")}</Link>
         </div>
       )}
     </header>
@@ -66,10 +68,10 @@ export default async function Products({ searchParams }: { searchParams: Promise
         <section className={`${cardLook} mt-4 items-start`} data-catalogue-empty>
           <Package aria-hidden="true" size={24} strokeWidth={1.75} className="text-[var(--color-icon-secondary)]" />
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">Le site montre le catalogue de test</h2>
-            <p className="text-sm text-[var(--color-text-secondary)]">Importez-le pour le modifier, puis remplacez les prix, photos et textes par les vrais, ou masquez les produits qui n’existent pas.</p>
+            <h2 className="text-base font-semibold">{t("Le site montre le catalogue de test")}</h2>
+            <p className="text-sm text-[var(--color-text-secondary)]">{t("Importez-le pour le modifier, puis remplacez les prix, photos et textes par les vrais, ou masquez les produits qui n’existent pas.")}</p>
           </div>
-          {writer && <form action={importSeed}><button className={primaryLook}>Importer le catalogue de test</button></form>}
+          {writer && <form action={importSeed}><button className={primaryLook}>{t("Importer le catalogue de test")}</button></form>}
         </section>
       </>
     );
@@ -82,8 +84,8 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
   const query = { q: term, tab, filters: (cat ? { cat } : {}) as Record<string, string> };
   const tabs: ListTab<Tab>[] = [
-    { key: "online", label: "En ligne", count: all.length - hidden },
-    { key: "hidden", label: "Masqués", count: hidden },
+    { key: "online", label: t("En ligne"), count: all.length - hidden },
+    { key: "hidden", label: t("Masqués"), count: hidden },
   ];
   const href = (change: Parameters<typeof listHref>[3]) => listHref("/admin/produits", query, TABS, change);
 
@@ -91,21 +93,21 @@ export default async function Products({ searchParams }: { searchParams: Promise
     <>
       {header}
       <ShopNav here="/admin/produits" />
-      {error && <p className="alert alert-bad mb-3" role="alert">Le catalogue n&apos;a pas pu être lu. Rechargez la page.</p>}
+      {error && <p className="alert alert-bad mb-3" role="alert">{t("Le catalogue n'a pas pu être lu. Rechargez la page.")}</p>}
 
       <div className="pt-4">
         <DataList
           path="/admin/produits"
           query={query}
           tabs={tabs}
-          searchLabel="Nom ou type de produit"
-          filters={<Categories cat={cat} href={href} />}
+          searchLabel={t("Nom ou type de produit")}
+          filters={<Categories cat={cat} href={href} t={t} />}
           empty={tab === "hidden"
-            ? { title: "Aucun produit masqué.", description: "Un produit masqué disparaît du site mais garde sa fiche. Vous le remettez en ligne d’un clic." }
-            : { title: cat ? `Aucun produit en ligne dans ${CAT_NAME[cat].toLowerCase()}.` : "Aucun produit en ligne." }}
+            ? { title: t("Aucun produit masqué."), description: t("Un produit masqué disparaît du site mais garde sa fiche. Vous le remettez en ligne d’un clic.") }
+            : { title: cat ? t("Aucun produit en ligne dans {category}.", { category: catName(cat, t).toLowerCase() }) : t("Aucun produit en ligne.") }}
         >
           {rows.map((r, i) => (
-            <ProductRow key={r.id} r={r} writer={writer} head={!cat && r.category !== rows[i - 1]?.category ? CAT_NAME[r.category] : undefined} />
+            <ProductRow key={r.id} r={r} writer={writer} t={t} head={!cat && r.category !== rows[i - 1]?.category ? catName(r.category, t) : undefined} />
           ))}
         </DataList>
       </div>
@@ -114,18 +116,18 @@ export default async function Products({ searchParams }: { searchParams: Promise
 }
 
 /** category chips: Tout plus one per category; one sideways row on phone, like the stock types */
-function Categories({ cat, href }: { cat: string; href: (c: { filters: Record<string, string | null> }) => string }) {
+function Categories({ cat, href, t }: { cat: string; href: (c: { filters: Record<string, string | null> }) => string; t: T }) {
   return (
-    <nav aria-label="Catégorie" className={chipRowLook} data-category-chips>
-      <Link className={chipLook(!cat)} href={href({ filters: { cat: null } })} aria-current={!cat ? "page" : undefined}>Tout</Link>
+    <nav aria-label={t("Catégorie")} className={chipRowLook} data-category-chips>
+      <Link className={chipLook(!cat)} href={href({ filters: { cat: null } })} aria-current={!cat ? "page" : undefined}>{t("Tout")}</Link>
       {CATEGORIES.map((c) => (
-        <Link key={c.id} className={chipLook(cat === c.id)} href={href({ filters: { cat: c.id } })} aria-current={cat === c.id ? "page" : undefined}>{c.name.fr}</Link>
+        <Link key={c.id} className={chipLook(cat === c.id)} href={href({ filters: { cat: c.id } })} aria-current={cat === c.id ? "page" : undefined}>{c.name[t.lang]}</Link>
       ))}
     </nav>
   );
 }
 
-function ProductRow({ r, writer, head }: { r: Row; writer: boolean; head?: string }) {
+function ProductRow({ r, writer, head, t }: { r: Row; writer: boolean; head?: string; t: T }) {
   const p = r.data;
   const photo = p.images?.[0];
   const sizes = p.variants.length;
@@ -142,14 +144,15 @@ function ProductRow({ r, writer, head }: { r: Row; writer: boolean; head?: strin
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-2">
               <strong className="truncate font-semibold">{p.name}</strong>
-              {r.featured && <span className="shrink-0 rounded-full border border-[var(--color-border)] px-2 text-xs text-[var(--color-text-secondary)]">En avant</span>}
+              {r.featured && <span className="shrink-0 rounded-full border border-[var(--color-border)] px-2 text-xs text-[var(--color-text-secondary)]">{t("En avant")}</span>}
             </span>
             <span className="truncate text-sm text-[var(--color-text-secondary)]">
-              {p.kind.fr}, {sizes} taille{sizes > 1 ? "s" : ""}
+              {t.n(sizes, "{kind}, {n} taille", "{kind}, {n} tailles", { kind: p.kind[t.lang] })}
+
             </span>
           </span>
         </Link>
-        <span className="min-w-24 text-end text-sm tabular-nums max-sm:flex-1 max-sm:text-start">dès <strong className="font-semibold">{mad(minPrice(p))}</strong></span>
+        <span className="min-w-24 text-end text-sm tabular-nums max-sm:flex-1 max-sm:text-start">{t("dès")} <strong className="font-semibold">{mad(minPrice(p))}</strong></span>
         {writer && <OnlineButton id={r.id} name={p.name} active={r.active} />}
       </div>
     </div>

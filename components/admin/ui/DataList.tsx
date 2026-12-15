@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,7 @@ export function DataList<Key extends string>({
   filters,
   empty,
   children,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   path: string;
   query: ListQuery<Key>;
@@ -42,6 +43,7 @@ export function DataList<Key extends string>({
   children: ReactNode;
   lang?: AdminLang;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = kitText(lang);
   const router = useRouter();
   const [q, setQ] = useState(query.q);
