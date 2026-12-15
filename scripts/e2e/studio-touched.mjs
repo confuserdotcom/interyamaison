@@ -1,7 +1,7 @@
 // Says whether a pull request changes what the 3D studio draws, so CI runs the draw-call budget
 // (scripts/e2e/budget.mjs) only then (CON-190). "What the studio draws" is every file the studio
 // imports, found by walking its imports from components/studio/ and the configurator page, plus
-// the room sets, the tools that make them, the budget script itself and the dependencies (three
+// the room sets, the tools that make them, the budget gate itself and the dependencies (three
 // and its kin live in package-lock.json). Walking the imports, not a hand-kept list, means a new
 // lib/ file the studio starts to use is covered without anyone remembering to add it.
 //
@@ -11,8 +11,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** Changes to these always count, imported or not. */
-const ALWAYS = [/^public\/rooms\//, /^scripts\/rooms\//, /^scripts\/e2e\/(budget|browser)\.mjs$/, /^lib\/(quality|roomFiles\.json)/, /^package(-lock)?\.json$/, /^next\.config\./];
+/** Changes to these always count, imported or not. The gate itself (this script, the CI workflow) is
+ * on the list so a change to it proves itself on its own pull request. */
+const ALWAYS = [/^public\/rooms\//, /^scripts\/rooms\//, /^scripts\/e2e\/(budget|browser|studio-touched)\.mjs$/, /^\.github\/workflows\/ci\.yml$/, /^lib\/(quality|roomFiles\.json)/, /^package(-lock)?\.json$/, /^next\.config\./];
 
 /** Where the walk starts: the studio's components and the page that mounts them. */
 export const ENTRIES = ["components/studio", "app/[lang]/configurateur"];

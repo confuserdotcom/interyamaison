@@ -56,8 +56,8 @@ describe("touchesStudio", () => {
     expect(touchesStudio(["docs/x.md", "lib/mirror.ts"], files)).toBe("lib/mirror.ts");
   });
 
-  it("is true for the room sets, their tools, the budget script and the dependencies", () => {
-    for (const f of ["public/rooms/salon.glb", "scripts/rooms/pack.mjs", "scripts/e2e/budget.mjs", "package-lock.json", "lib/quality.ts"]) {
+  it("is true for the room sets, their tools, the budget gate itself and the dependencies", () => {
+    for (const f of ["public/rooms/salon.glb", "scripts/rooms/pack.mjs", "scripts/e2e/budget.mjs", "package-lock.json", "lib/quality.ts", "scripts/e2e/studio-touched.mjs", ".github/workflows/ci.yml"]) {
       expect(touchesStudio([f], new Set())).toBe(f);
     }
   });
