@@ -22,7 +22,7 @@ export function BillingForm({ initial, version, last, missing }: { initial: Bill
 
       <FormSection title="Société" hint="Imprimé sur chaque facture. Une facture déjà émise garde les mentions de son jour.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="b-name" label="Raison sociale" error={e.legal_name}>
+          <Field id="b-name" label="Raison sociale" help="Le nom légal, tel qu'au registre du commerce." error={e.legal_name}>
             {(a) => <input {...a} name="legal_name" defaultValue={v.legal_name} autoComplete="organization" maxLength={160} className={fieldLook} />}
           </Field>
           <Field id="b-form" label="Forme et capital" help="Par exemple SARL au capital de 100 000 MAD." error={e.legal_form}>
@@ -39,13 +39,13 @@ export function BillingForm({ initial, version, last, missing }: { initial: Bill
           <Field id="b-ice" label="ICE" help="15 chiffres." error={e.ice}>
             {(a) => <input {...a} name="ice" inputMode="numeric" defaultValue={v.ice} autoComplete="off" className={fieldLook} />}
           </Field>
-          <Field id="b-if" label="Identifiant fiscal (IF)" error={e.if_number}>
+          <Field id="b-if" label="Identifiant fiscal (IF)" help="Sur l'attestation d'identification fiscale." error={e.if_number}>
             {(a) => <input {...a} name="if_number" inputMode="numeric" defaultValue={v.if_number} autoComplete="off" className={fieldLook} />}
           </Field>
           <Field id="b-rc" label="Registre du commerce (RC)" help="Numéro et ville, par exemple 12345 Oujda." error={e.rc}>
             {(a) => <input {...a} name="rc" defaultValue={v.rc} maxLength={80} autoComplete="off" className={fieldLook} />}
           </Field>
-          <Field id="b-patente" label="Patente (taxe professionnelle)" error={e.patente}>
+          <Field id="b-patente" label="Patente (taxe professionnelle)" help="Le numéro sur l'avis de taxe professionnelle." error={e.patente}>
             {(a) => <input {...a} name="patente" inputMode="numeric" defaultValue={v.patente} autoComplete="off" className={fieldLook} />}
           </Field>
         </div>

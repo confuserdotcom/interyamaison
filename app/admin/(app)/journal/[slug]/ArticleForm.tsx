@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import { FormSection, SaveBar, fieldLook, legendLook, metaLook, primaryLook } from "@/components/admin/ui";
 import { type ArticleValues, STATUS_LABEL } from "@/lib/admin/journalForm";
 import { journalStatuses } from "@/lib/journal";
+import { followTitle, slugProps } from "../../../followTitle";
 import { roomSlugs } from "@/lib/roomPages";
 import { ROOM_LABELS } from "@/lib/shop/catalog";
 import { Alert } from "../../../Alert";
@@ -37,8 +38,8 @@ export function ArticleForm({ id, version, initial, ok }: { id?: string; version
           <p className={metaLook}>« Relu » seulement quand quelqu&apos;un de l&apos;atelier a lu l&apos;article en entier : il entre alors dans Google.</p>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="slug" label="Adresse" help={id ? "Ne change plus : le lien a pu être partagé." : "ex. miroir-entree-etroite"} error={e.slug}>
-            {(a) => <input {...a} name="slug" defaultValue={v.slug} readOnly={!!id} autoCapitalize="none" spellCheck={false} className={fieldLook} />}
+          <Field id="slug" label="Adresse" help={id ? "Ne change plus : le lien a pu être partagé." : "Se remplit à partir du titre. À changer seulement pour la raccourcir."} error={e.slug}>
+            {(a) => <input {...a} name="slug" defaultValue={v.slug} readOnly={!!id} {...slugProps(v.slug, v.title_fr)} autoCapitalize="none" spellCheck={false} className={fieldLook} />}
           </Field>
           <Field id="published_on" label="Date" error={e.published_on}>
             {(a) => <input {...a} name="published_on" type="date" defaultValue={v.published_on} className={fieldLook} />}
@@ -56,7 +57,7 @@ export function ArticleForm({ id, version, initial, ok }: { id?: string; version
 
       <FormSection title="En français">
         <Field id="title_fr" label="Titre" error={e.title_fr}>
-          {(a) => <input {...a} name="title_fr" defaultValue={v.title_fr} maxLength={140} className={fieldLook} />}
+          {(a) => <input {...a} name="title_fr" defaultValue={v.title_fr} maxLength={140} onChange={(ev) => followTitle(ev.currentTarget)} className={fieldLook} />}
         </Field>
         <Field id="description_fr" label="Résumé" help="Deux phrases, montrées dans la liste et par Google." error={e.description_fr}>
           {(a) => <textarea {...a} name="description_fr" rows={2} defaultValue={v.description_fr} maxLength={300} className={`${fieldLook} min-h-[88px] py-2`} />}

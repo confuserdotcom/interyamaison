@@ -125,6 +125,12 @@ await b.go(`${base}/admin/settings`);
 for (let i = 0; i < 5 && !(await b.ev("!!document.querySelector('[data-day=fri] .range')")); i++) await b.click('[data-add-range="fri"]');
 check(await b.wait("document.querySelector('[data-preview]')?.textContent.includes('Vendredi : 10h30 – 13h')"), `${tag}: opening Friday shows in the preview`);
 
+// map (CON-172): pasting the Google Maps link sets the spot; nobody types a latitude (not saved)
+await b.ev("document.querySelectorAll('[data-maps-url]').forEach((e) => e.closest('details').open = true)");
+await b.fill("[data-maps-url]", "https://www.google.com/maps/place/Interya/@34.69,-1.95,15z/data=!3m5!8m2!3d34.6811!4d-1.9322");
+check(await b.wait("document.querySelector('input[name=lat]').value === '34.6811' && document.querySelector('input[name=lng]').value === '-1.9322'"), `${tag}: the Google Maps link fills the spot`);
+check(await b.ev("document.querySelector('[data-spot]').textContent.includes('34,6811') && document.querySelector('input[name=lat]').closest('details').open === false"), `${tag}: the spot reads in words, the numbers stay folded under Avancé`);
+
 // team: invite, the link works, cut access, restore
 await b.go(`${base}/admin/settings/users`);
 await screenRules(b, "team");

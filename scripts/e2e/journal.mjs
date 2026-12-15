@@ -21,8 +21,16 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts);
 const anon = createClient(st.API_URL, st.ANON_KEY, opts);
 const staffDb = createClient(st.API_URL, st.ANON_KEY, opts);
+const staff = createClient(st.API_URL, st.ANON_KEY, opts);
 const ok = ({ data, error }) => { if (error) throw error; return data; };
-ok(await staffDb.auth.signInWithPassword({ email: team.staff.email, password: team.staff.password }));
+// articles need catalogue.write (roles, 20261214000007): the manager has it, staff does not,
+// and the manager's rights hold only after the second step (aal2)
+ok(await staff.auth.signInWithPassword({ email: team.staff.email, password: team.staff.password }));
+ok(await staffDb.auth.signInWithPassword({ email: team.manager.email, password: team.manager.password }));
+{
+  const factor = ok(await staffDb.auth.mfa.listFactors()).totp[0];
+  ok(await staffDb.auth.mfa.challengeAndVerify({ factorId: factor.id, code: await freshCode(team.manager.totpSecret) }));
+}
 const run = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
 const slug = `test-miroir-${run}-${w}`;
 const dbSlug = `test-db-${run}-${w}`;
@@ -66,23 +74,31 @@ try {
   const noEn = await staffDb.from("journal_articles").update({ status: "draft" }).eq("slug", dbSlug).select("id");
   check(noEn.error?.code === "23514", `${tag} db: no English, no showing (${noEn.error?.code})`);
   check(!!(await staffDb.from("journal_articles").insert({ slug: "Bad Slug", title_fr: "x", description_fr: "x", body_fr: "x" })).error, `${tag} db: refuses a bad address`);
-  const del = await staffDb.from("journal_articles").delete().eq("slug", dbSlug).select("id");
-  check((del.data ?? []).length === 0, `${tag} db: only the manager deletes`);
+  check(!!(await staff.from("journal_articles").insert({ slug: `s-${run}`, title_fr: "x", description_fr: "x", body_fr: "x" })).error, `${tag} db: staff without the catalogue right can't write`);
+  check(((await staff.from("journal_articles").delete().eq("slug", dbSlug).select("id")).data ?? []).length === 0, `${tag} db: staff can't delete`);
+  check(((await staffDb.from("journal_articles").delete().eq("slug", dbSlug).select("id")).data ?? []).length === 1, `${tag} db: the manager deletes`);
 
   // ---- the list: the four first articles, as drafts
-  const s = await login(team.staff);
+  const s = await login(team.manager);
   await s.go(`${base}/admin/journal`);
   check(await s.wait("document.querySelectorAll('[data-article]').length >= 4"), `${tag} list: shows the articles`);
   check(await s.ev(`document.querySelector('[data-article="hauteur-miroir-salle-de-bain"]')?.dataset.status === "draft"`), `${tag} list: the first articles are on the site, not yet reviewed`);
   check(await s.ev(`!!document.querySelector('.subnav a[href="/admin/journal"][aria-current=page]')`), `${tag} list: "Journal" is in the site sub-menu`);
-  check(await s.ev(`!!document.querySelector('.nav a[href="/admin/journal"][aria-current=page]')`), `${tag} list: "Journal" is current in the main menu`);
+  // the sidebar is a drawer on phone, closed: the sub-menu above is what shows there
+  if (w >= 768) check(await s.ev(`!!document.querySelector('nav[data-nav="side"] a[href="/admin/journal"][aria-current=page]')`), `${tag} list: "Journal" is current in the main menu`);
   await screen(s, "journal list", "main");
   if (process.env.SHOTS) await s.shot(`${process.env.SHOTS}/journal-list-${w}.png`, { full: true });
 
   // ---- a new article: mistakes are named, then saved hidden with French only
   await s.click('a[href="/admin/journal/nouveau"]');
   await s.wait("!!document.querySelector('[data-article-form]')");
+  // CON-172: nobody invents the address, it follows the title until someone edits it
+  await s.fill("#title_fr", "Miroir d'entrée étroite");
+  check(await s.wait(`document.querySelector('#slug').value === "miroir-d-entree-etroite"`), `${tag} new: the address follows the title`);
   await s.fill("#slug", "Mon Article");
+  await s.fill("#title_fr", "Autre titre");
+  check(await s.ev(`document.querySelector('#slug').value === "Mon Article"`), `${tag} new: an address typed by hand stays`);
+  await s.fill("#title_fr", "");
   await s.click("[data-article-save]");
   check(await s.wait(`document.querySelector('#slug')?.getAttribute('aria-invalid') === "true"`), `${tag} new: a bad address is flagged`);
   check(await s.ev(`document.querySelector('#title_fr')?.getAttribute('aria-invalid') === "true" && document.querySelector('#body_fr')?.getAttribute('aria-invalid') === "true"`), `${tag} new: missing title and text are flagged`);

@@ -62,10 +62,10 @@ export function ShopForm({ s }: { s: ShopSettings }) {
           <FormField label="Titulaire"><input name="holder" defaultValue={s.bank.holder} className={fieldLook} /></FormField>
           <FormField label="Banque"><input name="bank" defaultValue={s.bank.bank} className={fieldLook} /></FormField>
         </div>
-        <FormField label="RIB (24 chiffres)"><input name="rib" inputMode="numeric" defaultValue={s.bank.rib} className={`${fieldLook} tabular-nums`} /></FormField>
+        <FormField label="RIB (24 chiffres)" hint="Sur l'attestation de RIB donnée par la banque, ou dans son application."><input name="rib" inputMode="numeric" defaultValue={s.bank.rib} className={`${fieldLook} tabular-nums`} /></FormField>
         <div className={pair}>
-          <FormField label="IBAN"><input name="iban" defaultValue={s.bank.iban} className={`${fieldLook} tabular-nums`} /></FormField>
-          <FormField label="SWIFT"><input name="swift" defaultValue={s.bank.swift} className={fieldLook} /></FormField>
+          <FormField label="IBAN" hint="Facultatif. Pour un client à l'étranger ; commence par MA."><input name="iban" defaultValue={s.bank.iban} className={`${fieldLook} tabular-nums`} /></FormField>
+          <FormField label="SWIFT" hint="Facultatif. Le code de la banque pour l'étranger, 8 ou 11 lettres."><input name="swift" defaultValue={s.bank.swift} className={fieldLook} /></FormField>
         </div>
       </Section>
 
@@ -76,8 +76,8 @@ export function ShopForm({ s }: { s: ShopSettings }) {
         </div>
         <input type="hidden" name="tcin" defaultValue={s.transfer.cin} />
         <div className={pair}>
-          <FormField label="Lien PayPal.me"><input name="paypal" type="url" placeholder="https://paypal.me/interya" defaultValue={s.paypal.link} className={fieldLook} /></FormField>
-          <FormField label="1 € = … DH"><input name="eurRate" type="number" inputMode="decimal" step="0.01" defaultValue={s.paypal.eurRate} className={fieldLook} /></FormField>
+          <FormField label="Lien PayPal.me" hint="Le client y paie le montant en euros."><input name="paypal" type="url" placeholder="https://paypal.me/interya" defaultValue={s.paypal.link} className={fieldLook} /></FormField>
+          <FormField label="1 € = … DH" hint="Pour PayPal : le total en dirhams est divisé par ce taux, arrondi à l'euro au-dessus."><input name="eurRate" type="number" inputMode="decimal" step="0.01" defaultValue={s.paypal.eurRate} className={fieldLook} /></FormField>
         </div>
       </Section>
 
@@ -85,15 +85,15 @@ export function ShopForm({ s }: { s: ShopSettings }) {
         <FormField label="Zones" hint="Une ligne par zone : id | nom FR | nom EN | prix DH | jours min | jours max | pose incluse (oui/non). La zone « abroad » est sur devis.">
           <textarea name="zones" rows={5} defaultValue={zones} className={`${fieldLook} py-2 font-mono text-sm! leading-relaxed`} />
         </FormField>
-        <FormField label="Supplément verre hors zone de pose (DH)" className="sm:max-w-60">
+        <FormField label="Supplément verre hors zone de pose (DH)" hint="Ajouté à la livraison d'une pièce en verre hors des villes où l'atelier pose : emballage renforcé." className="sm:max-w-60">
           <input name="fragileExtra" type="number" inputMode="numeric" defaultValue={s.fragileExtra} className={fieldLook} />
         </FormField>
       </Section>
 
       <Section title="Promesses affichées" hint="Écrites sur le site, à côté du bouton de commande.">
         <div className={pair}>
-          <FormField label="Rappel sous (heures)"><input name="callback" type="number" inputMode="numeric" defaultValue={s.promise.callbackHours} className={fieldLook} /></FormField>
-          <FormField label="Garantie (années)"><input name="guarantee" type="number" inputMode="numeric" defaultValue={s.promise.guaranteeYears} className={fieldLook} /></FormField>
+          <FormField label="Rappel sous (heures)" hint="Le site promet un appel dans ce délai pour confirmer la commande."><input name="callback" type="number" inputMode="numeric" defaultValue={s.promise.callbackHours} className={fieldLook} /></FormField>
+          <FormField label="Garantie (années)" hint="Écrite sur le site, sur la commande et dans les réponses de l’assistant."><input name="guarantee" type="number" inputMode="numeric" defaultValue={s.promise.guaranteeYears} className={fieldLook} /></FormField>
         </div>
         <input type="hidden" name="returns" defaultValue={s.promise.returnDays} />
       </Section>
