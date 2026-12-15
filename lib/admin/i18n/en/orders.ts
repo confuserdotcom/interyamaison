@@ -173,7 +173,6 @@ export const ORDERS: Record<string, string> = {
   "Paiement par carte en ligne : pas encore branché. Il faut d'abord le compte marchand CMI de l'atelier.": "Online card payment: not connected yet. The workshop's CMI merchant account comes first.",
   "Faire un autre lien de paiement": "Make another payment link",
   "Lien de paiement par carte": "Card payment link",
-  "Le lien n'a pas pu être copié : sélectionnez-le à la main.": "The link could not be copied: select it by hand.",
   "Lien de paiement": "Payment link",
   "Copier le lien": "Copy the link",
   "Annuler ce lien": "Cancel this link",

@@ -1,4 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
 import { Banknote, CalendarPlus, FileText, Mail, MessageCircle, MessageSquareReply, Package, PackageCheck, PencilLine, Phone, Plus, Send } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,16 +32,16 @@ export async function generateMetadata() {
 const icon = (I: typeof Plus) => <I aria-hidden="true" strokeWidth={1.75} />;
 
 /** the header's one button for each next step (lib/clients/next.ts) */
-const NEXT: Record<Exclude<ClientNext["kind"], "new-quote">, { label: (n: string) => string; icon: typeof Plus }> = {
-  reply: { label: (n) => `Répondre à ${n}`, icon: MessageSquareReply },
-  confirm: { label: (n) => `Confirmer ${n}`, icon: PackageCheck },
-  "finish-quote": { label: (n) => `Finir le devis ${n}`, icon: FileText },
-  collect: { label: (n) => `Encaisser ${n}`, icon: Banknote },
-  chase: { label: (n) => `Relancer le devis ${n}`, icon: Send },
-  follow: { label: (n) => `Suivre ${n}`, icon: Package },
+const NEXT: Record<Exclude<ClientNext["kind"], "new-quote">, { label: string; icon: typeof Plus }> = {
+  reply: { label: fr("Répondre à {n}"), icon: MessageSquareReply },
+  confirm: { label: fr("Confirmer {n}"), icon: PackageCheck },
+  "finish-quote": { label: fr("Finir le devis {n}"), icon: FileText },
+  collect: { label: fr("Encaisser {n}"), icon: Banknote },
+  chase: { label: fr("Relancer le devis {n}"), icon: Send },
+  follow: { label: fr("Suivre {n}"), icon: Package },
 };
 
-const EMPTY: Record<SectionKey, string> = { orders: "aucune commande", quotes: "aucun devis", requests: "aucune demande", visits: "aucun rendez-vous" };
+const EMPTY: Record<SectionKey, string> = { orders: fr("aucune commande"), quotes: fr("aucun devis"), requests: fr("aucune demande"), visits: fr("aucun rendez-vous") };
 
 /**
  * A client (CON-74): who they are, the ONE thing to do for them next, then their work ranked by
@@ -48,6 +49,7 @@ const EMPTY: Record<SectionKey, string> = { orders: "aucune commande", quotes: "
  * orders with the same rows as the Orders list; a web order has no client id, so it is found by phone.
  */
 export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erreur?: string }> }) {
+  const t = await adminT();
   await requireCan("sales.read");
   const { id } = await params;
   const { erreur } = await searchParams;
@@ -94,38 +96,38 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const primary = !next ? null : next.kind === "new-quote" ? (
     <form action={newQuote}>
       <input type="hidden" name="client" value={c.id} />
-      <button className="btn" data-next="new-quote">{icon(Plus)}Nouveau devis</button>
+      <button className="btn" data-next="new-quote">{icon(Plus)}{t("Nouveau devis")}</button>
     </form>
   ) : (
-    <Link className="btn" href={next.href} data-next={next.kind}>{icon(NEXT[next.kind].icon)}{NEXT[next.kind].label(next.number)}</Link>
+    <Link className="btn" href={next.href} data-next={next.kind}>{icon(NEXT[next.kind].icon)}{t(NEXT[next.kind].label, { n: next.number })}</Link>
   );
 
   const items: ActionMenuItem[] = [];
   if (phone) {
-    items.push({ id: "wa", label: "Écrire sur WhatsApp", icon: icon(MessageCircle), href: `https://wa.me/${waDigits(phone)}` });
-    items.push({ id: "tel", label: `Appeler le ${formatPhone(phone)}`, icon: icon(Phone), href: `tel:${phone}` });
+    items.push({ id: "wa", label: t("Écrire sur WhatsApp"), icon: icon(MessageCircle), href: `https://wa.me/${waDigits(phone)}` });
+    items.push({ id: "tel", label: t("Appeler le {phone}", { phone: formatPhone(phone) }), icon: icon(Phone), href: `tel:${phone}` });
   }
-  if (c.email) items.push({ id: "mail", label: "Envoyer un e-mail", icon: icon(Mail), href: `mailto:${c.email}` });
+  if (c.email) items.push({ id: "mail", label: t("Envoyer un e-mail"), icon: icon(Mail), href: `mailto:${c.email}` });
   if (items.length) items.push({ type: "divider" });
-  if (!c.blocked) items.push({ id: "visit", label: "Prendre un rendez-vous", icon: icon(CalendarPlus), href: "#visite" });
-  items.push({ id: "card", label: "Modifier la fiche", icon: icon(PencilLine), href: "#fiche" });
+  if (!c.blocked) items.push({ id: "visit", label: t("Prendre un rendez-vous"), icon: icon(CalendarPlus), href: "#visite" });
+  items.push({ id: "card", label: t("Modifier la fiche"), icon: icon(PencilLine), href: "#fiche" });
 
   const section: Record<SectionKey, ReactNode> = {
     orders: (
       <section className="card stack" aria-labelledby="h-orders" data-client-sales data-section="orders">
-        <h2 id="h-orders">Commandes<span className="count">{orders.length}</span></h2>
-        <OrderRows items={orders} now={now} client={false} caption={`Commandes de ${c.name}, de l'atelier et du site, les plus récentes d'abord`} />
+        <h2 id="h-orders">{t("Commandes")}<span className="count">{orders.length}</span></h2>
+        <OrderRows items={orders} now={now} client={false} caption={t("Commandes de {name}, de l'atelier et du site, les plus récentes d'abord", { name: c.name })} />
       </section>
     ),
     quotes: (
       <section className="card stack" aria-labelledby="h-quotes" data-section="quotes">
         <div className="card-head">
-          <h2 id="h-quotes">Devis{quotes?.length ? <span className="count">{quotes.length}</span> : null}</h2>
+          <h2 id="h-quotes">{t("Devis")}{quotes?.length ? <span className="count">{quotes.length}</span> : null}</h2>
           {/* the header's button already is "Nouveau devis" when that is the next step */}
           {next?.kind !== "new-quote" && (
             <form action={newQuote}>
               <input type="hidden" name="client" value={c.id} />
-              <button className="btn btn-quiet btn-small" data-new-quote>{icon(Plus)}Nouveau devis</button>
+              <button className="btn btn-quiet btn-small" data-new-quote>{icon(Plus)}{t("Nouveau devis")}</button>
             </form>
           )}
         </div>
@@ -139,12 +141,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               </li>
             ))}
           </ul>
-        ) : <p className="muted">Pas encore de devis. Pour une vente au showroom, faites le devis ici.</p>}
+        ) : <p className="muted">{t("Pas encore de devis. Pour une vente au showroom, faites le devis ici.")}</p>}
       </section>
     ),
     requests: (
       <section className="card stack" aria-labelledby="h-reqs" data-section="requests">
-        <h2 id="h-reqs">Demandes<span className="count">{reqs?.length ?? 0}</span></h2>
+        <h2 id="h-reqs">{t("Demandes")}<span className="count">{reqs?.length ?? 0}</span></h2>
         <ul className="mini-list">
           {(reqs ?? []).map((r) => (
             <li key={r.number}>
@@ -167,22 +169,23 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   // "Nouveau devis" button; visits always stay, since the card is where one is booked.
   const folds = (k: SectionKey, empty: boolean) => empty && (k === "orders" || k === "requests" || (k === "quotes" && next?.kind === "new-quote"));
   const shown = ranked.filter((s) => !folds(s.key, s.empty));
-  const folded = ranked.filter((s) => folds(s.key, s.empty)).map((s) => EMPTY[s.key]);
+  const folded = ranked.filter((s) => folds(s.key, s.empty)).map((s) => t(EMPTY[s.key]));
 
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Clients", href: "/admin/clients" }]} title={c.name}
+        crumbs={[{ label: t("Clients"), href: "/admin/clients" }]} title={c.name}
         status={<>
-          {c.kind === "pro" && <span className="pill pill-brass">Professionnel</span>}
-          {c.blocked && <span className="pill pill-bad">Bloqué</span>}
+          {c.kind === "pro" && <span className="pill pill-brass">{t("Professionnel")}</span>}
+          {c.blocked && <span className="pill pill-bad">{t("Bloqué")}</span>}
         </>}
-        subtitle={[c.city, `client depuis le ${formatDateTime(c.created_at).slice(0, 10)}`].filter(Boolean).join(", ")}
+        subtitle={[c.city, t("client depuis le {date}", { date: formatDateTime(c.created_at).slice(0, 10) })
+].filter(Boolean).join(", ")}
         primary={primary} more={<ActionMenu items={items} />} stickyOnPhone={!!primary}
       />
       {primary && <StickyAction>{primary}</StickyAction>}
 
-      {erreur === "devis" && <p className="alert alert-bad" role="alert">Le devis n&apos;a pas été créé. Réessayez.</p>}
+      {erreur === "devis" && <p className="alert alert-bad" role="alert">{t("Le devis n'a pas été créé. Réessayez.")}</p>}
 
       <div className="detail-grid" data-client-page={primary ? "" : undefined}>
         <div className="stack" data-ranked={shown.map((s) => s.key).join(" ")}>
@@ -197,17 +200,17 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         </div>
         <div className="stack">
           <section className="card" aria-labelledby="h-reach">
-            <h2 id="h-reach">Joindre</h2>
+            <h2 id="h-reach">{t("Joindre")}</h2>
             <dl className="facts facts-side">
-              {phone && <div><dt>Téléphone</dt><dd><a className="link" href={`tel:${phone}`}>{formatPhone(phone)}</a></dd></div>}
-              {phone && <div><dt>WhatsApp</dt><dd><a className="link" href={`https://wa.me/${waDigits(phone)}`} target="_blank" rel="noopener">Ouvrir la conversation</a></dd></div>}
+              {phone && <div><dt>{t("Téléphone")}</dt><dd><a className="link" href={`tel:${phone}`}>{formatPhone(phone)}</a></dd></div>}
+              {phone && <div><dt>WhatsApp</dt><dd><a className="link" href={`https://wa.me/${waDigits(phone)}`} target="_blank" rel="noopener">{t("Ouvrir la conversation")}</a></dd></div>}
               {c.email && <div><dt>E-mail</dt><dd className="break"><a className="link" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
-              {!phone && !c.email && <div><dt>Contact</dt><dd className="muted">Ni téléphone ni e-mail.</dd></div>}
+              {!phone && !c.email && <div><dt>{t("Contact")}</dt><dd className="muted">{t("Ni téléphone ni e-mail.")}</dd></div>}
             </dl>
           </section>
           <section className="card stack" aria-labelledby="h-block" id="indesirable">
-            <h2 id="h-block">Indésirable</h2>
-            <p className="muted">{c.blocked ? "Les demandes de ce client vont directement dans « Indésirables »." : "Bloquer ce client classe ses prochaines demandes dans « Indésirables », sans alerte."}</p>
+            <h2 id="h-block">{t("Indésirable")}</h2>
+            <p className="muted">{c.blocked ? t("Les demandes de ce client vont directement dans « Indésirables ».") : t("Bloquer ce client classe ses prochaines demandes dans « Indésirables », sans alerte.")}</p>
             <BlockButton id={c.id} blocked={c.blocked} />
           </section>
         </div>
