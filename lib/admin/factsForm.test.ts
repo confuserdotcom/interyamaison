@@ -51,3 +51,18 @@ test("lower-cases the e-mail and caps lengths", () => {
   const r2 = parseFactsForm(f);
   expect(!r2.ok && r2.errors.street).toBeTruthy();
 });
+
+test("an empty spot is read from the Google Maps link (CON-172)", () => {
+  const f = base();
+  f.set("lat", ""); f.set("lng", "");
+  f.set("maps_url", "https://www.google.com/maps/place/Interya/@34.69,-1.95,15z/data=!3m5!8m2!3d34.6811!4d-1.9322");
+  const r = parseFactsForm(f);
+  expect(r.ok && [r.value.lat, r.value.lng]).toEqual([34.6811, -1.9322]);
+});
+
+test("a spot typed by hand under Avancé is kept", () => {
+  const f = base();
+  f.set("maps_url", "https://www.google.com/maps/@30,-5,15z");
+  const r = parseFactsForm(f);
+  expect(r.ok && [r.value.lat, r.value.lng]).toEqual([34.6802, -1.9339]);
+});

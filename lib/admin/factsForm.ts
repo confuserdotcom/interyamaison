@@ -1,6 +1,7 @@
 import type { Database } from "@/lib/db/types";
 import { toE164, waDigits } from "./phone";
 import { validWeek } from "./week";
+import { coordsFromMapsUrl } from "./mapsCoords";
 
 type Facts = Database["public"]["Tables"]["business_facts"];
 export type FactsUpdate = Omit<Facts["Update"], "id" | "version" | "updated_at" | "updated_by">;
@@ -42,7 +43,9 @@ export function parseFactsForm(f: FormData): { ok: true; value: FactsUpdate } | 
   }
 
   const num = (k: string) => { const s = str(f, k); if (!s) return null; const n = Number(s.replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
-  const lat = num("lat"), lng = num("lng");
+  // the spot comes from the Google Maps link when nobody typed it under "Avancé" (CON-172)
+  const fromLink = coordsFromMapsUrl(str(f, "maps_url"));
+  const lat = num("lat") ?? fromLink?.lat ?? null, lng = num("lng") ?? fromLink?.lng ?? null;
   if (Number.isNaN(lat) || (lat != null && Math.abs(lat) > 90)) errors.lat = "Latitude invalide.";
   if (Number.isNaN(lng) || (lng != null && Math.abs(lng) > 180)) errors.lng = "Longitude invalide.";
 

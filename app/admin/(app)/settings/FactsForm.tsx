@@ -1,13 +1,16 @@
 "use client";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { FormSection, SaveBar, cardLook, dangerLook, fieldLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
 import type { FactsValues } from "@/lib/admin/factsForm";
+import { coordsFromMapsUrl } from "@/lib/admin/mapsCoords";
 import { DAYS, type Day, type Range, type Week, describeWeek, validWeek } from "@/lib/admin/week";
 import { Alert } from "../../Alert";
 import { Field } from "../../Field";
 import { type FactsState, saveFacts } from "./actions";
+
+const fmt = (n: string) => Number(n.replace(",", ".")).toLocaleString("fr-FR", { maximumFractionDigits: 5 });
 
 const LABEL: Record<Day, string> = { sat: "Samedi", sun: "Dimanche", mon: "Lundi", tue: "Mardi", wed: "Mercredi", thu: "Jeudi", fri: "Vendredi" };
 
@@ -25,6 +28,8 @@ function Fields({ values: v, version, state, action, pending, last }: {
     try { const w = JSON.parse(v.week); return validWeek(w) ? w : emptyWeek(); } catch { return emptyWeek(); }
   });
   const e = state.errors ?? {};
+  const [lat, setLat] = useState(v.lat);
+  const [lng, setLng] = useState(v.lng);
   const setRange = (d: Day, i: number, j: 0 | 1, val: string) =>
     setWeek((w) => ({ ...w, [d]: w[d].map((r, k) => (k === i ? ((j === 0 ? [val, r[1]] : [r[0], val]) as Range) : r)) }));
   const addRange = (d: Day) =>
@@ -136,23 +141,30 @@ function Fields({ values: v, version, state, action, pending, last }: {
         </div>
       </FormSection>
 
-      <details className={cardLook}>
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-[var(--color-text-primary)] md:min-h-9">Carte et réseaux sociaux</summary>
+      <details className={`group ${cardLook}`}>
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-[var(--color-text-primary)] marker:content-none md:min-h-9"><ChevronRight aria-hidden="true" size={16} className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />Carte et réseaux sociaux</summary>
         <div className="flex flex-col gap-4 pt-2">
-          <Field id="f-maps" label="Lien Google Maps" error={e.maps_url}>
-            {(a) => <input {...a} name="maps_url" type="url" inputMode="url" defaultValue={v.maps_url} className={fieldLook} />}
+          <Field id="f-maps" label="Lien Google Maps" help="Ouvrez l'atelier dans Google Maps sur un ordinateur et copiez l'adresse de la page : le point sur la carte en est tiré." error={e.maps_url}>
+            {(a) => <input {...a} name="maps_url" type="url" inputMode="url" defaultValue={v.maps_url} className={fieldLook} data-maps-url
+              onChange={(ev) => { const c = coordsFromMapsUrl(ev.target.value); if (c) { setLat(String(c.lat)); setLng(String(c.lng)); } }} />}
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="f-lat" label="Latitude" error={e.lat}>
-              {(a) => <input {...a} name="lat" inputMode="decimal" defaultValue={v.lat} className={fieldLook} />}
-            </Field>
-            <Field id="f-lng" label="Longitude" error={e.lng}>
-              {(a) => <input {...a} name="lng" inputMode="decimal" defaultValue={v.lng} className={fieldLook} />}
-            </Field>
-          </div>
-          <Field id="f-plus" label="Plus code" help="Le code Google du lieu, par exemple 8C6WM3J8+3CM." error={e.plus_code}>
-            {(a) => <input {...a} name="plus_code" autoCapitalize="characters" defaultValue={v.plus_code} className={fieldLook} />}
-          </Field>
+          <p className={metaLook} data-spot>{lat && lng ? `Point sur la carte : ${fmt(lat)}, ${fmt(lng)}.` : "Pas encore de point sur la carte : collez le lien long, pas un lien maps.app.goo.gl."}</p>
+          <details className="group/adv">
+            <summary className={`${metaLook} flex min-h-11 cursor-pointer items-center gap-2 marker:content-none md:min-h-9`}><ChevronRight aria-hidden="true" size={16} className="shrink-0 transition-transform group-open/adv:rotate-90 motion-reduce:transition-none" />Avancé : coordonnées et Plus code</summary>
+            <div className="flex flex-col gap-4 pt-2">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="f-lat" label="Latitude" help="Remplie par le lien Google Maps." error={e.lat}>
+                  {(a) => <input {...a} name="lat" inputMode="decimal" value={lat} onChange={(ev) => setLat(ev.target.value)} className={fieldLook} />}
+                </Field>
+                <Field id="f-lng" label="Longitude" help="Remplie par le lien Google Maps." error={e.lng}>
+                  {(a) => <input {...a} name="lng" inputMode="decimal" value={lng} onChange={(ev) => setLng(ev.target.value)} className={fieldLook} />}
+                </Field>
+              </div>
+              <Field id="f-plus" label="Plus code" help="Facultatif. Le code Google du lieu, affiché sous l'adresse dans Google Maps, par exemple 8C6WM3J8+3CM." error={e.plus_code}>
+                {(a) => <input {...a} name="plus_code" autoCapitalize="characters" defaultValue={v.plus_code} className={fieldLook} />}
+              </Field>
+            </div>
+          </details>
           <Field id="f-fb" label="Facebook" error={e.facebook}>
             {(a) => <input {...a} name="facebook" type="url" inputMode="url" defaultValue={v.facebook} className={fieldLook} />}
           </Field>

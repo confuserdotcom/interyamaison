@@ -2,6 +2,7 @@
 import { ImagePlus } from "lucide-react";
 import { useActionState, useRef, useState } from "react";
 import type { ProductValues } from "@/lib/admin/productForm";
+import { followTitle, slugProps } from "../../../followTitle";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, ROOM_LABELS } from "@/lib/shop/catalog";
 import { shrinkImage } from "@/lib/shrink";
@@ -59,8 +60,8 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
       <section className="card stack">
         <h2>La pièce</h2>
         <div className="grid-2">
-          <Field id="name" label="Nom" error={e.name}>{(a) => <input {...a} name="name" defaultValue={v.name} />}</Field>
-          <Field id="slug" label="Adresse de la fiche" help="ex. miroir-arche-laiton" error={e.slug}>{(a) => <input {...a} name="slug" defaultValue={v.slug} readOnly={!!id} />}</Field>
+          <Field id="name" label="Nom" error={e.name}>{(a) => <input {...a} name="name" defaultValue={v.name} onChange={(ev) => followTitle(ev.currentTarget)} />}</Field>
+          <Field id="slug" label="Adresse de la fiche" help={id ? "Ne change plus : le lien a pu être partagé." : "Se remplit à partir du nom. À changer seulement pour la raccourcir."} error={e.slug}>{(a) => <input {...a} name="slug" defaultValue={v.slug} readOnly={!!id} autoCapitalize="none" spellCheck={false} {...slugProps(v.slug, v.name)} />}</Field>
         </div>
         <div className="grid-2">
           <Field id="category" label="Famille" error={e.category}>
