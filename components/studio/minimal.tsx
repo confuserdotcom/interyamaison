@@ -23,6 +23,13 @@ export function MinimalShell() {
     <group>
       <WallCanvas />
       <GlobeLamp at={[2.25, 0, 4.8]} />
+      {/* CON-190 proof, reverted in the next commit: 100 boxes must fail the budget */}
+      {Array.from({ length: 100 }, (_, i) => (
+        <mesh key={i} position={[-2 + (i % 10) * 0.1, 0.05, 3 + Math.floor(i / 10) * 0.1]}>
+          <boxGeometry args={[0.05, 0.05, 0.05]} />
+          <meshStandardMaterial />
+        </mesh>
+      ))}
     </group>
   );
 }
