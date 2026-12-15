@@ -1,10 +1,12 @@
 // Fails when a room set is over its download budget (docs/specs/2026-11-26-visualizer-v3-design.md):
 // the full set plus its light probe at most 5 MB, the lite set (tier 0) at most 1.5 MB.
-// Sizes come from the manifest (lib/roomFiles.json), so it works whether the files sit in
-// public/rooms/ or in storage (ADR 0003). Also fails when the manifest says the site serves a file
+// Sizes come from public/rooms/ when a file is there (what pack.mjs last made, so what publish
+// will upload), else from the manifest (lib/roomFiles.json), so it works whether the files sit in
+// public/rooms/ or in storage (ADR 0003). Reading only the manifest measured the published sets:
+// a set packed over budget passed until it was uploaded (CON-128). Also fails when the manifest says the site serves a file
 // ("/rooms/") that is not in public/rooms/, or one there differs from it: that would be a 404 or a
 // wrong set in the studio. Runs in `npm run check`.
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DIR, LOCAL_BASE, readManifest, scan } from "./manifest.mjs";
 
@@ -12,7 +14,7 @@ const MB = 1e6;
 const FULL = 5 * MB, LITE = 1.5 * MB;
 
 const m = await readManifest();
-const size = (f) => m.files[f]?.bytes ?? 0;
+const size = (f) => (existsSync(join(DIR, f)) ? statSync(join(DIR, f)).size : m.files[f]?.bytes ?? 0);
 const rooms = Object.keys(m.files).filter((f) => f.endsWith(".glb") && !f.endsWith("-lite.glb")).map((f) => f.slice(0, -4));
 
 let bad = 0;
