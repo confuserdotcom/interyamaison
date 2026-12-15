@@ -75,6 +75,12 @@ const FIND = `(()=>{
     const s=getComputedStyle(e); if(!drawn(s)||s.position==='fixed'||s.position==='absolute'||!shown(e))continue;
     const r=e.getBoundingClientRect(); if(r.width===0||r.height===0)continue;
     const box=holder(e); if(box) note(box,name(e)+' "'+(e.innerText||'').trim().replace(/\\s+/g,' ').slice(0,40)+'"',r);
+    // the page canvas clips (it has a background and a rounded corner), so the walk above stops
+    // there and a card cut off at the screen's edge went unseen: a drawn box with no scroller
+    // between it and the canvas must fit inside the canvas
+    else { const canvas=e.closest('.astryx-layout-content');
+      if(canvas&&canvas!==e){let scroller=false;for(let p=e.parentElement;p&&p!==canvas;p=p.parentElement){const ps=getComputedStyle(p);if(ps.display!=='contents'&&clips(ps)){scroller=true;break;}}
+        if(!scroller)note(canvas,'cut off at the edge: '+name(e)+' "'+(e.innerText||'').trim().replace(/\\s+/g,' ').slice(0,40)+'"',r);} }
   }
   const out=[...hits.values()];
   const page=document.documentElement.scrollWidth-innerWidth;

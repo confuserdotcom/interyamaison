@@ -68,7 +68,7 @@ export function ViewTable<T>({
   const { sort } = nav.query;
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]" data-list data-view-table>
+    <div className="overflow-x-auto rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]" data-list data-view-table>
       <table className="w-full border-separate border-spacing-0 text-sm">
         <caption className="sr-only">
           {caption}, {t.count(rows.length)}

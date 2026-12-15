@@ -20,7 +20,7 @@ export default async function Services() {
           <h2 id="s-list" className="text-base font-semibold text-[var(--color-text-primary)]">Services branchés</h2>
           <p className={metaLook}>Les clés se règlent dans Vercel, jamais ici. Un service sans clé reste éteint et le site fonctionne sans lui.</p>
         </div>
-        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-0">
           {serviceStatus().map((s) => (
             <li key={s.id} data-service={s.id} data-on={s.on} className="flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -35,7 +35,7 @@ export default async function Services() {
       <section className="flex flex-col gap-3" aria-labelledby="s-events">
         <h2 id="s-events" className="text-base font-semibold text-[var(--color-text-primary)]">Derniers échanges</h2>
         {events?.length ? (
-          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-0">
             {events.map((e) => (
               <li key={e.id} className="flex flex-col gap-1.5 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
