@@ -1,3 +1,5 @@
+import { fr } from "@/lib/admin/i18n/core";
+import { adminT } from "@/lib/admin/lang-server";
 import { CalendarCheck, ExternalLink, FileText, Flag, Mail, MessageCircle, Phone, Plus, StickyNote, UserRound, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,16 +27,20 @@ import { DraftReply } from "./DraftReply";
 import { textAI } from "@/lib/ai/index";
 import { FilesCard } from "./FilesCard";
 
-export const metadata = { title: "Demande" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Demande") };
+}
 
 type QuoteMeta = { action?: string; number?: string; channel?: string; order?: string; by?: string };
 
 const KIND_ICON = { whatsapp: MessageCircle, whatsapp_in: MessageCircle, call: Phone, email: Mail, auto_reply: Mail, note: StickyNote, status: Flag, assign: UserRoundCheck, quote: FileText, visit: CalendarCheck } as const;
-const VISIT_DID = { planned: "a pris rendez-vous", moved: "a changé l'heure du rendez-vous", done: "a noté le rendez-vous fait", missed: "a noté que le client n'était pas là", cancelled: "a annulé le rendez-vous" } as const;
+const VISIT_DID: Record<string, string> = { planned: fr("a pris rendez-vous"), moved: fr("a changé l'heure du rendez-vous"), done: fr("a noté le rendez-vous fait"), missed: fr("a noté que le client n'était pas là"), cancelled: fr("a annulé le rendez-vous") };
 type VisitMeta = { action?: string; kind?: string; starts_at?: string };
-const QUOTE_DID = { draft: "a commencé le devis", sent: "a envoyé le devis", resent: "a renvoyé le devis", revised: "a fait une nouvelle version du devis", accepted: "a noté que le client accepte le devis", declined: "a noté que le client refuse le devis" } as const;
+const QUOTE_DID: Record<string, string> = { draft: fr("a commencé le devis"), sent: fr("a envoyé le devis"), resent: fr("a renvoyé le devis"), revised: fr("a fait une nouvelle version du devis"), accepted: fr("a noté que le client accepte le devis"), declined: fr("a noté que le client refuse le devis") };
 
 export default async function RequestPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ erreur?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("sales.read");
   const { number } = await params;
   const { erreur } = await searchParams;
@@ -58,7 +64,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const { data: wc } = c.phone && whatsappSender() ? await sb.from("whatsapp_contacts").select("last_in_at").eq("phone", c.phone).maybeSingle() : { data: null };
   const closes = wc?.last_in_at ? Date.parse(wc.last_in_at) + 86_400_000 : 0;
   const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
-  const by = (id: string | null) => (id ? names.get(id) ?? "Ancien membre" : "Le site");
+  const by = (id: string | null) => (id ? names.get(id) ?? t("Ancien membre") : t("Le site"));
 
   const now = new Date();
   const visits = await loadVisits({ request: r.id }, c, b, names, now);
@@ -75,8 +81,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
       <RequestHeader
         id={r.id}
         title={c.name}
-        subtitle={<>{r.number}, reçue le {formatDateTime(r.created_at)} · {SOURCE[r.source as Source]}</>}
-        status={<span className={r.status === "new" ? "pill pill-brass" : r.status === "won" ? "pill pill-ok" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{STATUS[r.status]}</span>}
+        subtitle={<>{t("{number}, reçue le {date}", { number: r.number, date: formatDateTime(r.created_at) })} · {t(SOURCE[r.source as Source])}</>}
+        status={<span className={r.status === "new" ? "pill pill-brass" : r.status === "won" ? "pill pill-ok" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{t(STATUS[r.status])}</span>}
         whatsapp={c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(fill("whatsapp", r.lang, vars))}` : null}
         tel={c.phone ? `tel:${c.phone}` : null}
         email={c.email}
@@ -88,20 +94,23 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         replyState={
           <p className={unanswered && isLate(r.created_at, now) ? "meta late" : "meta"} data-reply-state={unanswered ? "none" : "done"}>
             {unanswered
-              ? `Sans réponse depuis ${waitedFor(r.created_at, now)}`
-              : `Première réponse ${firstReply ? `par ${firstReply.kind === "whatsapp" ? "WhatsApp" : firstReply.kind === "call" ? "téléphone" : "e-mail"}, ` : ""}${waitedFor(r.created_at, new Date(r.first_reply_at!))} après la demande`}
-            {r.reply_by && ` · Le client préfère ${r.reply_by === "email" ? "l'e-mail" : "le téléphone"}`}
+              ? t("Sans réponse depuis {time}", { time: waitedFor(r.created_at, now, t) })
+              : !firstReply ? t("Première réponse {time} après la demande", { time: waitedFor(r.created_at, new Date(r.first_reply_at!), t) })
+              : firstReply.kind === "whatsapp" ? t("Première réponse par WhatsApp, {time} après la demande", { time: waitedFor(r.created_at, new Date(r.first_reply_at!), t) })
+              : firstReply.kind === "call" ? t("Première réponse par téléphone, {time} après la demande", { time: waitedFor(r.created_at, new Date(r.first_reply_at!), t) })
+              : t("Première réponse par e-mail, {time} après la demande", { time: waitedFor(r.created_at, new Date(r.first_reply_at!), t) })}
+            {r.reply_by && ` · ${r.reply_by === "email" ? t("Le client préfère l'e-mail") : t("Le client préfère le téléphone")}`}
           </p>
         }
       />
 
       {dup.data && (
         <p className="alert alert-bad" role="note">
-          <span>Ce client a déjà envoyé <Link className="link" href={`/admin/requests/${dup.data.number}`}>{dup.data.number}</Link> le {formatDateTime(dup.data.created_at)}. Répondez aux deux d&apos;un coup, puis classez celle-ci « Perdue ».</span>
+          <span>{t("Ce client a déjà envoyé")} <Link className="link" href={`/admin/requests/${dup.data.number}`}>{dup.data.number}</Link> {t("le {date}. Répondez aux deux d'un coup, puis classez celle-ci « Perdue ».", { date: formatDateTime(dup.data.created_at) })}</span>
         </p>
       )}
 
-      {erreur === "devis" && <p className="alert alert-bad" role="alert">Le devis n&apos;a pas été créé. Réessayez.</p>}
+      {erreur === "devis" && <p className="alert alert-bad" role="alert">{t("Le devis n'a pas été créé. Réessayez.")}</p>}
 
       {closes > now.getTime() && (
         <WhatsAppReply request={r.id} until={new Date(closes).toISOString()} hours={Math.max(1, Math.floor((closes - now.getTime()) / 3_600_000))} />
@@ -111,26 +120,26 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <div className="stack">
           <section className="card stack" aria-labelledby="h-quotes" data-quotes>
             <div className="card-head">
-              <h2 id="h-quotes">Devis</h2>
-              {orders?.map((o) => <Link key={o.number} className="link" href={`/admin/orders/${o.number}`}>Commande {o.number}</Link>)}
+              <h2 id="h-quotes">{t("Devis")}</h2>
+              {orders?.map((o) => <Link key={o.number} className="link" href={`/admin/orders/${o.number}`}>{t("Commande {n}", { n: o.number })}</Link>)}
             </div>
             {quotes && quotes.length > 0 ? (
               <ul className="mini-list">
                 {quotes.map((q) => (
                   <li key={q.id}>
                     <Link className="link" href={`/admin/quotes/${q.number}`}>{q.number}</Link>{" "}
-                    <span className={quotePill(q.status as QuoteStatus)}>{QUOTE_STATUS[q.status as QuoteStatus]}</span>{" "}
+                    <span className={quotePill(q.status as QuoteStatus)}>{t(QUOTE_STATUS[q.status as QuoteStatus])}</span>{" "}
                     <span className="meta">{formatMAD(q.total_c)}</span>
                   </li>
                 ))}
               </ul>
-            ) : <p className="muted">{design ? "Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix."
-              : visits.some((v) => v.measures?.length) ? "Le devis part des mesures prises chez le client : il ne reste qu'à mettre les prix."
-              : "Pas encore de devis."}</p>}
+            ) : <p className="muted">{design ? t("Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix.")
+              : visits.some((v) => v.measures?.length) ? t("Le devis part des mesures prises chez le client : il ne reste qu'à mettre les prix.")
+              : t("Pas encore de devis.")}</p>}
             {canQuote && (
               <form action={newQuote}>
                 <input type="hidden" name="request" value={r.id} />
-                <button className="btn btn-quiet" data-new-quote data-agent-confirm><Plus aria-hidden="true" strokeWidth={1.75} />Faire un devis</button>
+                <button className="btn btn-quiet" data-new-quote data-agent-confirm><Plus aria-hidden="true" strokeWidth={1.75} />{t("Faire un devis")}</button>
               </form>
             )}
           </section>
@@ -144,17 +153,17 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {design && pic && (
             <section className="card" aria-labelledby="h-design">
               <div className="card-head">
-                <h2 id="h-design">Le miroir demandé</h2>
-                <a className="link" href={designLink(design.query)} target="_blank" rel="noopener">Ouvrir en 3D<ExternalLink aria-hidden="true" className="inline-icon" /></a>
+                <h2 id="h-design">{t("Le miroir demandé")}</h2>
+                <a className="link" href={designLink(design.query)} target="_blank" rel="noopener">{t("Ouvrir en 3D")}<ExternalLink aria-hidden="true" className="inline-icon" /></a>
               </div>
               <div className="design">
-                <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label="Dessin du miroir demandé, à ses proportions">
+                <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label={t("Dessin du miroir demandé, à ses proportions")}>
                   {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
                   <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
                   <path d={pic.glass} fill={pic.fill} style={{ stroke: "var(--a-glass-stroke)" }} strokeWidth={1} />
                 </svg>
                 <dl className="facts">
-                  {designRows(design.spec).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                  {designRows(design.spec, t.lang).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                 </dl>
               </div>
             </section>
@@ -162,9 +171,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
 
           {brief.length > 0 && (
             <section className="card" aria-labelledby="h-brief" data-brief>
-              <h2 id="h-brief">Le projet</h2>
+              <h2 id="h-brief">{t("Le projet")}</h2>
               <dl className="facts">
-                {brief.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                {brief.map(([k, v]) => <div key={k}><dt>{t(k)}</dt><dd>{t(v)}</dd></div>)}
+
               </dl>
             </section>
           )}
@@ -172,13 +182,13 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <FilesCard files={files ?? []} />
 
           <section className="card" aria-labelledby="h-time">
-            <h2 id="h-time">Conversation</h2>
+            <h2 id="h-time">{t("Conversation")}</h2>
             {/* oldest first, like a chat: the client's own words open it */}
             <ol className="timeline">
               <li data-event="received">
                 <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
                 <span className="t-body">
-                  <strong>{c.name}</strong> a écrit {r.source === "whatsapp" ? "sur WhatsApp" : r.source === "configurator" ? "depuis le configurateur" : r.source === "pro" ? "depuis la page Professionnels" : "depuis la page contact"}{r.topic ? ` : ${r.topic}` : ""}
+                  <strong>{c.name}</strong> {t("a écrit")} {r.source === "whatsapp" ? t("sur WhatsApp") : r.source === "configurator" ? t("depuis le configurateur") : r.source === "pro" ? t("depuis la page Professionnels") : t("depuis la page contact")}{r.topic ? ` : ${r.topic}` : ""}
                   {r.message && <span className="message">{r.message}</span>}
                 </span>
                 <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
@@ -188,28 +198,28 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 const meta = (e.meta ?? {}) as { from?: string; to?: string | null };
                 const quoteDid = (m: QuoteMeta) => (
                   <>
-                    {m.action === "accepted" && m.by === "client" ? "a accepté sur son lien de suivi le devis" : QUOTE_DID[m.action as keyof typeof QUOTE_DID] ?? "a changé le devis"}{" "}
+                    {m.action === "accepted" && m.by === "client" ? t("a accepté sur son lien de suivi le devis") : QUOTE_DID[m.action ?? ""] ? t(QUOTE_DID[m.action ?? ""]) : t("a changé le devis")}{" "}
                     <Link className="link" href={`/admin/quotes/${m.number}`}>{m.number}</Link>
-                    {m.channel ? ` (${CHANNEL[m.channel as Channel]})` : ""}
-                    {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>commande {m.order}</Link></> : null}
+                    {m.channel ? ` (${t(CHANNEL[m.channel as Channel])})` : ""}
+                    {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>{t("commande {n}", { n: m.order })}</Link></> : null}
                   </>
                 );
                 const visitDid = (m: VisitMeta) => (
                   <>
-                    {VISIT_DID[m.action as keyof typeof VISIT_DID] ?? "a changé le rendez-vous"}
-                    {m.kind ? ` (${KIND_LABEL[m.kind as Kind].toLowerCase()}${m.starts_at && (m.action === "planned" || m.action === "moved") ? `, ${whenText(m.starts_at, "fr")}` : ""})` : ""}
+                    {VISIT_DID[m.action ?? ""] ? t(VISIT_DID[m.action ?? ""]) : t("a changé le rendez-vous")}
+                    {m.kind ? ` (${t(KIND_LABEL[m.kind as Kind]).toLowerCase()}${m.starts_at && (m.action === "planned" || m.action === "moved") ? `, ${whenText(m.starts_at, t.lang)}` : ""})` : ""}
                   </>
                 );
                 const what =
-                  e.kind === "whatsapp" ? "a répondu sur WhatsApp"
-                  : e.kind === "whatsapp_in" ? "a écrit sur WhatsApp"
-                  : e.kind === "auto_reply" && (e.meta as { channel?: string } | null)?.channel === "whatsapp" ? "a envoyé un message WhatsApp automatique"
-                  : e.kind === "call" ? `a appelé : ${OUTCOME[e.outcome as Outcome]}`
-                  : e.kind === "email" ? "a envoyé un e-mail"
-                  : e.kind === "note" ? "a ajouté une note"
-                  : e.kind === "auto_reply" ? "a envoyé la confirmation automatique"
-                  : e.kind === "status" ? `a classé la demande « ${STATUS[meta.to as keyof typeof STATUS] ?? meta.to} »`
-                  : e.kind === "assign" ? (meta.to ? `l'a confiée à ${by(meta.to)}` : "l'a retirée de la personne qui s'en occupait")
+                  e.kind === "whatsapp" ? t("a répondu sur WhatsApp")
+                  : e.kind === "whatsapp_in" ? t("a écrit sur WhatsApp")
+                  : e.kind === "auto_reply" && (e.meta as { channel?: string } | null)?.channel === "whatsapp" ? t("a envoyé un message WhatsApp automatique")
+                  : e.kind === "call" ? t("a appelé : {outcome}", { outcome: t(OUTCOME[e.outcome as Outcome]) })
+                  : e.kind === "email" ? t("a envoyé un e-mail")
+                  : e.kind === "note" ? t("a ajouté une note")
+                  : e.kind === "auto_reply" ? t("a envoyé la confirmation automatique")
+                  : e.kind === "status" ? t("a classé la demande « {status} »", { status: STATUS[meta.to as keyof typeof STATUS] ? t(STATUS[meta.to as keyof typeof STATUS]) : meta.to ?? "" })
+                  : e.kind === "assign" ? (meta.to ? t("l'a confiée à {who}", { who: by(meta.to) }) : t("l'a retirée de la personne qui s'en occupait"))
                   : e.kind === "quote" ? quoteDid(e.meta as QuoteMeta)
                   : e.kind === "visit" ? visitDid(e.meta as VisitMeta)
                   : e.kind;
@@ -218,7 +228,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                     <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
                     <span className="t-body">
                       <strong>{(e.kind === "quote" && (e.meta as QuoteMeta)?.by === "client") || e.kind === "whatsapp_in" ? c.name : by(e.actor)}</strong> {what}
-                      {e.remind_at && <span className="pill pill-brass">Rappeler le {formatDateTime(e.remind_at)}</span>}
+                      {e.remind_at && <span className="pill pill-brass">{t("Rappeler le {date}", { date: formatDateTime(e.remind_at) })}</span>
+}
                       {e.body && (e.kind !== "auto_reply" || (e.meta as { channel?: string } | null)?.channel === "whatsapp") && <span className="message">{e.body}</span>}
                     </span>
                     <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
@@ -234,19 +245,19 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <div className="stack">
           <section className="card stack" aria-labelledby="h-client">
             <div className="card-head">
-              <h2 id="h-client">Client</h2>
-              <Link className="link" href={`/admin/clients/${c.id}`}>Fiche</Link>
+              <h2 id="h-client">{t("Client")}</h2>
+              <Link className="link" href={`/admin/clients/${c.id}`}>{t("Fiche")}</Link>
             </div>
             <dl className="facts facts-side">
-              {c.phone && <div><dt>Téléphone</dt><dd><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></dd></div>}
+              {c.phone && <div><dt>{t("Téléphone")}</dt><dd><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></dd></div>}
               {c.email && <div><dt>E-mail</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
-              {(r.city || c.city) && <div><dt>Ville</dt><dd>{r.city ?? c.city}</dd></div>}
-              <div><dt>Type</dt><dd>{c.kind === "pro" ? "Professionnel" : "Particulier"}{c.blocked && <span className="pill pill-bad">Bloqué</span>}</dd></div>
+              {(r.city || c.city) && <div><dt>{t("Ville")}</dt><dd>{r.city ?? c.city}</dd></div>}
+              <div><dt>{t("Type")}</dt><dd>{c.kind === "pro" ? t("Professionnel") : t("Particulier")}{c.blocked && <span className="pill pill-bad">{t("Bloqué")}</span>}</dd></div>
             </dl>
             {c.notes && <p className="message muted">{c.notes}</p>}
             {others && others.length > 0 && (
               <div className="stack-s">
-                <h3>Autres demandes</h3>
+                <h3>{t("Autres demandes")}</h3>
                 <ul className="mini-list">
                   {others.map((o) => (
                     <li key={o.number}><Link className="link" href={`/admin/requests/${o.number}`}>{o.number}</Link> <span className="meta">{formatDateTime(o.created_at)}, {STATUS[o.status]}</span></li>
@@ -257,7 +268,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           </section>
 
           <section className="card" id="suivi" aria-labelledby="h-status">
-            <h2 id="h-status">Suivi</h2>
+            <h2 id="h-status">{t("Suivi")}</h2>
             <StatusForm
               id={r.id} status={r.status} assigned={r.assigned_to ?? ""} me={me.id}
               team={(team ?? []).filter((p) => p.active || p.id === r.assigned_to).map((p) => ({ id: p.id, name: p.full_name }))}

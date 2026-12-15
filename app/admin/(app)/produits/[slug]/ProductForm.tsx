@@ -1,4 +1,6 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
+import { fr } from "@/lib/admin/i18n/core";
 import { ImagePlus } from "lucide-react";
 import { useActionState, useRef, useState } from "react";
 import type { ProductValues } from "@/lib/admin/productForm";
@@ -20,13 +22,15 @@ const size = (file: File) => new Promise<[number, number]>((ok) => {
 });
 
 export function ProductForm({ id, version, initial, ok }: { id?: string; version?: number; initial: ProductValues; ok?: boolean }) {
-  const [state, action, pending] = useActionState<ProductState, FormData>(saveProduct, { seq: 0, ...(ok ? { ok: "Produit créé." } : {}) });
+  const [state, action, pending] = useActionState<ProductState, FormData>(saveProduct, { seq: 0, ...(ok ? { ok: fr("Produit créé.") } : {}) });
   const v = state.values ?? initial;
   return <Fields key={state.seq} id={id} version={version} v={v} state={state} action={action} pending={pending} />;
 }
 
 function Fields({ id, version, v, state, action, pending }: { id?: string; version?: number; v: ProductValues; state: ProductState; action: (f: FormData) => void; pending: boolean }) {
-  const e = state.errors ?? {};
+  const t = useT();
+  // field messages are marked fr(); free text from the options and rules checkers falls back to French
+  const e = Object.fromEntries(Object.entries(state.errors ?? {}).map(([k, m]) => [k, t(m)]));
   const [images, setImages] = useState(v.images);
   const [up, setUp] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -58,70 +62,70 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
       {version != null && <input type="hidden" name="version" value={version} />}
 
       <section className="card stack">
-        <h2>La pièce</h2>
+        <h2>{t("La pièce")}</h2>
         <div className="grid-2">
-          <Field id="name" label="Nom" error={e.name}>{(a) => <input {...a} name="name" defaultValue={v.name} onChange={(ev) => followTitle(ev.currentTarget)} />}</Field>
-          <Field id="slug" label="Adresse de la fiche" help={id ? "Ne change plus : le lien a pu être partagé." : "Se remplit à partir du nom. À changer seulement pour la raccourcir."} error={e.slug}>{(a) => <input {...a} name="slug" defaultValue={v.slug} readOnly={!!id} autoCapitalize="none" spellCheck={false} {...slugProps(v.slug, v.name)} />}</Field>
+          <Field id="name" label={t("Nom")} error={e.name}>{(a) => <input {...a} name="name" defaultValue={v.name} onChange={(ev) => followTitle(ev.currentTarget)} />}</Field>
+          <Field id="slug" label={t("Adresse de la fiche")} help={id ? t("Ne change plus : le lien a pu être partagé.") : t("Se remplit à partir du nom. À changer seulement pour la raccourcir.")} error={e.slug}>{(a) => <input {...a} name="slug" defaultValue={v.slug} readOnly={!!id} autoCapitalize="none" spellCheck={false} {...slugProps(v.slug, v.name)} />}</Field>
         </div>
         <div className="grid-2">
-          <Field id="category" label="Famille" error={e.category}>
-            {(a) => <select {...a} name="category" defaultValue={v.category}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name.fr}</option>)}</select>}
+          <Field id="category" label={t("Famille")} error={e.category}>
+            {(a) => <select {...a} name="category" defaultValue={v.category}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name[t.lang]}</option>)}</select>}
           </Field>
-          <Field id="position" label="Ordre dans la liste" help="Plus petit = plus haut.">{(a) => <input {...a} name="position" type="number" defaultValue={v.position} />}</Field>
+          <Field id="position" label={t("Ordre dans la liste")} help={t("Plus petit = plus haut.")}>{(a) => <input {...a} name="position" type="number" defaultValue={v.position} />}</Field>
         </div>
         <div className="grid-2">
-          <Field id="kind_fr" label="Type (FR)" help="ex. Miroir organique" error={e.kind_fr}>{(a) => <input {...a} name="kind_fr" defaultValue={v.kind_fr} />}</Field>
-          <Field id="kind_en" label="Type (EN)">{(a) => <input {...a} name="kind_en" defaultValue={v.kind_en} />}</Field>
+          <Field id="kind_fr" label={t("Type (FR)")} help={t("ex. Miroir organique")} error={e.kind_fr}>{(a) => <input {...a} name="kind_fr" defaultValue={v.kind_fr} />}</Field>
+          <Field id="kind_en" label={t("Type (EN)")}>{(a) => <input {...a} name="kind_en" defaultValue={v.kind_en} />}</Field>
         </div>
         <div className="grid-2">
-          <Field id="collection_fr" label="Collection (FR, facultatif)">{(a) => <input {...a} name="collection_fr" defaultValue={v.collection_fr} />}</Field>
-          <Field id="collection_en" label="Collection (EN)">{(a) => <input {...a} name="collection_en" defaultValue={v.collection_en} />}</Field>
+          <Field id="collection_fr" label={t("Collection (FR, facultatif)")}>{(a) => <input {...a} name="collection_fr" defaultValue={v.collection_fr} />}</Field>
+          <Field id="collection_en" label={t("Collection (EN)")}>{(a) => <input {...a} name="collection_en" defaultValue={v.collection_en} />}</Field>
         </div>
-        <Field id="description_fr" label="Description (FR)" error={e.description_fr}>{(a) => <textarea {...a} name="description_fr" rows={3} defaultValue={v.description_fr} />}</Field>
-        <Field id="description_en" label="Description (EN)">{(a) => <textarea {...a} name="description_en" rows={3} defaultValue={v.description_en} />}</Field>
+        <Field id="description_fr" label={t("Description (FR)")} error={e.description_fr}>{(a) => <textarea {...a} name="description_fr" rows={3} defaultValue={v.description_fr} />}</Field>
+        <Field id="description_en" label={t("Description (EN)")}>{(a) => <textarea {...a} name="description_en" rows={3} defaultValue={v.description_en} />}</Field>
       </section>
 
       <section className="card stack">
-        <h2>Prix et tailles</h2>
-        <Field id="variants" label="Tailles" help="Une ligne par taille : id | libellé FR | libellé EN | prix en DH | dimensions FR | dimensions EN" error={e.variants}>
+        <h2>{t("Prix et tailles")}</h2>
+        <Field id="variants" label={t("Tailles")} help={t("Une ligne par taille : id | libellé FR | libellé EN | prix en DH | dimensions FR | dimensions EN")} error={e.variants}>
           {(a) => <textarea {...a} name="variants" rows={4} defaultValue={v.variants} />}
         </Field>
-        <Field id="finishes" label="Finitions (facultatif)" help="Une ligne par finition : id | libellé FR | libellé EN | couleur (#hex) | supplément en DH" error={e.finishes}>
+        <Field id="finishes" label={t("Finitions (facultatif)")} help={t("Une ligne par finition : id | libellé FR | libellé EN | couleur (#hex) | supplément en DH")} error={e.finishes}>
           {(a) => <textarea {...a} name="finishes" rows={4} defaultValue={v.finishes} />}
         </Field>
         <Field
-          id="options" label="Autres options (facultatif)" error={e.options}
-          help="Une option commence par « # id | libellé FR | libellé EN », puis un choix par ligne : id | libellé FR | libellé EN | supplément en DH | couleur. Le premier choix est celui proposé d’abord."
+          id="options" label={t("Autres options (facultatif)")} error={e.options}
+          help={t("Une option commence par « # id | libellé FR | libellé EN », puis un choix par ligne : id | libellé FR | libellé EN | supplément en DH | couleur. Le premier choix est celui proposé d’abord.")}
         >
           {(a) => <textarea {...a} name="options" rows={5} defaultValue={v.options} placeholder={"# antibuee | Anti-buée | Anti-fog\nnon | Sans | Without | 0\noui | Avec | With | 0"} />}
         </Field>
         <Field
-          id="rules" label="Ce qui ne va pas ensemble (facultatif)" error={e.rules}
-          help="Une règle par ligne : quand | ce qui n’est alors pas possible | raison FR | raison EN. Les choix s’écrivent code=valeur (size pour la taille, finish pour la finition). Le client voit la raison ; le prix ne change jamais."
+          id="rules" label={t("Ce qui ne va pas ensemble (facultatif)")} error={e.rules}
+          help={t("Une règle par ligne : quand | ce qui n’est alors pas possible | raison FR | raison EN. Les choix s’écrivent code=valeur (size pour la taille, finish pour la finition). Le client voit la raison ; le prix ne change jamais.")}
         >
-          {(a) => <textarea {...a} name="rules" rows={3} defaultValue={v.rules} placeholder={"size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm."} />}
+          {(a) => <textarea {...a} name="rules" rows={3} defaultValue={v.rules} placeholder="size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm." />}
         </Field>
-        <Field id="materials" label="Matières" help="Une ligne par matière : français | anglais">{(a) => <textarea {...a} name="materials" rows={3} defaultValue={v.materials} />}</Field>
+        <Field id="materials" label={t("Matières")} help={t("Une ligne par matière : français | anglais")}>{(a) => <textarea {...a} name="materials" rows={3} defaultValue={v.materials} />}</Field>
         <div className="grid-2">
-          <Field id="lead_min" label="Délai minimum (jours ouvrés)" error={e.lead_min}>{(a) => <input {...a} name="lead_min" type="number" defaultValue={v.lead_min} />}</Field>
-          <Field id="lead_max" label="Délai maximum">{(a) => <input {...a} name="lead_max" type="number" defaultValue={v.lead_max} />}</Field>
+          <Field id="lead_min" label={t("Délai minimum (jours ouvrés)")} error={e.lead_min}>{(a) => <input {...a} name="lead_min" type="number" defaultValue={v.lead_min} />}</Field>
+          <Field id="lead_max" label={t("Délai maximum")}>{(a) => <input {...a} name="lead_max" type="number" defaultValue={v.lead_max} />}</Field>
         </div>
         <div className="row">
-          <label className="row"><input type="checkbox" name="made_to_order" defaultChecked={v.made_to_order} /> Fabriqué sur commande (acompte demandé)</label>
-          <label className="row"><input type="checkbox" name="fragile" defaultChecked={v.fragile} /> Verre / fragile</label>
-          <label className="row"><input type="checkbox" name="featured" defaultChecked={v.featured} /> Mis en avant sur l’accueil</label>
-          <label className="row"><input type="checkbox" name="active" defaultChecked={v.active} /> En ligne</label>
+          <label className="row"><input type="checkbox" name="made_to_order" defaultChecked={v.made_to_order} /> {t("Fabriqué sur commande (acompte demandé)")}</label>
+          <label className="row"><input type="checkbox" name="fragile" defaultChecked={v.fragile} /> {t("Verre / fragile")}</label>
+          <label className="row"><input type="checkbox" name="featured" defaultChecked={v.featured} /> {t("Mis en avant sur l’accueil")}</label>
+          <label className="row"><input type="checkbox" name="active" defaultChecked={v.active} /> {t("En ligne")}</label>
         </div>
       </section>
 
       <section className="card stack">
-        <h2>Photos</h2>
+        <h2>{t("Photos")}</h2>
         <label className="btn btn-quiet">
-          <ImagePlus aria-hidden="true" strokeWidth={1.75} /> Ajouter des photos
+          <ImagePlus aria-hidden="true" strokeWidth={1.75} /> {t("Ajouter des photos")}
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(ev) => upload(ev.target.files)} />
         </label>
         {up && <p className="help">{up}</p>}
-        <Field id="images" label="Photos de la fiche" help="Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN | vue | ce qu’elle montre | origine. La première est la photo principale. « Ce qu’elle montre » nomme chaque choix visible, ex. finish=chene, size=80x120 : la fiche ne montre jamais une photo d’un autre choix. Laissez vide si aucun choix ne se voit. Le Studio photo peut en créer d’autres angles." error={e.images}>
+        <Field id="images" label={t("Photos de la fiche")} help={t("Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN | vue | ce qu’elle montre | origine. La première est la photo principale. « Ce qu’elle montre » nomme chaque choix visible, ex. finish=chene, size=80x120 : la fiche ne montre jamais une photo d’un autre choix. Laissez vide si aucun choix ne se voit. Le Studio photo peut en créer d’autres angles.")} error={e.images}>
           {(a) => <textarea {...a} name="images" rows={5} value={images} onChange={(ev) => setImages(ev.target.value)} />}
         </Field>
         {images && (
@@ -135,9 +139,9 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
       </section>
 
       <section className="card stack">
-        <h2>Où et comment</h2>
+        <h2>{t("Où et comment")}</h2>
         <fieldset className="checks">
-          <legend>Pièces de la maison</legend>
+          <legend>{t("Pièces de la maison")}</legend>
           {roomSlugs.map((r) => (
             <label key={r} className="check"><input type="checkbox" name="rooms" value={r} defaultChecked={v.rooms.includes(r)} /><span>{ROOM_LABELS[r].fr}</span></label>
           ))}
@@ -145,9 +149,9 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
         <Config3D type={v.config_type} query={v.config_query} />
       </section>
 
-      {state.error && <Alert kind="bad">{state.error}</Alert>}
-      {state.ok && <Alert kind="ok">{state.ok}</Alert>}
-      <div className="savebar"><button className="btn" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</button></div>
+      {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
+      {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
+      <div className="savebar"><button className="btn" disabled={pending}>{pending ? t("Enregistrement…") : t("Enregistrer")}</button></div>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { fr } from "@/lib/admin/i18n/core";
 import { parseMAD } from "@/lib/money";
 
 /** how a delivery goes (same as the database enum) */
@@ -9,7 +10,8 @@ export const DELIVERY_STATUSES = ["planned", "out", "delivered", "cancelled"] as
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 /** the team's words; "out" reads differently for a courier, who has the parcel */
 export const deliveryLabel = (s: DeliveryStatus, mode: Mode) =>
-  s === "planned" ? "Prévue" : s === "out" ? (mode === "van" ? "En route" : "Chez le coursier") : s === "delivered" ? "Livrée" : "Annulée";
+  s === "planned" ? fr("Prévue") : s === "out" ? (mode === "van" ? fr("En route") : fr("Chez le coursier")) : s === "delivered" ? fr("Livrée") : fr("Annulée");
+
 export const deliveryPill = (s: DeliveryStatus) =>
   s === "delivered" ? "pill pill-ok" : s === "cancelled" ? "pill pill-bad" : s === "out" ? "pill pill-brass" : "pill";
 

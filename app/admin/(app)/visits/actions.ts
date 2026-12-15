@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -27,7 +28,7 @@ export async function saveVisit(_: VisitState, f: FormData): Promise<VisitState>
   await requireCan("sales.write");
   const seq = Number(f.get("seq") ?? 0) + 1;
   const id = String(f.get("id") ?? "");
-  if (id && !UUID.test(id)) return { seq, error: "Ce rendez-vous n'existe plus." };
+  if (id && !UUID.test(id)) return { seq, error: fr("Ce rendez-vous n'existe plus.") };
   const r = parseVisit((k) => f.get(k), !id);
   if ("error" in r) return { seq, error: r.error };
   const sb = await supabaseServer();
@@ -43,7 +44,7 @@ export async function saveVisit(_: VisitState, f: FormData): Promise<VisitState>
   // the client hears of a new booking or a new time; a new note isn't news
   const moved = !!id && !!before && new Date(before).getTime() !== new Date(r.p.starts_at).getTime();
   if (!id || moved) after(() => sendVisitEmail(saved, moved));
-  return { seq, ok: id ? "Rendez-vous modifié." : "Rendez-vous noté." };
+  return { seq, ok: id ? fr("Rendez-vous modifié.") : fr("Rendez-vous noté.") };
 }
 
 /** it happened (with what was seen and the sizes), the client wasn't there, or it's called off */
@@ -52,7 +53,7 @@ export async function stepVisit(
   p: { report?: string; measures?: { label: string; w: string; h: string; note: string }[] } = {},
 ): Promise<{ error?: string }> {
   await requireCan("sales.write");
-  if (typeof id !== "string" || !UUID.test(id) || !["done", "missed", "cancelled"].includes(to) || !Number.isInteger(version)) return { error: "Ce rendez-vous n'existe plus." };
+  if (typeof id !== "string" || !UUID.test(id) || !["done", "missed", "cancelled"].includes(to) || !Number.isInteger(version)) return { error: fr("Ce rendez-vous n'existe plus.") };
   let measures: unknown = null;
   if (to === "done" && Array.isArray(p.measures)) {
     const rows = p.measures.slice(0, 40).map((m) => ({ label: String(m?.label ?? ""), w: String(m?.w ?? ""), h: String(m?.h ?? ""), note: String(m?.note ?? "") }));
@@ -71,24 +72,24 @@ export async function stepVisit(
 /** a one-time upload link for a photo of the wall */
 export async function startVisitUpload(id: string): Promise<{ error?: string; url?: string; path?: string }> {
   await requireCan("sales.write");
-  if (typeof id !== "string" || !UUID.test(id)) return { error: "Ce rendez-vous n'existe plus." };
+  if (typeof id !== "string" || !UUID.test(id)) return { error: fr("Ce rendez-vous n'existe plus.") };
   const sb = await supabaseServer();
   const { data } = await sb.from("appointments").select("id, status").eq("id", id).maybeSingle();
-  if (!data) return { error: "Ce rendez-vous n'existe plus." };
+  if (!data) return { error: fr("Ce rendez-vous n'existe plus.") };
   if (data.status === "cancelled") return { error: visitRefusal({ message: "appointment_closed" }) };
   const path = `visits/${data.id}/${randomUUID()}.jpg`;
   const link = await uploadLink(path);
-  if (!link) return { error: "L'envoi n'est pas disponible pour le moment. Réessayez plus tard." };
+  if (!link) return { error: fr("L'envoi n'est pas disponible pour le moment. Réessayez plus tard.") };
   return { url: link.url, path };
 }
 
 /** the uploaded photo joins the visit */
 export async function saveVisitPhoto(id: string, path: string): Promise<{ error?: string }> {
   await requireCan("sales.write");
-  if (typeof id !== "string" || !UUID.test(id)) return { error: "Ce rendez-vous n'existe plus." };
+  if (typeof id !== "string" || !UUID.test(id)) return { error: fr("Ce rendez-vous n'existe plus.") };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("add_appointment_photo", { p_appointment: id, p_path: String(path ?? "") });
-  if (error) return { error: error.message === "bad_photo" ? "La photo n'est pas arrivée. Réessayez." : visitRefusal(error) };
+  if (error) return { error: error.message === "bad_photo" ? fr("La photo n'est pas arrivée. Réessayez.") : visitRefusal(error) };
   await refresh(id);
   return {};
 }

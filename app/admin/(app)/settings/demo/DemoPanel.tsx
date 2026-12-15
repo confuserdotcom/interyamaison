@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { useState, useTransition } from "react";
 import { dangerLook, fieldLook, primaryLook } from "@/components/admin/ui";
 import { Alert } from "../../../Alert";
@@ -7,6 +8,7 @@ import { type DemoMsg, loadDemoAction, purgeDemoAction } from "./actions";
 
 /** load the demo, or remove it (typing SUPPRIMER, so it never goes by a slip) */
 export function DemoPanel({ loaded }: { loaded: boolean }) {
+  const t = useT();
   const [msg, setMsg] = useState<DemoMsg>({});
   const [confirm, setConfirm] = useState("");
   const [busy, start] = useTransition();
@@ -21,12 +23,12 @@ export function DemoPanel({ loaded }: { loaded: boolean }) {
             data-demo-load
             onClick={() => start(async () => { setMsg({}); setMsg(await loadDemoAction()); })}
           >
-            {busy ? "Chargement… (une minute)" : "Charger la démo"}
+            {busy ? t("Chargement… (une minute)") : t("Charger la démo")}
           </button>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <Field id="demo-confirm" label="Pour tout supprimer, écrivez SUPPRIMER">
+          <Field id="demo-confirm" label={t("Pour tout supprimer, écrivez SUPPRIMER")}>
             {(a) => (
               <input
                 {...a}
@@ -47,7 +49,7 @@ export function DemoPanel({ loaded }: { loaded: boolean }) {
               data-demo-purge
               onClick={() => start(async () => { setMsg({}); setMsg(await purgeDemoAction(confirm)); setConfirm(""); })}
             >
-              {busy ? "Suppression…" : "Supprimer toutes les données de démo"}
+              {busy ? t("Suppression…") : t("Supprimer toutes les données de démo")}
             </button>
           </div>
         </div>

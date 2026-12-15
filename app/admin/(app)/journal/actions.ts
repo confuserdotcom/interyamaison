@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { adminT } from "@/lib/admin/lang-server";
 import { type ArticleValues, formToArticle, parseArticle } from "@/lib/admin/journalForm";
 import { requireCan } from "@/lib/auth/session";
 import { journalStatuses } from "@/lib/journal";
@@ -25,8 +26,9 @@ export async function saveArticle(prev: ArticleState, form: FormData): Promise<A
   const values = formToArticle(form);
   const id = String(form.get("id") ?? "");
   const version = Number(form.get("version") ?? 0);
-  const r = parseArticle(values);
-  if (!r.ok) return { seq, values, errors: r.errors, error: "Corrigez les champs signalés." };
+  const t = await adminT();
+  const r = parseArticle(values, t);
+  if (!r.ok) return { seq, values, errors: r.errors, error: t("Corrigez les champs signalés.") };
   const sb = await supabaseServer();
   const { slug, ...rest } = r.row;
   const q = id
@@ -34,11 +36,15 @@ export async function saveArticle(prev: ArticleState, form: FormData): Promise<A
     ? sb.from("journal_articles").update(rest).eq("id", id).eq("version", version).select("id").maybeSingle()
     : sb.from("journal_articles").insert(r.row).select("id").maybeSingle();
   const { data, error } = await q;
-  if (error) return { seq, values, error: error.code === "23505" ? "Cette adresse existe déjà : choisissez-en une autre." : `Enregistrement impossible : ${error.message}` };
-  if (!data) return { seq, values, error: "Modifié entre-temps par quelqu'un d'autre. Rechargez la page." };
+  if (error) {
+    if (error.code === "23505") return { seq, values, error: t("Cette adresse existe déjà : choisissez-en une autre.") };
+    console.error("[journal] save", error);
+    return { seq, values, error: t("Enregistrement impossible. Réessayez.") };
+  }
+  if (!data) return { seq, values, error: t("Modifié entre-temps par quelqu'un d'autre. Rechargez la page.") };
   refresh(slug);
   if (!id) redirect(`/admin/journal/${slug}?ok=1`);
-  return { seq, values, ok: values.status === "hidden" ? "Enregistré. L'article reste caché." : "Enregistré. L'article est à jour sur le site." };
+  return { seq, values, ok: values.status === "hidden" ? t("Enregistré. L'article reste caché.") : t("Enregistré. L'article est à jour sur le site.") };
 }
 
 /** the quick switch on the list: hidden, on the site, or read and in Google */

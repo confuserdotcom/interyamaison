@@ -1,3 +1,4 @@
+import { fr } from "@/lib/admin/i18n/core";
 import "server-only";
 import { CASE_KIND, type CaseKind } from "@/lib/aftersales/labels";
 import { type InboxItem, type InboxKind, type InboxQuery, INBOX_KINDS, isInboxLate, statusesFor } from "@/lib/admin/inbox";
@@ -13,7 +14,7 @@ const LIMIT = 300;
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
 export const LEAD_KIND: Record<string, string> = {
-  photo: "Photo à chiffrer", contact: "Message boutique", abandoned: "Panier abandonné", assistant: "Conseiller en ligne",
+  photo: fr("Photo à chiffrer"), contact: fr("Message boutique"), abandoned: fr("Panier abandonné"), assistant: fr("Conseiller en ligne"),
 };
 
 /** a search term that cannot change a PostgREST filter's meaning */
@@ -38,9 +39,9 @@ async function requests(sb: Sb, q: InboxQuery, me: string, now: Date): Promise<I
   return (data ?? []).map((r) => {
     const tags: InboxItem["tags"] = [{ label: SOURCE[r.source as Source], tone: r.source === "configurator" ? "brass" : undefined }];
     if (r.status !== "new") tags.push({ label: STATUS[r.status as Status] });
-    if (r.duplicate) tags.push({ label: "Doublon possible", tone: "bad" });
+    if (r.duplicate) tags.push({ label: fr("Doublon possible"), tone: "bad" });
     return {
-      key: `request:${r.id}`, kind: "request", ref: r.number!, who: r.client_name ?? "Sans nom", phone: r.client_phone,
+      key: `request:${r.id}`, kind: "request", ref: r.number!, who: r.client_name ?? fr("Sans nom"), phone: r.client_phone,
       summary: [r.topic, r.city].filter(Boolean).join(" · ") || null, at: r.created_at!, status: r.status!,
       late: isInboxLate("request", r.status!, r.created_at!, !!r.first_reply_at, now), href: `/admin/requests/${r.number}`, tags,
     } satisfies InboxItem;
@@ -61,7 +62,7 @@ async function leads(sb: Sb, q: InboxQuery, now: Date): Promise<(InboxItem & { l
     const status = l.handled ? "handled" : "open";
     const a = l.analysis as { summary_fr?: string } | null;
     return {
-      key: `lead:${l.id}`, kind: "lead", ref: null, who: l.name ?? "Sans nom", phone: l.phone,
+      key: `lead:${l.id}`, kind: "lead", ref: null, who: l.name ?? fr("Sans nom"), phone: l.phone,
       summary: l.message ?? null, at: l.created_at, status, late: isInboxLate("lead", status, l.created_at, false, now),
       href: "", tags: [{ label: LEAD_KIND[l.kind] ?? l.kind }],
       lead: { kind: l.kind, upload: l.upload, ai: a?.summary_fr ?? null, handled: l.handled },
@@ -82,7 +83,7 @@ async function shop(sb: Sb, q: InboxQuery, now: Date): Promise<InboxItem[]> {
     key: `shop:${o.ref}`, kind: "shop", ref: o.ref, who: o.customer_name, phone: o.phone,
     summary: [`${mad(o.total)}`, o.city].filter(Boolean).join(" · "), at: o.created_at, status: o.status,
     late: isInboxLate("shop", o.status, o.created_at, false, now), href: `/admin/commandes/${o.ref}`,
-    tags: [{ label: o.status === "new" ? "À confirmer" : "Confirmée", tone: o.status === "new" ? "brass" : undefined }, ...(o.has_estimate ? [{ label: "Prix estimé" }] : [])],
+    tags: [{ label: o.status === "new" ? fr("À confirmer") : fr("Confirmée"), tone: o.status === "new" ? "brass" : undefined }, ...(o.has_estimate ? [{ label: fr("Prix estimé") }] : [])],
   }));
 }
 
@@ -116,7 +117,8 @@ async function sav(sb: Sb, q: InboxQuery, now: Date): Promise<InboxItem[]> {
     key: `sav:${c.number}`, kind: "sav", ref: c.number, who: c.orders?.clients?.name ?? "Client", phone: c.orders?.clients?.phone ?? null,
     summary: [CASE_KIND[c.kind as CaseKind], c.orders?.number].filter(Boolean).join(" · "), at: c.created_at, status: c.status,
     late: isInboxLate("sav", c.status, c.created_at, false, now), href: `/admin/sav/${c.number}`,
-    tags: c.status === "in_progress" ? [{ label: "En cours" }] : [],
+    tags: c.status === "in_progress" ? [{ label: fr("En cours") }]
+ : [],
   }));
 }
 

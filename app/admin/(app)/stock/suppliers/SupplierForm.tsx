@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { FormField, Sheet, toast } from "@/components/admin/ui";
@@ -15,11 +16,12 @@ const EMPTY: SupplierValues = { name: "", phone: "", email: "", lead: "", note: 
  * had every supplier's form open inline, 395 inputs on one page).
  */
 export function SupplierButton({ v, label, primaryLook }: { v?: SupplierValues; label: string; primaryLook?: boolean }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={primaryLook ? primary : quiet} onClick={() => setOpen(true)}
-        aria-label={v ? `Modifier ${v.name}` : undefined} data-supplier-edit={v?.id ?? "new"}>
+        aria-label={v ? t("Modifier {name}", { name: v.name }) : undefined} data-supplier-edit={v?.id ?? "new"}>
         {label}
       </button>
       {open && <SupplierSheet v={v ?? EMPTY} onClose={() => setOpen(false)} />}
@@ -28,6 +30,7 @@ export function SupplierButton({ v, label, primaryLook }: { v?: SupplierValues; 
 }
 
 function SupplierSheet({ v, onClose }: { v: SupplierValues; onClose: () => void }) {
+  const t = useT();
   const router = useRouter();
   const [state, action, pending] = useActionState<SupplierState, FormData>(async (prev, f) => {
     const r = await saveSupplier(prev, f);
@@ -47,7 +50,7 @@ function SupplierSheet({ v, onClose }: { v: SupplierValues; onClose: () => void 
     <Sheet
       open
       onOpenChange={(o) => { if (!o) onClose(); }}
-      title={isNew ? "Nouveau fournisseur" : v.name}
+      title={isNew ? t("Nouveau fournisseur") : v.name}
       purpose="form"
       width={560}
       footer={<>
@@ -61,21 +64,22 @@ function SupplierSheet({ v, onClose }: { v: SupplierValues; onClose: () => void 
         {v.id && <input type="hidden" name="id" value={v.id} />}
         <input type="hidden" name="version" value={v.version ?? 0} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Nom"><input name="name" defaultValue={shown.name} maxLength={120} required className={field} data-supplier-name autoFocus={isNew} /></FormField>
-          <FormField label="Téléphone"><input name="phone" type="tel" defaultValue={shown.phone} maxLength={40} className={field} data-supplier-phone /></FormField>
+          <FormField label={t("Nom")}><input name="name" defaultValue={shown.name} maxLength={120} required className={field} data-supplier-name autoFocus={isNew} /></FormField>
+          <FormField label={t("Téléphone")}><input name="phone" type="tel" defaultValue={shown.phone} maxLength={40} className={field} data-supplier-phone /></FormField>
           <FormField label="E-mail"><input name="email" type="email" defaultValue={shown.email} maxLength={200} className={field} /></FormField>
-          <FormField label="Délai de livraison, en jours"><input name="lead" inputMode="numeric" defaultValue={shown.lead} maxLength={3} className={field} data-supplier-lead /></FormField>
+          <FormField label={t("Délai de livraison, en jours")}><input name="lead" inputMode="numeric" defaultValue={shown.lead} maxLength={3} className={field} data-supplier-lead /></FormField>
         </div>
-        <FormField label="Note"><input name="note" defaultValue={shown.note} maxLength={500} className={field} /></FormField>
+        <FormField label={t("Note")}><input name="note" defaultValue={shown.note} maxLength={500} className={field} /></FormField>
         {isNew ? (
           <input type="hidden" name="active" value="on" />
         ) : (
           <label className="flex min-h-11 items-center gap-3 text-sm">
             <input type="checkbox" name="active" value="on" defaultChecked={shown.active} className="size-5 accent-[var(--color-accent)]" data-supplier-active />
-            <span>Fournisseur actif</span>
+            <span>{t("Fournisseur actif")}</span>
           </label>
         )}
-        {state.error && <Alert kind="bad">{state.error}</Alert>}
+        {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
+
       </form>
     </Sheet>
   );

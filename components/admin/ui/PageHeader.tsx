@@ -1,3 +1,5 @@
+"use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import type { ReactNode } from "react";
 import { BreadcrumbItem, Breadcrumbs } from "@astryxdesign/core/Breadcrumbs";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -21,7 +23,7 @@ export function PageHeader({
   primary,
   more,
   stickyOnPhone = false,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   title: string;
   crumbs?: Crumb[];
@@ -36,6 +38,7 @@ export function PageHeader({
   stickyOnPhone?: boolean;
   lang?: AdminLang;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = kitText(lang);
   return (
     // On a phone the breadcrumb links grow to 44 px tall (house touch-target rule).

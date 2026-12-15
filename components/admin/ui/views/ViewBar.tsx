@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, BookmarkPlus, Columns3, LayoutGrid, ListFilter, Rows3, X } from "lucide-react";
@@ -35,7 +36,7 @@ export function ViewBar({
   sorts,
   searchLabel,
   groupInList = false,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   nav: ViewNav;
   /** filterable fields, each with its values; those in `spec.groups` are offered as groups too */
@@ -47,6 +48,7 @@ export function ViewBar({
   groupInList?: boolean;
   lang?: ViewLang;
 }) {
+  const lang = useKitLang(forcedLang);
   const { spec, query } = nav;
   const t = viewText(lang);
   const { go, pending } = useViewNav(spec, query, nav.path, nav.page);

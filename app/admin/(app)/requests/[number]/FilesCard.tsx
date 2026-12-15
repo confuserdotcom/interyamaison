@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import "server-only";
 import { Download, ExternalLink, TriangleAlert } from "lucide-react";
 import { supabaseService } from "@/lib/supabase/service";
@@ -25,6 +26,7 @@ async function preview(path: string) {
  * atelier prepares the machine program itself, nothing here runs a file.
  */
 export async function FilesCard({ files }: { files: RequestFile[] }) {
+  const t = await adminT();
   if (!files.length) return null;
   const store = supabaseService().storage.from(BUCKET);
   const [views, downloads, previews] = await Promise.all([
@@ -36,7 +38,7 @@ export async function FilesCard({ files }: { files: RequestFile[] }) {
 
   return (
     <section className="card stack" aria-labelledby="h-files" data-files={files.length}>
-      <h2 id="h-files">Fichiers joints</h2>
+      <h2 id="h-files">{t("Fichiers joints")}</h2>
       <ul className="req-files">
         {files.map((f, i) => {
           const c = (f.checks ?? null) as Checks | null;
@@ -45,12 +47,12 @@ export async function FilesCard({ files }: { files: RequestFile[] }) {
             <li key={f.id} className="req-file" data-file-kind={f.kind}>
               <div className="req-file__pic">
                 {p ? (
-                  <svg viewBox={p.viewBox} role="img" aria-label={`Aperçu du dessin ${f.name}`} preserveAspectRatio="xMidYMid meet" data-dxf-preview>
+                  <svg viewBox={p.viewBox} role="img" aria-label={t("Aperçu du dessin {name}", { name: f.name })} preserveAspectRatio="xMidYMid meet" data-dxf-preview>
                     <path d={p.d} fill="none" stroke="currentColor" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
                   </svg>
                 ) : src && f.kind !== "pdf" ? (
                   // eslint-disable-next-line @next/next/no-img-element -- a signed link to a private file; an <img> never runs an SVG's scripts
-                  <img src={src} alt={`Aperçu de ${f.name}`} loading="lazy" />
+                  <img src={src} alt={t("Aperçu de {name}", { name: f.name })} loading="lazy" />
                 ) : (
                   <span className="req-file__kind">{KIND[f.kind] ?? f.kind}</span>
                 )}
@@ -61,10 +63,11 @@ export async function FilesCard({ files }: { files: RequestFile[] }) {
                 {c && (c.w_mm != null || c.pages != null || c.shapes != null) && (
                   <dl className="facts">
                     {c.w_mm != null && c.h_mm != null && (
-                      <div><dt>Taille</dt><dd data-size-mm={`${c.w_mm}x${c.h_mm}`}>{mm(c.w_mm)} × {mm(c.h_mm)}{c.units && c.units !== "mm" ? ` (fichier en ${c.units})` : ""}</dd></div>
+                      <div><dt>{t("Taille")}</dt><dd data-size-mm={`${c.w_mm}x${c.h_mm}`}>{mm(c.w_mm)} × {mm(c.h_mm)}{c.units && c.units !== "mm" ? ` ${t("(fichier en {units})", { units: c.units })}` : ""}</dd></div>
                     )}
-                    {c.shapes != null && <div><dt>Formes</dt><dd>{c.shapes}{c.open ? `, dont ${c.open} ouverte${c.open > 1 ? "s" : ""}` : ""}</dd></div>}
-                    {c.pages != null && <div><dt>Pages</dt><dd>{c.pages}</dd></div>}
+                    {c.shapes != null && <div><dt>{t("Formes")}</dt><dd>{c.shapes}{c.open ? t.n(c.open, ", dont {n} ouverte", ", dont {n} ouvertes") : ""}
+</dd></div>}
+                    {c.pages != null && <div><dt>{t("Pages")}</dt><dd>{c.pages}</dd></div>}
                   </dl>
                 )}
                 {c && c.warnings.length > 0 && (
@@ -75,9 +78,9 @@ export async function FilesCard({ files }: { files: RequestFile[] }) {
                   </ul>
                 )}
                 <p className="row">
-                  {dl && <a className="btn btn-quiet" href={dl} data-file-download><Download aria-hidden="true" strokeWidth={1.75} />Télécharger</a>}
+                  {dl && <a className="btn btn-quiet" href={dl} data-file-download><Download aria-hidden="true" strokeWidth={1.75} />{t("Télécharger")}</a>}
                   {f.kind === "pdf" && src && (
-                    <a className="link" href={src} target="_blank" rel="noopener">Ouvrir<ExternalLink aria-hidden="true" className="inline-icon" /></a>
+                    <a className="link" href={src} target="_blank" rel="noopener">{t("Ouvrir")}<ExternalLink aria-hidden="true" className="inline-icon" /></a>
                   )}
                 </p>
               </div>
@@ -85,7 +88,7 @@ export async function FilesCard({ files }: { files: RequestFile[] }) {
           );
         })}
       </ul>
-      <p className="muted">Les fichiers sont lus, jamais exécutés. Le programme machine se prépare à l&apos;atelier.</p>
+      <p className="muted">{t("Les fichiers sont lus, jamais exécutés. Le programme machine se prépare à l'atelier.")}</p>
     </section>
   );
 }

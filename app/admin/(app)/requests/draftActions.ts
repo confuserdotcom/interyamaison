@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { getPrompt } from "@/lib/ai/getPrompt";
 import { AIError, textAI } from "@/lib/ai/index";
 import { allow } from "@/lib/ai/limit";
@@ -22,20 +23,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function draftReply(id: string): Promise<Draft | { error: string }> {
   const me = await requireCan("sales.write");
-  if (typeof id !== "string" || !UUID.test(id)) return { error: "Demande inconnue." };
+  if (typeof id !== "string" || !UUID.test(id)) return { error: fr("Demande inconnue.") };
   const sb = await supabaseServer();
   const [{ data: r }, { data: events }, b] = await Promise.all([
     sb.from("requests").select("number, lang, source, topic, message, brief, design, city, clients(name, city)").eq("id", id).maybeSingle(),
     sb.from("request_events").select("kind, body").eq("request_id", id).in("kind", ["whatsapp_in", "whatsapp", "email", "note", "call"]).order("at").limit(30),
     getBusiness(),
   ]);
-  if (!r || !r.clients) return { error: "Cette demande n'existe plus." };
+  if (!r || !r.clients) return { error: fr("Cette demande n'existe plus.") };
   const lang = r.lang === "en" ? "en" : "fr";
   const template: Draft = { text: fill("whatsapp", lang, { name: r.clients.name, number: r.number, atelier: b.name }), ai: false };
 
   const ai = textAI();
   if (!ai) return template;
-  if (!allow(`draft:${me.id}`, 60)) return { ...template, note: "Trop de brouillons cette heure-ci : voici le message type." };
+  if (!allow(`draft:${me.id}`, 60)) return { ...template, note: fr("Trop de brouillons cette heure-ci : voici le message type.") };
 
   const design = r.design as { spec?: MirrorSpec } | null;
   let details: [string, string][] = briefRows(r.brief as Parameters<typeof briefRows>[0]);
@@ -51,9 +52,9 @@ export async function draftReply(id: string): Promise<Draft | { error: string }>
   try {
     const system = `${await getPrompt("reply")}\n\nInformations sur l'atelier (les seules que tu peux citer) :\n${replyFacts(ctx)}`;
     const text = tidyDraft(await ai.write({ system, prompt: replyAsk(ctx), maxTokens: 1200 }));
-    return text ? { text, ai: true } : { ...template, note: "L’IA n’a rien proposé : voici le message type." };
+    return text ? { text, ai: true } : { ...template, note: fr("L’IA n’a rien proposé : voici le message type.") };
   } catch (e) {
     console.error("[draft reply]", e instanceof AIError ? `${e.service}: ${e.message}` : e);
-    return { ...template, note: "L’IA ne répond pas : voici le message type." };
+    return { ...template, note: fr("L’IA ne répond pas : voici le message type.") };
   }
 }

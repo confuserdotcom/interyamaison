@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLang } from "@/app/admin/Providers";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Input } from "@ui-sdk/react/input";
 import { ConfirmDialog, FormField, NumberField, Sheet, toast } from "@/components/admin/ui";
@@ -119,10 +120,13 @@ const toForm = (p: Promotion): PromoForm => ({
   startsAt: utcToLocal(p.startsAt), endsAt: p.endsAt ? utcToLocal(p.endsAt) : "", code: p.code ?? "",
 });
 
-export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, categories, products, lang = "fr" }: {
+export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, categories, products, lang: langProp }: {
   now: string; list: Listed[]; results: Results; cap: Cap; canWrite: boolean; canCap: boolean;
   categories: Option[]; products: ProductOption[]; lang?: Lang;
 }) {
+  // the admin language unless a test or story forces one
+  const adminLang = useAdminLang().lang;
+  const lang: Lang = langProp ?? adminLang;
   const t = T[lang];
   const router = useRouter();
   const at = useMemo(() => new Date(now), [now]);

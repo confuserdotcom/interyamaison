@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { CommandPalette, CommandPaletteFooter, CommandPaletteInput } from "@astryxdesign/core/CommandPalette";
@@ -26,15 +27,16 @@ const KEYS = "#keys";
  * search that finds nothing here still has somewhere to go.
  */
 export default function Palette({ open, role, onClose }: { open: boolean; role: Role; onClose: () => void }) {
+  const t = useT();
   const router = useRouter();
 
   const source: SearchSource<Row> = useMemo(() => {
-    const keysRow = row(KEYS, "Aide", KEYS_TEXT.fr.palette);
+    const keysRow = row(KEYS, t("Aide"), KEYS_TEXT[t.lang].palette);
     const places = (term: string) => [
       ...placesFor(role)
         .filter((i) => !term || i.label.toLowerCase().includes(term))
         .slice(0, term ? 5 : 8)
-        .map((i) => row(i.href, "Aller à", i.label)),
+        .map((i) => row(i.href, t("Aller à"), t(i.label))),
       ...(!term || /^(rac|cla|key|sho|aide|help)/.test(term) || keysRow.label.toLowerCase().includes(term) ? [keysRow] : []),
     ];
     return {
@@ -43,7 +45,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         const term = q.trim();
         const go = places(term.toLowerCase());
         if (term.length < 2) return go;
-        const all = row(`/admin/search?q=${encodeURIComponent(term)}`, "Recherche", `Tous les résultats pour « ${term} »`);
+        const all = row(`/admin/search?q=${encodeURIComponent(term)}`, t("Recherche"), t("Tous les résultats pour « {q} »", { q: term }));
         try {
           const r = await searchAction(term);
           const found = groupHits(r.hits).flatMap((g) =>
@@ -55,7 +57,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         }
       },
     };
-  }, [role]);
+  }, [role, t]);
 
   return (
     <CommandPalette<Row>
@@ -67,7 +69,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         if (href === KEYS) { onClose(); openKeys(); }
         else if (href) router.push(href);
       }}
-      label="Rechercher et aller à"
+      label={t("Rechercher et aller à")}
       width={640}
       // 480 px on a desk; the phone rule in astryx.css raises it to the whole screen
       maxHeight="var(--palette-max, 480px)"
@@ -103,7 +105,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
           {item.auxiliaryData?.meta && <span className="truncate text-xs text-[var(--color-text-secondary)]">{item.auxiliaryData.meta}</span>}
         </span>
       )}
-      emptySearchText="Rien ici. Entrée ouvre la recherche complète."
+      emptySearchText={t("Rien ici. Entrée ouvre la recherche complète.")}
       footer={
         // the keys are no use on a phone: the footer shows from tablet up
         <CommandPaletteFooter className="hidden md:flex">

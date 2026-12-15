@@ -1,9 +1,13 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { notFound } from "next/navigation";
 import { DEFAULT_UI } from "@/lib/admin/ui-cookie";
 import { Shell } from "../../(app)/Shell";
 import { AtelierPreview } from "./AtelierPreview";
 
-export const metadata = { title: "Atelier (aperçu)" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Atelier (aperçu)") };
+}
 
 /**
  * CON-72: a clickable prototype of the redesigned workshop page, on made-up orders, so the

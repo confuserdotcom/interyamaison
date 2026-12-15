@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { notFound } from "next/navigation";
 import { PageHeader, linkLook } from "@/components/admin/ui";
 import type { ArticleValues } from "@/lib/admin/journalForm";
@@ -6,9 +7,13 @@ import type { JournalStatus } from "@/lib/journal";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ArticleForm } from "./ArticleForm";
 
-export const metadata = { title: "Article" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Article") };
+}
 
 export default async function ArticlePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const t = await adminT();
   await requireCan("catalogue.write");
   const { slug } = await params;
   const { ok } = await searchParams;
@@ -31,7 +36,7 @@ export default async function ArticlePage({ params, searchParams }: { params: Pr
     <>
       <PageHeader
         crumbs={[{ label: "Journal", href: "/admin/journal" }]}
-        title={id ? initial.title_fr : "Nouvel article"}
+        title={id ? initial.title_fr : t("Nouvel article")}
         subtitle={
           id && initial.status !== "hidden" ? (
             <a className={linkLook} href={`/fr/journal/${slug}`} target="_blank" rel="noopener">Voir sur le site</a>

@@ -1,3 +1,4 @@
+import { type T, fr, frT } from "@/lib/admin/i18n/core";
 /** French words for what the database stores, and small helpers for the inbox */
 export const STATUS = {
   new: "Nouvelle",
@@ -35,19 +36,19 @@ export type Tab = keyof typeof TABS;
 export const isTab = (x: unknown): x is Tab => typeof x === "string" && Object.hasOwn(TABS, x);
 
 /** how long something has waited, the way people say it: "3 min", "5 h", "2 j" */
-export function waited(from: Date | string, now: Date = new Date()): string {
+export function waited(from: Date | string, now: Date = new Date(), t: T = frT): string {
   const min = Math.max(0, Math.floor((now.getTime() - new Date(from).getTime()) / 60_000));
-  if (min < 1) return "à l'instant";
-  if (min < 60) return `${min} min`;
+  if (min < 1) return t("à l'instant");
+  if (min < 60) return t("{n} min", { n: min });
   const h = Math.floor(min / 60);
-  if (h < 24) return `${h} h`;
-  return `${Math.floor(h / 24)} j`;
+  if (h < 24) return t("{n} h", { n: h });
+  return t("{n} j", { n: Math.floor(h / 24) });
 }
 
 /** the same, inside a sentence ("depuis 5 h", "depuis moins d'une minute") */
-export const waitedFor = (from: Date | string, now: Date = new Date()) => {
-  const w = waited(from, now);
-  return w === "à l'instant" ? "moins d'une minute" : w;
+export const waitedFor = (from: Date | string, now: Date = new Date(), t: T = frT) => {
+  const w = waited(from, now, t);
+  return w === t("à l'instant") ? t("moins d'une minute") : w;
 };
 
 /** unanswered for a day or more: the inbox and Today show it in red */
@@ -84,11 +85,12 @@ const pick = <T extends Record<string, string>>(m: T, k: unknown) => (typeof k =
 export function briefRows(b: BriefLike | null | undefined): [string, string][] {
   if (!b || typeof b !== "object") return [];
   const rows: [string, string | null][] = [
-    ["Société", typeof b.company === "string" ? b.company : null],
-    ["Activité", pick(BUSINESS, b.business)],
-    ["Pièces", typeof b.pieces === "number" ? String(b.pieces) : null],
-    ["Délai", pick(DEADLINE, b.deadline)],
-    ["Budget", pick(BUDGET, b.budget)],
+    [fr("Société"), typeof b.company === "string" ? b.company : null],
+    [fr("Activité"), pick(BUSINESS, b.business)],
+    [fr("Pièces"), typeof b.pieces === "number" ? String(b.pieces) : null],
+    [fr("Délai"), pick(DEADLINE, b.deadline)],
+    [fr("Budget"), pick(BUDGET, b.budget)],
+
   ];
   return rows.filter((r): r is [string, string] => !!r[1]);
 }

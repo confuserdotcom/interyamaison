@@ -1,4 +1,6 @@
 "use server";
+import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -48,9 +50,10 @@ async function why(sb: Awaited<ReturnType<typeof supabaseServer>>, e: { message?
     const { data: q } = await sb.from("quotes").select("updated_by").eq("id", quoteId).maybeSingle();
     const { data: p } = q?.updated_by ? await sb.from("profiles").select("full_name").eq("id", q.updated_by).maybeSingle() : { data: null };
     const who = p?.full_name;
-    if (who) return `${who} vient de modifier ce devis. Rechargez la page, puis refaites votre changement.`;
+    const t = await adminT();
+    if (who) return t("{who} vient de modifier ce devis. Rechargez la page, puis refaites votre changement.", { who });
   }
-  return refusal(e, formatMAD, e.details);
+  return refusal(e, formatMAD, e.details, await adminT());
 }
 
 /** a new draft from a request (its design becomes the first line) or from a client's card */
@@ -87,30 +90,30 @@ export async function saveQuote(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Ce devis n'existe plus." };
+  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
   const version = int(f.get("version"));
-  if (version === null) return { seq, error: "Rechargez la page." };
+  if (version === null) return { seq, error: fr("Rechargez la page.") };
   const parsed = parseLines(String(f.get("lines") ?? "[]"));
   if ("error" in parsed) return { seq, error: parsed.error, line: parsed.line };
   const pct = int(f.get("deposit_pct"));
-  if (pct === null || pct > 100) return { seq, error: "L'acompte est un pourcentage de 0 à 100." };
+  if (pct === null || pct > 100) return { seq, error: fr("L'acompte est un pourcentage de 0 à 100.") };
   const valid = text(f, "valid_until", 10);
-  if (valid && !/^\d{4}-\d{2}-\d{2}$/.test(valid)) return { seq, error: "La date de validité n'est pas une date." };
+  if (valid && !/^\d{4}-\d{2}-\d{2}$/.test(valid)) return { seq, error: fr("La date de validité n'est pas une date.") };
   const { error } = await x.sb.rpc("save_quote", {
     p_id: x.q.id, p_version: version,
     p: { lines: parsed.lines, valid_until: valid, lead_time: text(f, "lead_time", 80), deposit_pct: pct, note: text(f, "note", 2000) } as never,
   });
   if (error) return { seq, error: await why(x.sb, error, x.q.id) };
   refresh(x.q);
-  return { seq, ok: "Devis enregistré." };
+  return { seq, ok: fr("Devis enregistré.") };
 }
 
 /** WhatsApp, the mail app or by hand: the tap that sends it marks it sent */
 export async function markSent(id: string, version: number, channel: Channel): Promise<{ error?: string }> {
   await requireCan("sales.write");
-  if (!(channel in CHANNEL)) return { error: "Moyen d'envoi inconnu." };
+  if (!(channel in CHANNEL)) return { error: fr("Moyen d'envoi inconnu.") };
   const x = await load(id);
-  if (!x) return { error: "Ce devis n'existe plus." };
+  if (!x) return { error: fr("Ce devis n'existe plus.") };
   const { error } = await x.sb.rpc("send_quote", { p_id: x.q.id, p_version: version, p_channel: channel });
   if (error) return { error: await why(x.sb, error, x.q.id) };
   refresh(x.q);
@@ -122,32 +125,34 @@ export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
   const me = await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Ce devis n'existe plus." };
+  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
   const version = int(f.get("version"));
-  if (version === null) return { seq, error: "Rechargez la page." };
+  if (version === null) return { seq, error: fr("Rechargez la page.") };
   const { data: c } = await x.sb.from("clients").select("email").eq("id", x.q.client_id).maybeSingle();
   const to = c?.email;
-  if (!to) return { seq, error: "Ce client n'a pas d'e-mail." };
+  if (!to) return { seq, error: fr("Ce client n'a pas d'e-mail.") };
   const subject = text(f, "subject", 200), body = text(f, "body", 8000);
-  if (!subject || !body) return { seq, error: "Écrivez un objet et un message." };
+  if (!subject || !body) return { seq, error: fr("Écrivez un objet et un message.") };
   if (x.q.status !== "draft" && x.q.status !== "sent") return { seq, error: refusal({ message: "not_draft" }, formatMAD) };
   const sender = emailSender();
-  if (!sender) return { seq, error: "Les e-mails ne sont pas encore branchés sur ce site." };
+  if (!sender) return { seq, error: fr("Les e-mails ne sont pas encore branchés sur ce site.") };
   const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
     supabaseService().from("integration_events").insert({ service: "email", direction: "out", kind: "quote", ...row });
   try {
     const [{ email: replyTo }, pdf] = await Promise.all([getBusiness(), quoteFile(x.sb, { id: x.q.id })]);
-    if (!pdf) return { seq, error: "Le PDF du devis n'a pas pu être fait. Réessayez." };
+    if (!pdf) return { seq, error: fr("Le PDF du devis n'a pas pu être fait. Réessayez.") };
     const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo, attachments: [{ filename: pdf.name, content: pdf.data }] });
     await log({ ok: true, external_id: id, detail: { quote: x.q.number, by: me.id } });
   } catch (e) {
     await log({ ok: false, detail: { quote: x.q.number, message: String(e).slice(0, 500) } });
-    return { seq, error: "L'e-mail n'est pas parti. Le détail est dans Réglages, Services externes." };
+    return { seq, error: fr("L'e-mail n'est pas parti. Le détail est dans Réglages, Services externes.") };
   }
   const { error } = await x.sb.rpc("send_quote", { p_id: x.q.id, p_version: version, p_channel: "email" });
-  if (error) return { seq, error: `L'e-mail est parti, mais le devis n'a pas été marqué envoyé : ${await why(x.sb, error, x.q.id)}` };
+  const t = await adminT();
+  if (error) return { seq, error: t("L'e-mail est parti, mais le devis n'a pas été marqué envoyé : {why}", { why: await why(x.sb, error, x.q.id) }) };
   refresh(x.q);
-  return { seq, ok: `Devis envoyé à ${to}.` };
+  return { seq, ok: t("Devis envoyé à {to}.", { to }) };
+
 }
 
 export async function reviseQuote(f: FormData): Promise<void> {
@@ -164,11 +169,11 @@ export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Ce devis n'existe plus." };
+  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
   const version = int(f.get("version"));
-  if (version === null) return { seq, error: "Rechargez la page." };
+  if (version === null) return { seq, error: fr("Rechargez la page.") };
   const { data: number, error } = await x.sb.rpc("accept_quote", { p_id: x.q.id, p_version: version });
-  if (error || !number) return { seq, error: error ? await why(x.sb, error, x.q.id) : "La commande n'a pas été créée. Réessayez." };
+  if (error || !number) return { seq, error: error ? await why(x.sb, error, x.q.id) : fr("La commande n'a pas été créée. Réessayez.") };
   refresh(x.q);
   revalidatePath("/admin/orders");
   after(() => sendStageUpdate(number, "confirmed"));
@@ -180,9 +185,9 @@ export async function declineQuote(_: ActState, f: FormData): Promise<ActState> 
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Ce devis n'existe plus." };
+  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
   const { error } = await x.sb.rpc("decline_quote", { p_id: x.q.id, p_reason: text(f, "reason", 500) });
   if (error) return { seq, error: await why(x.sb, error, x.q.id) };
   refresh(x.q);
-  return { seq, ok: "Devis classé refusé." };
+  return { seq, ok: fr("Devis classé refusé.") };
 }
