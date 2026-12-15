@@ -63,6 +63,7 @@ if (isRemote) {
       if (res.bytes > 0 && res.bytes !== claimed) bad.push(`wrong size: ${batch[i]} is ${res.bytes} bytes in storage, the manifest says ${claimed}`);
     });
   }
+  console.log(`${reachable} of ${names.length} file(s) reachable`);
 } else {
   console.log(`base is "${base}": the site serves these files from public/rooms/, so nothing was fetched`);
 }
