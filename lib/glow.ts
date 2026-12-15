@@ -42,14 +42,17 @@ export function glowBand(outline: Pt[], rings = 10, reach = GLOW_REACH) {
  * - the wall wash behind the mirror never blooms: it is light on a wall, not
  *   a lamp, and in daylight it is a faint warm tint at the edge, as a real
  *   back-lit mirror looks with the room lit;
- * - the front strip blooms only in the evening, softly.
+ * - the front strip blooms only in the evening, softly, and only along its
+ *   core: pushed harder, the whole band clipped to a flat white tube (CON-129);
+ * - `room` is the light a front-lit mirror throws into the room (the basin,
+ *   the counter, the wall around it), as a lamp. By day the sun outshines it.
  */
 export const BLOOM_FROM = 1.6;
 export function ledLevels(evening: boolean, night = 0) {
   // deep in the night the LEDs carry the room alone: they read stronger still
   return evening
-    ? { halo: 1.05 + 0.45 * night, strip: 2.1 + 0.6 * night, stripGlow: 0.26 + 0.12 * night }
-    : { halo: 0.35, strip: 1.25, stripGlow: 0.1 };
+    ? { halo: 1.05 + 0.45 * night, strip: 1.9 + 0.3 * night, stripGlow: 0.26 + 0.12 * night, room: 0.6 + 0.8 * night }
+    : { halo: 0.35, strip: 1.25, stripGlow: 0.1, room: 0 };
 }
 
 /**
@@ -75,6 +78,12 @@ export function ringBand(outline: Pt[], rings: [d: number, k: number][]) {
  * shine through it). Distances in metres from the mirror's edge.
  */
 export const FRONT_BAND: [number, number] = [-0.035, -0.06];
+/**
+ * The band's own light across its width: frosted glass diffuses the LEDs, so
+ * it is brightest along the middle and softer towards both edges, not a flat
+ * stripe with hard sides.
+ */
+export const FRONT_STRIP: [number, number][] = [[FRONT_BAND[0], 0.55], [(FRONT_BAND[0] + FRONT_BAND[1]) / 2, 1], [FRONT_BAND[1], 0.55]];
 /** the soft light the band spreads into the glass on each side */
 export const FRONT_GLOW: [number, number][] = [[-0.018, 0], [FRONT_BAND[0], 1], [FRONT_BAND[1], 1], [-0.08, 0]];
 
