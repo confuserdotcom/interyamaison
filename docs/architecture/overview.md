@@ -19,34 +19,35 @@ A client can also skip the shop entirely: a request (contact form, studio, Whats
 |---|---|---|---|
 | 1 | **Catalogue**: products, variants, photos | `lib/shop/catalog.ts`, table `products` | Works. Products and options are partly in code, partly in the database. |
 | 2 | **Configuration model**: the spec of one piece | `lib/mirror.ts`, `lib/shop/pieces.ts` | Works for one piece: mirror, neon, art, wood, wallpaper. Encoded in the page address (URL). Has no version number yet. |
-| 3 | **Design document**: a whole saved scene | not built | Planned. See ADR 0001 and `../3d/platform.md`. |
+| 3 | **Design document**: a whole saved scene | `lib/design/`, table `designs` | Works: a client saves a design and returns to it, or shares it, through a private link (CON-18, ADR 0001). Earlier versions are not kept yet (CON-215). |
 | 4 | **Pricing** | `lib/shop/pricing.ts` (`priceFor`) | Works. The only price function, used by both the page and the server. The server prices every line again when the order is placed. |
 | 5 | **3D studio**: scene, rooms, placement, quality | `components/studio/`, `lib/placement.ts`, `lib/deviceTier.ts` | Works for one piece on one wall. Steps quality down on weak phones, and falls back to a flat picture if 3D fails. |
-| 6 | **Asset pipeline**: room sets | `scripts/rooms/`, `public/rooms/` | Works, with a size budget checked in `npm run check`. Files are committed to git; see ADR 0003. |
+| 6 | **Asset pipeline**: room sets | `scripts/rooms/`, `lib/roomFiles.json` | Works, with a size and draw-call budget checked in `npm run check`. The manifest lists each file with its hash and size; see ADR 0003 and ADR 0015. |
 | 7 | **Commerce**: cart, checkout, payments | `app/[lang]/panier`, `app/[lang]/commande/actions.ts` (`placeOrder`), `lib/payments/`, `app/api/cmi` | Works. Writes `shop_orders`. Card (CMI), bank transfer, cash on delivery. |
 | 8 | **Atelier operations**: requests to after-sales | `app/admin/(app)/…`, `lib/requests`, `lib/quotes`, `lib/production`, `lib/deliveries`, `lib/invoices`, `lib/aftersales`, `lib/stock`, `lib/visits` | Works. Writes `orders` and everything attached to it. |
-| 9 | **Admin and staff logins** | `proxy.ts`, `lib/auth/`, `app/admin/` | Works. Roles manager and staff; a manager must use the authenticator app. Admin v2 (five roles) is on a frozen branch. |
+| 9 | **Admin and staff logins** | `proxy.ts`, `lib/auth/`, `app/admin/` | Works. Five roles (owner, manager, staff, artisan, accountant), checked by capabilities (`can()`) in the database. A manager must use the authenticator app. |
 | 10 | **Platform services** | `lib/ai`, `lib/whatsapp`, `lib/push`, `lib/automations`, `lib/analytics`, `app/api/cron`, Sentry | Works. Each service is off until its key is set. |
 
-## The biggest gap: two kinds of order
+## Two kinds of order, bridged
 
 ```
-Website checkout ─▶ shop_orders  (/admin/commandes)      ✗ no link ✗
+Website checkout ─▶ shop_orders  (/admin/commandes) ──convert──▶ orders
 Request ─▶ quote ─▶ orders       (/admin/orders) ─▶ production ─▶ delivery ─▶ invoice ─▶ after-sales
 ```
 
-- A piece bought on the website is stored in `shop_orders`.
-  - Each line is JSON.
-  - A studio piece is kept as its page address: `config.query`, at most 600 characters (`lib/shop/order.ts`).
-  - There is no link to the `clients` table.
-- To make it, deliver it and invoice it, someone has to enter it again by hand as an atelier order.
-- ADR 0002 proposes a "convert to atelier order" action.
+- A piece bought on the website is stored in `shop_orders`; its money is in whole dirhams.
+- Staff turn it into an atelier order with one action (`convert_shop_order`, `lib/admin/convert.ts`). The conversion is safe to repeat: one web order makes at most one atelier order.
+- What is still apart:
+  - Money taken on the website is not yet in the atelier order's payments (CON-52); the conversion notes it in the order's history.
+  - Web orders count in dirhams, atelier orders in centimes (CON-210).
+  - A converted order's page for the client still reads the web order only.
+- Next: one payments ledger for both, decided in an ADR before CON-52 is built.
 
 ## Data
 
 - Supabase Postgres:
-  - 32 migrations in `supabase/migrations/`
-  - about 51 tables, every one with row-level security
+  - 52 migrations in `supabase/migrations/` (December 2026; count them with `ls supabase/migrations | wc -l`)
+  - about 58 tables, every one with row-level security
 - Types are generated into `lib/db/types.ts` (`npm run db:types`).
 - Files (photos, signatures, uploads) live in Supabase Storage. An hourly sweep deletes uploads that nothing points to.
 - Clients have no accounts. They reach their order through private token links (`suivi/<token>`, `payer/<token>`).
@@ -69,7 +70,7 @@ Request ─▶ quote ─▶ orders       (/admin/orders) ─▶ production ─�
 
 The order of work is kept in Linear (initiative "Interya platform") and summed up in `../STATUS.md`. In short:
 1. Foundations: docs, tests in CI, measurement, assets out of git.
-2. Bridge the two kinds of order.
-3. Saved, versioned designs.
-4. Admin v2.
+2. One payments ledger for both kinds of order, and one money unit.
+3. Versioned designs.
+4. Admin redesign.
 5. More 3D: close-up, photo HD, AR, the client's own wall, several pieces, then a room designer.
