@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { type ReactNode, useActionState } from "react";
+import { type ReactNode, startTransition, useActionState } from "react";
 import { FormField, cardLook, checkLook, fieldLook, legendLook, primaryLook } from "@/components/admin/ui";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
@@ -8,6 +8,7 @@ import { OPTION_GROUPS, optionGroups } from "@/lib/shop/options";
 import { dicts, shapeName } from "@/lib/site";
 import { Alert } from "../../Alert";
 import { type ShopState, saveShop } from "./actions";
+import { ZonesEditor } from "./ZonesEditor";
 
 const PAY: Record<string, string> = { cod: "À la livraison", card: "Carte en ligne (CMI)", transfer: "Virement bancaire", cashplus: "CashPlus", wafacash: "Wafacash", paypal: "PayPal (clients à l’étranger)", showroom: "Au showroom" };
 
@@ -42,9 +43,13 @@ function Section({ title, hint, children, ...rest }: { title: string; hint?: Rea
  */
 export function ShopForm({ s }: { s: ShopSettings }) {
   const [state, action, pending] = useActionState<ShopState, FormData>(saveShop, { seq: 0 });
-  const zones = s.zones.map((z) => `${z.id} | ${z.name.fr} | ${z.name.en} | ${z.price} | ${z.days[0]} | ${z.days[1]} | ${z.hanging ? "oui" : "non"}`).join("\n");
   return (
-    <form action={action} className="flex flex-col gap-4">
+    // Sent from onSubmit, not `action`: React empties a form after an action runs, so a refusal
+    // would wipe what was typed (a new zone's name, a changed price). Here every field stays.
+    <form
+      onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => action(f)); }}
+      className="flex flex-col gap-4"
+    >
       <Section title="Paiement">
         <fieldset className="flex flex-col gap-1">
           <legend className={legend}>Moyens proposés au client</legend>
@@ -81,10 +86,9 @@ export function ShopForm({ s }: { s: ShopSettings }) {
         </div>
       </Section>
 
-      <Section title="Livraison">
-        <FormField label="Zones" hint="Une ligne par zone : id | nom FR | nom EN | prix DH | jours min | jours max | pose incluse (oui/non). La zone « abroad » est sur devis.">
-          <textarea name="zones" rows={5} defaultValue={zones} className={`${fieldLook} py-2 font-mono text-sm! leading-relaxed`} />
-        </FormField>
+      <Section title="Livraison" hint="Les zones proposées au client à la commande, avec le délai de livraison en jours. Prix 0 : livraison offerte, ou sur devis pour l’étranger. Nom anglais vide : le nom français est repris.">
+        {/* a new key once saved zones change, so a row just added picks up its stored code */}
+        <ZonesEditor key={s.zones.map((z) => z.id).join()} zones={s.zones} />
         <FormField label="Supplément verre hors zone de pose (DH)" hint="Ajouté à la livraison d'une pièce en verre hors des villes où l'atelier pose : emballage renforcé." className="sm:max-w-60">
           <input name="fragileExtra" type="number" inputMode="numeric" defaultValue={s.fragileExtra} className={fieldLook} />
         </FormField>

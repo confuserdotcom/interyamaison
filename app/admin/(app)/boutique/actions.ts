@@ -1,7 +1,8 @@
 "use server";
 import { updateTag } from "next/cache";
 import { requireCan } from "@/lib/auth/session";
-import { type PaymentId, type ShopSettings, type Zone, DEFAULT_SETTINGS, paymentIds } from "@/lib/shop/settings";
+import { zonesFromForm } from "@/lib/admin/zonesForm";
+import { type PaymentId, type ShopSettings, DEFAULT_SETTINGS, paymentIds } from "@/lib/shop/settings";
 import { type OptionsOff, OPTION_GROUPS, cleanOff, optionGroups } from "@/lib/shop/options";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -13,14 +14,9 @@ const str = (v: FormDataEntryValue | null) => String(v ?? "").trim();
 export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState> {
   await requireCan("catalogue.write");
   const seq = prev.seq + 1;
-  const zones: Zone[] = str(f.get("zones")).split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const [id, fr, en, price, a, b, hang] = l.split("|").map((x) => x.trim());
-    return { id, name: { fr, en: en || fr }, price: price ? Number(price) : 0, days: [Number(a) || 0, Number(b) || Number(a) || 0], hanging: /^(oui|yes|1)$/i.test(hang ?? "") };
-  });
-  if (!zones.length || zones.some((z) => !/^[a-z0-9-]{2,20}$/.test(z.id) || !z.name.fr)) return { seq, error: "Zones : une ligne par zone, id | nom FR | nom EN | prix | jours min | jours max | pose (oui/non)." };
-  // a price typed as "90 DH" or "-90" used to become 0 or be saved as is: refuse it (CON-77)
-  const badZone = zones.find((z) => !(z.price >= 0));
-  if (badZone) return { seq, error: `Zone « ${badZone.id} » : le prix est un nombre positif ou zéro, en dirhams, sans unité.` };
+  const read = zonesFromForm(f);
+  if ("error" in read) return { seq, error: read.error };
+  const { zones } = read;
   const fragileExtra = num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra);
   if (!(fragileExtra >= 0)) return { seq, error: "Le supplément fragile est un nombre positif ou zéro." };
   const depositPct = num(f.get("deposit"), 30) / 100;
