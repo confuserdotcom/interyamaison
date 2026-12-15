@@ -87,18 +87,22 @@ try {
   check(await m.wait(`!document.querySelector('[data-product="${target}"]')`, 10000), `${tag} hide: the product leaves the online list`);
   check(await m.wait("/masqué du site/.test(document.body.innerText)", 5000), `${tag} hide: a toast says so`);
   check(ok(await svc.from("products").select("active").eq("slug", target).single()).active === false, `${tag} hide: stored`);
+  await m.wait(`(() => { const t = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Annuler'); if (t) t.click(); return !!t; })()`, 5000);
+  check(await m.wait(`!!document.querySelector('[data-product="${target}"]')`, 10000), `${tag} undo: the product is back online`);
+  check(ok(await svc.from("products").select("active").eq("slug", target).single()).active === true, `${tag} undo: stored`);
+
+  // hide from the list, put back from "Masqués". The shop check sits here, not before Undo:
+  // opening a second browser takes longer than the Undo toast stays up (about 5 s).
+  // A fresh list: in the second after Undo a click on the row it brought back can be lost (CON-178).
+  await m.go(`${base}/admin/produits`);
+  await m.wait(`!!document.querySelector('[data-product="${target}"] [data-product-online="hide"]')`, 10000);
+  await m.click(`[data-product="${target}"] [data-product-online="hide"]`);
+  await m.wait(`!document.querySelector('[data-product="${target}"]')`, 10000);
   const site = await open(w, h);
   await site.go(`${base}/fr/catalogue/${before[0].category}`);
   await site.wait("document.readyState === 'complete'");
   check(await site.ev(`![...document.querySelectorAll('a[href]')].some((a) => a.getAttribute('href').includes('/produit/${target}'))`), `${tag} hide: the shop no longer links to it`);
   site.close();
-  await m.wait(`(() => { const t = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Annuler'); if (t) t.click(); return !!t; })()`, 5000);
-  check(await m.wait(`!!document.querySelector('[data-product="${target}"]')`, 10000), `${tag} undo: the product is back online`);
-  check(ok(await svc.from("products").select("active").eq("slug", target).single()).active === true, `${tag} undo: stored`);
-
-  // hide from the list, put back from "Masqués"
-  await m.click(`[data-product="${target}"] [data-product-online="hide"]`);
-  await m.wait(`!document.querySelector('[data-product="${target}"]')`, 10000);
   await m.go(`${base}/admin/produits?tab=hidden`);
   await m.wait(`!!document.querySelector('[data-product="${target}"]')`, 10000);
   check((await rows(m)).length === 1, `${tag} hidden tab: lists the hidden product only`);
@@ -129,6 +133,40 @@ check(await m.ev(`document.querySelector('[data-shop-save]').getBoundingClientRe
 // saving unchanged settings answers next to the button
 await m.click("[data-shop-save]");
 check(await m.wait("/Enregistré/.test(document.querySelector('[data-shop-save]').parentElement.innerText)", 10000), `${tag} settings: "Enregistré" next to the button`);
+
+// ---- delivery zones (CON-177): one row of labelled fields per zone, no pipe text, stored shape unchanged
+const zonesNow = async () => ok(await svc.from("shop_settings").select("data").eq("id", 1).single()).data.zones;
+const zonesBefore = await zonesNow();
+try {
+  check(!(await m.ev("!!document.querySelector('textarea[name=zones]')")), `${tag} zones: no pipe text left`);
+  check(await m.ev("document.querySelectorAll('[data-zone]').length") === zonesBefore.length, `${tag} zones: one row per stored zone`);
+  const name = `Zone test ${w}`;
+  await m.click("[data-add-zone]");
+  const last = "[data-zone]:last-of-type";
+  await m.fill(`${last} input[name$=_fr]`, name);
+  await m.fill(`${last} input[name$=_price]`, "75");
+  await m.fill(`${last} input[name$=_min]`, "4");
+  await m.fill(`${last} input[name$=_max]`, "2");
+  await m.click("[data-shop-save]");
+  check(await m.wait(`document.querySelector('[role=alert]')?.textContent.includes('le délai maximum est plus court que le minimum')`, 10000), `${tag} zones: days going backwards are refused, by name`);
+  check((await zonesNow()).length === zonesBefore.length, `${tag} zones: nothing saved on a refusal`);
+  check(await m.ev(`document.querySelector('${last} input[name$=_fr]').value`) === name, `${tag} zones: a refusal keeps what was typed`);
+  await m.fill(`${last} input[name$=_max]`, "6");
+  await m.click("[data-shop-save]");
+  await m.wait("/Enregistré/.test(document.querySelector('[data-shop-save]').parentElement.innerText)", 10000);
+  const added = (await zonesNow()).at(-1);
+  check(added?.id === `zone-test-${w}` && added.price === 75 && added.days.join() === "4,6" && added.name.en === name && added.hanging === false, `${tag} zones: a new zone is stored with a code made from its name (${JSON.stringify(added)})`);
+  check(JSON.stringify((await zonesNow()).slice(0, -1)) === JSON.stringify(zonesBefore), `${tag} zones: the other zones are stored unchanged`);
+  // the row just added now carries its stored code, without a reload: renaming it keeps the code
+  check(await m.wait(`!!document.querySelector('[data-zone="zone-test-${w}"]')`, 10000), `${tag} zones: the new row picks up its stored code`);
+  await m.click(`[data-zone="zone-test-${w}"] [data-remove-zone]`);
+  await m.click("[data-shop-save]");
+  await m.wait("/Enregistré/.test(document.querySelector('[data-shop-save]').parentElement.innerText)", 10000);
+  check(JSON.stringify(await zonesNow()) === JSON.stringify(zonesBefore), `${tag} zones: removing it gives back the zones as they were`);
+} finally {
+  const after = ok(await svc.from("shop_settings").select("data").eq("id", 1).single()).data;
+  if (JSON.stringify(after.zones) !== JSON.stringify(zonesBefore)) ok(await svc.from("shop_settings").update({ data: { ...after, zones: zonesBefore } }).eq("id", 1).select("id"));
+}
 m.close();
 
 process.exit(done() ? 1 : 0);
