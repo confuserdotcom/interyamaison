@@ -10,6 +10,7 @@ import { useRequest } from "@/components/request/useRequest";
 import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
+import { traceBudget } from "@/lib/traceMaterial";
 import { measure, toQuery } from "@/lib/mirror";
 import { mountKey } from "@/lib/rooms";
 import { sizeRows } from "@/lib/requests/design";
@@ -45,6 +46,10 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const { kind, piece, pieceImage, spec, upload, fromSlug } = st;
   const [imageOnly, setImageOnly] = useState(false);
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
+  // the realistic photo (CON-28): how far it is, and how to stop it
+  const [photo, setPhoto] = useState<number | null>(null);
+  const stopPhoto = useRef<AbortController | null>(null);
+  useEffect(() => () => stopPhoto.current?.abort(), []);
 
   // opened from a product page: its catalogue price holds while the size is one it is sold in (eng D3)
   const product = fromSlug ? products.find((p) => p.slug === fromSlug && (p.config?.type ?? null) === kind) ?? null : null;
@@ -80,14 +85,21 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     }
   };
 
-  const download = async () => {
+  const download = async (hd = false) => {
     if (!shoot || exporting === "busy") return;
     setExporting("busy");
+    const stop = hd ? new AbortController() : null;
+    stopPhoto.current = stop;
+    if (hd) setPhoto(0);
     try {
       // the picture carries what the summary says, and the link to open this mirror again
       const pick = [t.config.shape, s.dimensions, t.config.frame, t.config.glass, t.config.led];
       const lines = rows.filter(([k]) => pick.includes(k)).map(([, v]) => v);
-      const blob = await shoot({ strip: imageOnly ? null : { lines, link: window.location.href } });
+      const blob = await shoot({
+        strip: imageOnly ? null : { lines, link: window.location.href },
+        hd: stop ? { budget: traceBudget(window.matchMedia("(pointer: coarse)").matches), progress: setPhoto, signal: stop.signal } : undefined,
+      });
+      if (stop) track("studio_photo", { type: kind });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -97,8 +109,12 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setExporting("idle");
-    } catch {
-      setExporting("failed");
+    } catch (e) {
+      // a cancelled photo is not a failure: back to where the client was
+      setExporting(e instanceof DOMException && e.name === "AbortError" ? "idle" : "failed");
+    } finally {
+      setPhoto(null);
+      stopPhoto.current = null;
     }
   };
 
@@ -237,11 +253,26 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <SaveDesign lang={lang} design={st.design} title={`${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`} />
 
         <div className="studio-export">
-          <button type="button" className="btn btn--secondary" disabled={!shoot || exporting === "busy"} onClick={download}>
-            {exporting === "busy" ? s.exporting : s.download}
-          </button>
+          {photo === null ? (
+            <>
+              <button type="button" className="btn btn--secondary" disabled={!shoot || exporting === "busy"} onClick={() => download()}>
+                {exporting === "busy" ? s.exporting : s.download}
+              </button>
+              <button type="button" className="btn btn--secondary" data-photo disabled={!shoot || exporting === "busy"} onClick={() => download(true)}>
+                {s.photo}
+              </button>
+            </>
+          ) : (
+            <div className="studio-photo">
+              <label className="studio-photo__label">
+                {s.photoBusy}
+                <progress max={1} value={photo} aria-valuetext={`${Math.round(photo * 100)} %`} />
+              </label>
+              <button type="button" className="btn btn--secondary" onClick={() => stopPhoto.current?.abort()}>{s.photoCancel}</button>
+            </div>
+          )}
           <Toggle on={imageOnly} label={s.imageOnly} onChange={setImageOnly} />
-          <p className="studio-note" aria-live="polite">{exporting === "failed" ? s.exportFailed : s.downloadNote}</p>
+          <p className="studio-note" aria-live="polite">{exporting === "failed" ? s.exportFailed : `${s.downloadNote} ${s.photoNote}`}</p>
         </div>
     </form>
   );

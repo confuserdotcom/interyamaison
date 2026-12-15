@@ -155,6 +155,10 @@ const fr = {
     imageOnly: "Image seule",
     downloadNote: "En haute définition, avec la fiche et le lien de ce miroir.",
     exportFailed: "L’image n’a pas pu être préparée sur cet appareil. Réessayez, ou envoyez-nous le lien.",
+    photo: "Photo réaliste",
+    photoNote: "La lumière calculée rayon par rayon, comme une vraie photo. Comptez une vingtaine de secondes.",
+    photoBusy: "Photo en cours",
+    photoCancel: "Annuler",
     people: {
       person: (n: number) => `Personne ${n}`,
       height: "Taille",
@@ -350,6 +354,10 @@ const en: typeof fr = {
     imageOnly: "Image only",
     downloadNote: "In high definition, with this mirror’s details and link.",
     exportFailed: "The image could not be prepared on this device. Try again, or send us the link.",
+    photo: "Realistic photo",
+    photoNote: "The light worked out ray by ray, like a real photograph. It takes about twenty seconds.",
+    photoBusy: "Taking the photo",
+    photoCancel: "Cancel",
     people: {
       person: (n: number) => `Person ${n}`,
       height: "Height",

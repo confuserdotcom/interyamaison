@@ -7,10 +7,13 @@ import * as THREE from "three";
 import { exportSize, jitter } from "@/lib/exportSize";
 import { type Grade, lutData } from "@/lib/grade";
 import { applyFrame, plain } from "./frameView";
+import { type TraceBudget, type TraceProgress, pathTrace } from "./pathTrace";
 
 /** What the cream strip under the picture says. */
 export type Strip = { lines: string[]; link: string };
-export type Capture = (o: { strip: Strip | null }) => Promise<Blob>;
+/** The path-traced photo (CON-28): how long it may take, and where its progress goes. */
+export type Hd = { budget: TraceBudget; progress: TraceProgress; signal?: AbortSignal };
+export type Capture = (o: { strip: Strip | null; hd?: Hd }) => Promise<Blob>;
 
 /** The post chain's settings, shared with the screen (Scene.tsx Post), so the file matches the view. */
 export const POST = {
@@ -26,6 +29,22 @@ const frames = (n: number) => new Promise<void>((done) => {
   step(n);
 });
 
+/** the largest picture this card can draw in one piece, px */
+function gpuMaxOf(gl: THREE.WebGLRenderer) {
+  const ctx = gl.getContext();
+  const dims = ctx.getParameter(ctx.MAX_VIEWPORT_DIMS) as Int32Array;
+  return Math.min(gl.capabilities.maxTextureSize, ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE) as number, dims[0], dims[1]);
+}
+
+/** a scene that only shows a picture across the whole frame: the path-traced light, into the same post chain */
+function picture(texture: THREE.Texture) {
+  const scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, depthTest: false }));
+  scene.add(quad);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  return { scene, camera, dispose: () => { quad.geometry.dispose(); quad.material.dispose(); } };
+}
+
 /**
  * Draws the scene again at export size, `JITTER_FRAMES` times with a
  * sub-pixel nudge each, and returns the summed pixels (rows bottom-up, as
@@ -33,14 +52,17 @@ const frames = (n: number) => new Promise<void>((done) => {
  * page: the canvas is resized without touching its CSS size, drawn, read and
  * put back, then the normal view is drawn again before the browser shows
  * anything, so the screen never flickers.
+ *
+ * With `traced`, the path tracer's picture goes through the post chain once
+ * instead: it already has its own soft edges and contact shadows, so no
+ * jitter and no ambient occlusion pass.
  */
-function render(state: RootState, retry: number, look: Look) {
+function render(state: RootState, retry: number, look: Look, traced?: THREE.Texture) {
   const { gl, scene } = state;
   const camera = state.camera as THREE.PerspectiveCamera;
   const ctx = gl.getContext();
-  const dims = ctx.getParameter(ctx.MAX_VIEWPORT_DIMS) as Int32Array;
-  const gpuMax = Math.min(gl.capabilities.maxTextureSize, ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE) as number, dims[0], dims[1]);
-  const { width, height } = exportSize(state.size.width, state.size.height, gpuMax, retry);
+  const { width, height } = exportSize(state.size.width, state.size.height, gpuMaxOf(gl), retry);
+  const shown = traced ? picture(traced) : null;
   const ratio = gl.getPixelRatio(), old = gl.getSize(new THREE.Vector2());
   let lut: LookupTexture | null = null;
   const composer = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, gl.capabilities.maxSamples) });
@@ -49,11 +71,13 @@ function render(state: RootState, retry: number, look: Look) {
     gl.setSize(width, height, false);
     // a browser short of memory quietly gives a smaller canvas than asked: treat it as too big
     if (ctx.drawingBufferWidth !== width || ctx.drawingBufferHeight !== height) throw new Error("canvas too big");
-    composer.addPass(new RenderPass(scene, camera));
-    const ao = new N8AOPostPass(scene, camera, width, height);
-    Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
-    ao.setQualityMode("High");
-    composer.addPass(ao);
+    composer.addPass(new RenderPass(shown?.scene ?? scene, shown?.camera ?? camera));
+    if (!shown) {
+      const ao = new N8AOPostPass(scene, camera, width, height);
+      Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
+      ao.setQualityMode("High");
+      composer.addPass(ao);
+    }
     lut = new LookupTexture(lutData(look.grade), 16);
     composer.addPass(new EffectPass(
       camera,
@@ -64,7 +88,7 @@ function render(state: RootState, retry: number, look: Look) {
     ));
     composer.setSize(width, height);
     const sum = new Uint16Array(width * height * 4), buf = new Uint8Array(width * height * 4);
-    const nudges = jitter();
+    const nudges: [number, number][] = shown ? [[0, 0]] : jitter();
     // the photo has no controls over it: the plain lens, not the phone's framing above them
     plain(camera);
     for (const [jx, jy] of nudges) {
@@ -79,11 +103,44 @@ function render(state: RootState, retry: number, look: Look) {
     camera.clearViewOffset();
     applyFrame(camera, state.size.width, state.size.height);
     composer.dispose();
+    shown?.dispose();
     lut?.dispose();
     gl.setPixelRatio(ratio);
     gl.setSize(old.x, old.y, false);
     // draw the normal view now, so the resized-and-back canvas is never shown blank
     state.advance(performance.now(), true);
+  }
+}
+
+/**
+ * The path-traced photo (CON-28): the page stops drawing, the tracer takes the view sample by
+ * sample, and its picture goes through the same post chain, strip and name as any export.
+ * A failure (no WebGL2 float targets, memory, a lost context) returns null, and the normal
+ * export runs instead, so the client always gets a picture. Cancelling is not a failure: it throws.
+ */
+async function traced(state: RootState, look: Look, hd: Hd): Promise<ReturnType<typeof render> | null> {
+  const camera = state.camera as THREE.PerspectiveCamera;
+  const loop = state.frameloop;
+  const { width, height } = exportSize(state.size.width, state.size.height, gpuMaxOf(state.gl), 0);
+  let trace: Awaited<ReturnType<typeof pathTrace>> | null = null;
+  state.setFrameloop("never");
+  try {
+    // the photo has no controls over it: the plain lens, as in render()
+    plain(camera);
+    trace = await pathTrace(state, width, height, hd.budget, hd.progress, hd.signal);
+    console.info("[studio] path-traced photo", width, "x", height, trace.samples, "samples", JSON.stringify(trace.timing));
+    applyFrame(camera, state.size.width, state.size.height);
+    return render(state, 0, look, trace.texture);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    console.warn("[studio] path-traced photo failed, normal export instead", e);
+    return null;
+  } finally {
+    trace?.dispose();
+    camera.clearViewOffset();
+    applyFrame(camera, state.size.width, state.size.height);
+    state.setFrameloop(loop);
+    state.invalidate();
   }
 }
 
@@ -176,12 +233,13 @@ function drawStrip(g: CanvasRenderingContext2D, top: number, width: number, plan
  * Makes the downloadable picture. `setHigh` switches the view to its
  * export quality (bigger shadow map, sharper reflection, glow on) and back.
  */
-export async function capture(get: () => RootState, setHigh: (on: boolean) => void, strip: Strip | null, look: Look): Promise<Blob> {
+export async function capture(get: () => RootState, setHigh: (on: boolean) => void, strip: Strip | null, look: Look, hd?: Hd): Promise<Blob> {
   setHigh(true);
   let shot: ReturnType<typeof render> | null = null;
   try {
     // let the sharper shadows and reflection take effect
     await frames(4);
+    if (hd) shot = await traced(get(), look, hd);
     for (let retry = 0; retry < 3 && !shot; retry++) {
       try { shot = render(get(), retry, look); } catch (e) { if (retry === 2) throw e; await frames(2); }
     }

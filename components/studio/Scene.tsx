@@ -278,8 +278,16 @@ function Shots({ spec, close, eye }: { spec: MirrorSpec; close: boolean; eye: Ey
 function Exporter({ onReady, setHigh, look }: { onReady: (c: Capture | null) => void; setHigh: (on: boolean) => void; look: Look }) {
   const get = useThree((s) => s.get);
   useEffect(() => {
-    onReady(({ strip }) => capture(get, setHigh, strip, look));
-    return () => onReady(null);
+    onReady(({ strip, hd }) => capture(get, setHigh, strip, look, hd));
+    // for the browser test that checks the path-traced photo (CON-28): the picture as a data URL, and what it took
+    const w = window as unknown as { __studioPhoto?: (budget?: { ms: number; samples: number }) => Promise<object> };
+    w.__studioPhoto = async (budget) => {
+      const t = performance.now();
+      const blob = await capture(get, setHigh, null, look, budget && { budget, progress: () => {} });
+      const url = await new Promise<string>((done) => { const r = new FileReader(); r.onload = () => done(r.result as string); r.readAsDataURL(blob); });
+      return { ms: Math.round(performance.now() - t), bytes: blob.size, url };
+    };
+    return () => { onReady(null); delete w.__studioPhoto; };
   }, [get, onReady, setHigh, look]);
   return null;
 }

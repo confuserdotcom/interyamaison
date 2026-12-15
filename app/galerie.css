@@ -752,6 +752,12 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .studio-export { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .studio-export .studio-note { flex-basis: 100%; margin: 0; }
 .studio-export .btn:disabled { opacity: 0.6; cursor: progress; }
+.studio-photo { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; }
+.studio-photo__label { display: grid; gap: 6px; flex: 1; font-size: 0.875rem; color: var(--muted); }
+.studio-photo progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; }
+.studio-photo progress::-webkit-progress-bar { background: var(--line); }
+.studio-photo progress::-webkit-progress-value { background: var(--brass); transition: width var(--dur-1) var(--ease); }
+.studio-photo progress::-moz-progress-bar { background: var(--brass); }
 /* "Save and share" (CON-19): the button, then the private link with its copy and WhatsApp actions */
 .studio-save { display: grid; gap: 12px; }
 .studio-save > .btn { justify-self: start; width: auto; }
