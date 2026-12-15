@@ -349,4 +349,7 @@ export const ORDERS: Record<string, string> = {
   "Photo de l'atelier, {step}": "Workshop photo, {step}",
   " (faite)": " (done)",
   "Inventaire du {date}": "Stock count of {date}",
+  "a créé la commande depuis la commande web {ref} ; {amount} y avaient été notés à la main sans moyen ni date, à enregistrer ici": "created the order from web order {ref}; {amount} had been typed there by hand with no method or date, to record here",
+  "a créé la commande depuis la commande web {ref}": "created the order from web order {ref}",
+  ": paiement par carte de {amount} reçu sur la boutique ({kind}, commande web {ref})": ": card payment of {amount} received in the shop ({kind}, web order {ref})",
 };
