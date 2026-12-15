@@ -1,7 +1,7 @@
 "use client";
 import { Camera, Check, FileText, PackageCheck, Pencil, Plus, Truck, X } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { checkLook, fieldLook, legendLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { ChoiceCards, checkLook, choiceGridLook, fieldLook, legendLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
 import { formatDay } from "@/lib/admin/time";
 import {
@@ -10,7 +10,7 @@ import {
 import { formatMAD, toInput } from "@/lib/money";
 import { Alert } from "../../../Alert";
 import { type DeliveryState, moveDelivery, saveDelivery, saveDeliveryPhoto, startUpload } from "../../deliveries/actions";
-import { Field, choiceCardLook, pairLook } from "../../deliveries/fields";
+import { Field, pairLook } from "../../deliveries/fields";
 import { shrink } from "./PhotoCard";
 
 export type Delivery = {
@@ -95,14 +95,13 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
         : <input type="hidden" name="order" value={orderId} />}
       <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0" ref={first} disabled={out}>
         <legend className={legendLook}>Comment ?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {(["van", "courier"] as Mode[]).map((m) => (
-            <label key={m} className={choiceCardLook}>
-              <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} />
-              <span>{MODE_LABEL[m]}</span>
-            </label>
-          ))}
-        </div>
+        <ChoiceCards
+          name="mode"
+          choices={(["van", "courier"] as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+          value={mode}
+          onChange={setMode}
+          className={choiceGridLook}
+        />
         {out && <input type="hidden" name="mode" value={mode} />}
       </fieldset>
 

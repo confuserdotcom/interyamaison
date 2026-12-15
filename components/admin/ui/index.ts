@@ -22,6 +22,7 @@ export { Sheet } from "./Sheet";
 export { StatusStepper } from "./StatusStepper";
 export { StickyAction } from "./StickyAction";
 export { cardLook, checkLook, chipLook, chipRowLook, dangerLook, fieldLook, legendLook, linkLook, metaLook, primaryLook, quietLook } from "./looks";
+export { ChoiceCards, choiceCardLook, choiceCardWithHintLook, choiceGridLook, type CardChoice } from "./choice-cards";
 export { FormSection, SaveBar } from "./FormSection";
 export { SubNav, type SubNavItem } from "./SubNav";
 export { openKeys, useListKeys } from "./useListKeys";

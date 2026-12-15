@@ -2,6 +2,7 @@
 import { Camera, LifeBuoy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
+import { ChoiceCards, choiceGridLook } from "@/components/admin/ui";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus } from "@/lib/aftersales/labels";
 import { toInput } from "@/lib/money";
 import { Alert } from "../../Alert";
@@ -59,14 +60,14 @@ export function CaseEdit({ c }: { c: { id: string; version: number; kind: CaseKi
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>Où en est le dossier ?</legend>
-        <div className="choices">
-          {(Object.keys(CASE_STATUS) as CaseStatus[]).map((s) => (
-            <label key={s} className="choice">
-              <input type="radio" name="status" value={s} checked={status === s} onChange={() => setStatus(s)} data-case-status-pick={s} />
-              <span>{CASE_STATUS[s]}</span>
-            </label>
-          ))}
-        </div>
+        <ChoiceCards
+          name="status"
+          value={status}
+          onChange={setStatus}
+          choices={(Object.keys(CASE_STATUS) as CaseStatus[]).map((s) => ({ value: s, label: CASE_STATUS[s] }))}
+          className={choiceGridLook}
+          perInput={Object.fromEntries((Object.keys(CASE_STATUS) as CaseStatus[]).map((s) => [s, { "data-case-status-pick": s }]))}
+        />
       </fieldset>
       <div className="grid-2">
         <label className="field">

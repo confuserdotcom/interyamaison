@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { formatMAD, toInput } from "@/lib/money";
 import { DEPOSIT_OUTCOME, ORDER_STATUS, ORDER_STEPS, PAY_KIND, PAY_METHOD, type DepositOutcome, type PayKind, type PayMethod } from "@/lib/quotes/labels";
 import { Alert } from "../../../Alert";
+import { ChoiceCards, choiceGridLook } from "@/components/admin/ui";
 import { type ActState, addOrderNote, cancelOrder, changePrice, courierPaid, logOrderReply, recordPayment, setOrderStep, voidPayment } from "../actions";
 
 const start: ActState = { seq: 0 };
@@ -61,14 +62,7 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>Quoi ?</legend>
-        <div className="choices">
-          {kinds.map((k) => (
-            <label key={k} className="choice">
-              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => pick(k)} />
-              <span>{PAY_KIND[k]}</span>
-            </label>
-          ))}
-        </div>
+        <ChoiceCards name="kind" choices={kinds.map((k) => ({ value: k, label: PAY_KIND[k] }))} value={kind} onChange={pick} className={choiceGridLook} />
       </fieldset>
       <div className="grid-2">
         <label className="field">
@@ -210,11 +204,7 @@ export function ManagerForms({ id, version, agreed, paid }: { id: string; versio
           {paid > 0 && (
             <fieldset className="stack-s">
               <legend>Le client a déjà payé {formatMAD(paid)}. Cet argent est :</legend>
-              <div className="choices">
-                {(Object.keys(DEPOSIT_OUTCOME) as DepositOutcome[]).map((k) => (
-                  <label key={k} className="choice"><input type="radio" name="outcome" value={k} required /><span>{DEPOSIT_OUTCOME[k]}</span></label>
-                ))}
-              </div>
+              <ChoiceCards name="outcome" choices={(Object.keys(DEPOSIT_OUTCOME) as DepositOutcome[]).map((k) => ({ value: k, label: DEPOSIT_OUTCOME[k] }))} className={choiceGridLook} inputProps={{ required: true }} />
               <p className="meta">Pour un remboursement, notez-le ensuite avec « Encaisser », « Remboursement ».</p>
             </fieldset>
           )}

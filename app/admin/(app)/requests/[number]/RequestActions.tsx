@@ -2,6 +2,7 @@
 import { CalendarCheck, FileText, Flag, Mail, MessageCircle, Phone, PhoneIncoming } from "lucide-react";
 import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
+import { ChoiceCards, choiceGridLook } from "@/components/admin/ui";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StickyAction } from "@/components/admin/ui/StickyAction";
 import { OUTCOME, STATUS, STATUSES, type Outcome } from "@/lib/requests/labels";
@@ -100,14 +101,14 @@ function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDo
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>Comment s&apos;est passé l&apos;appel ?</legend>
-        <div className="choices">
-          {(Object.keys(OUTCOME) as Outcome[]).map((o, i) => (
-            <label key={o} className="choice">
-              <input ref={i === 0 ? first : undefined} type="radio" name="outcome" value={o} checked={outcome === o} onChange={() => setOutcome(o)} />
-              <span>{OUTCOME[o]}</span>
-            </label>
-          ))}
-        </div>
+        <ChoiceCards
+          name="outcome"
+          value={outcome}
+          onChange={(o) => setOutcome(o as Outcome)}
+          choices={(Object.keys(OUTCOME) as Outcome[]).map((o) => ({ value: o, label: OUTCOME[o] }))}
+          className={choiceGridLook}
+          firstRef={first}
+        />
       </fieldset>
       {outcome === "call_back" && (
         <label className="field">
