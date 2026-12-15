@@ -47,6 +47,21 @@ sentry issue view INTERYA-1                       # one issue, with its trace
 sentry issue resolve INTERYA-1
 ```
 
+## Server `console.error` is an error report (CON-222)
+
+On the server, every `console.error` becomes a Sentry event (`captureConsoleIntegration` in `instrumentation.ts`), scrubbed like any other. Before this, Sentry kept these lines only as breadcrumbs and nobody was told. They are the failures that need a person: a card payment refused because the database failed (CON-192), a rate check that failed (CON-211, CON-205), the cron's money checks. So write `console.error` only for something someone must look at; use `console.warn` for the rest.
+
+Checked by `lib/observability/console.test.ts`.
+
+## Who is told
+
+Alert rule "Send a notification for high priority issues" (Sentry, Alerts) e-mails the members of the `interya` organisation when a new high-priority issue appears. A new error is high priority. Check it still exists with `sentry alert issues list interya/interya`.
+
+## Checked 2026-12-15
+
+- `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` set for Production and Preview, `SENTRY_AUTH_TOKEN` for Production (`vercel env ls production`, names only).
+- `sentry event analytics --period 14d`: 3 events accepted, none dropped. The live checks INTERYA-1 and INTERYA-2 (2026-12-10) arrived scrubbed.
+
 ## What leaves the site
 
 - **Off at the source:** user info, cookies, request bodies, query strings, local variables in stack frames, database query values, response headers. Request headers are limited to user-agent, accept-language and content-type.
