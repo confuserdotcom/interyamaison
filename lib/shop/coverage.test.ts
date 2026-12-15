@@ -106,10 +106,12 @@ describe("worklist item, and back as a batch item", () => {
   });
 
   test("a worklist item, completed with its file and hash, passes the batch checks", () => {
-    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    // Lune without its pictures, so it needs every shot (its test renders cover them all)
+    const lune = { ...SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!, images: [] };
     const items = coverage(lune).needs.map(worklistItem).map((it, i) => ({ ...it, file: `f${i}.png`, sha256: i.toString(16).padStart(64, "0") }));
     const files = new Map(items.map((it) => [it.file, { sha256: it.sha256, bytes: 10, w: it.w, h: it.h, format: "png" }]));
     const { errors, plan } = checkBatch({ pipeline: "test", version: "1", at: "2026-12-14T00:00:00Z", items }, [{ slug: lune.slug, data: lune }], files);
+    expect(items.length).toBeGreaterThan(0);
     expect(errors).toEqual([]);
     expect(plan).toHaveLength(items.length);
   });
