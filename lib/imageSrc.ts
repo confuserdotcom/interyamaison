@@ -13,3 +13,20 @@ export function skipOptimizer(src: string): boolean {
     return true;
   }
 }
+
+/** the widths next/image makes (next.config.ts images.deviceSizes, then Next's default imageSizes) */
+export const DEVICE_SIZES = [390, 640, 828, 1080, 1440, 1920, 2400];
+const ALL_SIZES = [16, 32, 48, 64, 96, 128, 256, 384, ...DEVICE_SIZES];
+
+/**
+ * The address the browser will ask for when this picture is shown `cssWidth` pixels wide: the
+ * smallest width next/image offers that covers it at the screen's density, as the browser picks
+ * from the srcset. Used to fetch the next picture early (on hover or focus of a choice), so the
+ * swap shows a picture already in the cache. The quality is Pic's (78).
+ */
+export function optimizedUrl(src: string, cssWidth: number, dpr = 1, quality = 78): string {
+  if (skipOptimizer(src)) return src;
+  const need = cssWidth * dpr;
+  const w = ALL_SIZES.find((s) => s >= need) ?? ALL_SIZES[ALL_SIZES.length - 1];
+  return `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=${quality}`;
+}

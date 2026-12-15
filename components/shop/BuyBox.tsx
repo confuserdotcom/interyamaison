@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Box, Check, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { type Product, finishOf } from "@/lib/shop/catalog";
 import { type Choices, choiceLabels, defaultChoices } from "@/lib/shop/choices";
@@ -15,7 +15,9 @@ import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
+import { galleryFor } from "@/lib/shop/images";
 import { type Configuration, type Moved, settle } from "@/lib/shop/rules";
+import { CONFIG_EVENT, PEEK_EVENT, announce } from "./configEvents";
 import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
 import { useDeal } from "./Deal";
@@ -49,7 +51,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const add = () => {
     lastAdded.current = key;
     cart.add({
-      kind: "product", slug: p.slug, variant, finish, ...(hasChoices ? { choices } : {}), ...productLineText(p, v, f, lang, choices), image: p.images[0]?.src,
+      kind: "product", slug: p.slug, variant, finish, ...(hasChoices ? { choices } : {}), ...productLineText(p, v, f, lang, choices), image: (galleryFor(p.images, { size: variant, finish, choices }).images[0] ?? p.images[0])?.src,
       qty, unit, ...(promotion ? { was, promo: promotion } : {}), estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
     });
     track("add_to_cart", { slug: p.slug, value: unit * qty });
@@ -66,18 +68,27 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   };
 
   // every pick goes through the product's rules: the value picked stays, a clashing one moves
-  const pick = (key: string, value: string) => {
+  const settled = (key: string, value: string) => {
     const now: Configuration = { size: variant, finish, choices };
     const next: Configuration = key === "size" ? { ...now, size: value } : key === "finish" ? { ...now, finish: value } : { ...now, choices: { ...choices, [key]: value } };
-    const s = settle(p, next, key);
+    return settle(p, next, key);
+  };
+  // the gallery shows what is chosen (configEvents.ts); the 3D link goes with it for "see it in 3D"
+  const tell = (type: typeof CONFIG_EVENT | typeof PEEK_EVENT, c: Configuration) =>
+    announce(type, { configuration: c, studio: studioQuery(p, c.size, c.finish, qty, c.choices) });
+  const pick = (key: string, value: string) => {
+    const s = settled(key, value);
     setVariant(s.configuration.size);
     setChoices(s.configuration.choices);
     setMoved(s.moved);
-    if (s.configuration.finish && s.configuration.finish !== finish) {
-      setFinish(s.configuration.finish);
-      window.dispatchEvent(new CustomEvent("product:finish", { detail: s.configuration.finish }));
-    }
+    if (s.configuration.finish) setFinish(s.configuration.finish);
+    tell(CONFIG_EVENT, s.configuration);
   };
+  // the quantity is in the 3D link too: the gallery's "see it in 3D" keeps up with it
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (qty > 1) tell(CONFIG_EVENT, { size: variant, finish, choices }); }, [qty]);
+  // a choice under the pointer or the focus: the gallery fetches its picture before the click
+  const peek = (key: string, value: string) => () => tell(PEEK_EVENT, settled(key, value).configuration);
   const pickFinish = (id: string) => pick("finish", id);
 
   // the moved choice in the client's words: "Anti-fog: Without."
@@ -113,8 +124,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <legend>{t.finish} : <b>{f?.label[lang]}</b>{f?.delta ? ` (+${mad(f.delta, lang)})` : ""}</legend>
           <div className="opt-row">
             {p.finishes.map((x) => (
-              <label key={x.id} className="swatch" title={x.label[lang]}>
-                <input type="radio" name="finish" checked={finish === x.id} onChange={() => pickFinish(x.id)} aria-label={x.label[lang]} />
+              <label key={x.id} className="swatch" title={x.label[lang]} onPointerEnter={peek("finish", x.id)}>
+                <input type="radio" name="finish" checked={finish === x.id} onChange={() => pickFinish(x.id)} onFocus={peek("finish", x.id)} aria-label={x.label[lang]} />
                 <span><i style={{ background: x.swatch }} /></span>
               </label>
             ))}
@@ -132,13 +143,13 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
               {g.values.map((x) => {
                 const choose = () => pick(g.id, x.id);
                 return swatches ? (
-                  <label key={x.id} className="swatch" title={x.label[lang]}>
-                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={choose} aria-label={x.label[lang]} />
+                  <label key={x.id} className="swatch" title={x.label[lang]} onPointerEnter={peek(g.id, x.id)}>
+                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={choose} onFocus={peek(g.id, x.id)} aria-label={x.label[lang]} />
                     <span><i style={{ background: x.swatch }} /></span>
                   </label>
                 ) : (
-                  <label key={x.id} className="opt-btn">
-                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={choose} />
+                  <label key={x.id} className="opt-btn" onPointerEnter={peek(g.id, x.id)}>
+                    <input type="radio" name={`opt-${g.id}`} checked={cur?.id === x.id} onChange={choose} onFocus={peek(g.id, x.id)} />
                     <span>{x.label[lang]}{x.delta ? ` +${mad(x.delta, lang)}` : ""}</span>
                   </label>
                 );
@@ -153,8 +164,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <legend>{t.size}</legend>
           <div className="opt-row">
             {p.variants.map((x) => (
-              <label key={x.id} className="opt-btn">
-                <input type="radio" name="variant" checked={variant === x.id} onChange={() => pick("size", x.id)} />
+              <label key={x.id} className="opt-btn" onPointerEnter={peek("size", x.id)}>
+                <input type="radio" name="variant" checked={variant === x.id} onChange={() => pick("size", x.id)} onFocus={peek("size", x.id)} />
                 <span>{x.label[lang]}</span>
               </label>
             ))}

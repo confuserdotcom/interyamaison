@@ -1,0 +1,85 @@
+// ADR 0013 and 0015 in the browser: the product page shows the pictures of the chosen configuration.
+// The test mirror "Lune" carries Blender test renders (lib/shop/testRenders.ts): one packshot, angle
+// and macro per LED tone, one room shot per size and tone. The gallery must show only pictures that
+// match the choice, swap them when the client changes it, say "illustration", and the cart line must
+// carry the matching picture. Needs no database: the test data in the code is enough.
+//   npx next dev --webpack -p 3165 && node scripts/e2e/product-pictures.mjs http://localhost:3165 390 844 [shots-folder]
+import "../catalogue/ts.mjs";
+import { checker, open, sleep } from "./browser.mjs";
+
+const { SEED_PRODUCTS } = await import("@/lib/shop/catalog");
+const { galleryFor } = await import("@/lib/shop/images");
+
+const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
+const w = Number(W), h = Number(H);
+const tag = `${w}px`;
+const { check, done } = checker();
+const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led");
+
+// what the page should show for a configuration, computed by the same function, in order
+const expected = (size, finish) => galleryFor(lune.images, { size, finish, choices: { antifog: "no" } }).images.map((i) => i.src);
+// what the page shows: the source behind each next/image URL of the main track
+const shown = (b) => b.ev(`[...document.querySelectorAll(".gal-track img")].map((i) => {
+  const u = new URL(i.currentSrc || i.src, location.href);
+  return u.pathname === "/_next/image" ? u.searchParams.get("url") : u.pathname;
+})`);
+const pick = async (b, name, n) => {
+  await b.ev(`document.querySelectorAll('input[name="${name}"]')[${n}].closest("label").click()`);
+  await sleep(400);
+};
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const b = await open(w, h);
+try {
+  for (const lang of ["fr", "en"]) {
+    await b.go(`${base}/${lang}/produit/miroir-rond-led`);
+    await b.wait(`document.querySelectorAll(".gal-track img").length > 0 && document.querySelectorAll('input[name="finish"]').length === 2`, 30000);
+    await b.ev(`localStorage.removeItem("interya-cart-v1")`);
+
+    const open0 = await shown(b);
+    check(same(open0, expected("60", "warm")), `${tag} ${lang}: opens on the warm 60 cm pictures (${open0.length})`);
+    check(open0.every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: only test renders, no stock picture`);
+    check(await b.ev(`document.querySelector(".gal-caption[role=status]").hidden`), `${tag} ${lang}: no "no exact picture" line when one exists`);
+    const alt = await b.ev(`document.querySelector(".gal-track img").alt`);
+    check(lang === "fr" ? /illustration.*rendu de test/.test(alt) : /illustration.*test render/.test(alt), `${tag} ${lang}: the alt text says illustration and test render`);
+    check(await b.ev(`!!document.querySelector(".gal .pic")?.style.backgroundColor`), `${tag} ${lang}: the picture's colour shows while it loads`);
+
+    // neutral LED: every picture swaps to the neutral ones
+    await pick(b, "finish", 1);
+    const neutral = await shown(b);
+    check(same(neutral, expected("60", "neutral")), `${tag} ${lang}: neutral LED swaps the pictures`);
+    check(!neutral.some((s) => open0.includes(s)), `${tag} ${lang}: no warm picture stays`);
+    if (shots) await b.shot(`${shots}/product-pictures-${lang}-${w}-neutral.png`, { full: false });
+
+    // 100 cm: the studio shots stay, the room shot follows the size
+    await pick(b, "variant", 2);
+    const big = await shown(b);
+    check(same(big, expected("100", "neutral")), `${tag} ${lang}: 100 cm shows its own room picture`);
+    check(big.filter((s) => !neutral.includes(s)).length === 1, `${tag} ${lang}: only the room picture changed with the size`);
+
+    // anti-fog does not show in pictures: nothing changes
+    await pick(b, "opt-antifog", 1);
+    check(same(await shown(b), big), `${tag} ${lang}: anti-fog (invisible in pictures) keeps the pictures`);
+
+    await b.ev(`document.querySelector(".buy-add").click()`);
+    await sleep(500);
+    const line = await b.ev(`JSON.parse(localStorage.getItem("interya-cart-v1") ?? "[]").at?.(-1) ?? JSON.parse(localStorage.getItem("interya-cart-v1") ?? "{}").lines?.at(-1)`);
+    check(line?.image === big[0], `${tag} ${lang}: the cart line pictures the chosen look (${line?.image})`);
+
+    check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${lang}: no sideways scroll`);
+    if (shots) await b.shot(`${shots}/product-pictures-${lang}-${w}.png`, { full: false });
+  }
+
+  // a product with no picture of the chosen finish: the closest pictures, a line, a 3D link
+  await b.go(`${base}/fr/produit/miroir-ondule-sur-pied`);
+  await b.wait(`document.querySelectorAll(".gal-track img").length > 0`, 30000);
+  if (await b.ev(`document.querySelectorAll('input[name="finish"]').length > 1`)) {
+    await pick(b, "finish", 1);
+    const cap = await b.ev(`(() => { const c = document.querySelector(".gal-caption[role=status]"); return c.hidden ? null : c.textContent; })()`);
+    const pics = await b.ev(`document.querySelectorAll(".gal-track img").length`);
+    check(pics > 0 && (cap === null || /Pas encore de visuel de ce choix exact/.test(cap)), `${tag}: no exact picture never empties the gallery (${pics} pictures, line: ${cap})`);
+  }
+} finally {
+  b.close();
+}
+process.exit(done() ? 1 : 0);

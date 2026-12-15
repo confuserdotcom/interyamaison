@@ -1,25 +1,37 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ViewTransition } from "react";
 import { Pic } from "@/components/site/Pic";
+import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { imgShows, isIllustration } from "@/lib/shop/images";
+import { PLACEHOLDER, galleryFor, isIllustration } from "@/lib/shop/images";
+import type { Configuration } from "@/lib/shop/rules";
 import type { Locale } from "@/lib/site";
+import { CONFIG_EVENT, type ConfigDetail, PEEK_EVENT } from "./configEvents";
 import { Lightbox } from "./Lightbox";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * The product photos (decision 9A): one large picture with a rail of thumbnails beside it on a
- * computer, a swipe strip with dots on a phone; a click opens the full-screen lightbox. Picking a
- * finish in the buy box shows that finish's photo, or says it is still to come.
+ * computer, a swipe strip with dots on a phone; a click opens the full-screen lightbox.
+ * It shows only the pictures of what is chosen in the buy box (ADR 0013, galleryFor): a picture of
+ * another finish or size never shows. With no picture of the exact choice yet, it says so and
+ * offers the 3D studio. `opening` is the configuration the buy box opens on, so the server's HTML
+ * already holds the right pictures.
  */
-export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; slug: string }) {
+export function Gallery({ images: all, lang, slug, opening, studio: openingStudio }: { images: Img[]; lang: Locale; slug: string; opening: Configuration; studio: string | null }) {
   const t = shopCopy[lang].product;
+  const [config, setConfig] = useState<ConfigDetail>({ configuration: opening, studio: openingStudio });
+  // nothing of this choice at all: the placeholder, and the caption offers the 3D studio
+  const { images, exact } = useMemo(() => {
+    const g = galleryFor(all, config.configuration);
+    return g.images.length ? g : { images: [PLACEHOLDER], exact: false };
+  }, [all, config]);
   const [i, setI] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
-  const [missing, setMissing] = useState(false);
   const track = useRef<HTMLUListElement>(null);
   // while a programmatic scroll runs, the dots follow the target, not the frames in between
   const target = useRef<number | null>(null);
@@ -28,8 +40,6 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
   const sizes = "(min-width:901px) 52vw, 100vw";
   // AI pictures and renders are labelled as illustrations (decision 14A, ADR 0013)
   const illustrative = images.some(isIllustration);
-  // a picture's finish is in shows (ADR 0013), or in the older single finish field; imgShows reads both
-  const byFinish = images.some((im) => imgShows(im).finish);
 
   const unlock = () => { target.current = null; clearTimeout(timer.current); };
 
@@ -50,19 +60,29 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
     timer.current = setTimeout(unlock, calm() ? 50 : 900);
   };
 
-  // the buy box announces a finish; show its photo when there is one
+  // the buy box announces each settled choice: show its pictures, from the first
   useEffect(() => {
-    const onFinish = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail;
-      const k = images.findIndex((im) => imgShows(im).finish === id);
-      setMissing(byFinish && k < 0);
-      go(k < 0 ? 0 : k);
+    const onConfig = (e: Event) => setConfig((e as CustomEvent<ConfigDetail>).detail);
+    // a choice about to be made: fetch its first picture at the size the browser will ask for
+    const onPeek = (e: Event) => {
+      const lead = galleryFor(all, (e as CustomEvent<ConfigDetail>).detail.configuration).images[0];
+      const box = track.current?.getBoundingClientRect().width;
+      if (lead && box) new Image().src = optimizedUrl(lead.src, box, window.devicePixelRatio || 1);
     };
-    window.addEventListener("product:finish", onFinish);
-    return () => { window.removeEventListener("product:finish", onFinish); clearTimeout(timer.current); };
-    // go only reads refs and setI
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, byFinish]);
+    window.addEventListener(CONFIG_EVENT, onConfig);
+    window.addEventListener(PEEK_EVENT, onPeek);
+    return () => { window.removeEventListener(CONFIG_EVENT, onConfig); window.removeEventListener(PEEK_EVENT, onPeek); clearTimeout(timer.current); };
+  }, [all]);
+
+  // new pictures: back to the first one, without a slide across pictures that left
+  // (the index resets during render, React's way to adjust state when a prop changes; the scroll is an effect)
+  const set = `${images[0]?.src}|${n}`;
+  const [shownSet, setShownSet] = useState(set);
+  if (shownSet !== set) { setShownSet(set); setI(0); }
+  useEffect(() => {
+    unlock();
+    track.current?.scrollTo({ left: 0, behavior: "auto" });
+  }, [set]);
 
   return (
     <div className="gal" data-single={n < 2 || undefined}>
@@ -71,7 +91,7 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
           {images.map((im, k) => (
             <li key={im.src}>
               <button type="button" aria-current={k === i} aria-label={t.photo(k + 1, n)} onClick={() => go(k)}>
-                <Pic src={im.src} alt="" w={im.w} h={im.h} sizes="80px" />
+                <Pic src={im.src} alt="" w={im.w} h={im.h} sizes="80px" bg={im.bg} />
               </button>
             </li>
           ))}
@@ -80,7 +100,7 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
       <div className="gal-main">
         <ul className="gal-track" ref={track} onScroll={onScroll} onScrollEnd={unlock}>
           {images.map((im, k) => {
-            const pic = <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} />;
+            const pic = <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} bg={im.bg} />;
             return (
               <li key={im.src} aria-hidden={k !== i || undefined}>
                 <button type="button" className="gal-zoom" tabIndex={k === i ? 0 : -1} onClick={() => setOpen(k)}>
@@ -98,7 +118,9 @@ export function Gallery({ images, lang, slug }: { images: Img[]; lang: Locale; s
             ))}
           </div>
         )}
-        {missing && <p className="gal-caption" role="status">{t.noFinishPhoto}</p>}
+        <p className="gal-caption" role="status" hidden={exact || undefined}>
+          {!exact && <>{t.noExactPhoto}{config.studio && <> <Link className="link" href={`/${lang}/configurateur?${config.studio}`}>{t.view3d}</Link></>}</>}
+        </p>
         {illustrative && <p className="gal-caption">{t.aiLabel}</p>}
       </div>
       <Lightbox
