@@ -1,6 +1,6 @@
 /**
  * A radio group drawn as cards (CON-130). One card per option: the dot and the label sit on one
- * line, the card 44 px tall on a phone so the thumb lands on it. The old `.choice` markup let the
+ * line, the card 44 px tall at every width (the e2e touch rule checks desktop too). The old `.choice` markup let the
  * dot wrap onto its own line, glued to the card's corner, which read as broken and cramped.
  *
  * It stays a real radio group: native inputs sharing a name, inside the page's own <fieldset> and
@@ -19,7 +19,7 @@ import { cn } from "@/lib/admin/cn";
 
 /** one card, no hint: dot and label on one line, centred */
 export const choiceCardLook =
-  "flex min-h-11 cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-sm transition-colors hover:bg-[var(--color-overlay-hover)] md:min-h-9 has-[:checked]:border-[var(--color-border-emphasized)] has-[:checked]:bg-[var(--color-background-muted)] has-[:checked]:font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 [&>input]:m-0 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
+  "flex min-h-11 cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-sm transition-colors hover:bg-[var(--color-overlay-hover)] has-[:checked]:border-[var(--color-border-emphasized)] has-[:checked]:bg-[var(--color-background-muted)] has-[:checked]:font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 [&>input]:m-0 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
 
 /** one card with a hint: the line becomes two, the words stay centred, the card grows by its content */
 export const choiceCardWithHintLook = cn(
