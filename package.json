@@ -36,6 +36,7 @@
     "check:tokens": "node scripts/check-admin-tokens.mjs",
     "docs": "node scripts/docs/serve.mjs",
     "gen:caps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-caps.mts",
+    "e2e:admin-smoke": "npm run db:seed-users && node scripts/e2e/admin-smoke.mjs http://localhost:3112",
     "e2e:admin": "node scripts/e2e/admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/admin.mjs http://localhost:3112 390 844",
     "e2e:requests": "npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844",
     "e2e:paylinks": "npm run db:seed-users && node scripts/e2e/paylinks.mjs http://localhost:3112 1440 900 && node scripts/e2e/paylinks.mjs http://localhost:3112 390 844",

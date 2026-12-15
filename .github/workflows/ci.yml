@@ -113,3 +113,6 @@ jobs:
           # sizes (CON-143). The script signs in twice and the two-step code of one 30 s window
           # is refused a second time, so it leaves 30 s between the desktop run and the phone run.
           npm run e2e:rowclick
+          # Today, Orders, one order, Quotes and Settings at both sizes: an admin page broken by a pull
+          # request fails here, not in the nightly run the next morning (CON-214). About a minute.
+          npm run e2e:admin-smoke
