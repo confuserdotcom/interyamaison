@@ -103,10 +103,10 @@ describe("shop_cmi_short: the hourly check", () => {
   test("finds an order showing less than CMI took, and ignores one paid more by cash", async () => {
     const ref = await shopOrder();
     expect((await pay(ref, 90000, tx())).data).toBe("recorded");
-    // a manual edit that lost the card money
+    // a direct database edit that lost the card money (staff can no longer write `paid`, CON-52)
     await service().from("shop_orders").update({ paid: 0 }).eq("ref", ref);
     expect(await short()).toContain(ref);
-    // cash on delivery typed by staff on top of the card deposit: fine
+    // more than the card money (cash on delivery on top of the deposit): fine
     await service().from("shop_orders").update({ paid: 4250 }).eq("ref", ref);
     expect(await short()).not.toContain(ref);
   });

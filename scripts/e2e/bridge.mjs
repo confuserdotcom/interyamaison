@@ -28,7 +28,7 @@ const { error: insErr } = await db.from("shop_orders").insert({
     { id: "l1", kind: "custom", title: "Néon sur mesure", detail: "« salam », 90 cm", qty: 1, unit: 1800, estimate: true, madeToOrder: true, fragile: false, config: { type: "neon", query: "type=neon&t=salam&w=90" } },
     { id: "l2", kind: "product", slug: "miroir-arche", variant: "60x90", title: "Miroir Arche", detail: "60 × 90 cm", qty: 2, unit: 1200, estimate: false, madeToOrder: false, fragile: true },
   ],
-  subtotal: 4200, delivery: 50, total: 4250, deposit: 900, paid: 900,
+  subtotal: 4200, delivery: 50, total: 4250, deposit: 900,
 });
 if (insErr) throw new Error(`web order: ${insErr.message}`);
 
@@ -92,10 +92,28 @@ await b.click(`${row(ref)} a.dt-main`);
 check(await b.wait(`location.pathname === "/admin/commandes/${ref}"`, 15000), `${tag} list: the row opens the web order`);
 
 await b.go(`${base}/admin/commandes/${ref}`);
+// one money ledger (CON-52): staff record the cash deposit with its method and date; it is a payments row
+check(await b.wait("!!document.querySelector('[data-shop-pay]')"), `${tag} pay: the web order offers "Encaisser"`);
+await b.click("[data-shop-pay]");
+check(await b.wait("!!document.querySelector('[data-shop-payment-form] input[name=amount]')"), `${tag} pay: the form opens`);
+check(await b.ev(`document.querySelector('[data-shop-payment-form] input[name=amount]').value.replace(/\\s/g, '') === '900'`), `${tag} pay: it starts at the deposit due`);
+check(await b.ev(`![...document.querySelectorAll('[data-shop-payment-form] select[name=method] option')].some((o) => o.value === 'cmi')`), `${tag} pay: card is not typed by hand`);
+await screenRules(b, "payment form");
+await b.click("[data-shop-payment-form] button.btn:not(.btn-quiet)");
+check(await b.wait("!!document.querySelector('[data-shop-payments] li[data-payment=deposit]')", 15000), `${tag} pay: the deposit is listed`);
+const { data: shopRow } = await db.from("shop_orders").select("id, paid, status").eq("ref", ref).single();
+const { data: pays } = await db.from("payments").select("kind, method, amount_c, order_id").eq("shop_order_id", shopRow.id);
+check(shopRow.paid === 900 && shopRow.status === "deposit_paid", `${tag} pay: paid and step follow the ledger`);
+check(pays.length === 1 && pays[0].kind === "deposit" && pays[0].method === "cash" && pays[0].amount_c === 90000 && pays[0].order_id === null, `${tag} pay: one cash deposit row`);
+check(!(await b.ev("!!document.querySelector('input[name=paid], select[name=payment_status]')")), `${tag} pay: paid total and payment status are no longer typed by hand`);
+check(await b.wait("document.querySelector('select[name=status]')?.value === 'deposit_paid'"), `${tag} pay: the follow-up form shows the new step, not the old one`);
+check(!(await b.ev("/MAD/.test(document.querySelector('[data-shop-payments]').textContent)")), `${tag} pay: amounts in DH, like the rest of the page`);
+
 check(await b.wait("!!document.querySelector('#convert-title')"), `${tag}: the web order offers the atelier order`);
 check(await b.ev(`document.querySelector('[aria-labelledby=convert-title]').textContent.replace(/\\s/g, '').includes('4250')`), `${tag}: the offer states the total`);
 check(await b.ev(`/estimé/i.test(document.querySelector('[aria-labelledby=convert-title]').textContent)`), `${tag}: the offer warns about the estimated price`);
-check(await b.ev(`/déjà encaissés/.test(document.querySelector('[aria-labelledby=convert-title]').textContent)`), `${tag}: the offer flags the money taken online`);
+check(await b.ev("document.querySelectorAll('[aria-labelledby=convert-title]').length === 1"), `${tag}: one convert offer after the payment, not a stale copy`);
+check(await b.ev(`/rien à retaper/.test(document.querySelector('[aria-labelledby=convert-title]').textContent)`), `${tag}: the offer says the money moves with its payments`);
 await screenRules(b, "web order");
 await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-before-${w}.png`, { full: true });
 
@@ -111,7 +129,9 @@ check(items.reduce((s, i) => s + i.qty * i.unit_c, 0) === o.agreed_c && items.le
 check(c.name === `Bridge ${w}` && c.phone === `+2126${local}`, `${tag}: the client is the web buyer, phone in E.164`);
 check(o.note.includes(ref), `${tag}: the atelier order names the web order`);
 const { data: ev } = await db.from("order_events").select("meta").eq("order_id", o.id).eq("kind", "created").single();
-check(ev.meta.shop_order === ref && ev.meta.web_paid_c === 90000, `${tag}: the money taken online is kept on the event`);
+check(ev.meta.shop_order === ref && ev.meta.web_paid_c === 90000 && ev.meta.web_unrecorded_c === 0, `${tag}: the money taken online is kept on the event`);
+const { data: linked } = await db.from("payments").select("order_id").eq("shop_order_id", o.shop_order_id);
+check(linked.length === 1 && linked[0].order_id === o.id, `${tag}: the deposit row now belongs to ${number} too, not copied`);
 
 // the second person, on the old page, converts too: same atelier order, nothing new
 await late.click("[aria-labelledby=convert-title] button");
@@ -122,7 +142,8 @@ late.close();
 await b.go(`${base}/admin/commandes/${ref}`);
 check(await b.wait(`!!document.querySelector('a[href="/admin/orders/${number}"]')`), `${tag}: the web order links to ${number}`);
 check(!(await b.ev("!!document.querySelector('#convert-title')")), `${tag}: no second conversion is offered`);
-check(await b.ev(`/déjà encaissés/.test(document.querySelector('[aria-labelledby=atelier-title]').textContent)`), `${tag}: the money taken online is flagged`);
+check(await b.ev(`/se suivent maintenant dans la commande atelier/.test(document.querySelector('[data-shop-payments]').textContent)`), `${tag}: payments now point to the atelier order`);
+check(!(await b.ev("!!document.querySelector('[data-shop-pay]')")), `${tag}: no "Encaisser" on a converted web order`);
 await screenRules(b, "converted");
 
 // in the list, the converted order shows once: as the atelier order, not as the web one

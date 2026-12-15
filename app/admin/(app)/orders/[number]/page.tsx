@@ -309,7 +309,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   const kind = lab(PAY_KIND, m.kind).toLowerCase();
                   const what =
                     e.kind === "created" && client ? t("a accepté le devis {quote} sur son lien de suivi", { quote: String(m.quote) })
-                    : e.kind === "created" ? (m.quote ? t("a créé la commande depuis le devis {quote}", { quote: String(m.quote) }) : t("a créé la commande"))
+                    : e.kind === "created" ? (m.quote ? t("a créé la commande depuis le devis {quote}", { quote: String(m.quote) })
+                      : m.shop_order ? (Number(m.web_unrecorded_c) > 0
+                        ? t("a créé la commande depuis la commande web {ref} ; {amount} y avaient été notés à la main sans moyen ni date, à enregistrer ici", { ref: String(m.shop_order), amount: formatMAD(Number(m.web_unrecorded_c)) })
+                        : t("a créé la commande depuis la commande web {ref}", { ref: String(m.shop_order) }))
+                      : t("a créé la commande"))
                     : e.kind === "email" && auto ? t("a prévenu le client par e-mail : « {stage} »", { stage: lab(ORDER_STATUS, m.stage) })
                     : e.kind === "pay_link" && client ? t("a demandé à payer par carte : lien de {amount} ({kind})", { amount, kind })
                     : e.kind === "step" ? (m.done ? t("a fini « {step} » ({item})", { step: lab(STEP_LABEL, m.step), item: String(m.item) }) : t("a rouvert « {step} » ({item})", { step: lab(STEP_LABEL, m.step), item: String(m.item) }))
@@ -318,6 +322,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     : e.kind === "status" ? t("l'a passée à « {stage} »", { stage: lab(ORDER_STATUS, m.to) })
                     : e.kind === "due" ? (m.to ? t("a promis la date du {date}", { date: formatDay(String(m.to)) }) : t("a retiré la date promise"))
                     : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? t("a noté un remboursement de {amount}", { amount }) : t("a noté {amount} ({kind}, {method})", { amount, kind, method: lab(PAY_METHOD, m.method).toLowerCase() }))
+                    : e.kind === "payment" && m.method === "cmi" && m.web ? t(": paiement par carte de {amount} reçu sur la boutique ({kind}, commande web {ref})", { amount, kind, ref: String(m.oid) })
                     : e.kind === "payment" && m.method === "cmi" ? (m.late
                       ? t(": paiement par carte de {amount} reçu ({kind}, lien {link}), sur un lien annulé : à rembourser si besoin", { amount, kind, link: String(m.oid) })
                       : t(": paiement par carte de {amount} reçu ({kind}, lien {link})", { amount, kind, link: String(m.oid) }))
