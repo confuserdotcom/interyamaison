@@ -1479,3 +1479,21 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .promo-banner p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 16px; margin: 0 auto; max-width: 1440px; padding: 8px clamp(16px, 4vw, 56px); text-align: center; }
 .promo-banner-link { color: var(--brass-light); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width: 1025px) { .promo-banner-link { min-height: 0; } }
+
+/* Loading shapes for the public pages (CON-197): plaster blocks where photos and text will be.
+   Hidden for the first 300 ms so a fast page never flashes them; no shimmer, so nothing moves. */
+.page-skel { min-height: 100svh; animation: page-skel-in 0.2s var(--ease) 0.3s both; }
+@keyframes page-skel-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .page-skel { animation-duration: 0.01s; } }
+.page-skel-head { height: 72px; border-bottom: 1px solid var(--line); }
+.page-skel-block, .page-skel-line { display: block; background: var(--surface); }
+.page-skel-line { height: 14px; margin-top: 12px; width: 100%; }
+.page-skel-line--short { width: 55%; }
+.page-skel-line--title { height: 40px; width: 70%; margin-top: 0; margin-bottom: 24px; }
+.page-skel-hero { min-height: clamp(380px, 58svh, 620px); background: var(--surface); }
+.page-skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 40px var(--gutter); padding-block: 48px var(--section); }
+.page-skel-card { aspect-ratio: 4 / 5; }
+.page-skel-split { display: grid; gap: 32px; padding-block: 32px var(--section); }
+@media (min-width: 1025px) { .page-skel-split { grid-template-columns: 7fr 5fr; gap: var(--gutter); } }
+.page-skel-photo { aspect-ratio: 1; }
+.page-skel-buy { height: 52px; margin-top: 32px; }
