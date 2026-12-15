@@ -1,4 +1,6 @@
 "use client";
+import { fr } from "@/lib/admin/i18n/core";
+import { useT } from "@/app/admin/Providers";
 import { Banknote, Flag, Hammer, MessageCircle, PackageCheck, Star, Truck, Wrench } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useActionState, useState, useTransition } from "react";
@@ -33,6 +35,7 @@ export function OrderHeader({ id, version, title, subtitle, status, next, from, 
   review: string | null;
   manager: boolean;
 }) {
+  const t = useT();
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string>();
   const [, run] = useTransition();
@@ -41,7 +44,7 @@ export function OrderHeader({ id, version, title, subtitle, status, next, from, 
   const primary =
     next?.kind === "payment" ? (
       <button type="button" className="btn" data-next="payment" aria-expanded={paying} onClick={() => setPaying(!paying)}>
-        {icon(Banknote)}{next.deposit ? "Encaisser l'acompte" : "Encaisser le solde"}
+        {icon(Banknote)}{next.deposit ? t("Encaisser l'acompte") : t("Encaisser le solde")}
       </button>
     ) : next?.kind === "status" ? (
       <form action={move}>
@@ -51,36 +54,37 @@ export function OrderHeader({ id, version, title, subtitle, status, next, from, 
         <input type="hidden" name="status" value={next.to} />
         <input type="hidden" name="due_on" value={due} />
         <button className="btn" disabled={moving} data-next="status" data-to={next.to} data-agent-confirm>
-          {next.to === "ready" ? <>{icon(PackageCheck)}Marquer prête</>
-            : from === "on_hold" ? <>{icon(Hammer)}Reprendre la fabrication</>
-            : <>{icon(Hammer)}Lancer la fabrication</>}
+          {next.to === "ready" ? <>{icon(PackageCheck)}{t("Marquer prête")}</>
+            : from === "on_hold" ? <>{icon(Hammer)}{t("Reprendre la fabrication")}</>
+            : <>{icon(Hammer)}{t("Lancer la fabrication")}</>}
         </button>
       </form>
     ) : next?.kind === "delivery" ? (
       <Link className="btn" href="?tab=livraison#livraison" data-next="delivery">
-        {icon(Truck)}{delivering ? "Voir la livraison" : "Planifier la livraison"}
+        {icon(Truck)}{delivering ? t("Voir la livraison") : t("Planifier la livraison")}
       </Link>
     ) : next?.kind === "review" && review ? (
       <a className="btn btn-wa" href={review} target="_blank" rel="noopener" data-next="review" data-agent-confirm
         onClick={() => run(async () => setError((await logOrderReply(id, "whatsapp", "Avis demandé sur WhatsApp")).error))}>
-        {icon(Star)}Demander un avis
+        {icon(Star)}{t("Demander un avis")}
+
       </a>
     ) : null;
 
   const items: ActionMenuItem[] = [];
   if (reminder && pay.left > 0) {
-    const what = pay.depositLeft > 0 ? "Rappel de l'acompte" : "Rappel du solde";
+    const what = pay.depositLeft > 0 ? "Rappel de l'acompte" : fr("Rappel du solde");
     items.push({
-      id: "remind", label: pay.depositLeft > 0 ? "Rappeler l'acompte sur WhatsApp" : "Rappeler le solde sur WhatsApp", icon: icon(MessageCircle),
+      id: "remind", label: pay.depositLeft > 0 ? "Rappeler l'acompte sur WhatsApp" : fr("Rappeler le solde sur WhatsApp"), icon: icon(MessageCircle),
       href: reminder, onClick: () => run(async () => setError((await logOrderReply(id, "whatsapp", what)).error)),
     });
   }
   if (next?.kind !== "payment" && (pay.left > 0 || pay.manager)) {
-    items.push({ id: "pay", label: pay.left > 0 ? "Noter un paiement" : "Noter un remboursement", icon: icon(Banknote), onClick: () => setPaying(true) });
+    items.push({ id: "pay", label: pay.left > 0 ? fr("Noter un paiement") : fr("Noter un remboursement"), icon: icon(Banknote), onClick: () => setPaying(true) });
   }
   if (items.length) items.push({ type: "divider" });
-  items.push({ id: "step", label: "Changer l'étape ou la date promise", icon: icon(Flag), href: "#suivi" });
-  if (manager) items.push({ id: "manager", label: "Changer le prix ou annuler", icon: icon(Wrench), href: "#gerant" });
+  items.push({ id: "step", label: fr("Changer l'étape ou la date promise"), icon: icon(Flag), href: "#suivi" });
+  if (manager) items.push({ id: "manager", label: fr("Changer le prix ou annuler"), icon: icon(Wrench), href: "#gerant" });
 
   return (
     <>

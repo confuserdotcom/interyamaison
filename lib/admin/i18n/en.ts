@@ -1,5 +1,6 @@
 import { SHARED } from "./en/shared";
 import { INBOX } from "./en/inbox";
+import { ORDERS } from "./en/orders";
 
 /**
  * English for every French text in the admin, keyed by the French exactly as written in the code
@@ -9,4 +10,5 @@ import { INBOX } from "./en/inbox";
 export const EN: Record<string, string> = {
   ...SHARED,
   ...INBOX,
+  ...ORDERS,
 };

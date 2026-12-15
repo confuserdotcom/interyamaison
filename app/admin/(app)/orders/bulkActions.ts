@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { todayLocal } from "@/lib/admin/time";
@@ -26,13 +27,13 @@ export type PlanResult = { planned: number; failed: { id: string; error: string 
 export async function planDeliveries(ids: unknown, plan: unknown): Promise<PlanResult> {
   await requireCan("deliveries.write");
   const list = Ids.safeParse(ids);
-  if (!list.success) return { error: "Sélection invalide. Rechargez la page." };
+  if (!list.success) return { error: fr("Sélection invalide. Rechargez la page.") };
   const p = bulkPlan(plan, todayLocal());
   if ("error" in p) return { error: p.error };
 
   const sb = await supabaseServer();
   const { data, error } = await sb.from("orders").select("id, number, status").in("id", list.data);
-  if (error) return { error: "Les commandes n'ont pas pu être lues. Réessayez." };
+  if (error) return { error: fr("Les commandes n'ont pas pu être lues. Réessayez.") };
   const byId = new Map((data ?? []).map((o) => [o.id as string, o as { id: string; number: string; status: string }]));
 
   const failed: { id: string; error: string }[] = [];
@@ -40,11 +41,11 @@ export async function planDeliveries(ids: unknown, plan: unknown): Promise<PlanR
   for (const id of list.data) {
     const o = byId.get(id);
     if (!o) {
-      failed.push({ id, error: "Cette commande n'existe plus." });
+      failed.push({ id, error: fr("Cette commande n'existe plus.") });
       continue;
     }
     if (o.status !== "ready") {
-      failed.push({ id, error: "Elle n'est plus « Prête »." });
+      failed.push({ id, error: fr("Elle n'est plus « Prête ».") });
       continue;
     }
     const { error: e } = await sb.rpc("save_delivery", { p_id: null as unknown as string, p_version: 0, p_order: id, p: p.p });

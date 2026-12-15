@@ -8,11 +8,14 @@ import { ORDER_STATUS as SHOP_ORDER, PAYMENT_LABEL, PAYMENT_STATUS } from "@/lib
 import { MODE_LABEL, SLOT_LABEL } from "@/lib/deliveries/plan";
 import { CHANNEL, DEPOSIT_OUTCOME, LINE_KIND, ORDER_STATUS, PAY_KIND, PAY_METHOD, QUOTE_STATUS, QUOTE_TABS } from "@/lib/quotes/labels";
 import { BUDGET, BUSINESS, DEADLINE, OUTCOME, SOURCE, STATUS, TABS } from "@/lib/requests/labels";
+import { ORDER_STAGES } from "@/lib/orders/next";
+import { WEB_LABEL } from "@/lib/orders/list";
+import { STEP_LABEL } from "@/lib/production/steps";
 import { KIND_LABEL as MATERIAL, UNIT_LABEL } from "@/lib/stock/bom";
 import { CAL_LABEL, KIND_LABEL as VISIT } from "@/lib/visits/plan";
 
 /** the words of a map: its string values, or the `label` of each entry */
-const words = (m: Record<string, string | { label: string }>) => Object.values(m).map((v) => (typeof v === "string" ? v : v.label));
+const words = (m: Record<string, string | { label: string }> | readonly { label: string }[]) => Object.values(m).map((v) => (typeof v === "string" ? v : v.label));
 
 export const LABELS: string[] = [
   STATUS, SOURCE, OUTCOME, TABS, BUSINESS, DEADLINE, BUDGET,
@@ -21,4 +24,5 @@ export const LABELS: string[] = [
   SHOP_ORDER, PAYMENT_STATUS, PAYMENT_LABEL,
   QUOTE_STATUS, LINE_KIND, ORDER_STATUS, QUOTE_TABS, PAY_KIND, PAY_METHOD, DEPOSIT_OUTCOME, CHANNEL,
   MATERIAL, UNIT_LABEL,
+  STEP_LABEL, WEB_LABEL, ORDER_STAGES,
 ].flatMap(words);

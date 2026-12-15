@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -9,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * "#suivi" and "#gerant" links open the fold first, so they still land on their form.
  */
 export function OrderSide({ summary, children }: { summary: string; children: ReactNode }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -26,11 +28,11 @@ export function OrderSide({ summary, children }: { summary: string; children: Re
     return () => document.removeEventListener("click", onClick);
   }, []);
   return (
-    <aside className="order-side" data-order-side data-open={open ? "" : undefined} aria-label="Détails de la commande">
+    <aside className="order-side" data-order-side data-open={open ? "" : undefined} aria-label={t("Détails de la commande")}>
       <button type="button" className="order-side-toggle" aria-expanded={open} aria-controls="order-side-body"
         onClick={() => setOpen((x) => !x)} data-order-side-toggle>
         <span className="order-side-label">
-          <strong>Détails</strong>
+          <strong>{t("Détails")}</strong>
           <span className="meta">{summary}</span>
         </span>
         <ChevronDown aria-hidden="true" strokeWidth={1.75} />
