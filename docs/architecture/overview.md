@@ -46,8 +46,8 @@ Request ─▶ quote ─▶ orders       (/admin/orders) ─▶ production ─�
 ## Data
 
 - Supabase Postgres:
-  - 52 migrations in `supabase/migrations/` (December 2026; count them with `ls supabase/migrations | wc -l`)
-  - about 58 tables, every one with row-level security
+  - the schema is built by the migrations in `supabase/migrations/`, applied in name order
+  - every table has row-level security, and its policies ship in the same migration
 - Types are generated into `lib/db/types.ts` (`npm run db:types`).
 - Files (photos, signatures, uploads) live in Supabase Storage. An hourly sweep deletes uploads that nothing points to.
 - Clients have no accounts. They reach their order through private token links (`suivi/<token>`, `payer/<token>`).
