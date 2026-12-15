@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { MODEL, allow, claude, clientIp } from "@/lib/ai/claude";
+import { MODEL, claude } from "@/lib/ai/claude";
+import { allowShared } from "@/lib/ai/limit";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
 import { CATEGORIES } from "@/lib/shop/catalog";
@@ -67,7 +68,8 @@ ${facts}`;
 export async function POST(req: Request) {
   const ai = claude();
   if (!ai) return Response.json({ off: true }, { status: 503 });
-  if (!allow(`assistant:${clientIp(req.headers)}`, 40)) return Response.json({ error: "rate" }, { status: 429 });
+  // 40 an hour per visitor, 1000 for the whole site, counted across every server instance (CON-205)
+  if (!(await allowShared("assistant", req.headers, 40, 1000))) return Response.json({ error: "rate" }, { status: 429 });
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad" }, { status: 400 });
   const { lang, messages } = parsed.data;
