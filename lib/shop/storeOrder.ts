@@ -1,4 +1,5 @@
 import { type CartLine, type Checkout, type Totals, mad } from "./order";
+import { SITE_URL } from "@/lib/site";
 
 type InsertError = { code?: string; message: string } | null;
 
@@ -28,7 +29,7 @@ type MailOrder = Pick<Checkout, "name" | "phone" | "email" | "city" | "address" 
  * call if no retry follows.
  */
 export function orderEmail(kind: "order" | "unsaved", ref: string, lines: CartLine[], t: Totals, c: MailOrder) {
-  const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.promo ? ` (promo « ${l.promo.name} » : −${mad(l.promo.off * l.qty)}, prix catalogue ${mad((l.was ?? l.unit) * l.qty)})` : ""}${l.upload ? `\n   image : ${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
+  const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.promo ? ` (promo « ${l.promo.name} » : −${mad(l.promo.off * l.qty)}, prix catalogue ${mad((l.was ?? l.unit) * l.qty)})` : ""}${l.upload ? `\n   image : ${SITE_URL}${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
   const head = kind === "order"
     ? `Nouvelle commande ${ref}`
     : `ALERTE : commande NON enregistrée (réf. ${ref} non valable).\nLa base de données a refusé l’enregistrement. Le client a vu « Votre commande n’a pas pu être enregistrée, réessayez ». S’il ne revient pas, rappelez-le.`;
