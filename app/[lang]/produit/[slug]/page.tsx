@@ -18,6 +18,7 @@ import { mad } from "@/lib/shop/order";
 import { priced, studioQuery } from "@/lib/shop/pricing";
 import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";
+import { breadcrumbLd, ldJson } from "@/lib/ld";
 import { seoMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -69,9 +70,18 @@ export default async function Page({ params }: Props) {
     ...(mine.length && !sample ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
   };
 
+  // where the piece sits in the site, for search results (CON-206)
+  const crumbs = breadcrumbLd([
+    { name: "Interya", path: home },
+    { name: shopCopy[lang].nav.shop, path: `${home}/catalogue` },
+    ...(cat ? [{ name: cat.name[lang], path: `${home}/catalogue/${cat.id}` }] : []),
+    { name: p.name, path: `${home}/produit/${p.slug}` },
+  ]);
+
   return (
     <Shell lang={lang} path={`/produit/${p.slug}`}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(crumbs) }} />
       <nav className="wrap crumbs" aria-label={lang === "fr" ? "Fil d’Ariane" : "Breadcrumb"}>
         <a href={`${home}/catalogue`}>{t.product.back}</a>
         {cat && <><span aria-hidden="true">/</span><a href={`${home}/catalogue/${cat.id}`}>{cat.name[lang]}</a></>}
