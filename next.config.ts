@@ -29,6 +29,18 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        // a baseline for every page (CON-207); the admin and the pay pages below tighten it, and a later rule wins on the same header.
+        // frame-ancestors 'self' instead of X-Frame-Options: easy to relax if the studio is ever embedded on a partner's site
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
         // the admin app's manifest and icons: re-read by the browser on page changes, so they come from its cache
         source: "/:file(admin-manifest\\.webmanifest|admin-icon-.*\\.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
@@ -54,6 +66,7 @@ const config: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
         ],
       },
     ];
