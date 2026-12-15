@@ -128,9 +128,10 @@ describe("distribute, nudge, distances", () => {
 
 describe("pieces on the wall", () => {
   const neon = defaultPiece("neon"), art = defaultPiece("art"), wood = defaultPiece("wood"), paper = defaultPiece("wallpaper");
-  it("knows the furniture of each room, none in a salon or a shop", () => {
+  it("knows the furniture of each room: the salon's counter runs the wall, a shop has none", () => {
     expect(furnitureOf("living")).toEqual({ x: 0, w: 130, top: 84 });
-    expect(furnitureOf("salon")).toBeNull();
+    expect(furnitureOf("salon")).toEqual({ x: 0, w: 580, top: 84 });
+    expect(furnitureOf("salon", { ...WALL, width: 300 })).toEqual({ x: 0, w: 280, top: 84 });
     expect(furnitureOf("shop")).toBeNull();
   });
   it("sizes each piece; wallpaper has no size of its own", () => {
