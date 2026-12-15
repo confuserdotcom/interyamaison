@@ -2277,6 +2277,9 @@ isOneToOne: false
 "record_payment":
 { Args: { "p_amount": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_order": string }; Returns: string
                            },
+"record_shop_cmi_payment":
+{ Args: { "p_amount_c": number,"p_external_id": string,"p_ref": string }; Returns: string
+                           },
 "reserve_by_hand":
 { Args: { "p_material": string,"p_order": string,"p_qty": number }; Returns: undefined
                            },
@@ -2315,6 +2318,11 @@ isOneToOne: false
                            },
 "set_item_steps":
 { Args: { "p_item": string,"p_steps": (Database["public"]['Enums']["step_kind"])[] }; Returns: undefined
+                           },
+"shop_cmi_short":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "card_c": number,"paid": number,"ref": string
+            }[]
                            },
 "show_order_photo":
 { Args: { "p_photo": string,"p_shown": boolean }; Returns: undefined
