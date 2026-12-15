@@ -11,6 +11,7 @@ import { mad } from "@/lib/shop/order";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ConvertForm } from "./ConvertForm";
 import { OrderForm } from "./OrderForm";
+import { photoRef } from "@/lib/uploads/photo";
 
 export async function generateMetadata() {
   const t = await adminT();
@@ -60,7 +61,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                   <strong>{l.qty} × {l.title}</strong>
                   <span className="meta">{l.detail}</span>
                   {l.config && <a className="link" href={`/${o.lang}/configurateur?${l.config.query}`} target="_blank" rel="noopener">{t("Ouvrir en 3D")}</a>}
-                  {l.upload && <a className="link" href={l.upload} target="_blank" rel="noopener">{t("Image du client")}</a>}
+                  {photoRef(l.upload) && <a className="link" href={photoRef(l.upload)!} target="_blank" rel="noopener noreferrer">{t("Image du client")}</a>}
                 </span>
                 <span className="row">{l.estimate && <span className="pill">{t("Estimation")}</span>}<strong>{mad(l.unit * l.qty)}</strong></span>
               </div>

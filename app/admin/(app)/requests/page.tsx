@@ -164,7 +164,7 @@ function Row({ it, now, t }: { it: InboxItem & { lead?: LeadExtra }; now: Date; 
         <div className={main} {...hook}>{body}</div>
       )}
       {it.lead?.upload && (
-        <a className={act} href={it.lead.upload} target="_blank" rel="noopener" aria-label={t("Voir l'image de {who}", { who: it.who })}>
+        <a className={act} href={it.lead.upload} target="_blank" rel="noopener noreferrer" aria-label={t("Voir l'image de {who}", { who: it.who })}>
           <ImageIcon aria-hidden="true" strokeWidth={1.75} size={18} />
         </a>
       )}

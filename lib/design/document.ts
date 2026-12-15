@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
 import { type PieceKind, type PieceSpec, STORED_IMAGE_RE, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { photoRef } from "@/lib/uploads/photo";
 import { pieceHome, placePiece, wallOf } from "@/lib/placement";
 import { DEFAULT_STYLE, DEFAULT_WALL_SIZE, ROOMS, decorIds, floorIds, parseWall, roomIds, styleIds, wallParam } from "@/lib/rooms";
 
@@ -57,7 +58,10 @@ function contextOf(query: URLSearchParams): DesignContext | undefined {
   const from = query.get("from"), upload = query.get("upload");
   const ctx: DesignContext = {};
   if (from && from.length <= 100 && SLUG_RE.test(from)) ctx.from = from;
-  if (upload && upload.length <= 2000 && STORED_IMAGE_RE.test(upload)) ctx.upload = upload;
+  // a client photo is kept by its site address (CON-209); another stored picture as it came
+  const photo = photoRef(upload);
+  if (photo) ctx.upload = photo;
+  else if (upload && upload.length <= 2000 && STORED_IMAGE_RE.test(upload)) ctx.upload = upload;
   return ctx.from || ctx.upload ? ctx : undefined;
 }
 
