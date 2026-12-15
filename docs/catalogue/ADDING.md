@@ -36,7 +36,9 @@ warm | Blanc chaud | Warm white | 300
 cool | Blanc froid | Cool white | 300
 ```
 
-- Group line: `# id | libellé FR | libellé EN | paramètre 3D`. The last field is optional. When set, the chosen value is written into the studio link under that name, so "See it in 3D" opens with it.
+- Group line: `# id | libellé FR | libellé EN | paramètre 3D | invisible`. The last two fields are optional.
+  - `paramètre 3D`: when set, the chosen value is written into the studio link under that name, so "See it in 3D" opens with it. Write `-` for none when you need the next field.
+  - `invisible`: the choice does not show in a picture (an anti-fog film, a gift box). No picture is then asked for each of its values, and any picture serves all of them. Example: `# antifog | Anti-buée | Anti-fog | - | invisible`.
 - Value line: `id | libellé FR | libellé EN | supplément en DH | couleur | valeur 3D`.
   - The colour is optional.
   - The 3D value is optional and defaults to the id. `-` leaves the parameter out of the link.
@@ -67,10 +69,11 @@ The test product *Lune* carries one such rule as an example. Design: ADR 0014; c
 ADR 0013 sets how a picture says which options it shows (`shows`), so the page never shows a picture of another configuration.
 
 - **By hand:** in the product form, each line of "Photos" is `src | w | h | alt FR | alt EN | shot | shows | source | sha256 | bytes`. Write `shows` as `finish=oak, size=80x120`. An upload fills the line for you. On save the form refuses a picture that shows a choice the product does not offer, or two pictures of the same shot showing the same choices.
-- **From a render pipeline:** deliver a folder with a `batch.json`, import it, then approve each picture in the contact sheet. Format and commands: `RENDERS.md`.
-- **Check everything:** `node scripts/catalogue/check-images.mjs`.
+- **Which pictures are missing:** `npm run catalogue:worklist [slug]` (add `-- --test` for the test catalogue) writes them as a worklist for a renderer or a photographer.
+- **From a render pipeline:** deliver a folder with a `batch.json`, import it, then approve each picture in the contact sheet. Format, the Blender renderer and the commands: `RENDERS.md`.
+- **Check everything:** `node scripts/catalogue/check-images.mjs`. It also says how many pictures each product still lacks.
 
-The product page choosing the picture that matches the client's choices is CON-159.
+On the product page the gallery shows the pictures of the chosen configuration and swaps them as the client chooses. With no exact picture it shows the closest ones and says so; with none at all, a "Photo coming soon" placeholder (ADR 0015).
 
 ## What the code knows about, and where
 
@@ -83,7 +86,11 @@ The product page choosing the picture that matches the client's choices is CON-1
 | The order re-prices every line on the server | `lib/shop/order.ts` `priceLine` |
 | The admin text format | `lib/admin/productForm.ts` |
 | Picture rules: what a picture shows, checks, file names | `lib/shop/images.ts` |
+| Which pictures are missing | `lib/shop/coverage.ts` |
+| Which picture the page shows | `lib/shop/images.ts` `galleryFor`, `components/shop/Gallery.tsx` |
 | Render batches | `scripts/catalogue/batch.mjs`, `RENDERS.md` |
+| The Blender renderer | `scripts/renders/render.py` |
+| Test renders of the test catalogue (generated) | `lib/shop/testRenders.ts`, `public/catalog/test-renders/` |
 | The buy box | `components/shop/BuyBox.tsx` |
 
 A new kind of product that the 3D studio should draw (a new studio type) is the one addition that needs code. See `docs/3d/platform.md`.
