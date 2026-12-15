@@ -111,10 +111,6 @@ export function plan(job: PhotoJob, { optional = true }: { optional?: boolean } 
   return out;
 }
 
-/** The Storage path of one picture: `<slug>/<shot>[-<finish>].<ext>` (eng D8). */
-export const storagePath = (slug: string, shot: ShotId, finish: string | undefined, ext: string) =>
-  `${slug}/${shot}${finish ? `-${finish}` : ""}.${ext}`;
-
 /** The home hero still (decision 8A): light in the right 40%, calm left for the words. */
 export const HERO_PROMPT =
   "Wide 16:9 interior photograph, Moroccan-modern living room at dusk, warm and calm. On the RIGHT 40% of the frame: a handmade organic-shaped mirror with a thin brushed-brass frame, softly backlit with warm white LED, hung on a warm tadelakt plaster wall; below and beside it a small warm-white LED neon line glowing. The LEFT 60% of the frame is calm and darker: plain plaster wall in shadow, a low cedar bench, nothing busy, room for text. Single soft key light from the right (the mirror's glow), deep warm shadows, cinematic but true-to-life, 35 mm lens at eye level, f/4. No text, no logo, no people, no hands.";

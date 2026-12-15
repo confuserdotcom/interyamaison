@@ -6,12 +6,14 @@ import { roomSlugs } from "@/lib/roomPages";
 
 /**
  * Option groups as text (CON-156). A group starts with a "#" line, its values follow:
- *   # led | Éclairage | Lighting | k        (id | label FR | label EN | studio parameter, optional)
+ *   # led | Éclairage | Lighting | k        (id | label FR | label EN | studio parameter, optional | "invisible", optional)
+ * "invisible" says the choice does not show in a picture (an anti-fog film): no picture is asked for
+ * each of its values (lib/shop/coverage.ts). With no studio parameter, write "-" in its place.
  *   warm | Chaud | Warm | 0 | #f3c27a | -   (id | label FR | label EN | supplement in DH | colour, optional | studio value, optional; "-" leaves it out)
  */
 export function optionsToText(groups: OptionGroup[] = []): string {
   return groups.map((g) => [
-    ["#", [g.id, g.label.fr, g.label.en, ...(g.studio ? [g.studio] : [])].join(" | ")].join(" "),
+    ["#", [g.id, g.label.fr, g.label.en, ...(g.looks === false ? [g.studio ?? "-", "invisible"] : g.studio ? [g.studio] : [])].join(" | ")].join(" "),
     ...g.values.map((v) => [v.id, v.label.fr, v.label.en, v.delta ?? 0, v.swatch ?? "", v.studio === null ? "-" : v.studio ?? ""].join(" | ").replace(/( \| )+$/, "")),
   ].join("\n")).join("\n\n");
 }
@@ -21,8 +23,9 @@ export function textToOptions(text: string): { groups: OptionGroup[]; error?: st
   const groups: OptionGroup[] = [];
   for (const raw of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
     if (raw.startsWith("#")) {
-      const [id, fr, en, studio] = raw.slice(1).split("|").map((x) => x.trim());
-      groups.push({ id, label: { fr: fr ?? "", en: en || fr || "" }, values: [], ...(studio ? { studio } : {}) });
+      const [id, fr, en, studio, seen] = raw.slice(1).split("|").map((x) => x.trim());
+      if (seen && seen !== "invisible") return { groups, error: `Option « ${id} » : la 5e case est « invisible » ou rien, pas « ${seen} ».` };
+      groups.push({ id, label: { fr: fr ?? "", en: en || fr || "" }, values: [], ...(studio && studio !== "-" ? { studio } : {}), ...(seen ? { looks: false } : {}) });
       continue;
     }
     const g = groups.at(-1);

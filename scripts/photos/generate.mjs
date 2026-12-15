@@ -1,16 +1,21 @@
 // Catalogue photographs with Gemini (decision 11A, eng D8). Server-side only: never import from app code.
 //
-//   node scripts/photos/generate.mjs [--only slug,slug] [--max 20] [--optional] [--hero] [--upload] [--out .photos-out]
+//   node scripts/photos/generate.mjs [--only slug,slug] [--max 20] [--optional] [--hero] [--batch] [--out .photos-out]
 //
 // For each product: the packshot first, from the product's reference photo; then every other shot
 // with that packshot as reference, so the object stays the same. Resumable: a picture already in
 // --out is skipped. Retries 429/500/503 with backoff (3 tries), logs failures to <out>/failures.log,
-// rejects pictures under the shot's minimum width. --upload sends each JPEG to the Supabase Storage
-// bucket `products` at <slug>/<shot>[-<finish>].jpg. Keys come from .env.local and are never printed.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// rejects pictures under the shot's minimum width. --batch copies the product pictures into
+// <out>/batch/ with a batch.json (CON-162): they then go the way every picture goes (docs/catalogue/RENDERS.md):
+//   node scripts/catalogue/import-batch.mjs <out>/batch --upload
+// which checks them, stores each under a name made of its hash (never overwriting another) and proposes
+// it in Admin › Produits › Studio photo. Nothing reaches the shop before a person approves it. The hero
+// is not a product picture: it stays in <out>/hero.jpg. The Gemini key comes from .env.local, never printed.
+import { createHash } from "node:crypto";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import sharp from "sharp";
-import { HERO_PROMPT, plan, storagePath } from "../../lib/ai/shotPlan.ts";
+import { HERO_PROMPT, plan } from "../../lib/ai/shotPlan.ts";
 import { JOBS } from "./products.mjs";
 
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
@@ -25,12 +30,7 @@ const KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
 
 if (!KEY) { console.error("GEMINI_API_KEY is missing from .env.local"); process.exit(1); }
-const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (flag("upload") && (!SB_URL || !SB_KEY)) {
-  console.error("--upload needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local");
-  process.exit(1);
-}
+if (flag("upload")) { console.error("--upload is gone (CON-162): use --batch, then node scripts/catalogue/import-batch.mjs <out>/batch --upload"); process.exit(2); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (msg) => { mkdirSync(OUT, { recursive: true }); appendFileSync(join(OUT, "failures.log"), `${new Date().toISOString()} ${msg}\n`); console.error(`  ✗ ${msg}`); };
@@ -69,18 +69,11 @@ async function gemini(prompt, refs, aspect) {
   }
 }
 
-async function upload(path, bytes) {
-  const res = await fetch(`${SB_URL}/storage/v1/object/products/${path}`, {
-    method: "POST", headers: { Authorization: `Bearer ${SB_KEY}`, "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "31536000" }, body: bytes,
-  });
-  if (!res.ok) throw new Error(`upload ${path}: HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
-  return `${SB_URL}/storage/v1/object/public/products/${path}`;
-}
 
 const refOf = (file) => ({ mime: file.endsWith(".png") ? "image/png" : "image/jpeg", data: readFileSync(file) });
 let made = 0;
 
-/** makes (or reuses) one picture, checks its size, writes the JPEG, uploads when asked */
+/** makes (or reuses) one picture, checks its size, writes the JPEG */
 async function one(key, file, prompt, refs, aspect, minWidth, { upscaleTo } = {}) {
   if (existsSync(file)) { console.log(`  = ${key} (kept)`); return true; }
   if (made >= MAX) { console.log(`  … ${key} (over --max ${MAX})`); return false; }
@@ -123,17 +116,26 @@ for (const job of JOBS.filter((j) => !ONLY.length || ONLY.includes(j.slug))) {
   }
 }
 
-if (flag("upload")) {
-  console.log("upload");
+if (flag("batch")) {
+  // every product picture in the manifest, as one batch: its file's hash, its real size, what it shows.
+  // A batch folder is flat (import-batch reads one folder), so each picture is copied in as <slug>-<shot>.jpg.
+  const BATCH = join(OUT, "batch");
+  rmSync(BATCH, { recursive: true, force: true });
+  mkdirSync(BATCH, { recursive: true });
+  const items = [];
   for (const [key, m] of Object.entries(manifest)) {
-    if (m.url || !existsSync(m.file)) continue;
-    const [slug, rest] = key.includes("/") ? key.split("/") : ["site", key];
+    if (!key.includes("/") || !existsSync(m.file)) continue;
+    const [slug, rest] = key.split("/");
     const [shot, ...fin] = rest.split("-");
-    try {
-      m.url = await upload(storagePath(slug, shot, fin.join("-") || undefined, "jpg"), readFileSync(m.file));
-      console.log(`  ↑ ${key}`);
-      saveManifest();
-    } catch (e) { fail(e.message); }
+    const bytes = readFileSync(m.file);
+    const file = `${slug}-${rest}.jpg`;
+    copyFileSync(m.file, join(BATCH, file));
+    items.push({
+      file, slug, shot, shows: fin.length ? { finish: fin.join("-") } : {}, source: "ai",
+      w: m.w, h: m.h, sha256: createHash("sha256").update(bytes).digest("hex"),
+    });
   }
+  writeFileSync(join(BATCH, "batch.json"), JSON.stringify({ pipeline: `gemini ${MODEL}`, version: "1", at: new Date().toISOString(), items }, null, 2));
+  console.log(`batch.json: ${items.length} picture${items.length === 1 ? "" : "s"}. Next: node scripts/catalogue/import-batch.mjs ${BATCH} --upload`);
 }
 console.log(`done: ${made} generated this run, model ${MODEL}. See ${manifestFile}`);

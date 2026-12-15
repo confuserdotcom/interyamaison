@@ -11,8 +11,9 @@ import { parseProduct, toValues } from "./productForm";
  * words what would change. Guide: catalogue/README.md.
  *
  * The sheets hold what a person decides (names, texts, sizes, prices, choices). Pictures,
- * pictures waiting for approval, the 3D studio preset and the studio parameters of a
- * choice are not in them: those are kept from the product as it is.
+ * pictures waiting for approval, the 3D studio preset, the studio parameters of a
+ * choice and whether a choice shows in pictures (`looks`) are not in them: those are kept
+ * from the product as it is.
  */
 
 export type Sheet = string[][];
@@ -253,7 +254,7 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
     let g = p.options.find((x) => x.id === gCode);
     if (!g) {
       const was = now.get(p.slug)?.options?.find((x) => x.id === gCode);
-      g = { id: gCode, label: { fr: gFr, en: gEn }, values: [], ...(was?.studio ? { studio: was.studio } : {}) } satisfies OptionGroup;
+      g = { id: gCode, label: { fr: gFr, en: gEn }, values: [], ...(was?.studio ? { studio: was.studio } : {}), ...(was?.looks === false ? { looks: false } : {}) } satisfies OptionGroup;
       p.options.push(g);
     }
     if (g.values.some((v) => v.id === id)) { at("choices", line, `${p.name}, ${gEn}: two options with code "${id}".`); continue; }
