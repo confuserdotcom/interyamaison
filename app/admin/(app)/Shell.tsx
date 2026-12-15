@@ -147,27 +147,28 @@ function Section({
     );
   }
   return (
-    <SideNavSection
-      title={title}
-      data-section={group.key}
-      endContent={
+    <SideNavSection title={title} isHeaderHidden data-section={group.key}>
+      {/* the whole title row folds the section, not only the arrow (CON-134). The section holding
+          the open page never folds: aria-disabled (not disabled) keeps it focusable so the reason
+          in its title can be read. 44 px tall on the phone, 32 px on the desk. */}
       <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={shown}
-          aria-label={shown ? t.fold(title) : t.unfold(title)}
-          disabled={holdsHere}
-          className="-my-2.5 -mr-3 flex size-11 items-center md:-my-0 md:-mr-1 md:size-6 justify-center rounded text-[var(--color-text-secondary)] hover:bg-[var(--color-background-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-40"
-          data-section-toggle={group.key}
-        >
-          <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`transition-transform duration-150 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
-        </button>
-      }
-    >
+        type="button"
+        onClick={holdsHere ? undefined : onToggle}
+        aria-expanded={shown}
+        aria-disabled={holdsHere || undefined}
+        aria-controls={`nav-${group.key}`}
+        title={holdsHere ? t.holdsHere : shown ? t.fold(title) : t.unfold(title)}
+        className="group/sec mt-3 flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-xs font-semibold text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent aria-disabled:hover:text-[var(--color-text-secondary)] motion-reduce:transition-none md:min-h-8"
+        data-section-toggle={group.key}
+      >
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`shrink-0 opacity-60 transition-transform duration-150 group-aria-disabled/sec:opacity-30 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
+      </button>
       <AnimatePresence initial={false}>
         {shown && (
           <motion.div
             key="entries"
+            id={`nav-${group.key}`}
             initial={reduce ? false : { height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { height: 0, opacity: 0 }}

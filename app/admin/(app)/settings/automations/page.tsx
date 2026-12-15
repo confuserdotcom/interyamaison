@@ -41,7 +41,7 @@ export default async function Automations() {
         )}
         <RunNow disabled={!mail} />
       </section>
-      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-0">
         {list.map((r) => {
           const a = AUTOMATIONS[r.id as keyof typeof AUTOMATIONS];
           const at = last.get(r.id);

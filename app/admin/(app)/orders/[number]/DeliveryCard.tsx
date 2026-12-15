@@ -84,7 +84,7 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
   // CON-135: one grid. Label above, every field the same height (fieldLook), pairs side by side
   // from sm up with their tops aligned, one gap (gap-5) between rows, one column on a phone.
   return (
-    <form action={act} className="flex flex-col gap-5 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4" data-delivery-form={d ? "edit" : "new"}>
+    <form action={act} className="flex flex-col gap-5 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4" data-delivery-form={d ? "edit" : "new"}>
       <input type="hidden" name="seq" value={state.seq} />
       <input type="hidden" name="number" value={number} />
       {d ? <>

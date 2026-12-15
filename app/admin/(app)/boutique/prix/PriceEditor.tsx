@@ -177,7 +177,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
       </div>
 
       {tab !== "general" && (
-        <section className="flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4" aria-labelledby="pct-h">
+        <section className="flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4" aria-labelledby="pct-h">
           <h2 id="pct-h" className="text-base font-semibold">
             {t.up} / {t.down.toLowerCase()} {t.by} … % {t.all} {t.plural[tab]}
           </h2>
@@ -196,14 +196,14 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
           {shown.length === 0 ? (
             <p className="text-sm text-[var(--color-text-secondary)]">{t.noExamples}</p>
           ) : (
-            <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]">
+            <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
               {shown.map((e) => <ExampleRow key={e.id} e={e} lang={lang} />)}
             </ul>
           )}
         </section>
       )}
 
-      <Collapsible className="rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]">
+      <Collapsible className="rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
         <CollapsibleTrigger className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-4 text-start text-base font-semibold outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-10" data-price-detail>
           {t.detail}
           <ChevronDown aria-hidden size={16} />
@@ -248,7 +248,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
         {history.length === 0 ? (
           <p className="text-sm text-[var(--color-text-secondary)]">{t.noHistory}</p>
         ) : (
-          <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]" data-price-history>
+          <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]" data-price-history>
             {history.map((h, i) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <div className="flex min-w-0 flex-col">

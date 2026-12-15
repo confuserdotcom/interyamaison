@@ -31,7 +31,7 @@ export function ViewCards({ items, label, select }: { items: readonly ViewCardIt
         {items.map((it) => (
           <article
             key={it.id}
-            className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] transition-[box-shadow,translate] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-med)] has-[input:checked]:border-[var(--color-accent)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-[var(--color-accent)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] transition-[box-shadow,translate] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-med)] has-[input:checked]:border-[var(--color-accent)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-[var(--color-accent)] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
             data-view-card={it.id}
           >
             {select && (

@@ -14,3 +14,22 @@ export function stepState<Key extends string>(
   if (opts.lastIsDone && i === steps.length - 1) return { active: steps.length, done: true };
   return { active: i, done: false };
 }
+
+/**
+ * The same journey in one line, for the phone: four step labels do not fit 390 px side by side,
+ * so the phone reads "Étape 1 sur 4 · Confirmée", "Suite : Fabrication" and a bar instead.
+ */
+export function stepSummary<Key extends string>(
+  steps: readonly { key: Key; label: string }[],
+  current: string,
+): { number: number; total: number; label: string; next: string | null; percent: number } {
+  const i = Math.max(0, steps.findIndex((s) => s.key === current));
+  const total = steps.length;
+  return {
+    number: i + 1,
+    total,
+    label: steps[i]?.label ?? "",
+    next: steps[i + 1]?.label ?? null,
+    percent: total ? Math.round(((i + 1) / total) * 100) : 0,
+  };
+}

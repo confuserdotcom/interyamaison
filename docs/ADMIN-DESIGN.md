@@ -76,8 +76,9 @@ Word always present; text on tint ≥ 4.5:1 in both themes (checked: worst 5.6 l
 ### 2.3 Space, radius, elevation
 
 - Space: 4, 8, 12, 16, 24, 32, 48 (`--a-s1` … `--a-s7`). Gaps between targets ≥ 8.
-- Radius: 6 controls and chips, 10 cards, tables and sheets, 999 pills. Nothing else.
-- Elevation: none on cards (1 px `--a-line`). One shadow for floating layers (menus, palette,
+- Radius: 8 controls and chips, 12 cards, tables and sheets, 999 pills. Nothing else (ADR 0016).
+- Surfaces (ADR 0016): frame (top bar, sidebar) `--a-chrome`, canvas `--color-background-body`, white cards on it.
+- Elevation: cards keep their 1 px `--a-line` plus `--shadow-card` (1 px below). One shadow for floating layers (menus, palette,
   sheets, toasts): `0 8px 24px rgb(0 0 0 / .12), 0 2px 6px rgb(0 0 0 / .08)` light,
   `0 8px 24px rgb(0 0 0 / .5)` dark plus a 1 px `--a-line` border.
 
@@ -97,7 +98,7 @@ The "Interya" wordmark is the same face at 600; no brand typeface in the admin.
 | `--a-t-h1` | 24 / 32 | 600 | page title |
 | `--a-t-figure` | 28 / 34 | 600 | home money line figures only |
 
-No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case. Each group folds from a chevron at the end of its label (CON-86); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail, where each section is one icon with a flyout of its entries (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
+No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case. Each group folds from its whole title row, chevron at the end (CON-86, CON-134); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail, where each section is one icon with a flyout of its entries (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
 More space above a heading than below it (24 / 8).
 
 ### 2.5 Motion

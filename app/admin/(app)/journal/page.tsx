@@ -37,7 +37,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
         </section>
       ) : (
         <ul
-          className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-0"
+          className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-0"
           data-journal-list
         >
           {rows.map((r) => {

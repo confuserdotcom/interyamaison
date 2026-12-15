@@ -99,7 +99,7 @@ const btn =
 const primary = cn(btn, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90");
 const quiet = cn(btn, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)]");
 const field = "min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm";
-const card = "rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4";
+const card = "rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4";
 
 const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en", { maximumFractionDigits: 2 }).format(n);
 const dh = (n: number, lang: Lang) => `${fmt(n, lang)} DH`;

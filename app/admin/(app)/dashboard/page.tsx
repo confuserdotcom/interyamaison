@@ -81,7 +81,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 received_c: x.received_c, before_c: same ? prev.series[i].received_c : null,
               }));
               return (
-                <div className="grid gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
                   <ReceivedTrend points={points} total={d.money.received_c} hasBefore={!!same} />
                   <RequestsOrders points={points} />
                 </div>

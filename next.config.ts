@@ -19,6 +19,9 @@ const config: NextConfig = {
   },
   // one drawn 404 for every address that matches nothing (the root layout sits under [lang]);
   // photos are shrunk in the browser first; Vercel refuses request bodies over 4.5 MB anyway
+  // dev only: the Next badge sat on the admin sidebar's collapse control (bottom-left) or the phone
+  // tab bar's "Plus" (bottom-right). Build errors still show their overlay without it.
+  devIndicators: false,
   experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" } },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer", "web-push"],
