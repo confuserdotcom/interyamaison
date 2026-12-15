@@ -1,4 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
+import type { T } from "@/lib/admin/i18n";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -33,6 +34,7 @@ type Sb = Awaited<ReturnType<typeof supabaseServer>>;
  * workshop, as a paged list of 50 (CON-73).
  */
 export default async function Production({ searchParams }: { searchParams: Promise<Sp> }) {
+  const t = await adminT();
   await requireCan("production.work");
   const sp = await searchParams;
   const sb = await supabaseServer();
@@ -70,20 +72,21 @@ export default async function Production({ searchParams }: { searchParams: Promi
 
   const here = lateOnly ? "late" : only?.status ?? "";
   const chips = [
-    { v: "", label: "Tout", n: total },
-    ...(late ? [{ v: "late", label: "En retard", n: late }] : []),
-    ...stages.filter((s) => s.col.status !== "on_hold" || s.count > 0).map((s) => ({ v: s.col.status as string, label: s.col.label as string, n: s.count })),
+    { v: "", label: t("Tout"), n: total },
+    ...(late ? [{ v: "late", label: t("En retard"), n: late }] : []),
+    ...stages.filter((s) => s.col.status !== "on_hold" || s.count > 0).map((s) => ({ v: s.col.status as string, label: t(s.col.label), n: s.count })),
   ];
-  const title = lateOnly ? "Atelier · En retard" : only ? `Atelier · ${only.label}` : "Atelier";
-  const subtitle = lateOnly ? `${late} commande${late > 1 ? "s" : ""} en retard`
-    : only ? `${stages.find((s) => s.col === only)!.count} commande${total > 1 ? "s" : ""}`
-    : total ? `${total} commande${total > 1 ? "s" : ""} à l'atelier${late ? `, ${late} en retard` : ""}` : "Rien à l'atelier";
+  const title = lateOnly ? `${t("Atelier")} · ${t("En retard")}` : only ? `${t("Atelier")} · ${t(only.label)}` : t("Atelier");
+  const onlyN = only ? stages.find((s) => s.col === only)!.count : 0;
+  const subtitle = lateOnly ? t.n(late, "{n} commande en retard", "{n} commandes en retard")
+    : only ? t.n(onlyN, "{n} commande", "{n} commandes")
+    : total ? `${t.n(total, "{n} commande à l'atelier", "{n} commandes à l'atelier")}${late ? `, ${t("{n} en retard", { n: late })}` : ""}` : t("Rien à l'atelier");
 
   return (
     <>
       <PageHeader title={title} subtitle={subtitle} />
       {total > 0 && (
-        <nav aria-label="Étape" className={`${chipRowLook} pb-4`} data-stage-chips>
+        <nav aria-label={t("Étape")} className={`${chipRowLook} pb-4`} data-stage-chips>
           {chips.map((c) => (
             <Link key={c.v} className={chipLook(here === c.v)} href={c.v ? `/admin/production?col=${c.v}` : "/admin/production"}
               aria-current={here === c.v ? "page" : undefined} data-stage-chip={c.v || "all"}>
@@ -93,15 +96,15 @@ export default async function Production({ searchParams }: { searchParams: Promi
         </nav>
       )}
       {failed ? (
-        <p className="alert alert-bad" role="alert">L&apos;atelier n&apos;a pas pu être lu. Rechargez la page.</p>
+        <p className="alert alert-bad" role="alert">{t("L'atelier n'a pas pu être lu. Rechargez la page.")}</p>
       ) : total === 0 ? (
-        <EmptyState headingLevel={2} title="Aucune commande à fabriquer." description="Un devis accepté arrive ici, dans « À lancer »." />
+        <EmptyState headingLevel={2} title={t("Aucune commande à fabriquer.")} description={t("Un devis accepté arrive ici, dans « À lancer ».")} />
       ) : lateList ? (
         <div className="flex flex-col gap-6">
           {lateList.rows.length === 0
-            ? <EmptyState headingLevel={2} title="Rien en retard." description="Une commande dont la date promise est passée s'affiche ici." />
-            : <Section id="late" label="En retard" count={late} tone="error">{lateList.rows.map((o) => <Item key={o.id} o={o} col={BOARD.find((c) => c.status === o.status)!} today={today} />)}</Section>}
-          {lateList.next && <More href={`/admin/production?col=late&after=${lateList.next}`} />}
+            ? <EmptyState headingLevel={2} title={t("Rien en retard.")} description={t("Une commande dont la date promise est passée s'affiche ici.")} />
+            : <Section id="late" label={t("En retard")} count={late} tone="error" t={t}>{lateList.rows.map((o) => <Item key={o.id} o={o} col={BOARD.find((c) => c.status === o.status)!} today={today} t={t} />)}</Section>}
+          {lateList.next && <More href={`/admin/production?col=late&after=${lateList.next}`} t={t} />}
         </div>
       ) : (
         <BoardBulk cards={movable}>
@@ -109,11 +112,11 @@ export default async function Production({ searchParams }: { searchParams: Promi
           {stages.filter((s) => s.shown).map(({ col, rows, count, next }) => {
             if (!only && col.status === "on_hold" && hold === 0) return null;
             return (
-              <Section key={col.status} id={col.status} label={col.label} count={count}
+              <Section key={col.status} id={col.status} label={t(col.label)} count={count} t={t}
                 footer={!only && count > rows.length
-                  ? <Link className={`${quietLook} self-start`} href={`/admin/production?col=${col.status}`} data-board-more={col.status}>Voir les {count} commandes</Link>
-                  : only && next ? <More href={`/admin/production?col=${col.status}&after=${next}`} /> : null}>
-                {rows.length === 0 ? null : rows.map((o) => <Item key={o.id} o={o} col={col} today={today} />)}
+                  ? <Link className={`${quietLook} self-start`} href={`/admin/production?col=${col.status}`} data-board-more={col.status}>{t("Voir les {n} commandes", { n: count })}</Link>
+                  : only && next ? <More href={`/admin/production?col=${col.status}&after=${next}`} t={t} /> : null}>
+                {rows.length === 0 ? null : rows.map((o) => <Item key={o.id} o={o} col={col} today={today} t={t} />)}
               </Section>
             );
           })}
@@ -124,24 +127,24 @@ export default async function Production({ searchParams }: { searchParams: Promi
   );
 }
 
-function Section({ id, label, count, tone, footer, children }: { id: string; label: string; count: number; tone?: "error"; footer?: React.ReactNode; children: React.ReactNode }) {
+function Section({ id, label, count, tone, footer, children, t }: { id: string; label: string; count: number; tone?: "error"; footer?: React.ReactNode; children: React.ReactNode; t: T }) {
   const empty = !children || (Array.isArray(children) && children.length === 0);
   return (
     <section className="flex flex-col gap-1" aria-labelledby={`col-${id}`} data-col={id}>
       <h2 id={`col-${id}`} className={`flex items-baseline gap-2 px-3 text-xs font-semibold tracking-wide uppercase ${tone === "error" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
         {label}<span className="font-normal tabular-nums">{count}</span>
       </h2>
-      {empty ? <p className="px-3 text-sm text-[var(--color-text-secondary)]">Aucune.</p>
+      {empty ? <p className="px-3 text-sm text-[var(--color-text-secondary)]">{t("Aucune.")}</p>
         : <ul className={`${cardLook} gap-0! divide-y divide-[var(--color-border)] p-0!`}>{children}</ul>}
       {footer}
     </section>
   );
 }
 
-const More = ({ href }: { href: string }) => <Link className={`${quietLook} self-start`} href={href} data-board-next>Suivantes</Link>;
+const More = ({ href, t }: { href: string; t: T }) => <Link className={`${quietLook} self-start`} href={href} data-board-next>{t("Suivantes")}</Link>;
 
 /** one order, one line on a computer: who, how far along, when it was promised, the next move */
-function Item({ o, col, today }: { o: Row; col: Col; today: string }) {
+function Item({ o, col, today, t }: { o: Row; col: Col; today: string; t: T }) {
   const red = isLate(o.due_on, today, o.status!);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 has-[.board-box_input:checked]:bg-[var(--color-background-muted)]" data-card={o.number} data-late={red ? "1" : undefined}>
@@ -149,20 +152,21 @@ function Item({ o, col, today }: { o: Row; col: Col; today: string }) {
       <Link href={`/admin/orders/${o.number}`}
         className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-9">
         <strong className="truncate font-semibold">{o.client_name}</strong>
-        <span className="truncate text-sm text-[var(--color-text-secondary)]">{o.number}{o.items_n! > 1 ? `, ${o.items_n} miroirs` : ""}</span>
+        <span className="truncate text-sm text-[var(--color-text-secondary)]">{o.number}{o.items_n! > 1 ? `, ${t("{n} miroirs", { n: o.items_n! })}` : ""}</span>
       </Link>
       {o.steps_n! > 0 && (
         <span className="flex w-36 items-center gap-2 text-sm text-[var(--color-text-secondary)] tabular-nums max-sm:flex-1">
           <progress className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-[var(--color-background-muted)] [&::-webkit-progress-value]:bg-[var(--color-accent)] [&::-moz-progress-bar]:bg-[var(--color-accent)]"
-            max={o.steps_n!} value={o.done_n!} aria-label={`${o.done_n} étapes faites sur ${o.steps_n}`} />
+            max={o.steps_n!} value={o.done_n!} aria-label={t("{done} étapes faites sur {n}", { done: o.done_n!, n: o.steps_n! })} />
           <span data-progress={`${o.done_n}/${o.steps_n}`}>{o.done_n}/{o.steps_n}</span>
         </span>
       )}
       <span className="flex w-40 items-center gap-2 text-sm max-sm:flex-1">
         {o.due_on
-          ? red ? <Badge variant="error" label={`Promise le ${formatDay(o.due_on)}`} /> : <span className="text-[var(--color-text-secondary)]">Promise le {formatDay(o.due_on)}</span>
-          : <span className="text-[var(--color-text-secondary)]">Sans date</span>}
-        {red && <span className="sr-only">En retard</span>}
+          ? red ? <Badge variant="error" label={t("Promise le {date}", { date: formatDay(o.due_on) })} /> : <span className="text-[var(--color-text-secondary)]">{t("Promise le {date}", { date: formatDay(o.due_on) })}</span>
+
+          : <span className="text-[var(--color-text-secondary)]">{t("Sans date")}</span>}
+        {red && <span className="sr-only">{t("En retard")}</span>}
       </span>
       <span className="flex w-36 justify-end max-sm:w-auto">
         {col?.next && <BoardMove id={o.id!} version={o.version!} next={col.next} due={o.due_on ?? ""} label={col.move!} />}

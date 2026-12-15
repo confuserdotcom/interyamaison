@@ -14,6 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** a new purchase order; ?fournisseur=<id> starts it with that supplier's materials under their minimum */
 export default async function NewPurchase({ searchParams }: { searchParams: Promise<{ fournisseur?: string }> }) {
+  const t = await adminT();
   await requireCan("purchasing.write");
   const { fournisseur = "" } = await searchParams;
   const { suppliers, materials } = await formOptions();
@@ -25,15 +26,16 @@ export default async function NewPurchase({ searchParams }: { searchParams: Prom
     : [];
   return (
     <>
-      <BackLink href="/admin/stock/commandes" label="Bons de commande" />
+      <BackLink href="/admin/stock/commandes" label={t("Bons de commande")} />
       <header className="page-head">
         <div>
-          <h1>Nouveau bon de commande</h1>
-          {lines.length > 0 && <p className="meta" data-prefilled>{lines.length} matériau{lines.length > 1 ? "x" : ""} sous le minimum, quantité pour revenir au double du minimum.</p>}
+          <h1>{t("Nouveau bon de commande")}</h1>
+          {lines.length > 0 && <p className="meta" data-prefilled>{t.n(lines.length, "{n} matériau sous le minimum, quantité pour revenir au double du minimum.", "{n} matériaux sous le minimum, quantité pour revenir au double du minimum.")}
+</p>}
         </div>
       </header>
       {suppliers.length === 0 ? (
-        <p className="card empty"><span>Ajoutez d&apos;abord un fournisseur dans l&apos;onglet Fournisseurs.</span></p>
+        <p className="card empty"><span>{t("Ajoutez d'abord un fournisseur dans l'onglet Fournisseurs.")}</span></p>
       ) : (
         <PurchaseForm suppliers={suppliers} materials={materials} v={{ supplier: sup, expected: "", note: "", lines }} />
       )}

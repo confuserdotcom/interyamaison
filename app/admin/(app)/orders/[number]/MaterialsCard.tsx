@@ -34,9 +34,10 @@ export async function MaterialsCard({ orderId, number, agreed, manager, locked }
             <li key={r.id} data-reservation={r.state}>
               <strong>{r.material_name}</strong>
               <span className="meta">
-                {qtyLabel(Number(r.qty), r.unit as Unit)}, {STATE[r.state!]}
+                {qtyLabel(Number(r.qty), r.unit as Unit, t)}, {STATE[r.state!] ? t(STATE[r.state!]) : r.state}
+
                 {r.item_label ? `, ${r.item_label}` : r.by_hand ? t(", ajouté à la main") : ""}
-                {!r.material_name && r.kind ? `, ${KIND_LABEL[r.kind as MaterialKind]} ${variantLabel(r.kind, r.variant) ?? ""}` : ""}
+                {!r.material_name && r.kind ? `, ${t(KIND_LABEL[r.kind as MaterialKind])} ${variantLabel(r.kind, r.variant, t) ?? ""}` : ""}
               </span>
               {r.state === "reserved" && !locked && <MaterialsActions number={number} drop={r.id} />}
             </li>

@@ -17,6 +17,7 @@ const OPEN: PurchaseStatus[] = ["draft", "sent", "partial"];
 
 /** purchase orders: what is still to come first */
 export default async function Purchases({ searchParams }: { searchParams: Promise<{ statut?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("purchasing.read", "stock.move");
   const { statut = "" } = await searchParams;
   const sb = await supabaseServer();
@@ -31,26 +32,26 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
     <>
       <header className="page-head">
         <div>
-          <h1>Bons de commande</h1>
-          <p className="meta" data-purchase-summary>{rows.length ? `${rows.length} bon${rows.length > 1 ? "s" : ""}` : "Aucun bon"}</p>
+          <h1>{t("Bons de commande")}</h1>
+          <p className="meta" data-purchase-summary>{rows.length ? t.n(rows.length, "{n} bon", "{n} bons") : t("Aucun bon")}</p>
         </div>
-        {can(me.role, "purchasing.write") && <Link className="btn btn-small" href="/admin/stock/commandes/new" data-purchase-new><Plus aria-hidden="true" strokeWidth={1.75} />Nouveau bon</Link>}
+        {can(me.role, "purchasing.write") && <Link className="btn btn-small" href="/admin/stock/commandes/new" data-purchase-new><Plus aria-hidden="true" strokeWidth={1.75} />{t("Nouveau bon")}</Link>}
       </header>
       <StockNav here="purchases" />
-      <nav aria-label="Statut">
+      <nav aria-label={t("Statut")}>
         <ul className="row chips">
-          {chip("", "En cours")}
-          {chip("received", "Reçus")}
-          {chip("cancelled", "Annulés")}
-          {chip("tous", "Tous")}
+          {chip("", t("En cours"))}
+          {chip("received", t("Reçus"))}
+          {chip("cancelled", t("Annulés"))}
+          {chip("tous", t("Tous"))}
         </ul>
       </nav>
       {error ? (
-        <p className="alert alert-bad" role="alert">Les bons n&apos;ont pas pu être lus. Rechargez la page.</p>
+        <p className="alert alert-bad" role="alert">{t("Les bons n'ont pas pu être lus. Rechargez la page.")}</p>
       ) : rows.length === 0 ? (
         <p className="card empty">
           <FileText aria-hidden="true" strokeWidth={1.75} />
-          <span>{statut ? "Aucun bon ici." : can(me.role, "purchasing.write") ? "Aucun bon en cours. Quand un matériau passe sous son minimum, préparez un bon depuis le stock." : "Aucune livraison fournisseur attendue."}</span>
+          <span>{statut ? t("Aucun bon ici.") : can(me.role, "purchasing.write") ? t("Aucun bon en cours. Quand un matériau passe sous son minimum, préparez un bon depuis le stock.") : t("Aucune livraison fournisseur attendue.")}</span>
         </p>
       ) : (
         <ul className="list" data-purchases>
@@ -60,11 +61,12 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
                 <Link className="who" href={`/admin/stock/commandes/${r.number}`}>
                   <strong>{r.supplier_name}</strong>
                   <span className="meta">
-                    {r.number}, {r.lines} ligne{r.lines! > 1 ? "s" : ""}
-                    {r.expected_on ? `, attendu le ${formatDay(r.expected_on)}` : ""}
+                    {r.number}, {t.n(r.lines!, "{n} ligne", "{n} lignes")}
+                    {r.expected_on ? `, ${t("attendu le {date}", { date: formatDay(r.expected_on) })}` : ""}
+
                   </span>
                 </Link>
-                <span className={purchasePill(r.status as PurchaseStatus)} data-purchase-status={r.status}>{PURCHASE_STATUS[r.status as PurchaseStatus]}</span>
+                <span className={purchasePill(r.status as PurchaseStatus)} data-purchase-status={r.status}>{t(PURCHASE_STATUS[r.status as PurchaseStatus])}</span>
               </div>
             </li>
           ))}

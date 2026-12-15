@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { useState, useTransition } from "react";
 import { type Unit, UNIT_LABEL, parseQty, qtyLabel } from "@/lib/stock/bom";
 import { Alert } from "../../../Alert";
@@ -11,6 +12,7 @@ type Row = { id: string; name: string; detail: string; unit: Unit; on_hand: numb
  * until the count is saved, so the count is what is really there.
  */
 export function CountForm({ groups, reason: start }: { groups: { kind: string; label: string; rows: Row[] }[]; reason: string }) {
+  const t = useT();
   const [qty, setQty] = useState<Record<string, string>>({});
   const [reason, setReason] = useState(start);
   const [res, setRes] = useState<CountResult>({});
@@ -31,8 +33,8 @@ export function CountForm({ groups, reason: start }: { groups: { kind: string; l
             const bad = v.trim() !== "" && parseQty(v) === null;
             return (
               <label key={r.id} className="count-row" data-count-row={r.id} data-changed={v.trim() ? "" : undefined}>
-                <span><strong>{r.name}</strong><span className="meta"> {r.detail}, en {UNIT_LABEL[r.unit]}</span></span>
-                <input inputMode="decimal" autoComplete="off" value={v} aria-invalid={bad || undefined} aria-label={`Compté : ${r.name}, en ${UNIT_LABEL[r.unit]}`}
+                <span><strong>{r.name}</strong><span className="meta"> {t("{detail}, en {unit}", { detail: r.detail, unit: t(UNIT_LABEL[r.unit]) })}</span></span>
+                <input inputMode="decimal" autoComplete="off" value={v} aria-invalid={bad || undefined} aria-label={t("Compté : {name}, en {unit}", { name: r.name, unit: t(UNIT_LABEL[r.unit]) })}
                   onChange={(e) => setQty((q) => ({ ...q, [r.id]: e.target.value }))} data-count-qty />
               </label>
             );
@@ -41,20 +43,21 @@ export function CountForm({ groups, reason: start }: { groups: { kind: string; l
       ))}
       <div className="count-bar stack-s">
         <label>
-          <span>Raison</span>
+          <span>{t("Raison")}</span>
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} required data-count-reason />
         </label>
-        {res.error && <Alert kind="bad">{res.error}</Alert>}
+        {res.error && <Alert kind="bad">{t(res.error)}</Alert>}
         {res.diffs && (
           <Alert kind="ok">
             {res.diffs.length === 0
-              ? `${res.counted} matériau${res.counted! > 1 ? "x" : ""} compté${res.counted! > 1 ? "s" : ""} : tout correspond.`
-              : `${res.counted} compté${res.counted! > 1 ? "s" : ""}, ${res.diffs.length} écart${res.diffs.length > 1 ? "s" : ""} enregistré${res.diffs.length > 1 ? "s" : ""} : ${res.diffs.map((d) => `${d.name} ${d.diff > 0 ? "+" : ""}${qtyLabel(d.diff, d.unit as Unit)}`).join(", ")}.`}
+              ? t.n(res.counted!, "{n} matériau compté : tout correspond.", "{n} matériaux comptés : tout correspond.")
+              : `${t.n(res.counted!, "{n} compté", "{n} comptés")}, ${t.n(res.diffs.length, "{n} écart enregistré", "{n} écarts enregistrés")} : ${res.diffs.map((d) => `${d.name} ${d.diff > 0 ? "+" : ""}${qtyLabel(d.diff, d.unit as Unit, t)}`).join(", ")}.`}
           </Alert>
         )}
         <div className="row">
           <button className="btn" disabled={pending || typed === 0} data-count-save>
-            {pending ? "Enregistrement…" : typed ? `Enregistrer ${typed} comptage${typed > 1 ? "s" : ""}` : "Enregistrer l'inventaire"}
+            {pending ? t("Enregistrement…") : typed ? t.n(typed, "Enregistrer {n} comptage", "Enregistrer {n} comptages") :
+ t("Enregistrer l'inventaire")}
           </button>
         </div>
       </div>

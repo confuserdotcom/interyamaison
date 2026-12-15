@@ -1,10 +1,13 @@
 import { SHARED } from "./en/shared";
 import { CLIENTS } from "./en/clients";
+import { DELIVERIES } from "./en/deliveries";
 import { INBOX } from "./en/inbox";
 import { INVOICES } from "./en/invoices";
 import { ORDERS } from "./en/orders";
+import { PRODUCTION } from "./en/production";
 import { QUOTES } from "./en/quotes";
 import { SAV } from "./en/sav";
+import { STOCK } from "./en/stock";
 
 /**
  * English for every French text in the admin, keyed by the French exactly as written in the code
@@ -14,9 +17,12 @@ import { SAV } from "./en/sav";
 export const EN: Record<string, string> = {
   ...SHARED,
   ...CLIENTS,
+  ...DELIVERIES,
   ...INBOX,
   ...INVOICES,
   ...ORDERS,
+  ...PRODUCTION,
   ...QUOTES,
   ...SAV,
+  ...STOCK,
 };

@@ -22,6 +22,7 @@ export async function generateMetadata() {
 
 /** one material: its numbers, the orders holding it, every move; the manager edits it here */
 export default async function Material({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("stock.read");
   const { id } = await params;
   const { ok } = await searchParams;
@@ -44,42 +45,43 @@ export default async function Material({ params, searchParams }: { params: Promi
       <header className="page-head">
         <div>
           <h1>{m.name}</h1>
-          <p className="meta">{KIND_LABEL[kind]}{m.variant ? `, ${variantLabel(kind, m.variant)}` : ""}{m.supplier_name ? `, ${m.supplier_name}` : ""}{!m.active ? ", archivé" : ""}</p>
+          <p className="meta">{t(KIND_LABEL[kind])}{m.variant ? `, ${variantLabel(kind, m.variant, t)}` : ""}{m.supplier_name ? `, ${m.supplier_name}` : ""}{!m.active ? t(", archivé") : ""}</p>
         </div>
       </header>
-      {ok && <Alert kind="ok">{ok === "ajoute" ? "Matériau ajouté." : "Matériau modifié."}</Alert>}
+      {ok && <Alert kind="ok">{ok === "ajoute" ? t("Matériau ajouté.") : t("Matériau modifié.")}</Alert>}
 
       <section className="card stack" aria-labelledby="h-now">
-        <h2 id="h-now">En stock</h2>
+        <h2 id="h-now">{t("En stock")}</h2>
         <dl className="facts">
-          <div><dt>Libre</dt><dd data-available>{qtyLabel(Number(m.available), unit)}</dd></div>
-          <div><dt>Réservé par des commandes</dt><dd data-reserved>{qtyLabel(Number(m.reserved), unit)}</dd></div>
-          <div><dt>Sur l&apos;étagère</dt><dd data-on-hand>{qtyLabel(Number(m.on_hand), unit)}</dd></div>
-          <div><dt>Minimum</dt><dd>{qtyLabel(Number(m.min_qty), unit)}</dd></div>
-          {m.lead_days != null && <div><dt>Délai fournisseur</dt><dd>{m.lead_days} jours</dd></div>}
+          <div><dt>{t("Libre")}</dt><dd data-available>{qtyLabel(Number(m.available), unit, t)}</dd></div>
+          <div><dt>{t("Réservé par des commandes")}</dt><dd data-reserved>{qtyLabel(Number(m.reserved), unit, t)}</dd></div>
+          <div><dt>{t("Sur l'étagère")}</dt><dd data-on-hand>{qtyLabel(Number(m.on_hand), unit, t)}</dd></div>
+          <div><dt>{t("Minimum")}</dt><dd>{qtyLabel(Number(m.min_qty), unit, t)}</dd></div>
+          {m.lead_days != null && <div><dt>{t("Délai fournisseur")}</dt><dd>{t.n(m.lead_days, "{n} jour", "{n} jours")}</dd></div>}
         </dl>
-        {m.low && <p className="pill pill-bad" data-low-pill>Sous le minimum : à commander</p>}
+        {m.low && <p className="pill pill-bad" data-low-pill>{t("Sous le minimum : à commander")}</p>}
         {m.active && <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} />}
       </section>
 
       {(held ?? []).length > 0 && (
         <section className="card stack" aria-labelledby="h-held">
-          <h2 id="h-held">Réservé pour</h2>
+          <h2 id="h-held">{t("Réservé pour")}</h2>
           <ul className="mini-list" data-held>
             {held!.map((r) => (
-              <li key={r.id}><Link className="link" href={`/admin/orders/${r.number}?tab=fabrication#materiaux`}>{r.number}</Link>{r.item_label ? `, ${r.item_label}` : ""} : {qtyLabel(Number(r.qty), unit)}</li>
+              <li key={r.id}><Link className="link" href={`/admin/orders/${r.number}?tab=fabrication#materiaux`}>{r.number}</Link>{r.item_label ? `, ${r.item_label}` : ""} : {qtyLabel(Number(r.qty), unit, t)}</li>
             ))}
           </ul>
         </section>
       )}
 
       <section className="card stack" aria-labelledby="h-moves">
-        <h2 id="h-moves">Mouvements</h2>
-        {(moves ?? []).length === 0 ? <p className="meta">Aucun mouvement.</p> : (
+        <h2 id="h-moves">{t("Mouvements")}</h2>
+        {(moves ?? []).length === 0 ? <p className="meta">{t("Aucun mouvement.")}</p> : (
           <ul className="mini-list" data-moves>
             {moves!.map((v) => (
               <li key={v.id} data-move-row={v.kind}>
-                <strong>{MOVE_LABEL[v.kind!] ?? v.kind} {Number(v.qty) > 0 ? "+" : ""}{qtyLabel(Number(v.qty), unit)}</strong>
+                <strong>{MOVE_LABEL[v.kind!] ? t(MOVE_LABEL[v.kind!]) : v.kind}
+ {Number(v.qty) > 0 ? "+" : ""}{qtyLabel(Number(v.qty), unit, t)}</strong>
                 <span className="meta">
                   {formatDateTime(v.created_at!)}{v.by_name ? `, ${v.by_name}` : ""}{v.number ? `, ${v.number}` : ""}{v.reason ? `, ${v.reason}` : ""}
                 </span>
@@ -91,7 +93,7 @@ export default async function Material({ params, searchParams }: { params: Promi
 
       {can(me.role, "purchasing.write") && (
         <section className="stack" aria-labelledby="h-edit">
-          <h2 id="h-edit">Modifier</h2>
+          <h2 id="h-edit">{t("Modifier")}</h2>
           <MaterialForm suppliers={suppliers ?? []} v={{
             id: m.id!, version: m.version!, name: m.name!, kind, variant: m.variant ?? "", unit, cost: cost ? toInput(cost) : "",
             min: Number(m.min_qty) ? String(m.min_qty).replace(".", ",") : "", supplier: m.supplier_id ?? "", note: m.note ?? "",

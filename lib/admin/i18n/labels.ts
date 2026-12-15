@@ -10,7 +10,7 @@ import { CHANNEL, DEPOSIT_OUTCOME, LINE_KIND, ORDER_STATUS, PAY_KIND, PAY_METHOD
 import { BUDGET, BUSINESS, DEADLINE, OUTCOME, SOURCE, STATUS, TABS } from "@/lib/requests/labels";
 import { ORDER_STAGES } from "@/lib/orders/next";
 import { WEB_LABEL } from "@/lib/orders/list";
-import { STEP_LABEL } from "@/lib/production/steps";
+import { BOARD, STEP_LABEL } from "@/lib/production/steps";
 import { KIND_LABEL as MATERIAL, UNIT_LABEL } from "@/lib/stock/bom";
 import { CAL_LABEL, KIND_LABEL as VISIT } from "@/lib/visits/plan";
 
@@ -24,5 +24,6 @@ export const LABELS: string[] = [
   SHOP_ORDER, PAYMENT_STATUS, PAYMENT_LABEL,
   QUOTE_STATUS, LINE_KIND, ORDER_STATUS, QUOTE_TABS, PAY_KIND, PAY_METHOD, DEPOSIT_OUTCOME, CHANNEL,
   MATERIAL, UNIT_LABEL,
-  STEP_LABEL, WEB_LABEL, ORDER_STAGES,
-].flatMap(words);
+  STEP_LABEL, WEB_LABEL, ORDER_STAGES, BOARD,
+].flatMap(words).concat(BOARD.flatMap((c) => (c.move ? [c.move] : [])));
+

@@ -1,4 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
 import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
@@ -27,13 +28,13 @@ type Row = {
 };
 
 const GROUPS = [
-  { key: "late", label: "En retard" },
-  { key: "today", label: "Aujourd'hui" },
-  { key: "tomorrow", label: "Demain" },
-  { key: "week", label: "Cette semaine" },
-  { key: "later", label: "Plus tard" },
-  { key: "undated", label: "Date à fixer" },
-  { key: "courier", label: "Chez le coursier" },
+  { key: "late", label: fr("En retard") },
+  { key: "today", label: fr("Aujourd'hui") },
+  { key: "tomorrow", label: fr("Demain") },
+  { key: "week", label: fr("Cette semaine") },
+  { key: "later", label: fr("Plus tard") },
+  { key: "undated", label: fr("Date à fixer") },
+  { key: "courier", label: fr("Chez le coursier") },
 ] as const;
 
 const OPEN_CAP = 200;
@@ -45,6 +46,7 @@ const TONE: Record<DeliveryStatus, BadgeVariant | undefined> = { planned: undefi
  * no delivery yet, then the rest of the week, couriers, and the last seven days.
  * The deliveries: what leaves today and this week, what is late, what couriers still carry, what is ready with no delivery yet */
 export default async function Deliveries({ searchParams }: { searchParams: Promise<{ qui?: string }> }) {
+  const t = await adminT();
   await requireCan("deliveries.read");
   const { qui = "" } = await searchParams;
   const sb = await supabaseServer();
@@ -75,15 +77,15 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   const drivers = [...new Set(all.flatMap((d) => (d.driver_id ? [d.driver_id] : [])))];
   const couriers = [...new Set(all.flatMap((d) => (d.courier ? [d.courier] : [])))];
   const filters = [
-    { v: "", label: "Tout" }, { v: "van", label: "Camionnette" }, { v: "courier", label: "Coursiers" },
-    ...drivers.map((id) => ({ v: id, label: names.get(id) ?? "Ancien membre" })),
+    { v: "", label: t("Tout") }, { v: "van", label: t("Camionnette") }, { v: "courier", label: t("Coursiers") },
+    ...drivers.map((id) => ({ v: id, label: names.get(id) ?? t("Ancien membre") })),
     ...couriers.map((c) => ({ v: `c:${c}`, label: c })),
   ];
   const summary = [
-    g.today.length && `${g.today.length} aujourd'hui`,
-    g.late.length && `${g.late.length} en retard`,
-    g.courier.length && `${g.courier.length} chez le coursier`,
-    waiting.length && `${waiting.length} prête${waiting.length > 1 ? "s" : ""} sans livraison`,
+    g.today.length && t("{n} aujourd'hui", { n: g.today.length }),
+    g.late.length && t("{n} en retard", { n: g.late.length }),
+    g.courier.length && t("{n} chez le coursier", { n: g.courier.length }),
+    waiting.length && t.n(waiting.length, "{n} prête sans livraison", "{n} prêtes sans livraison"),
   ].filter(Boolean).join(", ");
 
   const card = (d: Row, late = false) => (
@@ -92,7 +94,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         className="flex min-h-11 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
         <strong className="truncate font-semibold">{d.client_name}</strong>
         <span className="truncate text-sm text-[var(--color-text-secondary)]">
-          {d.number}{d.items_n > 1 ? `, ${d.items_n} miroirs` : ""}{(d.city ?? d.client_city) ? `, ${d.city ?? d.client_city}` : ""}
+          {d.number}{d.items_n > 1 ? `, ${t("{n} miroirs", { n: d.items_n })}` : ""}{(d.city ?? d.client_city) ? `, ${d.city ?? d.client_city}` : ""}
         </span>
       </Link>
       {/* on a phone this takes its own line: as flex-1 (basis 0) it squeezed in beside the name and
@@ -102,15 +104,15 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
           {d.mode === "van" ? <Truck aria-hidden="true" strokeWidth={1.75} /> : <PackageCheck aria-hidden="true" strokeWidth={1.75} />}
           <span className="truncate">
             {d.mode === "van"
-              ? `${d.planned_on && d.planned_on !== today ? `${formatDay(d.planned_on)}, ` : ""}${isSlot(d.slot) ? SLOT_LABEL[d.slot].toLowerCase() : "heure à fixer"}${d.driver_id ? `, ${names.get(d.driver_id) ?? "ancien membre"}` : ""}${d.install ? ", avec pose" : ""}`
-              : `${d.courier}${d.tracking ? `, ${d.tracking}` : ""}${d.planned_on && d.status === "planned" && d.planned_on !== today ? `, le ${formatDay(d.planned_on)}` : ""}`}
+              ? `${d.planned_on && d.planned_on !== today ? `${formatDay(d.planned_on)}, ` : ""}${isSlot(d.slot) ? t(SLOT_LABEL[d.slot]).toLowerCase() : t("heure à fixer")}${d.driver_id ? `, ${names.get(d.driver_id) ?? t("ancien membre")}` : ""}${d.install ? `, ${t("avec pose")}` : ""}`
+              : `${d.courier}${d.tracking ? `, ${d.tracking}` : ""}${d.planned_on && d.status === "planned" && d.planned_on !== today ? `, ${t("le {date}", { date: formatDay(d.planned_on) })}` : ""}`}
           </span>
         </span>
-        {d.cod_c > 0 && <span className="tabular-nums">À encaisser : {formatMAD(d.cod_c)}</span>}
+        {d.cod_c > 0 && <span className="tabular-nums">{t("À encaisser : {amount}", { amount: formatMAD(d.cod_c) })}</span>}
       </span>
       <span className="flex shrink-0 flex-wrap items-center gap-2">
-        <Badge label={late ? `Prévue le ${formatDay(d.planned_on!)}` : deliveryLabel(d.status, d.mode)} variant={late ? "error" : TONE[d.status]} />
-        {d.tracking_url && <a className={quietLook} href={d.tracking_url} target="_blank" rel="noopener noreferrer">Suivre le colis</a>}
+        <Badge label={late ? t("Prévue le {date}", { date: formatDay(d.planned_on!) }) : t(deliveryLabel(d.status, d.mode))} variant={late ? "error" : TONE[d.status]} />
+        {d.tracking_url && <a className={quietLook} href={d.tracking_url} target="_blank" rel="noopener noreferrer">{t("Suivre le colis")}</a>}
         {d.status === "planned" && <QuickOut id={d.id} courier={d.mode === "courier"} />}
       </span>
     </li>
@@ -130,31 +132,31 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
     const { label } = GROUPS.find((x) => x.key === key)!;
     const rows = g[key];
     if (rows.length === 0 && key !== "today") return null;
-    return section(key, label, rows.length, rows.length === 0
-      ? <p className="px-3 text-sm text-[var(--color-text-secondary)]">Rien de prévu aujourd&apos;hui.</p>
+    return section(key, t(label), rows.length, rows.length === 0
+      ? <p className="px-3 text-sm text-[var(--color-text-secondary)]">{t("Rien de prévu aujourd'hui.")}</p>
       : rowsCard(rows.map((d) => card(d, key === "late"))));
   };
-  const waitingSection = waiting.length > 0 && !qui && section("waiting", "Prêtes, à livrer", waiting.length, rowsCard(waiting.map((o) => (
+  const waitingSection = waiting.length > 0 && !qui && section("waiting", t("Prêtes, à livrer"), waiting.length, rowsCard(waiting.map((o) => (
     <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3" data-waiting={o.number}>
       <Link href={`/admin/orders/${o.number}?tab=livraison#livraison`}
         className="flex min-h-11 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
         <strong className="truncate font-semibold">{o.client_name}</strong>
-        <span className="truncate text-sm text-[var(--color-text-secondary)]">{o.number}{o.due_on ? `, promise le ${formatDay(o.due_on)}` : ""}</span>
+        <span className="truncate text-sm text-[var(--color-text-secondary)]">{o.number}{o.due_on ? `, ${t("promise le {date}", { date: formatDay(o.due_on) })}` : ""}</span>
       </Link>
-      <Link className={quietLook} href={`/admin/orders/${o.number}?tab=livraison#livraison`} data-plan-delivery>Prévoir la livraison</Link>
+      <Link className={quietLook} href={`/admin/orders/${o.number}?tab=livraison#livraison`} data-plan-delivery>{t("Prévoir la livraison")}</Link>
     </li>
   ))));
 
   return (
     <>
       <PageHeader
-        title="Livraisons"
-        subtitle={summary || "Aucune livraison en cours"}
-        primary={<Link className={quietLook} href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" size={16} strokeWidth={1.75} />Agenda</Link>}
+        title={t("Livraisons")}
+        subtitle={summary || t("Aucune livraison en cours")}
+        primary={<Link className={quietLook} href="/admin/calendar" data-to-calendar><CalendarDays aria-hidden="true" size={16} strokeWidth={1.75} />{t("Agenda")}</Link>}
       />
-      {capped && <p className="alert mb-3" role="status" data-deliveries-capped>Plus de {OPEN_CAP} livraisons en cours : seules les {OPEN_CAP} plus proches sont affichées.</p>}
+      {capped && <p className="alert mb-3" role="status" data-deliveries-capped>{t("Plus de {n} livraisons en cours : seules les {n} plus proches sont affichées.", { n: OPEN_CAP })}</p>}
       {all.length > 0 ? (
-        <nav aria-label="Qui livre" className={`${chipRowLook} pb-4`} data-qui-chips>
+        <nav aria-label={t("Qui livre")} className={`${chipRowLook} pb-4`} data-qui-chips>
           {filters.map((f) => (
             <Link key={f.v} className={chipLook(qui === f.v)} href={f.v ? `/admin/deliveries?qui=${encodeURIComponent(f.v)}` : "/admin/deliveries"} aria-current={qui === f.v ? "page" : undefined}>{f.label}</Link>
           ))}
@@ -162,10 +164,10 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
       ) : null}
 
       {error ? (
-        <p className="alert alert-bad" role="alert">Les livraisons n&apos;ont pas pu être lues. Rechargez la page.</p>
+        <p className="alert alert-bad" role="alert">{t("Les livraisons n'ont pas pu être lues. Rechargez la page.")}</p>
       ) : all.length === 0 && waiting.length === 0 && (done ?? []).length === 0 ? (
-        <EmptyState headingLevel={2} title="Aucune livraison."
-          description="Une commande prête apparaît ici : prévoyez sa livraison depuis sa page." />
+        <EmptyState headingLevel={2} title={t("Aucune livraison.")}
+          description={t("Une commande prête apparaît ici : prévoyez sa livraison depuis sa page.")} />
       ) : (
         <div className="flex flex-col gap-6" data-deliveries>
           {group("late")}
@@ -176,7 +178,8 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
           {group("later")}
           {group("undated")}
           {group("courier")}
-          {(done ?? []).length > 0 && section("done", "Livrées ces 7 jours", done!.length, rowsCard((done as Row[]).filter(match).map((d) => card(d))))}
+          {(done ?? []).length > 0 && section("done", t("Livrées ces 7 jours"),
+ done!.length, rowsCard((done as Row[]).filter(match).map((d) => card(d))))}
         </div>
       )}
     </>

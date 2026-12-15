@@ -1,4 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
+import type { T } from "@/lib/admin/i18n";
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { DataList, type ListTab, chipLook, chipRowLook } from "@/components/admin/ui";
@@ -35,6 +36,7 @@ type Search = { tab?: string; type?: string; q?: string; archives?: string; afte
  * first with its Order button (CON-75). Search, type and tab live in the address; 50 a page.
  */
 export default async function Stock({ searchParams }: { searchParams: Promise<Search> }) {
+  const t = await adminT();
   const me = await requireCan("stock.read");
   const sp = await searchParams;
   // ?archives=1 is the address the old page used; it still opens the archive
@@ -73,9 +75,9 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Se
 
   const query = { q: term, tab, filters: (type ? { type } : {}) as Record<string, string> };
   const tabs: ListTab<Tab>[] = [
-    { key: "all", label: "En usage" },
-    { key: "low", label: "Sous le minimum", count: low },
-    { key: "archived", label: "Archivés" },
+    { key: "all", label: t("En usage") },
+    { key: "low", label: t("Sous le minimum"), count: low },
+    { key: "archived", label: t("Archivés") },
   ];
   const href = (change: Parameters<typeof listHref>[3]) => listHref("/admin/stock", query, TABS, change);
   const next = page.next ? `${href({})}${href({}).includes("?") ? "&" : "?"}after=${encodeURIComponent(page.next)}` : null;
@@ -85,41 +87,41 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Se
     <>
       <header className="flex flex-wrap items-end justify-between gap-3 pb-4 sm:pb-6">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Stock</h1>
+          <h1 className="text-2xl font-semibold">{t("Stock")}</h1>
           <p className="text-sm text-[var(--color-text-secondary)]" data-stock-summary>
-            {low ? `${low} matériau${low > 1 ? "x" : ""} sous le minimum` : "Rien sous le minimum"}
+            {low ? t.n(low, "{n} matériau sous le minimum", "{n} matériaux sous le minimum") : t("Rien sous le minimum")}
           </p>
         </div>
-        {buyer && <Link className={primary} href="/admin/stock/new" data-material-new>Ajouter un matériau</Link>}
+        {buyer && <Link className={primary} href="/admin/stock/new" data-material-new>{t("Ajouter un matériau")}</Link>}
       </header>
       <StockNav here="materials" />
 
-      {error && <p className="alert alert-bad mb-3" role="alert">Le stock n&apos;a pas pu être lu. Rechargez la page.</p>}
+      {error && <p className="alert alert-bad mb-3" role="alert">{t("Le stock n'a pas pu être lu. Rechargez la page.")}</p>}
 
       <DataList
         path="/admin/stock"
         query={query}
         tabs={tabs}
-        searchLabel="Chercher un matériau"
-        filters={<Kinds type={type} href={href} />}
+        searchLabel={t("Chercher un matériau")}
+        filters={<Kinds type={type} href={href} t={t} />}
         empty={
-          tab === "low" ? { title: "Rien sous le minimum.", description: "Les matériaux qui passent sous leur minimum s'affichent ici, avec un bouton pour les commander." }
-          : tab === "archived" ? { title: "Aucun matériau archivé." }
-          : type ? { title: `Aucun matériau de type ${KIND_LABEL[type].toLowerCase()}.` }
-          : buyer ? { title: "Aucun matériau.", description: "Ajoutez vos matériaux (verre, profilés, LED…) : chaque commande réservera ce qu'elle utilise.", action: <Link className={primary} href="/admin/stock/new">Ajouter un matériau</Link> }
-          : { title: "Aucun matériau.", description: "Le gérant n'a pas encore ajouté de matériaux." }
+          tab === "low" ? { title: t("Rien sous le minimum."), description: t("Les matériaux qui passent sous leur minimum s'affichent ici, avec un bouton pour les commander.") }
+          : tab === "archived" ? { title: t("Aucun matériau archivé.") }
+          : type ? { title: t("Aucun matériau de type {kind}.", { kind: t(KIND_LABEL[type]).toLowerCase() }) }
+          : buyer ? { title: t("Aucun matériau."), description: t("Ajoutez vos matériaux (verre, profilés, LED…) : chaque commande réservera ce qu'elle utilise."), action: <Link className={primary} href="/admin/stock/new">{t("Ajouter un matériau")}</Link> }
+          : { title: t("Aucun matériau."), description: t("Le gérant n'a pas encore ajouté de matériaux.") }
         }
       >
         {rows.map((r, i) => (
-          <MaterialRow key={r.id} r={r} buyer={buyer}
-            head={tab === "all" && !cur && lowShown > 0 ? (i === 0 && r.low ? "À commander" : i === lowShown && !moved ? "Le reste" : undefined) : undefined} />
+          <MaterialRow key={r.id} r={r} buyer={buyer} t={t}
+            head={tab === "all" && !cur && lowShown > 0 ? (i === 0 && r.low ? t("À commander") : i === lowShown && !moved ? t("Le reste") : undefined) : undefined} />
         ))}
       </DataList>
 
       {(cur || next) && (
-        <nav className="flex gap-2 pt-4" aria-label="Pages">
-          {cur && <Link className="btn btn-quiet btn-small" href={href({})}>Début de la liste</Link>}
-          {next && <Link className="btn btn-quiet btn-small" href={next} data-stock-next>Suivants</Link>}
+        <nav className="flex gap-2 pt-4" aria-label={t("Pages")}>
+          {cur && <Link className="btn btn-quiet btn-small" href={href({})}>{t("Début de la liste")}</Link>}
+          {next && <Link className="btn btn-quiet btn-small" href={next} data-stock-next>{t("Suivants")}</Link>}
         </nav>
       )}
     </>
@@ -127,18 +129,18 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Se
 }
 
 /** type chips: Tout plus one per kind of material */
-function Kinds({ type, href }: { type: string; href: (c: { filters: Record<string, string | null> }) => string }) {
+function Kinds({ type, href, t }: { type: string; href: (c: { filters: Record<string, string | null> }) => string; t: T }) {
   return (
-    <nav aria-label="Type" className={chipRowLook} data-kind-chips>
-      <Link className={chipLook(!type)} href={href({ filters: { type: null } })} aria-current={!type ? "page" : undefined}>Tout</Link>
+    <nav aria-label={t("Type")} className={chipRowLook} data-kind-chips>
+      <Link className={chipLook(!type)} href={href({ filters: { type: null } })} aria-current={!type ? "page" : undefined}>{t("Tout")}</Link>
       {MATERIAL_KINDS.map((k) => (
-        <Link key={k} className={chipLook(type === k)} href={href({ filters: { type: k } })} aria-current={type === k ? "page" : undefined}>{KIND_LABEL[k]}</Link>
+        <Link key={k} className={chipLook(type === k)} href={href({ filters: { type: k } })} aria-current={type === k ? "page" : undefined}>{t(KIND_LABEL[k])}</Link>
       ))}
     </nav>
   );
 }
 
-function MaterialRow({ r, buyer, head }: { r: Row; buyer: boolean; head?: string }) {
+function MaterialRow({ r, buyer, head, t }: { r: Row; buyer: boolean; head?: string; t: T }) {
   const lowNow = r.low && r.active;
   return (
     <div className="flex flex-col" data-material={r.id} data-low={lowNow ? "1" : undefined}>
@@ -150,22 +152,23 @@ function MaterialRow({ r, buyer, head }: { r: Row; buyer: boolean; head?: string
             <strong className="truncate font-semibold">{r.name}</strong>
           </span>
           <span className="truncate text-sm text-[var(--color-text-secondary)]">
-            {KIND_LABEL[r.kind]}{r.variant ? `, ${variantLabel(r.kind, r.variant)}` : ""}{r.supplier_name ? `, ${r.supplier_name}` : ""}
+            {t(KIND_LABEL[r.kind])}{r.variant ? `, ${variantLabel(r.kind, r.variant, t)}` : ""}{r.supplier_name ? `, ${r.supplier_name}` : ""}
           </span>
         </Link>
         <span className="flex min-w-32 flex-col text-end tabular-nums max-sm:flex-1 max-sm:text-start">
-          <strong className={lowNow ? "text-[var(--color-text-error)]" : undefined} data-available>{qtyLabel(Number(r.available), r.unit)}</strong>
+          <strong className={lowNow ? "text-[var(--color-text-error)]" : undefined} data-available>{qtyLabel(Number(r.available), r.unit, t)}</strong>
           <span className="text-sm text-[var(--color-text-secondary)]">
-            libre{Number(r.reserved) > 0 ? `, ${qtyLabel(Number(r.reserved), r.unit)} réservé` : ""}
-            {Number(r.min_qty) > 0 ? `, min. ${qtyLabel(Number(r.min_qty), r.unit)}` : ""}
+            {t("libre")}{Number(r.reserved) > 0 ? `, ${t("{qty} réservé", { qty: qtyLabel(Number(r.reserved), r.unit, t) })}` : ""}
+            {Number(r.min_qty) > 0 ? `, ${t("min. {qty}", { qty: qtyLabel(Number(r.min_qty), r.unit, t) })}` : ""}
           </span>
-          {lowNow && <span className="sr-only" data-low-pill>Sous le minimum</span>}
+          {lowNow && <span className="sr-only" data-low-pill>{t("Sous le minimum")}</span>}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {lowNow && buyer && (
             <Link className={primary} href={r.supplier_id ? `/admin/stock/commandes/new?fournisseur=${r.supplier_id}` : "/admin/stock/commandes/new"}
-              aria-label={`Commander : ${r.name}`} data-order-low>
-              <ShoppingCart aria-hidden="true" size={16} strokeWidth={1.75} />Commander
+              aria-label={t("Commander : {name}", { name: r.name })}
+ data-order-low>
+              <ShoppingCart aria-hidden="true" size={16} strokeWidth={1.75} />{t("Commander")}
             </Link>
           )}
           {r.active && <MoveForm id={r.id} version={r.version} unit={r.unit} name={r.name} />}

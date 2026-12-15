@@ -1,4 +1,5 @@
 import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,11 +25,12 @@ export async function generateMetadata() {
 }
 
 const OK: Record<string, string> = {
-  cree: "Bon créé. Envoyez-le au fournisseur.", modifie: "Bon enregistré.",
-  partiel: "Réception enregistrée. Le reste est attendu.", recu: "Tout est reçu : le stock est à jour.",
+  cree: fr("Bon créé. Envoyez-le au fournisseur."), modifie: fr("Bon enregistré."),
+  partiel: fr("Réception enregistrée. Le reste est attendu."), recu: fr("Tout est reçu : le stock est à jour."),
 };
 
 export default async function Purchase({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<{ ok?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("purchasing.read", "stock.move");
   const manager = can(me.role, "purchasing.write");
   const seeCost = can(me.role, "purchasing.read");
@@ -50,7 +52,7 @@ export default async function Purchase({ params, searchParams }: { params: Promi
   }));
   const status = p.status as PurchaseStatus;
   const open = status === "draft" || status === "sent" || status === "partial";
-  const t = purchaseTotal(lines);
+  const sum = purchaseTotal(lines);
   const msg = purchaseMessage({
     number, supplier: p.supplier_name!, atelier: b.name, expectedOn: p.expected_on, note: p.note,
     lines: lines.map((l) => ({ name: l.name, qty: l.qty, unit: l.unit })),
@@ -60,19 +62,19 @@ export default async function Purchase({ params, searchParams }: { params: Promi
 
   return (
     <>
-      <BackLink href="/admin/stock/commandes" label="Bons de commande" />
+      <BackLink href="/admin/stock/commandes" label={t("Bons de commande")} />
       <header className="page-head">
         <div>
-          <h1>Bon {number}</h1>
+          <h1>{t("Bon {number}", { number })}</h1>
           <p className="meta">
-            {p.supplier_name}, créé le {formatDateTime(p.created_at!)}
-            {p.sent_at && <>, envoyé le {formatDateTime(p.sent_at)}</>}
-            {p.received_at && <>, reçu le {formatDateTime(p.received_at)}</>}
+            {p.supplier_name}, {t("créé le {date}", { date: formatDateTime(p.created_at!) })}
+            {p.sent_at && <>, {t("envoyé le {date}", { date: formatDateTime(p.sent_at) })}</>}
+            {p.received_at && <>, {t("reçu le {date}", { date: formatDateTime(p.received_at) })}</>}
           </p>
         </div>
-        <span className={purchasePill(status)} data-purchase-status={status}>{PURCHASE_STATUS[status]}</span>
+        <span className={purchasePill(status)} data-purchase-status={status}>{t(PURCHASE_STATUS[status])}</span>
       </header>
-      {ok && OK[ok] && <p className="alert alert-ok" role="status">{OK[ok]}</p>}
+      {ok && OK[ok] && <p className="alert alert-ok" role="status">{t(OK[ok])}</p>}
 
       <div className="detail-grid">
         <div className="stack">
@@ -82,22 +84,22 @@ export default async function Purchase({ params, searchParams }: { params: Promi
                    lines: lines.map((l) => ({ material: l.material, qty: String(l.qty).replace(".", ","), cost: l.unit_cost_c != null ? String(l.unit_cost_c / 100).replace(".", ",") : "" })) }} />
           ) : (
             <section className="card stack" aria-labelledby="h-lines">
-              <h2 id="h-lines">Lignes</h2>
+              <h2 id="h-lines">{t("Lignes")}</h2>
               <ul className="po-lines" data-po-lines>
                 {lines.map((l) => (
                   <li key={l.id} data-po-line={l.id}>
                     <span>
                       <strong>{l.name}</strong>
-                      <span className="meta"> {l.received_qty > 0 ? `reçu ${qtyLabel(l.received_qty, l.unit)} sur ${qtyLabel(l.qty, l.unit)}` : qtyLabel(l.qty, l.unit)}</span>
+                      <span className="meta"> {l.received_qty > 0 ? t("reçu {got} sur {qty}", { got: qtyLabel(l.received_qty, l.unit, t), qty: qtyLabel(l.qty, l.unit, t) }) : qtyLabel(l.qty, l.unit, t)}</span>
                     </span>
-                    {seeCost && <span className="num">{l.unit_cost_c != null ? formatMAD(Math.round(l.qty * l.unit_cost_c)) : "prix à confirmer"}</span>}
+                    {seeCost && <span className="num">{l.unit_cost_c != null ? formatMAD(Math.round(l.qty * l.unit_cost_c)) : t("prix à confirmer")}</span>}
                   </li>
                 ))}
               </ul>
-              {seeCost && t.total_c > 0 && <p className="num" data-po-total><strong>Total {formatMAD(t.total_c)}</strong>{t.unpriced ? <span className="meta"> ({t.unpriced} ligne{t.unpriced > 1 ? "s" : ""} sans prix)</span> : null}</p>}
+              {seeCost && sum.total_c > 0 && <p className="num" data-po-total><strong>{t("Total {amount}", { amount: formatMAD(sum.total_c) })}</strong>{sum.unpriced ? <span className="meta"> ({t.n(sum.unpriced, "{n} ligne sans prix", "{n} lignes sans prix")})</span> : null}</p>}
               <dl className="facts">
-                {p.expected_on && <div><dt>Livraison souhaitée</dt><dd>{formatDay(p.expected_on)}</dd></div>}
-                {p.note && <div><dt>Note</dt><dd className="message">{p.note}</dd></div>}
+                {p.expected_on && <div><dt>{t("Livraison souhaitée")}</dt><dd>{formatDay(p.expected_on)}</dd></div>}
+                {p.note && <div><dt>{t("Note")}</dt><dd className="message">{p.note}</dd></div>}
               </dl>
             </section>
           )}
@@ -113,11 +115,12 @@ export default async function Purchase({ params, searchParams }: { params: Promi
           )}
           <section className="card stack-s" aria-labelledby="h-supplier">
             <div className="card-head">
-              <h2 id="h-supplier">Fournisseur</h2>
-              <Link className="link" href="/admin/stock/suppliers">Fournisseurs</Link>
+              <h2 id="h-supplier">{t("Fournisseur")}</h2>
+              <Link className="link" href="/admin/stock/suppliers">{t("Fournisseurs")}</Link>
             </div>
             <p>{p.supplier_name}</p>
-            {p.lead_days != null && <p className="meta">Délai habituel : {p.lead_days} jours</p>}
+            {p.lead_days != null && <p className="meta">{t.n(p.lead_days, "Délai habituel : {n} jour", "Délai habituel : {n} jours")}</p>}
+
             {p.supplier_phone && <a className="link" href={`tel:${p.supplier_phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" className="inline-icon" />{formatPhone(p.supplier_phone)}</a>}
           </section>
           {manager && open && <CancelPurchase number={number} />}
