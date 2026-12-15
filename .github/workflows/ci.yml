@@ -106,6 +106,7 @@ jobs:
           # a studio request through to the admin inbox, both sizes; catches studio selector changes (CON-44)
           npm run e2e:requests
           npm run e2e:bridge
+          npm run e2e:order-due
           npm run e2e:design
           # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
           npm run e2e:promo
