@@ -1,6 +1,7 @@
 import { type MirrorSpec, glassSize, hasPanel, insetOutline, isOpen, isRound, measure, outerOutline, shapeOutline, spacerCount } from "@/lib/mirror";
 import { type Pt, arch, blob, ellipse, rect, spline, sun } from "@/lib/sketch";
 import { customPoints } from "@/lib/customOutline";
+import { mountKey } from "@/lib/rooms";
 import { SITE_URL, dicts, shapeName } from "@/lib/site";
 
 /**
@@ -31,7 +32,7 @@ export function designRows(spec: MirrorSpec, lang: "fr" | "en" = "fr"): [string,
     ...sizeRows(spec, lang),
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
     [t.config.led, spec.led === "none" ? s.leds.none : `${(hasPanel(spec) ? s.ledsPanel : s.leds)[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
-    [s.mount, spec.mount === "wall" ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts.floor],
+    [s.mount, spec.mount === "wall" ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts[mountKey("floor", spec.room)]],
     [s.qty, String(spec.qty)],
     [s.room, s.rooms[spec.room]],
     [s.area, `${nf.format(glassArea * spec.qty)} m²`],

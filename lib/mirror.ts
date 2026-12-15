@@ -167,7 +167,11 @@ export function normalize(input: MirrorSpec): MirrorSpec {
   // a frameless mirror has no panel: its size becomes the glass's
   const spec = input.frame === "none" && input.fo !== "follow" ? withOutline(input, "follow") : input;
   const wall = clampWallSize(spec);
-  const fit = sizeLimits(wall);
+  const most = sizeLimits(wall);
+  // a mirror standing on a salon's counter is no taller than the room above the counter
+  const fit = spec.mount === "floor" && ROOMS[spec.room].counter
+    ? { ...most, height: [most.height[0], Math.max(most.height[0], Math.min(most.height[1], Math.floor((wall.wh - MARGIN - ROOMS[spec.room].surface) / LIMITS.step) * LIMITS.step))] as const }
+    : most;
   const custom = spec.custom ?? null;
   // a custom shape without its outline (a broken link) falls back to the usual shape
   const shape = spec.shape === "custom" && !custom ? DEFAULT_SPEC.shape : spec.shape;

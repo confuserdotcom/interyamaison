@@ -13,6 +13,14 @@ describe("a saved design in the admin", () => {
     expect(rows["Cadre"]).toBe("Sans cadre");
   });
 
+  test("says where a standing mirror stands: on the counter in a salon, on the floor elsewhere (CON-127)", () => {
+    const standing = (room: "salon" | "living", lang: "fr" | "en") =>
+      Object.fromEntries(designRows(normalize({ ...DEFAULT_SPEC, room, mount: "floor" }), lang));
+    expect(standing("salon", "fr")["Pose"]).toBe("Posé sur le comptoir");
+    expect(standing("salon", "en")["Mounting"]).toBe("On the counter");
+    expect(standing("living", "fr")["Pose"]).toBe("Posé au sol");
+  });
+
   test("its picture keeps the real proportions and fits the box", () => {
     const tall = designPicture(normalize({ ...DEFAULT_SPEC, shape: "rect", width: 50, height: 150 }));
     const nums = tall.outer.match(/-?\d+(\.\d+)?/g)!.map(Number);

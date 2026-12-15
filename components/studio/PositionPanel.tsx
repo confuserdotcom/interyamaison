@@ -1,6 +1,7 @@
 "use client";
 
 import { LIMITS, heightRange, mountIds, slideRange } from "@/lib/mirror";
+import { mountKey } from "@/lib/rooms";
 import { type Locale, dicts } from "@/lib/site";
 import { type AlignMode, align, alignModes, arrangements, distances, furnitureOf, wallOf } from "@/lib/placement";
 import { Choice, Slider, Toggle } from "./controls";
@@ -28,7 +29,7 @@ export function PositionPanel({ lang, st }: { lang: Locale; st: StudioState }) {
       {!piece && (
         <fieldset>
           <legend>{s.mount}</legend>
-          <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[id]} onPick={(mount) => set({ mount })} />
+          <Choice name="mount" ids={mountIds} value={spec.mount} label={(id) => s.mounts[mountKey(id, spec.room)]} onPick={(mount) => set({ mount })} />
         </fieldset>
       )}
       {!piece && spec.qty > 1 && (

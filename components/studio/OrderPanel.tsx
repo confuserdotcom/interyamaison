@@ -11,6 +11,7 @@ import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
 import { measure, toQuery } from "@/lib/mirror";
+import { mountKey } from "@/lib/rooms";
 import { sizeRows } from "@/lib/requests/design";
 import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
 import { cart } from "@/components/shop/cart";
@@ -65,7 +66,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     ...sizeRows(spec, lang),
     [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
     [t.config.led, spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
-    [s.mount, wall ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts.floor],
+    [s.mount, wall ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts[mountKey("floor", spec.room)]],
     [s.qty, String(spec.qty)],
   ];
 
