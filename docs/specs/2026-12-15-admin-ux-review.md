@@ -50,7 +50,7 @@ Screenshots of the audit (1440 and 390) were taken on the local stack; they are 
 | D8 | Quote draft | Auto-save draft, deliberate send |
 | D9 | After the main action | Advance to the next row (split view only) |
 | D10 | Buttons | One primary + split "Envoyer ▾" |
-| D11 | Type | Inter Tight + tabular numbers |
+| D11 | Type | Inter + tabular numbers (amended 2026-12-15: was Inter Tight) |
 | D12 | List controls | One ListToolbar |
 | D13 | Phone records | Hide tab bar, one bottom action bar |
 | D14 | Rollout | 7 slices, one Linear issue and PR each |
@@ -136,7 +136,7 @@ Button rule for the whole admin: one solid ink primary per view; everything else
 
 ### D11 and D12 Type and lists
 
-- Inter Tight, self-hosted through `next/font` (about 35 KB), admin only. `font-variant-numeric: tabular-nums` on tables, money and dates.
+- Inter, self-hosted through `next/font`, admin only (amended 2026-12-15: Inter instead of Inter Tight, to match the Shopify-like look below). `font-variant-numeric: tabular-nums` on tables, money and dates.
 - No uppercase eyebrows. Group headers: sentence case, 13 px semibold, with a count.
 - `ListToolbar` on every list: row 1 saved views as tabs with counts; row 2 search, Filtrer (facets, not chips), Trier, Affichage (liste / tableau / cartes). It builds on the existing views kit (CON-87, CON-133) and absorbs CON-173 to CON-176.
 
@@ -146,6 +146,36 @@ Button rule for the whole admin: one solid ink primary per view; everything else
 - Stepper: "Étape 1 sur 4 · Confirmée" and a thin progress bar.
 - Tabs scroll sideways; no arrow buttons.
 - Every tap target ≥ 44 px, checked by an e2e assertion.
+
+## Look: inspired by Shopify's admin (added 2026-12-15)
+
+The owner's reference for the look is Shopify's admin (Polaris). We copy the feel, not the package: `@shopify/polaris` React is deprecated and its web components only run inside Shopify. The Astryx tokens in `lib/admin/astryx/interya.ts` give us the same look.
+
+**Canvas and cards**
+- Grey canvas `#f1f1f1` (dark `#111111`). Each block of content sits in a white card: 12 px corners, soft shadow `0 1px 0 rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.06)`, no hard border.
+- Card anatomy: a title row (15 px semibold, optional action on the right), the body, an optional footer separated by a hairline.
+- Sidebar on `#ebebeb`; the selected item is a white pill. Top bar: the page title, a ⌘K search field always visible in the middle, notifications on the right.
+- Lists are one card: saved-view tabs, then `ListToolbar`, then the table (Shopify's "IndexTable" pattern). Records: one card per section, the facts rail as its own card on the right.
+- Phone: cards go full width with no side margin, and the bottom action bar (D13) is kept.
+
+**Motion** (small, quick, never in the way)
+
+| What | How | Time |
+|---|---|---|
+| Enter (row, card, toast) | fade + 4 px rise | 150 ms ease-out |
+| Exit | fade | 100 ms |
+| Popover, menu | scale 95→100 % from where it opens + fade | 150 ms |
+| Sheet, dialog | slide or scale + fade | 200 ms |
+| Button press | scale 0.98 | 100 ms |
+| Saved | a tick draws in next to the field | 200 ms |
+| Row hover | colour only | 100 ms |
+
+Under `prefers-reduced-motion` nothing moves: only colour and opacity change. The timings live in `components/admin/ui/motion.ts`.
+
+**No overflow**
+- Every flex or grid child in the kit has `min-w-0`. Long words wrap (`overflow-wrap: anywhere`). Text that is cut off keeps its full value in a `title`.
+- Tables scroll sideways inside their card, never the page.
+- The e2e helper `noOverflow` fails when a card, a section or `main` is wider than its box, or when the page scrolls sideways. It runs at 1440 and 390 on every admin e2e. The local seed includes very long names and very large amounts.
 
 ## Journeys this must make easy
 
@@ -171,13 +201,14 @@ Button rule for the whole admin: one solid ink primary per view; everything else
 - Split button: menu button pattern, arrow keys inside.
 - Contrast stays AA on the neutral theme (CON-104).
 
-## Rollout (D14): 7 slices
+## Rollout (D14): slice 0, then 7 slices
 
 Each slice: own branch and PR, e2e at 1440×900 and 390×844, before/after screenshots, a hand-over file, merged under the standing yes once CI is green. The admin works after every merge.
 
 | Slice | Issue | Content | Blocked by |
 |---|---|---|---|
-| 1 | CON-181 | Workflow nav, full-width shell, Inter Tight, no eyebrows, ADR for URLs and prefs | — |
+| 0 | CON-189 | Shopify-like tokens, Inter, motion kit, `noOverflow` e2e check, bug sweep | — |
+| 1 | CON-181 | Workflow nav, full-width shell, no eyebrows, ADR for URLs and prefs | CON-189 |
 | 2 | CON-182 | `RecordLayout`, `useInlineSave`, button rule | CON-181 |
 | 3 | CON-183 | Request and order pages on the template | CON-182 |
 | 4 | CON-184 | Quote editor | CON-182 |
