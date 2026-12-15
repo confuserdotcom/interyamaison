@@ -302,19 +302,19 @@
       "sha256": "b1d7e556ce7277ec0f7395d80b40152a6262c00bd7fc6fc81ff5a381329d944d"
     },
     "salon-japandi-lite.glb": {
-      "path": "salon-japandi-lite.186f82c58e9c.glb",
-      "bytes": 1557256,
-      "sha256": "186f82c58e9c5fbda68e8f421763d0e9e79868a2a5d3f54f11a2ec4a9ccc95ab"
+      "path": "salon-japandi-lite.a076b4c30367.glb",
+      "bytes": 1435756,
+      "sha256": "a076b4c30367434c03e0335a99338be63e79065f86c22c87deca1e4b4757bc1d"
     },
     "salon-japandi-probe.hdr": {
-      "path": "salon-japandi-probe.1377dc28feee.hdr",
-      "bytes": 288041,
-      "sha256": "1377dc28feee53d93b1be5a7a13e6f382a3aca85ee879d6b294371c8b8805583"
+      "path": "salon-japandi-probe.82b41106ff62.hdr",
+      "bytes": 288206,
+      "sha256": "82b41106ff6214cae1b6cc28ef3f2af07b0a97c4e1b7bd9aeb698056b6fd647e"
     },
     "salon-japandi.glb": {
-      "path": "salon-japandi.447940b2cccf.glb",
-      "bytes": 4757296,
-      "sha256": "447940b2cccf0f75c45da0d8d70e6238609f20805c1ed14a030c16f8ef619f29"
+      "path": "salon-japandi.cf74d873d42a.glb",
+      "bytes": 4372892,
+      "sha256": "cf74d873d42a1b27a307fc9b274b6ecf308ca6c0fef3ee0b01bae51d94408373"
     },
     "salon-lite.glb": {
       "path": "salon-lite.942e26dbc829.glb",
@@ -342,19 +342,19 @@
       "sha256": "51c66fc76f326492ad9b801c00299e9787084d136483552d690ecd07148c2573"
     },
     "salon-riad-lite.glb": {
-      "path": "salon-riad-lite.bb349d814f64.glb",
-      "bytes": 1120760,
-      "sha256": "bb349d814f646da01d21208e4e23c8c67d946ae0cf0616c74e0f99af1b91dbdd"
+      "path": "salon-riad-lite.7376051068c2.glb",
+      "bytes": 1120744,
+      "sha256": "7376051068c2b6a24fd8d0e61569ca093b9584a3e7ede2754f85e51b3d8528f3"
     },
     "salon-riad-probe.hdr": {
-      "path": "salon-riad-probe.adfeaf54e044.hdr",
-      "bytes": 291211,
-      "sha256": "adfeaf54e04457f4b688e6deba3a43ceed5698b8c64a97c83f8f23a5773d67f3"
+      "path": "salon-riad-probe.9a42028de3ae.hdr",
+      "bytes": 291182,
+      "sha256": "9a42028de3aef510d2c49191facc2a7486744defaeca7046efc1ca784fcee8f7"
     },
     "salon-riad.glb": {
-      "path": "salon-riad.e82ed8570f3a.glb",
-      "bytes": 4850152,
-      "sha256": "e82ed8570f3a305b9a7bc6978600a0064f8884fc97413aa1798208a4bd5a1852"
+      "path": "salon-riad.773706a17d8e.glb",
+      "bytes": 4706700,
+      "sha256": "773706a17d8e7358f2b93521ff4c53ac8be62be843f343174b11170cb9fb47fc"
     },
     "salon.glb": {
       "path": "salon.8945797d0ae8.glb",
