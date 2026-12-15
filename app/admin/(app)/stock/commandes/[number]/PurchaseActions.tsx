@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { Mail, MessageCircle } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Alert } from "../../../../Alert";
@@ -9,6 +10,7 @@ import { cancelPurchase, sendPurchase } from "../actions";
 export function SendPanel({ number, draft, pdf, whatsapp, mail }: {
   number: string; draft: boolean; pdf: { href: string; name: string }; whatsapp: string | null; mail: string | null;
 }) {
+  const t = useT();
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   const markSent = () => start(async () => {
@@ -18,8 +20,8 @@ export function SendPanel({ number, draft, pdf, whatsapp, mail }: {
   });
   return (
     <section className="card stack" aria-labelledby="h-send" data-send-panel>
-      <h2 id="h-send">{draft ? "Envoyer au fournisseur" : "Renvoyer au fournisseur"}</h2>
-      <p className="meta">Joignez le PDF : il porte les prix. Le message ne donne que les quantités.</p>
+      <h2 id="h-send">{draft ? t("Envoyer au fournisseur") : t("Renvoyer au fournisseur")}</h2>
+      <p className="meta">{t("Joignez le PDF : il porte les prix. Le message ne donne que les quantités.")}</p>
       <PdfButtons href={pdf.href} name={pdf.name} onShared={draft ? markSent : undefined} />
       <div className="reply-bar">
         {whatsapp && <a className="btn btn-quiet" href={whatsapp} target="_blank" rel="noopener" data-send-whatsapp><MessageCircle aria-hidden="true" strokeWidth={1.75} />WhatsApp</a>}
@@ -27,35 +29,36 @@ export function SendPanel({ number, draft, pdf, whatsapp, mail }: {
       </div>
       {draft && (
         <div className="row">
-          <button type="button" className="btn" onClick={markSent} disabled={pending} data-mark-sent>{pending ? "Enregistrement…" : "Marquer comme envoyé"}</button>
+          <button type="button" className="btn" onClick={markSent} disabled={pending} data-mark-sent>{pending ? t("Enregistrement…") : t("Marquer comme envoyé")}</button>
         </div>
       )}
-      {error && <Alert kind="bad">{error}</Alert>}
+      {error && <Alert kind="bad">{t(error)}</Alert>}
     </section>
   );
 }
 
 export function CancelPurchase({ number }: { number: string }) {
+  const t = useT();
   const [sure, setSure] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   return (
     <div className="stack-s" data-cancel>
       {!sure ? (
-        <button type="button" className="btn btn-danger btn-small" onClick={() => setSure(true)} data-cancel-open>Annuler le bon</button>
+        <button type="button" className="btn btn-danger btn-small" onClick={() => setSure(true)} data-cancel-open>{t("Annuler le bon")}</button>
       ) : (
         <div className="panel stack-s">
-          <p>Le reste ne sera plus attendu. Ce qui est déjà reçu reste en stock.</p>
+          <p>{t("Le reste ne sera plus attendu. Ce qui est déjà reçu reste en stock.")}</p>
           <div className="row">
             <button type="button" className="btn btn-danger" disabled={pending} data-cancel-confirm
               onClick={() => start(async () => { const r = await cancelPurchase(number); setError(r.error); })}>
-              {pending ? "Annulation…" : "Oui, annuler le bon"}
+              {pending ? t("Annulation…") : t("Oui, annuler le bon")}
             </button>
-            <button type="button" className="btn btn-quiet" onClick={() => setSure(false)}>Garder le bon</button>
+            <button type="button" className="btn btn-quiet" onClick={() => setSure(false)}>{t("Garder le bon")}</button>
           </div>
         </div>
       )}
-      {error && <Alert kind="bad">{error}</Alert>}
+      {error && <Alert kind="bad">{t(error)}</Alert>}
     </div>
   );
 }

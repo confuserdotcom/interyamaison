@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -10,6 +11,7 @@ import { HASH_TAB, ORDER_TABS, type OrderTab } from "./tabs";
  * Old links that point at a section (`#livraison`, `#materiaux`) still land on the right tab.
  */
 export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: boolean }) {
+  const t = useT();
   const router = useRouter();
   useEffect(() => {
     if (explicit) return;
@@ -28,7 +30,7 @@ export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: bo
   }, [active]);
   return (
     <div data-order-tabs ref={bar}>
-      <TabList value={active} onChange={() => {}} hasDivider overflow="auto" aria-label="Sections de la commande">
+      <TabList value={active} onChange={() => {}} hasDivider overflow="auto" aria-label={t("Sections de la commande")}>
         {ORDER_TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} href={`?tab=${t.key}`} />)}
       </TabList>
     </div>

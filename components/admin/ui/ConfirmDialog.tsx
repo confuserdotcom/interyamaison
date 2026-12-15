@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import type { ReactNode } from "react";
 import {
   AlertDialog,
@@ -32,7 +33,7 @@ export function ConfirmDialog({
   cancelLabel,
   tone = "default",
   onConfirm,
-  lang = "fr",
+  lang: forcedLang,
   confirmProps,
   children,
 }: {
@@ -50,6 +51,7 @@ export function ConfirmDialog({
   /** more content between the description and the buttons (a before/after list, say) */
   children?: ReactNode;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = kitText(lang);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

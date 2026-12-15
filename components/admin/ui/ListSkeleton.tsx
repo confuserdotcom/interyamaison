@@ -1,3 +1,5 @@
+"use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { kitText, type AdminLang } from "@/lib/admin/ui/strings";
 
@@ -5,7 +7,8 @@ import { kitText, type AdminLang } from "@/lib/admin/ui/strings";
  * What a list looks like while it loads: rows of the right height, not a spinner, so the
  * page does not jump when data arrives (principle 8). For a route's `loading.tsx`.
  */
-export function ListSkeleton({ rows = 6, lang = "fr" }: { rows?: number; lang?: AdminLang }) {
+export function ListSkeleton({ rows = 6, lang: forcedLang }: { rows?: number; lang?: AdminLang }) {
+  const lang = useKitLang(forcedLang);
   return (
     <div role="status" aria-label={kitText(lang).loading} className="flex flex-col gap-3">
       <Skeleton height={36} width="min(320px, 100%)" />

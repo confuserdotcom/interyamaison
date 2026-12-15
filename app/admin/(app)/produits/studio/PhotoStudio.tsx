@@ -1,4 +1,7 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
+import { fr } from "@/lib/admin/i18n/core";
+
 import { Camera, Check, Copy, RotateCcw, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/shop/catalog";
@@ -12,6 +15,7 @@ type ShotState = { job?: string; status?: ShotStatus["status"] | "sending"; url?
 const POLL_MS = 2500;
 
 export function PhotoStudio() {
+  const t = useT();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [category, setCategory] = useState("miroirs");
@@ -50,7 +54,7 @@ export function PhotoStudio() {
     setBusy(true); setShots({});
     const fd = new FormData();
     fd.append("photo", file); fd.append("category", category);
-    setPlan(await planShots(fd).catch(() => null) ?? { ai: false, canGenerate: false, product: "", category: "miroirs" as StudioPlan["category"], issues: [], shots: [], error: "Le serveur ne répond pas. Réessayez." });
+    setPlan(await planShots(fd).catch(() => null) ?? { ai: false, canGenerate: false, product: "", category: "miroirs" as StudioPlan["category"], issues: [], shots: [], error: fr("Le serveur ne répond pas. Réessayez.") });
     setBusy(false);
   };
 
@@ -58,7 +62,7 @@ export function PhotoStudio() {
     if (!plan?.source) return;
     // the card turns to "en file" at once; the server answers in a few hundred ms
     setShots((s) => ({ ...s, [id]: { status: "sending" } }));
-    const r = await queueShot(plan.source, prompt, angle).catch(() => ({ error: "Le serveur ne répond pas. Réessayez.", job: undefined }));
+    const r = await queueShot(plan.source, prompt, angle).catch(() => ({ error: fr("Le serveur ne répond pas. Réessayez."), job: undefined }));
     setShots((s) => ({ ...s, [id]: r.job ? { job: r.job, status: "queued" } : { status: "failed", error: r.error } }));
   };
 
@@ -76,11 +80,11 @@ export function PhotoStudio() {
   return (
     <div className="stack">
       <section className="card stack">
-        <h2>1. La photo de départ</h2>
-        <p className="help">Une photo au téléphone suffit : la pièce entière, de face, bien éclairée, sans reflet du photographe si possible.</p>
+        <h2>{t("1. La photo de départ")}</h2>
+        <p className="help">{t("Une photo au téléphone suffit : la pièce entière, de face, bien éclairée, sans reflet du photographe si possible.")}</p>
         <div className="grid-2">
           <label className="btn btn-quiet">
-            <Camera aria-hidden="true" strokeWidth={1.75} /> {file ? "Changer de photo" : "Prendre ou choisir une photo"}
+            <Camera aria-hidden="true" strokeWidth={1.75} /> {file ? t("Changer de photo") : t("Prendre ou choisir une photo")}
             <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden data-studio-photo onChange={async (e) => {
               const raw = e.target.files?.[0];
               const f = raw ? await shrinkImage(raw, 1800) : null;
@@ -89,31 +93,31 @@ export function PhotoStudio() {
             }} />
           </label>
           <div className="field">
-            <label className="label" htmlFor="cat">Famille</label>
-            <select id="cat" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name.fr}</option>)}</select>
+            <label className="label" htmlFor="cat">{t("Famille")}</label>
+            <select id="cat" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name[t.lang]}</option>)}</select>
           </div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {preview && <img src={preview} alt="" className="studio-preview" />}
-        <button className="btn" disabled={!file || busy} onClick={analyse} data-studio-plan><Sparkles aria-hidden="true" strokeWidth={1.75} /> {busy ? "Analyse…" : "Préparer les prises de vue"}</button>
+        <button className="btn" disabled={!file || busy} onClick={analyse} data-studio-plan><Sparkles aria-hidden="true" strokeWidth={1.75} /> {busy ? t("Analyse…") : t("Préparer les prises de vue")}</button>
       </section>
 
       {plan && (
         <section className="card stack" data-studio-shots>
           <div className="card-head">
-            <h2>2. Les prises de vue</h2>
-            {canMake && plan.shots.length > 0 && <button type="button" className="btn btn-small" onClick={makeAll} data-studio-all><Sparkles aria-hidden="true" strokeWidth={1.75} />Tout générer</button>}
+            <h2>{t("2. Les prises de vue")}</h2>
+            {canMake && plan.shots.length > 0 && <button type="button" className="btn btn-small" onClick={makeAll} data-studio-all><Sparkles aria-hidden="true" strokeWidth={1.75} />{t("Tout générer")}</button>}
           </div>
-          {plan.error && <Alert kind="bad">{plan.error}</Alert>}
+          {plan.error && <Alert kind="bad">{t(plan.error)}</Alert>}
           {plan.ai && (
             <div className="stack-s">
               <p><strong>{plan.name}</strong> — {plan.kind}</p>
               <p className="muted">{plan.description}</p>
-              {plan.issues.length > 0 && <p className="help">À savoir sur la photo : {plan.issues.join(" · ")}</p>}
+              {plan.issues.length > 0 && <p className="help">{t("À savoir sur la photo : {issues}", { issues: plan.issues.join(" · ") })}</p>}
             </div>
           )}
-          {!plan.canGenerate && <p className="help" data-studio-nokey>Pour générer les images ici, ajoutez une clé d’images (Gemini, Higgsfield ou OpenAI) : voir Réglages › IA. En attendant, copiez chaque prompt dans votre outil d’images, avec la photo de départ jointe.</p>}
-          {canMake && <p className="help">Les photos se font en arrière-plan (10 s à 2 min chacune) : vous pouvez continuer à travailler, elles s’affichent ici dès qu’elles sont prêtes.</p>}
+          {!plan.canGenerate && <p className="help" data-studio-nokey>{t("Pour générer les images ici, ajoutez une clé d’images (Gemini, Higgsfield ou OpenAI) : voir Réglages › IA. En attendant, copiez chaque prompt dans votre outil d’images, avec la photo de départ jointe.")}</p>}
+          {canMake && <p className="help">{t("Les photos se font en arrière-plan (10 s à 2 min chacune) : vous pouvez continuer à travailler, elles s’affichent ici dès qu’elles sont prêtes.")}</p>}
           <ul className="studio-shots">
             {plan.shots.map((s) => {
               const st = shots[s.id] ?? {};
@@ -123,23 +127,23 @@ export function PhotoStudio() {
                   <div className="studio-frame" aria-busy={working}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {st.url ? <a href={st.url} target="_blank" rel="noopener"><img src={st.url} alt={s.angle} /></a>
-                      : working ? <span className="studio-wait">{st.status === "running" ? "Création…" : "En file…"}</span>
+                      : working ? <span className="studio-wait">{st.status === "running" ? t("Création…") : t("En file…")}</span>
                       : <span className="studio-wait muted">4:5</span>}
                   </div>
                   <div className="stack-s">
                     <p><strong>{s.angle}</strong> <span className="meta">— {s.purpose}</span></p>
-                    {st.error && <Alert kind="bad">{st.status === "queued" ? `Nouvel essai en cours (${st.error})` : st.error}</Alert>}
-                    <details><summary className="link">Voir le prompt</summary><p className="details-body"><code>{s.prompt}</code></p></details>
+                    {st.error && <Alert kind="bad">{st.status === "queued" ? t("Nouvel essai en cours ({why})", { why: st.error }) : t(st.error)}</Alert>}
+                    <details><summary className="link">{t("Voir le prompt")}</summary><p className="details-body"><code>{s.prompt}</code></p></details>
                     <div className="list-actions">
-                      <button type="button" className="btn btn-quiet btn-small" onClick={() => copy(s.id, s.prompt)}><Copy aria-hidden="true" strokeWidth={1.75} /> {st.copied ? "Copié" : "Copier le prompt"}</button>
+                      <button type="button" className="btn btn-quiet btn-small" onClick={() => copy(s.id, s.prompt)}><Copy aria-hidden="true" strokeWidth={1.75} /> {st.copied ? t("Copié") : t("Copier le prompt")}</button>
                       {canMake && !working && (
                         <button type="button" className="btn btn-small" onClick={() => make(s.id, s.prompt, s.angle)} data-studio-make>
-                          {st.url ? <><RotateCcw aria-hidden="true" strokeWidth={1.75} />Refaire</> : <><Sparkles aria-hidden="true" strokeWidth={1.75} />Générer</>}
+                          {st.url ? <><RotateCcw aria-hidden="true" strokeWidth={1.75} />{t("Refaire")}</> : <><Sparkles aria-hidden="true" strokeWidth={1.75} />{t("Générer")}</>}
                         </button>
                       )}
                       {st.url && (st.kept
-                        ? <button type="button" className="btn btn-quiet btn-small" aria-pressed="true" onClick={() => keep(s.id, false)} data-studio-keep><Check aria-hidden="true" strokeWidth={1.75} />Gardée</button>
-                        : <button type="button" className="btn btn-quiet btn-small" aria-pressed="false" onClick={() => keep(s.id, true)} data-studio-keep><X aria-hidden="true" strokeWidth={1.75} />Écartée</button>)}
+                        ? <button type="button" className="btn btn-quiet btn-small" aria-pressed="true" onClick={() => keep(s.id, false)} data-studio-keep><Check aria-hidden="true" strokeWidth={1.75} />{t("Gardée")}</button>
+                        : <button type="button" className="btn btn-quiet btn-small" aria-pressed="false" onClick={() => keep(s.id, true)} data-studio-keep><X aria-hidden="true" strokeWidth={1.75} />{t("Écartée")}</button>)}
                     </div>
                   </div>
                 </li>
@@ -151,8 +155,8 @@ export function PhotoStudio() {
 
       {made.length > 0 && (
         <section className="card stack" data-studio-lines>
-          <h2>3. Ajouter à une fiche</h2>
-          <p className="help">Copiez ces lignes dans le champ « Photos » de la fiche produit. Vérifiez que la pièce n’a pas été modifiée par l’IA : une photo écartée ne figure pas ici. La mise en ligne reste validée par un responsable.</p>
+          <h2>{t("3. Ajouter à une fiche")}</h2>
+          <p className="help">{t("Copiez ces lignes dans le champ « Photos » de la fiche produit. Vérifiez que la pièce n’a pas été modifiée par l’IA : une photo écartée ne figure pas ici. La mise en ligne reste validée par un responsable.")}</p>
           <textarea readOnly rows={Math.min(8, made.length + 1)} value={made.join("\n")} />
         </section>
       )}

@@ -1,24 +1,28 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import Link from "next/link";
 import { type ReactNode, startTransition, useActionState } from "react";
 import { FormField, cardLook, checkLook, fieldLook, legendLook, primaryLook } from "@/components/admin/ui";
 import type { ShopSettings } from "@/lib/shop/settings";
 import { paymentIds } from "@/lib/shop/settings";
 import { OPTION_GROUPS, optionGroups } from "@/lib/shop/options";
+import { fr } from "@/lib/admin/i18n/core";
 import { dicts, shapeName } from "@/lib/site";
 import { Alert } from "../../Alert";
 import { type ShopState, saveShop } from "./actions";
 import { ZonesEditor } from "./ZonesEditor";
 
-const PAY: Record<string, string> = { cod: "À la livraison", card: "Carte en ligne (CMI)", transfer: "Virement bancaire", cashplus: "CashPlus", wafacash: "Wafacash", paypal: "PayPal (clients à l’étranger)", showroom: "Au showroom" };
+const PAY: Record<string, string> = { cod: fr("À la livraison"), card: fr("Carte en ligne (CMI)"), transfer: fr("Virement bancaire"), cashplus: "CashPlus", wafacash: "Wafacash", paypal: fr("PayPal (clients à l’étranger)"), showroom: fr("Au showroom") };
 
-const fr = dicts.fr;
-const GROUP: Record<string, string> = { shape: "Formes", frame: "Cadres", glass: "Verres", led: "Éclairage" };
-const optionLabel = (g: string, id: string): string =>
-  g === "shape" ? shapeName(fr, id as Parameters<typeof shapeName>[1])
-    : g === "frame" ? (id === "none" ? fr.studio.noFrame : fr.config.frames[id as keyof typeof fr.config.frames])
-    : g === "glass" ? fr.config.glasses[id as keyof typeof fr.config.glasses]
-    : fr.studio.leds[id as keyof typeof fr.studio.leds];
+const GROUP: Record<string, string> = { shape: fr("Formes"), frame: fr("Cadres"), glass: fr("Verres"), led: fr("Éclairage") };
+/** an option's name as the site says it, in the admin's language (the site has both) */
+const optionLabel = (g: string, id: string, lang: keyof typeof dicts): string => {
+  const d = dicts[lang];
+  return g === "shape" ? shapeName(d, id as Parameters<typeof shapeName>[1])
+    : g === "frame" ? (id === "none" ? d.studio.noFrame : d.config.frames[id as keyof typeof d.config.frames])
+    : g === "glass" ? d.config.glasses[id as keyof typeof d.config.glasses]
+    : d.studio.leds[id as keyof typeof d.studio.leds];
+};
 
 const pair = "grid gap-4 sm:grid-cols-2";
 const check = checkLook;
@@ -42,6 +46,7 @@ function Section({ title, hint, children, ...rest }: { title: string; hint?: Rea
  * pinned to the bottom of the screen so a long page never hides the button.
  */
 export function ShopForm({ s }: { s: ShopSettings }) {
+  const t = useT();
   const [state, action, pending] = useActionState<ShopState, FormData>(saveShop, { seq: 0 });
   return (
     // Sent from onSubmit, not `action`: React empties a form after an action runs, so a refusal
@@ -50,81 +55,82 @@ export function ShopForm({ s }: { s: ShopSettings }) {
       onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => action(f)); }}
       className="flex flex-col gap-4"
     >
-      <Section title="Paiement">
+      <Section title={t("Paiement")}>
         <fieldset className="flex flex-col gap-1">
-          <legend className={legend}>Moyens proposés au client</legend>
+          <legend className={legend}>{t("Moyens proposés au client")}</legend>
           <div className={checks}>
-            {paymentIds.map((id) => <label key={id} className={check}><input type="checkbox" name={`pay_${id}`} defaultChecked={s.payments[id]} />{PAY[id]}</label>)}
+            {paymentIds.map((id) => <label key={id} className={check}><input type="checkbox" name={`pay_${id}`} defaultChecked={s.payments[id]} />{t(PAY[id])}</label>)}
           </div>
         </fieldset>
-        <FormField label="Acompte sur mesure (%)" hint="Demandé avant fabrication de toute pièce sur mesure. Le reste se paie à la livraison." className="sm:max-w-60">
+        <FormField label={t("Acompte sur mesure (%)")} hint={t("Demandé avant fabrication de toute pièce sur mesure. Le reste se paie à la livraison.")} className="sm:max-w-60">
           <input name="deposit" type="number" inputMode="numeric" min={0} max={100} defaultValue={Math.round(s.depositPct * 100)} className={fieldLook} />
         </FormField>
       </Section>
 
-      <Section title="Virement bancaire" hint="Affiché au client qui choisit le virement.">
+      <Section title={t("Virement bancaire")} hint={t("Affiché au client qui choisit le virement.")}>
         <div className={pair}>
-          <FormField label="Titulaire"><input name="holder" defaultValue={s.bank.holder} className={fieldLook} /></FormField>
-          <FormField label="Banque"><input name="bank" defaultValue={s.bank.bank} className={fieldLook} /></FormField>
+          <FormField label={t("Titulaire")}><input name="holder" defaultValue={s.bank.holder} className={fieldLook} /></FormField>
+          <FormField label={t("Banque")}><input name="bank" defaultValue={s.bank.bank} className={fieldLook} /></FormField>
         </div>
-        <FormField label="RIB (24 chiffres)" hint="Sur l'attestation de RIB donnée par la banque, ou dans son application."><input name="rib" inputMode="numeric" defaultValue={s.bank.rib} className={`${fieldLook} tabular-nums`} /></FormField>
+        <FormField label={t("RIB (24 chiffres)")} hint={t("Sur l'attestation de RIB donnée par la banque, ou dans son application.")}><input name="rib" inputMode="numeric" defaultValue={s.bank.rib} className={`${fieldLook} tabular-nums`} /></FormField>
         <div className={pair}>
-          <FormField label="IBAN" hint="Facultatif. Pour un client à l'étranger ; commence par MA."><input name="iban" defaultValue={s.bank.iban} className={`${fieldLook} tabular-nums`} /></FormField>
-          <FormField label="SWIFT" hint="Facultatif. Le code de la banque pour l'étranger, 8 ou 11 lettres."><input name="swift" defaultValue={s.bank.swift} className={fieldLook} /></FormField>
+          <FormField label={t("IBAN")} hint={t("Facultatif. Pour un client à l'étranger ; commence par MA.")}><input name="iban" defaultValue={s.bank.iban} className={`${fieldLook} tabular-nums`} /></FormField>
+          <FormField label={t("SWIFT")} hint={t("Facultatif. Le code de la banque pour l'étranger, 8 ou 11 lettres.")}><input name="swift" defaultValue={s.bank.swift} className={fieldLook} /></FormField>
         </div>
       </Section>
 
-      <Section title="CashPlus / Wafacash et PayPal">
+      <Section title={t("CashPlus / Wafacash et PayPal")}>
         <div className={pair}>
-          <FormField label="Bénéficiaire"><input name="tname" defaultValue={s.transfer.name} className={fieldLook} /></FormField>
-          <FormField label="Ville"><input name="tcity" defaultValue={s.transfer.city} className={fieldLook} /></FormField>
+          <FormField label={t("Bénéficiaire")}><input name="tname" defaultValue={s.transfer.name} className={fieldLook} /></FormField>
+          <FormField label={t("Ville")}><input name="tcity" defaultValue={s.transfer.city} className={fieldLook} /></FormField>
         </div>
         <input type="hidden" name="tcin" defaultValue={s.transfer.cin} />
         <div className={pair}>
-          <FormField label="Lien PayPal.me" hint="Le client y paie le montant en euros."><input name="paypal" type="url" placeholder="https://paypal.me/interya" defaultValue={s.paypal.link} className={fieldLook} /></FormField>
-          <FormField label="1 € = … DH" hint="Pour PayPal : le total en dirhams est divisé par ce taux, arrondi à l'euro au-dessus."><input name="eurRate" type="number" inputMode="decimal" step="0.01" defaultValue={s.paypal.eurRate} className={fieldLook} /></FormField>
+          <FormField label={t("Lien PayPal.me")} hint={t("Le client y paie le montant en euros.")}><input name="paypal" type="url" placeholder="https://paypal.me/interya" defaultValue={s.paypal.link} className={fieldLook} /></FormField>
+          <FormField label={t("1 € = … DH")} hint={t("Pour PayPal : le total en dirhams est divisé par ce taux, arrondi à l'euro au-dessus.")}><input name="eurRate" type="number" inputMode="decimal" step="0.01" defaultValue={s.paypal.eurRate} className={fieldLook} /></FormField>
         </div>
       </Section>
 
-      <Section title="Livraison" hint="Les zones proposées au client à la commande, avec le délai de livraison en jours. Prix 0 : livraison offerte, ou sur devis pour l’étranger. Nom anglais vide : le nom français est repris.">
+      <Section title={t("Livraison")} hint={t("Les zones proposées au client à la commande, avec le délai de livraison en jours. Prix 0 : livraison offerte, ou sur devis pour l’étranger. Nom anglais vide : le nom français est repris.")}>
         {/* a new key once saved zones change, so a row just added picks up its stored code */}
         <ZonesEditor key={s.zones.map((z) => z.id).join()} zones={s.zones} />
-        <FormField label="Supplément verre hors zone de pose (DH)" hint="Ajouté à la livraison d'une pièce en verre hors des villes où l'atelier pose : emballage renforcé." className="sm:max-w-60">
+        <FormField label={t("Supplément verre hors zone de pose (DH)")} hint={t("Ajouté à la livraison d'une pièce en verre hors des villes où l'atelier pose : emballage renforcé.")} className="sm:max-w-60">
           <input name="fragileExtra" type="number" inputMode="numeric" defaultValue={s.fragileExtra} className={fieldLook} />
         </FormField>
       </Section>
 
-      <Section title="Promesses affichées" hint="Écrites sur le site, à côté du bouton de commande.">
+      <Section title={t("Promesses affichées")} hint={t("Écrites sur le site, à côté du bouton de commande.")}>
         <div className={pair}>
-          <FormField label="Rappel sous (heures)" hint="Le site promet un appel dans ce délai pour confirmer la commande."><input name="callback" type="number" inputMode="numeric" defaultValue={s.promise.callbackHours} className={fieldLook} /></FormField>
-          <FormField label="Garantie (années)" hint="Écrite sur le site, sur la commande et dans les réponses de l’assistant."><input name="guarantee" type="number" inputMode="numeric" defaultValue={s.promise.guaranteeYears} className={fieldLook} /></FormField>
+          <FormField label={t("Rappel sous (heures)")} hint={t("Le site promet un appel dans ce délai pour confirmer la commande.")}><input name="callback" type="number" inputMode="numeric" defaultValue={s.promise.callbackHours} className={fieldLook} /></FormField>
+          <FormField label={t("Garantie (années)")} hint={t("Écrite sur le site, sur la commande et dans les réponses de l’assistant.")}><input name="guarantee" type="number" inputMode="numeric" defaultValue={s.promise.guaranteeYears} className={fieldLook} /></FormField>
         </div>
         <input type="hidden" name="returns" defaultValue={s.promise.returnDays} />
       </Section>
 
-      <Section title="Configurateur" data-options
-        hint="Décochez un choix qui ne peut pas être fabriqué pour le moment (rupture, matière absente). Il disparaît du configurateur ; un lien partagé qui l’utilise passe au premier choix encore proposé. Gardez au moins un choix par groupe.">
+      <Section title={t("Configurateur")} data-options
+        hint={t("Décochez un choix qui ne peut pas être fabriqué pour le moment (rupture, matière absente). Il disparaît du configurateur ; un lien partagé qui l’utilise passe au premier choix encore proposé. Gardez au moins un choix par groupe.")}>
         {optionGroups.map((g) => (
           <fieldset key={g} className="flex flex-col gap-1">
-            <legend className={legend}>{GROUP[g]}</legend>
+            <legend className={legend}>{t(GROUP[g])}</legend>
             <div className={checks}>
               {(OPTION_GROUPS[g] as readonly string[]).map((id) => (
-                <label key={id} className={check}><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} />{optionLabel(g, id)}</label>
+                <label key={id} className={check}><input type="checkbox" name={`on_${g}_${id}`} defaultChecked={!(s.off[g] as readonly string[]).includes(id)} />{optionLabel(g, id, t.lang)}</label>
               ))}
             </div>
           </fieldset>
         ))}
       </Section>
 
-      <Section title="Tarifs du sur-mesure"
+      <Section title={t("Tarifs du sur-mesure")}
         hint={<>Les prix estimés du configurateur 3D se changent dans <Link className="font-medium text-[var(--color-text-primary)]! underline underline-offset-2" href="/admin/boutique/prix">Prix</Link> : un champ clair par tarif, des exemples avant et après, et un historique pour revenir en arrière.</>} />
 
       {/* the answer sits next to the button, so it is seen wherever the person scrolled to */}
       <div className="sticky bottom-[calc(var(--adm-tabbar-h,0px)+env(safe-area-inset-bottom))] z-10 -mx-1 flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-background-surface)] px-1 py-3 sm:flex-row sm:items-center sm:justify-end"
         aria-live="polite">
-        {state.error && <Alert kind="bad">{state.error}</Alert>}
-        {state.ok && !pending && <Alert kind="ok">{state.ok}</Alert>}
-        <button className={`${primaryLook} max-sm:w-full`} disabled={pending} data-shop-save>{pending ? "Enregistrement…" : "Enregistrer"}</button>
+        {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
+        {state.ok && !pending && <Alert kind="ok">{t(state.ok)}</Alert>}
+
+        <button className={`${primaryLook} max-sm:w-full`} disabled={pending} data-shop-save>{pending ? t("Enregistrement…") : t("Enregistrer")}</button>
       </div>
     </form>
   );

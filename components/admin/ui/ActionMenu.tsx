@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import type { DropdownMenuOption } from "@astryxdesign/core/DropdownMenu";
@@ -11,7 +12,8 @@ export type ActionMenuItem = DropdownMenuOption;
  * the rest here). Opens as a bottom sheet on a phone so items are thumb-sized.
  * Destructive items use `variant: "destructive"` and go last, after a divider.
  */
-export function ActionMenu({ items, label, lang = "fr" }: { items: ActionMenuItem[]; label?: string; lang?: AdminLang }) {
+export function ActionMenu({ items, label, lang: forcedLang }: { items: ActionMenuItem[]; label?: string; lang?: AdminLang }) {
+  const lang = useKitLang(forcedLang);
   // Astryx makes the trigger 44px only below its own phone width (~640px); the admin counts a
   // phone up to 768px (a small tablet, or a desktop at 200% zoom), so lift it there too.
   return (

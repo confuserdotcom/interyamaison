@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { Plus, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
 import { UNIT_LABEL, type Unit } from "@/lib/stock/bom";
@@ -23,6 +24,7 @@ function Fields({ v, state, action, pending, suppliers, materials }: {
   v: PurchaseValues; state: PurchaseState; action: (f: FormData) => void; pending: boolean;
   suppliers: { id: string; name: string }[]; materials: MaterialOpt[];
 }) {
+  const t = useT();
   const [rows, setRows] = useState<LineIn[]>(v.lines.length ? v.lines : [empty()]);
   const [supplier, setSupplier] = useState(v.supplier);
   const set = (i: number, patch: Partial<LineIn>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -40,20 +42,20 @@ function Fields({ v, state, action, pending, suppliers, materials }: {
       <input type="hidden" name="version" value={v.version ?? 0} />
       <div className="grid-2">
         <label>
-          <span>Fournisseur</span>
+          <span>{t("Fournisseur")}</span>
           <select name="supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} required data-purchase-supplier>
-            <option value="">Choisir…</option>
+            <option value="">{t("Choisir…")}</option>
             {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label>
-          <span>Livraison souhaitée le (facultatif)</span>
+          <span>{t("Livraison souhaitée le (facultatif)")}</span>
           <input type="date" name="expected" defaultValue={v.expected} data-purchase-expected />
         </label>
       </div>
 
       <fieldset className="stack-s">
-        <legend>Lignes</legend>
+        <legend>{t("Lignes")}</legend>
         <ol className="purchase-lines" data-purchase-lines>
           {rows.map((r, i) => {
             const m = materials.find((x) => x.id === r.material);
@@ -61,21 +63,21 @@ function Fields({ v, state, action, pending, suppliers, materials }: {
             return (
               <li key={i} className="purchase-line" data-purchase-line={i} data-bad={bad ? "" : undefined}>
                 <label className="pl-what">
-                  <span>Matériau</span>
+                  <span>{t("Matériau")}</span>
                   <select name="material" value={r.material} onChange={(e) => pick(i, e.target.value)} data-line-material>
-                    <option value="">Choisir…</option>
+                    <option value="">{t("Choisir…")}</option>
                     {sorted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                   </select>
                 </label>
                 <label className="pl-qty">
-                  <span>Quantité{m ? ` (${UNIT_LABEL[m.unit]})` : ""}</span>
+                  <span>{t("Quantité")}{m ? ` (${t(UNIT_LABEL[m.unit])})` : ""}</span>
                   <input name="qty" inputMode="decimal" autoComplete="off" value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} data-line-qty />
                 </label>
                 <label className="pl-cost">
-                  <span>Prix à l&apos;unité, MAD</span>
-                  <input name="cost" inputMode="decimal" autoComplete="off" value={r.cost} onChange={(e) => set(i, { cost: e.target.value })} placeholder="à confirmer" data-line-cost />
+                  <span>{t("Prix à l'unité, MAD")}</span>
+                  <input name="cost" inputMode="decimal" autoComplete="off" value={r.cost} onChange={(e) => set(i, { cost: e.target.value })} placeholder={t("à confirmer")} data-line-cost />
                 </label>
-                <button type="button" className="btn btn-quiet btn-small pl-drop" aria-label={`Retirer la ligne ${i + 1}`} disabled={rows.length === 1}
+                <button type="button" className="btn btn-quiet btn-small pl-drop" aria-label={t("Retirer la ligne {n}", { n: i + 1 })} disabled={rows.length === 1}
                   onClick={() => setRows((x) => x.filter((_, j) => j !== i))} data-line-drop>
                   <Trash2 aria-hidden="true" strokeWidth={1.75} />
                 </button>
@@ -85,18 +87,19 @@ function Fields({ v, state, action, pending, suppliers, materials }: {
         </ol>
         <div className="row">
           <button type="button" className="btn btn-quiet btn-small" onClick={() => setRows((x) => [...x, empty()])} disabled={rows.length >= 100} data-line-add>
-            <Plus aria-hidden="true" strokeWidth={1.75} />Ajouter une ligne
+            <Plus aria-hidden="true" strokeWidth={1.75} />{t("Ajouter une ligne")}
           </button>
         </div>
       </fieldset>
 
       <label>
-        <span>Note pour le fournisseur (facultatif)</span>
+        <span>{t("Note pour le fournisseur (facultatif)")}</span>
         <textarea name="note" rows={2} maxLength={500} defaultValue={v.note} data-purchase-note />
       </label>
-      {state.error && <Alert kind="bad">{state.row != null ? `Ligne ${state.row + 1} : ${state.error}` : state.error}</Alert>}
+      {state.error && <Alert kind="bad">{state.row != null ? t("Ligne {n} : {error}", { n: state.row + 1, error: t(state.error) }) : t(state.error)}
+</Alert>}
       <div className="row">
-        <button className="btn" disabled={pending} data-purchase-save>{pending ? "Enregistrement…" : v.id ? "Enregistrer le bon" : "Créer le bon"}</button>
+        <button className="btn" disabled={pending} data-purchase-save>{pending ? t("Enregistrement…") : v.id ? t("Enregistrer le bon") : t("Créer le bon")}</button>
       </div>
     </form>
   );

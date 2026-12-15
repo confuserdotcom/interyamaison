@@ -6,15 +6,16 @@ import { colorLabel } from "@/lib/neon/spectrum";
 import { sizeRows } from "@/lib/requests/design";
 import type { ConfigType } from "@/lib/shop/catalog";
 import { neonHeight, pieceFromQuery } from "@/lib/shop/pieces";
+import { fr } from "@/lib/admin/i18n/core";
 import { dicts, shapeName } from "@/lib/site";
 
 /** what each kind is called in the admin's "Voir en 3D comme" list */
 export const CONFIG_LABEL: Record<ConfigType, string> = {
-  mirror: "Miroir",
-  neon: "Néon LED",
-  art: "Tableau",
-  wood: "Habillage bois",
-  wallpaper: "Papier peint",
+  mirror: fr("Miroir"),
+  neon: fr("Néon LED"),
+  art: fr("Tableau"),
+  wood: fr("Habillage bois"),
+  wallpaper: fr("Papier peint"),
 };
 
 /**
@@ -41,7 +42,10 @@ export function keepQuery(search: string): string {
 }
 
 /** the built-in paintings (`ARTWORKS` in lib/shop/pieces.ts) by the name the atelier uses */
-const ART_NAME: Record<string, string> = { peony: "Pivoine", tree: "Arbre", medina: "Médina", boat: "Voilier", blue: "Plume bleue", flowers: "Fleurs d’or" };
+const ART_NAME: Record<"fr" | "en", Record<string, string>> = {
+  fr: { peony: "Pivoine", tree: "Arbre", medina: "Médina", boat: "Voilier", blue: "Plume bleue", flowers: "Fleurs d’or" },
+  en: { peony: "Peony", tree: "Tree", medina: "Medina", boat: "Sailboat", blue: "Blue feather", flowers: "Golden flowers" },
+};
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -49,22 +53,25 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
  * One plain line for a saved setting, e.g. "Ovale, 60 × 120 cm, sans cadre, rétroéclairé, salle de bain".
  * An empty address means the studio's default piece of that kind.
  */
-export function describeConfig(type: ConfigType, query: string): string {
-  const t = dicts.fr, s = t.studio;
+export function describeConfig(type: ConfigType, query: string, lang: "fr" | "en" = "fr"): string {
+  const t = dicts[lang], s = t.studio, pl = PL[lang];
+  const quote = (v: string) => (lang === "fr" ? `« ${v} »` : `“${v}”`);
   const q = new URLSearchParams(query.replace(/^\?/, ""));
   if (type === "mirror") {
     const spec = fromQuery(q);
-    const [size, frame] = sizeRows(spec, "fr").map(([, v]) => v);
-    const led = spec.led === "none" ? "sans LED" : s.leds[spec.led];
+    const [size, frame] = sizeRows(spec, lang).map(([, v]) => v);
+    const led = spec.led === "none" ? (lang === "fr" ? "sans LED" : "no LED") : s.leds[spec.led];
     return [shapeName(t, spec.shape), size, frame, led, s.rooms[spec.room]].map((v, i) => (i ? lower(v) : v)).join(", ");
   }
   const p = pieceFromQuery(type, q);
   const parts: string[] = (() => {
     switch (p.kind) {
-      case "neon": return [p.image ? PL.fr.neon.drawing : `« ${p.text.replace(/\n/g, " / ")} »`, PL.fr.neon.fonts[p.font], colorLabel(p.color, "fr"), s.size(p.width, neonHeight(p)), PL.fr.neon.backings[p.backing]];
-      case "art": return [p.image ? PL.fr.art.own : `Tableau « ${ART_NAME[p.art] ?? p.art} »`, s.size(p.width, p.height), PL.fr.art.frames[p.frame]];
-      case "wood": return [PL.fr.wood.styles[p.style], PL.fr.wood.woods[p.wood], s.size(p.width, p.height)];
-      case "wallpaper": return [PL.fr.paper.patterns[p.pattern], PL.fr.paper.colors[p.color], `${p.area} m²`];
+      case "neon": return [p.image ? pl.neon.drawing : quote(p.text.replace(/\n/g, " / ")), pl.neon.fonts[p.font], colorLabel(p.color, lang), s.size(p.width, neonHeight(p)), pl.neon.backings[p.backing]];
+      case "art": return [p.image ? pl.art.own : `${lang === "fr" ? "Tableau" : "Painting"} ${quote(ART_NAME[lang][p.art] ?? p.art)}`
+, s.size(p.width, p.height), pl.art.frames[p.frame]];
+      case "wood": return [pl.wood.styles[p.style], pl.wood.woods[p.wood], s.size(p.width, p.height)];
+      case "wallpaper": return [pl.paper.patterns[p.pattern], pl.paper.colors[p.color], `${p.area} m²`];
+
     }
   })();
   return parts.map((v, i) => (i ? lower(v) : v)).join(", ");

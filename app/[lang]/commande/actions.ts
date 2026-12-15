@@ -2,7 +2,7 @@
 import { headers } from "next/headers";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
-import { clientIp, ipHash } from "@/lib/requests/submit";
+import { overLimit } from "@/lib/requests/rate";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
   type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
@@ -16,15 +16,6 @@ export type PlaceResult =
   | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>> };
 
 const hasDb = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-/** CON-100: true when the caller went over the limit (5 orders, or 10 leads, an hour per address) */
-async function limited(fn: "order_rate" | "lead_rate", forwarded: string | null): Promise<boolean> {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!hasDb() || !key) return false;
-  const ip = clientIp(forwarded);
-  const { error } = await supabaseService().rpc(fn, { p_ip_hash: ip ? ipHash(ip, key) : undefined });
-  return error?.message === "rate_limited";
-}
 
 /** Checks, re-prices and records an order. Never trusts a price from the browser. */
 export async function placeOrder(input: unknown): Promise<PlaceResult> {
@@ -41,7 +32,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   const c = parsed.data;
   // before any work: a script flooding the checkout is held here, not after re-pricing (CON-100)
   const h = await headers();
-  if (await limited("order_rate", h.get("x-forwarded-for"))) return { ok: false, errors: { rate: true } };
+  if (await overLimit("order_rate", h.get("x-forwarded-for"))) return { ok: false, errors: { rate: true } };
   const [products, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions(c.code)]);
   // promotions are applied by priceFor, inside priceLine, at this moment (ADR 0006)
   const deal = { promotions, now: new Date(), code: c.code };
@@ -96,6 +87,6 @@ async function mailAtelier(kind: "order" | "unsaved", ref: string, lines: CartLi
 export async function saveAbandoned(input: { phone: string; name?: string; summary: string }) {
   if (!hasDb() || !/^\+?[\d\s.-]{8,20}$/.test(input.phone)) return;
   // best effort: when limited, the atelier simply does not hear about this phone (CON-100)
-  if (await limited("lead_rate", (await headers()).get("x-forwarded-for"))) return;
+  if (await overLimit("lead_rate", (await headers()).get("x-forwarded-for"))) return;
   await supabaseService().from("leads").insert({ kind: "abandoned", phone: input.phone.slice(0, 30), name: input.name?.slice(0, 80) || null, message: input.summary.slice(0, 1500) });
 }

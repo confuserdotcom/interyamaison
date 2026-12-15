@@ -60,10 +60,22 @@ check(flick.some((v, i) => i > 0 && v > flick[0] && v < 1), "the light passes th
 await sleep(1500); check((await state()).on === 1, "it settles fully lit");
 
 // 4. pick each tone with a real click
+// The page scrolls smoothly, so scrollIntoView keeps moving for a while; a press during that
+// glide stops the scroll instead of pressing, on a phone as here, and the check flaked (CON-191).
+// Click only once the button has held the same place for three frames in a row.
+const still = async (i) => {
+  let last = "", same = 0;
+  for (let n = 0; n < 150; n++) {
+    const r = await ev(`new Promise((ok)=>requestAnimationFrame(()=>{const r=document.querySelectorAll('.lights-tone')[${i}].getBoundingClientRect();ok({x:r.x+r.width/2,y:r.y+r.height/2})}))`);
+    const key = `${r.x},${r.y}`;
+    same = key === last ? same + 1 : 0; last = key;
+    if (same >= 3) return r;
+  }
+  throw new Error(`tone ${i} never stopped moving`);
+};
 for (const [i, k] of [[0, "cool"], [1, "neutral"], [2, "warm"]]) {
-  await ev(`(()=>{const b=document.querySelectorAll('.lights-tone')[${i}];b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await sleep(400);
-  const box2 = await ev(`(()=>{const r=document.querySelectorAll('.lights-tone')[${i}].getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  await ev(`document.querySelectorAll('.lights-tone')[${i}].scrollIntoView({block:'center'})`);
+  const box2 = await still(i);
   for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box2.x, y: box2.y, button: "left", clickCount: 1 });
   await sleep(1800);
   const s = await state();

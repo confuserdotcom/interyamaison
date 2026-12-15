@@ -11,7 +11,13 @@ const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 export async function register() {
   if (!dsn) return;
   const Sentry = await import("@sentry/nextjs");
-  Sentry.init(sentryOptions(dsn, process.env.VERCEL_ENV ?? "development", process.env.VERCEL_GIT_COMMIT_SHA));
+  Sentry.init({
+    ...sentryOptions(dsn, process.env.VERCEL_ENV ?? "development", process.env.VERCEL_GIT_COMMIT_SHA),
+    // A server console.error is a failure someone must see: a card payment refused because the
+    // database failed, a rate check that failed, the cron's money checks. Without this, Sentry
+    // keeps them only as breadcrumbs and nobody is told (CON-222). The text goes through scrubEvent.
+    integrations: (defaults) => [...defaults, Sentry.captureConsoleIntegration({ levels: ["error"] })],
+  });
 }
 
 export const onRequestError: Instrumentation.onRequestError = async (...args) => {

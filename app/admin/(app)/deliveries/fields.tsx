@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { type ReactNode, useId } from "react";
 import { cn } from "@/lib/admin/cn";
 /** CON-130: the card look lives in the kit now; pages importing this path keep working */
@@ -25,6 +26,7 @@ export function Field({
   className?: string;
   children: (a: { id: string; "aria-describedby"?: string }) => ReactNode;
 }) {
+  const t = useT();
   const id = useId();
   const hintId = `${id}-hint`;
   return (
@@ -34,7 +36,7 @@ export function Field({
       <label htmlFor={id} className="text-sm font-medium text-[var(--color-text-primary)]">
         <span>
           {label}
-          {optional && <span className="font-normal text-[var(--color-text-secondary)]"> (facultatif)</span>}
+          {optional && <span className="font-normal text-[var(--color-text-secondary)]"> {t("(facultatif)")}</span>}
         </span>
       </label>
       {children({ id, "aria-describedby": hint ? hintId : undefined })}

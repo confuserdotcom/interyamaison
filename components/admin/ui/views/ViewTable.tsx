@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
@@ -42,7 +43,7 @@ export function ViewTable<T>({
   rows,
   rowKey,
   href,
-  lang = "fr",
+  lang: forcedLang,
   select,
   selectable,
   sections,
@@ -61,6 +62,7 @@ export function ViewTable<T>({
   /** the rows cut into groups; `rows` still holds them all (the caption counts them) */
   sections?: readonly ViewSection<T>[];
 }) {
+  const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const width = columns.length + (select ? 1 : 0);

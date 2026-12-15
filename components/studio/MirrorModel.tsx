@@ -7,6 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, type ToneId, glassDepth, hasPanel, isOpen, offset, outerOutline, perimeter, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
+import { RAIL_DEPTH, RAIL_HEIGHT, SHADOW_DROP, SHADOW_REACH, hanger, standoffShade } from "@/lib/hanger";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
@@ -151,7 +152,22 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     halo.setAttribute("position", new THREE.BufferAttribute(g.positions, 3));
     halo.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(Array.from(g.strength).flatMap((k) => [k, k, k])), 3));
     halo.setIndex(g.index);
+    // what it hangs on (CON-217): a rail across the back, on a pin in the wall; none on a floor mirror
+    const hang = hanger(spec.mount, open ? o : edge);
+    // the stand-off's shadow gap on the wall round a hung mirror: a band that multiplies the wall
+    let gap: THREE.BufferGeometry | null = null;
+    if (hang) {
+      // from the mirror's true outside: past the frame's moulding when it has one
+      const sb = glowBand(framed ? offset(edge, FRAME_WIDTH[spec.thickness]) : o, 6, SHADOW_REACH);
+      gap = new THREE.BufferGeometry();
+      gap.setAttribute("position", new THREE.BufferAttribute(sb.positions, 3));
+      gap.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(Array.from(sb.strength).flatMap((k) => { const c = standoffShade(k); return [c, c, c]; })), 3));
+      gap.setIndex(sb.index);
+    }
     return {
+      gap,
+      hang,
+      rail: hang ? new THREE.BoxGeometry(hang.width, RAIL_HEIGHT, RAIL_DEPTH).translate(0, hang.top - RAIL_HEIGHT / 2, -RAIL_DEPTH / 2) : null,
       // the backing board: the whole outside, so nothing behind the mirror shows through
       back: new THREE.ShapeGeometry(toShape(open ? o : edge)),
       panel: panelled && !open ? new THREE.ExtrudeGeometry(board, { bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, depth: PANEL_FRONT - 0.003, UVGenerator: mouldingUV(edge) }) : null,
@@ -179,7 +195,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       ledLength: perimeter(o),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, framed]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();
@@ -214,6 +230,8 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
   });
 
   const { base, z, lean } = placement(spec);
+  // a hung mirror swings on its pin; a floor mirror's pivot stays at its top, where it never moves
+  const pivotY = geo.hang ? h / 2 + geo.hang.hook : h;
   // raised glass (CON-84) stands proud of its panel
   const glassZ = glassDepth(framed) + (spec.raised && framed ? RAISE : 0);
   const tone = TONE[spec.tone];
@@ -221,8 +239,26 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
 
   return (
     <group position={[x, base + dy, z]} rotation={[lean, 0, 0]}>
-      <group ref={pivot} position={[0, h, 0]}>
-        <group position={[0, -h / 2, 0]}>
+      {/* the steel pin in the wall, fixed: the rail rests on it, and it shows when the mirror swings */}
+      {geo.hang && (
+        <mesh position={[0, pivotY, -(z + RAIL_DEPTH) / 2]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.003, 0.003, z - RAIL_DEPTH, 8]} />
+          <meshStandardMaterial color="#9a9893" metalness={1} roughness={0.35} />
+        </mesh>
+      )}
+      <group ref={pivot} position={[0, pivotY, 0]}>
+        <group position={[0, h / 2 - pivotY, 0]}>
+          {/* just off the wall's face, under every other layer; it moves with the mirror when it swings */}
+          {geo.gap && (
+            <mesh geometry={geo.gap} position={[0, -SHADOW_DROP, -z + 0.004]} renderOrder={10}>
+              <meshBasicMaterial vertexColors transparent premultipliedAlpha blending={THREE.MultiplyBlending} depthWrite={false} toneMapped={false} />
+            </mesh>
+          )}
+          {geo.rail && (
+            <mesh geometry={geo.rail}>
+              <meshStandardMaterial color="#3b2e25" roughness={0.85} />
+            </mesh>
+          )}
           {/* the light strip behind the glass washes the wall around the mirror, following its shape */}
           {spec.led === "back" && (
             <mesh geometry={geo.halo} position={[0, 0, -0.012]} renderOrder={-1}>

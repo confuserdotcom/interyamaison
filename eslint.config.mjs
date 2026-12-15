@@ -11,4 +11,12 @@ export default defineConfig([
   globalIgnores([".next/**", "out/**", "next-env.d.ts", ".claude/**", "lib/admin/astryx/built/**",
     // vendored Bklit chart source (ADR 0004): kept as upstream wrote it so updates stay a re-add
     "components/admin/charts/**", "scratch*/**", "tmp*"]),
+  // a leading _ says "unused on purpose", e.g. a key pulled out of an object to drop it (CON-199)
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["warn", {
+        argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_",
+      }],
+    },
+  },
 ]);

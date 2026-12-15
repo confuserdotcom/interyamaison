@@ -1,5 +1,5 @@
 import { AIError, textAI } from "@/lib/ai";
-import { allow, clientIp } from "@/lib/ai/limit";
+import { allowShared } from "@/lib/ai/limit";
 import { Reading, VISION_PROMPT, studioQuery } from "@/lib/ai/vision";
 import { supabaseService } from "@/lib/supabase/service";
 
@@ -23,7 +23,8 @@ async function keep(file: File, bytes: Buffer): Promise<string | null> {
  * storage is set up; the reading needs a text AI key (any provider, see docs/ai.md).
  */
 export async function POST(req: Request) {
-  if (!allow(`vision:${clientIp(req.headers)}`, 15)) return Response.json({ error: "rate" }, { status: 429 });
+  // 15 an hour per visitor, 200 for the whole site, counted across every server instance (CON-205)
+  if (!(await allowShared("vision", req.headers, 15, 200))) return Response.json({ error: "rate" }, { status: 429 });
   const form = await req.formData().catch(() => null);
   const file = form?.get("image");
   if (!(file instanceof File) || !TYPES.includes(file.type as (typeof TYPES)[number]) || file.size > MAX || file.size === 0) {

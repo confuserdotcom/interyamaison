@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { notFound } from "next/navigation";
 import { DEFAULT_UI } from "@/lib/admin/ui-cookie";
 import { Suspense } from "react";
@@ -5,7 +6,10 @@ import { Shell } from "../../(app)/Shell";
 import { ClientsPreview } from "./ClientsPreview";
 import { PreviewNav } from "./PreviewNav";
 
-export const metadata = { title: "Clients (aperçu)" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Clients (aperçu)") };
+}
 
 /**
  * CON-72 prototype for CON-86 and CON-89: the new sidebar (sections that fold, a Prix section,

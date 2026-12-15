@@ -23,6 +23,19 @@ async function refreshShopIfPromotionsTurned(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Web orders showing less paid than CMI took for them (CON-192, ADR 0018). It should never find
+ * one; if it does, Sentry gets the refs so the manager fixes `paid` before the client calls.
+ * Cheap (one grouped query), so it runs every hour rather than once a day.
+ */
+async function shopCardShortfalls(): Promise<number> {
+  const { data, error } = await supabaseService().rpc("shop_cmi_short");
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as { ref: string; paid: number; card_c: number }[];
+  if (rows.length) console.error("[cron] web orders paid by card but not shown as paid:", rows.map((r) => `${r.ref} paid=${r.paid} card_c=${r.card_c}`).join(", "));
+  return rows.length;
+}
+
 export const dynamic = "force-dynamic";
 /** room for the AI photo sweep after the automations */
 export const maxDuration = 300;
@@ -42,5 +55,9 @@ export async function GET(req: Request) {
     console.error("[cron] promotions:", e instanceof Error ? e.message : e);
     return false;
   });
-  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  const cardShort = await shopCardShortfalls().catch((e: unknown) => {
+    console.error("[cron] card check:", e instanceof Error ? e.message : e);
+    return -1;
+  });
+  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
 }

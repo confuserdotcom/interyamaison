@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLang, useT } from "@/app/admin/Providers";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { Input } from "@ui-sdk/react/input";
 import { ChevronDown } from "lucide-react";
@@ -79,9 +80,13 @@ const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr
 const when = (iso: string, lang: Lang) =>
   new Date(iso).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" });
 
-export function PriceEditor({ live, version, history, initialExamples, lang = "fr" }: {
+export function PriceEditor({ live, version, history, initialExamples, lang: langProp }: {
   live: Rates; version: number; history: HistoryRow[]; initialExamples: ExampleResult[]; lang?: Lang;
 }) {
+  // the admin language unless a test or story forces one
+  const adminLang = useAdminLang().lang;
+  const at = useT(); // the admin dictionary, for messages the server sends
+  const lang: Lang = langProp ?? adminLang;
   const t = T[lang];
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("mirror");
@@ -136,7 +141,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
 
   const publish = async () => {
     const r = await publishPrices(effective, version, note);
-    if (!r.ok) { setError(r.error); return; }
+    if (!r.ok) { setError(at(r.error)); return; }
     setError(undefined);
     setReview(false);
     setNote("");
@@ -147,7 +152,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
         label: t.undo,
         onAction: () => {
           void publishPrices(before, r.version, t.undoNote).then((u) => {
-            if (u.ok) { toast(t.undone); router.refresh(); } else { toast(t.undoFailed); setError(u.error); }
+            if (u.ok) { toast(t.undone); router.refresh(); } else { toast(t.undoFailed); setError(at(u.error)); }
           });
         },
       },
@@ -158,7 +163,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
   const restore = async () => {
     if (!restoring) return;
     const r = await restorePrices(restoring.id, version);
-    if (!r.ok) { setError(r.error); return; }
+    if (!r.ok) { setError(at(r.error)); return; }
     setError(undefined);
     setRestoring(null);
     toast(t.restored);

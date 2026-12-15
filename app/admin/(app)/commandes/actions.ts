@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -23,15 +24,15 @@ export async function saveOrder(prev: OrderState, form: FormData): Promise<Order
   await requireCan("sales.write");
   const seq = prev.seq + 1;
   const r = schema.safeParse(Object.fromEntries(form));
-  if (!r.success) return { seq, error: "Vérifiez les champs." };
+  if (!r.success) return { seq, error: fr("Vérifiez les champs.") };
   const { ref, version, ...patch } = r.data;
   const sb = await supabaseServer();
   const { data, error } = await sb.from("shop_orders").update(patch as never).eq("ref", ref).eq("version", version).select("version").maybeSingle();
-  if (error) return { seq, error: "Enregistrement impossible. Réessayez." };
-  if (!data) return { seq, error: "Modifiée entre-temps par quelqu'un d'autre. Rechargez la page." };
+  if (error) return { seq, error: fr("Enregistrement impossible. Réessayez.") };
+  if (!data) return { seq, error: fr("Modifiée entre-temps par quelqu'un d'autre. Rechargez la page.") };
   revalidatePath(`/admin/commandes/${ref}`);
   revalidatePath("/admin/orders");
-  return { seq, ok: "Enregistré." };
+  return { seq, ok: fr("Enregistré.") };
 }
 
 const convertSchema = z.object({ ref: schema.shape.ref, version: schema.shape.version });

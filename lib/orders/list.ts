@@ -29,7 +29,7 @@ export const SITE_ORDERS_HREF = legacyShopHref(undefined);
 /** a web order still owes money while it is not fully paid */
 export const WEB_UNPAID_PAYMENTS: readonly WebPayment[] = ["unpaid", "deposit_paid"];
 
-const WEB_LABEL: Record<WebStatus, string> = {
+export const WEB_LABEL: Record<WebStatus, string> = {
   new: "Nouvelle", confirmed: "Confirmée", deposit_paid: "Acompte reçu", in_production: "En fabrication",
   ready: "Prête", delivered: "Livrée", cancelled: "Annulée",
 };

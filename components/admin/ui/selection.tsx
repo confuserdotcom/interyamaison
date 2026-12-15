@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
@@ -30,7 +31,8 @@ const TEXT = {
   en: { select: (name: string) => `Select ${name}`, all: "Select all", clear: "Clear selection", bar: "Selection" },
 } as const;
 
-export function useSelection(order: readonly string[], name: (id: string) => string, lang: KitLang = "fr") {
+export function useSelection(order: readonly string[], name: (id: string) => string, forcedLang?: KitLang) {
+  const lang = useKitLang(forcedLang);
   const [raw, setSel] = useState<Selection>(EMPTY);
   // rows a filter or a search hid leave the selection, worked out on render so nothing lags a frame
   const sel = keepShown(raw, order);
@@ -90,7 +92,8 @@ export function SelectBox({ checked, onToggle, label, className }: { checked: bo
  * The bar that shows while rows are ticked: how many, the page's actions, and a way to let go.
  * It sits at the bottom of the list, in reach of the thumb, and says the count to screen readers.
  */
-export function SelectionBar({ count, onClear, lang = "fr", children }: { count: number; onClear: () => void; lang?: KitLang; children: ReactNode }) {
+export function SelectionBar({ count, onClear, lang: forcedLang, children }: { count: number; onClear: () => void; lang?: KitLang; children: ReactNode }) {
+  const lang = useKitLang(forcedLang);
   const t = TEXT[lang];
   if (!count) return null;
   return (

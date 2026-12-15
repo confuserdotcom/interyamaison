@@ -1,3 +1,5 @@
+import { fr } from "@/lib/admin/i18n/core";
+import type { AdminLang } from "@/lib/admin/lang";
 import { localToUtc } from "@/lib/admin/time";
 import { formatMAD } from "@/lib/money";
 import { refusal } from "@/lib/quotes/labels";
@@ -8,8 +10,9 @@ export const KIND_LABEL: Record<Kind, string> = { measure: "Prise de mesures", s
 export const isKind = (x: unknown): x is Kind => typeof x === "string" && (KINDS as readonly string[]).includes(x);
 
 export type VisitStatus = "planned" | "done" | "missed" | "cancelled";
+/** French, shown through the admin's `t` (ADR 0017) */
 export const visitLabel = (s: VisitStatus, kind: Kind) =>
-  s === "planned" ? "Prévu" : s === "done" ? (kind === "measure" ? "Mesures prises" : "Venu") : s === "missed" ? (kind === "measure" ? "Client absent" : "Pas venu") : "Annulé";
+  s === "planned" ? fr("Prévu") : s === "done" ? (kind === "measure" ? fr("Mesures prises") : fr("Venu")) : s === "missed" ? (kind === "measure" ? fr("Client absent") : fr("Pas venu")) : fr("Annulé");
 export const visitPill = (s: VisitStatus) => (s === "done" ? "pill pill-ok" : s === "missed" || s === "cancelled" ? "pill pill-bad" : "pill pill-brass");
 
 /** how long each kind lasts unless told otherwise, in minutes */
@@ -122,16 +125,19 @@ export function addDays(day: string, n: number): string {
 /** the seven days of a week, from its Monday */
 export const weekDays = (monday: string) => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
-const DAY_NAME = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const SHORT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
-/** "lundi 16 novembre" */
-export const dayName = (day: string) => DAY_NAME.format(new Date(`${day}T00:00:00Z`));
-/** "16 – 22 novembre" or "30 novembre – 6 décembre" */
-export function weekLabel(monday: string): string {
+const locale = (lang: AdminLang) => (lang === "en" ? "en-GB" : "fr-FR");
+const dayFmt = (lang: AdminLang) => new Intl.DateTimeFormat(locale(lang), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const shortFmt = (lang: AdminLang) => new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "long", timeZone: "UTC" });
+/** "lundi 16 novembre", "Monday 16 November" */
+export const dayName = (day: string, lang: AdminLang = "fr") => dayFmt(lang).format(new Date(`${day}T00:00:00Z`));
+/** "16 – 22 novembre" or "30 novembre – 6 décembre" (English: "16 – 22 November") */
+export function weekLabel(monday: string, lang: AdminLang = "fr"): string {
   const sun = addDays(monday, 6);
-  const a = SHORT.format(new Date(`${monday}T00:00:00Z`)), b = SHORT.format(new Date(`${sun}T00:00:00Z`));
+  const f = shortFmt(lang);
+  const a = f.format(new Date(`${monday}T00:00:00Z`)), b = f.format(new Date(`${sun}T00:00:00Z`));
   return monday.slice(5, 7) === sun.slice(5, 7) ? `${a.split(" ")[0]} – ${b}` : `${a} – ${b}`;
 }
+
 
 export type CalKind = "delivery" | "install" | "courier" | "measure" | "showroom";
 export const CAL_LABEL: Record<CalKind, string> = { delivery: "Livraison", install: "Pose", courier: "Coursier", measure: "Mesures", showroom: "Showroom" };

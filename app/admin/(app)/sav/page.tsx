@@ -1,3 +1,6 @@
+import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
+
 import { ChevronRight, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
@@ -6,13 +9,17 @@ import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export const metadata = { title: "Service après-vente" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Service après-vente") };
+}
 
-const TABS = { open: { label: "À traiter", statuses: ["open", "in_progress"] }, resolved: { label: "Réglés", statuses: ["resolved"] } } as const;
+const TABS = { open: { label: fr("À traiter"), statuses: ["open", "in_progress"] }, resolved: { label: fr("Réglés"), statuses: ["resolved"] } } as const;
 type Tab = keyof typeof TABS;
 const PAGE = 50;
 
 export default async function SavPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const t = await adminT();
   await requireCan("sales.read");
   const sp = await searchParams;
   const tab: Tab = sp.tab === "resolved" ? "resolved" : "open";
@@ -31,16 +38,16 @@ export default async function SavPage({ searchParams }: { searchParams: Promise<
     <>
       <header className="page-head">
         <div>
-          <h1>Service après-vente</h1>
-          <p className="meta">{open.count ? `${open.count} dossier${open.count > 1 ? "s" : ""} à traiter` : "Aucun dossier à traiter"}</p>
+          <h1>{t("Service après-vente")}</h1>
+          <p className="meta">{open.count ? t.n(open.count, "{n} dossier à traiter", "{n} dossiers à traiter") : t("Aucun dossier à traiter")}</p>
         </div>
       </header>
-      <nav aria-label="État des dossiers">
+      <nav aria-label={t("État des dossiers")}>
         <ul className="subnav tabs">
-          {(Object.keys(TABS) as Tab[]).map((t) => (
-            <li key={t}>
-              <Link href={t === "open" ? "/admin/sav" : `/admin/sav?tab=${t}`} aria-current={t === tab ? "page" : undefined}>
-                {TABS[t].label}{t === "open" && open.count ? <span className="count">{open.count}</span> : null}
+          {(Object.keys(TABS) as Tab[]).map((k) => (
+            <li key={k}>
+              <Link href={k === "open" ? "/admin/sav" : `/admin/sav?tab=${k}`} aria-current={k === tab ? "page" : undefined}>
+                {t(TABS[k].label)}{k === "open" && open.count ? <span className="count">{open.count}</span> : null}
               </Link>
             </li>
           ))}
@@ -48,11 +55,11 @@ export default async function SavPage({ searchParams }: { searchParams: Promise<
       </nav>
 
       {error ? (
-        <p className="alert alert-bad" role="alert">La liste n&apos;a pas pu être lue. Rechargez la page.</p>
+        <p className="alert alert-bad" role="alert">{t("La liste n'a pas pu être lue. Rechargez la page.")}</p>
       ) : !rows?.length ? (
         <p className="card empty">
           <LifeBuoy aria-hidden="true" strokeWidth={1.75} />
-          <span>{tab === "open" ? "Aucun dossier à traiter. Un dossier s'ouvre depuis la page d'une commande livrée." : "Aucun dossier réglé pour l'instant."}</span>
+          <span>{tab === "open" ? t("Aucun dossier à traiter. Un dossier s'ouvre depuis la page d'une commande livrée.") : t("Aucun dossier réglé pour l'instant.")}</span>
         </p>
       ) : (
         <ul className="list inbox">
@@ -63,14 +70,14 @@ export default async function SavPage({ searchParams }: { searchParams: Promise<
               <li key={r.id} data-case={r.number} data-case-status={status}>
                 <Link href={`/admin/sav/${r.number}`} className="inbox-row">
                   <span className="inbox-top">
-                    <strong>{r.orders?.clients?.name ?? "Client"}</strong>
+                    <strong>{r.orders?.clients?.name ?? t("Client")}</strong>
                     <span className="age">{formatDay(r.created_at.slice(0, 10))}</span>
                   </span>
                   <span className="inbox-sub">
                     <span>{r.number}</span>
-                    <span className={casePill(status)}>{CASE_STATUS[status]}</span>
-                    <span className="meta">{CASE_KIND[r.kind as CaseKind]}</span>
-                    <span className={ok ? "pill pill-ok" : "pill"}>{ok ? "Sous garantie" : "Hors garantie"}</span>
+                    <span className={casePill(status)}>{t(CASE_STATUS[status])}</span>
+                    <span className="meta">{t(CASE_KIND[r.kind as CaseKind])}</span>
+                    <span className={ok ? "pill pill-ok" : "pill"}>{ok ? t("Sous garantie") : t("Hors garantie")}</span>
                     {r.cost_c > 0 && <span className="meta">{formatMAD(r.cost_c)}</span>}
                     {r.orders && <span className="meta">{r.orders.number}</span>}
                   </span>

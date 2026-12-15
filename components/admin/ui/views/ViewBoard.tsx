@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -27,7 +28,7 @@ export function ViewBoard<T extends BoardItem>({
   items,
   render,
   onMove,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   /** the grouped field: its options are the columns, in order */
   field: ViewField;
@@ -38,6 +39,7 @@ export function ViewBoard<T extends BoardItem>({
   onMove?: (item: T, to: string) => Promise<void> | void;
   lang?: ViewLang;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const hint = useId();
   const cols = field.options;

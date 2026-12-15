@@ -1,4 +1,6 @@
 "use server";
+import { adminT } from "@/lib/admin/lang-server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
@@ -39,30 +41,33 @@ async function why(sb: Sb, e: { message?: string; code?: string; details?: strin
   if (e.message === "stale") {
     const { data: o } = await sb.from("orders").select("updated_by").eq("id", orderId).maybeSingle();
     const { data: p } = o?.updated_by ? await sb.from("profiles").select("full_name").eq("id", o.updated_by).maybeSingle() : { data: null };
-    if (p?.full_name) return `${p.full_name} vient de modifier cette commande. La page montre maintenant son choix : vérifiez, puis refaites votre changement.`;
+    const t = await adminT();
+    if (p?.full_name) return t("{who} vient de modifier cette commande. La page montre maintenant son choix : vérifiez, puis refaites votre changement.", { who: p.full_name });
   }
-  return refusal(e, formatMAD, e.details);
+  return refusal(e, formatMAD, e.details, await adminT());
 }
 
 export async function recordPayment(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
   const kind = String(f.get("kind") ?? "") as PayKind;
   const method = String(f.get("method") ?? "") as PayMethod;
-  if (!(kind in PAY_KIND)) return { seq, error: "Dites si c'est l'acompte, le solde ou un autre versement." };
-  if (!(method in PAY_METHOD) || method === "cmi") return { seq, error: "Choisissez comment le client a payé." };
+  if (!(kind in PAY_KIND)) return { seq, error: fr("Dites si c'est l'acompte, le solde ou un autre versement.") };
+  if (!(method in PAY_METHOD) || method === "cmi") return { seq, error: fr("Choisissez comment le client a payé.") };
   const amount = parseMAD(text(f, "amount", 20));
-  if (!amount) return { seq, error: "Le montant n'est pas valable (par exemple 1 200 ou 1 200,50)." };
+  if (!amount) return { seq, error: fr("Le montant n'est pas valable (par exemple 1 200 ou 1 200,50).") };
   const on = text(f, "received_on", 10);
-  if (!DAY.test(on)) return { seq, error: "Indiquez la date du paiement." };
+  if (!DAY.test(on)) return { seq, error: fr("Indiquez la date du paiement.") };
   const { error } = await x.sb.rpc("record_payment", {
     p_order: x.o.id, p_kind: kind, p_method: method, p_amount: amount, p_on: on, p_note: text(f, "note", 500) || (null as unknown as string),
   });
   if (error) return { seq, error: await why(x.sb, error, x.o.id) };
   refresh(x.o);
-  return { seq, ok: kind === "refund" ? `Remboursement de ${formatMAD(amount)} noté.` : method === "cod" ? `${formatMAD(amount)} noté, chez le coursier.` : `${formatMAD(amount)} encaissé.` };
+  const t = await adminT();
+  const v = { amount: formatMAD(amount) };
+  return { seq, ok: kind === "refund" ? t("Remboursement de {amount} noté.", v) : method === "cod" ? t("{amount} noté, chez le coursier.", v) : t("{amount} encaissé.", v) };
 }
 
 async function payment(id: unknown) {
@@ -76,24 +81,24 @@ export async function courierPaid(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await payment(f.get("payment"));
-  if (!x) return { seq, error: "Ce paiement n'existe plus." };
+  if (!x) return { seq, error: fr("Ce paiement n'existe plus.") };
   const on = text(f, "on", 10);
-  if (!DAY.test(on)) return { seq, error: "Indiquez la date." };
+  if (!DAY.test(on)) return { seq, error: fr("Indiquez la date.") };
   const { error } = await x.sb.rpc("courier_paid", { p_payment: x.p.id, p_on: on });
-  if (error) return { seq, error: refusal(error, formatMAD, error.details) };
+  if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
   refresh(x.o);
-  return { seq, ok: "Noté : l'argent est arrivé à l'atelier." };
+  return { seq, ok: fr("Noté : l'argent est arrivé à l'atelier.") };
 }
 
 export async function voidPayment(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("payments.write");
   const seq = seqOf(f);
   const x = await payment(f.get("payment"));
-  if (!x) return { seq, error: "Ce paiement n'existe plus." };
+  if (!x) return { seq, error: fr("Ce paiement n'existe plus.") };
   const { error } = await x.sb.rpc("void_payment", { p_payment: x.p.id, p_reason: text(f, "reason", 500) });
-  if (error) return { seq, error: refusal(error, formatMAD, error.details) };
+  if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
   refresh(x.o);
-  return { seq, ok: "Paiement barré." };
+  return { seq, ok: fr("Paiement barré.") };
 }
 
 /** the step and the promised date; refused when someone changed them in between */
@@ -101,20 +106,20 @@ export async function setOrderStep(_: ActState, f: FormData): Promise<ActState> 
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
   const status = String(f.get("status") ?? "");
   const due = text(f, "due_on", 10);
-  if (!isOrderStep(status)) return { seq, error: "Étape inconnue." };
-  if (due && !DAY.test(due)) return { seq, error: "La date promise n'est pas une date." };
+  if (!isOrderStep(status)) return { seq, error: fr("Étape inconnue.") };
+  if (due && !DAY.test(due)) return { seq, error: fr("La date promise n'est pas une date.") };
   const version = int(f.get("version"));
-  if (version === null) return { seq, error: "Rechargez la page." };
+  if (version === null) return { seq, error: fr("Rechargez la page.") };
   if (x.o.status === "cancelled") return { seq, error: refusal({ message: "order_cancelled" }, formatMAD) };
   // someone else saved first: say who, and show their choice
   if (x.o.version !== version) {
     refresh(x.o);
     return { seq, error: await why(x.sb, { message: "stale" }, x.o.id) };
   }
-  if (status === x.o.status && (due || null) === x.o.due_on) return { seq, ok: "Rien n'a changé." };
+  if (status === x.o.status && (due || null) === x.o.due_on) return { seq, ok: fr("Rien n'a changé.") };
   const { data, error } = await x.sb.from("orders").update({ status, due_on: due || null }).eq("id", x.o.id).eq("version", version).select("id");
   if (error) return { seq, error: refusal(error, formatMAD) };
   if (!data?.length) {
@@ -126,49 +131,50 @@ export async function setOrderStep(_: ActState, f: FormData): Promise<ActState> 
   // (delivered then done is one stage for the client: one e-mail)
   const stage = (s: string) => (s === "done" ? "delivered" : s);
   if (stage(status) !== stage(x.o.status)) after(() => sendStageUpdate(x.o.number, stage(status)));
-  return { seq, ok: "Enregistré." };
+  return { seq, ok: fr("Enregistré.") };
 }
 
 export async function changePrice(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
   const amount = parseMAD(text(f, "amount", 20));
-  if (amount === null) return { seq, error: "Le nouveau prix n'est pas un montant." };
+  if (amount === null) return { seq, error: fr("Le nouveau prix n'est pas un montant.") };
   const version = int(f.get("version"));
-  if (version === null) return { seq, error: "Rechargez la page." };
+  if (version === null) return { seq, error: fr("Rechargez la page.") };
   const { error } = await x.sb.rpc("change_price", { p_order: x.o.id, p_version: version, p_amount: amount, p_reason: text(f, "reason", 500) });
   if (error) return { seq, error: await why(x.sb, error, x.o.id) };
   refresh(x.o);
-  return { seq, ok: `Nouveau prix : ${formatMAD(amount)}.` };
+  const t = await adminT();
+  return { seq, ok: t("Nouveau prix : {price}.", { price: formatMAD(amount) }) };
 }
 
 export async function cancelOrder(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
   const outcome = String(f.get("outcome") ?? "");
   const version = int(f.get("version"));
-  if (version === null) return { seq, error: "Rechargez la page." };
+  if (version === null) return { seq, error: fr("Rechargez la page.") };
   const { error } = await x.sb.rpc("cancel_order", {
     p_order: x.o.id, p_version: version, p_reason: text(f, "reason", 500),
     p_outcome: outcome in DEPOSIT_OUTCOME ? outcome : (null as unknown as string),
   });
   if (error) return { seq, error: await why(x.sb, error, x.o.id) };
   refresh(x.o);
-  return { seq, ok: "Commande annulée." };
+  return { seq, ok: fr("Commande annulée.") };
 }
 
 /** a WhatsApp reminder written in the staff's own app: the tap is logged */
 export async function logOrderReply(id: string, kind: "whatsapp" | "call" | "email", body?: string): Promise<{ error?: string }> {
   await requireCan("sales.write");
-  if (kind !== "whatsapp" && kind !== "call" && kind !== "email") return { error: "Réponse inconnue." };
+  if (kind !== "whatsapp" && kind !== "call" && kind !== "email") return { error: fr("Réponse inconnue.") };
   const x = await load(id);
-  if (!x) return { error: "Cette commande n'existe plus." };
+  if (!x) return { error: fr("Cette commande n'existe plus.") };
   const { error } = await x.sb.from("order_events").insert({ order_id: x.o.id, kind, body: body?.slice(0, 4000) ?? null });
-  if (error) return { error: "Le message n'a pas été noté. Réessayez." };
+  if (error) return { error: fr("Le message n'a pas été noté. Réessayez.") };
   refresh(x.o);
   return {};
 }
@@ -177,13 +183,13 @@ export async function addOrderNote(_: ActState, f: FormData): Promise<ActState> 
   await requireCan("sales.write");
   const seq = seqOf(f);
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
   const body = text(f, "body", 4000);
-  if (!body) return { seq, error: "La note est vide." };
+  if (!body) return { seq, error: fr("La note est vide.") };
   const { error } = await x.sb.from("order_events").insert({ order_id: x.o.id, kind: "note", body });
-  if (error) return { seq, error: "La note n'a pas été ajoutée. Réessayez." };
+  if (error) return { seq, error: fr("La note n'a pas été ajoutée. Réessayez.") };
   refresh(x.o);
-  return { seq, ok: "Note ajoutée." };
+  return { seq, ok: fr("Note ajoutée.") };
 }
 
 
@@ -191,30 +197,32 @@ export async function addOrderNote(_: ActState, f: FormData): Promise<ActState> 
 export async function createPayLink(_: LinkState, f: FormData): Promise<LinkState> {
   await requireCan("payments.write");
   const seq = seqOf(f);
-  if (!cmiConfig()) return { seq, error: "Le paiement par carte n'est pas encore branché sur ce site." };
+  if (!cmiConfig()) return { seq, error: fr("Le paiement par carte n'est pas encore branché sur ce site.") };
   const x = await load(f.get("id"));
-  if (!x) return { seq, error: "Cette commande n'existe plus." };
+  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
   const kind = String(f.get("kind") ?? "");
-  if (kind !== "deposit" && kind !== "balance" && kind !== "other") return { seq, error: "Dites si c'est l'acompte, le solde ou un autre montant." };
+  if (kind !== "deposit" && kind !== "balance" && kind !== "other") return { seq, error: fr("Dites si c'est l'acompte, le solde ou un autre montant.") };
   const amount = parseMAD(text(f, "amount", 20));
-  if (!amount) return { seq, error: "Le montant n'est pas valable (par exemple 1 200 ou 1 200,50)." };
+  if (!amount) return { seq, error: fr("Le montant n'est pas valable (par exemple 1 200 ou 1 200,50).") };
   const days = int(f.get("days")) ?? 7;
   const { data: token, error } = await x.sb.rpc("create_payment_link", { p_order: x.o.id, p_kind: kind, p_amount: amount, p_days: days });
-  if (error || !token) return { seq, error: error ? refusal(error, formatMAD, error.details) : "Le lien n'a pas été créé. Réessayez." };
+  if (error || !token) return { seq, error: error ? refusal(error, formatMAD, error.details, await adminT()) : fr("Le lien n'a pas été créé. Réessayez.") };
   refresh(x.o);
-  return { seq, ok: `Lien de ${formatMAD(amount)} prêt.`, url: `${SITE_URL}/payer/${token}` };
+  const t = await adminT();
+  return { seq, ok: t("Lien de {amount} prêt.", { amount: formatMAD(amount) }), url: `${SITE_URL}/payer/${token}` };
+
 }
 
 export async function cancelPayLink(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("payments.write");
   const seq = seqOf(f);
   const id = f.get("link");
-  if (typeof id !== "string" || !UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };
+  if (typeof id !== "string" || !UUID.test(id)) return { seq, error: fr("Ce lien n'existe plus.") };
   const sb = await supabaseServer();
   const { data: l } = await sb.from("payment_links").select("id, orders(number, client_id)").eq("id", id).maybeSingle();
-  if (!l?.orders) return { seq, error: "Ce lien n'existe plus." };
+  if (!l?.orders) return { seq, error: fr("Ce lien n'existe plus.") };
   const { error } = await sb.rpc("cancel_payment_link", { p_link: l.id });
   if (error) return { seq, error: refusal(error, formatMAD) };
   refresh(l.orders);
-  return { seq, ok: "Lien annulé : il ne permet plus de payer." };
+  return { seq, ok: fr("Lien annulé : il ne permet plus de payer.") };
 }
