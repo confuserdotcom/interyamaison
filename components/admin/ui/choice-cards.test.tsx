@@ -22,6 +22,16 @@ describe("ChoiceCards", () => {
     }
   });
 
+  test("a hint sits on its own line under the label, and a card without one stays a single line", () => {
+    render(<ChoiceCards name="kind" choices={[{ value: "a", label: "Alpha", hint: "Ce que voit l'atelier" }, CHOICES[1]]} />);
+    const hinted = screen.getByRole("radio", { name: /Alpha/ })!.closest("label")!;
+    expect(hinted).toHaveClass("flex-col");
+    expect(hinted.querySelector("span")!.nextElementSibling).toHaveTextContent("Ce que voit l'atelier");
+    const plain = screen.getByRole("radio", { name: "Beta" })!.closest("label")!;
+    expect(plain).not.toHaveClass("flex-col");
+    expect(plain).not.toHaveTextContent("Ce que voit l'atelier");
+  });
+
   test("picking a card reports its value; the checked card follows", async () => {
     const onChange = vi.fn();
     function Controlled() {

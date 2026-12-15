@@ -15,15 +15,22 @@
  * phone); leave it off for three or more, where an even split would squeeze the words.
  */
 import * as React from "react";
+import { cn } from "@/lib/admin/cn";
 
-/** the look of one card: centred dot and words, checked card marked by border, background and weight */
+/** one card, no hint: dot and label on one line, centred */
 export const choiceCardLook =
   "flex min-h-11 cursor-pointer items-center justify-center gap-2.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-sm transition-colors hover:bg-[var(--color-overlay-hover)] md:min-h-9 has-[:checked]:border-[var(--color-border-emphasized)] has-[:checked]:bg-[var(--color-background-muted)] has-[:checked]:font-medium has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 [&>input]:m-0 [&>input]:size-4 [&>input]:shrink-0 [&>input]:accent-[var(--color-accent)]";
+
+/** one card with a hint: the line becomes two, the words stay centred, the card grows by its content */
+export const choiceCardWithHintLook = cn(
+  choiceCardLook,
+  "flex-col gap-0.5 py-2",
+);
 
 /** two cards side by side from a small tablet up, one column on a phone; tops aligned */
 export const choiceGridLook = "grid items-start gap-2 sm:grid-cols-2";
 
-export type CardChoice = { value: string; label: string; disabled?: boolean };
+export type CardChoice = { value: string; label: string; hint?: string; disabled?: boolean };
 
 /**
  * The cards for a radio group. `name` groups them; `value`/`onChange` when the page holds the state,
@@ -32,7 +39,8 @@ export type CardChoice = { value: string; label: string; disabled?: boolean };
  * so the page's own setter and narrowing helpers keep working without casts. `inputProps` adds
  * attributes to every radio (`required` keeps the group mandatory), `perInput` differs per value
  * (`data-*-pick` test hooks), `firstRef` lands on the first card, `label` names the group for a
- * screen reader when the page has no visible <legend>.
+ * screen reader when the page has no visible <legend>. A choice's `hint` is one short line under
+ * its label, centred; leave it out and the card stays a single centred line.
  */
 export function ChoiceCards<T extends string = string>({
   name,
@@ -60,7 +68,7 @@ export function ChoiceCards<T extends string = string>({
   return (
     <div className={className ?? choiceGridLook} role={label ? "radiogroup" : undefined} aria-label={label}>
       {choices.map((c, i) => (
-        <label key={c.value} className={choiceCardLook}>
+        <label key={c.value} className={c.hint ? choiceCardWithHintLook : choiceCardLook}>
           <input
             ref={i === 0 ? firstRef : undefined}
             type="radio"
@@ -74,6 +82,7 @@ export function ChoiceCards<T extends string = string>({
             {...(perInput?.[c.value] as Record<string, string> | undefined)}
           />
           <span>{c.label}</span>
+          {c.hint ? <span className="text-xs text-[var(--color-text-secondary)]">{c.hint}</span> : null}
         </label>
       ))}
     </div>
