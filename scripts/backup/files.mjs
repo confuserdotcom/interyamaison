@@ -8,7 +8,12 @@ import { createClient } from "@supabase/supabase-js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const [out, ...only] = process.argv.slice(2);
+// --skip=a,b leaves those buckets out. The nightly backup skips room-sets (CON-259): 287 MB that
+// can be rebuilt (scripts/rooms/ and the copy on the atelier's machine, see download.mjs), and
+// copying it every night would cost more than the free plan's whole monthly egress.
+const args = process.argv.slice(2);
+const skip = new Set(args.filter((a) => a.startsWith("--skip=")).flatMap((a) => a.slice(7).split(",")).filter(Boolean));
+const [out, ...only] = args.filter((a) => !a.startsWith("--skip="));
 const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!out || !url || !key) { console.error("usage: SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/backup/files.mjs <out dir> [bucket …]"); process.exit(2); }
 const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -30,7 +35,8 @@ async function walk(bucket, prefix = "") {
 
 const { data: all, error } = await sb.storage.listBuckets();
 if (error) throw error;
-const buckets = only.length ? only : all.map((b) => b.id).sort();
+const buckets = (only.length ? only : all.map((b) => b.id).sort()).filter((b) => !skip.has(b));
+for (const b of skip) console.log(`${b}: skipped`);
 const lines = [], manifest = [];
 let failed = 0;
 for (const bucket of buckets) {

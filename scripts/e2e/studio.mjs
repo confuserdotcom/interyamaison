@@ -12,8 +12,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checker, open, sleep } from "./browser.mjs";
 
-// where the room sets are served from: the site, or storage (lib/roomFiles.json, ADR 0003)
-const ROOMS = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "lib", "roomFiles.json"), "utf8")).base;
+// where the room sets are served from: the site, or storage (lib/roomFiles.json, ADR 0003).
+// A build made with NEXT_PUBLIC_ROOMS_BASE (CI, and local tests: CON-259) serves them from there
+// instead, so they are not downloaded from the live storage on every run.
+function roomsOverride() {
+  if (process.env.NEXT_PUBLIC_ROOMS_BASE) return process.env.NEXT_PUBLIC_ROOMS_BASE;
+  try {
+    const env = readFileSync(join(import.meta.dirname, "..", "..", ".env.local"), "utf8");
+    return env.match(/^NEXT_PUBLIC_ROOMS_BASE=(\S+)/m)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+const ROOMS = roomsOverride() || JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "lib", "roomFiles.json"), "utf8")).base;
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = +W, h = +H;
@@ -70,7 +81,12 @@ for (const room of rooms) {
   check(s.sd > 8, `${room}: the picture has detail (grey spread ${s.sd.toFixed(1)})`);
   check(s.mean > 40 && s.mean < 235, `${room}: neither black nor blown out (mean ${s.mean.toFixed(0)})`);
   // the baked set came from where the manifest says, not from a stale copy elsewhere
-  const sets = await b.ev(`performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\\.(glb|hdr)(\\?|$)/.test(n) && n.includes('/${room}'))`);
+  // the set's request can land just after the view has settled on the code room: give it 5 s
+  let sets = [];
+  for (let i = 0; i < 20 && !sets.length; i++) {
+    if (i) await sleep(250);
+    sets = await b.ev(`performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\\.(glb|hdr)(\\?|$)/.test(n) && n.includes('/${room}'))`);
+  }
   const from = new URL(ROOMS, base).href;
   check(sets.length > 0 && sets.every((n) => n.startsWith(from)), `${room}: the set is downloaded from ${from} (${sets.length} file(s))`);
 }
