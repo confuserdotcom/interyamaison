@@ -3,12 +3,12 @@
 // room shots per size and tone (60 and 80 cm so far; 100 cm and the packshot are still to come). The gallery must show only pictures that
 // match the choice, swap them when the client changes it, say "illustration", and the cart line must
 // carry the matching picture. Needs no database: the test data in the code is enough.
-//   npx next dev --webpack -p 3165 && node scripts/e2e/product-pictures.mjs http://localhost:3165 390 844 [shots-folder]
+//   npm run e2e:pictures (against a build on :3112), or: node scripts/e2e/product-pictures.mjs http://localhost:3112 390 844 [shots-folder]
 import "../catalogue/ts.mjs";
 import { checker, open, sleep } from "./browser.mjs";
 
 const { SEED_PRODUCTS } = await import("@/lib/shop/catalog");
-const { galleryFor } = await import("@/lib/shop/images");
+const { galleryFor, keepView } = await import("@/lib/shop/images");
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -17,7 +17,8 @@ const { check, done } = checker();
 const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led");
 
 // what the page should show for a configuration, computed by the same function, in order
-const expected = (size, finish) => galleryFor(lune.images, { size, finish, choices: { antifog: "no" } }).images.map((i) => i.src);
+const pictures = (size, finish, antifog = "no") => galleryFor(lune.images, { size, finish, choices: { antifog } }).images;
+const expected = (size, finish) => pictures(size, finish).map((i) => i.src);
 // what the page shows: the source behind each next/image URL of the main track
 const shown = (b) => b.ev(`[...document.querySelectorAll(".gal-track img")].map((i) => {
   const u = new URL(i.currentSrc || i.src, location.href);
@@ -67,6 +68,20 @@ try {
     await sleep(500);
     const line = await b.ev(`JSON.parse(localStorage.getItem("interya-cart-v1") ?? "[]").at?.(-1) ?? JSON.parse(localStorage.getItem("interya-cart-v1") ?? "{}").lines?.at(-1)`);
     check(line?.image === big[0], `${tag} ${lang}: the cart line pictures the chosen look (${line?.image})`);
+
+    // CON-230: on the second picture, a new LED tone keeps the client on the same kind of picture
+    const before = pictures("100", "neutral", "yes");
+    if (before.length > 1) {
+      await b.ev(`(() => { const d = document.querySelectorAll(".gal-dots button")[1]; const r = document.querySelectorAll(".gal-rail button")[1]; (d && d.offsetParent ? d : r).click(); })()`);
+      await sleep(1100);
+      const after = pictures("100", "warm", "yes");
+      const want = keepView(before, 1, after);
+      await pick(b, "finish", 0);
+      await sleep(400);
+      const at = await b.ev(`[...document.querySelectorAll(".gal-track li")].findIndex((li) => !li.hasAttribute("aria-hidden"))`);
+      const left = await b.ev(`(() => { const t = document.querySelector(".gal-track"); return Math.round(t.scrollLeft / t.clientWidth); })()`);
+      check(at === want && left === want, `${tag} ${lang}: a new tone keeps the ${before[1].shot ?? "second"} picture (on ${at}, strip at ${left}, want ${want})`);
+    }
 
     check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${lang}: no sideways scroll`);
     if (shots) await b.shot(`${shots}/product-pictures-${lang}-${w}.png`, { full: false });

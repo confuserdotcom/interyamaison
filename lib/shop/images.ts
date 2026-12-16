@@ -172,3 +172,16 @@ export function galleryFor<I extends Pick<Img, "shot" | "shows" | "finish">>(ima
   const out = lead ? [lead, ...kept.filter((im) => im !== lead)] : kept;
   return { images: out, exact: !images.some(specific) || out.some(specific) };
 }
+
+/**
+ * Where the gallery lands when a choice changes its pictures (CON-230): on the same kind of
+ * picture (`shot`) the client was looking at, when the new choice has one; otherwise at the same
+ * place in the list when it exists; otherwise on the first. A client who opened the close-up and
+ * changes the colour sees the close-up of the new colour.
+ */
+export function keepView(before: Pick<Img, "shot">[], at: number, after: Pick<Img, "shot">[]): number {
+  const shot = before[at]?.shot;
+  const same = shot ? after.findIndex((im) => im.shot === shot) : -1;
+  if (same >= 0) return same;
+  return at >= 0 && at < after.length ? at : 0;
+}
