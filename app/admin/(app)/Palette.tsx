@@ -34,9 +34,9 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
     const keysRow = row(KEYS, t("Aide"), KEYS_TEXT[t.lang].palette);
     const places = (term: string) => [
       ...placesFor(role)
-        .filter((i) => !term || i.label.toLowerCase().includes(term))
+        .filter((i) => !term || `${i.label} ${i.en}`.toLowerCase().includes(term))
         .slice(0, term ? 5 : 8)
-        .map((i) => row(i.href, t("Aller à"), t(i.label))),
+        .map((i) => row(i.href, t("Aller à"), t.lang === "en" ? i.en : i.label)),
       ...(!term || /^(rac|cla|key|sho|aide|help)/.test(term) || keysRow.label.toLowerCase().includes(term) ? [keysRow] : []),
     ];
     return {

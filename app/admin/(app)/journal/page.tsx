@@ -8,7 +8,6 @@ import { requireCan } from "@/lib/auth/session";
 import type { JournalStatus } from "@/lib/journal";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Alert } from "../../Alert";
-import { ShopNav } from "../boutique/ShopNav";
 import { setArticleStatus } from "./actions";
 
 export async function generateMetadata() {
@@ -34,7 +33,6 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
         subtitle={t("Les articles conseils du site. Un article reste hors de Google tant que l'atelier ne l'a pas relu.")}
         primary={<Link className={primaryLook} href="/admin/journal/nouveau"><Plus aria-hidden="true" strokeWidth={1.75} size={16} /> {t("Nouvel article")}</Link>}
       />
-      <ShopNav here="/admin/journal" />
       {err && <Alert kind="bad">{t("« {slug} » n'a pas changé : il manque l'anglais. Ouvrez l'article pour le compléter.", { slug: err })}</Alert>}
       {error ? <Alert kind="bad">{t("La liste n'a pas pu être lue. Rechargez la page.")}</Alert> : !rows?.length ? (
         <section className={`${cardLook} flex-row items-start gap-3 text-sm text-[var(--color-text-secondary)]`}>

@@ -89,6 +89,11 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
             echo "SUPABASE_SERVICE_ROLE_KEY=$service"
             echo "SITE_URL=http://localhost:3112"
+            # made-up CMI keys and CMI's test gateway, so the card Pay button is drawn and pressed
+            # (CON-213). Not a secret: the e2e stops the post in the page, nothing reaches CMI.
+            echo "CMI_CLIENT_ID=600000000"
+            echo "CMI_STORE_KEY=ci-test-store-key"
+            echo "CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate"
           } >> "$GITHUB_ENV"
       - run: npm run db:seed-users
       - run: npm run test:db
@@ -105,7 +110,7 @@ jobs:
           npm run e2e:quotes
           # a studio request through to the admin inbox, both sizes; catches studio selector changes (CON-44)
           npm run e2e:requests
-          npm run e2e:bridge
+          TMPDIR=${{ runner.temp }} npm run e2e:bridge
           npm run e2e:order-due
           npm run e2e:design
           # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
@@ -117,3 +122,10 @@ jobs:
           # Today, Orders, one order, Quotes and Settings at both sizes: an admin page broken by a pull
           # request fails here, not in the nightly run the next morning (CON-214). About a minute.
           npm run e2e:admin-smoke
+      # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bridge-screens
+          path: ${{ runner.temp }}/bridge-*.png
+          if-no-files-found: ignore

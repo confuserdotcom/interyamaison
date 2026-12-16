@@ -126,7 +126,7 @@ await b.click("input[name=payment][value=transfer]");
 await b.click(".checkout-sum .btn");
 await sleep(3000);
 const ref = (await b.url()).split("/").pop();
-check(/^INT-[2-9A-Z]{6}$/.test(ref), `${tag}: the order went through (${ref})`);
+check(/^INT-[2-9A-HJ-NP-Z]{10}$/.test(ref), `${tag}: the order went through (${ref})`);
 {
   const { data } = await (await db()).from("shop_orders").select("lines").eq("ref", ref).maybeSingle();
   const l = data?.lines?.[0];

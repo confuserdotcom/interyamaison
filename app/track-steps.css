@@ -1,0 +1,13 @@
+/* The stage rail a client follows: on the tracking page (/suivi) and on a web order's page once
+   the atelier has taken it on (CON-220). One source, so both look the same. */
+/* the tracking page's colours (client.css), else the shop's own (galerie.css) */
+.track-steps { --rail: var(--linen, var(--line)); --now: var(--butter, var(--brass-light)); --now-ink: var(--brass-ink, var(--brass)); list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.track-steps li { position: relative; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; min-height: 40px; color: var(--muted); }
+.track-steps li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 28px; bottom: -12px; border-left: 2px dotted var(--rail); }
+.track-steps li.is-done:not(:last-child)::after { border-left-style: solid; border-color: var(--brass); }
+.track-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--rail); background: var(--paper); }
+.track-steps .is-done .track-dot { background: var(--brass); border-color: var(--brass); }
+.track-steps .is-now .track-dot { background: var(--now); border-color: var(--now-ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--now) 60%, transparent); }
+.track-steps .is-done, .track-steps .is-now { color: var(--ink); }
+.track-steps .is-now .track-step-name { font-weight: 600; }
+.track-steps time { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; }

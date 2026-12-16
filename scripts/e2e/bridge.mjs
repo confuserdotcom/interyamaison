@@ -151,6 +151,21 @@ await b.go(`${base}/admin/orders`);
 check(await b.wait(shown(number)), `${tag} list: the atelier order ${number} is listed`);
 check(!(await b.ev(`!!document.querySelector('${cell(ref)}')`)), `${tag} list: the web order is not listed a second time`);
 await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-after-${w}.png`, { full: true });
+
+// the client's page follows the atelier order (CON-220): the team starts making it, the client sees so
+const { error: stepErr } = await db.from("orders").update({ status: "in_production" }).eq("id", o.id);
+check(!stepErr, `${tag}: the atelier order moves to production${stepErr ? ` (${stepErr.message})` : ""}`);
+for (const [lang, word] of [["fr", "En fabrication"], ["en", "Being made"]]) {
+  await b.go(`${base}/${lang}/commande/${ref}`);
+  check(await b.wait("!!document.querySelector('[data-atelier-stage]')"), `${tag} ${lang}: the client's page shows the atelier's steps`);
+  check(await b.ev("document.querySelector('[data-atelier-stage]').dataset.atelierStage") === "in_production", `${tag} ${lang}: it says the order is being made`);
+  const now = await b.ev("document.querySelector('.done-progress [aria-current=step]')?.textContent?.trim()");
+  check(now?.startsWith(word), `${tag} ${lang}: the current step reads "${word}" (${now})`);
+  check(await b.ev("document.querySelectorAll('.done-progress .is-done').length") === 1, `${tag} ${lang}: "confirmed" is done, with its date`);
+  check(!(await b.ev(`/${number}|${team.staff.email}/.test(document.querySelector('main').textContent)`)), `${tag} ${lang}: nothing from the atelier's side shows (no order number, no staff)`);
+  check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} ${lang}: no sideways scroll`);
+}
+await b.shot(`${process.env.TMPDIR ?? "/tmp"}/bridge-client-${w}.png`, { full: true });
 b.close();
 
 const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("shop_order_id", o.shop_order_id);

@@ -1,5 +1,5 @@
 // Tiny headless-Chrome driver for the browser tests in this folder.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,8 +23,16 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`, ...(noWebgl ? ["--disable-webgl", "--disable-3d-apis"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
   // cleanup must never fail a test: Chrome may still be writing for a moment after the kill
   const clean = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* left for the OS */ } };
-  // Chrome runs in its own process group: killing the group also stops its helper processes
-  const kill = () => { try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* already gone */ } };
+  // Chrome runs in its own process group: killing the group also stops its helper processes.
+  // Windows has no process groups (a negative pid throws), so there taskkill stops the tree;
+  // without it every browser a test opened stayed running, about 100 MB each.
+  let killed = false;
+  const kill = () => {
+    if (killed) return;
+    killed = true;
+    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(chrome.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    else try { process.kill(-chrome.pid, "SIGKILL"); } catch { /* already gone */ }
+  };
   chrome.on("exit", () => { kill(); clean(); });
   process.on("exit", () => { kill(); clean(); });
   let stderr = "";
@@ -35,7 +43,7 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     try { page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === "page"); } catch { /* not up yet */ }
     if (!page) await sleep(250);
   }
-  if (!page) { chrome.kill(); throw new Error(`Chrome did not open a page within 30 s.\n${stderr}`); }
+  if (!page) { kill(); throw new Error(`Chrome did not open a page within 30 s.\n${stderr}`); }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   let id = 0; const pending = new Map(); const errors = []; const listeners = [];

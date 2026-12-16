@@ -152,6 +152,16 @@ const fr = {
     // what the amount is for (CON-221): never the deposit again once it is paid
     stage: { deposit: "acompte", balance: "reste à payer", full: "total", paid: "" },
     paidAll: "Cette commande est payée. Merci !",
+    // the card button (CON-213): the payment page is prepared when the client presses it
+    cardGoing: "Ouverture de la page de paiement sécurisée…",
+    cardContinue: "Continuer vers le paiement",
+    cardError: {
+      rate: "Trop d’essais depuis cette connexion. Réessayez dans une heure, ou écrivez-nous sur WhatsApp.",
+      gone: "Cette commande n’a plus rien à payer en ligne. Rechargez la page.",
+      off: "Le paiement par carte n’est pas disponible pour le moment. On vous envoie un lien de paiement par WhatsApp.",
+    },
+    // shown instead of the order when one connection opens too many order pages (CON-213)
+    rateLimited: "Trop de pages de commande ouvertes depuis cette connexion. Réessayez dans une heure, ou écrivez-nous sur WhatsApp.",
   },
   studio: {
     estimate: "Prix estimé",
@@ -406,6 +416,14 @@ const en: ShopCopy = {
     cod: "Have the amount ready for delivery.",
     stage: { deposit: "deposit", balance: "left to pay", full: "total", paid: "" },
     paidAll: "This order is paid. Thank you!",
+    cardGoing: "Opening the secure payment page…",
+    cardContinue: "Continue to payment",
+    cardError: {
+      rate: "Too many tries from this connection. Try again in an hour, or write to us on WhatsApp.",
+      gone: "This order has nothing left to pay online. Reload the page.",
+      off: "Card payment is not available right now. We send you a payment link on WhatsApp.",
+    },
+    rateLimited: "Too many order pages opened from this connection. Try again in an hour, or write to us on WhatsApp.",
   },
   studio: {
     estimate: "Estimated price",

@@ -91,7 +91,7 @@ function Fields({ values: v, version, state, action, pending, last }: {
               </div>
               <div className="flex flex-col gap-2">
                 {week[d].map((r, i) => (
-                  <div key={i} className="range grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2 sm:grid-cols-[140px_auto_140px_auto]">
+                  <div key={i} className="range grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[140px_auto_140px_auto]">
                     <input
                       aria-label={t("{day}, plage {n}, ouverture", { day: t(LABEL[d]), n: i + 1 })}
                       type="time"
@@ -100,7 +100,7 @@ function Fields({ values: v, version, state, action, pending, last }: {
                       onChange={(ev) => setRange(d, i, 0, ev.target.value)}
                       className={fieldLook}
                     />
-                    <span className={metaLook} aria-hidden="true">à</span>
+                    <span className={metaLook} aria-hidden="true">{t.lang === "en" ? "to" : "à"}</span>
                     <input
                       aria-label={t("{day}, plage {n}, fermeture", { day: t(LABEL[d]), n: i + 1 })}
                       type="time"
