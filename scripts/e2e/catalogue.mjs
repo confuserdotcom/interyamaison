@@ -91,13 +91,11 @@ try {
   check(await m.wait(`!!document.querySelector('[data-product="${target}"]')`, 10000), `${tag} undo: the product is back online`);
   check(ok(await svc.from("products").select("active").eq("slug", target).single()).active === true, `${tag} undo: stored`);
 
-  // hide from the list, put back from "Masqués". The shop check sits here, not before Undo:
-  // opening a second browser takes longer than the Undo toast stays up (about 5 s).
-  // A fresh list: in the second after Undo a click on the row it brought back can be lost (CON-178).
-  await m.go(`${base}/admin/produits`);
-  await m.wait(`!!document.querySelector('[data-product="${target}"] [data-product-online="hide"]')`, 10000);
+  // hide it again at once, on the row Undo just brought back and with no reload: such a click was once
+  // lost in the first second (CON-178). The shop check sits here, not before Undo: opening a second
+  // browser may take longer than the Undo toast stays up.
   await m.click(`[data-product="${target}"] [data-product-online="hide"]`);
-  await m.wait(`!document.querySelector('[data-product="${target}"]')`, 10000);
+  check(await m.wait(`!document.querySelector('[data-product="${target}"]')`, 10000), `${tag} undo: the row it brought back can be hidden again at once`);
   const site = await open(w, h);
   await site.go(`${base}/fr/catalogue/${before[0].category}`);
   await site.wait("document.readyState === 'complete'");
