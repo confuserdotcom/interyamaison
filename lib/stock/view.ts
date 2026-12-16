@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
-import { matchesSearch } from "@/lib/admin/listMatch";
+import { hits } from "@/lib/admin/views/search";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
 import { MATERIAL_KINDS, type MaterialKind, type Unit, isKind } from "./bom";
 
@@ -72,7 +72,7 @@ const byName = (a: MaterialItem, b: MaterialItem) => a.name.localeCompare(b.name
 export function selectMaterials(items: readonly MaterialItem[], query: ViewQuery, keep?: string): MaterialItem[] {
   const passes = (m: MaterialItem) =>
     (m.level !== "archived" || !!query.f.level?.includes("archived")) &&
-    matchesSearch(query.q, [m.name, m.supplier]) &&
+    hits(query.q, [m.name, m.supplier]) &&
     Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](m)));
   const sign = query.sort.dir === "asc" ? 1 : -1;
   return items

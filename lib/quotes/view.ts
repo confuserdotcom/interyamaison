@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
+import { hits } from "@/lib/admin/views/search";
 import type { QuoteStatus } from "./labels";
 
 /**
@@ -74,22 +75,11 @@ export function toQuoteItem(r: QuoteRow, today: string): QuoteItem {
   };
 }
 
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
-function matches(i: QuoteItem, q: string): boolean {
-  const s = plain(q.trim());
-  if (!s) return true;
-  if ([i.number, i.client, i.email ?? ""].some((v) => plain(v).includes(s))) return true;
-  // a phone typed any way: 0661 23 45, +212661…; "0002" (a quote's number) must not match every phone
-  const digits = /^[\d\s+.-]+$/.test(s) ? s.replace(/\D/g, "").replace(/^0+/, "") : "";
-  return digits.length >= 4 && (i.phone ?? "").replace(/\D/g, "").includes(digits);
-}
-
 const FACT: Record<string, (i: QuoteItem) => string> = { state: (i) => i.state, client: (i) => i.clientId };
 
 /** filtered and sorted; ties fall back to the newest, then the number, so the order never shuffles */
 export function selectQuotes(items: readonly QuoteItem[], query: ViewQuery): QuoteItem[] {
-  const out = items.filter((i) => matches(i, query.q) && Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](i))));
+  const out = items.filter((i) => hits(query.q, [i.number, i.client, i.email], i.phone) && Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](i))));
   const sign = query.sort.dir === "asc" ? 1 : -1;
   const at = (i: QuoteItem) => `${i.createdAt} ${i.number}`;
   const older = (a: QuoteItem, b: QuoteItem) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0);

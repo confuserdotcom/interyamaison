@@ -4,7 +4,7 @@ import { type InvoiceRow, groupInvoices, invoiceTotals, invoicesView, legacyInvo
 
 const CLIENT = "3f0c7a52-0000-4000-8000-000000000001", OTHER = "3f0c7a52-0000-4000-8000-000000000002";
 const order = (o: Partial<NonNullable<InvoiceRow["order"]>> = {}) => ({
-  number: "C-2026-0001", status: "confirmed", client_id: CLIENT, client_name: "Salma Berrada", paid_c: 0, held_c: 0, left_c: 255_000, ...o,
+  number: "C-2026-0001", status: "confirmed", client_id: CLIENT, client_name: "Salma Berrada", client_phone: "+212661234567", paid_c: 0, held_c: 0, left_c: 255_000, ...o,
 });
 const row = (r: Partial<InvoiceRow> = {}): InvoiceRow => ({
   id: "i1", number: "F-2026-0001", kind: "invoice", issued_on: "2026-12-10", created_at: "2026-12-10T10:00:00Z",
@@ -76,7 +76,7 @@ describe("someone who may not read the order", () => {
 describe("filter, sort, group", () => {
   const items = toInvoiceItems([
     row({ order: order({ paid_c: 200_000, left_c: 55_000 }) }),
-    row({ id: "i2", number: "F-2026-0002", issued_on: "2026-11-30", buyer: { name: "Hôtel Atlas SARL", ice: "001234567000089" }, order: order({ number: "C-2026-0002", client_id: OTHER, client_name: "Karim" }) }),
+    row({ id: "i2", number: "F-2026-0002", issued_on: "2026-11-30", buyer: { name: "Hôtel Atlas SARL", ice: "001234567000089" }, order: order({ number: "C-2026-0002", client_id: OTHER, client_name: "Karim", client_phone: "+212536681234" }) }),
     row({ id: "i3", number: "F-2026-0003", issued_on: "2026-12-12", order: order({ number: "C-2026-0003", paid_c: 255_000, left_c: 0 }) }),
   ]);
   const ids = (s: string) => selectInvoices(items, q(s)).map((i) => i.id);
@@ -98,6 +98,9 @@ describe("filter, sort, group", () => {
     expect(ids("q=c-2026-0002")).toEqual(["i2"]);
     expect(ids("q=001234567000089")).toEqual(["i2"]);
     expect(ids("q=f-2026-0003")).toEqual(["i3"]);
+    // the client's phone, typed the local way, finds their invoices (CON-174 review)
+    expect(ids("q=0536 68 12")).toEqual(["i2"]);
+    expect(ids("q=0002")).toEqual(["i2"]);
   });
   it("sections by state in a fixed order, with the total due of each", () => {
     expect(q("").group).toBe("state");

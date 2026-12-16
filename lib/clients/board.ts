@@ -1,5 +1,6 @@
 import { toE164 } from "@/lib/admin/phone";
 import type { ViewQuery } from "@/lib/admin/views/query";
+import { hits } from "@/lib/admin/views/search";
 import { clientStage, type Stage, type StageEvent } from "./stage";
 
 /**
@@ -156,17 +157,6 @@ export function buildClientRows(clients: readonly ClientRecord[], facts: ClientF
   });
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
-function matches(r: ClientRow, q: string): boolean {
-  if (!q) return true;
-  const text = fold(q.trim());
-  if ([r.name, r.email ?? "", r.city ?? ""].some((s) => fold(s).includes(text))) return true;
-  // "0611 22 33" finds +212 611 22 33 44: compare digits, the leading 0 of a local number dropped
-  const digits = q.replace(/\D/g, "").replace(/^0+/, "");
-  return digits.length >= 3 && (r.phone ?? "").replace(/\D/g, "").includes(digits);
-}
-
 const FIELD: Record<string, (r: ClientRow) => string[]> = {
   stage: (r) => [r.stage],
   city: (r) => [r.cityKey],
@@ -185,6 +175,6 @@ export function selectClients(rows: readonly ClientRow[], query: ViewQuery): Cli
   const cmp = SORT[query.sort.key] ?? SORT.last;
   const dir = query.sort.dir === "desc" ? -1 : 1;
   return rows
-    .filter((r) => matches(r, query.q) && filters.every(([field, values]) => FIELD[field](r).some((v) => values.includes(v))))
+    .filter((r) => hits(query.q, [r.name, r.email, r.city], r.phone) && filters.every(([field, values]) => FIELD[field](r).some((v) => values.includes(v))))
     .sort((a, b) => dir * cmp(a, b) || SORT.name(a, b) || a.id.localeCompare(b.id));
 }

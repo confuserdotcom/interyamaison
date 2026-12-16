@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
-import { matchesSearch } from "@/lib/admin/listMatch";
+import { hits } from "@/lib/admin/views/search";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
 import { MATERIAL_KINDS, type MaterialKind } from "./bom";
 import type { PurchaseStatus } from "./purchase";
@@ -86,7 +86,7 @@ export function selectSuppliers(items: readonly SupplierItem[], query: ViewQuery
   const { supplies, state } = query.f;
   const sign = query.sort.dir === "asc" ? 1 : -1;
   return items
-    .filter((s) => matchesSearch(query.q, [s.name], s.phone) && (!state || state.includes(s.state)) && (!supplies || s.supplies.some((k) => supplies.includes(k))))
+    .filter((s) => hits(query.q, [s.name], s.phone) && (!state || state.includes(s.state)) && (!supplies || s.supplies.some((k) => supplies.includes(k))))
     .sort((a, b) => {
       if (query.sort.key !== "last") return sign * byName(a, b);
       if (a.last === b.last) return byName(a, b);

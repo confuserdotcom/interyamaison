@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { translator } from "@/lib/admin/i18n";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
-import { readAll } from "@/lib/admin/paging/all";
+import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
 import { todayLocal } from "@/lib/admin/time";
 import { parseView } from "@/lib/admin/views/query";
@@ -23,7 +23,7 @@ export async function generateMetadata() {
 
 // `order_list` adds up the payments ledger (`order_money`): what was received, held and is left
 const COLS = `id, number, kind, issued_on, created_at, buyer, ttc_c, credits, payment_id,
-  order:order_list(number, status, client_id, client_name, paid_c, held_c, left_c), payment:payments(voided_at)` as const;
+  order:order_list(number, status, client_id, client_name, client_phone, paid_c, held_c, left_c), payment:payments(voided_at)` as const;
 
 /**
  * Every invoice and credit note as one view (CON-174, ADR 0007): filters, search, sort and the
@@ -51,7 +51,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
     readAll(async (a, b) => {
       const { data, error } = await sb.from("invoices").select(COLS).order("created_at", { ascending: false }).order("id").range(a, b);
       return { data: data?.map(toRow) ?? null, error };
-    }),
+    }, (r) => r.id),
     monthInvoices(sb, from, to),
   ]);
 
@@ -98,7 +98,7 @@ function toRow(r: Raw): InvoiceRow {
     buyer: (r.buyer ?? {}) as InvoiceRow["buyer"],
     ttc_c: Number(r.ttc_c),
     order: o?.number && o.client_id && o.status
-      ? { number: o.number, status: o.status, client_id: o.client_id, client_name: o.client_name ?? "", paid_c: Number(o.paid_c), held_c: Number(o.held_c), left_c: Number(o.left_c) }
+      ? { number: o.number, status: o.status, client_id: o.client_id, client_name: o.client_name ?? "", client_phone: o.client_phone, paid_c: Number(o.paid_c), held_c: Number(o.held_c), left_c: Number(o.left_c) }
       : null,
   };
 }

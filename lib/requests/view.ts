@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
 import { INBOX_KINDS, type InboxItem, type InboxKind, type InboxState, sortInbox } from "@/lib/admin/inbox";
-import { matchesSearch } from "@/lib/admin/listMatch";
+import { hits } from "@/lib/admin/views/search";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
 import { SOURCE, STATUS, type Source } from "./labels";
 
@@ -59,7 +59,7 @@ export function selectInbox<T extends InboxEntry>(items: readonly T[], query: Vi
   const out = items.filter(
     (i) =>
       (i.state !== "spam" || !!query.f.state?.includes("spam")) &&
-      matchesSearch(query.q, i.text, i.phone) &&
+      hits(query.q, i.text, i.phone) &&
       Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](i) ?? "")),
   );
   const { key, dir } = query.sort;
