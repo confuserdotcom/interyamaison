@@ -6,6 +6,7 @@ export type ViewLang = "fr" | "en";
 const TEXT = {
   fr: {
     views: "Vues",
+    columns: "Colonnes",
     all: "Tout",
     layout: "Affichage",
     layouts: { list: "Liste", board: "Tableau", cards: "Cartes" } satisfies Record<Layout, string>,
@@ -53,6 +54,7 @@ const TEXT = {
   },
   en: {
     views: "Views",
+    columns: "Columns",
     all: "All",
     layout: "Display",
     layouts: { list: "List", board: "Board", cards: "Cards" } satisfies Record<Layout, string>,
