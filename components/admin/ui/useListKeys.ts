@@ -5,7 +5,7 @@ import { CHORD_MS, readKey } from "@/lib/admin/keys";
 /** the event that opens the shortcut sheet (app/admin/(app)/Keys.tsx listens for it) */
 export const KEYS_EVENT = "adm:keys";
 
-/** opens the shortcut sheet from anywhere: the palette's "Raccourcis clavier", the ViewBar hint */
+/** opens the shortcut sheet from anywhere: the palette's "Raccourcis clavier", the ListToolbar hint */
 export function openKeys() {
   window.dispatchEvent(new Event(KEYS_EVENT));
 }

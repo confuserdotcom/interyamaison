@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
-import { groupInbox, inboxTotals, inboxView, legacyInboxQuery, selectInbox } from "@/lib/requests/view";
+import { VIEW_STATES, groupInbox, inboxTotals, inboxView, legacyInboxQuery, selectInbox } from "@/lib/requests/view";
 import { SplitView } from "@/components/admin/ui";
 import { RECORD, REQUEST_NUMBER } from "@/lib/admin/split";
 import { TableKeys } from "../TableKeys";
@@ -52,6 +53,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         list={
           <InboxView
             query={query}
+            counts={countTabs(query, "state", VIEW_STATES, (q) => selectInbox(all, q).length)}
             items={items}
             sections={groupInbox(items, query.group)}
             totals={inboxTotals(all)}

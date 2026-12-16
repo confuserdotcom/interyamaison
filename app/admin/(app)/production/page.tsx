@@ -2,6 +2,7 @@ import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import {
@@ -59,6 +60,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
       <BoardBulk cards={movable}>
         <ProductionView
           query={query}
+          counts={countTabs(query, "stage", STAGES, (q) => selectWork(all, q).length)}
           items={items}
           sections={sections}
           totals={workTotals(items)}

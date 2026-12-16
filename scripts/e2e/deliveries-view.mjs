@@ -113,7 +113,7 @@ await reload("filter");
 
 // ---- group by zone from the menu, kept on reload; a heading leads to its own deliveries
 await go(`q=${word}`);
-await pick("[data-view-group]", "menuitemradio", T.zone);
+await pick("[data-view-display]", "menuitemradio", T.zone);
 check(await s.wait("new URLSearchParams(location.search).get('group') === 'zone'", 8000) && await s.wait("!!document.querySelector('[data-view-section=\"z-casablanca\"]')", 8000), `${tag} zone: grouped by city`);
 check((await head("z-casablanca")).includes("2 · 800"), `${tag} zone: one city however it was typed, with its cash ("${await head("z-casablanca")}")`);
 check((await head("none")).includes(T.noCity), `${tag} zone: an order with no city says so ("${await head("none")}")`);

@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
-import {
+import { SUPPLIER_STATES,
   buildSuppliers, groupSuppliers, legacySuppliersQuery, type PurchaseLineRow, type PurchaseRow, selectSuppliers, type SuppliedMaterial, suppliersView,
 } from "@/lib/stock/suppliersView";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -46,6 +47,7 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
   return (
     <SuppliersView
       query={query}
+      counts={countTabs(query, "state", SUPPLIER_STATES, (q) => selectSuppliers(all, q).length)}
       items={items}
       sections={groupSuppliers(items, query.group)}
       any={all.length > 0}

@@ -86,13 +86,13 @@ await s.wait("!!document.querySelector('[role=menuitemcheckbox]')", 4000);
 await s.ev(`[...document.querySelectorAll('[role=menuitemcheckbox]')].find((e) => e.textContent.trim() === ${JSON.stringify(T.draft)}).click()`);
 check(await soon("new URLSearchParams(location.search).get('f') === 'state:draft'"), `${tag} filter: the address holds it`);
 check(await soon("document.querySelectorAll('[data-quotes-table] [data-quote]').length === 2"), `${tag} filter: the drafts only`);
-check(await s.ev("!!document.querySelector('[data-view-chip=\"state:draft\"]')"), `${tag} filter: a chip shows it`);
+check(await s.ev("!!document.querySelector('[data-view-tab=\"draft\"][aria-current]')"), `${tag} filter: a chip shows it`);
 await go(`q=${word}&f=state:expired`);
 check(await rows() === karim, `${tag} filter: "expired" finds the sent quote past its date only`);
 
 // ---- no group, from the menu, kept on reload
 await go(`q=${word}&sort=-total`);
-await s.click("[data-view-group]");
+await s.click("[data-view-display]");
 await s.wait("!!document.querySelector('[role=menuitemradio]')", 4000);
 await s.ev(`[...document.querySelectorAll('[role=menuitemradio]')].find((e) => e.textContent.trim() === ${JSON.stringify(T.noGroup)}).click()`);
 check(await soon("new URLSearchParams(location.search).get('group') === '' && !document.querySelector('[data-view-section]')"), `${tag} none: one plain list, said in the address`);

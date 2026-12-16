@@ -3,9 +3,10 @@ import { translator } from "@/lib/admin/i18n";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
-import { type QuoteRow, groupQuotes, legacyQuotesQuery, quoteTotals, quotesView, selectQuotes, toQuoteItem } from "@/lib/quotes/view";
+import { QUOTE_STATES, type QuoteRow, groupQuotes, legacyQuotesQuery, quoteTotals, quotesView, selectQuotes, toQuoteItem } from "@/lib/quotes/view";
 import { waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
@@ -52,6 +53,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<R
       <TableKeys />
       <QuotesView
         query={query}
+        counts={countTabs(query, "state", QUOTE_STATES, (q) => selectQuotes(every, q).length)}
         items={items}
         sections={groupQuotes(items, query.group)}
         totals={quoteTotals(items)}
