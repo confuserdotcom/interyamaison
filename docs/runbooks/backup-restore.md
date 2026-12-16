@@ -39,12 +39,18 @@ without showing it.
    ```bash
    gh secret set SUPABASE_DB_URL
    ```
-3. **The project URL and its service-role key** (Supabase dashboard, Project Settings, API; the same
-   values Vercel holds as `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`):
+3. **The project URL and its service-role key.** With the Supabase CLI signed in (`npx supabase
+   login`), a developer sets both without the key ever showing (the live ref is `bsbenywrlxxrfmuewcfw`,
+   project "Interya"):
    ```bash
-   gh secret set BACKUP_SUPABASE_URL
-   gh secret set BACKUP_SERVICE_ROLE_KEY
+   REF=bsbenywrlxxrfmuewcfw
+   printf 'https://%s.supabase.co' "$REF" | gh secret set BACKUP_SUPABASE_URL
+   npx supabase projects api-keys --project-ref $REF -o json \
+     | jq -r '[.[]|select(.name=="service_role")][0].api_key' | gh secret set BACKUP_SERVICE_ROLE_KEY
    ```
+   Why the database password in step 2 cannot be done the same way: Supabase never shows it again,
+   and the CLI's dump switches to the `postgres` role, which a separate backup role is not allowed to
+   do. So it is the `postgres` password, from the dashboard.
 4. Run it once by hand: `gh workflow run backup`, then `gh run watch` (or Actions, backup, "Run
    workflow"). Check the summary, then write the first live drill into "Drills" below.
 
