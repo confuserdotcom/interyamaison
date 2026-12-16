@@ -7,7 +7,8 @@
  * - Nothing once the total is covered (staff may record more by hand: never negative).
  *
  * The same "left to pay" figure `record_shop_cmi_payment` checks (ADR 0018), so the page never
- * offers an amount the callback would refuse. Amounts are whole dirhams, like `shop_orders`.
+ * offers an amount the callback would refuse. Any one unit in, the same unit out: the client's
+ * pages pass the cart's dirhams (`orderTotals`), the card payment passes centimes.
  */
 export type DueStage = "deposit" | "balance" | "full" | "paid";
 

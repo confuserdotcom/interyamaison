@@ -7,6 +7,7 @@ import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
   type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
 } from "@/lib/shop/order";
+import { orderMoneyC } from "@/lib/shop/orderMoney";
 import { orderEmail, storeOrder } from "@/lib/shop/storeOrder";
 import type { PaymentId } from "@/lib/shop/settings";
 import { supabaseService } from "@/lib/supabase/service";
@@ -50,7 +51,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
     const insert = async (r: string) => await sb.from("shop_orders").insert({
       ref: r, payment_method: c.payment, lang: c.lang, customer_name: c.name, phone: c.phone, email: c.email || null,
       city: c.city, address: c.address || null, zone: c.zone, note: c.note || null,
-      lines: lines as unknown as never, subtotal: t.subtotal, delivery: t.delivery, total: t.total, deposit: t.deposit,
+      lines: lines as unknown as never, ...orderMoneyC(t),
       has_estimate: t.estimate, source: (h.get("referer") ?? "").slice(0, 200) || null,
     });
     const out = await storeOrder(insert, orderRef).catch((e) => ({ stored: false as const, ref, reason: e instanceof Error ? e.message : String(e) }));

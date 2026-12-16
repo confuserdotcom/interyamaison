@@ -2,8 +2,7 @@
 import { useT } from "@/app/admin/Providers";
 import { Banknote } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { toInput } from "@/lib/money";
-import { mad } from "@/lib/shop/order";
+import { formatMAD, toInput } from "@/lib/money";
 import { PAY_METHOD, type PayMethod } from "@/lib/quotes/labels";
 import { Alert } from "../../../Alert";
 import { type PayState, recordShopPayment } from "../actions";
@@ -39,12 +38,12 @@ export function ShopPaymentBar({ ref_, leftC, depositLeftC, today }: { ref_: str
           <input type="hidden" name="ref" value={ref_} />
           <div className="grid-2">
             <label className="field">
-              <span>{t("Montant (DH)")}</span>
+              <span>{t("Montant (MAD)")}</span>
               <input ref={field} name="amount" inputMode="numeric" defaultValue={toInput(depositLeftC > 0 ? depositLeftC : leftC)} required />
               <small className="meta">
                 {depositLeftC > 0
-                  ? t("Acompte restant : {deposit}. Reste à payer : {left}", { deposit: mad(depositLeftC / 100), left: mad(leftC / 100) })
-                  : t("Reste à payer : {amount}", { amount: mad(leftC / 100) })}
+                  ? t("Acompte restant : {deposit}. Reste à payer : {left}", { deposit: formatMAD(depositLeftC), left: formatMAD(leftC) })
+                  : t("Reste à payer : {amount}", { amount: formatMAD(leftC) })}
               </small>
             </label>
             <label className="field">

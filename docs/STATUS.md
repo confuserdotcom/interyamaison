@@ -10,7 +10,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 
 ## Live database
 
-The live database ("Interya") has every migration in `main`, up to `20261225000001_web_payments_ledger` (CON-52). The last two, `20261224000001_private_client_photos` (CON-209) and `20261225000001`, were applied on 2026-12-16 with the owner's yes, after a dry run that listed only them; `supabase migration list` shows both columns for every row. The demo database was not changed: its migration history has diverged from `main` (6 versions from 2026-12-05/06 that `main` does not have, CON-54).
+The live database ("Interya") has every migration in `main`, up to `20261226000001_shop_orders_centimes` (CON-210). That one was applied on 2026-12-16 with the owner's yes, before its code merged (expand step, ADR 0022), after a dry run that listed only it; a read-only check after found every `_c` amount equal to the old one × 100 on all 2 web orders. The demo database was not changed: its migration history has diverged from `main` (6 versions from 2026-12-05/06 that `main` does not have, CON-54).
 
 ## Next, in order
 

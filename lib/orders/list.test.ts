@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseView } from "@/lib/admin/views/query";
-import { type WebRow, fromAtelier, fromWeb, legacyShopHref, webLeft } from "./list";
+import { type WebRow, fromAtelier, fromWeb, legacyShopHref, webLeftC } from "./list";
 import { ordersView } from "./view";
 const w = (ref: string, at: string, more: Partial<WebRow> = {}): WebRow => ({
-  ref, status: "new", payment_status: "unpaid", payment_method: "cod", total: 1000, paid: 0, created_at: at, customer_name: "W", phone: "0600000000", city: "Oujda", has_estimate: false, ...more,
+  ref, status: "new", payment_status: "unpaid", payment_method: "cod", total_c: 100000, paid_c: 0, created_at: at, customer_name: "W", phone: "0600000000", city: "Oujda", has_estimate: false, ...more,
 });
 
 describe("old shop links (CON-82, CON-133)", () => {
@@ -22,13 +22,13 @@ describe("old shop links (CON-82, CON-133)", () => {
   });
 });
 
-describe("webLeft", () => {
-  it("is what is still to pay", () => expect(webLeft(w("W1", "x", { paid: 300 }))).toBe(700));
+describe("webLeftC", () => {
+  it("is what is still to pay, in centimes", () => expect(webLeftC(w("W1", "x", { paid_c: 30000 }))).toBe(70000));
   it("is nothing once paid, refunded or cancelled", () => {
-    expect(webLeft(w("W1", "x", { payment_status: "paid" }))).toBeNull();
-    expect(webLeft(w("W1", "x", { payment_status: "refunded" }))).toBeNull();
-    expect(webLeft(w("W1", "x", { status: "cancelled" }))).toBeNull();
-    expect(webLeft(w("W1", "x", { paid: 1000 }))).toBeNull();
+    expect(webLeftC(w("W1", "x", { payment_status: "paid" }))).toBeNull();
+    expect(webLeftC(w("W1", "x", { payment_status: "refunded" }))).toBeNull();
+    expect(webLeftC(w("W1", "x", { status: "cancelled" }))).toBeNull();
+    expect(webLeftC(w("W1", "x", { paid_c: 100000 }))).toBeNull();
   });
 });
 

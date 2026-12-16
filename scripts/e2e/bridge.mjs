@@ -28,7 +28,7 @@ const { error: insErr } = await db.from("shop_orders").insert({
     { id: "l1", kind: "custom", title: "Néon sur mesure", detail: "« salam », 90 cm", qty: 1, unit: 1800, estimate: true, madeToOrder: true, fragile: false, config: { type: "neon", query: "type=neon&t=salam&w=90" } },
     { id: "l2", kind: "product", slug: "miroir-arche", variant: "60x90", title: "Miroir Arche", detail: "60 × 90 cm", qty: 2, unit: 1200, estimate: false, madeToOrder: false, fragile: true },
   ],
-  subtotal: 4200, delivery: 50, total: 4250, deposit: 900,
+  subtotal_c: 420000, delivery_c: 5000, total_c: 425000, deposit_c: 90000,
 });
 if (insErr) throw new Error(`web order: ${insErr.message}`);
 
@@ -101,13 +101,14 @@ check(await b.ev(`![...document.querySelectorAll('[data-shop-payment-form] selec
 await screenRules(b, "payment form");
 await b.click("[data-shop-payment-form] button.btn:not(.btn-quiet)");
 check(await b.wait("!!document.querySelector('[data-shop-payments] li[data-payment=deposit]')", 15000), `${tag} pay: the deposit is listed`);
-const { data: shopRow } = await db.from("shop_orders").select("id, paid, status").eq("ref", ref).single();
+const { data: shopRow } = await db.from("shop_orders").select("id, paid_c, status").eq("ref", ref).single();
 const { data: pays } = await db.from("payments").select("kind, method, amount_c, order_id").eq("shop_order_id", shopRow.id);
-check(shopRow.paid === 900 && shopRow.status === "deposit_paid", `${tag} pay: paid and step follow the ledger`);
+check(shopRow.paid_c === 90000 && shopRow.status === "deposit_paid", `${tag} pay: paid and step follow the ledger`);
 check(pays.length === 1 && pays[0].kind === "deposit" && pays[0].method === "cash" && pays[0].amount_c === 90000 && pays[0].order_id === null, `${tag} pay: one cash deposit row`);
 check(!(await b.ev("!!document.querySelector('input[name=paid], select[name=payment_status]')")), `${tag} pay: paid total and payment status are no longer typed by hand`);
 check(await b.wait("document.querySelector('select[name=status]')?.value === 'deposit_paid'"), `${tag} pay: the follow-up form shows the new step, not the old one`);
-check(!(await b.ev("/MAD/.test(document.querySelector('[data-shop-payments]').textContent)")), `${tag} pay: amounts in DH, like the rest of the page`);
+// amounts in MAD, as on an atelier order (CON-210: web orders are counted in centimes and shown by formatMAD)
+check(await b.ev("((t) => /MAD/.test(t) && !/\\bDH\\b/.test(t))(document.querySelector('[data-shop-payments]').textContent)"), `${tag} pay: amounts in MAD, like an atelier order`);
 
 check(await b.wait("!!document.querySelector('#convert-title')"), `${tag}: the web order offers the atelier order`);
 check(await b.ev(`document.querySelector('[aria-labelledby=convert-title]').textContent.replace(/\\s/g, '').includes('4250')`), `${tag}: the offer states the total`);

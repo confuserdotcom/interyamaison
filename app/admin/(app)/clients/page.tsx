@@ -43,7 +43,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
     sb.from("requests").select("client_id, status, source, topic, created_at").not("client_id", "is", null).order("created_at", { ascending: false }).limit(CAP),
     sb.from("quotes").select("client_id, status, sent_at, created_at").order("created_at", { ascending: false }).limit(CAP),
     sb.from("orders").select("id, client_id, status, agreed_c, created_at, order_items(label), deliveries(delivered_at)").order("created_at", { ascending: false }).limit(CAP),
-    sb.from("shop_orders").select("phone, status, total, created_at, lines").order("created_at", { ascending: false }).limit(CAP),
+    sb.from("shop_orders").select("phone, status, total_c, created_at, lines").order("created_at", { ascending: false }).limit(CAP),
   ]);
   const failed = [clients, requests, quotes, orders, shop].some((r) => r.error);
 
@@ -64,7 +64,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
     })),
     shopOrders: (shop.data ?? []).map((s) => {
       const first = (Array.isArray(s.lines) ? (s.lines as ShopLine[]) : [])[0];
-      return { phone: s.phone, status: s.status, total: s.total, at: s.created_at, piece: first?.title ?? null, image: first?.image ?? null };
+      return { phone: s.phone, status: s.status, totalC: s.total_c, at: s.created_at, piece: first?.title ?? null, image: first?.image ?? null };
     }),
   };
 

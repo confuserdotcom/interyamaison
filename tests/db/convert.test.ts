@@ -19,12 +19,12 @@ const custom = {
 };
 const product = { id: "l2", kind: "product", slug: "miroir-arche", variant: "60x90", title: "Miroir Arche", detail: "60 × 90 cm", qty: 2, unit: 1200, estimate: false, madeToOrder: false, fragile: true };
 
-/** a web order as checkout writes it: integer dirhams */
+/** a web order as checkout writes it: centimes (CON-210); the lines keep the cart's dirhams */
 async function shopOrder(over: Record<string, unknown> = {}) {
   const ref = `INT-${Array.from({ length: 6 }, () => "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 32)]).join("")}`;
   const row = {
     ref, payment_method: "cod", customer_name: "Salma Web", phone: phone(), email: null, city: "Oujda", address: "12 rue X", zone: "oujda",
-    lines: [custom, product], subtotal: 4200, delivery: 50, total: 4250, deposit: 900, lang: "fr", ...over,
+    lines: [custom, product], subtotal_c: 420000, delivery_c: 5000, total_c: 425000, deposit_c: 90000, lang: "fr", ...over,
   };
   return ok(await service().from("shop_orders").insert(row).select("id, ref, version, phone").single());
 }
@@ -91,7 +91,7 @@ describe("convert_shop_order", () => {
     expect((await convert(s, { ...so, version: so.version + 1 })).error?.message).toMatch(/stale/);
     const gone = await shopOrder({ status: "cancelled" });
     expect((await convert(s, gone)).error?.message).toMatch(/cancelled/);
-    const odd = await shopOrder({ total: 9999 });
+    const odd = await shopOrder({ total_c: 999900 });
     expect((await convert(s, odd)).error?.message).toMatch(/totals_mismatch/);
     expect((await convert(s, { ...so, ref: "INT-ZZZZZZ" })).error?.message).toMatch(/not_found/);
   });

@@ -7,7 +7,8 @@ import { ORDER_STATUS, PAYMENT_LABEL, customerWhatsApp } from "@/lib/admin/order
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import type { CartLine } from "@/lib/shop/order";
-import { mad } from "@/lib/shop/order";
+import { formatMAD } from "@/lib/money";
+import { dhToC } from "@/lib/shop/orderMoney";
 import { PAY_KIND, PAY_METHOD, type PayKind, type PayMethod } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ConvertForm } from "./ConvertForm";
@@ -38,8 +39,8 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
     sb.rpc("shop_unrecorded_c", { p_shop: o.id }),
   ]);
   const unrecorded = Number(unrecordedC ?? 0);
-  const leftC = Math.max(o.total - o.paid, 0) * 100;
-  const depositLeftC = Math.max(o.deposit - o.paid, 0) * 100;
+  const leftC = Math.max(o.total_c - o.paid_c, 0);
+  const depositLeftC = Math.max(o.deposit_c - o.paid_c, 0);
   const canPay = !atelier && !linkError && o.status !== "cancelled" && leftC > 0 && can(me.role, "payments.write");
   const canVoid = !atelier && can(me.role, "pricing.override");
   const lines = o.lines as unknown as CartLine[];
@@ -77,28 +78,28 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                   {l.config && <a className="link" href={`/${o.lang}/configurateur?${l.config.query}`} target="_blank" rel="noopener">{t("Ouvrir en 3D")}</a>}
                   {photoRef(l.upload) && <a className="link" href={photoRef(l.upload)!} target="_blank" rel="noopener noreferrer">{t("Image du client")}</a>}
                 </span>
-                <span className="row">{l.estimate && <span className="pill">{t("Estimation")}</span>}<strong>{mad(l.unit * l.qty)}</strong></span>
+                <span className="row">{l.estimate && <span className="pill">{t("Estimation")}</span>}<strong>{formatMAD(dhToC(l.unit * l.qty))}</strong></span>
               </div>
             </li>
           ))}
         </ul>
-        <p>{t("Sous-total {amount}", { amount: mad(o.subtotal) })} · {t("Livraison {amount}", { amount: mad(o.delivery) })} · <strong>{t("Total {amount}", { amount: mad(o.total) })}</strong>{o.deposit ? ` · ${t("Acompte {amount}", { amount: mad(o.deposit) })}` : ""}</p>
+        <p>{t("Sous-total {amount}", { amount: formatMAD(o.subtotal_c) })} · {t("Livraison {amount}", { amount: formatMAD(o.delivery_c) })} · <strong>{t("Total {amount}", { amount: formatMAD(o.total_c) })}</strong>{o.deposit_c ? ` · ${t("Acompte {amount}", { amount: formatMAD(o.deposit_c) })}` : ""}</p>
         <p className="meta">{t("Paiement choisi : {method}", { method: PAYMENT_LABEL[o.payment_method] ? t(PAYMENT_LABEL[o.payment_method]) : o.payment_method })}{o.has_estimate ? t(" · Prix estimé : confirmez le prix final au client avant fabrication.") : ""}</p>
       </section>
       <section className="card stack" aria-labelledby="pay-title" data-shop-payments>
         <h2 id="pay-title">{t("Paiements")}</h2>
         <p>
-          {t("Payé : {paid} sur {total}", { paid: mad(o.paid), total: mad(o.total) })}
-          {leftC > 0 && o.status !== "cancelled" ? ` · ${t("reste {amount}", { amount: mad(leftC / 100) })}` : ""}
+          {t("Payé : {paid} sur {total}", { paid: formatMAD(o.paid_c), total: formatMAD(o.total_c) })}
+          {leftC > 0 && o.status !== "cancelled" ? ` · ${t("reste {amount}", { amount: formatMAD(leftC) })}` : ""}
         </p>
-        {unrecorded > 0 && <p className="help">{t("Dont {amount} notés à la main avant le registre des paiements, sans moyen ni date.", { amount: mad(unrecorded / 100) })}</p>}
+        {unrecorded > 0 && <p className="help">{t("Dont {amount} notés à la main avant le registre des paiements, sans moyen ni date.", { amount: formatMAD(unrecorded) })}</p>}
         {pays && pays.length > 0 ? (
           <ul className="list pays">
             {pays.map((p) => (
               <li key={p.id} data-payment={p.kind} className={p.voided_at ? "voided" : undefined}>
                 <div className="list-main">
                   <span className="who">
-                    <strong>{p.kind === "refund" ? "−" : ""}{mad(p.amount_c / 100)} <span className="meta">{t(PAY_KIND[p.kind as PayKind])}</span></strong>
+                    <strong>{p.kind === "refund" ? "−" : ""}{formatMAD(p.amount_c)} <span className="meta">{t(PAY_KIND[p.kind as PayKind])}</span></strong>
                     <span className="meta">
                       {t("{method}, le {date}", { method: t(PAY_METHOD[p.method as PayMethod]), date: formatDay(p.received_on) })}
                       {p.note ? `. ${p.note}` : ""}
@@ -121,12 +122,12 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
         <section className="card stack" aria-labelledby="atelier-title">
           <h2 id="atelier-title">{t("Commande atelier")}</h2>
           <p>{t("Transformée en commande atelier")} <strong style={{ whiteSpace: "nowrap" }}>{atelier.number}</strong>{t(" : production, livraison, facture et SAV se suivent là-bas.")}</p>
-          {unrecorded > 0 && <p className="help">{t("{amount} notés à la main avant le registre des paiements, sans moyen ni date : enregistrez-les dans les paiements de la commande atelier.", { amount: mad(unrecorded / 100) })}</p>}
+          {unrecorded > 0 && <p className="help">{t("{amount} notés à la main avant le registre des paiements, sans moyen ni date : enregistrez-les dans les paiements de la commande atelier.", { amount: formatMAD(unrecorded) })}</p>}
           <p><Link className="btn btn-quiet" href={`/admin/orders/${atelier.number}`}>{t("Ouvrir {number}", { number: atelier.number })} <ArrowRight
  aria-hidden="true" strokeWidth={1.75} /></Link></p>
         </section>
       ) : (
-        !linkError && o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm key={`convert-${o.version}`} o={{ ref: o.ref, version: o.version, total: mad(o.total), paid: o.paid > 0 ? mad(o.paid) : null, unrecorded: unrecorded > 0 ? mad(unrecorded / 100) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
+        !linkError && o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm key={`convert-${o.version}`} o={{ ref: o.ref, version: o.version, total: formatMAD(o.total_c), paid: o.paid_c > 0 ? formatMAD(o.paid_c) : null, unrecorded: unrecorded > 0 ? formatMAD(unrecorded) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
       )}
       <OrderForm key={`follow-${o.version}`} o={{ ref: o.ref, version: o.version, status: o.status, staff_note: o.staff_note }} />
     </>

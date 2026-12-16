@@ -3,6 +3,7 @@ import { clientIp } from "@/lib/ai/limit";
 import { ipHash } from "@/lib/requests/submit";
 import { type AtelierFacts, atelierProgress, orderPageOpen } from "@/lib/shop/atelierProgress";
 import type { CartLine, Totals } from "@/lib/shop/order";
+import { cToDh, orderTotals } from "@/lib/shop/orderMoney";
 import type { PaymentId } from "@/lib/shop/settings";
 import { supabaseService } from "@/lib/supabase/service";
 
@@ -65,35 +66,34 @@ async function atelierOf(shopId: string): Promise<AtelierFacts | null> {
   return { status: o.status, at: o.created_at, steps };
 }
 
-/** what the order page shows: the order without the client's address, e-mail or phone */
+/** what the order page shows: the order without the client's address, e-mail or phone; amounts in dirhams, as the shop shows them */
 export type PageOrder = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; paid: number; atelier: AtelierFacts | null };
 
 export async function readOrderForPage(ref: string): Promise<PageOrder | null> {
   if (!configured()) return null;
   const { data } = await supabaseService().from("shop_orders")
-    .select("id, ref, lines, subtotal, delivery, total, deposit, paid, has_estimate, payment_method, customer_name, city, created_at")
+    .select("id, ref, lines, subtotal_c, delivery_c, total_c, deposit_c, paid_c, has_estimate, payment_method, customer_name, city, created_at")
     .eq("ref", ref).maybeSingle();
   if (!data) return null;
   const atelier = await atelierOf(data.id);
   if (!orderPageOpen(data.created_at, atelier)) return null;
-  const totals: Totals = { subtotal: data.subtotal, delivery: data.delivery, total: data.total, deposit: data.deposit, balance: data.total - data.deposit, custom: data.deposit > 0, estimate: data.has_estimate };
-  return { ref: data.ref, lines: data.lines as unknown as CartLine[], totals, payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], city: data.city, paid: data.paid, atelier };
+  return { ref: data.ref, lines: data.lines as unknown as CartLine[], totals: orderTotals(data), payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], city: data.city, paid: cToDh(data.paid_c), atelier };
 }
 
 /**
  * What the CMI form needs when the client presses Pay: the amounts and how to reach the client.
- * Null when the page would not be shown, and when the atelier cancelled the order: a cancelled
+ * Amounts in centimes, as CMI takes them (CON-210). Null when the page would not be shown, and when the atelier cancelled the order: a cancelled
  * order asks for nothing, the atelier talks to the client about any refund (CON-220).
  */
-export type CardPayment = { total: number; deposit: number; paid: number; payment: PaymentId; name: string; email: string | null; phone: string };
+export type CardPayment = { totalC: number; depositC: number; paidC: number; payment: PaymentId; name: string; email: string | null; phone: string };
 
 export async function readCardPayment(ref: string): Promise<CardPayment | null> {
   if (!configured()) return null;
   const { data } = await supabaseService().from("shop_orders")
-    .select("id, total, deposit, paid, payment_method, customer_name, email, phone, created_at")
+    .select("id, total_c, deposit_c, paid_c, payment_method, customer_name, email, phone, created_at")
     .eq("ref", ref).maybeSingle();
   if (!data) return null;
   const atelier = await atelierOf(data.id);
   if (!orderPageOpen(data.created_at, atelier) || (atelier && atelierProgress(atelier).cancelled)) return null;
-  return { total: data.total, deposit: data.deposit, paid: data.paid, payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], email: data.email, phone: data.phone };
+  return { totalC: data.total_c, depositC: data.deposit_c, paidC: data.paid_c, payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], email: data.email, phone: data.phone };
 }

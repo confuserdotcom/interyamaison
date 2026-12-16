@@ -251,5 +251,4 @@ export const CATALOGUE: Record<string, string> = {
   "Acompte restant : {deposit}. Reste à payer : {left}": "Deposit still due: {deposit}. Left to pay: {left}",
   "Le montant n'est pas valable : en dirhams entiers (par exemple 1 200).": "The amount is not valid: whole dirhams (for example 1,200).",
   "Cette commande est devenue une commande atelier : notez le paiement là-bas.": "This order became a workshop order: record the payment there.",
-  "Montant (DH)": "Amount (MAD)",
 };

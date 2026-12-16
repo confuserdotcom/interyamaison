@@ -32,7 +32,7 @@ export default async function Promotions() {
     const p: Promotion | null = rowToPromotion(r);
     return p ? [{ ...p, version: r.version }] : [];
   });
-  const byPromo: Results = Object.fromEntries((results.data ?? []).map((r) => [r.promotion_id, { orders: r.orders, pieces: r.pieces, sales: Number(r.sales), discount: Number(r.discount) }]));
+  const byPromo: Results = Object.fromEntries((results.data ?? []).map((r) => [r.promotion_id, { orders: r.orders, pieces: r.pieces, salesC: Number(r.sales_c), discountC: Number(r.discount_c) }]));
   const cap: Cap = { maxPercent: Number(limits?.max_percent ?? 50), maxAmount: Number(limits?.max_amount ?? 500), version: limits?.version ?? 1 };
 
   return (
