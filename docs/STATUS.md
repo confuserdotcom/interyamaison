@@ -14,25 +14,28 @@ The live database ("Interya") has every migration in `main`, up to `202612260000
 
 ## Next, in order
 
-1. Admin enterprise redesign, one slice per PR (spec `specs/2026-12-15-admin-ux-review.md`, CON-180): start with CON-181 (nav and shell), then CON-182 to CON-187 in the order the spec gives.
-1. CON-143: the row-click end-to-end test (`scripts/e2e/table-row-click.mjs`) exists but CI never runs it; wire it into the "database e2e" job.
-2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
-3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.
-4. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
+1. Finish what is in review before starting new work: CON-225 (checkout, PR #275), CON-230 (gallery, PR #277), CON-28 (HD photo, draft PR #262).
+2. Prove the 2026-12-16 admin merges on `main`: CON-226 (the two checks that fail on Windows), then CON-232 (rerun the browser checks left open by CON-173 to CON-182).
+3. Admin enterprise redesign, one slice per PR (spec `specs/2026-12-15-admin-ux-review.md`, CON-180). Slices 1 and 2 (CON-181, CON-182) are merged. Next: CON-183 (request and order pages), which CON-185 and CON-186 wait on; CON-184 (quote editor) and CON-187 (dashboard) can go in parallel.
+4. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
+5. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.
 
 ## Linear map
 
-All work is in Linear, team `CON`. Projects:
+All work is in Linear, team `CON`, under the initiative "Interya platform". Projects:
 
-| Project | Issues |
+| Project | What it holds |
 |---|---|
-| Foundations | CON-5 to CON-14, CON-38 |
-| Design persistence and configurator | CON-15 to CON-21 |
-| Commerce to atelier bridge | CON-22 to CON-25 |
-| 3D visual quality | CON-26 to CON-33, CON-47, CON-48 |
-| Admin v2 (merged, #114) | CON-34 to CON-36 |
-| Admin redesign | CON-39 onwards |
-| Backlog and ideas | CON-37 |
+| Foundations | Git safety, docs, runbooks, CI gates, test flakes, backups |
+| Admin redesign | The admin's look and journeys, slice by slice (CON-180 and on) |
+| Commerce to atelier bridge | Web order to atelier order, checkout, payments |
+| Prices and promotions | Prices and discounts the owner runs from the admin |
+| Design persistence and configurator | Saved designs, versions, quotes from a design |
+| 3D visual quality | The studio: views, shapes, frames, photo export |
+| Interya — Catalogue Asset Production | The real catalogue, option rules, configuration pictures |
+| Code & UI/UX review follow-ups | Findings of the 2026-12-15 reviews (`reviews/`) |
+| Admin v2 | Roles and permissions, frozen on `feat/admin-v2` until the owner releases it (CON-34) |
+| Backlog and ideas | Not yet planned |
 
 Linear documents in project "Foundations": "Strategy summary", "How to pick up work", "Glossary".
 
@@ -41,3 +44,5 @@ Linear documents in project "Foundations": "Strategy summary", "How to pick up w
 - Sentry (CON-105): code is ready and does nothing until the owner adds `NEXT_PUBLIC_SENTRY_DSN` in Vercel; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` add readable stack traces (`docs/admin-setup.md`).
 - Rewriting git history to drop the old room files: not planned (ADR 0003). Needs a yes if ever wanted.
 - CON-79 promotions (live): the three "proposed" rules in ADR 0006 (rounding, estimate range, 90 % cap) still want the owner's look. Since CON-81 the whole site shows a live promotion; a start shows within 5 minutes (cache), CON-80 makes it immediate.
+- Demo database: its history still differs from `main` (6 versions `main` lacks, 29 of `main`'s missing; read-only check 2026-12-15, CON-54). Reconciling it needs the owner's yes and the owner's decision on what the demo is for.
+- Owner input the site waits on: the real domain (CON-116), the atelier's legal identifiers (CON-117), payment terms, delivery prices and lead times (CON-118), the real catalogue (CON-167), Apple Pay and Google Pay at the bank (CON-224).

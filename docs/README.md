@@ -41,6 +41,7 @@ Then read whatever the Linear issue you picked up points to.
 | `specs/` | Design documents written before building a feature (dated). |
 | `plans/` | Step-by-step build plans for a feature (dated). |
 | `perf/` | Performance measurements (dated), with the method used. |
+| `reviews/` | Whole-repo reviews (dated). Each finding became a Linear issue in "Code & UI/UX review follow-ups". |
 | `TODO.md` | Old idea list. New ideas go to Linear, project "Backlog and ideas". |
 
 ## Where things are tracked
