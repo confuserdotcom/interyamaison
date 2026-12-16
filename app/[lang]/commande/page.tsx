@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
     <Shell lang={lang} path="/commande" advisor={false}>
       <div className="wrap buy-page">
         <h1>{shopCopy[lang].checkout.title}</h1>
-        <Checkout lang={lang} s={s} products={products.map(priced)} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")} />
+        <Checkout lang={lang} s={s} products={products.map(priced)} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")} phone={b.phones[0] ?? null} />
       </div>
     </Shell>
   );

@@ -1,0 +1,170 @@
+npm notice run interyamaison@0.1.0 build
+npm notice run next build
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 182ms
+- Experiments (use with caution):
+  ✓ globalNotFound
+  · serverActions
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.5s
+  Running TypeScript ...
+  Finished TypeScript in 10.8s ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/125) ...
+  Generating static pages using 7 workers (31/125) 
+  Generating static pages using 7 workers (62/125) 
+  Generating static pages using 7 workers (93/125) 
+✓ Generating static pages using 7 workers (125/125) in 783ms
+  Finalizing page optimization ...
+
+Route (app)                                     Revalidate  Expire
+┌ ○ /_not-found                                         1h      1y
+├   /[lang]
+│ ├ ● /fr                                              10m      1y
+│ └ ● /en                                              10m      1y
+├   /[lang]/[page]
+│ ├ ● /fr/atelier                                       1h      1y
+│ ├ ● /fr/sur-mesure                                    1h      1y
+│ ├ ● /fr/professionnels                                1h      1y
+│ └ ● [+13 more paths]
+├ ƒ /[lang]/catalogue
+├ ƒ /[lang]/catalogue/[cat]
+├   /[lang]/commande
+│ ├ ● /fr/commande                                      5m      1y
+│ └ ● /en/commande                                      5m      1y
+├ ƒ /[lang]/commande/[ref]
+├   /[lang]/configurateur
+│ ├ ● /fr/configurateur                                 5m      1y
+│ └ ● /en/configurateur                                 5m      1y
+├   /[lang]/conseil
+│ ├ ● /fr/conseil                                       5m      1y
+│ └ ● /en/conseil                                       5m      1y
+├   /[lang]/creer
+│ ├ ● /fr/creer                                         5m      1y
+│ └ ● /en/creer                                         5m      1y
+├ ƒ /[lang]/design/[token]
+├   /[lang]/journal
+│ ├ ● /fr/journal                                       1h      1y
+│ └ ● /en/journal                                       1h      1y
+├   /[lang]/journal/[slug]
+│ ├ ● /fr/journal/hauteur-miroir-salle-de-bain          1h      1y
+│ ├ ● /fr/journal/miroir-petite-entree                  1h      1y
+│ ├ ● /fr/journal/miroirs-salon-de-coiffure             1h      1y
+│ └ ● [+5 more paths]
+├   /[lang]/legal/[doc]
+│ ├ ● /fr/legal/mentions-legales                        1h      1y
+│ ├ ● /fr/legal/confidentialite                         1h      1y
+│ ├ ● /fr/legal/conditions-de-vente                     1h      1y
+│ └ ● [+3 more paths]
+├   /[lang]/maintenance
+│ ├ ● /fr/maintenance                                   1h      1y
+│ └ ● /en/maintenance                                   1h      1y
+├   /[lang]/panier
+│ ├ ● /fr/panier                                        5m      1y
+│ └ ● /en/panier                                        5m      1y
+├   /[lang]/photo
+│ ├ ● /fr/photo                                         5m      1y
+│ └ ● /en/photo                                         5m      1y
+├   /[lang]/pieces
+│ ├ ● /fr/pieces                                        1h      1y
+│ └ ● /en/pieces                                        1h      1y
+├   /[lang]/pieces/[room]
+│ ├ ● /fr/pieces/salle-de-bain                          1h      1y
+│ ├ ● /fr/pieces/entree                                 1h      1y
+│ ├ ● /fr/pieces/salon                                  1h      1y
+│ └ ● [+11 more paths]
+├   /[lang]/produit/[slug]
+│ ├ ● /fr/produit/miroir-organique-laiton               5m      1y
+│ ├ ● /fr/produit/miroir-rond-led                       5m      1y
+│ ├ ● /fr/produit/miroir-capsule-led                    5m      1y
+│ └ ● [+27 more paths]
+├   /[lang]/realisations
+│ ├ ● /fr/realisations                                  1h      1y
+│ └ ● /en/realisations                                  1h      1y
+├ ƒ /admin
+├ ○ /admin-manifest.webmanifest
+├ ƒ /admin/auth/confirm
+├ ƒ /admin/boutique
+├ ƒ /admin/boutique/prix
+├ ƒ /admin/boutique/promotions
+├ ƒ /admin/calendar
+├ ƒ /admin/calendar/nouveau
+├ ƒ /admin/clients
+├ ƒ /admin/clients/[id]
+├ ƒ /admin/commandes
+├ ƒ /admin/commandes/[ref]
+├ ƒ /admin/dashboard
+├ ƒ /admin/dashboard/export
+├ ƒ /admin/deliveries
+├ ƒ /admin/deliveries/[id]/bon
+├ ƒ /admin/demandes
+├ ƒ /admin/forgot
+├ ƒ /admin/invoices
+├ ƒ /admin/invoices/[number]/pdf
+├ ƒ /admin/invoices/export
+├ ƒ /admin/journal
+├ ƒ /admin/journal/[slug]
+├ ƒ /admin/login
+├ ƒ /admin/menu
+├ ƒ /admin/mfa
+├ ƒ /admin/mfa/setup
+├ ƒ /admin/notifications
+├ ƒ /admin/orders
+├ ƒ /admin/orders/[number]
+├ ƒ /admin/password
+├ ƒ /admin/preview/atelier
+├ ƒ /admin/preview/clients
+├ ƒ /admin/preview/views
+├ ƒ /admin/production
+├ ƒ /admin/produits
+├ ƒ /admin/produits/[slug]
+├ ƒ /admin/produits/studio
+├ ƒ /admin/quotes
+├ ƒ /admin/quotes/[number]
+├ ƒ /admin/quotes/[number]/pdf
+├ ƒ /admin/requests
+├ ƒ /admin/requests/[number]
+├ ƒ /admin/reviews
+├ ƒ /admin/sav
+├ ƒ /admin/sav/[number]
+├ ƒ /admin/search
+├ ƒ /admin/settings
+├ ƒ /admin/settings/ai
+├ ƒ /admin/settings/automations
+├ ƒ /admin/settings/billing
+├ ƒ /admin/settings/demo
+├ ƒ /admin/settings/services
+├ ƒ /admin/settings/users
+├ ƒ /admin/stock
+├ ƒ /admin/stock/[id]
+├ ƒ /admin/stock/commandes
+├ ƒ /admin/stock/commandes/[number]
+├ ƒ /admin/stock/commandes/[number]/pdf
+├ ƒ /admin/stock/commandes/new
+├ ƒ /admin/stock/inventaire
+├ ƒ /admin/stock/new
+├ ƒ /admin/stock/suppliers
+├ ƒ /api/assistant
+├ ƒ /api/cmi/boutique
+├ ƒ /api/cmi/callback
+├ ƒ /api/cmi/retour
+├ ƒ /api/cron
+├ ƒ /api/photo/[...path]
+├ ƒ /api/vision
+├ ƒ /api/whatsapp
+├ ○ /apple-icon.png
+├ ○ /icon.svg
+├ ƒ /payer/[token]
+├ ○ /robots.txt
+├ ○ /sitemap.xml                                        1h      1y
+├ ƒ /suivi/[token]
+└ ƒ /suivi/[token]/devis
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

@@ -107,6 +107,8 @@ jobs:
           npm run e2e:shop
           # the gallery shows the chosen look and keeps the picture the client is on (ADR 0013, CON-230)
           npm run e2e:pictures
+          # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
+          npm run e2e:checkout
           npm run e2e:price
           npm run e2e:prices
           npm run e2e:quotes
