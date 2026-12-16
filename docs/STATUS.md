@@ -14,7 +14,7 @@ The live database ("Interya") has every migration in `main`, up to `202612270000
 
 ## Next, in order
 
-1. Finish what is in review before starting new work: CON-28 (HD photo, draft PR #262: needs the owner's yes on its new dependency, ADR 0021, and its browser timings), CON-53 (room files, PR #283).
+1. Finish what is in review before starting new work: CON-53 (room files, PR #283).
 2. Prove the 2026-12-16 admin merges on `main`: CON-226 (the two checks that fail on Windows), then CON-232 (rerun the browser checks left open by CON-173 to CON-182).
 3. Admin enterprise redesign, one slice per PR (spec `specs/2026-12-15-admin-ux-review.md`, CON-180). Slices 1 and 2 (CON-181, CON-182) are merged. Next: CON-183 (request and order pages), which CON-185 and CON-186 wait on; CON-184 (quote editor) and CON-187 (dashboard) can go in parallel.
 4. CON-62: the studio's two-week field baselines. Counting started on 2026-12-09; run the queries in `docs/quality/METRICS.md` on 2026-12-23, after checking that `studio_perf` events with `env = 'production'` exist.

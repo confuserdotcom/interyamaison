@@ -346,6 +346,17 @@ current one.
 - It targets about 10–25 s on desktop. Phones use a lower sample count. It falls back to today's
   `capture()` on failure or without WebGL2.
 - The output goes through the existing strip and file naming (`exportImage.ts`, `lib/exportSize.ts`).
+- **Built, measured and dropped (CON-28, 2026-12-16).** The tracer was built (PR #262, closed
+  unmerged; its branch keeps the code and ADR 0021). Measured in Chrome on an Apple M2, on the living
+  room at 1440×900 (export 2458×2250): one traced sample costs the GPU about 25–30 s. The tracer
+  times its loop on the CPU, which only queues the work, so its "20 s" budget queued minutes of it,
+  and reading the picture back then waited for all of it. Two samples took 139 s; 72 samples had
+  not finished after 6½ minutes. The page is frozen throughout, and setting up the scene alone held
+  the main thread 40 to 60 s. A phone is slower still. A clean picture needs dozens of samples, so
+  no budget makes this fit 10–25 s. The HD still stays today's export: the scene drawn again at up
+  to 2.5× (`lib/exportSize.ts`, at most 3000 px), 8 jittered frames averaged, through the same post
+  chain: 1.3 s on the same machine. Worth trying again only with a WebGPU tracer and a much
+  lighter scene.
 
 ### P7. AR: the real piece on the client's real wall
 - **`lib/arModel.ts` and `components/studio/arExport.ts`:** build the configured piece on its own
