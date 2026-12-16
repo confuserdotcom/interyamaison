@@ -3,7 +3,10 @@ import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { groupInbox, inboxTotals, inboxView, legacyInboxQuery, selectInbox } from "@/lib/requests/view";
+import { SplitView } from "@/components/admin/ui";
+import { RECORD, REQUEST_NUMBER } from "@/lib/admin/split";
 import { TableKeys } from "../TableKeys";
+import { RequestRecordPage } from "./[number]/record";
 import { type InboxRowItem, InboxView } from "./InboxView";
 import { type Entry, loadInbox } from "./load";
 
@@ -35,22 +38,30 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const query = parseView(inboxView, params);
   const lang = await adminLang(params.get("lang"));
   const now = new Date();
+  const number = params.get(RECORD);
+  const t = await adminT();
   const { items: all, capped, failed } = await loadInbox(me.id, now);
   const items = selectInbox(all, query).map(forScreen);
 
   return (
     <>
       <TableKeys />
-      <InboxView
-        query={query}
-        items={items}
-        sections={groupInbox(items, query.group)}
-        totals={inboxTotals(all)}
-        any={all.some((i) => i.state !== "spam")}
-        capped={capped}
-        failed={failed}
-        now={now.toISOString()}
-        lang={lang}
+      <SplitView
+        kind="request" lang={lang}
+        record={number && REQUEST_NUMBER.test(number) ? <RequestRecordPage key={number} number={number} missing={<p className="alert alert-bad" role="alert" data-split-missing>{t("Fiche {n} introuvable.", { n: number })}</p>} /> : null}
+        list={
+          <InboxView
+            query={query}
+            items={items}
+            sections={groupInbox(items, query.group)}
+            totals={inboxTotals(all)}
+            any={all.some((i) => i.state !== "spam")}
+            capped={capped}
+            failed={failed}
+            now={now.toISOString()}
+            lang={lang}
+          />
+        }
       />
     </>
   );

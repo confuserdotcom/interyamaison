@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader, useNarrowList } from "@/components/admin/ui";
 import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { PAYMENT_LABEL } from "@/lib/admin/orders";
@@ -137,6 +137,7 @@ export function OrdersView({
   const nav: ViewNav = { spec: ordersView, query, path: "/admin/orders", page: "orders" };
   const fields = orderFields(lang, clients);
   const select = useOrderSelect() ?? undefined;
+  const narrow = useNarrowList();
 
   const status = (i: OrderItem) => {
     const r = i.row;
@@ -226,7 +227,7 @@ export function OrdersView({
                       </span>
                     )}
                     {/* on a phone the client column is hidden: say who under the number */}
-                    <span className="block text-xs font-normal text-[var(--color-text-secondary)] md:hidden">{i.client}</span>
+                    <span className={`block text-xs font-normal text-[var(--color-text-secondary)] ${narrow ? "" : "md:hidden"}`}>{i.client}</span>
                   </span>
                 ),
               },

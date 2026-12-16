@@ -395,6 +395,12 @@ current one.
 - `lib/quality.ts` gains `ao`, `grade` and `setLod`. Tier 0 drops N8AO and uses the low-poly LOD
   of the set.
 - Recheck the context-lost fallback (`FlatView`) and reduced motion.
+- **As built (CON-31, 2026-12-16).**
+  - **Loading.** While the room's furniture set loads and fades in, a quiet note shows over the view: "Affinage de la pièce" or "Refining the room", with a slow brass dot. It appears only after 0.6 s, so a room from the cache never flashes it. It shows at once, without the dot's pulse, under reduced motion, and moves below the close-up's back button when that shows. On a phone it sits in the top-left corner. It is hidden from screen readers. The scene reports it with `onRefine`.
+  - **Quality.** `ao` and `setLod` are in `lib/quality.ts`. The colour grade is per room and hour, inside the post pass (`Post`), which tier 0 turns off (`post: false`), so it needs no knob of its own.
+  - **Context-lost fallback and reduced motion.** Checked again by `studio.mjs` (the context is lost and the flat view takes over) and `motion.mjs`.
+  - **The draw-call budget in CI.** Done in CON-190.
+  - **Screen reader.** The canvas is an image named after what it shows, now for every kind of piece (see `docs/3d/platform.md`, "Answered").
 - **Draw calls, measured again (2026-12-03).** The 155 to 232 calls quoted in P3 were one-off
   frames: `budget.mjs` read the last frame drawn, and with a draw-on-change view that was the frame
   where the set faded in and the contact shadow, the environment and the probe were rebuilt. A

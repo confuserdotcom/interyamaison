@@ -167,6 +167,19 @@ action, "…". Then the facts, then the work.
 - A change that sends something to the client (an order's step e-mails it) is not a field that
   saves itself: it is the primary, or a choice in the facts that asks first (`ConfirmDialog`).
 
+**List and record side by side (CON-185, spec D5 and D9).** `SplitView`, on the Boîte and Commandes.
+- From a 1280 px window a click, or j / k, opens the record beside the list, which keeps its place.
+  Enter and Ctrl+click still open the record's own page. Escape closes, and the row has the focus
+  back; a menu, a dialog or a field answers Escape first.
+- The address holds it: `?fiche=C-2026-0301`, next to the list's own query (`lib/admin/split.ts`). The
+  record's tab there is `onglet`, because `tab` is an old address the lists still redirect.
+- Narrower than 1280 px there is no pane: rows open their page, and so does a `fiche` link.
+- The pane shows the record's own page, not a copy: the page's body is in `[number]/record.tsx`.
+  `usePane()` tells a record it is in the pane; `useNarrowList()` tells a list it is the narrow one,
+  and then it shows what a phone shows.
+- When the main action is done, the page calls `pane.advance("…")`: a toast says it, and the next row
+  opens. On the record's own page nothing moves: the person sees what they just did.
+
 **A draft that saves itself (CON-184, spec D8).** `useDraftSave`, for a whole form written over
 minutes: the quote editor. No Save button.
 - It saves 800 ms after the last change, one write at a time, and at once when the page is left.

@@ -57,7 +57,8 @@ try {
     check(!!cell, `${tag} orders: a plain cell exists in the first row`);
     if (cell) {
       await b.click(cell);
-      check(await b.wait("location.pathname !== '/admin/orders'", 8000).then(() => true, () => false), `${tag} orders: clicking a plain cell opens the order`);
+      // from 1280 px an atelier order opens beside the list (CON-185); a web order still opens its own page
+      check(await b.wait("location.pathname !== '/admin/orders' || (new URLSearchParams(location.search).has('fiche') && !!document.querySelector('[data-split-pane] [data-order-page]'))", 8000), `${tag} orders: clicking a plain cell opens the order`);
       await b.go(ORDERS_ALL);
       await b.wait(orderRows, 20000);
       await sleep(400);

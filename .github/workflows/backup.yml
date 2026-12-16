@@ -1,0 +1,97 @@
+# Our own nightly backup of the live project (ADR 0023, runbook docs/runbooks/backup-restore.md).
+# The live project is on Supabase's Free plan, which keeps no backups at all.
+# 1. dumps the database (roles, schema, data) and copies every Storage file;
+# 2. restores the dump into a blank Supabase on the runner and checks every table's row count,
+#    so each night proves the backup can be restored, not only that it was taken;
+# 3. encrypts all of it with BACKUP_PASSPHRASE and keeps it 30 days as an artifact.
+# Needs four repository secrets: SUPABASE_DB_URL (session pooler URI, with the database password),
+# BACKUP_SUPABASE_URL, BACKUP_SERVICE_ROLE_KEY (the live project's), BACKUP_PASSPHRASE.
+# Until they are all set it does nothing and says so. Nothing unencrypted leaves the runner.
+name: backup
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC, 03:17 in Oujda: after the day's work, before the hourly cron's busy hours
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+      BACKUP_SERVICE_ROLE_KEY: ${{ secrets.BACKUP_SERVICE_ROLE_KEY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check it is set up
+        id: ready
+        run: |
+          missing=""
+          for v in SUPABASE_DB_URL BACKUP_SUPABASE_URL BACKUP_SERVICE_ROLE_KEY BACKUP_PASSPHRASE; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::No backup taken: missing secret(s)$missing. See docs/runbooks/backup-restore.md."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.ready.outputs.ok == 'true'
+        run: npm ci
+      - name: Dump the database
+        if: steps.ready.outputs.ok == 'true'
+        run: scripts/backup/dump.sh "$SUPABASE_DB_URL" "$RUNNER_TEMP/backup/db"
+      - name: Copy the Storage files
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.BACKUP_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.BACKUP_SERVICE_ROLE_KEY }}
+        run: node scripts/backup/files.mjs "$RUNNER_TEMP/backup/files"
+      - name: Restore into a blank Supabase and compare every table
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/drill" && cd "$RUNNER_TEMP/drill"
+          npx --prefix "$GITHUB_WORKSPACE" supabase init --force
+          sed -i 's/^project_id = .*/project_id = "drill"/' supabase/config.toml
+          npx --prefix "$GITHUB_WORKSPACE" supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
+          "$GITHUB_WORKSPACE/scripts/backup/restore-check.sh" "$RUNNER_TEMP/backup/db" supabase_db_drill | tee "$RUNNER_TEMP/restore.txt"
+      - name: Encrypt
+        id: pack
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          name="interya-backup-$(date -u +%Y-%m-%d)"
+          tar -C "$RUNNER_TEMP/backup" -czf - . \
+            | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+                  --passphrase-fd 3 -o "$RUNNER_TEMP/$name.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
+          # the plain copy goes now; only the encrypted file is kept (the counts hold no client data)
+          cp "$RUNNER_TEMP/backup/files/files.txt" "$RUNNER_TEMP/files.txt"
+          rm -rf "$RUNNER_TEMP/backup/files" "$RUNNER_TEMP/backup/db/"*.sql
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          {
+            echo "### $name"
+            echo "Encrypted size: $(du -h "$RUNNER_TEMP/$name.tar.gz.gpg" | cut -f1)"
+            echo; echo '```'; cat "$RUNNER_TEMP/restore.txt"; echo '```'
+            echo; echo "Files per bucket (bucket, files, bytes):"; echo '```'; cat "$RUNNER_TEMP/files.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.pack.outputs.name }}.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error

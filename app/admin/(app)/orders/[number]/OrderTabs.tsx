@@ -1,9 +1,18 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { usePane } from "@/components/admin/ui";
+import { tabSearch } from "@/lib/admin/split";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { HASH_TAB, ORDER_TABS, type OrderTab } from "./tabs";
+
+/** a tab's address: beside the list it keeps the list's own query (CON-185) */
+export function useTabHref() {
+  const search = useSearchParams().toString();
+  const pane = usePane() !== null;
+  return (tab: string) => tabSearch(search, tab, pane);
+}
 
 /**
  * The order's sections as tabs (CON-42), one per kind of work, instead of eleven cards in a row.
@@ -13,6 +22,8 @@ import { HASH_TAB, ORDER_TABS, type OrderTab } from "./tabs";
 export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: boolean }) {
   const t = useT();
   const router = useRouter();
+  const href = useTabHref();
+  const pinned = useEffectEvent((tab: string, hash: string) => router.replace(`${href(tab)}${hash}`, { scroll: false }));
   useEffect(() => {
     if (explicit) return;
     const hash = window.location.hash.slice(1);
@@ -21,8 +32,8 @@ export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: bo
     // page opened on: otherwise the open tab follows the next step, and recording the deposit
     // would swap Paiements for Fabrication under the person's hand. A real router navigation,
     // so the server renders later updates for this tab.
-    router.replace(`?tab=${tab ?? active}${hash ? `#${hash}` : ""}`, { scroll: false });
-  }, [active, explicit, router]);
+    pinned(tab ?? active, hash ? `#${hash}` : "");
+  }, [active, explicit]);
   // on a phone the tab bar scrolls sideways: keep the open tab in sight (Historique sits past the edge)
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -32,7 +43,7 @@ export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: bo
     // narrow: the bar scrolls sideways and fades at its edge. No arrow over it (spec D13): it covered the last tab
     <div data-order-tabs ref={bar} className="max-md:[&_.astryx-tab-scroll-button]:hidden">
       <TabList value={active} onChange={() => {}} hasDivider overflow="auto" aria-label={t("Sections de la commande")}>
-        {ORDER_TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} href={`?tab=${t.key}`} />)}
+        {ORDER_TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} href={href(t.key)} />)}
       </TabList>
     </div>
   );

@@ -487,9 +487,11 @@ type Props = {
   people?: People;
   /** what the picture shows, for someone who cannot see it */
   label?: string;
+  /** whether the room's furniture set is still on its way: loading, or fading in over the plain room */
+  onRefine?: (busy: boolean) => void;
 };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label, onRefine }: Props) {
   const mood = moodOf(spec.room);
   const day = useMemo(() => daylight(view.hour), [view.hour]);
   // the sun comes in through the window behind the camera; its height in the room is kept
@@ -513,6 +515,10 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const [setLod, setSetLod] = useState<Quality["setLod"] | null>(null);
   const setUrl = setLod && roomSetUrl(spec.room, { setLod }, (navigator as Navigator & { connection?: Network }).connection, false, spec.style);
   const [setShown, setSetShown] = useState(false);
+  // an empty room draws no set, and a room with no set file (or a slow line) stays on the plain room
+  const refining = !!setUrl && !setShown && spec.decor !== "bare";
+  useEffect(() => { onRefine?.(refining); }, [refining, onRefine]);
+  useEffect(() => () => onRefine?.(false), [onRefine]);
   const xsCount = spec.qty;
   // up close, or through someone's eyes, the glass fills the view: it gets the sharp reflection
   const resolution = high ? q.reflector : close || eye ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
