@@ -2,13 +2,15 @@
 import { Btn } from "@/components/site/Btn";
 import { useSyncExternalStore } from "react";
 import { shopCopy } from "@/lib/shop/copy";
+import { dueNow } from "@/lib/shop/dueNow";
 import { type CartLine, type Totals, mad, orderMessage } from "@/lib/shop/order";
 import type { PaymentId, ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { SNAPSHOT } from "./Checkout";
 import { LineList } from "./CartView";
 
-export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; stored: boolean };
+/** `paid`: what the shop has recorded so far, whole dirhams (0 for the snapshot shown right after ordering) */
+export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; stored: boolean; paid: number };
 
 const noSub = () => () => {};
 const readSnap = () => { try { return sessionStorage.getItem(SNAPSHOT); } catch { return null; } };
@@ -23,10 +25,12 @@ export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
   if (!o && raw) {
     try {
       const snap = JSON.parse(raw);
-      if (snap.ref === refId) o = { ref: snap.ref, lines: snap.lines, totals: snap.totals, payment: snap.payment, name: snap.name, city: "", stored: snap.stored };
+      if (snap.ref === refId) o = { ref: snap.ref, lines: snap.lines, totals: snap.totals, payment: snap.payment, name: snap.name, city: "", stored: snap.stored, paid: 0 };
     } catch { /* no snapshot: show the number only */ }
   }
-  const due = o ? (o.totals.deposit || o.totals.total) : 0;
+  // what is owed now, from what is already paid: never the deposit a second time (CON-221)
+  const owed = o ? dueNow({ total: o.totals.total, deposit: o.totals.deposit, paid: o.paid }) : null;
+  const due = owed?.amount ?? 0;
   const msg = o ? orderMessage(refId, o.lines, o.totals, { name: o.name, city: o.city, payment: o.payment, lang }) : `${lang === "fr" ? "Bonjour, ma commande" : "Hello, my order"} ${refId}`;
   const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}` : null;
   const pi = t.payInfo;
@@ -58,11 +62,13 @@ export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
       <div className="done-grid">
         <section>
           <h2 className="done-h">{t.done.payTitle}</h2>
-          {o ? (
-            <div className="pay-box">
+          {o && owed?.stage === "paid" ? (
+            <div className="pay-box" data-due="0" data-due-stage="paid"><p className="ok-note" role="status">{pi.paidAll}</p></div>
+          ) : o && owed ? (
+            <div className="pay-box" data-due={due} data-due-stage={owed.stage}>
               <p><b>{t.pay[o.payment].t}</b></p>
               <dl>
-                <div><dt>{pi.amount}</dt><dd>{mad(due, lang)}{o.totals.deposit ? ` (${t.cart.deposit.toLowerCase()})` : ""}</dd></div>
+                <div><dt>{pi.amount}</dt><dd>{mad(due, lang)}{owed.stage !== "full" ? ` (${pi.stage[owed.stage]})` : ""}</dd></div>
                 <div><dt>{pi.ref}</dt><dd>{refId}</dd></div>
                 {o.payment === "transfer" && (<>
                   <div><dt>{pi.holder}</dt><dd>{s.bank.holder}</dd></div>

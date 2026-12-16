@@ -148,6 +148,9 @@ const fr = {
     paypalSoon: "On vous envoie le lien PayPal par WhatsApp.",
     showroom: "Passez au showroom avec votre numéro de commande.",
     cod: "Préparez le montant pour la livraison.",
+    // what the amount is for (CON-221): never the deposit again once it is paid
+    stage: { deposit: "acompte", balance: "reste à payer", full: "total", paid: "" },
+    paidAll: "Cette commande est payée. Merci !",
   },
   studio: {
     estimate: "Prix estimé",
@@ -399,6 +402,8 @@ const en: ShopCopy = {
     paypalSoon: "We send you the PayPal link on WhatsApp.",
     showroom: "Come to the showroom with your order number.",
     cod: "Have the amount ready for delivery.",
+    stage: { deposit: "deposit", balance: "left to pay", full: "total", paid: "" },
+    paidAll: "This order is paid. Thank you!",
   },
   studio: {
     estimate: "Estimated price",
