@@ -32,7 +32,7 @@ async function shopOrder() {
   return ok(
     await service()
       .from("shop_orders")
-      .insert({ ref, payment_method: "cod", customer_name: "Client Lien", phone: phone(), city: "Oujda", zone: "oujda", lines: [], subtotal: 2400, delivery: 0, total: 2400 })
+      .insert({ ref, payment_method: "cod", customer_name: "Client Lien", phone: phone(), city: "Oujda", zone: "oujda", lines: [], subtotal_c: 240000, delivery_c: 0, total_c: 240000 })
       .select("id")
       .single(),
   );

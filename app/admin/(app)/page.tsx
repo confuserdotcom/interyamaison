@@ -16,7 +16,6 @@ import { formatMAD } from "@/lib/money";
 import { ORDER_STATUS as SHOP_STATUS } from "@/lib/admin/orders";
 import { toE164, waDigits } from "@/lib/admin/phone";
 import { type Bucket, type Task, type TaskKind, rankTasks } from "@/lib/admin/today";
-import { mad } from "@/lib/shop/order";
 import { fr } from "@/lib/admin/i18n/core";
 import { SOURCE, type Source, isLate, waited } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -116,7 +115,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   // the web shop: checkout orders to confirm, pieces ready to go, leads to handle; open after-sales
   const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }, { data: sav, count: savOpen }] = await Promise.all([
-    sb.from("shop_orders").select("ref, created_at, customer_name, phone, total, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(SHOWN),
+    sb.from("shop_orders").select("ref, created_at, customer_name, phone, total_c, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(SHOWN),
     sb.from("shop_orders").select("ref, customer_name, city, updated_at").eq("status", "ready").order("updated_at", { ascending: false }).limit(SHOWN),
     sb.from("leads").select("id", { count: "exact", head: true }).eq("handled", false),
     sb.from("aftersales_cases").select("number, kind, status, created_at, orders(clients(name, phone))", { count: "exact" }).in("status", ["open", "in_progress"]).order("created_at").limit(SHOWN),
@@ -149,7 +148,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     })),
     ...(shopNew ?? []).map((o): Row => ({
       key: `s-${o.ref}`, kind: "shop", who: o.customer_name, href: `/admin/commandes/${o.ref}`,
-      what: t(o.status === "new" ? "Confirmer la commande {n}, {total}" : "Préparer la commande {n}, {total}", { n: o.ref, total: mad(o.total) })
+      what: t(o.status === "new" ? "Confirmer la commande {n}, {total}" : "Préparer la commande {n}, {total}", { n: o.ref, total: formatMAD(o.total_c) })
         + (o.has_estimate ? t(", prix à confirmer") : ""),
       at: o.created_at, late: o.status === "new" && isLate(o.created_at, now), phone: o.phone, when: t(SHOP_STATUS[o.status].label),
       hook: { "data-today-shop-order": o.ref },

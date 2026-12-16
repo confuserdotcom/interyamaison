@@ -31,8 +31,8 @@ async function refreshShopIfPromotionsTurned(): Promise<boolean> {
 async function shopCardShortfalls(): Promise<number> {
   const { data, error } = await supabaseService().rpc("shop_cmi_short");
   if (error) throw new Error(error.message);
-  const rows = (data ?? []) as { ref: string; paid: number; card_c: number }[];
-  if (rows.length) console.error("[cron] web orders paid by card but not shown as paid:", rows.map((r) => `${r.ref} paid=${r.paid} card_c=${r.card_c}`).join(", "));
+  const rows = (data ?? []) as { ref: string; paid_c: number; card_c: number }[];
+  if (rows.length) console.error("[cron] web orders paid by card but not shown as paid:", rows.map((r) => `${r.ref} paid_c=${r.paid_c} card_c=${r.card_c}`).join(", "));
   return rows.length;
 }
 

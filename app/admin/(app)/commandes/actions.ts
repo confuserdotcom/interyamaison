@@ -8,8 +8,8 @@ import { convertRefusal } from "@/lib/admin/convert";
 import { orderStatuses } from "@/lib/admin/orders";
 import { toE164 } from "@/lib/admin/phone";
 import { requireCan } from "@/lib/auth/session";
-import { parseMAD } from "@/lib/money";
-import { ORDER_REF, mad } from "@/lib/shop/order";
+import { formatMAD, parseMAD } from "@/lib/money";
+import { ORDER_REF } from "@/lib/shop/order";
 import { PAY_METHOD, type PayMethod, refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -91,9 +91,9 @@ export async function recordShopPayment(prev: PayState, form: FormData): Promise
     p_ref: ref, p_method: method, p_amount_c: amount, p_on: on, p_note: note || (null as unknown as string),
   });
   const t = await adminT();
-  if (error) return { seq, error: error.message === "converted" ? t("Cette commande est devenue une commande atelier : notez le paiement là-bas.") : refusal(error, (c) => mad(c / 100), error.details, t) };
+  if (error) return { seq, error: error.message === "converted" ? t("Cette commande est devenue une commande atelier : notez le paiement là-bas.") : refusal(error, formatMAD, error.details, t) };
   revalidatePath(`/admin/commandes/${ref}`);
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
-  return { seq, ok: t("{amount} encaissé.", { amount: mad(amount / 100) }) };
+  return { seq, ok: t("{amount} encaissé.", { amount: formatMAD(amount) }) };
 }

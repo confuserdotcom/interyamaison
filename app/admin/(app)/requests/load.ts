@@ -3,7 +3,7 @@ import "server-only";
 import { CASE_KIND, type CaseKind } from "@/lib/aftersales/labels";
 import { type InboxItem, type InboxKind, type InboxQuery, INBOX_KINDS, isInboxLate, statusesFor } from "@/lib/admin/inbox";
 import { SOURCE, STATUS, type Source, type Status, searchFilter } from "@/lib/requests/labels";
-import { mad } from "@/lib/shop/order";
+import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { photoRef } from "@/lib/uploads/photo";
 
@@ -74,7 +74,7 @@ async function leads(sb: Sb, q: InboxQuery, now: Date): Promise<(InboxItem & { l
 async function shop(sb: Sb, q: InboxQuery, now: Date): Promise<InboxItem[]> {
   const st = statusesFor("shop", q.q ? "all" : q.tab);
   if (!st.length) return [];
-  let list = sb.from("shop_orders").select("ref, created_at, status, customer_name, phone, city, total, has_estimate")
+  let list = sb.from("shop_orders").select("ref, created_at, status, customer_name, phone, city, total_c, has_estimate")
     .in("status", st as ("new" | "confirmed")[]).order("created_at", { ascending: false }).limit(LIMIT);
   const s = clean(q.q);
   if (s) list = list.or(like(["ref", "customer_name", "phone"], s));
@@ -82,7 +82,7 @@ async function shop(sb: Sb, q: InboxQuery, now: Date): Promise<InboxItem[]> {
   if (error) throw error;
   return data.map((o) => ({
     key: `shop:${o.ref}`, kind: "shop", ref: o.ref, who: o.customer_name, phone: o.phone,
-    summary: [`${mad(o.total)}`, o.city].filter(Boolean).join(" · "), at: o.created_at, status: o.status,
+    summary: [formatMAD(o.total_c), o.city].filter(Boolean).join(" · "), at: o.created_at, status: o.status,
     late: isInboxLate("shop", o.status, o.created_at, false, now), href: `/admin/commandes/${o.ref}`,
     tags: [{ label: o.status === "new" ? fr("À confirmer") : fr("Confirmée"), tone: o.status === "new" ? "brass" : undefined }, ...(o.has_estimate ? [{ label: fr("Prix estimé") }] : [])],
   }));

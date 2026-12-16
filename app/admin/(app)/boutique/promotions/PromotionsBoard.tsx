@@ -9,11 +9,13 @@ import { Segmented } from "@/components/admin/ui/segmented";
 import { cn } from "@/lib/admin/cn";
 import { utcToLocal } from "@/lib/admin/time";
 import { type PromoField, type PromoForm, type PromoStatus, type Preview, splitByStatus, promoStatus } from "@/lib/shop/promoAdmin";
+import { cToDh } from "@/lib/shop/orderMoney";
 import type { Promotion } from "@/lib/shop/promotions";
 import { previewPromotion, savePromotion, setPromotionActive, setPromotionCap } from "./actions";
 
 export type Listed = Promotion & { version: number };
-export type Results = Record<string, { orders: number; pieces: number; sales: number; discount: number }>;
+/** what web orders bought with each promotion; money in centimes (CON-210) */
+export type Results = Record<string, { orders: number; pieces: number; salesC: number; discountC: number }>;
 export type Cap = { maxPercent: number; maxAmount: number; version: number };
 type Option = { id: string; label: string };
 type ProductOption = { slug: string; label: string; category: string };
@@ -188,7 +190,7 @@ export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, cat
                     {what} · {t.from} {when(p.startsAt, lang)} {p.endsAt ? `${t.to} ${when(p.endsAt, lang)}` : `(${t.noEnd})`}
                   </p>
                   <p className="text-sm tabular-nums text-[var(--color-text-secondary)]" data-promo-results>
-                    {r ? t.results(r.orders, dh(r.sales, lang), dh(r.discount, lang)) : t.noResults}
+                    {r ? t.results(r.orders, dh(cToDh(r.salesC), lang), dh(cToDh(r.discountC), lang)) : t.noResults}
                   </p>
                 </div>
                 {canWrite && (

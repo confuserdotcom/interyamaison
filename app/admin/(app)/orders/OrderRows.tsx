@@ -6,10 +6,9 @@ import { formatDay } from "@/lib/admin/time";
 import { formatMAD } from "@/lib/money";
 import { adminT } from "@/lib/admin/lang-server";
 import type { T } from "@/lib/admin/i18n";
-import { type ListRow, webLeft, webPill, webStatusLabel } from "@/lib/orders/list";
+import { type ListRow, webLeftC, webPill, webStatusLabel } from "@/lib/orders/list";
 import { ORDER_STATUS, orderPill } from "@/lib/quotes/labels";
 import { waited } from "@/lib/requests/labels";
-import { mad } from "@/lib/shop/order";
 
 // A client's orders on their page (CON-74): a table from `sm` up, cards on a phone. The Orders
 // list itself is a view (`OrdersView.tsx`, CON-133); the pills and amounts here read the same.
@@ -39,8 +38,8 @@ export function Pills({ r, t }: { r: ListRow; t: T }) {
 /** what is left to collect, or null */
 export function left(r: ListRow): string | null {
   if (r.kind === "web") {
-    const n = webLeft(r.row);
-    return n === null ? null : mad(n);
+    const n = webLeftC(r.row);
+    return n === null ? null : formatMAD(n);
   }
   return r.row.status !== "cancelled" && r.row.left_c > 0 ? formatMAD(r.row.left_c) : null;
 }

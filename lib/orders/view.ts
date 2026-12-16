@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
-import { type ListRow, webLeft } from "./list";
+import { type ListRow, webLeftC } from "./list";
 
 /**
  * Where an order stands, one stage each, in the order the list shows them. The old tabs overlapped
@@ -136,7 +136,7 @@ export function toItem(r: ListRow, today: string): OrderItem {
   }
   const o = r.row;
   const stage: OrderStage = o.status === "new" ? "confirm" : o.status === "delivered" ? "delivered" : o.status === "cancelled" ? "cancelled" : "open";
-  const leftC = Math.round((webLeft(o) ?? 0) * 100);
+  const leftC = webLeftC(o) ?? 0;
   return {
     id: r.number, number: r.number, href: r.href, source: "site", createdAt: r.created_at,
     client: o.customer_name, clientKey: clientKey(o.customer_name, o.phone), phone: o.phone, city: o.city || null,

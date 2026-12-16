@@ -81,7 +81,7 @@ describe("convert_shop_order keeps the discount", () => {
     const ref = `INT-${tag()}`;
     const so = ok(await service().from("shop_orders").insert({
       ref, payment_method: "cod", customer_name: "Promo Web", phone: `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`,
-      city: "Oujda", address: "1 rue Y", zone: "oujda", lines: [line, plain], subtotal: 3060, delivery: 0, total: 3060, deposit: 0, lang: "fr",
+      city: "Oujda", address: "1 rue Y", zone: "oujda", lines: [line, plain], subtotal_c: 306000, delivery_c: 0, total_c: 306000, deposit_c: 0, lang: "fr",
     }).select("ref, version, phone").single());
     const number = ok(await st.rpc("convert_shop_order", { p_ref: so.ref, p_version: so.version, p_phone: so.phone })) as string;
     const o = ok(await st.from("orders").select("id, agreed_c").eq("number", number).single());

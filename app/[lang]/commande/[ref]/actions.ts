@@ -31,13 +31,12 @@ export async function startCardPay(_prev: CardPayState, form: FormData): Promise
   const [s, o] = await Promise.all([getShopSettings(), readCardPayment(ref)]);
   if (!o) return { ok: false, error: "gone" };
   if (o.payment !== "card" || !s.payments.card) return { ok: false, error: "off" };
-  const due = dueNow({ total: o.total, deposit: o.deposit, paid: o.paid }).amount;
-  if (due <= 0) return { ok: false, error: "gone" };
+  const dueC = dueNow({ total: o.totalC, deposit: o.depositC, paid: o.paidC }).amount;
+  if (dueC <= 0) return { ok: false, error: "gone" };
   const page = `${SITE_URL}/${lang}/commande/${ref}`;
   const { action, fields } = cmiForm(cfg, {
     oid: ref,
-    // shop amounts are whole dirhams; CMI's helper takes centimes
-    amountC: due * 100,
+    amountC: dueC,
     lang,
     client: { name: o.name, email: o.email, phone: o.phone },
     urls: { ok: `${page}?paye=1`, fail: `${page}?paye=0`, callback: `${SITE_URL}/api/cmi/boutique`, shop: `${SITE_URL}/${lang}` },
