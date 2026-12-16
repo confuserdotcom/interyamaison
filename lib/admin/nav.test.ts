@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { currentHref, moreFor, phoneBarFor, primaryFor, placesFor } from "./nav";
+import { type NavEntry, currentHref, isGroup, pagesOf, phoneBarFor, placesFor, primaryFor, sidebarFor, tabsAt } from "./nav";
 
 import { type Role, can } from "@/lib/admin/permissions/matrix";
 
 const ROLES = ["owner", "manager", "staff", "artisan", "accountant"] as const;
 const hrefs = (role: Role) => placesFor(role).map((i) => i.href);
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
+const groupsOf = (role: Role) => [...sidebarFor(role).top, ...sidebarFor(role).rest].filter(isGroup);
+/** one line per row: a page is its key, a group is key(entries) */
+const outline = (l: NavEntry[]) => l.map((e) => (isGroup(e) ? `${e.key}(${e.items.map((i) => i.key).join(",")})` : e.key));
 
-describe("primaryFor (the four entries every page shows first)", () => {
+describe("primaryFor (the phone's bottom bar)", () => {
   it("gives the sales team Today, Inbox, Orders, Clients", () => {
     for (const r of ["owner", "manager", "staff"] as const)
-      expect(labels(primaryFor(r))).toEqual(["Aujourd'hui", "Boîte de réception", "Commandes", "Clients"]);
+      expect(labels(primaryFor(r))).toEqual(["Aujourd'hui", "Boîte", "Commandes", "Clients"]);
   });
 
   it("gives the artisan the work and the accountant the books", () => {
@@ -23,60 +26,72 @@ describe("primaryFor (the four entries every page shows first)", () => {
   });
 
   it("has an English label for every entry", () => {
-    for (const r of ROLES) for (const i of [...primaryFor(r), ...moreFor(r).flatMap((g) => g.items)]) expect(i.en, i.href).toBeTruthy();
+    for (const r of ROLES) for (const i of [...pagesOf(sidebarFor(r)), ...groupsOf(r)]) expect(i.en, i.key).toBeTruthy();
   });
 });
 
-describe("moreFor (everything else, grouped by job)", () => {
-  it("never repeats a primary entry", () => {
-    for (const r of ROLES) {
-      const first = new Set(primaryFor(r).map((i) => i.href));
-      for (const g of moreFor(r)) for (const i of g.items) expect(first.has(i.href), `${r} ${i.href}`).toBe(false);
-    }
+describe("sidebarFor (nine places, ADR 0021)", () => {
+  it("gives the owner nine places in the order of the work, the rest in the account menu", () => {
+    const s = sidebarFor("owner");
+    expect(outline(s.top)).toEqual(["today", "inbox", "quotes", "orders", "atelier(production,deliveries,calendar)", "clients"]);
+    expect(outline(s.rest)).toEqual(["stock(stock,purchases,suppliers)", "catalogue(products,shop,prices,promotions)", "finances(invoices,dashboard)"]);
+    expect(outline(s.account)).toEqual(["sav", "journal", "settings"]);
+    expect(s.top.length + s.rest.length).toBe(9);
   });
 
-  it("with the primaries, reaches every place the role may open: nothing is hidden", () => {
-    for (const r of ROLES) {
-      const shown = [...primaryFor(r), ...moreFor(r).flatMap((g) => g.items)].map((i) => i.href).sort();
-      expect(shown).toEqual([...hrefs(r)].sort());
-    }
+  it("reaches every place the role may open, each exactly once", () => {
+    for (const r of ROLES) expect(pagesOf(sidebarFor(r)).map((i) => i.href).sort(), r).toEqual([...hrefs(r)].sort());
   });
 
-  it("drops a group left empty for a role", () => {
-    for (const r of ROLES) for (const g of moreFor(r)) expect(g.items.length).toBeGreaterThan(0);
+  it("shows a group of one as the page itself", () => {
+    for (const r of ROLES) for (const g of groupsOf(r)) expect(g.items.length, `${r} ${g.key}`).toBeGreaterThan(1);
   });
 
-  it("gives every group its own icon for the folded rail, never one of its entries' icons", () => {
+  it("starts every group folded, but the artisan's Atelier", () => {
+    for (const r of ROLES) expect(groupsOf(r).filter((g) => g.open).map((g) => g.key), r).toEqual(r === "artisan" ? ["atelier"] : []);
+  });
+
+  it("gives every group its own icon for the folded rail, never one of a page's icons", () => {
     for (const r of ROLES) {
-      const icons = moreFor(r).map((g) => g.icon);
+      const icons = groupsOf(r).map((g) => g.icon);
       expect(new Set(icons).size, r).toBe(icons.length);
-      for (const g of moreFor(r)) expect(g.items.map((i) => i.icon), `${r} ${g.key}`).not.toContain(g.icon);
+      for (const i of pagesOf(sidebarFor(r))) expect(icons, `${r} ${i.key}`).not.toContain(i.icon);
     }
   });
 
-  it("gives every group a short key for the adm-ui cookie, unique and stable", () => {
-    const keys = moreFor("owner").map((g) => g.key);
-    expect(keys).toEqual(["ventes", "atelier", "prix", "stock", "catalogue", "pilotage"]);
-    for (const r of ROLES) for (const g of moreFor(r)) expect(g.key).toMatch(/^[a-z][a-z0-9-]{0,23}$/);
+  it("gives every group a short key for the adm-ui cookie", () => {
+    for (const r of ROLES) for (const g of groupsOf(r)) expect(g.key).toMatch(/^[a-z][a-z0-9-]{0,23}$/);
   });
 
-  it("shows Tarifs and Promotions to whoever may open those pages", () => {
+  it("shows Tarifs and Promos to whoever may open those pages", () => {
     for (const r of ROLES) {
-      const prix = moreFor(r).find((g) => g.key === "prix");
-      expect(!!prix?.items.some((i) => i.href === "/admin/boutique/prix"), r).toBe(can(r, "catalogue.write"));
+      const all = pagesOf(sidebarFor(r)).map((i) => i.href);
+      expect(all.includes("/admin/boutique/prix"), r).toBe(can(r, "catalogue.write"));
       // the page asks for catalogue.write (runs them) or reports.read (reads them and their results)
-      expect(!!prix?.items.some((i) => i.href === "/admin/boutique/promotions"), r).toBe(can(r, "catalogue.write") || can(r, "reports.read"));
+      expect(all.includes("/admin/boutique/promotions"), r).toBe(can(r, "catalogue.write") || can(r, "reports.read"));
     }
   });
 
-  it("marks Tarifs or Promotions, not Boutique, as the current place on their pages", () => {
+  it("marks Tarifs or Promos, not Boutique, as the current place on their pages", () => {
     expect(currentHref("/admin/boutique/prix", placesFor("owner"))).toBe("/admin/boutique/prix");
     expect(currentHref("/admin/boutique/promotions", placesFor("owner"))).toBe("/admin/boutique/promotions");
     expect(currentHref("/admin/boutique", placesFor("owner"))).toBe("/admin/boutique");
   });
 
-  it("groups the owner's other places by job", () => {
-    expect(moreFor("owner").map((g) => g.label)).toEqual(["Ventes", "Atelier", "Prix", "Stock", "Catalogue", "Pilotage"]);
+  it("puts tabs on the pages of Atelier and Finances, not on a record or an ungrouped page", () => {
+    const s = sidebarFor("owner");
+    expect(tabsAt(s, "/admin/deliveries")?.key).toBe("atelier");
+    expect(tabsAt(s, "/admin/dashboard")?.key).toBe("finances");
+    for (const p of ["/admin/calendar/nouveau", "/admin/orders", "/admin/stock"]) expect(tabsAt(s, p), p).toBeNull();
+    // the accountant opens only the Agenda in Atelier: one page, no tabs
+    expect(tabsAt(sidebarFor("accountant"), "/admin/calendar")).toBeNull();
+  });
+
+  it("never renames an entry key: admin_prefs stores them (CON-91)", () => {
+    expect(placesFor("owner").map((i) => i.key).sort()).toEqual([
+      "calendar", "clients", "dashboard", "deliveries", "inbox", "invoices", "journal", "orders", "prices", "production",
+      "products", "promotions", "purchases", "quotes", "sav", "settings", "shop", "stock", "suppliers", "today",
+    ]);
   });
 });
 

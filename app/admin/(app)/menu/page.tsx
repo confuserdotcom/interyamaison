@@ -1,7 +1,7 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { Bell, ChevronRight, LogOut } from "lucide-react";
 import Link from "next/link";
-import { moreFor, primaryFor } from "@/lib/admin/nav";
+import { type NavEntry, type NavItem, isGroup, sidebarFor } from "@/lib/admin/nav";
 import { requireCan } from "@/lib/auth/session";
 import { ICONS } from "../icons";
 import { signOut } from "../signout/actions";
@@ -16,7 +16,14 @@ export async function generateMetadata() {
 export default async function MenuPage() {
   const t = await adminT();
   const me = await requireCan("team");
-  const groups = [{ label: null as string | null, items: primaryFor(me.role) }, ...moreFor(me.role)];
+  const en = t.lang === "en";
+  const { top, rest, account } = sidebarFor(me.role);
+  const pages = (l: NavEntry[]) => l.filter((e): e is NavItem => !isGroup(e));
+  const groups: { label: string | null; items: NavItem[] }[] = [
+    { label: null, items: [...pages(top), ...pages(rest)] },
+    ...[...top, ...rest].filter(isGroup).map((g) => ({ label: en ? g.en : g.label, items: g.items })),
+    ...(account.length ? [{ label: en ? "Account" : "Compte", items: account }] : []),
+  ];
   return (
     <>
       <header className="page-head">
@@ -29,13 +36,13 @@ export default async function MenuPage() {
         <section key={gi} className="section" aria-labelledby={g.label ? `menu-g-${gi}` : undefined}>
           {g.label && <h2 id={`menu-g-${gi}`} className="nav-group-label">{g.label}</h2>}
           <ul className="card list menu-list">
-            {g.items.map(({ href, label, icon }) => {
+            {g.items.map(({ href, label, en: enLabel, icon }) => {
               const I = ICONS[icon];
               return (
                 <li key={href}>
                   <Link className="row-link" href={href} data-menu-link={href}>
                     <I aria-hidden="true" strokeWidth={1.75} />
-                    <span>{label}</span>
+                    <span>{en ? enLabel : label}</span>
                     <ChevronRight aria-hidden="true" strokeWidth={1.75} />
                   </Link>
                 </li>

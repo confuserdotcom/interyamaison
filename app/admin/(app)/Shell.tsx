@@ -2,7 +2,7 @@
 import { Bell, ChevronRight, LogOut, PanelLeft, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -15,16 +15,18 @@ import type { Role } from "@/lib/admin/permissions/matrix";
 import {
   MENU,
   currentHref,
-  moreFor,
+  isGroup,
   phoneBarFor,
   placesFor,
-  primaryFor,
+  sidebarFor,
+  tabsAt,
+  type NavEntry,
   type NavGroup,
   type NavItem,
 } from "@/lib/admin/nav";
 import { DEFAULT_PREFS, type NavPrefs, applyPrefs } from "@/lib/admin/prefs";
 import { resetPrefs, savePrefs } from "@/lib/admin/prefsActions";
-import { type Ui, toggleSection, uiCookie, withRail } from "@/lib/admin/ui-cookie";
+import { type Ui, isOpen, setSection, uiCookie, withRail } from "@/lib/admin/ui-cookie";
 import {
   Menu,
   MenuContent,
@@ -36,7 +38,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/admin/ui/menu";
-import { toast } from "@/components/admin/ui";
+import { SubNav, toast } from "@/components/admin/ui";
 import type { Theme } from "@/lib/admin/theme";
 import type { AdminLang } from "@/lib/admin/lang";
 import { useAdminLang, useThemeChoice } from "../Providers";
@@ -104,9 +106,10 @@ function Item({
 }
 
 /**
- * A sidebar section whose title folds it (150 ms, height and opacity). The section holding the
- * current page never folds. On the folded rail a section is one icon with a flyout of its
- * entries (CON-94). In the phone drawer the same sections fold the same way.
+ * A sidebar place made of several pages: one row, like the pages around it, that folds them
+ * (150 ms, height and opacity). The group holding the current page never folds. On the folded
+ * rail a group is one icon with a flyout of its entries (CON-94). In the phone drawer the same
+ * groups fold the same way.
  */
 function Section({
   group,
@@ -129,10 +132,10 @@ function Section({
   const rail = useSideNavCollapse().isCollapsed;
   const holdsHere = group.items.some((i) => i.href === here);
   const shown = open || holdsHere;
+  const I = ICONS[group.icon];
   if (rail) {
     // folded rail: one icon for the whole section; hover, focus or Enter opens a flyout of its
     // entries (Astryx SideNavItem with children). It shows as selected when it holds the page.
-    const I = ICONS[group.icon];
     const ic = (w: number) => (
       <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={w} size={18} /></span>
     );
@@ -158,9 +161,10 @@ function Section({
         aria-disabled={holdsHere || undefined}
         aria-controls={`nav-${group.key}`}
         title={holdsHere ? t.holdsHere : shown ? t.fold(title) : t.unfold(title)}
-        className="group/sec mt-3 flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-xs font-semibold text-[var(--color-text-secondary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent aria-disabled:hover:text-[var(--color-text-secondary)] motion-reduce:transition-none md:min-h-8"
+        className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
         data-section-toggle={group.key}
       >
+        <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`shrink-0 opacity-60 transition-transform duration-150 group-aria-disabled/sec:opacity-30 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
       </button>
@@ -174,6 +178,7 @@ function Section({
             exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { height: 0, opacity: 0 }}
             transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
             style={{ overflow: "hidden" }}
+            className="ps-4"
           >
             {group.items.map((i) => (
               <Item key={i.href} item={i} here={here} unanswered={unanswered} />
@@ -185,7 +190,43 @@ function Section({
   );
 }
 
-function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCustomise: () => void }) {
+/** the sidebar's rows in order: neighbouring pages share one list, a group is a list of its own */
+function Entries({ entries, title, ui, onToggle, here, unanswered }: {
+  entries: NavEntry[];
+  title: string;
+  ui: Ui;
+  onToggle: (key: string, open: boolean) => void;
+  here: string | null;
+  unanswered: number;
+}) {
+  const runs: (NavGroup | NavItem[])[] = [];
+  for (const e of entries) {
+    const last = runs.at(-1);
+    if (isGroup(e)) runs.push(e);
+    else if (Array.isArray(last)) last.push(e);
+    else runs.push([e]);
+  }
+  return runs.map((r) => {
+    if (Array.isArray(r))
+      return (
+        <SideNavSection key={r[0].key} title={title} isHeaderHidden>
+          {r.map((i) => <Item key={i.href} item={i} here={here} unanswered={unanswered} />)}
+        </SideNavSection>
+      );
+    const open = isOpen(ui, r.key, !!r.open);
+    return <Section key={r.key} group={r} open={open} onToggle={() => onToggle(r.key, !open)} here={here} unanswered={unanswered} />;
+  });
+}
+
+function UserMenu({ name, role, places, here, onCustomise }: {
+  name: string;
+  role: Role;
+  /** after-sales, Journal, Settings: the places kept out of the sidebar (ADR 0021) */
+  places: NavItem[];
+  here: string | null;
+  onCustomise: () => void;
+}) {
+  const router = useRouter();
   const { theme, setTheme } = useThemeChoice();
   const { lang, setLang } = useAdminLang();
   const t = SHELL_TEXT[lang];
@@ -209,6 +250,17 @@ function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCus
           <p className="text-xs text-[var(--color-text-secondary)]">{roleLabel}</p>
         </div>
         <MenuSeparator />
+        {places.map((p) => {
+          const I = ICONS[p.icon];
+          const label = lang === "en" ? p.en : p.label;
+          return (
+            <MenuItem key={p.key} value={p.key} label={label} onSelect={() => router.push(p.href)} aria-current={here === p.href ? "page" : undefined} data-account-link={p.href}>
+              <I aria-hidden="true" strokeWidth={here === p.href ? 2.25 : 1.75} size={16} />
+              {label}
+            </MenuItem>
+          );
+        })}
+        {places.length > 0 && <MenuSeparator />}
         <MenuGroup>
           <MenuGroupLabel>{t.theme}</MenuGroupLabel>
           <MenuRadioGroup<Theme> name={t.theme} value={theme} onValueChange={(v) => v && setTheme(v)}>
@@ -250,10 +302,10 @@ function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCus
 }
 
 /**
- * The admin frame (spec §7). Desk: a sidebar with the role's four primary places, then every
- * other place grouped by job; a top bar with search, notifications and the account menu
- * (theme, sign-out: nowhere else). Phone: the same top bar, and a bottom bar with the four
- * primaries and "Plus", which opens the full sidebar as a drawer.
+ * The admin frame (ADR 0021). Desk: a sidebar with nine places named after the work; a top bar
+ * with search, notifications and the account menu (after-sales, Journal, Settings, theme,
+ * language, sign-out). Phone: the same top bar, and a bottom bar with the role's four daily
+ * places and "Plus", which opens the full sidebar as a drawer.
  */
 export function Shell({
   name,
@@ -336,9 +388,11 @@ export function Shell({
     setPrefs(DEFAULT_PREFS);
     if (!(await resetPrefs()).ok) toast(resetFailed);
   }, [resetFailed]);
-  const defaults = useMemo(() => ({ primary: primaryFor(role), more: moreFor(role) }), [role]);
-  const { primary, more } = applyPrefs(defaults, prefs, here);
+  const defaults = useMemo(() => sidebarFor(role), [role]);
+  const { top, rest, account } = applyPrefs(defaults, prefs, here);
   const bar = phoneBarFor(role);
+  // from the role's own list, so hiding an entry never takes a tab away
+  const tabs = tabsAt(defaults, path);
   // a page change closes the drawer (the link inside it was the reason it was open). Done while
   // rendering, not in an effect, so the new page never paints once with the drawer still open.
   // The query counts too: a saved view opens the same page with another address.
@@ -350,6 +404,7 @@ export function Shell({
     setNotifOpen(false);
   }
 
+  const fold = (key: string, open: boolean) => save((u) => setSection(u, key, open));
   const sideNav = nav ?? (
     <SideNav
       aria-label="Admin"
@@ -361,21 +416,9 @@ export function Shell({
       }}
       data-nav="side"
     >
-      <SideNavSection title={t.main} isHeaderHidden>
-        {primary.map((i) => (
-          <Item key={i.href} item={i} here={here} unanswered={unanswered} />
-        ))}
-      </SideNavSection>
-      {more.map((g) => (
-        <Section
-          key={g.key}
-          group={g}
-          open={!ui.closed.includes(g.key)}
-          onToggle={() => save((u) => toggleSection(u, g.key))}
-          here={here}
-          unanswered={unanswered}
-        />
-      ))}
+      <Entries entries={top} title={t.main} ui={ui} onToggle={fold} here={here} unanswered={unanswered} />
+      {rest.length > 0 && <hr className="mx-2 my-2 border-0 border-t border-[var(--color-border)]" data-nav-divider />}
+      <Entries entries={rest} title={t.manage} ui={ui} onToggle={fold} here={here} unanswered={unanswered} />
     </SideNav>
   );
 
@@ -411,7 +454,7 @@ export function Shell({
             icon={<Bell aria-hidden="true" strokeWidth={1.75} size={18} />}
             data-notif-link
           />
-          <UserMenu name={name} role={role} onCustomise={() => setEditing(true)} />
+          <UserMenu name={name} role={role} places={account} here={here} onCustomise={() => setEditing(true)} />
         </div>
       }
     />
@@ -435,6 +478,7 @@ export function Shell({
         {/* .page is a grid (shared.css): without minmax(0, 1fr) a wide child (a scrolling strip, a
             table) widens the one column past the screen, and the shell clips it out of sight */}
         <div key={path} className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
+          {tabs && <SubNav className="pb-0 sm:pb-0" label={lang === "en" ? tabs.en : tabs.label} items={tabs.items.map((i) => ({ href: i.href, label: lang === "en" ? i.en : i.label }))} here={path} />}
           {children}
         </div>
       </AppShell>

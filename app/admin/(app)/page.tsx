@@ -287,7 +287,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
             {groups.map((gr) => (
               <div key={gr.bucket} data-bucket={gr.bucket}>
-                <h3 className={`mb-1 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide ${gr.bucket === "late" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
+                <h3 className={`mb-1 flex items-center gap-2 text-sm font-semibold ${gr.bucket === "late" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
                   {t(HEADING[gr.bucket])}
                   <span className="rounded-full bg-[var(--color-background-muted)] px-2 text-xs leading-5 tabular-nums text-[var(--color-text-primary)]">{gr.rows.length}</span>
                 </h3>

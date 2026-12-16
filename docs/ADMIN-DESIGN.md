@@ -100,7 +100,7 @@ The "Interya" wordmark is the same face at 600; no brand typeface in the admin.
 | `--a-t-h1` | 24 / 32 | 600 | page title |
 | `--a-t-figure` | 28 / 34 | 600 | home money line figures only |
 
-No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case. Each group folds from its whole title row, chevron at the end (CON-86, CON-134); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail, where each section is one icon with a flyout of its entries (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
+No all-caps, no letter-spaced eyebrows. The sidebar has nine places named after the work (ADR 0021): a page or a group, both as one row with an icon. Groups start folded. Each group folds from its whole row, chevron at the end (CON-86, CON-134); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail, where each section is one icon with a flyout of its entries (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
 More space above a heading than below it (24 / 8).
 
 ### 2.5 Motion
@@ -123,7 +123,7 @@ reduce` sets all durations to 0 except opacity fades of 80 ms. Skeletons never s
 | < 768 | top bar (title, one action) + bottom bar (5 slots by role, D23), safe-area padding | cards, 56 px min height, sticky filter row | one column; sticky bottom action bar (WhatsApp, Appeler, primary) |
 | 768–1023 | same as phone | cards in two columns where content is short | one column, two-column forms |
 | 1024–1439 | sidebar collapsed to 64 px icons; the link list scrolls; each label appears level with its icon on hover or keyboard focus (fixed-position, so the scroll box does not clip it) and stays in the accessibility tree | table | main + 320 px side column |
-| ≥ 1440 | sidebar 240 px | table + optional 400 px preview panel (click row: preview; Enter: open) | main + 320 px side column, content max 1280 |
+| ≥ 1440 | sidebar 240 px | table + optional 400 px preview panel (click row: preview; Enter: open) | main + 320 px side column, full width; forms 880 px, reading text 72ch |
 
 Page anatomy (all widths): h1 + count, primary action right; one toolbar row (search, filter chips,
 saved views, sort); content. Never two tab rows.
