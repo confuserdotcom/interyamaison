@@ -14,7 +14,7 @@ The live database ("Interya") has every migration in `main`, up to `202612230000
 
 ## Next, in order
 
-1. Admin redesign, one area per PR (spec `specs/2026-12-03-admin-redesign.md`): CON-42 parts 1 and 2 are merged; what is left of the redesign is CON-43.
+1. Admin enterprise redesign, one slice per PR (spec `specs/2026-12-15-admin-ux-review.md`, CON-180): start with CON-181 (nav and shell), then CON-182 to CON-187 in the order the spec gives.
 1. CON-143: the row-click end-to-end test (`scripts/e2e/table-row-click.mjs`) exists but CI never runs it; wire it into the "database e2e" job.
 2. CON-53: take the room files out of `public/rooms/` (ADR 0003, step 4).
 3. CON-54: the owner decides what the demo database is for, then it is brought in line with `main`.

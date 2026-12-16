@@ -4,6 +4,8 @@ Status: 2026-11-26. Source of truth for every screen under `/admin` (D27). Repla
 `docs/specs/2026-11-18-admin-design.md`; its words rules and pill meanings carry over. The public
 site, the client's private link and the PDFs are out of scope.
 
+> **Being replaced, slice by slice.** `docs/specs/2026-12-15-admin-ux-review.md` (CON-180) wins wherever the two disagree: workflow nav, full-width layout, record template with a facts rail, inline save, one primary per view, Inter, and a look inspired by Shopify's admin (grey canvas, white cards, small motion). Each slice (CON-189, then CON-181 to CON-187) rewrites the matching section here when it lands.
+
 **Being replaced (2026-12-03).** The admin is moving to Astryx components, Tailwind 4, Bklit charts and
 `motion`, one area per pull request: see ADR `architecture/decisions/0004-admin-ui-stack.md` and the
 spec `specs/2026-12-03-admin-redesign.md`. New screens use the shared kit in `components/admin/ui/`
