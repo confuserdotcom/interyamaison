@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { parseView } from "@/lib/admin/views/query";
 import { ordersView } from "@/lib/orders/view";
+import { formatMAD } from "@/lib/money";
 import { type Dashboard, PARTS } from "./report";
 import { TABS, TAB_PARTS, figures, readTab } from "./tabs";
 
@@ -39,11 +40,22 @@ describe("the six figures", () => {
     expect(f.margin.change).toBe(50); // 3 750 against 2 500
     expect(f.margin.note).toBe("76 % des ventes");
   });
-  test("figures as of today never claim a change; late says how many were promised in the period", () => {
+  test("a database without the end-of-period figures yet: no change claimed; late says how many were promised in the period", () => {
     const f = by(D, P);
     expect([f["to-collect"].change, f.late.change]).toEqual([null, null]);
     expect(f.late.value).toBe("2");
     expect(f.late.note).toBe("dont 1 sur la période");
+  });
+  test("money to collect and late orders compare their end-of-period figures (CON-240)", () => {
+    const end = (d: Dashboard, c: number, late: number): Dashboard => ({ ...d, money: { ...d.money, to_collect_end_c: c }, speed: { ...d.speed, late_end: late } });
+    const f = by(end(D, 395000, 2), end(P, 500000, 4));
+    expect(f["to-collect"].change).toBe(-21); // 3 950 against 5 000
+    expect(f.late.change).toBe(-50);
+    expect(f["to-collect"].value).toBe(formatMAD(395000)); // the value is still today's
+  });
+  test("the first reply is the median when the database gives it (CON-240)", () => {
+    const f = by({ ...D, speed: { ...D.speed, reply_med_h: 1 } }, { ...P, speed: { ...P.speed, reply_med_h: 4 } });
+    expect([f.reply.change, f.reply.note]).toEqual([-75, "médiane"]);
   });
   test("nothing to show reads as a dash, not a zero", () => {
     const f = by({ ...D, speed: { ...D.speed, reply_h: null, replied: 0, late: [] }, stock: { ...D.stock, costed: 0 } }, P);
