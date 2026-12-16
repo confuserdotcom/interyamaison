@@ -33,6 +33,31 @@ describe("RecordLayout", () => {
     expect(container.querySelector("[data-whatsapp-icon]")!.getAttribute("class")).toContain("--color-icon-success");
   });
 
+  test("an outside link (WhatsApp) opens in a new tab and still runs its action, to log the reply", () => {
+    const log = vi.fn();
+    render(
+      <RecordLayout back={back} title="x" primary={{ label: "Répondre sur WhatsApp", href: "https://wa.me/212600000000", external: true, onSelect: log, data: { reply: "whatsapp" } }} facts={facts}>y</RecordLayout>,
+    );
+    const link = screen.getByRole("link", { name: "Répondre sur WhatsApp" });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener");
+    expect(link).toHaveAttribute("data-reply", "whatsapp");
+    link.addEventListener("click", (e) => e.preventDefault());
+    fireEvent.click(link);
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  test("\"Envoyer ▾\" sits between the primary and \"…\", outlined, in fr and en", () => {
+    const { container, rerender } = render(
+      <RecordLayout back={back} title="x" primary={{ label: "Go", onSelect: () => {} }} send={[{ label: "WhatsApp", onClick: () => {} }]} menu={[{ label: "Imprimer", onClick: () => {} }]} facts={facts}>y</RecordLayout>,
+    );
+    const actions = [...container.querySelectorAll("[data-record-actions] button, [data-record-actions] a")].map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim());
+    expect(actions).toEqual(["Go", "Envoyer", "Plus d'actions"]);
+    expect(screen.getByRole("button", { name: "Envoyer" }).className).not.toMatch(/bg-\[var\(--color-accent/);
+    rerender(<RecordLayout back={back} title="x" send={[{ label: "WhatsApp", onClick: () => {} }]} facts={facts} lang="en">y</RecordLayout>);
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+  });
+
   test("a running primary takes no second press and keeps the focus", () => {
     const go = vi.fn();
     const page = (busy: boolean) => <RecordLayout back={back} title="x" primary={{ label: "Go", busy, onSelect: go }} facts={facts}>y</RecordLayout>;

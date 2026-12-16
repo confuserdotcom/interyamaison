@@ -26,6 +26,7 @@ export const KIT_TEXT = {
     offline: "hors ligne",
     offlineBanner: "Hors ligne · les changements reprendront à la reconnexion",
     facts: "En bref",
+    send: "Envoyer",
   },
   en: {
     decrease: "Decrease",
@@ -47,6 +48,7 @@ export const KIT_TEXT = {
     offline: "offline",
     offlineBanner: "Offline · changes will resume when you reconnect",
     facts: "At a glance",
+    send: "Send",
   },
 } as const satisfies Record<KitLang, Record<string, string>>;
 

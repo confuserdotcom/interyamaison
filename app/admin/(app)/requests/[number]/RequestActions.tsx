@@ -1,33 +1,36 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
-import { CalendarCheck, FileText, Flag, Mail, MessageCircle, Phone, PhoneIncoming } from "lucide-react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { CalendarCheck, FileText, Mail, Phone, PhoneIncoming } from "lucide-react";
 import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
-import { ChoiceCards, choiceGridLook } from "@/components/admin/ui";
-import { PageHeader } from "@/components/admin/ui/PageHeader";
-import { StickyAction } from "@/components/admin/ui/StickyAction";
-import { OUTCOME, STATUS, STATUSES, type Outcome } from "@/lib/requests/labels";
+import { type ActionMenuItem, ChoiceCards, InlineSelect, RecordLayout, type RecordAction, WhatsAppIcon, choiceGridLook } from "@/components/admin/ui";
+import { OUTCOME, STATUS, STATUSES, type Outcome, type Status } from "@/lib/requests/labels";
 import { Alert } from "../../../Alert";
 import { newQuote } from "../../quotes/actions";
-import { type ActState, addNote, logCall, logReply, sendEmail, setStatus } from "../actions";
+import { type ActState, addNote, logCall, logReply, saveRequestField, sendEmail } from "../actions";
 
 const start: ActState = { seq: 0 };
+const TONE: Record<Status, BadgeVariant> = { new: "info", waiting: "neutral", quoted: "warning", won: "success", lost: "error", spam: "error" };
 
 /**
- * The top of a request (CON-66): who, the stage, and the ONE next step. The primary is the
- * client's favourite way to be answered (WhatsApp, else a call, else an e-mail); every other
- * way, the quote, the visit and the status sit in the "…" menu. Every reply goes into the
- * history, and the database moves a new request to "Attend le client" on the first one.
+ * A request on the record page (spec D4, CON-183; CON-66 before it): who, the stage, and the ONE
+ * next step. The primary is the client's favourite way to be answered (WhatsApp, else a call, else
+ * an e-mail). The other ways to write sit in "Envoyer ▾", the rest in "…". Status and the person in
+ * charge sit in the facts and save themselves. Every reply goes into the history, and the
+ * database moves a new request to "Attend le client" on the first one.
  */
-export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, email, emailOn, subject, body, callBack, replyState, canQuote }: {
-  id: string; title: string; subtitle: ReactNode; status: ReactNode;
+export function RequestRecord({ id, title, status, assigned, me, team, whatsapp, tel, email, emailOn, subject, body, callBack, replyState, canQuote, facts, children }: {
+  id: string; title: string; status: Status; assigned: string; me: string; team: { id: string; name: string }[];
   whatsapp: string | null; tel: string | null; email: string | null; emailOn: boolean; subject: string; body: string;
   /** where the call-back field starts: tomorrow at 10:00, Oujda time */
   callBack: string;
-  /** "Sans réponse depuis 2 h" or "Première réponse…", shown under the header */
+  /** "Sans réponse depuis 2 h" or "Première réponse…", shown under the title */
   replyState: ReactNode;
   /** no open quote and no order yet: "Faire un devis" is offered */
   canQuote: boolean;
+  /** the client, the follow-up date, other requests: read-only facts after status and owner */
+  facts: ReactNode;
+  children: ReactNode;
 }) {
   const t = useT();
   const [open, setOpen] = useState<"call" | "email" | null>(null);
@@ -41,53 +44,69 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
 
   const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
   const kind = whatsapp ? "whatsapp" : tel ? "call" : email && (emailOn || mailto) ? "email" : null;
-  const primary =
-    kind === "whatsapp" ? (
-      <a className="btn btn-wa" href={whatsapp!} target="_blank" rel="noopener" data-reply="whatsapp" data-agent-confirm onClick={() => log("whatsapp")}>
-        {icon(MessageCircle)}{t("Répondre sur WhatsApp")}
-      </a>
-    ) : kind === "call" ? (
-      <a className="btn" href={tel!} data-reply="call" onClick={() => setOpen("call")}>{icon(Phone)}{t("Appeler")}</a>
-    ) : kind === "email" ? (
-      emailOn
-        ? <button type="button" className="btn" data-reply="email" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>{icon(Mail)}{t("Écrire un e-mail")}</button>
-        : <a className="btn" href={mailto!} data-reply="email" data-agent-confirm onClick={() => log("email")}>{icon(Mail)}{t("Écrire un e-mail")}</a>
-    ) : null;
+  const writeEmail: RecordAction | null = !email ? null
+    : emailOn ? { label: t("Écrire un e-mail"), icon: icon(Mail), onSelect: () => setOpen(open === "email" ? null : "email"), data: { reply: "email" } }
+    : mailto ? { label: t("Écrire un e-mail"), icon: icon(Mail), href: mailto, external: true, onSelect: () => log("email"), data: { reply: "email", "agent-confirm": "" } }
+    : null;
+  const primary: RecordAction | undefined =
+    kind === "whatsapp" ? { label: t("Répondre sur WhatsApp"), icon: <WhatsAppIcon />, href: whatsapp!, external: true, onSelect: () => log("whatsapp"), data: { reply: "whatsapp", "agent-confirm": "" } }
+    : kind === "call" ? { label: t("Appeler"), icon: icon(Phone), href: tel!, external: true, onSelect: () => setOpen("call"), data: { reply: "call" } }
+    : kind === "email" ? writeEmail ?? undefined
+    : undefined;
+
+  // the other ways of writing to the client, in "Envoyer ▾"
+  const send: ActionMenuItem[] = [];
+  if (whatsapp && kind !== "whatsapp") send.push({ id: "whatsapp", label: t("WhatsApp"), icon: <WhatsAppIcon />, href: whatsapp, target: "_blank", rel: "noopener", onClick: () => log("whatsapp") });
+  if (writeEmail && kind !== "email") send.push(writeEmail.href ? { id: "email", label: writeEmail.label, icon: icon(Mail), href: writeEmail.href, onClick: () => log("email") } : { id: "email", label: writeEmail.label, icon: icon(Mail), onClick: () => setOpen("email") });
 
   // everything else, in the order the team reaches for it
   const items: ActionMenuItem[] = [];
   if (tel && kind !== "call") items.push({ id: "call", label: t("Appeler"), icon: icon(Phone), href: tel, onClick: () => setOpen("call") });
-  if (email && kind !== "email") {
-    if (emailOn) items.push({ id: "email", label: t("Écrire un e-mail"), icon: icon(Mail), onClick: () => setOpen("email") });
-    else if (mailto) items.push({ id: "email", label: t("Écrire un e-mail"), icon: icon(Mail), href: mailto, onClick: () => log("email") });
-  }
   if (tel) items.push({ id: "log-call", label: t("Noter un appel déjà passé"), icon: icon(PhoneIncoming), onClick: () => setOpen("call") });
   if (items.length) items.push({ type: "divider" });
   if (canQuote) items.push({ id: "quote", label: t("Faire un devis"), icon: icon(FileText), onClick: quote });
   items.push({ id: "visit", label: t("Prendre rendez-vous"), icon: icon(CalendarCheck), href: "#visite" });
-  items.push({ id: "status", label: t("Changer le statut ou la personne"), icon: icon(Flag), href: "#suivi" });
 
   return (
-    <>
-      <PageHeader
-        crumbs={[{ label: "Demandes", href: "/admin/requests" }]} title={title} subtitle={subtitle} status={status}
-        primary={primary} more={<ActionMenu items={items} />} stickyOnPhone={!!primary}
-      />
-      {/* the same primary at the bottom of a phone screen; the header copy hides there */}
-      {primary && <StickyAction>{primary}</StickyAction>}
-      <div className="stack reply-state">
-        <div className="row">
-          {replyState}
-          {tel && open !== "call" && (
-            <button type="button" className="link-btn link" data-log-call onClick={() => setOpen("call")}>{t("Noter un appel déjà passé")}</button>
-          )}
-        </div>
-        {!kind && <p className="muted">{t("Ce client n'a laissé ni téléphone ni e-mail.")}</p>}
-        {error && <Alert kind="bad">{error}</Alert>}
-        {open === "call" && <CallForm id={id} callBack={callBack} onDone={() => setOpen(null)} />}
-        {open === "email" && <EmailForm id={id} to={email!} subject={subject} body={body} onDone={() => setOpen(null)} />}
-      </div>
-    </>
+    <RecordLayout
+      back={{ label: t("Demandes"), href: "/admin/requests" }}
+      title={title}
+      status={<span data-status={status}><Badge label={t(STATUS[status])} variant={TONE[status]} /></span>}
+      primary={primary}
+      send={send}
+      menu={items}
+      intro={
+        <>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {replyState}
+            {tel && open !== "call" && (
+              <button type="button" className="link-btn link" data-log-call onClick={() => setOpen("call")}>{t("Noter un appel déjà passé")}</button>
+            )}
+          </div>
+          {!kind && <p className="muted">{t("Ce client n'a laissé ni téléphone ni e-mail.")}</p>}
+          {error && <Alert kind="bad">{error}</Alert>}
+          {open === "call" && <CallForm id={id} callBack={callBack} onDone={() => setOpen(null)} />}
+          {open === "email" && <EmailForm id={id} to={email!} subject={subject} body={body} onDone={() => setOpen(null)} />}
+        </>
+      }
+      facts={
+        <>
+          <InlineSelect
+            label={t("Statut")} value={status}
+            options={STATUSES.map((s) => ({ value: s, label: t(STATUS[s]) }))}
+            save={(next) => saveRequestField(id, "status", next)}
+          />
+          <InlineSelect
+            label={t("Qui s'en occupe")} value={assigned}
+            options={[{ value: "", label: t("Personne") }, ...team.map((p) => ({ value: p.id, label: p.id === me ? t("{name} (moi)", { name: p.name }) : p.name }))]}
+            save={(next) => saveRequestField(id, "assigned_to", next)}
+          />
+          {facts}
+        </>
+      }
+    >
+      {children}
+    </RecordLayout>
   );
 }
 
@@ -183,40 +202,6 @@ export function NoteForm({ id }: { id: string }) {
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
         <button className="btn btn-quiet btn-small" disabled={busy} data-agent-confirm>{busy ? t("Ajout…") : t("Ajouter la note")}</button>
-        {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
-      </div>
-    </form>
-  );
-}
-
-export function StatusForm({ id, status, assigned, me, team }: {
-  id: string; status: string; assigned: string; me: string; team: { id: string; name: string }[];
-}) {
-  const t = useT();
-  const [state, act, busy] = useActionState(setStatus, start);
-  return (
-    // the page's new values replace the form after every save, including someone else's change
-    <form key={`${status}|${assigned}|${state.seq}`} action={act} className="stack" data-status-form>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="seq" value={state.seq} />
-      <input type="hidden" name="was_status" value={status} />
-      <input type="hidden" name="was_assigned" value={assigned} />
-      <label className="field">
-        <span>{t("Statut")}</span>
-        <select name="status" defaultValue={status}>
-          {STATUSES.map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
-        </select>
-      </label>
-      <label className="field">
-        <span>{t("Qui s'en occupe")}</span>
-        <select name="assigned_to" defaultValue={assigned}>
-          <option value="">{t("Personne")}</option>
-          {team.map((p) => <option key={p.id} value={p.id}>{p.id === me ? `${p.name} (moi)` : p.name}</option>)}
-        </select>
-      </label>
-      {state.error && <Alert kind="bad">{state.error}</Alert>}
-      <div className="row">
-        <button className="btn btn-quiet" disabled={busy} data-agent-confirm>{busy ? t("Enregistrement…") : t("Enregistrer")}</button>
         {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
       </div>
     </form>
