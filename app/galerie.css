@@ -1302,6 +1302,23 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); counter-increment: s; }
 .steps li::before { content: "0" counter(s); color: var(--brass); font-variant-numeric: tabular-nums; }
 .done-total { margin: 0; }
+/* back from CMI's card page (CON-225): received, confirming, late, failed */
+.pay-back { display: grid; justify-items: center; gap: 8px; width: min(100%, 560px); padding: 24px clamp(20px, 4vw, 32px); background: var(--surface); text-align: center; }
+.pay-back p { margin: 0; }
+.pay-back-title { font-size: 1.25rem; line-height: 1.25; color: var(--ink); }
+.pay-back-amount { font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pay-back-ic { width: 28px; height: 28px; color: var(--muted); }
+.pay-back-spin { animation: pay-spin 1s linear infinite; }
+.pay-back-do { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 20px; margin-top: 8px; }
+.pay-back-do .card-pay { display: grid; justify-items: center; gap: 8px; }
+.pay-back--ok { background: #e9f1e6; color: #24502f; }
+.pay-back--ok .pay-back-title { color: inherit; }
+.pay-back--failed .pay-back-ic { color: #a33a2b; }
+.pay-back-tick { width: 48px; height: 48px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.pay-back-tick path { stroke-dasharray: 32; stroke-dashoffset: 32; animation: pay-tick 420ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+@keyframes pay-tick { to { stroke-dashoffset: 0; } }
+@keyframes pay-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .pay-back-tick path { animation: none; stroke-dashoffset: 0; } .pay-back-spin { animation: none; } }
 .done-grid .link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; }
 
 @media (max-width: 900px) {

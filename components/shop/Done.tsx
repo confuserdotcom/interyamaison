@@ -7,12 +7,14 @@ import type { atelierProgress } from "@/lib/shop/atelierProgress";
 import { shopCopy } from "@/lib/shop/copy";
 import { dueNow } from "@/lib/shop/dueNow";
 import { type CartLine, type Totals, mad, orderMessage } from "@/lib/shop/order";
+import type { PayReturn } from "@/lib/shop/payReturn";
 import type { PaymentId, ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { TRACK_WORDS } from "@/lib/track/words";
 import { CardPay } from "./CardPay";
 import { SNAPSHOT } from "./Checkout";
 import { LineList } from "./CartView";
+import { PayBack } from "./PayBack";
 
 /** `paid`: what the shop has recorded so far, whole dirhams (0 for the snapshot shown right after ordering) */
 export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; stored: boolean; paid: number };
@@ -25,10 +27,13 @@ const shortDay = (lang: Locale, iso: string) => new Intl.DateTimeFormat(lang, { 
 const noSub = () => () => {};
 const readSnap = () => { try { return sessionStorage.getItem(SNAPSHOT); } catch { return null; } };
 
-/** `cardPay`: the server can take this order's card payment now; the CMI form itself is only built on Pay (CON-213) */
-export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp, paid }: {
+/**
+ * `cardPay`: the server can take this order's card payment now; the CMI form itself is only built on Pay (CON-213).
+ * `back`: what the page says on the client's return from CMI, worked out on the server (CON-225).
+ */
+export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp, back = { kind: "none" } }: {
   lang: Locale; s: ShopSettings; refId: string; order: OrderView | null; progress?: Progress | null;
-  cardPay: boolean; whatsapp: string | null; paid?: "1" | "0";
+  cardPay: boolean; whatsapp: string | null; back?: PayReturn;
 }) {
   const t = shopCopy[lang];
   const raw = useSyncExternalStore(noSub, readSnap, () => null);
@@ -46,6 +51,12 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
   const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}` : null;
   const pi = t.payInfo;
   const w = TRACK_WORDS[lang];
+  const canPay = o?.payment === "card" && cardPay && due > 0;
+  // after a failed payment the Pay button sits with the message; while the bank's confirmation is
+  // on its way there is none at all, so nobody pays twice
+  const retry = back.kind === "failed" && canPay ? <CardPay lang={lang} refId={refId} label={`${t.payInfo.back.retry} — ${mad(due, lang)}`} /> : null;
+  // just paid: the rest is not asked for on the same screen, so nobody pays it by mistake
+  const payHere = back.kind === "none" || (back.kind === "failed" && !retry);
 
   return (
     <div className="done">
@@ -58,8 +69,7 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
         </div>
         <p className="done-title lede">{t.done.title}</p>
         <p className="done-note">{t.done.printable}</p>
-        {paid === "1" && <p className="ok-note" role="status">{lang === "fr" ? "Paiement reçu. Merci !" : "Payment received. Thank you!"}</p>}
-        {paid === "0" && <p className="form-error" role="alert">{lang === "fr" ? "Le paiement n’a pas abouti. Vous pouvez réessayer ou choisir un autre moyen sur WhatsApp." : "Payment did not go through. Try again or pick another method on WhatsApp."}</p>}
+        <PayBack lang={lang} back={back} wa={wa} retry={retry} />
       </header>
 
       {o && !o.stored && <p className="form-error done-alert" role="alert">{t.done.notStored}</p>}
@@ -98,9 +108,11 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
                 {o.payment === "paypal" && <div><dt>EUR</dt><dd>≈ {Math.ceil(due / s.paypal.eurRate)} €</dd></div>}
               </dl>
               {["transfer", "cashplus", "wafacash"].includes(o.payment) && <p className="done-note">{pi.sendProof}</p>}
-              {o.payment === "card" && (cardPay
-                ? <CardPay lang={lang} refId={refId} label={`${t.done.payNow} — ${mad(due, lang)}`} />
-                : <p className="done-note">{pi.cardSoon}</p>)}
+              {o.payment === "card" && (!cardPay
+                ? <p className="done-note">{pi.cardSoon}</p>
+                : payHere ? <CardPay lang={lang} refId={refId} label={`${t.done.payNow} — ${mad(due, lang)}`} />
+                : back.kind === "confirming" ? <p className="done-note">{pi.back.confirmingWhy}</p>
+                : back.kind === "received" ? <p className="done-note" data-rest-later>{pi.back.restLater}</p> : null)}
               {o.payment === "paypal" && (s.paypal.link ? <a className="btn btn--primary" href={`${s.paypal.link.replace(/\/$/, "")}/${Math.ceil(due / s.paypal.eurRate)}EUR`} rel="noopener">{t.done.payNow}</a> : <p className="done-note">{pi.paypalSoon}</p>)}
               {o.payment === "showroom" && <p className="done-note">{pi.showroom}</p>}
               {o.payment === "cod" && <p className="done-note">{pi.cod}</p>}

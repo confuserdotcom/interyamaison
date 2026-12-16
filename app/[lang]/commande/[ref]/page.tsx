@@ -10,9 +10,10 @@ import { atelierProgress } from "@/lib/shop/atelierProgress";
 import { getShopSettings } from "@/lib/shop/data";
 import { dueNow } from "@/lib/shop/dueNow";
 import { ORDER_REF } from "@/lib/shop/order";
+import { payReturn } from "@/lib/shop/payReturn";
 import { orderPageAllowed, readOrderForPage } from "@/lib/server/privileged/orderPage";
 
-type Props = { params: Promise<{ lang: string; ref: string }>; searchParams: Promise<{ paye?: string }> };
+type Props = { params: Promise<{ lang: string; ref: string }>; searchParams: Promise<{ paye?: string; avant?: string }> };
 
 export const metadata: Metadata = { title: "Commande — Interya", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function Page({ params, searchParams }: Props) {
       </Shell>
     );
   }
-  const { paye } = await searchParams;
+  const q = await searchParams;
   const [s, b, o] = await Promise.all([getShopSettings(), getBusiness(), readOrderForPage(ref)]);
   // where the atelier order behind it stands, once the atelier has it (CON-220)
   const progress = o?.atelier ? atelierProgress(o.atelier) : null;
@@ -43,10 +44,12 @@ export default async function Page({ params, searchParams }: Props) {
   const cardPay = !!cmiConfig() && o?.payment === "card" && s.payments.card && due > 0;
   // the atelier facts stay on the server: the page gets only the steps worked out from them
   const view = o ? { ref: o.ref, lines: o.lines, totals: o.totals, payment: o.payment, name: o.name, city: o.city, stored: true, paid: o.paid } : null;
+  // back from CMI: "received" only once its signed confirmation is recorded, never from the address (CON-225)
+  const back = payReturn(q, o ? Math.round(o.paid * 100) : null);
   return (
     <Shell lang={lang} path={`/commande/${ref}`} advisor={false}>
       <div className="wrap buy-page">
-        <Done lang={lang} s={s} refId={ref} order={view} progress={progress} cardPay={cardPay} whatsapp={b.whatsapp} paid={paye === "1" ? "1" : paye === "0" ? "0" : undefined} />
+        <Done lang={lang} s={s} refId={ref} order={view} progress={progress} cardPay={cardPay} whatsapp={b.whatsapp} back={back} />
       </div>
     </Shell>
   );
