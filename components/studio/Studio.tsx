@@ -130,6 +130,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   // the downloadable picture: the scene hands over how to make it once it is ready
   const [shoot, setShoot] = useState<Capture | null>(null);
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
+  // the room's furniture set still on its way: a quiet note over the view, never a spinner
+  const [refining, setRefining] = useState(false);
 
   return (
     <div className="studio" data-sheet={sheet}>
@@ -143,10 +145,13 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
             onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
             place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
             people={st.people}
-            label={piece ? sc.types[kind] : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
+            onRefine={setRefining}
+            label={piece ? s.view3dPiece(s.rooms[spec.room], sc.types[kind]) : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
             fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} note={s.noWebgl} />} retry={pl.pos.retry}
           />
         )}
+        {/* for the eyes only: the room is already described in text, and its furniture changes nothing in the order */}
+        {awake && refining && <p className="studio-refine" aria-hidden="true">{s.refining}</p>}
         <ViewPanel lang={lang} st={st} />
         {box && <p className="sr-only" aria-live="polite" data-where>{pl.pos.say(Math.round(box.x), Math.round(box.y))}</p>}
       </div>

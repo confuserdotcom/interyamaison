@@ -58,4 +58,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 - Phone heat and battery over a long session.
 - Can someone else rebuild every room set on another machine? Blender version, sources still online.
 - Caching of room sets once they move out of git.
-- Accessibility of the 3D canvas itself: what a screen reader user gets.
+
+## Answered
+
+- **What a screen reader user gets from the 3D canvas (CON-31, 2026-12-16).** The canvas is an image (`role="img"`). Its name says what it shows: for a mirror, the shape, the size and the room ("3D preview: arch mirror, 80 × 160 cm, in the living room"); for another piece, the piece and the room. Every choice is also written out in the order summary, as text. Dragging the piece on the wall reads its new position aloud. Without WebGL, the fallback message is plain text. The furniture-loading note is hidden from screen readers, because the room's furniture changes nothing in the order. `scripts/e2e/screen-reader.mjs` checks all of this.

@@ -11,6 +11,8 @@
 // - sizes are read with their unit ("80 cm"), once: the printed number is not read again
 // - the summary is not a live region (it would be read out in full on every step)
 // - the 3D view, when it draws, is an image named after the mirror; without WebGL its message is plain text
+// - the note shown while the room's furniture loads is not read out
+// - for a neon, art, wood or wallpaper piece, the 3D view names the piece and the room
 import { checker, open, sleep } from "./browser.mjs";
 
 const [base = "http://localhost:3112", W = "390", H = "844"] = process.argv.slice(2);
@@ -66,7 +68,19 @@ for (const p of pages) {
     const webgl = await b.ev(`(() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()`);
     if (webgl) check(!!pic && /cm/.test(pic.name), `${p}: the 3D view is an image named after the mirror (${pic?.name ?? "none"})`);
     else check(await b.ev(`!!document.querySelector('.studio-fallback')`), `${p}: without WebGL the 3D view says so in text`);
+    // the "refining the room" note is for the eyes: the furniture set changes nothing in the order
+    check(!after.some((n) => /Affinage|Refining/.test(n.name)), `${p}: the furniture-loading note is not read out`);
   }
+}
+
+// a piece other than a mirror: its 3D view says what it is and in which room (CON-31)
+{
+  const p = "/en/configurateur?type=neon&text=salam&r=bedroom";
+  await b.go(`${root}${p}`);
+  await sleep(2500);
+  const webgl = await b.ev(`(() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } })()`);
+  const pic = (await tree()).find((n) => n.role === "image" && /3D/.test(n.name));
+  if (webgl) check(!!pic && /neon/i.test(pic.name) && /bedroom/i.test(pic.name), `${p}: the 3D view names the piece and the room (${pic?.name ?? "none"})`);
 }
 
 const errs = b.errors.filter((e) => !/DevTools|_vercel|WebGL|THREE/.test(e));
