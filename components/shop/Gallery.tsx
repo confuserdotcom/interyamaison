@@ -12,6 +12,13 @@ import type { Locale } from "@/lib/site";
 import { CONFIG_EVENT, type ConfigDetail, PEEK_EVENT } from "./configEvents";
 import { Lightbox } from "./Lightbox";
 
+/**
+ * Pictures are keyed by their place (the shot, else the position), not their file: a new choice
+ * then changes the src of the same <img>, and the browser keeps the old picture on screen until
+ * the new one is ready, instead of an empty frame that fills in (CON-230).
+ */
+const place = (im: Img, k: number) => im.shot ?? `n${k}`;
+
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -45,6 +52,19 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
   // the kind of picture on screen, for the pre-fetch below (it runs in an event, outside render)
   const shotNow = useRef<string | undefined>(undefined);
   useEffect(() => { shotNow.current = images[i]?.shot; }, [images, i]);
+  // a phone has no hover to warn of a choice: once the page is quiet, fetch the same kind of picture
+  // (the shot on screen) of every other choice, so a tap swaps at once (CON-230)
+  const shot = images[i]?.shot;
+  useEffect(() => {
+    if (!shot) return;
+    const box = track.current?.getBoundingClientRect().width;
+    if (!box) return;
+    const run = () => {
+      for (const im of all) if (im.shot === shot) new Image().src = optimizedUrl(im.src, box, window.devicePixelRatio || 1);
+    };
+    const idle = "requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 2500 }) : setTimeout(run, 1200);
+    return () => ("cancelIdleCallback" in window ? cancelIdleCallback(idle as number) : clearTimeout(idle as ReturnType<typeof setTimeout>));
+  }, [all, shot]);
 
   const onScroll = () => {
     const el = track.current;
@@ -101,7 +121,7 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
       {n > 1 && (
         <ul className="gal-rail" aria-label={t.photos}>
           {images.map((im, k) => (
-            <li key={im.src}>
+            <li key={place(im, k)}>
               <button type="button" aria-current={k === i} aria-label={t.photo(k + 1, n)} onClick={() => go(k)}>
                 <Pic src={im.src} alt="" w={im.w} h={im.h} sizes="80px" bg={im.bg} />
               </button>
@@ -114,7 +134,7 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
           {images.map((im, k) => {
             const pic = <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes={sizes} priority={k === 0} bg={im.bg} />;
             return (
-              <li key={im.src} aria-hidden={k !== i || undefined}>
+              <li key={place(im, k)} aria-hidden={k !== i || undefined}>
                 <button type="button" className="gal-zoom" tabIndex={k === i ? 0 : -1} onClick={() => setOpen(k)}>
                   {k === 0 ? <ViewTransition name={`product-${slug}`} share="morph" default="none">{pic}</ViewTransition> : pic}
                   <span className="sr-only">{t.zoom}</span>
@@ -126,7 +146,7 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
         {n > 1 && (
           <div className="gal-dots">
             {images.map((im, k) => (
-              <button key={im.src} type="button" aria-label={t.photo(k + 1, n)} aria-current={k === i} onClick={() => go(k)} />
+              <button key={place(im, k)} type="button" aria-label={t.photo(k + 1, n)} aria-current={k === i} onClick={() => go(k)} />
             ))}
           </div>
         )}
