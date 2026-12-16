@@ -6,7 +6,7 @@ import { Pic } from "@/components/site/Pic";
 import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { PLACEHOLDER, galleryFor, isIllustration } from "@/lib/shop/images";
+import { PLACEHOLDER, galleryFor, isIllustration, keepView } from "@/lib/shop/images";
 import type { Configuration } from "@/lib/shop/rules";
 import type { Locale } from "@/lib/site";
 import { CONFIG_EVENT, type ConfigDetail, PEEK_EVENT } from "./configEvents";
@@ -42,6 +42,9 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
   const illustrative = images.some(isIllustration);
 
   const unlock = () => { target.current = null; clearTimeout(timer.current); };
+  // the kind of picture on screen, for the pre-fetch below (it runs in an event, outside render)
+  const shotNow = useRef<string | undefined>(undefined);
+  useEffect(() => { shotNow.current = images[i]?.shot; }, [images, i]);
 
   const onScroll = () => {
     const el = track.current;
@@ -60,12 +63,14 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
     timer.current = setTimeout(unlock, calm() ? 50 : 900);
   };
 
-  // the buy box announces each settled choice: show its pictures, from the first
+  // the buy box announces each settled choice: show its pictures, on the view the client was on
   useEffect(() => {
     const onConfig = (e: Event) => setConfig((e as CustomEvent<ConfigDetail>).detail);
-    // a choice about to be made: fetch its first picture at the size the browser will ask for
+    // a choice about to be made: fetch the picture it will land on (the same shot, keepView) at
+    // the size the browser will ask for, so the swap is instant
     const onPeek = (e: Event) => {
-      const lead = galleryFor(all, (e as CustomEvent<ConfigDetail>).detail.configuration).images[0];
+      const next = galleryFor(all, (e as CustomEvent<ConfigDetail>).detail.configuration).images;
+      const lead = next[Math.max(0, next.findIndex((im) => im.shot && im.shot === shotNow.current))];
       const box = track.current?.getBoundingClientRect().width;
       if (lead && box) new Image().src = optimizedUrl(lead.src, box, window.devicePixelRatio || 1);
     };
@@ -74,15 +79,22 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
     return () => { window.removeEventListener(CONFIG_EVENT, onConfig); window.removeEventListener(PEEK_EVENT, onPeek); clearTimeout(timer.current); };
   }, [all]);
 
-  // new pictures: back to the first one, without a slide across pictures that left
-  // (the index resets during render, React's way to adjust state when a prop changes; the scroll is an effect)
-  const set = `${images[0]?.src}|${n}`;
-  const [shownSet, setShownSet] = useState(set);
-  if (shownSet !== set) { setShownSet(set); setI(0); }
+  // new pictures: stay on the kind of picture the client was looking at (keepView, CON-230),
+  // with no slide across pictures that left. The index moves during render, React's way to adjust
+  // state when a prop changes; the jump of the strip is an effect.
+  const set = images.map((im) => im.src).join("|");
+  const [shown, setShown] = useState({ set, images, at: i });
+  if (shown.set !== set) {
+    const at = keepView(shown.images, i, images);
+    setShown({ set, images, at });
+    setI(at);
+  }
+  const landAt = shown.at;
   useEffect(() => {
     unlock();
-    track.current?.scrollTo({ left: 0, behavior: "auto" });
-  }, [set]);
+    const el = track.current;
+    el?.scrollTo({ left: landAt * el.clientWidth, behavior: "auto" });
+  }, [set, landAt]);
 
   return (
     <div className="gal" data-single={n < 2 || undefined}>
