@@ -25,6 +25,9 @@ const OPEN: Record<string, Record<string, string>> = {
   "app/[lang]/commande/[ref]/actions.ts": {
     startCardPay: "the client's Pay button: the order reference is the key (10 random characters), 60 order pages and presses per address per hour (orderPageAllowed), writes nothing, returns the CMI form for what is owed now (CON-213)",
   },
+  "app/payer/[token]/actions.ts": {
+    startLinkPay: "the client's Pay button on a payment link: the unguessable token is the key (64 hex), read again through payment_link_view, writes nothing, returns the CMI form only while the link is open (CON-229)",
+  },
   "app/[lang]/leads.ts": { sendLead: "public contact form: zod input, honeypot, 10 leads per address and 2000 overall per hour (lead_rate)" },
   "app/actions/design.ts": {
     saveDesign: "public studio save: zod input, no price stored, 30 per address and 2000 overall per hour (save_design)",

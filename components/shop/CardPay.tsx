@@ -15,10 +15,13 @@ export function CardPay({ lang, refId, label }: { lang: Locale; refId: string; l
   const [state, ask, asking] = useActionState<CardPayState, FormData>(startCardPay, null);
   const cmi = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state?.ok) cmi.current?.submit(); }, [state]);
+  // Two keys, so the CMI form is a new <form> element. Reusing the asking form's element would
+  // keep the hidden $ACTION_* inputs the server rendered into it, post them to CMI and break
+  // the signature (CON-229).
 
   if (state?.ok) {
     return (
-      <form ref={cmi} method="post" action={state.action} className="card-pay" data-card-pay="ready">
+      <form key="cmi" ref={cmi} method="post" action={state.action} className="card-pay" data-card-pay="ready">
         {Object.entries(state.fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <p className="done-note" role="status">{pi.cardGoing}</p>
         <button className="btn btn--primary">{pi.cardContinue}</button>
@@ -26,7 +29,7 @@ export function CardPay({ lang, refId, label }: { lang: Locale; refId: string; l
     );
   }
   return (
-    <form action={ask} className="card-pay" data-card-pay={state ? state.error : "idle"}>
+    <form key="ask" action={ask} className="card-pay" data-card-pay={state ? state.error : "idle"}>
       <input type="hidden" name="ref" value={refId} />
       <input type="hidden" name="lang" value={lang} />
       <button className="btn btn--primary" disabled={asking} aria-busy={asking}>{label}</button>
