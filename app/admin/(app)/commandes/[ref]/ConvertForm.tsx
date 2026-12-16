@@ -5,7 +5,7 @@ import { Alert } from "../../../Alert";
 import { type OrderState, convertOrder } from "../actions";
 
 /** "Convert to atelier order" (CON-24): one button, with what it does said before it is pressed */
-export function ConvertForm({ o }: { o: { ref: string; version: number; total: string; paid: string | null; estimate: boolean } }) {
+export function ConvertForm({ o }: { o: { ref: string; version: number; total: string; paid: string | null; unrecorded: string | null; estimate: boolean } }) {
   const t = useT();
   const [state, action, pending] = useActionState<OrderState, FormData>(convertOrder, { seq: 0 });
   return (
@@ -17,7 +17,8 @@ export function ConvertForm({ o }: { o: { ref: string; version: number; total: s
         {t("Pour une pièce à fabriquer : crée la commande atelier (production, livraison, facture, SAV) avec le client, les pièces et le total de {total}, sans retaper. Le prix n'est pas recalculé. Une seule commande atelier par commande web.", { total: o.total })}
       </p>
       {o.estimate && <p className="help">{t("Prix estimé : confirmez le prix final au client ; il se corrige ensuite dans la commande atelier.")}</p>}
-      {o.paid && <p className="help">{t("{amount} déjà encaissés sur la boutique : après la création, enregistrez-les dans les paiements de la commande atelier.", { amount: o.paid })}</p>}
+      {o.paid && <p className="help">{t("Les {amount} déjà payés passent avec leurs paiements dans la commande atelier : rien à retaper.", { amount: o.paid })}</p>}
+      {o.unrecorded && <p className="help">{t("Sauf {amount} notés à la main avant le registre, sans moyen ni date : enregistrez-les ensuite dans les paiements de la commande atelier.", { amount: o.unrecorded })}</p>}
       {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
 
       <button className="btn" disabled={pending} aria-busy={pending}>{pending ? t("Création…") : t("Créer la commande atelier")}</button>
