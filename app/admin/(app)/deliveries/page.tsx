@@ -1,7 +1,8 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
-import { todayLocal } from "@/lib/admin/time";
+import { localToUtc, todayLocal } from "@/lib/admin/time";
 import { parseView } from "@/lib/admin/views/query";
+import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { requireCan } from "@/lib/auth/session";
 import {
   type TripRow, deliveriesView, deliveryTotals, fromReady, fromTrip, groupDeliveryItems, legacyDeliveriesQuery, optionsOf, selectDeliveries,
@@ -15,8 +16,6 @@ export async function generateMetadata() {
   return { title: t("Livraisons") };
 }
 
-/** one Supabase read returns at most 1000 rows; past that the page says the list is cut */
-const CAP = 1000;
 const COLS = "id, order_id, number, client_name, client_phone, mode, status, planned_on, slot, city, client_city, driver_id, install, courier, tracking, tracking_url, cod_c, items_n, delivered_at, created_at";
 
 /**
@@ -36,22 +35,25 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   const t = await adminT();
   const sb = await supabaseServer();
   const today = todayLocal();
-  // delivered in the last seven days, counted from the start of that day
-  const since = new Date(`${today}T00:00:00Z`);
-  since.setUTCDate(since.getUTCDate() - 7);
+  // delivered in the last seven days, counted from midnight in Oujda that day, not midnight UTC
+  const weekAgo = new Date(`${today}T12:00:00Z`);
+  weekAgo.setUTCDate(weekAgo.getUTCDate() - 7);
+  const day = weekAgo.toISOString().slice(0, 10);
+  const since = localToUtc(`${day}T00:00`) ?? new Date(`${day}T00:00:00Z`);
+  // every row, not only the first 1000 one read returns: the counts and totals are over the whole list
   const [open, done, ready, team] = await Promise.all([
-    sb.from("delivery_list").select(COLS).in("status", ["planned", "out"]).order("planned_on", { ascending: true, nullsFirst: false }).order("created_at").limit(CAP),
-    sb.from("delivery_list").select(COLS).eq("status", "delivered").gte("delivered_at", since.toISOString()).order("delivered_at", { ascending: false }).limit(CAP),
-    sb.from("orders").select("id, number, due_on, created_at, clients!inner(name, phone, city)").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }).limit(CAP),
+    readAll((a, b) => sb.from("delivery_list").select(COLS).in("status", ["planned", "out"]).order("planned_on", { ascending: true, nullsFirst: false }).order("created_at").order("id").range(a, b), (d) => d.id!),
+    readAll((a, b) => sb.from("delivery_list").select(COLS).eq("status", "delivered").gte("delivered_at", since.toISOString()).order("delivered_at", { ascending: false }).order("id").range(a, b), (d) => d.id!),
+    readAll((a, b) => sb.from("orders").select("id, number, due_on, created_at, clients!inner(name, phone, city)").eq("status", "ready").order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b), (o) => o.id),
     sb.from("profiles").select("id, full_name"),
   ]);
 
   const names = new Map((team.data ?? []).map((p) => [p.id, p.full_name]));
   const driver = (id: string) => names.get(id) ?? t("Ancien membre");
-  const planned = new Set((open.data ?? []).map((d) => d.order_id));
+  const planned = new Set(open.rows.map((d) => d.order_id));
   const all = [
-    ...[...(open.data ?? []), ...(done.data ?? [])].flatMap((d) => fromTrip(d as TripRow, today, driver) ?? []),
-    ...(ready.data ?? []).filter((o) => !planned.has(o.id)).map((o) =>
+    ...[...open.rows, ...done.rows].flatMap((d) => fromTrip(d as TripRow, today, driver) ?? []),
+    ...ready.rows.filter((o) => !planned.has(o.id)).map((o) =>
       fromReady({ id: o.id, number: o.number, due_on: o.due_on, created_at: o.created_at, client_name: o.clients.name, client_phone: o.clients.phone, client_city: o.clients.city })),
   ];
   const items = selectDeliveries(all, query);
@@ -71,8 +73,8 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         clients={optionsOf(all, "client")}
         today={today}
         any={all.length > 0}
-        cap={[open, done, ready].some((r) => (r.data ?? []).length >= CAP) ? CAP : null}
-        failed={!!(open.error ?? done.error ?? ready.error)}
+        cap={[open, done, ready].some((r) => r.capped) ? READ_MAX : null}
+        failed={[open, done, ready].some((r) => r.failed)}
       />
     </>
   );

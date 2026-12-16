@@ -1,5 +1,6 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
+import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
@@ -17,10 +18,8 @@ export async function generateMetadata() {
   return { title: t("Atelier") };
 }
 
-/** one Supabase read returns at most 1000 rows; past that the page says the list is cut */
-const CAP = 1000;
 const COLS = "id, number, status, due_on, created_at, version, client_name, steps_n, done_n, items_n";
-const LINE = "order_id, label, shape:design->spec->>shape, spec_kind:design->spec->>kind, query:design->>query, config_type:design->config->>type, slug:design->>slug, orders!inner(status)";
+const LINE = "id, order_id, label, shape:design->spec->>shape, spec_kind:design->spec->>kind, query:design->>query, config_type:design->config->>type, slug:design->>slug, orders!inner(status)";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -40,11 +39,11 @@ export default async function Production({ searchParams }: { searchParams: Promi
   const query = parseView(productionView, params);
   const sb = await supabaseServer();
   const [board, pieces] = await Promise.all([
-    sb.from("production_board").select(COLS).order("due_on", { ascending: true, nullsFirst: false }).order("id").limit(CAP),
+    readAll((a, b) => sb.from("production_board").select(COLS).order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b), (o) => String(o.id)),
     readKinds(sb),
   ]);
   const today = todayLocal();
-  const rows = (board.data ?? []) as BoardRow[];
+  const rows = board.rows as BoardRow[];
   const all = rows.map((o) => toWork(o, pieces.kinds.get(o.id) ?? [], today));
   const items = selectWork(all, query);
   const sections = groupWork(items, query.group);
@@ -64,8 +63,8 @@ export default async function Production({ searchParams }: { searchParams: Promi
           sections={sections}
           totals={workTotals(items)}
           any={all.length > 0}
-          cap={rows.length >= CAP ? CAP : null}
-          failed={!!board.error || pieces.failed}
+          cap={board.capped ? READ_MAX : null}
+          failed={board.failed || pieces.failed}
         />
       </BoardBulk>
     </>
@@ -74,15 +73,18 @@ export default async function Production({ searchParams }: { searchParams: Promi
 
 /** what each order in the workshop is made of, by order id; no price is read (the artisan sees this page) */
 async function readKinds(sb: Sb): Promise<{ kinds: Map<string, Set<Kind>>; failed: boolean }> {
-  const lines: PieceLine[] = [];
-  let failed = false;
-  // an order has one to a few lines, so a full board (CAP orders) may take more than one read
-  for (let from = 0; from < 5 * CAP; from += CAP) {
-    const { data, error } = await sb.from("order_items").select(LINE).eq("kind", "item").in("orders.status", [...STAGES]).order("id").range(from, from + CAP - 1);
-    if (error) failed = true;
-    lines.push(...((data ?? []) as unknown as PieceLine[]));
-    if ((data ?? []).length < CAP) break;
-  }
+  // an order has one to a few lines, so a full board may take more than one read
+  const read = await readAll(
+    async (a, b) => {
+      const { data, error } = await sb.from("order_items").select(LINE).eq("kind", "item").in("orders.status", [...STAGES]).order("id").range(a, b);
+      return { data: data as unknown as (PieceLine & { id: string })[] | null, error };
+    },
+    (l) => l.id,
+    { max: 5 * READ_MAX },
+  );
+  const lines: PieceLine[] = read.rows;
+  // a cut list of lines would show some orders without their kind: say it, as for a failed read
+  const failed = read.failed || read.capped;
 
   // a shop line may only name its product: the product's category says what it is
   const category = new Map<string, string>(SEED_PRODUCTS.map((p) => [p.slug, p.category]));

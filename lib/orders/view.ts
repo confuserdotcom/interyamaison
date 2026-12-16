@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
+import { hits, plain } from "@/lib/admin/views/search";
 import { type ListRow, webLeftC } from "./list";
 
 /**
@@ -96,7 +97,6 @@ export type OrderItem = {
   row: ListRow;
 };
 
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export function clientKey(name: string | null, phone: string | null): string {
   const digits = (phone ?? "").replace(/\D/g, "");
@@ -145,15 +145,6 @@ export function toItem(r: ListRow, today: string): OrderItem {
   };
 }
 
-function matches(i: OrderItem, q: string): boolean {
-  const s = plain(q.trim());
-  if (!s) return true;
-  if ([i.number, i.client, i.city ?? ""].some((v) => plain(v).includes(s))) return true;
-  // a phone typed any way: 0661 23 45, +212661…; at least four digits, or "0001" would match every phone
-  const digits = /^[\d\s+.-]+$/.test(s) ? s.replace(/\D/g, "").replace(/^0+/, "") : "";
-  return digits.length >= 4 && (i.phone ?? "").replace(/\D/g, "").includes(digits);
-}
-
 const FACT: Record<string, (i: OrderItem) => string | null> = {
   stage: (i) => i.stage,
   source: (i) => i.source,
@@ -164,7 +155,7 @@ const FACT: Record<string, (i: OrderItem) => string | null> = {
 
 /** filtered and sorted; ties fall back to newest first, then the id, so the order never shuffles */
 export function selectOrders(items: readonly OrderItem[], query: ViewQuery): OrderItem[] {
-  const out = items.filter((i) => matches(i, query.q) && Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](i) ?? "")));
+  const out = items.filter((i) => hits(query.q, [i.number, i.client, i.city], i.phone) && Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](i) ?? "")));
   const { key, dir } = query.sort;
   const sign = dir === "asc" ? 1 : -1;
   const newest = (a: OrderItem, b: OrderItem) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? -1 : 1);

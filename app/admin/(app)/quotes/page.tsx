@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { translator } from "@/lib/admin/i18n";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
-import { readAll } from "@/lib/admin/paging/all";
+import { readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
@@ -40,7 +40,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<R
     const { data, error } = await sb.from("quote_list").select(COLS).order("created_at", { ascending: false }).order("id").range(from, to);
     // a view's columns are typed as nullable; a quote always has its number, status, total and client
     return { data: data as QuoteRow[] | null, error };
-  });
+  }, (r) => r.id);
 
   const today = todayLocal();
   const every = all.rows.map((r) => toQuoteItem(r, today));

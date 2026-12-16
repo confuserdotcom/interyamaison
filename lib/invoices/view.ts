@@ -14,6 +14,7 @@
 
 import { z } from "zod";
 import { defineView, type ViewQuery, writeView } from "@/lib/admin/views/query";
+import { hits } from "@/lib/admin/views/search";
 import { monthRange } from "./csv";
 
 /**
@@ -51,7 +52,7 @@ export type InvoiceRow = {
   credits: string | null;
   payment_id: string | null;
   /** from `order_list`: received (refunds taken off), held by a courier, left on the agreed price */
-  order: { number: string; status: string; client_id: string; client_name: string; paid_c: number; held_c: number; left_c: number } | null;
+  order: { number: string; status: string; client_id: string; client_name: string; client_phone: string | null; paid_c: number; held_c: number; left_c: number } | null;
   payment: { voided_at: string | null } | null;
 };
 
@@ -65,6 +66,8 @@ export type InvoiceItem = {
   order: string | null;
   clientId: string | null;
   client: string;
+  /** the client's phone, for search; null when this person may not read the order */
+  phone: string | null;
   /** the name and ICE printed on the invoice, which may differ from the client's card today */
   buyer: string;
   ice: string;
@@ -113,6 +116,7 @@ export function toInvoiceItems(rows: readonly InvoiceRow[]): InvoiceItem[] {
       order: r.order?.number ?? null,
       clientId: r.order?.client_id ?? null,
       client: r.order?.client_name ?? "",
+      phone: r.order?.client_phone ?? null,
       buyer: r.buyer.name || (r.order?.client_name ?? ""),
       ice: r.buyer.ice ?? "",
       ttcC: r.ttc_c,
@@ -122,16 +126,13 @@ export function toInvoiceItems(rows: readonly InvoiceRow[]): InvoiceItem[] {
   });
 }
 
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
 const FACT: Record<string, (i: InvoiceItem) => string> = { state: (i) => i.state, month: (i) => i.month, client: (i) => i.clientId ?? "none" };
 
 /** filtered and sorted; ties fall back to the newest, then the number, so the order never shuffles */
 export function selectInvoices(items: readonly InvoiceItem[], query: ViewQuery): InvoiceItem[] {
-  const s = plain(query.q.trim());
   const out = items.filter(
     (i) =>
-      (!s || [i.number, i.order ?? "", i.client, i.buyer, i.ice].some((v) => plain(v).includes(s))) &&
+      hits(query.q, [i.number, i.order, i.client, i.buyer, i.ice], i.phone) &&
       Object.entries(query.f).every(([k, vs]) => !FACT[k] || vs.includes(FACT[k](i))),
   );
   const sign = query.sort.dir === "asc" ? 1 : -1;
