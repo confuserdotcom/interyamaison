@@ -36,9 +36,13 @@ export type Figure = {
 
 /**
  * The six figures. `prev` is the same report for the period before. Money left to collect and late
- * orders are as of today whatever the period, and the database keeps no past value of them, so they
- * carry a note in place of a change: a made-up comparison would be worse than none.
+ * orders show today's value; their change compares each period's figure as it stood at the end of
+ * that period (CON-240). A database without those figures yet gives no change rather than a guess.
+ * The first reply is the median when the database gives it, which one very late reply does not move.
  */
+/** the median first reply where the database gives it, else the average */
+const reply = (d: Dashboard) => (d.speed.reply_med_h !== undefined ? d.speed.reply_med_h : d.speed.reply_h);
+
 export function figures(d: Dashboard, prev: Dashboard | null, t: T = frT): Figure[] {
   const mg = margin(d.stock), was = prev && margin(prev.stock);
   const fresh = d.speed.late.filter((l) => l.due_on >= d.from && l.due_on <= d.to).length;
@@ -49,7 +53,7 @@ export function figures(d: Dashboard, prev: Dashboard | null, t: T = frT): Figur
       href: "/admin/orders?f=pay:paid", opens: t("voir les commandes payées"),
     },
     {
-      id: "to-collect", label: t("Reste à encaisser"), value: formatMAD(d.money.to_collect_c), change: null, note: t("aujourd'hui"),
+      id: "to-collect", label: t("Reste à encaisser"), value: formatMAD(d.money.to_collect_c), change: vs(d.money.to_collect_end_c ?? null, prev?.money.to_collect_end_c), note: t("aujourd'hui"),
       href: "/admin/orders?f=pay:due", opens: t("voir les commandes à encaisser"),
     },
     {
@@ -58,12 +62,12 @@ export function figures(d: Dashboard, prev: Dashboard | null, t: T = frT): Figur
       href: "/admin/orders?f=stage:delivered,stage:open", opens: t("voir les commandes"),
     },
     {
-      id: "reply", label: t("Première réponse"), value: hours(d.speed.reply_h, t), change: vs(d.speed.reply_h, prev?.speed.reply_h),
-      note: d.speed.replied ? t("en moyenne") : t("aucune réponse"),
+      id: "reply", label: t("Première réponse"), value: hours(reply(d), t), change: vs(reply(d), prev && reply(prev)),
+      note: !d.speed.replied ? t("aucune réponse") : d.speed.reply_med_h !== undefined ? t("médiane") : t("en moyenne"),
       href: "/admin/requests", opens: t("voir les demandes"),
     },
     {
-      id: "late", label: t("En retard"), value: String(d.speed.late.length), change: null,
+      id: "late", label: t("En retard"), value: String(d.speed.late.length), change: vs(d.speed.late_end ?? null, prev?.speed.late_end),
       note: fresh ? t("dont {n} sur la période", { n: fresh }) : t("aujourd'hui"),
       href: "/admin/orders?f=promised:overdue", opens: t("voir les commandes en retard"),
     },

@@ -102,4 +102,44 @@ describe("dashboard", () => {
     expect(w.series[0].from).toBe("2001-01-01");
     expect(w.series).toHaveLength(13);
   });
+
+  test("money to collect and late orders as they stood at the end of a period; the median first reply (CON-240)", async () => {
+    // days of their own, in the 1980s: the other tests write after 2000
+    const E = new Date(Date.UTC(1980, 0, 1) + Math.floor(Math.random() * 3000) * 86_400_000).toISOString().slice(0, 10);
+    const day = (n: number) => new Date(Date.parse(`${E}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const ts = (n: number, hm: string) => `${day(n)}T${hm}:00+01:00`;
+    const dash = async (from: number, to: number) => ok(await m.rpc("dashboard", { p_from: day(from), p_to: day(to) })) as Dashboard;
+
+    // three requests answered after 1 h, 2 h and 30 h: the median is 2, the average 11
+    for (const h of [1, 2, 30]) {
+      const r = await submit({ source: "contact", message: "Bonjour" });
+      await set("requests", r.id, { created_at: ts(0, "08:00"), first_reply_at: new Date(Date.parse(ts(0, "08:00")) + h * 3_600_000).toISOString() });
+    }
+    // an order taken that day for 4 950 MAD, promised for that day
+    const a = await submit({ source: "contact", message: "Miroir" });
+    const qn = ok(await s.rpc("create_quote", { p_client: null, p_request: a.id, p_lines: [{ kind: "item", label: "Miroir", qty: 1, unit_c: 495000 }] })) as string;
+    const q = ok(await s.from("quotes").select("*").eq("number", qn).single());
+    ok(await s.rpc("send_quote", { p_id: q.id, p_version: q.version, p_channel: "whatsapp" }));
+    const q2 = ok(await s.from("quotes").select("*").eq("id", q.id).single());
+    const on = ok(await s.rpc("accept_quote", { p_id: q2.id, p_version: q2.version })) as string;
+    const o = ok(await s.from("orders").select("id").eq("number", on).single());
+    await set("orders", o.id, { created_at: ts(0, "13:00"), due_on: day(0) });
+
+    const first = await dash(0, 1);
+    expect(first.speed).toMatchObject({ reply_med_h: 2, reply_h: 11 });
+    expect(first.money.to_collect_end_c).toBe(495000);
+    expect(first.speed.late_end).toBe(1);
+
+    // 1 000 MAD paid two days later: less to collect from then on, not before
+    const pay = ok(await s.rpc("record_payment", { p_order: o.id, p_kind: "deposit", p_method: "transfer", p_amount: 100000, p_on: new Date().toISOString().slice(0, 10), p_note: null })) as string;
+    await set("payments", pay, { received_on: day(2) });
+    expect((await dash(0, 1)).money.to_collect_end_c).toBe(495000);
+    expect((await dash(2, 2)).money.to_collect_end_c).toBe(395000);
+
+    // cancelled on the third day: still owed and late before, gone after
+    await set("orders", o.id, { status: "cancelled", cancelled_at: ts(3, "10:00"), cancel_reason: "test" });
+    expect((await dash(2, 2)).speed.late_end).toBe(1);
+    const after = await dash(4, 4);
+    expect([after.money.to_collect_end_c, after.speed.late_end]).toEqual([0, 0]);
+  });
 });

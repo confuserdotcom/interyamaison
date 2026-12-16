@@ -161,6 +161,7 @@ export const DASHBOARD: Record<string, string> = {
   "voir le stock": "see stock",
   "aujourd'hui": "today",
   "en moyenne": "on average",
+  "médiane": "median",
   "aucune réponse": "no answer",
   "Marge matière": "Material margin",
   "dont {n} sur la période": "{n} due in the period",
