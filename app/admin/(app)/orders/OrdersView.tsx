@@ -200,7 +200,7 @@ export function OrdersView({
           {t.failed}
         </p>
       )}
-      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={ORDER_SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
+      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={ORDER_SORTS[lang]} searchLabel={t.search} groupInList columns={[{ key: "client", label: t.client }, { key: "state", label: t.state }, { key: "left", label: t.left }, { key: "due", label: t.due }, { key: "created", label: t.created }]} lang={lang} />
       {capped && <p className="text-sm text-[var(--color-text-secondary)]">{t.capped}</p>}
 
       {items.length === 0 ? (

@@ -27,6 +27,7 @@
    Put the Linear issue id (e.g. `CON-12`) in the title or body. Linear then links them on its own.
 5. **CI runs** (`.github/workflows/ci.yml`): lint, types, unit tests, build, and browser checks at both sizes. It must be green.
 6. **Vercel builds a preview** for the branch. Open its link and check the change on a phone and a desktop, in fr and en.
+   A push that changes only `docs/` or the markdown in the top folder (`AGENTS.md`, `README.md`…) builds no preview: the free plan stops at 100 deployments a day (`scripts/vercel/ignore-build.mjs`, set as `ignoreCommand` in `vercel.json`). Production always builds. Vercel shows such a push as "Canceled" with "Ignored Build Step".
 7. **The owner reviews and merges.** Merging into `main` deploys to production on Vercel.
 8. **If the change has a migration,** it goes to the live database with the owner's yes (steps in `db.md`). Apply it *before* merging code that breaks without it. If the code still works without it (a new table no page uses yet, or a page that hides the feature when the column is missing), apply it right after the merge.
 9. **After the deploy,** look at Sentry for new errors in the first hour, and open the changed pages on the live site.

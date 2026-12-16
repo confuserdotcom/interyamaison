@@ -1,5 +1,8 @@
 import { adminT } from "@/lib/admin/lang-server";
-import { ArrowRight, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, Banknote, Hammer, MessageCircle, Phone } from "lucide-react";
+import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StickyAction } from "@/components/admin/ui/StickyAction";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can } from "@/lib/admin/permissions/matrix";
@@ -48,23 +51,38 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
   const msg = o.lang === "en"
     ? `Hello ${first}, this is Interya about your order ${o.ref}.`
     : `Bonjour ${first}, c’est Interya au sujet de votre commande ${o.ref}.`;
+  const wa = customerWhatsApp(o.phone, msg);
+  const tel = `tel:${o.phone.replace(/[^+\d]/g, "")}`;
+  const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
+  const canConvert = !atelier && !linkError && o.status !== "cancelled" && can(me.role, "sales.write");
+
+  // the one next step (CON-251, spec D13): once it is atelier work, that order; before, a word to the client
+  const primary = atelier ? (
+    <Link className="btn" href={`/admin/orders/${atelier.number}`} data-next="atelier">{icon(ArrowRight)}{t("Ouvrir {number}", { number: atelier.number })}</Link>
+  ) : o.status !== "cancelled" ? (
+    <a className="btn" href={wa} target="_blank" rel="noopener" data-next="whatsapp">{icon(MessageCircle)}{t("Écrire sur WhatsApp")}</a>
+  ) : null;
+  const items: ActionMenuItem[] = [];
+  if (o.status === "cancelled" || atelier) items.push({ id: "wa", label: t("Écrire sur WhatsApp"), icon: icon(MessageCircle), href: wa, target: "_blank", rel: "noopener" });
+  items.push({ id: "tel", label: t("Appeler"), icon: icon(Phone), href: tel });
+  if (canPay || canConvert) items.push({ type: "divider" });
+  if (canPay) items.push({ id: "pay", label: t("Noter un paiement"), icon: icon(Banknote), href: "#paiements" });
+  if (canConvert) items.push({ id: "convert", label: t("Créer la commande atelier"), icon: icon(Hammer), href: "#convertir" });
+  const more = <ActionMenu items={items} />;
+
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="meta row"><Link className="link" href="/admin/commandes">{t("Commandes boutique")}</Link></p>
-          <h1>{o.ref} — {o.customer_name}</h1>
-          <p className="meta">{formatDateTime(o.created_at)} · <span className={`pill ${ORDER_STATUS[o.status].pill}`}>{t(ORDER_STATUS[o.status].label)}</span></p>
-        </div>
-      </header>
+      <PageHeader
+        crumbs={[{ label: t("Commandes boutique"), href: "/admin/commandes" }]} title={`${o.ref} — ${o.customer_name}`}
+        status={<span className={`pill ${ORDER_STATUS[o.status].pill}`}>{t(ORDER_STATUS[o.status].label)}</span>}
+        subtitle={formatDateTime(o.created_at)}
+        primary={primary} more={more} stickyOnPhone
+      />
+      <StickyAction>{primary}{more}</StickyAction>
       <section className="card stack">
         <h2>{t("Client")}</h2>
         <p>{o.customer_name}<br />{o.phone}{o.email ? <><br />{o.email}</> : null}<br />{o.city}{o.address ? `, ${o.address}` : ""}<br />{t("Livraison : {zone}", { zone: o.zone })}</p>
         {o.note && <p className="muted">« {o.note} »</p>}
-        <div className="row">
-          <a className="btn" href={customerWhatsApp(o.phone, msg)}><MessageCircle aria-hidden="true" strokeWidth={1.75} /> WhatsApp</a>
-          <a className="btn btn-quiet" href={`tel:${o.phone.replace(/[^+\d]/g, "")}`}><Phone aria-hidden="true" strokeWidth={1.75} /> {t("Appeler")}</a>
-        </div>
       </section>
       <section className="card stack">
         <h2>{t("Pièces")}</h2>
@@ -86,7 +104,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
         <p>{t("Sous-total {amount}", { amount: formatMAD(o.subtotal_c) })} · {t("Livraison {amount}", { amount: formatMAD(o.delivery_c) })} · <strong>{t("Total {amount}", { amount: formatMAD(o.total_c) })}</strong>{o.deposit_c ? ` · ${t("Acompte {amount}", { amount: formatMAD(o.deposit_c) })}` : ""}</p>
         <p className="meta">{t("Paiement choisi : {method}", { method: PAYMENT_LABEL[o.payment_method] ? t(PAYMENT_LABEL[o.payment_method]) : o.payment_method })}{o.has_estimate ? t(" · Prix estimé : confirmez le prix final au client avant fabrication.") : ""}</p>
       </section>
-      <section className="card stack" aria-labelledby="pay-title" data-shop-payments>
+      <section className="card stack" aria-labelledby="pay-title" id="paiements" data-shop-payments>
         <h2 id="pay-title">{t("Paiements")}</h2>
         <p>
           {t("Payé : {paid} sur {total}", { paid: formatMAD(o.paid_c), total: formatMAD(o.total_c) })}
@@ -123,11 +141,9 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
           <h2 id="atelier-title">{t("Commande atelier")}</h2>
           <p>{t("Transformée en commande atelier")} <strong style={{ whiteSpace: "nowrap" }}>{atelier.number}</strong>{t(" : production, livraison, facture et SAV se suivent là-bas.")}</p>
           {unrecorded > 0 && <p className="help">{t("{amount} notés à la main avant le registre des paiements, sans moyen ni date : enregistrez-les dans les paiements de la commande atelier.", { amount: formatMAD(unrecorded) })}</p>}
-          <p><Link className="btn btn-quiet" href={`/admin/orders/${atelier.number}`}>{t("Ouvrir {number}", { number: atelier.number })} <ArrowRight
- aria-hidden="true" strokeWidth={1.75} /></Link></p>
         </section>
       ) : (
-        !linkError && o.status !== "cancelled" && can(me.role, "sales.write") && <ConvertForm key={`convert-${o.version}`} o={{ ref: o.ref, version: o.version, total: formatMAD(o.total_c), paid: o.paid_c > 0 ? formatMAD(o.paid_c) : null, unrecorded: unrecorded > 0 ? formatMAD(unrecorded) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
+        canConvert && <ConvertForm key={`convert-${o.version}`} o={{ ref: o.ref, version: o.version, total: formatMAD(o.total_c), paid: o.paid_c > 0 ? formatMAD(o.paid_c) : null, unrecorded: unrecorded > 0 ? formatMAD(unrecorded) : null, estimate: o.has_estimate || lines.some((l) => l.estimate) }} />
       )}
       <OrderForm key={`follow-${o.version}`} o={{ ref: o.ref, version: o.version, status: o.status, staff_note: o.staff_note }} />
     </>

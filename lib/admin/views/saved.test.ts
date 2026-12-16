@@ -58,4 +58,10 @@ describe("saved views (ADR 0007, CON-90)", () => {
     expect(ViewName.safeParse("x".repeat(61)).success).toBe(false);
     expect(ViewName.safeParse("x".repeat(60)).success).toBe(true);
   });
+
+  it("keeps the hidden columns (CON-176)", () => {
+    const spec = defineView({ layouts: ["list"], filters: {}, sorts: ["a"], groups: [], defaults: { view: "list", sort: "a", group: null }, columns: ["x", "y"] });
+    expect(readSaved(spec, { hide: ["y", "gone"] }).hide).toEqual(["y"]);
+    expect(savedHref(spec, "/admin/p", { hide: ["y"] })).toBe("/admin/p?view=list&hide=y");
+  });
 });
