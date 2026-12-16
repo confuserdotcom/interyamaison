@@ -42,10 +42,11 @@ ok(await staff.rpc("record_payment", { p_order: order.id, p_kind: "deposit", p_m
 
 // the admin's page body is a div with role=main (the kit's AppShell), not a <main> tag.
 // Touch targets: 44 px on phone, from 768 px up the kit's controls are 36 px (32 leaves room).
+// The views kit's search field is a bare input inside its drawn box: the box is what is tapped.
 const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} :is(button, a.btn, a[class*=min-h-11], input:not([type=hidden]), select)`)})]
-    .filter((e) => e.offsetParent).map((e) => [e, e.type === "radio" ? e.closest("label") ?? e : e])
+    .filter((e) => e.offsetParent).map((e) => [e, e.type === "radio" ? e.closest("label") ?? e : e.type === "search" ? e.closest("[data-view-bar] .order-last") ?? e : e])
     .filter(([, t]) => t.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map(([e]) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is tall enough to tap (${small.join(", ")})`);
 };
