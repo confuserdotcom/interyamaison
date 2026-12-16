@@ -43,6 +43,8 @@ async function key(k, mods = 0) {
   for (const type of ["keyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, windowsVirtualKeyCode: CODES[k], modifiers: mods, ...(k === "Enter" && type === "keyDown" ? { text: "\r" } : {}) });
 }
 const count = () => b.ev(`+document.querySelector('[data-wall-pieces]')?.dataset.wallPieces`);
+/** waits (up to 5 s: CI is slower) until the wall holds `n` pieces; true when it does */
+const holds = (n) => b.wait(`+document.querySelector('[data-wall-pieces]')?.dataset.wallPieces === ${n}`, 5000);
 const address = () => b.ev(`location.search`);
 const query = async () => new URLSearchParams(await address());
 const pressed = () => b.ev(`[...document.querySelectorAll('.onwall-piece')].findIndex(x=>x.getAttribute('aria-pressed')==='true')`);
@@ -78,7 +80,7 @@ check(!(await b.ev(`!!document.querySelector('[data-line-price]')`)), "one price
 check(await clickEl(`document.querySelector('[data-add-open]')`), "'Add a piece' opens with the mouse");
 check(await clickEl(`document.querySelector('[data-add="neon"]')`), "the neon can be picked");
 await settle();
-check((await count()) === 2, "two pieces on the wall");
+check(await holds(2), `two pieces on the wall (${await count()})`);
 check((await pressed()) === 1, "the new neon is the piece in hand");
 check((await kindOn()) === 1, "the type switch speaks of the piece in hand: the neon");
 let q = await query();
@@ -122,7 +124,7 @@ check(await clickEl(`document.querySelector('[data-add="art"]')`), "an art print
 await settle();
 check(await addPiece("wallpaper"), "wallpaper added");
 await settle();
-check((await count()) === 4, "four pieces on the wall");
+check(await holds(4), `four pieces on the wall (${await count()})`);
 check(!(await b.ev(`!!document.querySelector('[data-add-open]')`)), "no way to add a fifth");
 await shot("full");
 
@@ -130,15 +132,15 @@ await shot("full");
 await b.ev(`document.body.focus()`);
 await key("z", process.platform === "darwin" ? 4 : 2);
 await settle();
-check((await count()) === 3, `undo takes the wallpaper off (${await count()})`);
+check(await holds(3), `undo takes the wallpaper off (${await count()})`);
 await key("z", (process.platform === "darwin" ? 4 : 2) | 8);
 await settle();
-check((await count()) === 4, "redo puts it back");
+check(await holds(4), `redo puts it back (${await count()})`);
 
 // remove the wallpaper (the piece in hand): the one before it comes to hand
 check(await clickEl(`document.querySelector('[data-remove="3"]')`), "the remove button takes a piece off");
 await settle();
-check((await count()) === 3 && (await pressed()) === 2, "three left, the art print in hand");
+check((await holds(3)) && (await pressed()) === 2, `three left, the art print in hand (${await count()}, in hand ${await pressed()})`);
 
 // the whole wall into the cart: one line per piece, each at the price the summary showed
 p = await prices();
