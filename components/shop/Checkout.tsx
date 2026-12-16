@@ -16,7 +16,7 @@ import { LineList } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
-type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate", true>>;
+type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>>;
 
 export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null }) {
   const t = shopCopy[lang];
@@ -151,12 +151,20 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
           )}
         </dl>
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
-        {(err.rate || err.server || err.lines || err.gone) && (
-          <p className="form-error" role="alert">{err.rate ? c.errors.rate : err.gone ? c.errors.gone : err.lines ? c.errors.lines : c.errors.server} {whatsapp && <a className="link" href={whatsapp}>WhatsApp</a>}</p>
+        {(err.rate || err.server || err.lines || err.gone || err.unsaved) && (
+          <p className="form-error" role="alert"><WaLinked text={err.rate ? c.errors.rate : err.gone ? c.errors.gone : err.lines ? c.errors.lines : err.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>
         )}
         <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : c.submit}</button>
         <p className="sum-note">{c.noAccount}</p>
       </aside>
     </form>
   );
+}
+
+/** The error's own word "WhatsApp" becomes the link, so the sentence never says it twice; a sentence without it gets the link after. */
+function WaLinked({ text, href }: { text: string; href?: string | null }) {
+  if (!href) return <>{text}</>;
+  const at = text.lastIndexOf("WhatsApp");
+  if (at < 0) return <>{text} <a className="link" href={href}>WhatsApp</a></>;
+  return <>{text.slice(0, at)}<a className="link" href={href}>WhatsApp</a>{text.slice(at + 8)}</>;
 }

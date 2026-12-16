@@ -5,15 +5,15 @@ import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
 import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
-  type CartLine, type Totals, allowedPayments, checkoutSchema, mad, orderMessage, orderRef, priceLine, totals,
+  type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
 } from "@/lib/shop/order";
+import { orderEmail, storeOrder } from "@/lib/shop/storeOrder";
 import type { PaymentId } from "@/lib/shop/settings";
 import { supabaseService } from "@/lib/supabase/service";
-import { SITE_URL } from "@/lib/site";
 
 export type PlaceResult =
   | { ok: true; ref: string; stored: boolean; lines: CartLine[]; totals: Totals; payment: PaymentId; message: string }
-  | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate", true>> };
+  | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>> };
 
 const hasDb = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -47,31 +47,40 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   let stored = false;
   if (hasDb()) {
     const sb = supabaseService();
-    for (let attempt = 0; attempt < 3 && !stored; attempt++) {
-      const { error } = await sb.from("shop_orders").insert({
-        ref, payment_method: c.payment, lang: c.lang, customer_name: c.name, phone: c.phone, email: c.email || null,
-        city: c.city, address: c.address || null, zone: c.zone, note: c.note || null,
-        lines: lines as unknown as never, subtotal: t.subtotal, delivery: t.delivery, total: t.total, deposit: t.deposit,
-        has_estimate: t.estimate, source: (h.get("referer") ?? "").slice(0, 200) || null,
-      });
-      if (!error) stored = true;
-      else if (error.code === "23505") ref = orderRef();
-      else { console.error("[placeOrder] insert failed:", error.message); break; }
+    const insert = async (r: string) => await sb.from("shop_orders").insert({
+      ref: r, payment_method: c.payment, lang: c.lang, customer_name: c.name, phone: c.phone, email: c.email || null,
+      city: c.city, address: c.address || null, zone: c.zone, note: c.note || null,
+      lines: lines as unknown as never, subtotal: t.subtotal, delivery: t.delivery, total: t.total, deposit: t.deposit,
+      has_estimate: t.estimate, source: (h.get("referer") ?? "").slice(0, 200) || null,
+    });
+    const out = await storeOrder(insert, orderRef).catch((e) => ({ stored: false as const, ref, reason: e instanceof Error ? e.message : String(e) }));
+    ref = out.ref;
+    if (!out.stored) {
+      // an order the database refused is never "received": the client tries again with the cart
+      // still full, Sentry hears it (the ref only, never the client's details), and the atelier
+      // gets an alert with what is needed to call back (CON-208, owner decision 3)
+      console.error("[placeOrder] order not saved, client asked to retry:", ref, out.reason);
+      await mailAtelier("unsaved", ref, lines, t, c);
+      return { ok: false, errors: { unsaved: true } };
     }
+    stored = true;
   }
 
   const message = orderMessage(ref, lines, t, c);
-  // the atelier hears about it even when the database is not set up yet
-  const mail = emailSender();
-  if (mail) {
-    const b = await getBusiness();
-    const rows = lines.map((l) => `${l.qty} × ${l.title} — ${l.detail} — ${mad(l.unit * l.qty)}${l.estimate ? " (estimation)" : ""}${l.promo ? ` (promo « ${l.promo.name} » : −${mad(l.promo.off * l.qty)}, prix catalogue ${mad((l.was ?? l.unit) * l.qty)})` : ""}${l.upload ? `\n   image : ${SITE_URL}${l.upload}` : ""}${l.config ? `\n   3D : /${c.lang}/configurateur?${l.config.query}` : ""}`).join("\n");
-    const text = `Nouvelle commande ${ref}${stored ? "" : " (NON enregistrée en base)"}\n\n${c.name} — ${c.phone}${c.email ? ` — ${c.email}` : ""}\n${c.city}, ${c.address ?? ""}\nLivraison : ${c.zone} — Paiement : ${c.payment}\n\n${rows}\n\nTotal ${mad(t.total)} (livraison ${mad(t.delivery)})${t.deposit ? `, acompte ${mad(t.deposit)}` : ""}\n${c.note ? `\nNote : ${c.note}` : ""}`;
-    await mail.send({ to: b.email, subject: `Commande ${ref} — ${mad(t.total)} — ${c.name}`, text, html: `<pre style="font:14px/1.5 system-ui">${text.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</pre>`, replyTo: c.email || undefined })
-      .catch((e) => console.error("[placeOrder] email failed:", e instanceof Error ? e.message : e));
-  }
+  // the atelier hears about it even when the database is not set up yet (local work without Supabase)
+  await mailAtelier("order", ref, lines, t, c);
 
   return { ok: true, ref, stored, lines, totals: t, payment: c.payment, message };
+}
+
+/** best effort: a mail that fails is logged, never shown to the client */
+async function mailAtelier(kind: "order" | "unsaved", ref: string, lines: CartLine[], t: Totals, c: Checkout) {
+  const mail = emailSender();
+  if (!mail) return;
+  const b = await getBusiness();
+  const m = orderEmail(kind, ref, lines, t, c);
+  await mail.send({ to: b.email, ...m, replyTo: c.email || undefined })
+    .catch((e) => console.error("[placeOrder] email failed:", kind, ref, e instanceof Error ? e.message : e));
 }
 
 /** a phone left in the checkout without sending: the atelier can call back */
