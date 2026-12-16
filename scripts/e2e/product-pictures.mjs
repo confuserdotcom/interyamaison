@@ -76,8 +76,11 @@ try {
       await sleep(1100);
       const after = pictures("100", "warm", "yes");
       const want = keepView(before, 1, after);
+      // the picture on screen is changed in place, so the old one stays until the new one is ready
+      await b.ev(`document.querySelectorAll(".gal-track li")[1].dataset.was = "1"; true`);
       await pick(b, "finish", 0);
       await sleep(400);
+      check(await b.ev(`document.querySelectorAll(".gal-track li")[1]?.dataset.was === "1"`), `${tag} ${lang}: the new tone swaps the picture in place (no empty frame)`);
       const at = await b.ev(`[...document.querySelectorAll(".gal-track li")].findIndex((li) => !li.hasAttribute("aria-hidden"))`);
       const left = await b.ev(`(() => { const t = document.querySelector(".gal-track"); return Math.round(t.scrollLeft / t.clientWidth); })()`);
       check(at === want && left === want, `${tag} ${lang}: a new tone keeps the ${before[1].shot ?? "second"} picture (on ${at}, strip at ${left}, want ${want})`);
