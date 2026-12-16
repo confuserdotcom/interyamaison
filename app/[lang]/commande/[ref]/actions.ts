@@ -33,13 +33,16 @@ export async function startCardPay(_prev: CardPayState, form: FormData): Promise
   if (o.payment !== "card" || !s.payments.card) return { ok: false, error: "off" };
   const dueC = dueNow({ total: o.totalC, deposit: o.depositC, paid: o.paidC }).amount;
   if (dueC <= 0) return { ok: false, error: "gone" };
-  const page = `${SITE_URL}/${lang}/commande/${ref}`;
+  // CMI posts the browser back, so it comes through a route that turns it into a GET of the page.
+  // `avant`: what was recorded before this payment, so the page says "received" only once CMI's
+  // signed confirmation has added to it, not because the browser came back (CON-225)
+  const back = (r: "ok" | "echec") => `${SITE_URL}/api/cmi/boutique/retour?ref=${ref}&lang=${lang}&r=${r}&avant=${o.paidC}`;
   const { action, fields } = cmiForm(cfg, {
     oid: ref,
     amountC: dueC,
     lang,
     client: { name: o.name, email: o.email, phone: o.phone },
-    urls: { ok: `${page}?paye=1`, fail: `${page}?paye=0`, callback: `${SITE_URL}/api/cmi/boutique`, shop: `${SITE_URL}/${lang}` },
+    urls: { ok: back("ok"), fail: back("echec"), callback: `${SITE_URL}/api/cmi/boutique`, shop: `${SITE_URL}/${lang}` },
   });
   return { ok: true, action, fields };
 }

@@ -177,6 +177,21 @@ const fr = {
     // what the amount is for (CON-221): never the deposit again once it is paid
     stage: { deposit: "acompte", balance: "reste à payer", full: "total", paid: "" },
     paidAll: "Cette commande est payée. Merci !",
+    // back from CMI's card page (CON-225): "received" only once the bank's confirmation is recorded
+    back: {
+      received: "Paiement reçu",
+      receivedNext: "Merci ! La banque a confirmé votre paiement. On vous appelle pour la suite.",
+      confirming: "Confirmation de votre paiement…",
+      confirmingWhy: "La banque nous envoie sa confirmation, cela prend quelques secondes. Ne fermez pas cette page et ne payez pas une deuxième fois.",
+      late: "La confirmation prend plus de temps que prévu",
+      lateWhy: "Ne payez pas une deuxième fois. Dès que la banque confirme, votre paiement apparaît sur cette page. En cas de doute, écrivez-nous.",
+      ask: "Nous demander sur WhatsApp",
+      failed: "Le paiement n’a pas abouti",
+      failedWhy: "Rien n’a été débité et votre commande est bien gardée. Vous pouvez réessayer, ou payer autrement.",
+      otherWay: "Payer autrement, sur WhatsApp",
+      retry: "Réessayer",
+      restLater: "Le reste se règle à la livraison.",
+    },
     // the card button (CON-213): the payment page is prepared when the client presses it
     cardGoing: "Ouverture de la page de paiement sécurisée…",
     cardContinue: "Continuer vers le paiement",
@@ -466,6 +481,20 @@ const en: ShopCopy = {
     cod: "Have the amount ready for delivery.",
     stage: { deposit: "deposit", balance: "left to pay", full: "total", paid: "" },
     paidAll: "This order is paid. Thank you!",
+    back: {
+      received: "Payment received",
+      receivedNext: "Thank you! The bank has confirmed your payment. We will call you about what comes next.",
+      confirming: "Confirming your payment…",
+      confirmingWhy: "The bank is sending us its confirmation, it takes a few seconds. Keep this page open and do not pay a second time.",
+      late: "The confirmation is taking longer than usual",
+      lateWhy: "Do not pay a second time. As soon as the bank confirms, your payment shows on this page. If in doubt, write to us.",
+      ask: "Ask us on WhatsApp",
+      failed: "The payment did not go through",
+      failedWhy: "Nothing was charged and your order is kept. You can try again, or pay another way.",
+      otherWay: "Pay another way, on WhatsApp",
+      retry: "Try again",
+      restLater: "The rest is paid on delivery.",
+    },
     cardGoing: "Opening the secure payment page…",
     cardContinue: "Continue to payment",
     cardError: {
