@@ -535,6 +535,8 @@
   .adm [data-moves] li:first-child,
   .adm [data-held] li:first-child { border-top: 0; }
   .adm [data-materials] .link-btn { justify-self: start; min-height: 32px; padding: 0; color: var(--ink-2); text-decoration: underline; }
+  /* on a phone it is a finger's target; the desk keeps the dense 32 px row (CON-251) */
+  @media (max-width: 767px) { .adm [data-materials] .link-btn { min-height: 44px; min-width: 44px; } }
   .adm [data-suppliers] summary { cursor: pointer; list-style: none; min-height: 44px; }
   .adm [data-suppliers] summary::-webkit-details-marker { display: none; }
   .adm [data-suppliers] details[open] summary { margin-bottom: 12px; }

@@ -29,7 +29,7 @@ export function ShopPaymentBar({ ref_, leftC, depositLeftC, today }: { ref_: str
       {state.ok && !open && <Alert kind="ok">{state.ok}</Alert>}
       {!open ? (
         <div className="reply-bar">
-          <button type="button" className="btn" data-shop-pay aria-expanded={false} onClick={() => setOpen(true)}>
+          <button type="button" className="btn btn-quiet" data-shop-pay aria-expanded={false} onClick={() => setOpen(true)}>
             <Banknote aria-hidden="true" strokeWidth={1.75} />{t("Encaisser")}
           </button>
         </div>
