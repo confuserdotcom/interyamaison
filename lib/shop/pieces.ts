@@ -38,6 +38,14 @@ export const ARTWORKS: Record<string, string> = {
   boat: "/photos/tableau-voilier.jpg", blue: "/photos/tableau-plume-bleue.jpg", flowers: "/photos/tableau-fleurs-or.jpg",
 };
 
+/** the built-in paintings by the name the atelier uses: what a client and the admin read, never the key */
+const ARTWORK_NAME: Record<"fr" | "en", Record<string, string>> = {
+  fr: { peony: "Pivoine", tree: "Arbre", medina: "Médina", boat: "Voilier", blue: "Plume bleue", flowers: "Fleurs d’or" },
+  en: { peony: "Peony", tree: "Tree", medina: "Medina", boat: "Sailboat", blue: "Blue feather", flowers: "Golden flowers" },
+};
+/** a painting's name in `lang`; an unknown key (an old link) is shown as it is rather than as nothing */
+export const artworkName = (art: string, lang: "fr" | "en") => ARTWORK_NAME[lang][art] ?? art;
+
 /** glow: how bright the sign is shown, 20-100 % (a dimmer comes with every sign) */
 export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; glow: number; image?: string };
 export type ArtSpec = { kind: "art"; art: string; image?: string; width: number; height: number; frame: ArtFrame };

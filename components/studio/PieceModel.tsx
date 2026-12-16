@@ -245,7 +245,9 @@ function Art({ p, image, at }: { p: Extract<PieceSpec, { kind: "art" }>; image: 
       </mesh>
       <mesh position={[0, 0, 0.0345]}>
         <planeGeometry args={[w, h]} />
-        {tex ? <meshStandardMaterial map={tex} roughness={0.8} /> : <meshStandardMaterial color="#d8cfc2" roughness={0.9} />}
+        {/* the key gives the picture its own material: setting `map` on the placeholder's material in place
+            does not recompile its shader (three.js only does that on needsUpdate), so the print stayed blank (CON-248) */}
+        {tex ? <meshStandardMaterial key={tex.uuid} map={tex} roughness={0.8} /> : <meshStandardMaterial key="blank" color="#d8cfc2" roughness={0.9} />}
       </mesh>
     </group>
   );

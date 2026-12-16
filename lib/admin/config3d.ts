@@ -5,7 +5,7 @@ import { fromQuery } from "@/lib/mirror";
 import { colorLabel } from "@/lib/neon/spectrum";
 import { sizeRows } from "@/lib/requests/design";
 import type { ConfigType } from "@/lib/shop/catalog";
-import { neonHeight, pieceFromQuery } from "@/lib/shop/pieces";
+import { artworkName, neonHeight, pieceFromQuery } from "@/lib/shop/pieces";
 import { fr } from "@/lib/admin/i18n/core";
 import { dicts, shapeName } from "@/lib/site";
 
@@ -41,12 +41,6 @@ export function keepQuery(search: string): string {
   return q.toString();
 }
 
-/** the built-in paintings (`ARTWORKS` in lib/shop/pieces.ts) by the name the atelier uses */
-const ART_NAME: Record<"fr" | "en", Record<string, string>> = {
-  fr: { peony: "Pivoine", tree: "Arbre", medina: "Médina", boat: "Voilier", blue: "Plume bleue", flowers: "Fleurs d’or" },
-  en: { peony: "Peony", tree: "Tree", medina: "Medina", boat: "Sailboat", blue: "Blue feather", flowers: "Golden flowers" },
-};
-
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
@@ -67,7 +61,7 @@ export function describeConfig(type: ConfigType, query: string, lang: "fr" | "en
   const parts: string[] = (() => {
     switch (p.kind) {
       case "neon": return [p.image ? pl.neon.drawing : quote(p.text.replace(/\n/g, " / ")), pl.neon.fonts[p.font], colorLabel(p.color, lang), s.size(p.width, neonHeight(p)), pl.neon.backings[p.backing]];
-      case "art": return [p.image ? pl.art.own : `${lang === "fr" ? "Tableau" : "Painting"} ${quote(ART_NAME[lang][p.art] ?? p.art)}`
+      case "art": return [p.image ? pl.art.own : `${lang === "fr" ? "Tableau" : "Painting"} ${quote(artworkName(p.art, lang))}`
 , s.size(p.width, p.height), pl.art.frames[p.frame]];
       case "wood": return [pl.wood.styles[p.style], pl.wood.woods[p.wood], s.size(p.width, p.height)];
       case "wallpaper": return [pl.paper.patterns[p.pattern], pl.paper.colors[p.color], `${p.area} m²`];
