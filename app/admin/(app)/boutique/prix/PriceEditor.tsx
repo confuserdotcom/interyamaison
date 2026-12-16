@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLang, useT } from "@/app/admin/Providers";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { Input } from "@ui-sdk/react/input";
 import { ChevronDown } from "lucide-react";
@@ -79,9 +80,13 @@ const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr
 const when = (iso: string, lang: Lang) =>
   new Date(iso).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" });
 
-export function PriceEditor({ live, version, history, initialExamples, lang = "fr" }: {
+export function PriceEditor({ live, version, history, initialExamples, lang: langProp }: {
   live: Rates; version: number; history: HistoryRow[]; initialExamples: ExampleResult[]; lang?: Lang;
 }) {
+  // the admin language unless a test or story forces one
+  const adminLang = useAdminLang().lang;
+  const at = useT(); // the admin dictionary, for messages the server sends
+  const lang: Lang = langProp ?? adminLang;
   const t = T[lang];
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("mirror");
@@ -136,7 +141,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
 
   const publish = async () => {
     const r = await publishPrices(effective, version, note);
-    if (!r.ok) { setError(r.error); return; }
+    if (!r.ok) { setError(at(r.error)); return; }
     setError(undefined);
     setReview(false);
     setNote("");
@@ -147,7 +152,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
         label: t.undo,
         onAction: () => {
           void publishPrices(before, r.version, t.undoNote).then((u) => {
-            if (u.ok) { toast(t.undone); router.refresh(); } else { toast(t.undoFailed); setError(u.error); }
+            if (u.ok) { toast(t.undone); router.refresh(); } else { toast(t.undoFailed); setError(at(u.error)); }
           });
         },
       },
@@ -158,7 +163,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
   const restore = async () => {
     if (!restoring) return;
     const r = await restorePrices(restoring.id, version);
-    if (!r.ok) { setError(r.error); return; }
+    if (!r.ok) { setError(at(r.error)); return; }
     setError(undefined);
     setRestoring(null);
     toast(t.restored);
@@ -177,7 +182,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
       </div>
 
       {tab !== "general" && (
-        <section className="flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4" aria-labelledby="pct-h">
+        <section className="flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4" aria-labelledby="pct-h">
           <h2 id="pct-h" className="text-base font-semibold">
             {t.up} / {t.down.toLowerCase()} {t.by} … % {t.all} {t.plural[tab]}
           </h2>
@@ -196,14 +201,14 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
           {shown.length === 0 ? (
             <p className="text-sm text-[var(--color-text-secondary)]">{t.noExamples}</p>
           ) : (
-            <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]">
+            <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
               {shown.map((e) => <ExampleRow key={e.id} e={e} lang={lang} />)}
             </ul>
           )}
         </section>
       )}
 
-      <Collapsible className="rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]">
+      <Collapsible className="rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
         <CollapsibleTrigger className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-4 text-start text-base font-semibold outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-10" data-price-detail>
           {t.detail}
           <ChevronDown aria-hidden size={16} />
@@ -248,7 +253,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang = "f
         {history.length === 0 ? (
           <p className="text-sm text-[var(--color-text-secondary)]">{t.noHistory}</p>
         ) : (
-          <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]" data-price-history>
+          <ul className="divide-y divide-[var(--color-border)] rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]" data-price-history>
             {history.map((h, i) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <div className="flex min-w-0 flex-col">

@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { Button } from "@astryxdesign/core/Button";
@@ -101,7 +102,7 @@ export function NavEditor({
   prefs,
   onChange,
   onReset,
-  lang = "fr",
+  lang: forcedLang,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -112,6 +113,7 @@ export function NavEditor({
   onReset: () => void;
   lang?: Lang;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = TEXT[lang];
   // the person's order, with nothing hidden, so hidden entries stay here to be switched back on
   const arranged = applyPrefs(sidebar, { hidden: [], order: prefs.order }, null);

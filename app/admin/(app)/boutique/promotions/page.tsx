@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { PageHeader } from "@/components/admin/ui";
 import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
@@ -8,13 +9,17 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ShopNav } from "../ShopNav";
 import { type Cap, type Listed, type Results, PromotionsBoard } from "./PromotionsBoard";
 
-export const metadata = { title: "Promotions" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Promotions") };
+}
 
 /**
  * Promotions (CON-80, ADR 0006). Owner and manager create, change and switch them; the accountant
  * reads them and their results. The owner alone moves the cap, below the database's 90 % ceiling.
  */
 export default async function Promotions() {
+  const t = await adminT();
   const me = await requireCan("catalogue.write", "reports.read");
   const sb = await supabaseServer();
   const [{ data: rows }, { data: limits }, results, products] = await Promise.all([
@@ -32,7 +37,7 @@ export default async function Promotions() {
 
   return (
     <>
-      <PageHeader title="Promotions" crumbs={[{ label: "Réglages boutique", href: "/admin/boutique" }]} subtitle="Une remise sur tout, sur une famille, sur des produits choisis ou sur le sur-mesure. Elle s'affiche partout sur le site et s'applique à la commande." />
+      <PageHeader title={t("Promotions")} crumbs={[{ label: "Réglages boutique", href: "/admin/boutique" }]} subtitle={t("Une remise sur tout, sur une famille, sur des produits choisis ou sur le sur-mesure. Elle s'affiche partout sur le site et s'applique à la commande.")} />
       <ShopNav here="/admin/boutique/promotions" />
       <PromotionsBoard
         // rendered on the server: the tabs and the badges agree with what the shop shows now

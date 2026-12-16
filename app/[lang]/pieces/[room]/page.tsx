@@ -6,6 +6,7 @@ import { Header } from "@/components/site/Header";
 import { type RoomSlug, roomPages, roomSlugs } from "@/lib/roomPages";
 import { roomSharePhoto, seoMeta } from "@/lib/seo";
 import { type Locale, dicts, locales } from "@/lib/site";
+import { breadcrumbLd, ldJson } from "@/lib/ld";
 
 type Props = { params: Promise<{ lang: string; room: string }> };
 
@@ -36,6 +37,11 @@ export default async function Page({ params }: Props) {
   const path = `/pieces/${room}`;
   return (
     <>
+      {/* the room page's place in the site, for search results (CON-206) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbLd([
+        { name: "Interya", path: `/${l}` },
+        { name: roomPages[l].rooms[room as RoomSlug].title, path: `/${l}${path}` },
+      ])) }} />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Header lang={l} path={path} />
       <main id="main" className="content-page">

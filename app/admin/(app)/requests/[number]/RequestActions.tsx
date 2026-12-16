@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { CalendarCheck, FileText, Flag, Mail, MessageCircle, Phone, PhoneIncoming } from "lucide-react";
 import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
@@ -28,6 +29,7 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
   /** no open quote and no order yet: "Faire un devis" is offered */
   canQuote: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState<"call" | "email" | null>(null);
   const [error, setError] = useState<string>();
   const [, run] = useTransition();
@@ -42,28 +44,28 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
   const primary =
     kind === "whatsapp" ? (
       <a className="btn btn-wa" href={whatsapp!} target="_blank" rel="noopener" data-reply="whatsapp" data-agent-confirm onClick={() => log("whatsapp")}>
-        {icon(MessageCircle)}Répondre sur WhatsApp
+        {icon(MessageCircle)}{t("Répondre sur WhatsApp")}
       </a>
     ) : kind === "call" ? (
-      <a className="btn" href={tel!} data-reply="call" onClick={() => setOpen("call")}>{icon(Phone)}Appeler</a>
+      <a className="btn" href={tel!} data-reply="call" onClick={() => setOpen("call")}>{icon(Phone)}{t("Appeler")}</a>
     ) : kind === "email" ? (
       emailOn
-        ? <button type="button" className="btn" data-reply="email" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>{icon(Mail)}Écrire un e-mail</button>
-        : <a className="btn" href={mailto!} data-reply="email" data-agent-confirm onClick={() => log("email")}>{icon(Mail)}Écrire un e-mail</a>
+        ? <button type="button" className="btn" data-reply="email" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>{icon(Mail)}{t("Écrire un e-mail")}</button>
+        : <a className="btn" href={mailto!} data-reply="email" data-agent-confirm onClick={() => log("email")}>{icon(Mail)}{t("Écrire un e-mail")}</a>
     ) : null;
 
   // everything else, in the order the team reaches for it
   const items: ActionMenuItem[] = [];
-  if (tel && kind !== "call") items.push({ id: "call", label: "Appeler", icon: icon(Phone), href: tel, onClick: () => setOpen("call") });
+  if (tel && kind !== "call") items.push({ id: "call", label: t("Appeler"), icon: icon(Phone), href: tel, onClick: () => setOpen("call") });
   if (email && kind !== "email") {
-    if (emailOn) items.push({ id: "email", label: "Écrire un e-mail", icon: icon(Mail), onClick: () => setOpen("email") });
-    else if (mailto) items.push({ id: "email", label: "Écrire un e-mail", icon: icon(Mail), href: mailto, onClick: () => log("email") });
+    if (emailOn) items.push({ id: "email", label: t("Écrire un e-mail"), icon: icon(Mail), onClick: () => setOpen("email") });
+    else if (mailto) items.push({ id: "email", label: t("Écrire un e-mail"), icon: icon(Mail), href: mailto, onClick: () => log("email") });
   }
-  if (tel) items.push({ id: "log-call", label: "Noter un appel déjà passé", icon: icon(PhoneIncoming), onClick: () => setOpen("call") });
+  if (tel) items.push({ id: "log-call", label: t("Noter un appel déjà passé"), icon: icon(PhoneIncoming), onClick: () => setOpen("call") });
   if (items.length) items.push({ type: "divider" });
-  if (canQuote) items.push({ id: "quote", label: "Faire un devis", icon: icon(FileText), onClick: quote });
-  items.push({ id: "visit", label: "Prendre rendez-vous", icon: icon(CalendarCheck), href: "#visite" });
-  items.push({ id: "status", label: "Changer le statut ou la personne", icon: icon(Flag), href: "#suivi" });
+  if (canQuote) items.push({ id: "quote", label: t("Faire un devis"), icon: icon(FileText), onClick: quote });
+  items.push({ id: "visit", label: t("Prendre rendez-vous"), icon: icon(CalendarCheck), href: "#visite" });
+  items.push({ id: "status", label: t("Changer le statut ou la personne"), icon: icon(Flag), href: "#suivi" });
 
   return (
     <>
@@ -77,10 +79,10 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
         <div className="row">
           {replyState}
           {tel && open !== "call" && (
-            <button type="button" className="link-btn link" data-log-call onClick={() => setOpen("call")}>Noter un appel déjà passé</button>
+            <button type="button" className="link-btn link" data-log-call onClick={() => setOpen("call")}>{t("Noter un appel déjà passé")}</button>
           )}
         </div>
-        {!kind && <p className="muted">Ce client n&apos;a laissé ni téléphone ni e-mail.</p>}
+        {!kind && <p className="muted">{t("Ce client n'a laissé ni téléphone ni e-mail.")}</p>}
         {error && <Alert kind="bad">{error}</Alert>}
         {open === "call" && <CallForm id={id} callBack={callBack} onDone={() => setOpen(null)} />}
         {open === "email" && <EmailForm id={id} to={email!} subject={subject} body={body} onDone={() => setOpen(null)} />}
@@ -90,6 +92,7 @@ export function RequestHeader({ id, title, subtitle, status, whatsapp, tel, emai
 }
 
 function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDone: () => void }) {
+  const t = useT();
   const [state, act, busy] = useActionState(logCall, start);
   const [outcome, setOutcome] = useState<Outcome | "">("");
   const first = useRef<HTMLInputElement>(null);
@@ -100,7 +103,7 @@ function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDo
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
-        <legend>Comment s&apos;est passé l&apos;appel ?</legend>
+        <legend>{t("Comment s'est passé l'appel ?")}</legend>
         <ChoiceCards
           name="outcome"
           value={outcome}
@@ -112,24 +115,25 @@ function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDo
       </fieldset>
       {outcome === "call_back" && (
         <label className="field">
-          <span>Rappeler le</span>
+          <span>{t("Rappeler le")}</span>
           <input type="datetime-local" name="remind_at" defaultValue={callBack} required />
         </label>
       )}
       <label className="field">
-        <span>Note <small>(facultatif)</small></span>
+        <span>{t("Note")} <small>{t("(facultatif)")}</small></span>
         <textarea name="note" rows={3} maxLength={4000} />
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn" disabled={busy || !outcome} data-agent-confirm>{busy ? "Enregistrement…" : "Noter l'appel"}</button>
-        <button type="button" className="btn btn-quiet" onClick={onDone}>Annuler</button>
+        <button className="btn" disabled={busy || !outcome} data-agent-confirm>{busy ? t("Enregistrement…") : t("Noter l'appel")}</button>
+        <button type="button" className="btn btn-quiet" onClick={onDone}>{t("Annuler")}</button>
       </div>
     </form>
   );
 }
 
 function EmailForm({ id, to, subject, body, onDone }: { id: string; to: string; subject: string; body: string; onDone: () => void }) {
+  const t = useT();
   const [state, act, busy] = useActionState(sendEmail, start);
   const text = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -145,25 +149,27 @@ function EmailForm({ id, to, subject, body, onDone }: { id: string; to: string; 
     <form action={act} className="panel stack" data-email-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
-      <p className="meta">À : {to}</p>
+      <p className="meta">{t("À : {to}", { to })}</p>
+
       <label className="field">
-        <span>Objet</span>
+        <span>{t("Objet")}</span>
         <input name="subject" defaultValue={subject} maxLength={200} required />
       </label>
       <label className="field">
-        <span>Message</span>
+        <span>{t("Message")}</span>
         <textarea ref={text} name="body" rows={8} defaultValue={body} maxLength={8000} required />
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn" disabled={busy} data-agent-confirm>{busy ? "Envoi…" : "Envoyer l'e-mail"}</button>
-        <button type="button" className="btn btn-quiet" onClick={onDone}>Annuler</button>
+        <button className="btn" disabled={busy} data-agent-confirm>{busy ? t("Envoi…") : t("Envoyer l'e-mail")}</button>
+        <button type="button" className="btn btn-quiet" onClick={onDone}>{t("Annuler")}</button>
       </div>
     </form>
   );
 }
 
 export function NoteForm({ id }: { id: string }) {
+  const t = useT();
   const [state, act, busy] = useActionState(addNote, start);
   return (
     // a new key after each saved note gives an empty field again
@@ -171,12 +177,12 @@ export function NoteForm({ id }: { id: string }) {
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <label className="field">
-        <span>Note interne</span>
-        <textarea name="body" rows={2} maxLength={4000} placeholder="Visible par l'équipe seulement" />
+        <span>{t("Note interne")}</span>
+        <textarea name="body" rows={2} maxLength={4000} placeholder={t("Visible par l'équipe seulement")} />
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn btn-quiet btn-small" disabled={busy} data-agent-confirm>{busy ? "Ajout…" : "Ajouter la note"}</button>
+        <button className="btn btn-quiet btn-small" disabled={busy} data-agent-confirm>{busy ? t("Ajout…") : t("Ajouter la note")}</button>
         {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
       </div>
     </form>
@@ -186,6 +192,7 @@ export function NoteForm({ id }: { id: string }) {
 export function StatusForm({ id, status, assigned, me, team }: {
   id: string; status: string; assigned: string; me: string; team: { id: string; name: string }[];
 }) {
+  const t = useT();
   const [state, act, busy] = useActionState(setStatus, start);
   return (
     // the page's new values replace the form after every save, including someone else's change
@@ -195,21 +202,21 @@ export function StatusForm({ id, status, assigned, me, team }: {
       <input type="hidden" name="was_status" value={status} />
       <input type="hidden" name="was_assigned" value={assigned} />
       <label className="field">
-        <span>Statut</span>
+        <span>{t("Statut")}</span>
         <select name="status" defaultValue={status}>
           {STATUSES.map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
         </select>
       </label>
       <label className="field">
-        <span>Qui s&apos;en occupe</span>
+        <span>{t("Qui s'en occupe")}</span>
         <select name="assigned_to" defaultValue={assigned}>
-          <option value="">Personne</option>
+          <option value="">{t("Personne")}</option>
           {team.map((p) => <option key={p.id} value={p.id}>{p.id === me ? `${p.name} (moi)` : p.name}</option>)}
         </select>
       </label>
       {state.error && <Alert kind="bad">{state.error}</Alert>}
       <div className="row">
-        <button className="btn btn-quiet" disabled={busy} data-agent-confirm>{busy ? "Enregistrement…" : "Enregistrer"}</button>
+        <button className="btn btn-quiet" disabled={busy} data-agent-confirm>{busy ? t("Enregistrement…") : t("Enregistrer")}</button>
         {state.ok && <span className="msg-ok" role="status">{state.ok}</span>}
       </div>
     </form>

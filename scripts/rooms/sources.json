@@ -276,6 +276,13 @@
       "res": "1k",
       "licence": "CC0",
       "url": "https://polyhaven.com/a/coffee_table_round_01"
+    },
+    "wooden_display_shelves_01": {"from":"polyhaven","res":"1k","licence":"CC0","url":"https://polyhaven.com/a/wooden_display_shelves_01"},
+    "BarberShopChair_01": {
+      "from": "polyhaven",
+      "res": "1k",
+      "licence": "CC0",
+      "url": "https://polyhaven.com/a/BarberShopChair_01"
     }
   },
   "textures": {

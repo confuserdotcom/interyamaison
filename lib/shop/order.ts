@@ -7,6 +7,7 @@ import { resolveConfiguration } from "./rules";
 import { type Priced, type Quote, priceFor } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
+import { photoRef } from "@/lib/uploads/photo";
 
 /** one row of the order: a catalogue piece, or a piece drawn in the studio */
 export type CartLine = {
@@ -90,6 +91,10 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   const rest: CartLine = { ...line };
   delete rest.was;
   delete rest.promo;
+  // only a client photo the site stored travels with an order, by its site address (CON-209)
+  const photo = photoRef(line.upload);
+  if (photo) rest.upload = photo;
+  else delete rest.upload;
   const keep = (q: Quote) => (q.promotion ? { unit: q.unit, was: q.was, promo: q.promotion } : { unit: q.unit });
   if (line.kind === "product") {
     const p = products.find((x) => x.slug === line.slug && x.active !== false);

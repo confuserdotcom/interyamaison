@@ -387,6 +387,25 @@ current one.
   `MeshReflectorMaterial` draws every frame; merge the code room's static meshes that share a
   material (the bath's tiles and fittings, the salon's stations); then put `budget.mjs` in CI.
 
+- **Every room within budget (CON-114, 2026-12-15).** Before: tier 0 at 84 to 107 calls (budget
+  80), tier 1 at 119 to 146 (budget 120). After, on a zoom frame: tier 0 at 21 to 35, tier 1 at 88
+  to 114, tier 2 at 85 to 111. Four changes, none of which changes the still picture:
+  - The sun's shadow map is redrawn only when something in the room moves, turns, appears or
+    hides, never for the camera alone (`SunShadow` in `Scene.tsx`, `lib/scenePose.ts`). Why the
+    first attempt broke: other passes hide meshes for themselves and put them back (the mirror
+    hides its own glass, which casts a shadow; N8AO's transparency passes hide every opaque mesh),
+    so the room looked changed on every frame, or stale. The room is now looked at once per frame,
+    in the first pass that can draw shadows.
+  - The mirror's glass is our own `MirrorGlass` (drei's reflector cut down to a sharp mirror). Its
+    reflection pass skips every mesh lying wholly behind the glass's plane (the wall it hangs on,
+    the measuring lines, a shelf beside it): the tilted near plane dropped their pixels anyway,
+    but each still cost a draw call (about 12 in the bath).
+  - `reflectStatic` is read: at tier 0 the reflection is held while the camera moves and redrawn
+    160 ms after it stops. This is the one visible change, on tier 0 only, during a move.
+  - The measuring lines are one mesh instead of six.
+  Merging the code rooms' meshes was not needed: their meshes nearly all have a material of their
+  own. `budget.mjs` in CI is still to do.
+
 - **Shadows and the night, redone (3D review, 2026-12-03).** The hard shadow seen in the bedroom
   was the sun patch: a flat, additive polygon with a cut edge. It now fades in over a penumbra
   traced back to the window, wider the further the light travels and wider with a low sun. The

@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import type { ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectItemIndicator, SelectItemText, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { Check, ChevronDown } from "lucide-react";
@@ -28,7 +29,7 @@ export function SelectField({
   placeholder,
   required,
   disabled,
-  lang = "fr",
+  lang: forcedLang,
   triggerProps,
   className,
 }: {
@@ -48,6 +49,7 @@ export function SelectField({
   triggerProps?: Record<`data-${string}`, string | boolean | undefined>;
   className?: string;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = kitText(lang);
   return (
     <FormField label={label} hint={hint} error={error} name={name} className={className}>

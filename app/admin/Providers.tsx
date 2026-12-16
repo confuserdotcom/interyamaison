@@ -11,25 +11,16 @@ import frFR from "@astryxdesign/core/locales/fr-FR.generated.js";
 import { interyaTheme } from "@/lib/admin/astryx/built/interya";
 import { Toaster } from "@/components/admin/ui/toast";
 import { type AdminLang, langCookie } from "@/lib/admin/lang";
+import { LangContext, useAdminLang, useT } from "@/lib/admin/lang-context";
 import { saveLang } from "@/lib/admin/prefsActions";
 import { type Theme as AdminTheme, themeCookie } from "@/lib/admin/theme";
+
+export { useAdminLang, useT };
 
 const ThemeChoice = createContext<{ theme: AdminTheme; setTheme: (t: AdminTheme) => void }>({ theme: "system", setTheme: () => {} });
 
 /** the profile's theme choice and the way to change it (user menu, Plus page) */
 export const useThemeChoice = () => useContext(ThemeChoice);
-
-type LangChoice = {
-  lang: AdminLang;
-  /** the person picks a language: saved on their row and this device, the page redrawn in it */
-  setLang: (l: AdminLang) => Promise<boolean>;
-  /** this device catches up with a choice made elsewhere: cookie and redraw, nothing saved */
-  adopt: (l: AdminLang) => void;
-};
-const LangChoice = createContext<LangChoice>({ lang: "fr", setLang: async () => true, adopt: () => {} });
-
-/** the admin language (CON-97): every client part reads it here */
-export const useAdminLang = () => useContext(LangChoice);
 
 /** Astryx's own words (skip link, close, menus, dates) in the admin language */
 const astryx = (locale: string, messages: typeof en) => ({ locale, messages: { [locale]: messages } });
@@ -77,7 +68,7 @@ export function AdminProviders({ mode, lang: firstLang, children }: { mode: Admi
     document.cookie = themeCookie(t);
   }, []);
   return (
-    <LangChoice value={{ lang, setLang, adopt }}>
+    <LangContext value={{ lang, setLang, adopt }}>
     <ThemeChoice.Provider value={{ theme, setTheme }}>
       <Theme theme={interyaTheme} mode={theme}>
         <InternationalizationProvider locale={ASTRYX[lang].locale} messages={ASTRYX[lang].messages}>
@@ -87,6 +78,6 @@ export function AdminProviders({ mode, lang: firstLang, children }: { mode: Admi
         </InternationalizationProvider>
       </Theme>
     </ThemeChoice.Provider>
-    </LangChoice>
+    </LangContext>
   );
 }

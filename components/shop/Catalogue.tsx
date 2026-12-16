@@ -6,6 +6,7 @@ import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProducts } from "@/lib/shop/data";
+import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
 import { FilterSheet } from "./FilterSheet";
 import { ProductCard } from "./ProductCard";
@@ -49,6 +50,15 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
 
   return (
     <div className="cat-page">
+      {/* the category's place in the site and the pieces it lists, for search results (CON-206) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson([
+        breadcrumbLd([
+          { name: "Interya", path: home },
+          { name: t.nav.shop, path: `${home}/catalogue` },
+          ...(here ? [{ name: here.name[lang], path: base }] : []),
+        ]),
+        itemListLd(here?.name[lang] ?? t.nav.shop, list.map((p) => ({ name: p.name, path: `${home}/produit/${p.slug}` }))),
+      ]) }} />
       <header className="cat-hero">
         <span className="cat-hero-pic" data-parallax="0.15">
           <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes="100vw" priority />

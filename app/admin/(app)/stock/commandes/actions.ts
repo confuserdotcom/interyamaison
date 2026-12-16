@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCan } from "@/lib/auth/session";
@@ -29,8 +30,8 @@ export async function savePurchase(prev: PurchaseState, f: FormData): Promise<Pu
   const values: PurchaseTyped = { supplier: s("supplier"), expected: s("expected"), note: s("note"), lines: rows };
   if (id && !UUID.test(id)) return { seq, error: purchaseRefusal({ message: "not_found" }), values };
   if (!UUID.test(values.supplier)) return { seq, error: purchaseRefusal({ message: "supplier_needed" }), values };
-  if (values.expected && !DAY.test(values.expected)) return { seq, error: "La date n'est pas valable.", values };
-  if (values.note.length > 500) return { seq, error: "La note fait 500 caractères au plus.", values };
+  if (values.expected && !DAY.test(values.expected)) return { seq, error: fr("La date n'est pas valable."), values };
+  if (values.note.length > 500) return { seq, error: fr("La note fait 500 caractères au plus."), values };
   const r = parseLines(rows);
   if ("error" in r) return { seq, error: r.error, row: r.row, values };
   const sb = await supabaseServer();
@@ -81,7 +82,7 @@ export async function receivePurchase(number: string, got: { line: string; qty: 
     if (!UUID.test(g.line)) return { error: purchaseRefusal({ message: "bad_lines" }) };
     if (!g.qty.trim()) continue;
     const q = parseQty(g.qty);
-    if (q === null) return { error: "Écrivez une quantité, par exemple 10 ou 2,5." };
+    if (q === null) return { error: fr("Écrivez une quantité, par exemple 10 ou 2,5.") };
     if (q > 0) lines.push({ line: g.line, qty: q });
   }
   if (!lines.length) return { error: purchaseRefusal({ message: "nothing_received" }) };
@@ -101,7 +102,7 @@ export async function countStock(counts: { material: string; qty: string }[], re
     if (!c.qty.trim()) continue;
     if (!UUID.test(c.material)) return { error: purchaseRefusal({ message: "not_found" }) };
     const q = parseQty(c.qty);
-    if (q === null) return { error: "Une quantité n'est pas un nombre : écrivez par exemple 12 ou 2,5." };
+    if (q === null) return { error: fr("Une quantité n'est pas un nombre : écrivez par exemple 12 ou 2,5.") };
     list.push({ material: c.material, qty: q });
   }
   if (!list.length) return { error: purchaseRefusal({ message: "nothing_counted" }) };

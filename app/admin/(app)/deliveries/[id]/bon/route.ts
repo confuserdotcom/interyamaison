@@ -1,3 +1,5 @@
+import { adminT } from "@/lib/admin/lang-server";
+import type { T } from "@/lib/admin/i18n";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDateTime, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
@@ -9,17 +11,18 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const missing = () => new Response("Livraison introuvable.", { status: 404 });
+const missing = (t: T) => new Response(t("Livraison introuvable."), { status: 404 });
 
 /** the delivery note (bon de livraison): printed and taped to the parcel, or shown to the client */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   await requireCan("deliveries.read");
+  const t = await adminT();
   const { id } = await params;
-  if (!UUID.test(id)) return missing();
+  if (!UUID.test(id)) return missing(t);
   const sb = await supabaseServer();
   const { data: d } = await sb.from("deliveries")
     .select("*, delivery_items(item_id), orders(id, number, clients(name, phone, city))").eq("id", id).maybeSingle();
-  if (!d?.orders?.clients || d.status === "cancelled") return missing();
+  if (!d?.orders?.clients || d.status === "cancelled") return missing(t);
   const o = d.orders, c = o.clients!;
   const ids = d.delivery_items.map((x) => x.item_id);
   const [{ data: items }, { data: money }, b] = await Promise.all([

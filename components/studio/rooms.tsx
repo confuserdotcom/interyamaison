@@ -2,13 +2,14 @@
 
 import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { type DecorId, type FloorId, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
+import { type DecorId, type FloorId, ROOMS, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
 import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
+import { isTemplate, stationCopies } from "@/lib/stations";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 import { JapandiLiving, JapandiShell } from "./japandi";
@@ -431,7 +432,8 @@ function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
   const decor = useContext(DecorCtx);
   const pieces = set.pieces;
   // every piece fades in with the set; the everyday "lived-" ones only draw when the room is lived in
-  const drawn = useMemo(() => (decor === "lived" ? pieces : pieces.filter((o) => !o.name.startsWith("lived-"))), [pieces, decor]);
+  // a station template (the salon chair) is not drawn where it was built: Salon() copies it under each mirror
+  const drawn = useMemo(() => pieces.filter((o) => !isTemplate(o) && (decor === "lived" || !o.name.startsWith("lived-"))), [pieces, decor]);
   const mats = useMemo(() => materialsOf(pieces), [pieces]);
   const fade = useRef<{ t0: number | null; done: boolean }>({ t0: null, done: false });
   useLayoutEffect(() => {
@@ -748,12 +750,28 @@ function Office({ dress = null, ...props }: SetProps & { dress?: Dress }) {
   );
 }
 
-/** One styling station per mirror: a chair in front of each. */
-function Salon({ xs, dress = null, ...props }: SetProps & { xs: number[]; dress?: Dress }) {
+/**
+ * One styling station per mirror: a chair in front of each, the counter running the wall
+ * (lib/placement.ts furnitureOf: 10 cm short of each end, its top at the room's surface).
+ * clear: half a mirror's width, in m, when the mirrors stand on the counter: the bottles and
+ * the comb move out of their way, and go where no room is left beside them.
+ */
+function Salon({ xs, clear = 0, dress = null, onSet, ...props }: SetProps & { xs: number[]; clear?: number; dress?: Dress }) {
   const t = dress ? STYLE_TONES[dress] : null;
+  // the real styling chair, copied from the set under each mirror; the chair drawn in code stands
+  // in until the set has faded in, and for a set file built before it had one (CON-128)
+  const [shown, setShown] = useState(false);
+  const onShown = useCallback((v: boolean) => { setShown(v); onSet?.(v); }, [onSet]);
+  const chairs = useMemo(() => (props.set ? stationCopies(props.set.pieces, xs) : []), [props.set, xs]);
+  const real = chairs.length > 0;
+  const { W } = useRoomSize();
+  const top = ROOMS.salon.surface / 100;
+  const free = (x: number, r: number) => !clear || xs.every((m) => Math.abs(x - m) >= clear + r + 0.02);
+  const aside = (x: number, side: number, near: number) => x + side * Math.max(near, clear ? clear + 0.06 : 0);
   return (
     <WithSet
       {...props}
+      onSet={onShown}
       code={t ? (
         <>
           <Box at={[-1.4, 0.3, 4.95]} size={[2.0, 0.6, 0.85]} color={t.sheet} rough={0.9} />
@@ -772,22 +790,28 @@ function Salon({ xs, dress = null, ...props }: SetProps & { xs: number[]; dress?
         </>
       )}
     >
-      <Box at={[0, 0.8, 0.17]} size={[5.6, 0.045, 0.32]} color={C.walnut} rough={0.5} />
-      <Box at={[0, 0.5, 0.05]} size={[5.6, 0.6, 0.06]} color={C.walnut} rough={0.6} />
-      {xs.map((x, i) => (
+      <Box at={[0, top - 0.0225, 0.17]} size={[W - 0.2, 0.045, 0.32]} color={C.walnut} rough={0.5} />
+      <Box at={[0, (top - 0.045) / 2, 0.05]} size={[W - 0.2, top - 0.045, 0.06]} color={C.walnut} rough={0.6} />
+      {xs.map((x, i) => {
+        const tall = aside(x, -1, 0.22), short = aside(x, -1, 0.13) + (clear ? -0.09 : 0), comb = aside(x, 1, 0.2) + (clear ? 0.04 : 0);
+        return (
         <group key={i}>
-          <Cyl at={[x - 0.22, 0.9, 0.17]} r={0.035} h={0.16} color={[C.blush, C.sky, C.butter, C.sage][i % 4]} />
-          <Cyl at={[x - 0.13, 0.88, 0.2]} r={0.028} h={0.12} color={C.white} />
-          <Box at={[x + 0.2, 0.84, 0.17]} size={[0.2, 0.03, 0.12]} color={C.ink} />
-          {/* the chair */}
+          {free(tall, 0.035) && <Cyl at={[tall, top + 0.08, 0.17]} r={0.035} h={0.16} color={[C.blush, C.sky, C.butter, C.sage][i % 4]} />}
+          {free(short, 0.028) && <Cyl at={[short, top + 0.06, 0.2]} r={0.028} h={0.12} color={C.white} />}
+          {free(comb, 0.1) && <Box at={[comb, top + 0.015, 0.17]} size={[0.2, 0.03, 0.12]} color={C.ink} />}
+          {/* the chair drawn in code, until the real one has faded in */}
+          {(!real || !shown) && <>
           <Cyl at={[x, 0.02, 1.05]} r={0.28} h={0.04} color={C.ink} metal={0.7} rough={0.4} />
           <Cyl at={[x, 0.24, 1.05]} r={0.04} h={0.42} color={C.brass} metal={1} rough={0.35} />
           <Soft at={[x, 0.5, 1.05]} size={[0.52, 0.12, 0.5]} color={C.ink} r={0.05} />
           <Soft at={[x, 0.8, 1.29]} size={[0.5, 0.5, 0.08]} color={C.ink} r={0.035} />
           <Box at={[x - 0.28, 0.66, 1.05]} size={[0.05, 0.05, 0.42]} color={C.brass} rough={0.4} />
           <Box at={[x + 0.28, 0.66, 1.05]} size={[0.05, 0.05, 0.42]} color={C.brass} rough={0.4} />
+          </>}
         </group>
-      ))}
+        );
+      })}
+      {chairs.map((o) => <primitive key={o.uuid} object={o} />)}
       {/* globe lights above the stations */}
       {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
       <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
@@ -810,6 +834,9 @@ function Shop(props: SetProps) {
           {[0.9, 1.4, 1.9].map((y) => <Box key={y} at={[-W / 2 + 0.25, y, 2.6]} size={[0.45, 0.035, 1.5]} color={C.ink} rough={0.5} />)}
           {[0.9, 1.4, 1.9].map((y, i) => <Box key={y} at={[-W / 2 + 0.25, y + 0.09, 2.3 + i * 0.3]} size={[0.26, 0.14, 0.36]} color={clothes[i]} />)}
           <Plant at={[2.6, 0, 1.8]} s={0.8} />
+          {/* display shelves at the front of the left wall */}
+          {[0.35, 0.8, 1.25, 1.7].map((y) => <Box key={y} at={[-W / 2 + 0.2, y, 0.95]} size={[0.36, 0.03, 0.9]} color={C.oak} rough={0.6} />)}
+          {[0.5, 1.4].map((z) => <Box key={z} at={[-W / 2 + 0.2, 0.85, z]} size={[0.36, 1.7, 0.03]} color={C.oak} rough={0.6} />)}
         </>
       }
     >
@@ -842,11 +869,12 @@ const LOOK: Record<RoomId, { window: WindowKind; mood: Mood }> = {
 export const moodOf = (room: RoomId) => LOOK[room].mood;
 
 /**
- * The room around the mirror. xs: centre of each mirror, in metres. setUrl: the room's real
+ * The room around the mirror. xs: centre of each mirror, in metres; clear: half a mirror's width,
+ * in metres, when it stands on the furniture (0 when it hangs). setUrl: the room's real
  * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
  */
-export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, setUrl = null, onSet }: {
-  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; setUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, setUrl = null, onSet }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; setUrl?: string | null; onSet?: (shown: boolean) => void;
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
@@ -864,7 +892,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
       {room === "bath" && <Bath set={set} onSet={onSet} dress={dress} />}
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
       {room === "office" && <Office set={set} onSet={onSet} dress={dress} />}
-      {room === "salon" && <Salon xs={xs} set={set} onSet={onSet} dress={dress} />}
+      {room === "salon" && <Salon xs={xs} clear={clear} set={set} onSet={onSet} dress={dress} />}
       {room === "shop" && <Shop set={set} onSet={onSet} />}
     </Shell>
     </DecorCtx.Provider>

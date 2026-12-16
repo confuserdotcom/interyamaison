@@ -1,3 +1,4 @@
+import { fr } from "@/lib/admin/i18n/core";
 import { type CategoryId, type ConfigType, type Img, type OptionGroup, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
 import { checkOptions } from "@/lib/shop/choices";
 import { checkRules, rulesToText, textToRules } from "@/lib/shop/rules";
@@ -100,19 +101,19 @@ export type Parsed = { ok: true; product: Product; position: number } | { ok: fa
 
 export function parseProduct(v: ProductValues): Parsed {
   const e: Record<string, string> = {};
-  if (!/^[a-z0-9-]{2,80}$/.test(v.slug)) e.slug = "Minuscules, chiffres et tirets seulement (ex. miroir-arche-laiton).";
-  if (!v.name.trim()) e.name = "Donnez un nom à la pièce.";
-  if (!categoryIds.includes(v.category as CategoryId)) e.category = "Choisissez une famille.";
-  if (!v.kind_fr.trim() || !v.kind_en.trim()) e.kind_fr = "Le type, en français et en anglais.";
-  if (!v.description_fr.trim() || !v.description_en.trim()) e.description_fr = "La description, en français et en anglais.";
+  if (!/^[a-z0-9-]{2,80}$/.test(v.slug)) e.slug = fr("Minuscules, chiffres et tirets seulement (ex. miroir-arche-laiton).");
+  if (!v.name.trim()) e.name = fr("Donnez un nom à la pièce.");
+  if (!categoryIds.includes(v.category as CategoryId)) e.category = fr("Choisissez une famille.");
+  if (!v.kind_fr.trim() || !v.kind_en.trim()) e.kind_fr = fr("Le type, en français et en anglais.");
+  if (!v.description_fr.trim() || !v.description_en.trim()) e.description_fr = fr("La description, en français et en anglais.");
 
   const variants = lines(v.variants).map(split).map(([id, fr, en, price, dfr, den]) => ({
     id, label: { fr: fr ?? "", en: en || fr || "" }, price: Number(price), dims: { fr: dfr || fr || "", en: den || dfr || en || "" },
   }));
-  if (!variants.length || variants.some((x) => !x.id || !x.label.fr || !Number.isFinite(x.price) || x.price <= 0)) e.variants = "Au moins une taille : id | libellé FR | libellé EN | prix | dimensions FR | dimensions EN.";
+  if (!variants.length || variants.some((x) => !x.id || !x.label.fr || !Number.isFinite(x.price) || x.price <= 0)) e.variants = fr("Au moins une taille : id | libellé FR | libellé EN | prix | dimensions FR | dimensions EN.");
 
   const finishes = lines(v.finishes).map(split).map(([id, fr, en, swatch, delta]) => ({ id, label: { fr: fr ?? "", en: en || fr || "" }, swatch: swatch || "#cccccc", delta: Number(delta) || 0 }));
-  if (finishes.some((f) => !f.id || !f.label.fr)) e.finishes = "Chaque finition : id | libellé FR | libellé EN | couleur | supplément.";
+  if (finishes.some((f) => !f.id || !f.label.fr)) e.finishes = fr("Chaque finition : id | libellé FR | libellé EN | couleur | supplément.");
 
   const options = textToOptions(v.options);
   if (options.error) e.options = options.error;
@@ -129,7 +130,7 @@ export function parseProduct(v: ProductValues): Parsed {
   const images = read.filter((i): i is Img => typeof i !== "string");
   const bad = read.find((i): i is string => typeof i === "string");
   if (bad) e.images = bad;
-  else if (!images.length || images.some((i) => !/^(\/|https:\/\/)/.test(i.src))) e.images = "Au moins une photo (téléversez-la ou collez son adresse).";
+  else if (!images.length || images.some((i) => !/^(\/|https:\/\/)/.test(i.src))) e.images = fr("Au moins une photo (téléversez-la ou collez son adresse).");
   else {
     // ADR 0013: every picture names only choices this product offers, once per shot
     const problems = checkImages({ variants, finishes, options: options.groups, images });
@@ -138,7 +139,7 @@ export function parseProduct(v: ProductValues): Parsed {
 
   const materials = lines(v.materials).map(split).map(([fr, en]) => ({ fr, en: en || fr }));
   const lead: [number, number] = [Number(v.lead_min), Number(v.lead_max)];
-  if (!(lead[0] >= 0 && lead[1] >= lead[0] && lead[1] < 120)) e.lead_min = "Délai en jours ouvrés : minimum puis maximum.";
+  if (!(lead[0] >= 0 && lead[1] >= lead[0] && lead[1] < 120)) e.lead_min = fr("Délai en jours ouvrés : minimum puis maximum.");
   const rooms = v.rooms.filter((r) => roomSlugs.includes(r as never)) as Product["rooms"];
   const config: Product["config"] = v.config_type && configTypes.includes(v.config_type as ConfigType) ? { type: v.config_type as ConfigType, query: v.config_query.trim() } : undefined;
 

@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDateTime } from "@/lib/admin/time";
 import type { FactsValues } from "@/lib/admin/factsForm";
@@ -5,9 +6,13 @@ import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { FactsForm } from "./FactsForm";
 
-export const metadata = { title: "Réglages" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Réglages") };
+}
 
 export default async function Settings() {
+  const t = await adminT();
   await requireCan("automations", "users.manage", "company.manage");
   const sb = await supabaseServer();
   const { data: row, error } = await sb.from("business_facts").select("*").eq("id", 1).single();
@@ -23,6 +28,6 @@ export default async function Settings() {
     maps_url: row.maps_url ?? "", facebook: row.facebook ?? "", instagram: row.instagram ?? "", tiktok: row.tiktok ?? "",
     week: JSON.stringify(row.week),
   };
-  const last = row.updated_by ? `Dernière modification le ${formatDateTime(row.updated_at)} par ${who?.full_name ?? "un ancien membre"}.` : null;
+  const last = row.updated_by ? t("Dernière modification le {date} par {who}.", { date: formatDateTime(row.updated_at), who: who?.full_name ?? t("un ancien membre") }) : null;
   return <FactsForm initial={values} version={row.version} last={last} />;
 }

@@ -6,6 +6,7 @@ export const SHELL_TEXT = {
   fr: {
     unanswered: (n: number) => `, ${n} sans réponse`,
     fold: (what: string) => `Replier ${what}`,
+    holdsHere: "La page ouverte est dans cette section, elle reste dépliée",
     unfold: (what: string) => `Déplier ${what}`,
     foldMenu: "Replier le menu ( [ )",
     unfoldMenu: "Déplier le menu ( [ )",
@@ -28,6 +29,7 @@ export const SHELL_TEXT = {
   en: {
     unanswered: (n: number) => `, ${n} unanswered`,
     fold: (what: string) => `Collapse ${what}`,
+    holdsHere: "The open page is in this section, so it stays expanded",
     unfold: (what: string) => `Expand ${what}`,
     foldMenu: "Collapse the menu ( [ )",
     unfoldMenu: "Expand the menu ( [ )",

@@ -5,6 +5,7 @@ export const neonFonts = ["script", "sans", "serif", "arabic"] as const;
 export type NeonFont = (typeof neonFonts)[number];
 import { type NeonColor, TUBES, TUBE_IDS, neonHex, parseNeonColor } from "@/lib/neon/spectrum";
 import { toCurrentLink } from "@/lib/linkVersion";
+import { photoRef } from "@/lib/uploads/photo";
 
 export type { NeonColor };
 /** every named colour (the tubes and the colour-changing one); any "#rrggbb" is allowed too */
@@ -58,7 +59,8 @@ const num = (v: string | null, d: number) => (v !== null && v !== "" && Number.i
 /** only our own uploads, site images, or the picture kept in this browser ("session") may be drawn on a wall */
 /** a picture in the site's public storage (a client's upload): the only outside address a link may carry */
 export const STORED_IMAGE_RE = /^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\//;
-const safeImage = (v: string | null) => (v && (v === "session" || /^\/[\w\-/.]+$/.test(v) || STORED_IMAGE_RE.test(v)) ? v : undefined);
+// a client photo's old public address is read as its site address: the bucket is private now (CON-209)
+const safeImage = (v: string | null) => photoRef(v) ?? (v && (v === "session" || /^\/[\w\-/.]+$/.test(v) || STORED_IMAGE_RE.test(v)) ? v : undefined);
 
 export function defaultPiece(kind: PieceKind): PieceSpec {
   switch (kind) {

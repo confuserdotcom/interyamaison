@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { requireCan } from "@/lib/auth/session";
 import { refusal } from "@/lib/quotes/labels";
@@ -19,13 +20,13 @@ export async function extendClientLink(prev: LinkActState, f: FormData): Promise
   await requireCan("pricing.override");
   const seq = prev.seq + 1;
   const id = String(f.get("link") ?? "");
-  if (!UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };
+  if (!UUID.test(id)) return { seq, error: fr("Ce lien n'existe plus.") };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("extend_client_link", { p_link: id, p_days: 90 });
   if (error) return { seq, error: refusal(error, formatMAD) };
   const p = back(f);
   if (p) revalidatePath(p);
-  return { seq, ok: "Lien prolongé de 90 jours." };
+  return { seq, ok: fr("Lien prolongé de 90 jours.") };
 }
 
 /** manager: the old link stops at once, the thread gets a new one */
@@ -33,11 +34,11 @@ export async function resetClientLink(prev: LinkActState, f: FormData): Promise<
   await requireCan("pricing.override");
   const seq = prev.seq + 1;
   const id = String(f.get("link") ?? "");
-  if (!UUID.test(id)) return { seq, error: "Ce lien n'existe plus." };
+  if (!UUID.test(id)) return { seq, error: fr("Ce lien n'existe plus.") };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("reset_client_link", { p_link: id });
   if (error) return { seq, error: refusal(error, formatMAD) };
   const p = back(f);
   if (p) revalidatePath(p);
-  return { seq, ok: "Nouveau lien prêt : l'ancien ne marche plus. Envoyez le nouveau au client." };
+  return { seq, ok: fr("Nouveau lien prêt : l'ancien ne marche plus. Envoyez le nouveau au client.") };
 }

@@ -1,3 +1,4 @@
+import { fr } from "@/lib/admin/i18n/core";
 // Purchase orders to suppliers and the stock count: labels, what the forms send, and what to order.
 // Pure, no database.
 
@@ -5,7 +6,7 @@ import { parseMAD } from "@/lib/money";
 import { type Need, type Unit, parseQty, qtyLabel } from "./bom";
 
 export const PURCHASE_STATUS = {
-  draft: "Brouillon", sent: "Envoyé", partial: "Reçu en partie", received: "Reçu", cancelled: "Annulé",
+  draft: fr("Brouillon"), sent: fr("Envoyé"), partial: fr("Reçu en partie"), received: fr("Reçu"), cancelled: fr("Annulé"),
 } as const;
 export type PurchaseStatus = keyof typeof PURCHASE_STATUS;
 export const isPurchaseStatus = (v: unknown): v is PurchaseStatus => typeof v === "string" && v in PURCHASE_STATUS;
@@ -24,19 +25,19 @@ export function parseLines(rows: LineIn[]): { lines: LineOut[] } | { error: stri
   const seen = new Set<string>();
   for (const [i, r] of rows.entries()) {
     if (!r.material && !r.qty.trim() && !r.cost.trim()) continue;
-    if (!UUID.test(r.material)) return { error: "Choisissez le matériau de chaque ligne.", row: i };
-    if (seen.has(r.material)) return { error: "Un matériau apparaît deux fois : regroupez les quantités sur une ligne.", row: i };
+    if (!UUID.test(r.material)) return { error: fr("Choisissez le matériau de chaque ligne."), row: i };
+    if (seen.has(r.material)) return { error: fr("Un matériau apparaît deux fois : regroupez les quantités sur une ligne."), row: i };
     seen.add(r.material);
     const q = parseQty(r.qty);
-    if (!q) return { error: "Écrivez une quantité, par exemple 10 ou 2,5.", row: i };
+    if (!q) return { error: fr("Écrivez une quantité, par exemple 10 ou 2,5."), row: i };
     let c: number | null = null;
     if (r.cost.trim()) {
       c = parseMAD(r.cost);
-      if (c === null) return { error: "Écrivez le prix à l'unité, par exemple 180 ou 180,50.", row: i };
+      if (c === null) return { error: fr("Écrivez le prix à l'unité, par exemple 180 ou 180,50."), row: i };
     }
     out.push({ material: r.material, qty: q, cost_c: c });
   }
-  if (!out.length) return { error: "Ajoutez au moins une ligne." };
+  if (!out.length) return { error: fr("Ajoutez au moins une ligne.") };
   if (out.length > 100) return { error: "100 lignes au plus par bon." };
   return { lines: out };
 }
@@ -83,21 +84,21 @@ export function purchaseMessage(p: {
 
 export function purchaseRefusal(e: { message?: string } | null | undefined): string {
   switch (e?.message) {
-    case "manager_only": return "Seul le gérant peut faire cela.";
-    case "stale": return "Quelqu'un vient de modifier ce bon. Rechargez la page, puis refaites votre changement.";
-    case "supplier_needed": return "Choisissez le fournisseur.";
-    case "lines_needed": return "Ajoutez au moins une ligne.";
-    case "bad_lines": return "Une ligne n'est pas valable : un matériau a peut-être été archivé. Rechargez la page.";
-    case "bad_qty": return "Une quantité n'est pas valable.";
-    case "bad_cost": return "Un prix n'est pas valable.";
-    case "not_draft": return "Ce bon est déjà envoyé : il ne se modifie plus.";
-    case "purchase_closed": return "Ce bon est reçu ou annulé.";
-    case "nothing_received": return "Écrivez au moins une quantité reçue.";
-    case "reason_needed": return "Écrivez la raison : elle reste dans l'historique.";
-    case "nothing_counted": return "Écrivez au moins une quantité comptée.";
-    case "not_found": return "Cette fiche n'existe plus. Rechargez la page.";
-    case "bad_purchase": return "Une valeur n'est pas valable. Vérifiez la date et la note.";
-    default: return "Ça n'a pas marché. Réessayez dans un instant.";
+    case "manager_only": return fr("Seul le gérant peut faire cela.");
+    case "stale": return fr("Quelqu'un vient de modifier ce bon. Rechargez la page, puis refaites votre changement.");
+    case "supplier_needed": return fr("Choisissez le fournisseur.");
+    case "lines_needed": return fr("Ajoutez au moins une ligne.");
+    case "bad_lines": return fr("Une ligne n'est pas valable : un matériau a peut-être été archivé. Rechargez la page.");
+    case "bad_qty": return fr("Une quantité n'est pas valable.");
+    case "bad_cost": return fr("Un prix n'est pas valable.");
+    case "not_draft": return fr("Ce bon est déjà envoyé : il ne se modifie plus.");
+    case "purchase_closed": return fr("Ce bon est reçu ou annulé.");
+    case "nothing_received": return fr("Écrivez au moins une quantité reçue.");
+    case "reason_needed": return fr("Écrivez la raison : elle reste dans l'historique.");
+    case "nothing_counted": return fr("Écrivez au moins une quantité comptée.");
+    case "not_found": return fr("Cette fiche n'existe plus. Rechargez la page.");
+    case "bad_purchase": return fr("Une valeur n'est pas valable. Vérifiez la date et la note.");
+    default: return fr("Ça n'a pas marché. Réessayez dans un instant.");
   }
 }
 

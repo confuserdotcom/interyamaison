@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
@@ -20,7 +21,7 @@ const refresh = (number: string) => {
 /** tick or untick a workshop step; the order may move on by itself, and the client hears of it */
 export async function tickStep(step: string, done: boolean): Promise<{ error?: string; moved?: string }> {
   await requireCan("production.work");
-  if (typeof step !== "string" || !UUID.test(step) || typeof done !== "boolean") return { error: "Cette étape n'existe plus." };
+  if (typeof step !== "string" || !UUID.test(step) || typeof done !== "boolean") return { error: fr("Cette étape n'existe plus.") };
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("tick_step", { p_step: step, p_done: done });
   if (error || !data) return { error: refusal(error, formatMAD) };
@@ -40,12 +41,12 @@ export async function setItemSteps(_: StepsState, f: FormData): Promise<StepsSta
   await requireCan("production.work");
   const seq = Number(f.get("seq") ?? 0) + 1;
   const item = f.get("item"), number = String(f.get("number") ?? "");
-  if (typeof item !== "string" || !UUID.test(item) || !/^C-\d{4}-\d{4,}$/.test(number)) return { seq, error: "Ce miroir n'existe plus." };
+  if (typeof item !== "string" || !UUID.test(item) || !/^C-\d{4}-\d{4,}$/.test(number)) return { seq, error: fr("Ce miroir n'existe plus.") };
   const steps = parseSteps(f.getAll("steps"));
   if (!steps) return { seq, error: refusal({ message: "no_steps" }, formatMAD) };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("set_item_steps", { p_item: item, p_steps: steps });
   if (error) return { seq, error: refusal(error, formatMAD) };
   refresh(number);
-  return { seq, ok: "Étapes enregistrées." };
+  return { seq, ok: fr("Étapes enregistrées.") };
 }

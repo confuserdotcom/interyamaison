@@ -1,3 +1,5 @@
+import { type T, frT } from "@/lib/admin/i18n/core";
+
 /** French words for quotes, orders and payments, and the database's refusals in plain words */
 export const QUOTE_STATUS = {
   draft: "Brouillon",
@@ -61,41 +63,42 @@ export type Channel = keyof typeof CHANNEL;
  * A refusal raised by a database function, in words for the person who
  * tapped. `detail` carries an amount in centimes where one helps.
  */
-export function refusal(e: { message?: string; code?: string } | null | undefined, fmt: (c: number) => string, detail?: string): string {
+export function refusal(e: { message?: string; code?: string } | null | undefined, fmt: (c: number) => string, detail?: string, t: T = frT): string {
   const amount = detail && /^-?\d+$/.test(detail) ? fmt(Number(detail)) : null;
   switch (e?.message) {
-    case "stale": return "Quelqu'un vient de modifier cette fiche. Rechargez la page, puis refaites votre changement.";
-    case "not_draft": return "Ce devis a déjà été envoyé : faites-en une nouvelle version pour le changer.";
-    case "not_sent": return "Ce devis n'est pas en attente de réponse du client.";
-    case "not_revisable": return "Seul un devis envoyé ou refusé peut avoir une nouvelle version.";
-    case "empty_quote": return "Le devis est vide : ajoutez au moins une ligne avec un prix.";
-    case "expired": return "La date de validité est passée : changez-la avant d'envoyer.";
-    case "discount_manager": return "Seul le gérant peut accorder ou changer une remise.";
-    case "manager_only": return "Seul le gérant peut faire cela.";
-    case "cancel_manager": return "Seul le gérant peut annuler une commande, depuis « Annuler la commande ».";
-    case "over_left": return amount ? `C'est plus que ce qui reste à payer (${amount}).` : "C'est plus que ce qui reste à payer.";
-    case "over_paid": return amount ? `On ne peut pas rembourser plus que ce qui a été payé (${amount}).` : "On ne peut pas rembourser plus que ce qui a été payé.";
-    case "below_paid": return amount ? `Le prix ne peut pas être plus bas que ce qui est déjà payé (${amount}).` : "Le prix ne peut pas être plus bas que ce qui est déjà payé.";
-    case "future_date": return "La date est dans le futur.";
-    case "bad_amount": return "Le montant n'est pas valable.";
-    case "bad_method": return "Ce moyen de paiement ne se saisit pas à la main.";
-    case "order_cancelled": return "Cette commande est annulée.";
-    case "reason_needed": return "Écrivez la raison : elle reste dans l'historique.";
-    case "outcome_needed": return "Le client a déjà payé : dites ce que devient cet argent.";
-    case "too_many_lines": return "50 lignes au plus par devis.";
-    case "no_steps": return "Gardez au moins une étape pour ce miroir.";
-    case "no_courier": return "Écrivez le nom du coursier (Amana, CTM…).";
-    case "item_taken": return "Un de ces miroirs part déjà dans une autre livraison.";
-    case "nothing_to_deliver": return "Tous les miroirs de cette commande ont déjà une livraison.";
-    case "delivery_closed": return "Cette livraison est terminée ou annulée : elle ne change plus.";
-    case "bad_move": return "Cette livraison a déjà changé d'étape. Rechargez la page.";
-    case "order_on_hold": return "La commande est en attente : remettez-la en route avant de livrer.";
-    case "bad_signature": return "La signature n'est pas arrivée. Faites-la signer à nouveau.";
-    case "bad_date": return "Cette date n'est pas valable.";
-    case "bad_delivery": return "Un champ de la livraison n'est pas valable.";
-    case "not_found": return "Cette fiche n'existe plus.";
-    case "forbidden": return "Vous n'avez pas accès à cette action.";
+    case "stale": return t("Quelqu'un vient de modifier cette fiche. Rechargez la page, puis refaites votre changement.");
+    case "not_draft": return t("Ce devis a déjà été envoyé : faites-en une nouvelle version pour le changer.");
+    case "not_sent": return t("Ce devis n'est pas en attente de réponse du client.");
+    case "not_revisable": return t("Seul un devis envoyé ou refusé peut avoir une nouvelle version.");
+    case "empty_quote": return t("Le devis est vide : ajoutez au moins une ligne avec un prix.");
+    case "expired": return t("La date de validité est passée : changez-la avant d'envoyer.");
+    case "discount_manager": return t("Seul le gérant peut accorder ou changer une remise.");
+    case "manager_only": return t("Seul le gérant peut faire cela.");
+    case "cancel_manager": return t("Seul le gérant peut annuler une commande, depuis « Annuler la commande ».");
+    case "over_left": return amount ? t("C'est plus que ce qui reste à payer ({amount}).", { amount }) : t("C'est plus que ce qui reste à payer.");
+    case "over_paid": return amount ? t("On ne peut pas rembourser plus que ce qui a été payé ({amount}).", { amount }) : t("On ne peut pas rembourser plus que ce qui a été payé.");
+    case "below_paid": return amount ? t("Le prix ne peut pas être plus bas que ce qui est déjà payé ({amount}).", { amount }) : t("Le prix ne peut pas être plus bas que ce qui est déjà payé.");
+    case "future_date": return t("La date est dans le futur.");
+    case "bad_amount": return t("Le montant n'est pas valable.");
+    case "bad_method": return t("Ce moyen de paiement ne se saisit pas à la main.");
+    case "order_cancelled": return t("Cette commande est annulée.");
+    case "converted": return t("Cette commande est devenue une commande atelier : notez le paiement là-bas.");
+    case "reason_needed": return t("Écrivez la raison : elle reste dans l'historique.");
+    case "outcome_needed": return t("Le client a déjà payé : dites ce que devient cet argent.");
+    case "too_many_lines": return t("50 lignes au plus par devis.");
+    case "no_steps": return t("Gardez au moins une étape pour ce miroir.");
+    case "no_courier": return t("Écrivez le nom du coursier (Amana, CTM…).");
+    case "item_taken": return t("Un de ces miroirs part déjà dans une autre livraison.");
+    case "nothing_to_deliver": return t("Tous les miroirs de cette commande ont déjà une livraison.");
+    case "delivery_closed": return t("Cette livraison est terminée ou annulée : elle ne change plus.");
+    case "bad_move": return t("Cette livraison a déjà changé d'étape. Rechargez la page.");
+    case "order_on_hold": return t("La commande est en attente : remettez-la en route avant de livrer.");
+    case "bad_signature": return t("La signature n'est pas arrivée. Faites-la signer à nouveau.");
+    case "bad_date": return t("Cette date n'est pas valable.");
+    case "bad_delivery": return t("Un champ de la livraison n'est pas valable.");
+    case "not_found": return t("Cette fiche n'existe plus.");
+    case "forbidden": return t("Vous n'avez pas accès à cette action.");
   }
-  if (e?.code === "23514") return "Une ligne n'est pas valable : vérifiez les quantités, les prix et les remises.";
-  return "Le changement n'a pas été enregistré. Réessayez.";
+  if (e?.code === "23514") return t("Une ligne n'est pas valable : vérifiez les quantités, les prix et les remises.");
+  return t("Le changement n'a pas été enregistré. Réessayez.");
 }

@@ -95,7 +95,7 @@ if (!phone) {
   await b.go(`${base}/admin/orders`);
   check(!(await has("/admin/stock")) && (await b.ev(`document.querySelector('${T}')?.getAttribute('aria-expanded') === 'false'`)), `${tag}: Stock is still folded after a reload`);
   await b.go(`${base}/admin/stock`);
-  check((await has("/admin/stock")) && (await b.ev(`document.querySelector('${T}')?.disabled === true`)), `${tag}: the section holding the current page stays open`);
+  check((await has("/admin/stock")) && (await b.ev(`document.querySelector('${T}')?.getAttribute('aria-disabled') === 'true'`)), `${tag}: the section holding the current page stays open`);
   await b.go(`${base}/admin/orders`);
   await b.click(T);
   check(await b.wait(`!!document.querySelector('${SIDE} a[href="/admin/stock"]')`, 2000), `${tag}: Stock opens again`);
@@ -141,9 +141,13 @@ for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quot
   await b.go(`${base}${path}`);
   const table = await b.ev(`(() => { const t = document.querySelector('[data-${attr}-table]'); return !!t && !!t.offsetParent; })()`);
   const cards = await b.ev(`(() => { const c = document.querySelector('.dt-cards'); return !!c && !!c.offsetParent; })()`);
-  check(phone ? !table && cards : table && !cards, `${tag} ${attr}: ${phone ? "cards" : "a table"} shown`);
+  // lists on the kit's ViewTable (orders, clients) keep one table at every size and drop their
+  // phone-hidden columns; the older lists (quotes) still swap to cards on the phone (CON-138)
+  const kit = await b.ev(`!!document.querySelector('[data-${attr}-table] [data-view-table]')`);
+  if (kit) check(table && !cards, `${tag} ${attr}: one table${phone ? ", phone columns only" : ""}`);
+  else check(phone ? !table && cards : table && !cards, `${tag} ${attr}: ${phone ? "cards" : "a table"} shown`);
   if (!phone && table) {
-    check(await b.ev(`[...document.querySelectorAll('[data-${attr}-table] th')].every((th) => th.getAttribute('scope') === 'col')`), `${tag} ${attr}: headers are scoped`);
+    check(await b.ev(`[...document.querySelectorAll('[data-${attr}-table] thead th')].every((th) => th.getAttribute('scope') === 'col')`), `${tag} ${attr}: headers are scoped`);
     await b.key("j"); await b.key("j");
     check(await b.ev(`document.activeElement === document.querySelectorAll('[data-${attr}-table] a.dt-main')[1]`), `${tag} ${attr}: j moves to the second row`);
     await b.key("k");
@@ -217,7 +221,8 @@ if (phone) {
   for (const p of ["/admin", "/admin/dashboard", "/admin/deliveries", "/admin/stock/suppliers", "/admin/reviews", "/admin/settings/automations", "/admin/menu", "/admin/search?q=C-2026"]) {
     await b.go(`${base}${p}`);
     const small = await b.ev(`[...document.querySelectorAll('[role=main] :is(button, a, input:not([type=hidden]), select, textarea, summary)')]
-      .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44)
+      // a kit text field's tap target is its frame, which the <input> fills (astryx.css)
+      .filter((e) => e.offsetParent && (e.closest('.astryx-text-input') ?? e).getBoundingClientRect().height < 44)
       // UI SDK's form-only radios: aria-hidden, no pointer, no focus; the visible segment is the target
       .filter((e) => e.getAttribute('aria-hidden') !== 'true')
       .filter((e) => !(e.type === 'checkbox' || e.type === 'radio') || (e.closest('label')?.getBoundingClientRect().height ?? 0) < 44)

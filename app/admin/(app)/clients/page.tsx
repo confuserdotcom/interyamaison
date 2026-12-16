@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { cookies } from "next/headers";
 import { adminLang } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
@@ -10,7 +11,10 @@ import { TableKeys } from "../TableKeys";
 import { ClientsView, type ClientItem } from "./ClientsView";
 import { clientsView } from "./spec";
 
-export const metadata = { title: "Clients" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Clients") };
+}
 
 /**
  * Every client with where they stand (ADR 0007 views): a list, a board by stage and photo cards.

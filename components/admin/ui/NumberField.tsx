@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 import { type ReactNode, useEffect, useRef } from "react";
 import {
   NumberInput,
@@ -45,7 +46,7 @@ export function NumberField({
   largeStep,
   required,
   disabled,
-  lang = "fr",
+  lang: forcedLang,
   controlProps,
   className,
 }: {
@@ -68,6 +69,7 @@ export function NumberField({
   controlProps?: Record<`data-${string}`, string | boolean | undefined>;
   className?: string;
 }) {
+  const lang = useKitLang(forcedLang);
   const t = kitText(lang);
   // In Moroccan French "." groups thousands: "3.3" would be read as 33. On a decimal field a typed
   // "." becomes ",", so a dot from an English keyboard or a phone's decimal key means what it says.
