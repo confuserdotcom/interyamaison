@@ -1,5 +1,5 @@
 "use client";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Input } from "@ui-sdk/react/input";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
@@ -9,6 +9,8 @@ import { fieldLook } from "./looks";
 import { SelectField, type SelectOption } from "./SelectField";
 import { type KitLang, kitText } from "./strings";
 import { type SaveReply, useInlineSave } from "./useInlineSave";
+
+const DATE_PAUSE_MS = 1000;
 
 type Saver = Pick<ReturnType<typeof useInlineSave>, "slow" | "error" | "retry" | "offline">;
 
@@ -79,6 +81,9 @@ export function InlineSelect<V extends string>({ label, value, save, options, cl
 /**
  * A line of text or a date that saves itself when the person presses Enter or leaves it, never on
  * each key. Escape drops what was typed. Empty shows "Ajouter…".
+ *
+ * A date picked in the browser's calendar leaves the focus in the field, so a whole date also saves
+ * by itself after a short pause: nobody should have to click elsewhere to keep the day they chose.
  */
 export function InlineInput({ label, value, save, type = "text", format, maxLength, placeholder, className, lang: forcedLang }: Common<string> & {
   type?: "text" | "date";
@@ -95,6 +100,13 @@ export function InlineInput({ label, value, save, type = "text", format, maxLeng
     setDraft(null);
     saver.set(draft);
   };
+  const commitDate = useEffectEvent(commit);
+  useEffect(() => {
+    // while a year is typed the browser reports 0002, 0020, 0202: wait for four real digits
+    if (type !== "date" || draft === null || !/^[1-9]\d{3}-/.test(draft)) return;
+    const timer = setTimeout(() => commitDate(), DATE_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [type, draft]);
   return (
     <Frame saver={saver} label={label} lang={lang} className={className}>
       <FormField label={label} error={saver.error ?? undefined} className="w-full min-w-0">
@@ -119,7 +131,8 @@ export function InlineInput({ label, value, save, type = "text", format, maxLeng
           readOnly={saver.offline}
           maxLength={maxLength}
           placeholder={placeholder ?? kitText(lang).add}
-          className={cn(fieldLook, "min-w-0 text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 data-[invalid]:border-[var(--color-border-error)]")}
+          // a fixed height: the browser draws a date taller than the select next to it (CON-135)
+          className={cn(fieldLook, "h-11 min-w-0 py-0 md:h-9 text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-50 data-[invalid]:border-[var(--color-border-error)]")}
           data-inline-control=""
         />
       </FormField>

@@ -82,7 +82,8 @@ export function RecordFact({ label, children, className }: { label: string; chil
   return (
     <div className={cn("flex min-w-0 flex-col gap-1 text-sm", className)} data-record-fact>
       <span className="text-[var(--color-text-secondary)]">{label}</span>
-      <div className="[overflow-wrap:anywhere] text-[var(--color-text-primary)] tabular-nums">{children}</div>
+      {/* on a phone a link in a fact is a tap target like any other: 44 px */}
+      <div className="[overflow-wrap:anywhere] max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:items-center text-[var(--color-text-primary)] tabular-nums">{children}</div>
     </div>
   );
 }

@@ -173,6 +173,7 @@ action, "…". Then the facts, then the work.
 - Writes of one field go one at a time. A click made while an undo is still in flight shows at once
   and is sent when the server has answered (CON-178).
 - Text saves on Enter or when the person leaves the field, not on each key; Escape drops it.
+  A date picked in the calendar also saves by itself after a second.
 - Not for a change that cannot be undone, or that sends something to a client: that needs a confirm
   dialog.
 

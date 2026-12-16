@@ -50,8 +50,10 @@ check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag}:
 check((await b.ev("document.querySelectorAll('main, [role=main]').length")) === 1, `${tag}: one main landmark`);
 const solid = await b.ev(`(()=>{const ink=getComputedStyle(document.querySelector('[data-record-action=primary]')).backgroundColor;return [...document.querySelectorAll('[data-record-layout] :is(a,button)')].filter((e)=>getComputedStyle(e).backgroundColor===ink).length})()`);
 check(solid === 1, `${tag}: one solid button in the view (${solid})`);
+const heights = await b.ev("[...new Set([...document.querySelectorAll('[data-record-facts] [data-inline-control]')].map((e) => Math.round(e.getBoundingClientRect().height)))]");
+check(heights.length === 1, `${tag}: the facts' fields share one height (${heights.join(", ")})`);
 if (phone) {
-  const small = await b.ev(`[...document.querySelectorAll('[data-record-layout] :is(button, input:not([type=radio])), [data-record-back], a[data-record-action]')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 44).map((e) => e.textContent || e.type)`);
+  const small = await b.ev(`[...document.querySelectorAll('[data-record-layout] :is(button, input:not([type=radio])), [data-record-layout] a')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 44).map((e) => e.textContent || e.type)`);
   check(small.length === 0, `${tag}: every control is 44 px tall (${small.join(", ")})`);
 } else {
   // a shorter window, so the page has somewhere to scroll
@@ -81,6 +83,7 @@ check(seen.join() === "header,facts,main", `${tag}: Tab goes header, facts, main
 await pick(T.making);
 check((await status()) === T.making, `${tag}: the new status shows at once`);
 check(await hasToast(T.saved), `${tag}: the toast says "${T.saved}"`);
+await sleep(300); // the toast has finished fading in
 await shot(b, "saved");
 await b.ev(`${toastButton(T.undo)}.click()`);
 check(await hasToast(T.undone), `${tag}: undo says "${T.undone}"`);

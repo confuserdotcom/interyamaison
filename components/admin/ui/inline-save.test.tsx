@@ -288,6 +288,20 @@ describe("inline fields", () => {
     expect(save).toHaveBeenCalledWith("abcd");
   });
 
+  test("a date picked in the calendar saves after a pause; a year half typed does not", async () => {
+    vi.useFakeTimers();
+    const save = vi.fn(async () => ({ ok: true }));
+    render(<InlineInput type="date" label="Promis le" value="2026-12-18" save={save} />);
+    const input = screen.getByLabelText("Promis le");
+    const pause = () => act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    fireEvent.input(input, { target: { value: "0202-12-20" } });
+    await pause();
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.input(input, { target: { value: "2026-12-20" } });
+    await pause();
+    expect(save).toHaveBeenCalledExactlyOnceWith("2026-12-20");
+  });
+
   test("text being typed when the connection drops is not lost", async () => {
     const save = vi.fn(async () => ({ ok: true }));
     render(<InlineInput label="Note" value="a" save={save} />);
