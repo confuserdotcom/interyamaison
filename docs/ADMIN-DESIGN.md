@@ -4,7 +4,7 @@ Status: 2026-11-26. Source of truth for every screen under `/admin` (D27). Repla
 `docs/specs/2026-11-18-admin-design.md`; its words rules and pill meanings carry over. The public
 site, the client's private link and the PDFs are out of scope.
 
-> **Being replaced, slice by slice.** `docs/specs/2026-12-15-admin-ux-review.md` (CON-180) wins wherever the two disagree: workflow nav, full-width layout, record template with a facts rail, inline save, one primary per view, Inter, and a look inspired by Shopify's admin (grey canvas, white cards, small motion). Each slice (CON-189, then CON-181 to CON-187) rewrites the matching section here when it lands.
+> **Being replaced, slice by slice.** `docs/specs/2026-12-15-admin-ux-review.md` (CON-180) wins wherever the two disagree: workflow nav, full-width layout, record template with a facts rail, inline save, one primary per view, the device's own font, and a look inspired by Shopify's admin (grey canvas, white cards, small motion). Each slice (CON-189, then CON-181 to CON-187) rewrites the matching section here when it lands.
 
 **Being replaced (2026-12-03).** The admin is moving to Astryx components, Tailwind 4, Bklit charts and
 `motion`, one area per pull request: see ADR `architecture/decisions/0004-admin-ui-stack.md` and the
@@ -136,7 +136,45 @@ Each has one implementation in `app/admin/ui/`. States listed are required.
 danger (secondary with `--a-bad` text; opens a confirm). Heights: 36 desk, 44 phone, 56 for primary
 actions on workshop and delivery screens. States: hover (surface-2), active (1 px down), focus (2 px
 `--a-brass-ink` outline, 2 px offset), disabled (`--a-ink-3` text, no pointer, `aria-disabled` with the
-reason in a tooltip/description), busy (label becomes "Enregistrement…", width locked).
+reason in a tooltip/description), busy (a spinner over the label, width locked, focus kept).
+
+**The button rule (CON-182, spec D10).** One view has one solid ink button: the next step.
+- Everything else is outlined (`quietLook`) or text only. Two steps that look equally important
+  means nobody chose: pick one, and put the rest in "…".
+- A dialog or a sheet is a view of its own: its confirm button may be solid too.
+- Deleting or cancelling is outlined in the error colour (`dangerLook`), never solid on a page.
+- WhatsApp is outlined like any other button; only its icon is green (`WhatsAppIcon`). A solid
+  green button is louder than the next step.
+- `RecordLayout` applies it by itself: its `primary` is data, not a node, so there can only be one.
+  Pages built before this rule change when their slice lands (CON-183, CON-184).
+
+**Record page (CON-182, spec D4).** `RecordLayout`, tried at `/admin/preview/record` (not served in
+production). Header: back link, name, status in a word, one primary, at most one outlined second
+action, "…". Then the facts, then the work.
+- From a 1024 px window the facts are a 320 px rail on the right that stays in view. Below that, or
+  when the parent has less than 640 px to give (a split view), they are a compact block above the
+  main column, two across on a phone. The layout fills the width its parent gives it.
+- The facts come before the main column in the page itself, so Tab and a screen reader meet where
+  the record stands before the work on it, at every width.
+- Each standing fact is there once (CON-131). One that changes is an `InlineSelect` or an
+  `InlineInput`; one that is only read is a `RecordFact`.
+
+**A field that saves itself (CON-182, spec D7).** `InlineSelect`, `InlineInput`, or the
+`useInlineSave` hook for another control. No Save button.
+
+| State | What the person sees |
+|---|---|
+| Saving | the new value at once; a spinner on the label's line after 300 ms |
+| Saved | toast "Statut → En cours" with "Annuler", 6 s; the time stops while it is hovered or focused |
+| Undone | the old value, toast "Annulé" |
+| Refused, or no answer | the old value, red outline, "Pas enregistré : <raison>" and "Réessayer" under the field |
+| Offline | the field disabled, "Hors ligne · les changements reprendront à la reconnexion" above the page. Nothing is queued: a change made as the line dropped waits for "Réessayer" |
+
+- Writes of one field go one at a time. A click made while an undo is still in flight shows at once
+  and is sent when the server has answered (CON-178).
+- Text saves on Enter or when the person leaves the field, not on each key; Escape drops it.
+- Not for a change that cannot be undone, or that sends something to a client: that needs a confirm
+  dialog.
 
 **Input, select, textarea.** Visible label above, help text under the label, error under the field
 in `--a-bad` with an icon and `aria-describedby`. Height 36 desk / 44 phone. Right `inputmode` and
@@ -198,9 +236,10 @@ import, wipe practice). Title = the action as a question, body = what happens an
 undone, buttons: danger verb + "Annuler". Focus starts on "Annuler". Typing the reference is required
 only to wipe practice data or undo an import over 500 rows.
 
-**Toast.** Bottom-left desk, top phone; `role="status"`; 4 s; one at a time; past-tense verb
-("Facture émise") with an "Annuler" action when the change is reversible. Errors never go in toasts:
-they stay on the page.
+**Toast.** Bottom right on desk, above the tab bar on phone; announced politely, without taking the
+focus; 5 s, 6 s with an "Annuler"; past-tense verb ("Facture émise"), or "Statut → En cours" for a
+field that saves itself, with "Annuler" when the change is reversible. Errors stay on the page, next
+to what caused them; a toast carries one only when that place has left the screen.
 
 **Empty state.** One sentence on what will appear, one primary action, and on first run a secondary
 link to the matching import preset. No illustration.

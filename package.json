@@ -56,6 +56,7 @@
     "e2e:custom": "node scripts/e2e/custom.mjs http://localhost:3112 1440 900 && node scripts/e2e/custom.mjs http://localhost:3112 390 844",
     "e2e:invoices": "npm run db:seed-users && node scripts/e2e/invoices.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/invoices.mjs http://localhost:3112 390 844",
     "e2e:admin-lang": "npm run db:seed-users && node scripts/e2e/admin-lang.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/admin-lang.mjs http://localhost:3112 390 844",
+    "e2e:record-layout": "npm run db:seed-users && node scripts/e2e/record-layout.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/record-layout.mjs http://localhost:3112 1440 900 en && node scripts/e2e/record-layout.mjs http://localhost:3112 390 844 fr && node scripts/e2e/record-layout.mjs http://localhost:3112 390 844 en",
     "e2e:nav-prefs": "npm run db:seed-users && node scripts/e2e/nav-prefs.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/nav-prefs.mjs http://localhost:3112 390 844",
     "e2e:lighthouse-admin": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/lighthouse-admin.mjs http://localhost:3112",
     "e2e:orders-view": "npm run db:seed-users && node scripts/e2e/orders-view.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/orders-view.mjs http://localhost:3112 390 844 en",
