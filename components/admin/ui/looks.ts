@@ -34,7 +34,7 @@ export const chipLook = (on: boolean) =>
 export const chipRowLook = "flex w-full gap-2 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap";
 
 /** a section of a long form or settings page */
-export const cardLook = "flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4";
+export const cardLook = "flex flex-col gap-4 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4";
 
 /** an action that removes or cuts something: outlined, in the error colour */
 export const dangerLook = cn(button, "border-[var(--color-border)] bg-transparent text-[var(--color-text-error)] hover:border-[var(--color-border-error)] hover:bg-[var(--color-error-muted)]");

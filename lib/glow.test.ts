@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, GLOW_INSIDE, GLOW_REACH, glowAt, glowBand, ledLevels, ringBand, triArea } from "./glow";
+import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, FRONT_STRIP, GLOW_INSIDE, GLOW_REACH, glowAt, glowBand, ledLevels, ringBand, triArea } from "./glow";
 import { DEFAULT_SPEC, area, normalize, offset, outline } from "./mirror";
 import { type ShapeId, shapeIds } from "./site";
 
@@ -64,6 +64,18 @@ describe("LED brightness", () => {
       expect(peak(t, ledLevels(true).strip)).toBeGreaterThan(BLOOM_FROM);
     }
   });
+  it("lights the room in front only in the evening, more as the night deepens (CON-129)", () => {
+    expect(ledLevels(false).room).toBe(0);
+    expect(ledLevels(true, 0).room).toBeGreaterThan(0);
+    expect(ledLevels(true, 1).room).toBeGreaterThan(ledLevels(true, 0).room);
+  });
+  it("keeps the front strip's colour at night: its frosted edges stay below the clip, only its core blooms (CON-129)", () => {
+    const edge = Math.min(...FRONT_STRIP.map(([, k]) => k));
+    for (const t of TONES) {
+      expect(peak(t, ledLevels(true, 1).strip)).toBeGreaterThan(BLOOM_FROM);
+      expect(peak(t, ledLevels(true, 1).strip * edge)).toBeLessThan(BLOOM_FROM);
+    }
+  });
 });
 
 describe("front light band", () => {
@@ -85,6 +97,16 @@ describe("front light band", () => {
       expect(FRONT_GLOW.at(-1)![1]).toBe(0);
     });
   }
+  it("is frosted: brightest along its middle, softer at both edges, exactly as wide as the band (CON-129)", () => {
+    expect(FRONT_STRIP[0][0]).toBe(FRONT_BAND[0]);
+    expect(FRONT_STRIP.at(-1)![0]).toBe(FRONT_BAND[1]);
+    const ks = FRONT_STRIP.map(([, k]) => k);
+    expect(Math.max(...ks)).toBe(1);
+    expect(ks[0]).toBeLessThan(1);
+    expect(ks.at(-1)!).toBeLessThan(1);
+    expect(ks.indexOf(1)).toBeGreaterThan(0);
+    expect(ks.indexOf(1)).toBeLessThan(ks.length - 1);
+  });
 });
 
 describe("front light band at the corners", () => {

@@ -1,10 +1,12 @@
 import { Download } from "lucide-react";
+import { adminT } from "@/lib/admin/lang-server";
 
 /** a "CSV" link next to a section title */
-export function Csv({ href, label }: { href: string; label: string }) {
+export async function Csv({ href, label }: { href: string; label: string }) {
+  const t = await adminT();
   return (
     <a className="link csv-link" href={href} download data-csv={href}>
-      <Download aria-hidden="true" className="inline-icon" />CSV<span className="sr-only"> : {label}</span>
+      <Download aria-hidden="true" className="inline-icon" />CSV<span className="sr-only">{t(" : {label}", { label })}</span>
     </a>
   );
 }
@@ -26,14 +28,15 @@ export function Bars({ rows, max: top }: { rows: { key: string; label: string; v
 }
 
 /** a headline figure, and how it moved since the period before */
-export function Stat({ id, label, value, change, note }: { id: string; label: string; value: string; change?: number | null; note?: string }) {
+export async function Stat({ id, label, value, change, note }: { id: string; label: string; value: string; change?: number | null; note?: string }) {
+  const t = await adminT();
   return (
     <div className="stat" data-stat={id}>
       <span className="label">{label}</span>
       <strong className="num stat-value">{value}</strong>
       {change != null && (
         <span className="meta" data-change={change}>
-          {change > 0 ? "+" : change < 0 ? "−" : ""}{Math.abs(change)} % sur la période d&apos;avant
+          {t("{change} % sur la période d’avant", { change: `${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}` })}
         </span>
       )}
       {note && <span className="meta">{note}</span>}

@@ -29,9 +29,10 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 // 20–70k, more than a whole room should). maxError: how far simplification may move the surface
 // (a share of the piece's size) to get there; it starts at 0.004 and doubles while the piece is
 // still well over, so a woven basket or a candle cluster, all seams, still comes down.
+// budget: the same limits as budget.mjs (1 MB = 1e6 bytes there too). The full set shares its
+// 5 MB with the light probe, so the probe's size comes off it (withProbe).
 const VARIANTS = [
-  { suffix: "", size: 1024, quality: 80, maxTris: 12000, maxError: 0.016 },
-  // budget: the same 1.5 MB as budget.mjs (1 MB = 1e6 bytes there too)
+  { suffix: "", size: 1024, quality: 80, maxTris: 12000, maxError: 0.016, budget: 5e6, withProbe: true },
   { suffix: "-lite", size: 512, quality: 72, maxTris: 4000, maxError: 0.032, lived: false, budget: 1.5e6 },
 ];
 
@@ -40,12 +41,18 @@ const triangles = (prim) => (prim.getIndices()?.getCount() ?? 0) / 3;
 /**
  * Simplifies every primitive over `max` triangles towards `max`, loosening the error up to
  * `maxError`. The "lived-" props (a tea set, a basket, books) are hand-sized: a third of that.
+ * With `wholePiece`, `max` holds for the piece rather than each of its primitives: a plant made
+ * of several leaf primitives otherwise keeps several times the cap. Used only for a set still over
+ * its budget (CON-128: salon-japandi's lite set, where a 17k-triangle plant outweighs every texture).
  */
-function capTriangles(maxTris, maxError) {
+function capTriangles(maxTris, maxError, wholePiece = false) {
   return (doc) => {
     for (const mesh of doc.getRoot().listMeshes()) {
-      const max = mesh.getName().startsWith("lived-") ? Math.round(maxTris / 3) : maxTris;
-      for (const prim of mesh.listPrimitives()) {
+      const cap = mesh.getName().startsWith("lived-") ? Math.round(maxTris / 3) : maxTris;
+      const prims = mesh.listPrimitives();
+      const total = prims.reduce((n, p) => n + triangles(p), 0);
+      for (const prim of prims) {
+        const max = wholePiece && total > cap ? Math.max(1, Math.round((cap * triangles(prim)) / total)) : cap;
         for (let error = 0.004; triangles(prim) > max * 1.1 && error <= maxError; error *= 2) {
           simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: max / triangles(prim), error, lockBorder: false });
         }
@@ -90,13 +97,13 @@ const built = (await readdir(OUT)).filter((f) => /^[a-z]+(-(riad|japandi|minimal
 const rooms = process.argv.length > 2 ? process.argv.slice(2) : built;
 await mkdir(PUBLIC, { recursive: true });
 
-async function packOne(room, v, quality) {
+async function packOne(room, v, quality, tight = false) {
   const doc = await io.read(join(OUT, `${room}.glb`));
   attachOcclusion(doc, room, await readFile(join(OUT, `${room}-ao.png`)));
-  const steps = [...(v.lived === false ? [dropLived] : []), dedup(), prune(), weld(), capTriangles(v.maxTris, v.maxError)];
+  const steps = [...(v.lived === false ? [dropLived] : []), dedup(), prune(), weld(), capTriangles(v.maxTris, v.maxError, tight)];
   steps.push(
     textureCompress({ encoder: sharp, targetFormat: "webp", resize: [v.size, v.size], quality }),
-    meshopt({ encoder: MeshoptEncoder, level: "medium" }),
+    meshopt({ encoder: MeshoptEncoder, level: tight ? "high" : "medium" }),
     prune(),
   );
   await doc.transform(...steps);
@@ -106,18 +113,23 @@ async function packOne(room, v, quality) {
 
 for (const room of rooms) {
   for (const v of VARIANTS) {
-    // The lite set must stay within its budget (budget.mjs). When a set comes out over it, the
-    // textures give way a few quality steps (never under 56): the slow phone gets a slightly
-    // softer room rather than a longer wait. A set that fits comes out exactly as before.
+    // Each set must stay within its budget (budget.mjs). A set that fits comes out exactly as
+    // before. One over it gives way in two steps: first its geometry (the triangle cap holds for each
+    // whole piece, and meshopt packs it tighter), then its textures, a few quality steps at a time
+    // (never under 56). A slightly plainer room rather than a longer wait.
+    const probe = v.withProbe ? (await stat(join(OUT, `${room}-probe.hdr`))).size : 0;
+    const limit = v.budget - probe;
     let quality = v.quality;
     let bytes = await packOne(room, v, quality);
-    while (v.budget && bytes.byteLength > v.budget && quality > 56) {
+    const tight = bytes.byteLength > limit;
+    if (tight) bytes = await packOne(room, v, quality, true);
+    while (bytes.byteLength > limit && quality > 56) {
       quality -= 4;
-      bytes = await packOne(room, v, quality);
+      bytes = await packOne(room, v, quality, true);
     }
     const to = join(PUBLIC, `${room}${v.suffix}.glb`);
     await writeFile(to, bytes);
-    const note = quality === v.quality ? "" : `  (textures at quality ${quality} to fit ${v.budget / 1e6} MB)`;
+    const note = (tight ? "  (geometry packed tighter to fit)" : "") + (quality === v.quality ? "" : `  (textures at quality ${quality} to fit ${v.budget / 1e6} MB${probe ? " with the probe" : ""})`);
     console.log(`${room}${v.suffix}.glb  ${((await stat(to)).size / 1e6).toFixed(2)} MB${note}`);
   }
   await copyFile(join(OUT, `${room}-probe.hdr`), join(PUBLIC, `${room}-probe.hdr`));

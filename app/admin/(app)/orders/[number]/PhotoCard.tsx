@@ -1,4 +1,6 @@
 "use client";
+import { fr } from "@/lib/admin/i18n/core";
+import { useT } from "@/app/admin/Providers";
 import { Camera, Eye, EyeOff } from "lucide-react";
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { STEP_LABEL, type Step } from "@/lib/production/steps";
@@ -21,6 +23,7 @@ export async function shrink(file: File): Promise<Blob> {
 
 /** workshop photos: taken on the phone, sent straight to storage, shown to the client unless hidden */
 export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId: string; number: string; photos: Photo[]; steps: Step[]; locked: boolean }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<string>("");
   const [busy, setBusy] = useState(false);
@@ -35,18 +38,18 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
     setBusy(true); setError(undefined); setOk(undefined);
     try {
       const blob = await shrink(file).catch(() => null);
-      if (!blob) return setError("Cette image n'a pas pu être lue. Prenez la photo en JPEG ou PNG.");
+      if (!blob) return setError(fr("Cette image n'a pas pu être lue. Prenez la photo en JPEG ou PNG."));
       const s = await startPhoto(orderId);
-      if (s.error || !s.url || !s.path) return setError(s.error ?? "La photo n'a pas été envoyée. Réessayez.");
+      if (s.error || !s.url || !s.path) return setError(s.error ?? fr("La photo n'a pas été envoyée. Réessayez."));
       // up to three tries: workshop Wi-Fi drops
       let up = false;
       for (let i = 0; i < 3 && !up; i++) {
         up = await fetch(s.url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } }).then((r) => r.ok, () => false);
       }
-      if (!up) return setError("La photo n'est pas partie : la connexion a coupé. Réessayez.");
+      if (!up) return setError(fr("La photo n'est pas partie : la connexion a coupé. Réessayez."));
       const r = await savePhoto(orderId, s.path, step || null);
       if (r.error) return setError(r.error);
-      setOk("Photo ajoutée.");
+      setOk(fr("Photo ajoutée."));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -56,22 +59,22 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
   return (
     <section className="card stack" aria-labelledby="h-photos" data-photos={photos.length}>
       <div className="card-head">
-        <h2 id="h-photos">Photos</h2>
+        <h2 id="h-photos">{t("Photos")}</h2>
         <span className="meta">{photos.length ? `${photos.length}` : ""}</span>
       </div>
       {!locked && (
         <div className="photo-add">
           {steps.length > 0 && (
             <label className="field" htmlFor={sel}>
-              <span>Étape <small>(facultatif)</small></span>
+              <span>{t("Étape")} <small>{t("(facultatif)")}</small></span>
               <select id={sel} value={step} onChange={(e) => setStep(e.target.value)} data-photo-step>
-                <option value="">Aucune en particulier</option>
-                {steps.map((s) => <option key={s} value={s}>{STEP_LABEL[s]}</option>)}
+                <option value="">{t("Aucune en particulier")}</option>
+                {steps.map((s) => <option key={s} value={s}>{t(STEP_LABEL[s])}</option>)}
               </select>
             </label>
           )}
           <label className={busy ? "btn btn-quiet is-busy" : "btn btn-quiet"} data-photo-add aria-disabled={busy || undefined}>
-            <Camera aria-hidden="true" strokeWidth={1.75} />{busy ? "Envoi…" : "Ajouter une photo"}
+            <Camera aria-hidden="true" strokeWidth={1.75} />{busy ? t("Envoi…") : t("Ajouter une photo")}
             <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" className="sr-only" disabled={busy}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void send(f); }} data-photo-input />
           </label>
@@ -80,7 +83,7 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
       {error && <Alert kind="bad">{error}</Alert>}
       {ok && <Alert kind="ok">{ok}</Alert>}
       {list.length === 0 ? (
-        <p className="meta">Aucune photo. Une photo prise à l&apos;atelier ou à la livraison apparaît aussi sur le lien du client.</p>
+        <p className="meta">{t("Aucune photo. Une photo prise à l'atelier ou à la livraison apparaît aussi sur le lien du client.")}</p>
       ) : (
         <ul className="photo-grid">
           {list.map((p) => (
@@ -88,14 +91,14 @@ export function PhotoCard({ orderId, number, photos, steps, locked }: { orderId:
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className="photo-frame">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link, not a site image */}
-                  <img src={p.url} alt={p.delivery ? "Photo de la livraison" : `Photo de l'atelier${p.step ? `, ${STEP_LABEL[p.step]}` : ""}`} width={300} height={300} loading="lazy" />
+                  <img src={p.url} alt={p.delivery ? t("Photo de la livraison") : (p.step ? t("Photo de l'atelier, {step}", { step: t(STEP_LABEL[p.step]) }) : t("Photo de l'atelier"))} width={300} height={300} loading="lazy" />
                 </a>
-              ) : <span className="photo-frame photo-missing">Photo introuvable</span>}
-              <span className="meta">{p.delivery ? "Livraison, " : p.step ? `${STEP_LABEL[p.step]}, ` : ""}{p.who}, {p.at}</span>
+              ) : <span className="photo-frame photo-missing">{t("Photo introuvable")}</span>}
+              <span className="meta">{p.delivery ? t("Livraison, ") : p.step ? `${t(STEP_LABEL[p.step])}, ` : ""}{p.who}, {p.at}</span>
               {!locked && (
                 <button type="button" className="btn btn-quiet btn-small" aria-pressed={!p.shown} data-photo-toggle
                   onClick={() => run(async () => { flip(p.id); setError(undefined); const r = await showPhoto(p.id, !p.shown, number); setError(r.error); })}>
-                  {p.shown ? <><EyeOff aria-hidden="true" strokeWidth={1.75} />Cacher au client</> : <><Eye aria-hidden="true" strokeWidth={1.75} />Montrer au client</>}
+                  {p.shown ? <><EyeOff aria-hidden="true" strokeWidth={1.75} />{t("Cacher au client")}</> : <><Eye aria-hidden="true" strokeWidth={1.75} />{t("Montrer au client")}</>}
                 </button>
               )}
             </li>

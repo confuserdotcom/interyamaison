@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import { DataList, type ListTab } from "@/components/admin/ui";
@@ -11,7 +12,10 @@ import { StockNav } from "../StockNav";
 import { quiet } from "../ui";
 import { SupplierButton } from "./SupplierForm";
 
-export const metadata = { title: "Fournisseurs" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Fournisseurs") };
+}
 
 const PAGE = 30;
 const TABS = ["active", "inactive"] as const;
@@ -20,6 +24,7 @@ type Row = { id: string; version: number; name: string; phone: string | null; em
 
 /** suppliers: search, active or not, 30 a page; adding and editing happen in a sheet (CON-75) */
 export default async function Suppliers({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; after?: string }> }) {
+  const t = await adminT();
   const me = await requireCan("purchasing.read");
   const sp = await searchParams;
   const tab: Tab = sp.tab === "inactive" ? "inactive" : "active";
@@ -52,19 +57,19 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
     <>
       <header className="flex flex-wrap items-end justify-between gap-3 pb-4 sm:pb-6">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Fournisseurs</h1>
-          <p className="text-sm text-[var(--color-text-secondary)]">Qui livre quoi, et en combien de jours.</p>
+          <h1 className="text-2xl font-semibold">{t("Fournisseurs")}</h1>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t("Qui livre quoi, et en combien de jours.")}</p>
         </div>
-        {writer && <SupplierButton label="Nouveau fournisseur" primaryLook />}
+        {writer && <SupplierButton label={t("Nouveau fournisseur")} primaryLook />}
       </header>
       <StockNav here="suppliers" />
-      {error && <p className="alert alert-bad mb-3" role="alert">Les fournisseurs n&apos;ont pas pu être lus. Rechargez la page.</p>}
+      {error && <p className="alert alert-bad mb-3" role="alert">{t("Les fournisseurs n'ont pas pu être lus. Rechargez la page.")}</p>}
 
       <DataList
         path="/admin/stock/suppliers"
         query={query}
         tabs={tabs}
-        searchLabel="Nom ou téléphone"
+        searchLabel={t("Nom ou téléphone")}
         empty={tab === "inactive"
           ? { title: "Aucun fournisseur inactif." }
           : { title: "Aucun fournisseur.", description: writer ? "Ajoutez vos fournisseurs : un bon de commande part toujours chez l'un d'eux." : "Le gérant n'a pas encore ajouté de fournisseurs." }}
@@ -74,7 +79,8 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
             <span className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center">
               <strong className="truncate font-semibold">{s.name}</strong>
               <span className="truncate text-sm text-[var(--color-text-secondary)]">
-                {[s.lead_days != null ? `${s.lead_days} jour${s.lead_days > 1 ? "s" : ""} de délai` : "Délai non renseigné", s.email].filter(Boolean).join(", ")}
+                {[s.lead_days != null ? t.n(s.lead_days, "{n} jour de délai", "{n} jours de délai") : t("Délai non renseigné"), s.email]
+.filter(Boolean).join(", ")}
               </span>
             </span>
             {s.phone && (
@@ -84,8 +90,8 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
             )}
             {writer && (
               <span className="flex shrink-0 items-center gap-2">
-                {s.active && <Link className={quiet} href={`/admin/stock/commandes/new?fournisseur=${s.id}`} data-supplier-order>Préparer un bon</Link>}
-                <SupplierButton label="Modifier"
+                {s.active && <Link className={quiet} href={`/admin/stock/commandes/new?fournisseur=${s.id}`} data-supplier-order>{t("Préparer un bon")}</Link>}
+                <SupplierButton label={t("Modifier")}
                   v={{ id: s.id, version: s.version, name: s.name, phone: s.phone ?? "", email: s.email ?? "", lead: s.lead_days?.toString() ?? "", note: s.note ?? "", active: s.active }} />
               </span>
             )}
@@ -94,9 +100,9 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
       </DataList>
 
       {(cur || next) && (
-        <nav className="flex gap-2 pt-4" aria-label="Pages">
-          {cur && <Link className="btn btn-quiet btn-small" href={first}>Début de la liste</Link>}
-          {next && <Link className="btn btn-quiet btn-small" href={next} data-suppliers-next>Suivants</Link>}
+        <nav className="flex gap-2 pt-4" aria-label={t("Pages")}>
+          {cur && <Link className="btn btn-quiet btn-small" href={first}>{t("Début de la liste")}</Link>}
+          {next && <Link className="btn btn-quiet btn-small" href={next} data-suppliers-next>{t("Suivants")}</Link>}
         </nav>
       )}
     </>

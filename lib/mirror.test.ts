@@ -111,8 +111,29 @@ describe("a floor mirror and the furniture", () => {
     }
   });
   it("stays where it is where there is no furniture", () => {
-    expect(floor({ room: "salon", width: 60, height: 160, x: 20 }).x).toBe(20);
+    expect(floor({ room: "shop", width: 60, height: 160, x: 20 }).x).toBe(20);
     expect(placement(floor({ room: "shop", width: 60, height: 160 })).base).toBeLessThan(0.05);
+  });
+  it("stands on the salon's counter, wherever it is along the wall, never on the floor (CON-127)", () => {
+    for (const width of [40, 80, 140]) for (const height of [60, 140, 200]) for (const x of [-300, -40, 0, 40, 300]) for (const ww of [180, 300, 600, 800]) for (const wh of [200, 300]) for (const qty of [1, 3]) {
+      const s = floor({ room: "salon", width, height, x, ww, wh, qty });
+      const f = furnitureOf("salon", wallOf(s))!;
+      const at = `${qty}x ${width}x${height} at ${x} on ${ww}x${wh}`;
+      expect(floorStand(s).at, at).toBe("on");
+      expect(placement(s).base, at).toBeCloseTo(f.top / 100, 2);
+      // the whole row on the counter top, and under the ceiling
+      const { w, h } = setSize(s);
+      expect(s.x - w / 2, at).toBeGreaterThanOrEqual(f.x - f.w / 2);
+      expect(s.x + w / 2, at).toBeLessThanOrEqual(f.x + f.w / 2);
+      expect(f.top + h, at).toBeLessThanOrEqual(s.wh - 10);
+    }
+  });
+  it("keeps the size it was given on a counter with room above it", () => {
+    const s = floor({ room: "salon", width: 60, height: 160, x: 20 });
+    expect([s.width, s.height, s.x]).toEqual([60, 160, 20]);
+  });
+  it("leaves a hung salon mirror as it was", () => {
+    expect(normalize(spec({ room: "salon", mount: "wall", shape: "rect", width: 60, height: 200, wh: 300 })).height).toBe(200);
   });
   it("never ends up in the furniture, whatever the size, room or wall", () => {
     for (const room of roomIds) for (const width of [40, 80, 140]) for (const height of [60, 140, 200]) for (const x of [-200, -40, 0, 40, 200]) for (const ww of [180, 300, 600]) {

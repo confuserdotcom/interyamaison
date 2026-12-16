@@ -55,7 +55,7 @@ export function Keys({ role }: { role: Role }) {
 
   return (
     <Sheet open={open} onOpenChange={setOpen} title={t.title} width={560}>
-      <div className="grid gap-6 sm:grid-cols-2" data-keys-sheet>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2" data-keys-sheet>
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title} className={g.title === t.go ? "sm:col-span-2" : undefined}>
             {/* the section's aria-label names the group; a plain line here, so the sheet's own h3 style stays out */}

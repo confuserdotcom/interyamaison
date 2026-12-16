@@ -4,6 +4,9 @@ import { useRoomSize } from "./rooms";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { type P2, traceTubes } from "@/lib/neonPath";
+import { tubeGeometry, tubeRadius } from "@/lib/neonTube";
 import {
   ART_FRAME_HEX, ARTWORKS, type NeonSpec, PAPER_HEX, type PieceSpec, WOOD_HEX, neonHeight, neonHex,
 } from "@/lib/shop/pieces";
@@ -29,16 +32,10 @@ const cssFont = (v: string, fallback: string) => {
   return f ? `${f}, ${fallback}` : fallback;
 };
 
-/** the glowing tube, drawn once into a texture: a wide soft halo, then the bright core */
-function neonCanvas(p: Pick<NeonSpec, "text" | "font" | "color">, image: HTMLImageElement | null, aspect: number) {
+/** what lights up, drawn white on a transparent canvas: the letters filled (their centre lines are the tubes), or the lines of a drawing */
+function neonShape(p: Pick<NeonSpec, "text" | "font">, image: HTMLImageElement | null, aspect: number) {
   const cw = 2048, ch = Math.round(cw / aspect);
-  const c = document.createElement("canvas");
-  c.width = cw; c.height = ch;
-  const g = c.getContext("2d")!;
-  // an RGB tube is drawn white and coloured live by the material (it runs through the colours)
-  const hex = p.color === "rgb" ? "#ffffff" : neonHex(p.color);
   const pad = cw * 0.06;
-  // what to light: letters, or the lines of a drawing
   const shape = document.createElement("canvas");
   shape.width = cw; shape.height = ch;
   const s = shape.getContext("2d")!;
@@ -57,87 +54,162 @@ function neonCanvas(p: Pick<NeonSpec, "text" | "font" | "color">, image: HTMLIma
       d.data[i + 3] = on ? 255 : 0;
     }
     s.putImageData(d, 0, 0);
-  } else {
-    const fam = p.font === "script" ? `italic 600 ##px ${cssFont("--font-display", "Georgia, serif")}`
-      : p.font === "serif" ? `500 ##px ${cssFont("--font-display", "Georgia, serif")}`
-      : p.font === "arabic" ? `600 ##px "Geeza Pro", "Noto Naskh Arabic", "Arabic Typesetting", serif`
-      : `500 ##px ${cssFont("--font-text", "system-ui, sans-serif")}`;
-    const lines = p.text.split("\n");
-    let px = ch / lines.length * 0.78;
-    s.font = fam.replace("##", String(px));
-    const widest = Math.max(...lines.map((l) => s.measureText(l).width));
-    px = Math.min(px, (px * (cw - 2 * pad)) / Math.max(1, widest));
-    s.font = fam.replace("##", String(px));
-    s.textAlign = "center"; s.textBaseline = "middle"; s.direction = p.font === "arabic" ? "rtl" : "ltr";
-    s.lineJoin = "round"; s.lineCap = "round"; s.lineWidth = Math.max(10, px * 0.085); s.strokeStyle = "#fff";
-    lines.forEach((l, i) => s.strokeText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * px * 1.05));
+    return shape;
   }
-  // halo, glow, core
-  const tmp = document.createElement("canvas"); tmp.width = cw; tmp.height = ch;
-  const tg = tmp.getContext("2d")!;
-  const layer = (blur: number, color: string, alpha: number) => {
-    tg.clearRect(0, 0, cw, ch);
-    tg.save(); tg.drawImage(shape, 0, 0); tg.globalCompositeOperation = "source-in"; tg.fillStyle = color; tg.fillRect(0, 0, cw, ch); tg.restore();
-    g.save(); g.globalAlpha = alpha; g.filter = blur ? `blur(${blur}px)` : "none"; g.drawImage(tmp, 0, 0); g.restore();
-  };
-  layer(60, hex, 0.5);
-  layer(18, hex, 0.85);
-  layer(0, hex, 1);
-  // the hot white core of a lit tube: the same lines, thinner
-  const core = document.createElement("canvas"); core.width = cw; core.height = ch;
-  const cg = core.getContext("2d")!;
-  cg.drawImage(shape, 0, 0);
-  cg.globalCompositeOperation = "destination-in";
-  cg.filter = "blur(2px)";
-  cg.drawImage(shape, 0, 0);
-  g.save(); g.globalAlpha = 0.9; g.filter = "brightness(1.6)";
-  g.drawImage(core, 0, 0, cw, ch, cw * 0.0015, ch * 0.0015, cw * 0.997, ch * 0.997);
-  g.restore();
+  const fam = p.font === "script" ? `italic 600 ##px ${cssFont("--font-display", "Georgia, serif")}`
+    : p.font === "serif" ? `500 ##px ${cssFont("--font-display", "Georgia, serif")}`
+    : p.font === "arabic" ? `600 ##px "Geeza Pro", "Noto Naskh Arabic", "Arabic Typesetting", serif`
+    : `500 ##px ${cssFont("--font-text", "system-ui, sans-serif")}`;
+  const lines = p.text.split("\n");
+  let px = ch / lines.length * 0.78;
+  s.font = fam.replace("##", String(px));
+  const widest = Math.max(...lines.map((l) => s.measureText(l).width));
+  px = Math.min(px, (px * (cw - 2 * pad)) / Math.max(1, widest));
+  s.font = fam.replace("##", String(px));
+  s.textAlign = "center"; s.textBaseline = "middle"; s.direction = p.font === "arabic" ? "rtl" : "ltr";
+  s.fillStyle = "#fff";
+  lines.forEach((l, i) => s.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * px * 1.05));
+  return shape;
+}
+
+/** px: the shape is traced at this width, enough for strokes a few pixels wide, quick enough to redo as the client types */
+const TRACE_W = 640;
+
+/** the tubes along the centre lines of the shape's strokes: one geometry with the back of the tubes at z = 0, and the lines themselves */
+function neonTubes(shape: HTMLCanvasElement, w: number, h: number) {
+  const pw = TRACE_W, ph = Math.max(8, Math.round((TRACE_W * shape.height) / shape.width));
+  const c = document.createElement("canvas");
+  c.width = pw; c.height = ph;
+  const g = c.getContext("2d")!;
+  g.drawImage(shape, 0, 0, pw, ph);
+  const d = g.getImageData(0, 0, pw, ph).data;
+  const mask = new Uint8Array(pw * ph);
+  for (let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3] > 127 ? 1 : 0;
+  const { paths, stroke } = traceTubes(mask, pw, ph);
+  const r = tubeRadius(stroke, pw, w);
+  return { geometry: tubeGeometry(paths, { pw, ph, w, h }, r), paths, pw, ph, r };
+}
+
+/** the light the tubes throw on their plate and the wall just round them: the traced lines, blurred wide and soft */
+function haloTexture(t: { paths: P2[][]; pw: number; ph: number; r: number }, w: number, hex: string) {
+  const cw = 1024, k = cw / t.pw, ch = Math.round(t.ph * k);
+  const line = document.createElement("canvas"); line.width = cw; line.height = ch;
+  const lg = line.getContext("2d")!;
+  lg.strokeStyle = hex; lg.lineCap = "round"; lg.lineJoin = "round";
+  // a little wider than the tube, so the glow starts at the glass
+  lg.lineWidth = Math.max(2, ((t.r * 3) / w) * cw);
+  for (const p of t.paths) { lg.beginPath(); p.forEach(([x, y], i) => (i ? lg.lineTo(x * k, y * k) : lg.moveTo(x * k, y * k))); lg.stroke(); }
+  const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  const g = c.getContext("2d")!;
+  for (const [blur, alpha] of [[40, 0.7], [12, 0.7], [4, 0.5]] as const) {
+    g.save(); g.globalAlpha = alpha; g.filter = `blur(${blur}px)`; g.drawImage(line, 0, 0); g.restore();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
   return tex;
 }
+
+/** lit glass: the full colour across the whole tube, a little deeper at its edges and a touch hotter where you look straight into it */
+const TUBE_VERT = `
+  varying vec3 vN; varying vec3 vV;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal); vV = -mv.xyz;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const TUBE_FRAG = `
+  uniform vec3 uColor; uniform float uGain;
+  varying vec3 vN; varying vec3 vV;
+  void main() {
+    float f = abs(dot(normalize(vN), normalize(vV)));
+    vec3 c = mix(uColor * (0.7 + 0.5 * f), vec3(1.0), 0.18 * pow(f, 4.0)) * uGain;
+    gl_FragColor = vec4(c, 1.0);
+    #include <colorspace_fragment>
+  }`;
+
+/** m: the plate stands this far off the wall on its four stand-offs */
+const STANDOFF = 0.02;
 
 function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image: HTMLImageElement | null; at: At }) {
   const w = p.width / 100;
   const h = image ? Math.max(0.2, (w * image.height) / image.width) : neonHeight(p) / 100;
   // drawn again only when the letters or colour change, not while the brightness slides
-  const { text, font, color } = p;
-  const tex = useMemo(() => neonCanvas({ text, font, color }, image, w / h), [text, font, color, image, w, h]);
-  useEffect(() => () => tex.dispose(), [tex]);
+  const { text, font } = p;
+  const hex = p.color === "rgb" ? "#ffffff" : neonHex(p.color);
+  const traced = useMemo(() => neonTubes(neonShape({ text, font }, image, w / h), w, h), [text, font, image, w, h]);
+  const tubes = traced.geometry;
+  const halo = useMemo(() => haloTexture(traced, w, hex), [traced, w, hex]);
+  const mat = useRef<THREE.ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ uColor: { value: new THREE.Color(hex) }, uGain: { value: 2.4 * (p.glow / 100) } }), []); // eslint-disable-line react-hooks/exhaustive-deps -- set once; kept live below
+  useEffect(() => () => halo.dispose(), [halo]);
+  useEffect(() => () => tubes.dispose(), [tubes]);
   // hung by its centre: the place's bottom edge plus half the sign
   const cy = (at.y + neonHeight(p) / 2) / 100;
-  const hex = p.color === "rgb" ? "#ffffff" : neonHex(p.color);
-  // the dimmer: 100 % is full light; the sign stays brighter than white down to about 45 %, so the bloom picks it up
+  // the dimmer: 100 % is full light; the tube stays brighter than white down to about 45 %, so the bloom picks it up
   const k = p.glow / 100;
-  // the sign is brighter than white so the bloom picks it up, never the wall
-  const glow = useMemo(() => new THREE.Color(2.4 * k, 2.4 * k, 2.4 * k), [k]);
-  const tube = useRef<THREE.MeshBasicMaterial>(null);
+  useEffect(() => {
+    if (!mat.current) return;
+    mat.current.uniforms.uColor.value.set(hex);
+    mat.current.uniforms.uGain.value = 2.4 * k;
+  }, [hex, k]);
   const lamp = useRef<THREE.PointLight>(null);
-  // RGB: one slow turn of the colour wheel every 12 s, tube and the light it throws together
+  const plate = p.backing !== "cut";
+  const pw = w + 0.04, ph = h + 0.04;
+  // the four stand-offs at the plate's corners, and the cable from the plate's foot down the wall to the floor
+  const fixings = useMemo(() => {
+    if (!plate) return null;
+    const ix = pw / 2 - 0.025, iy = ph / 2 - 0.025;
+    const parts = [[-ix, iy], [ix, iy], [-ix, -iy], [ix, -iy]].map(([x, y]) =>
+      new THREE.CylinderGeometry(0.006, 0.006, STANDOFF + 0.004, 12).rotateX(Math.PI / 2).translate(x, y, -STANDOFF / 2 + 0.002));
+    const g = mergeGeometries(parts)!;
+    for (const q of parts) q.dispose();
+    return g;
+  }, [plate, pw, ph]);
+  useEffect(() => () => fixings?.dispose(), [fixings]);
+  const foot = (plate ? -ph / 2 : -h / 2) + 0.01;
+  const drop = Math.max(0, cy + foot);
+  const cableX = Math.min(w / 2 - 0.06, w * 0.3);
+  // RGB: one slow turn of the colour wheel every 12 s, tube, halo and the light it throws together
+  const haloMat = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(({ clock, invalidate }) => {
-    if (p.color !== "rgb" || !tube.current || !lamp.current) return;
+    if (p.color !== "rgb" || !lamp.current || !haloMat.current || !mat.current) return;
     // the colour keeps turning: the only piece that asks for every frame
     invalidate();
     const hue = (clock.elapsedTime / 12) % 1;
-    tube.current.color.setHSL(hue, 1, 0.6).multiplyScalar(2.4 * k);
+    mat.current.uniforms.uColor.value.setHSL(hue, 1, 0.6);
+    haloMat.current.color.setHSL(hue, 1, 0.6);
     lamp.current.color.setHSL(hue, 1, 0.6);
   });
   return (
-    <group position={[at.x / 100, cy, 0.02]}>
-      {p.backing !== "cut" && (
-        <mesh position={[0, 0, -0.004]}>
-          <boxGeometry args={[w + 0.04, h + 0.04, 0.005]} />
+    // the group's z = 0 is the plate's face, STANDOFF off the wall
+    <group position={[at.x / 100, cy, STANDOFF]}>
+      {plate && (
+        <mesh position={[0, 0, -0.0025]}>
+          <boxGeometry args={[pw, ph, 0.005]} />
           {p.backing === "black"
             ? <meshStandardMaterial color="#141414" roughness={0.35} />
-            : <meshPhysicalMaterial color="#ffffff" transparent opacity={0.16} roughness={0.05} clearcoat={1} />}
+            // satin-polished acrylic: a sharp finish showed the sign's own lamp as a hot white dot in the middle
+            : <meshPhysicalMaterial color="#ffffff" transparent opacity={0.16} roughness={0.35} clearcoat={1} clearcoatRoughness={0.45} />}
         </mesh>
       )}
-      <mesh>
+      {fixings && (
+        <mesh geometry={fixings}>
+          <meshStandardMaterial color="#c9c6c0" metalness={1} roughness={0.3} />
+        </mesh>
+      )}
+      <mesh position={[0, 0, 0.0005]}>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial ref={tube} map={tex} color={glow} transparent toneMapped={false} depthWrite={false} />
+        <meshBasicMaterial ref={haloMat} map={halo} transparent toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
+      <mesh geometry={tubes}>
+        <shaderMaterial ref={mat} uniforms={uniforms} vertexShader={TUBE_VERT} fragmentShader={TUBE_FRAG} toneMapped={false} />
+      </mesh>
+      {drop > 0.02 && (
+        <mesh position={[cableX, foot - drop / 2, -STANDOFF + 0.003]}>
+          <cylinderGeometry args={[0.0025, 0.0025, drop, 6]} />
+          <meshStandardMaterial color="#1a1a1a" roughness={0.6} />
+        </mesh>
+      )}
       <pointLight ref={lamp} color={hex} intensity={1.1 * k} distance={2.6} decay={2} position={[0, 0, 0.7]} />
     </group>
   );

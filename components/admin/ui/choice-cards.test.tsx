@@ -32,6 +32,21 @@ describe("ChoiceCards", () => {
     expect(plain).not.toHaveTextContent("Ce que voit l'atelier");
   });
 
+  test("without value or onChange, a click picks the card (the form submit carries it)", async () => {
+    render(<form><ChoiceCards name="kind" choices={CHOICES} /></form>);
+    await userEvent.click(screen.getByRole("radio", { name: "Beta" }));
+    expect(screen.getByRole("radio", { name: "Beta" })).toBeChecked();
+    expect(new FormData(screen.getByRole("radio", { name: "Beta" }).closest("form")!).get("kind")).toBe("b");
+  });
+
+  test("a value without onChange is the starting choice, and a click still changes it (CON-189)", async () => {
+    render(<form><ChoiceCards name="kind" choices={CHOICES} value="a" /></form>);
+    expect(screen.getByRole("radio", { name: "Alpha" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "Gamma" }));
+    expect(screen.getByRole("radio", { name: "Gamma" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Alpha" })).not.toBeChecked();
+  });
+
   test("picking a card reports its value; the checked card follows", async () => {
     const onChange = vi.fn();
     function Controlled() {

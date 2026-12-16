@@ -1,3 +1,4 @@
+import { type T, frT } from "@/lib/admin/i18n/core";
 /** Settings, Facturation: the legal mentions every invoice carries. Same rules as the database. */
 export const VAT_RATES = [2000, 1400, 1000, 700, 0] as const;
 
@@ -19,8 +20,8 @@ export const rowValues = (r: BillingRow): BillingValues => ({
 });
 
 /** what is still missing before an invoice can be issued */
-export function missing(r: BillingRow): string[] {
-  const names: [keyof BillingRow, string][] = [["legal_name", "raison sociale"], ["address", "adresse du siège"], ["ice", "ICE"], ["if_number", "IF"], ["rc", "RC"], ["patente", "patente"]];
+export function missing(r: BillingRow, t: T = frT): string[] {
+  const names: [keyof BillingRow, string][] = [["legal_name", t("raison sociale")], ["address", t("adresse du siège")], ["ice", "ICE"], ["if_number", "IF"], ["rc", "RC"], ["patente", t("patente")]];
   return names.filter(([k]) => !r[k]).map(([, n]) => n);
 }
 
@@ -28,22 +29,22 @@ export function missing(r: BillingRow): string[] {
 const digits = (s: string) => s.replace(/[\s.\-]/g, "");
 const text = (s: string) => s.trim().replace(/\s+/g, " ");
 
-export function parseBilling(f: FormData): { ok: true; value: Omit<BillingRow, never> } | { ok: false; errors: Record<string, string> } {
+export function parseBilling(f: FormData, t: T = frT): { ok: true; value: Omit<BillingRow, never> } | { ok: false; errors: Record<string, string> } {
   const v = billingValues(f);
   const errors: Record<string, string> = {};
   const legal_name = text(v.legal_name), legal_form = text(v.legal_form), rc = text(v.rc);
   const address = v.address.trim().replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n"), footer = v.footer.trim();
   const ice = digits(v.ice), if_number = digits(v.if_number), patente = digits(v.patente);
-  if (legal_name.length > 160) errors.legal_name = "160 caractères au plus.";
-  if (legal_form.length > 160) errors.legal_form = "160 caractères au plus.";
-  if (address.length > 300) errors.address = "300 caractères au plus.";
-  if (ice && !/^[0-9]{15}$/.test(ice)) errors.ice = "L'ICE compte 15 chiffres.";
-  if (if_number && !/^[0-9]{1,12}$/.test(if_number)) errors.if_number = "Des chiffres seulement, 12 au plus.";
-  if (rc.length > 80) errors.rc = "80 caractères au plus.";
-  if (patente && !/^[0-9]{1,12}$/.test(patente)) errors.patente = "Des chiffres seulement, 12 au plus.";
-  if (footer.length > 400) errors.footer = "400 caractères au plus.";
+  if (legal_name.length > 160) errors.legal_name = t("{max} caractères au plus.", { max: 160 });
+  if (legal_form.length > 160) errors.legal_form = t("{max} caractères au plus.", { max: 160 });
+  if (address.length > 300) errors.address = t("{max} caractères au plus.", { max: 300 });
+  if (ice && !/^[0-9]{15}$/.test(ice)) errors.ice = t("L'ICE compte 15 chiffres.");
+  if (if_number && !/^[0-9]{1,12}$/.test(if_number)) errors.if_number = t("Des chiffres seulement, 12 au plus.");
+  if (rc.length > 80) errors.rc = t("{max} caractères au plus.", { max: 80 });
+  if (patente && !/^[0-9]{1,12}$/.test(patente)) errors.patente = t("Des chiffres seulement, 12 au plus.");
+  if (footer.length > 400) errors.footer = t("{max} caractères au plus.", { max: 400 });
   const vat = Number(v.vat_bp);
-  if (!(VAT_RATES as readonly number[]).includes(vat)) errors.vat_bp = "Choisissez un taux.";
+  if (!(VAT_RATES as readonly number[]).includes(vat)) errors.vat_bp = t("Choisissez un taux.");
   if (Object.keys(errors).length) return { ok: false, errors };
   const n = (s: string) => s || null;
   return {

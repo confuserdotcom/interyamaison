@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { adminLang } from "@/lib/admin/lang-server";
 import { can } from "@/lib/admin/permissions/matrix";
@@ -11,7 +12,10 @@ import { TableKeys } from "../TableKeys";
 import { OrdersBulk, type PlannableOrder } from "./OrdersBulk";
 import { OrdersView } from "./OrdersView";
 
-export const metadata = { title: "Commandes" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Commandes") };
+}
 
 /**
  * Every order, atelier and site, as one view (CON-133, ADR 0007): filters, search, sort and the

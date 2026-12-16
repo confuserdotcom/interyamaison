@@ -1,4 +1,5 @@
 "use client";
+import { useKitLang } from "@/lib/admin/lang-context";
 
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
@@ -42,7 +43,7 @@ export function ViewTable<T>({
   rows,
   rowKey,
   href,
-  lang = "fr",
+  lang: forcedLang,
   select,
   selectable,
   sections,
@@ -61,6 +62,7 @@ export function ViewTable<T>({
   /** the rows cut into groups; `rows` still holds them all (the caption counts them) */
   sections?: readonly ViewSection<T>[];
 }) {
+  const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const width = columns.length + (select ? 1 : 0);
@@ -68,7 +70,7 @@ export function ViewTable<T>({
   const { sort } = nav.query;
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)]" data-list data-view-table>
+    <div className="overflow-x-auto rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]" data-list data-view-table>
       <table className="w-full border-separate border-spacing-0 text-sm">
         <caption className="sr-only">
           {caption}, {t.count(rows.length)}

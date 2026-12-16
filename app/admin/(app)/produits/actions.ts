@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ProductValues, formToValues, parseProduct } from "@/lib/admin/productForm";
@@ -16,7 +17,7 @@ export async function saveProduct(prev: ProductState, form: FormData): Promise<P
   const id = String(form.get("id") ?? "");
   const version = Number(form.get("version") ?? 0);
   const r = parseProduct(values);
-  if (!r.ok) return { seq, values, errors: r.errors, error: "Corrigez les champs signalés." };
+  if (!r.ok) return { seq, values, errors: r.errors, error: fr("Corrigez les champs signalés.") };
   const sb = await supabaseServer();
   // pictures waiting in the contact sheet are not in the form: keep them (ADR 0013)
   let product: Product = r.product;
@@ -30,12 +31,13 @@ export async function saveProduct(prev: ProductState, form: FormData): Promise<P
     ? sb.from("products").update(row).eq("id", id).eq("version", version).select("id").maybeSingle()
     : sb.from("products").insert(row).select("id").maybeSingle();
   const { data, error } = await q;
-  if (error) return { seq, values, error: error.code === "23505" ? "Cette adresse (slug) existe déjà." : `Enregistrement impossible : ${error.message}` };
-  if (!data) return { seq, values, error: "Modifié entre-temps par quelqu'un d'autre. Rechargez la page." };
+  if (error) console.error("saveProduct", error.message);
+  if (error) return { seq, values, error: error.code === "23505" ? fr("Cette adresse (slug) existe déjà.") : fr("Enregistrement impossible. Réessayez.") };
+  if (!data) return { seq, values, error: fr("Modifié entre-temps par quelqu'un d'autre. Rechargez la page.") };
   updateTag("shop");
   revalidatePath("/admin/produits");
   if (!id) redirect(`/admin/produits/${r.product.slug}?ok=1`);
-  return { seq, values, ok: "Enregistré. La fiche est à jour sur le site." };
+  return { seq, values, ok: fr("Enregistré. La fiche est à jour sur le site.") };
 }
 
 /** copies the built-in test catalogue into the database, so the team can edit it */
@@ -51,11 +53,11 @@ export async function importSeed() {
 /** puts a product on the site or takes it off; answers what happened for the toast (CON-75) */
 export async function setProductOnline(id: string, active: boolean): Promise<{ ok?: true; error?: string }> {
   await requireCan("catalogue.write");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Produit inconnu." };
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: fr("Produit inconnu.") };
   const sb = await supabaseServer();
   const { data, error } = await sb.from("products").update({ active }).eq("id", id).select("id");
-  if (error) return { error: `Modification impossible : ${error.message}` };
-  if (!data?.length) return { error: "Produit introuvable. Rechargez la page." };
+  if (error) { console.error("setOnline", error.message); return { error: fr("Modification impossible. Réessayez.") }; }
+  if (!data?.length) return { error: fr("Produit introuvable. Rechargez la page.") };
   updateTag("shop");
   revalidatePath("/admin/produits");
   return { ok: true };
@@ -69,7 +71,7 @@ export async function setProductOnline(id: string, active: boolean): Promise<{ o
 export async function uploadProductPhoto(form: FormData): Promise<{ url?: string; sha256?: string; bytes?: number; error?: string }> {
   await requireCan("catalogue.write");
   const file = form.get("file");
-  if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) return { error: "JPG, PNG ou WebP, 10 Mo au plus." };
+  if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) return { error: fr("JPG, PNG ou WebP, 10 Mo au plus.") };
   const slug = String(form.get("slug") ?? "");
   const sb = await supabaseServer();
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -79,6 +81,6 @@ export async function uploadProductPhoto(form: FormData): Promise<{ url?: string
   const path = `${/^[a-z0-9-]{2,80}$/.test(slug) ? slug : "nouveau"}/${hashedName("photo", sha256, ext)}`;
   // same name means same bytes: a file already there is this one (the bucket allows insert, not update)
   const { error } = await sb.storage.from("products").upload(path, bytes, { contentType: file.type, cacheControl: "31536000" });
-  if (error && !/exists|duplicate/i.test(error.message)) return { error: `Envoi impossible : ${error.message}` };
+  if (error && !/exists|duplicate/i.test(error.message)) { console.error("uploadPhoto", error.message); return { error: fr("Envoi impossible. Réessayez.") }; }
   return { url: sb.storage.from("products").getPublicUrl(path).data.publicUrl, sha256, bytes: bytes.byteLength };
 }

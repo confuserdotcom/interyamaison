@@ -7,10 +7,10 @@
   color-scheme: light;
   /* the device's own UI font, no brand typeface in the admin (ADR 0011) */
   --font-text: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --a-ground: #f7f7f7;
+  --a-ground: #f1f1f1;
   --a-surface: #ffffff;
-  --a-surface-2: #f0f0f0;
-  --a-line: #e5e5e5;
+  --a-surface-2: #f3f3f3;
+  --a-line: #e3e3e3;
   --a-line-2: #d0d0d0;
   --a-ink: #171717;
   --a-ink-2: #525252;
@@ -55,9 +55,9 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .adm {
     color-scheme: dark;
-    --a-ground: #111111;
-    --a-surface: #1a1a1a;
-    --a-surface-2: #232323;
+    --a-ground: #161616;
+    --a-surface: #1f1f1f;
+    --a-surface-2: #262626;
     --a-line: #333333;
     --a-line-2: #444444;
     --a-ink: #f2f2f2;
@@ -102,9 +102,9 @@
 /* the same dark values, forced from the profile */
 :root[data-theme="dark"] .adm {
   color-scheme: dark;
-  --a-ground: #111111;
-  --a-surface: #1a1a1a;
-  --a-surface-2: #232323;
+  --a-ground: #161616;
+  --a-surface: #1f1f1f;
+  --a-surface-2: #262626;
   --a-line: #333333;
   --a-line-2: #444444;
   --a-ink: #f2f2f2;

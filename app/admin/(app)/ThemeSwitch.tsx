@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/app/admin/Providers";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { Segmented } from "@/components/admin/ui/segmented";
 import type { Theme } from "@/lib/admin/theme";
@@ -16,10 +17,11 @@ export const THEME_CHOICES: { v: Theme; label: string; en: string; I: typeof Sun
  * and the agent bridge sees it as "Thème".
  */
 export function ThemeSwitch() {
+  const t = useT();
   const { theme, setTheme } = useThemeChoice();
   return (
     <Segmented<Theme>
-      label="Thème"
+      label={t("Thème")}
       value={theme}
       onValueChange={setTheme}
       className="w-full md:w-auto"

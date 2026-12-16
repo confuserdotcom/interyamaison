@@ -1,3 +1,4 @@
+import { adminT } from "@/lib/admin/lang-server";
 import { cookies } from "next/headers";
 import { adminLang } from "@/lib/admin/lang-server";
 import { notFound } from "next/navigation";
@@ -9,7 +10,10 @@ import { select } from "./data";
 import { Demo } from "./Demo";
 import { demoView } from "./spec";
 
-export const metadata = { title: "Aperçu des vues" };
+export async function generateMetadata() {
+  const t = await adminT();
+  return { title: t("Aperçu des vues") };
+}
 
 /**
  * The views kit on made-up data (CON-87): every layout, filter and keyboard path can be tried

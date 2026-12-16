@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminLang } from "@/app/admin/Providers";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Input } from "@ui-sdk/react/input";
 import { ConfirmDialog, FormField, NumberField, Sheet, toast } from "@/components/admin/ui";
@@ -99,7 +100,7 @@ const btn =
 const primary = cn(btn, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90");
 const quiet = cn(btn, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)]");
 const field = "min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm";
-const card = "rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] p-4";
+const card = "rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4";
 
 const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en", { maximumFractionDigits: 2 }).format(n);
 const dh = (n: number, lang: Lang) => `${fmt(n, lang)} DH`;
@@ -119,10 +120,13 @@ const toForm = (p: Promotion): PromoForm => ({
   startsAt: utcToLocal(p.startsAt), endsAt: p.endsAt ? utcToLocal(p.endsAt) : "", code: p.code ?? "",
 });
 
-export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, categories, products, lang = "fr" }: {
+export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, categories, products, lang: langProp }: {
   now: string; list: Listed[]; results: Results; cap: Cap; canWrite: boolean; canCap: boolean;
   categories: Option[]; products: ProductOption[]; lang?: Lang;
 }) {
+  // the admin language unless a test or story forces one
+  const adminLang = useAdminLang().lang;
+  const lang: Lang = langProp ?? adminLang;
   const t = T[lang];
   const router = useRouter();
   const at = useMemo(() => new Date(now), [now]);

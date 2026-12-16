@@ -1,4 +1,7 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
+import { adminT } from "@/lib/admin/lang-server";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CASE_STATUS, isCaseKind, isCaseStatus } from "@/lib/aftersales/labels";
@@ -20,10 +23,10 @@ const int = (v: unknown) => (typeof v === "string" && /^\d{1,9}$/.test(v) ? Numb
 
 function why(e: { message?: string } | null): string {
   switch (e?.message) {
-    case "not_delivered": return "Cette commande n'a pas encore été livrée : un dossier SAV s'ouvre après la livraison.";
-    case "too_many": return "12 photos au plus par dossier.";
-    case "bad_photo": return "La photo n'est pas arrivée. Réessayez.";
-    case "locked": return "Ce dossier ne peut pas changer de commande.";
+    case "not_delivered": return fr("Cette commande n'a pas encore été livrée : un dossier SAV s'ouvre après la livraison.");
+    case "too_many": return fr("12 photos au plus par dossier.");
+    case "bad_photo": return fr("La photo n'est pas arrivée. Réessayez.");
+    case "locked": return fr("Ce dossier ne peut pas changer de commande.");
     default: return refusal(e, formatMAD);
   }
 }
@@ -36,9 +39,9 @@ export async function openCase(_: CaseState, f: FormData): Promise<CaseState> {
   const kind = f.get("kind");
   const description = text(f, "description", 2000);
   const values = { kind: String(kind ?? ""), description };
-  if (!UUID.test(order)) return { seq, values, error: "Cette commande n'existe plus." };
-  if (!isCaseKind(kind)) return { seq, values, error: "Choisissez le type de problème." };
-  if (!description) return { seq, values, error: "Décrivez le problème en quelques mots." };
+  if (!UUID.test(order)) return { seq, values, error: fr("Cette commande n'existe plus.") };
+  if (!isCaseKind(kind)) return { seq, values, error: fr("Choisissez le type de problème.") };
+  if (!description) return { seq, values, error: fr("Décrivez le problème en quelques mots.") };
   const sb = await supabaseServer();
   // number, delivery day and warranty are set by the trigger (and the grant refuses them from a form)
   const row = { order_id: order, kind, description } as TablesInsert<"aftersales_cases">;
@@ -53,17 +56,17 @@ export async function saveCase(_: CaseState, f: FormData): Promise<CaseState> {
   const seq = seqOf(f);
   const id = String(f.get("id") ?? "");
   const version = int(f.get("version"));
-  if (!UUID.test(id) || version === null) return { seq, error: "Rechargez la page." };
+  if (!UUID.test(id) || version === null) return { seq, error: fr("Rechargez la page.") };
   const status = f.get("status"), kind = f.get("kind");
-  if (!isCaseStatus(status) || !isCaseKind(kind)) return { seq, error: "Rechargez la page." };
+  if (!isCaseStatus(status) || !isCaseKind(kind)) return { seq, error: fr("Rechargez la page.") };
   const description = text(f, "description", 2000);
   const resolution = text(f, "resolution", 2000);
   const rawCost = text(f, "cost", 20);
   const cost = rawCost ? parseMAD(rawCost) : 0;
   const values = { kind: String(kind), status: String(status), description, resolution, cost: rawCost };
-  if (!description) return { seq, values, error: "La description ne peut pas être vide." };
-  if (cost === null || cost < 0) return { seq, values, error: "Le coût n'est pas un montant valable (ex. 350 ou 350,50)." };
-  if (status === "resolved" && !resolution) return { seq, values, error: "Écrivez ce qui a été fait avant de marquer le dossier comme réglé." };
+  if (!description) return { seq, values, error: fr("La description ne peut pas être vide.") };
+  if (cost === null || cost < 0) return { seq, values, error: fr("Le coût n'est pas un montant valable (ex. 350 ou 350,50).") };
+  if (status === "resolved" && !resolution) return { seq, values, error: fr("Écrivez ce qui a été fait avant de marquer le dossier comme réglé.") };
 
   const sb = await supabaseServer();
   const { data, error } = await sb.from("aftersales_cases")
@@ -73,7 +76,8 @@ export async function saveCase(_: CaseState, f: FormData): Promise<CaseState> {
   if (!data?.length) return { seq, values, error: refusal({ message: "stale" }, formatMAD) };
   revalidatePath(`/admin/sav/${data[0].number}`);
   revalidatePath("/admin/sav");
-  return { seq, ok: `Enregistré : ${CASE_STATUS[status].toLowerCase()}.` };
+  const t = await adminT();
+  return { seq, ok: t("Enregistré : {status}.", { status: t(CASE_STATUS[status]).toLowerCase() }) };
 }
 
 /** the case, as this person may see it */
@@ -88,11 +92,11 @@ async function load(id: unknown) {
 export async function startCasePhoto(caseId: string): Promise<{ error?: string; url?: string; path?: string }> {
   await requireCan("sales.write");
   const x = await load(caseId);
-  if (!x) return { error: "Ce dossier n'existe plus." };
+  if (!x) return { error: fr("Ce dossier n'existe plus.") };
   if (x.c.photos.length >= 12) return { error: why({ message: "too_many" }) };
   const path = photoPath(x.c.order_id);
   const link = await uploadLink(path);
-  if (!link) return { error: "L'envoi de photos n'est pas disponible pour le moment. Réessayez plus tard." };
+  if (!link) return { error: fr("L'envoi de photos n'est pas disponible pour le moment. Réessayez plus tard.") };
   return { url: link.url, path };
 }
 
@@ -100,7 +104,7 @@ export async function startCasePhoto(caseId: string): Promise<{ error?: string; 
 export async function saveCasePhoto(caseId: string, path: string): Promise<{ error?: string }> {
   await requireCan("sales.write");
   const x = await load(caseId);
-  if (!x) return { error: "Ce dossier n'existe plus." };
+  if (!x) return { error: fr("Ce dossier n'existe plus.") };
   const { error } = await x.sb.rpc("add_case_photo", { p_case: x.c.id, p_path: String(path ?? "") });
   if (error) return { error: why(error) };
   revalidatePath(`/admin/sav/${x.c.number}`);

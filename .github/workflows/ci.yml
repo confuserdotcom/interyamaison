@@ -44,6 +44,17 @@ jobs:
           node scripts/e2e/studio-perf.mjs http://localhost:3112 1440 900
           node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844
           node scripts/e2e/screen-reader.mjs http://localhost:3112 1440 900
+          # Every room at every quality step within its draw-call and triangle budget (CON-190), on
+          # a pull request that changes what the studio draws: a file the studio imports, a room
+          # set, or the dependencies (scripts/e2e/studio-touched.mjs). Other pull requests skip it;
+          # the nightly run still covers main. The merge commit diffed against its base is the
+          # pull request's own change, and one commit of the base is all that needs fetching.
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git fetch -q --depth=1 origin "${{ github.event.pull_request.base.sha }}"
+            if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | node scripts/e2e/studio-touched.mjs; then
+              node scripts/e2e/budget.mjs http://localhost:3112
+            fi
+          fi
 
   # Tests that need a database: row-level security, shop, price parity, quotes (CON-7).
   # A separate job so the fast job above stays fast. It uses only a local Supabase
@@ -102,3 +113,6 @@ jobs:
           # sizes (CON-143). The script signs in twice and the two-step code of one 30 s window
           # is refused a second time, so it leaves 30 s between the desktop run and the phone run.
           npm run e2e:rowclick
+          # Today, Orders, one order, Quotes and Settings at both sizes: an admin page broken by a pull
+          # request fails here, not in the nightly run the next morning (CON-214). About a minute.
+          npm run e2e:admin-smoke

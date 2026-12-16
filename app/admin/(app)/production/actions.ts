@@ -1,4 +1,5 @@
 "use server";
+import { fr } from "@/lib/admin/i18n/core";
 import { z } from "zod";
 import { requireCan } from "@/lib/auth/session";
 import { BOARD } from "@/lib/production/steps";
@@ -24,14 +25,14 @@ export async function advanceOrders(cards: unknown): Promise<AdvanceResult> {
   // the same right as one card's button; checked up front so a refusal costs nothing
   await requireCan("sales.write");
   const parsed = Input.safeParse(cards);
-  if (!parsed.success) return { error: "Sélection invalide. Rechargez la page." };
+  if (!parsed.success) return { error: fr("Sélection invalide. Rechargez la page.") };
   const failed: { id: string; error: string }[] = [];
   let moved = 0;
   // one after the other: each step sends its own e-mail and a burst would trip the mail provider
   for (const c of parsed.data) {
     const next = BOARD.find((col) => col.status === c.from)?.next;
     if (!next) {
-      failed.push({ id: c.id, error: "Cette carte n'a pas d'étape suivante." });
+      failed.push({ id: c.id, error: fr("Cette carte n'a pas d'étape suivante.") });
       continue;
     }
     const f = new FormData();

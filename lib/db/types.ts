@@ -911,14 +911,14 @@ isOneToOne: true
                   ]
                 },"payments": {
                   Row: {
-                    "amount_c": number,"created_at": string,"created_by": string | null,"external_id": string | null,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note": string | null,"order_id": string,"passed_on": string | null,"received_on": string,"state": Database["public"]['Enums']["pay_state"],"void_reason": string | null,"voided_at": string | null
+                    "amount_c": number,"created_at": string,"created_by": string | null,"external_id": string | null,"id": string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note": string | null,"order_id": string | null,"passed_on": string | null,"received_on": string,"shop_order_id": string | null,"state": Database["public"]['Enums']["pay_state"],"void_reason": string | null,"voided_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_c": number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id": string,"passed_on"?: string | null,"received_on": string,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
+                    "amount_c": number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["pay_kind"],"method": Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id"?: string | null,"passed_on"?: string | null,"received_on": string,"shop_order_id"?: string | null,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
                   }
                   Update: {
-                    "amount_c"?: number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["pay_kind"],"method"?: Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id"?: string,"passed_on"?: string | null,"received_on"?: string,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
+                    "amount_c"?: number,"created_at"?: string,"created_by"?: string | null,"external_id"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["pay_kind"],"method"?: Database["public"]['Enums']["pay_method"],"note"?: string | null,"order_id"?: string | null,"passed_on"?: string | null,"received_on"?: string,"shop_order_id"?: string | null,"state"?: Database["public"]['Enums']["pay_state"],"void_reason"?: string | null,"voided_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -944,6 +944,12 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "production_board"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_shop_order_id_fkey"
+      columns: ["shop_order_id"]
+isOneToOne: false
+      referencedRelation: "shop_orders"
       referencedColumns: ["id"]
     }
                   ]
@@ -2277,6 +2283,12 @@ isOneToOne: false
 "record_payment":
 { Args: { "p_amount": number,"p_kind": Database["public"]['Enums']["pay_kind"],"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_order": string }; Returns: string
                            },
+"record_shop_payment":
+{ Args: { "p_amount_c": number,"p_method": Database["public"]['Enums']["pay_method"],"p_note": string,"p_on": string,"p_ref": string }; Returns: string
+                           },
+"record_shop_cmi_payment":
+{ Args: { "p_amount_c": number,"p_external_id": string,"p_ref": string }; Returns: string
+                           },
 "reserve_by_hand":
 { Args: { "p_material": string,"p_order": string,"p_qty": number }; Returns: undefined
                            },
@@ -2315,6 +2327,14 @@ isOneToOne: false
                            },
 "set_item_steps":
 { Args: { "p_item": string,"p_steps": (Database["public"]['Enums']["step_kind"])[] }; Returns: undefined
+                           },
+"shop_cmi_short":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "card_c": number,"paid": number,"ref": string
+            }[]
+                           },
+"shop_unrecorded_c":
+{ Args: { "p_shop": string }; Returns: number
                            },
 "show_order_photo":
 { Args: { "p_photo": string,"p_shown": boolean }; Returns: undefined
