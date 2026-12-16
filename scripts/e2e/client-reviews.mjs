@@ -8,6 +8,7 @@ import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
+import { pickSend, sendLink } from "./record.mjs";
 import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
@@ -86,12 +87,14 @@ check(!(await s.ev("!!document.querySelector('[data-review-approve], [data-revie
 // the sidebar on desk, the bottom bar on phone: whichever shows marks Clients
 check(await s.ev(`[...document.querySelectorAll('nav [aria-current="page"]')].some((a) => a.getAttribute('href') === '/admin/clients')`), `${tag} staff: the menu shows reviews under Clients`);
 await s.go(`${base}/admin/orders/${silent.number}`);
-check(await s.wait("!!document.querySelector('[data-review-ask]')"), `${tag} order: no review yet, a "Demander un avis" button`);
-const ask = await s.ev("document.querySelector('[data-review-ask]').href");
+// the ask is the primary once everything is paid, else an entry of "Envoyer"
+const primaryAsk = await s.ev(`!!document.querySelector('[data-next="review"]')`);
+const ask = primaryAsk ? await s.ev(`document.querySelector('[data-next="review"]').href`) : await sendLink(s, "Demander un avis");
+check(!!ask, `${tag} order: no review yet, "Demander un avis" is offered`);
 const askText = decodeURIComponent(ask.split("text=")[1] ?? "");
 check(ask.startsWith("https://wa.me/2126") && askText.includes(silent.number) && askText.includes(`/suivi/${silent.token}#avis`), `${tag} order: the message has the number and the review link`);
-await s.side();
-await s.click("[data-review-ask]");
+if (primaryAsk) await s.click('[data-next="review"]');
+else await pickSend(s, "Demander un avis");
 await sleep(1500);
 const ev = ok(await svc.from("order_events").select("kind, body").eq("order_id", silent.id).eq("kind", "whatsapp"));
 check(ev.some((e) => e.body === "Avis demandé sur WhatsApp"), `${tag} order: the ask is noted in the history`);

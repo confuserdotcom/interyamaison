@@ -12,7 +12,7 @@ import { can } from "@/lib/admin/permissions/matrix";
 import { getBusiness } from "@/lib/businessFacts";
 import { formatMAD } from "@/lib/money";
 import {
-  DEPOSIT_OUTCOME, ORDER_STATUS, PAY_KIND, PAY_METHOD, type DepositOutcome, type OrderStatus, type PayKind, type PayMethod, orderPill,
+  DEPOSIT_OUTCOME, ORDER_STATUS, PAY_KIND, PAY_METHOD, type DepositOutcome, type OrderStatus, type PayKind, type PayMethod,
 } from "@/lib/quotes/labels";
 import type { Line } from "@/lib/quotes/lines";
 import { paymentReminder } from "@/lib/quotes/message";
@@ -21,10 +21,9 @@ import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
 import { linkMessage, trackUrl } from "@/lib/track/messages";
 import { reviewWhatsApp } from "@/lib/automations/messages";
-import { type OrderReview, ReviewCard } from "./ReviewCard";
-import { ClientLink } from "../../ClientLink";
+import { type OrderReview, ReviewFact } from "./ReviewCard";
 import { QuoteDoc } from "../../quotes/QuoteDoc";
-import { CourierPaidButton, ManagerForms, OrderNoteForm, PaymentBar, StepForm, VoidPayment } from "./OrderActions";
+import { CourierPaidButton, OrderNoteForm, PaymentBar, VoidPayment } from "./OrderActions";
 import { PayLinks } from "./PayLinks";
 import { type WorkItem, WorkCard } from "./WorkCard";
 import { type GalleryPhoto, GalleryCard } from "./GalleryCard";
@@ -37,8 +36,9 @@ import { viewLinks } from "@/lib/production/photos";
 import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
 import { ORDER_STAGES, nextStep, orderStage } from "@/lib/orders/next";
 import { StatusStepper } from "@/components/admin/ui/StatusStepper";
-import { OrderHeader } from "./OrderHeader";
-import { OrderSide } from "./OrderSide";
+import { RecordFact } from "@/components/admin/ui";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { OrderRecord } from "./OrderHeader";
 import { OrderTabs } from "./OrderTabs";
 import { pickTab } from "./tabs";
 
@@ -46,6 +46,10 @@ export async function generateMetadata() {
   const t = await adminT();
   return { title: t("Commande") };
 }
+
+const TONE: Record<OrderStatus, BadgeVariant> = {
+  confirmed: "info", in_production: "info", on_hold: "warning", ready: "success", out_for_delivery: "info", delivered: "success", done: "neutral", cancelled: "error",
+};
 
 const ICON = {
   created: PackageCheck, note: StickyNote, whatsapp: MessageCircle, call: Phone, email: Mail, status: Flag, due: CalendarDays,
@@ -164,231 +168,211 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const manager = can(me.role, "pricing.override");
 
   return (
-    <div className="stack" data-order-page>
-      <OrderHeader
-        id={o.id} version={o.version} title={c.name} next={next} from={status} due={o.due_on ?? ""}
+    <div data-order-page>
+      <OrderRecord
+        id={o.id} version={o.version} title={`${o.number} · ${c.name}`} status={status} next={next} due={o.due_on ?? ""}
         delivering={deliveries.some((d) => d.status === "planned" || d.status === "out")}
-        pay={{ left: Math.max(0, left), depositLeft, today, manager, paid }}
-        reminder={cancelled ? null : reminder} review={reviewAsk} manager={manager && !cancelled}
-        subtitle={<>
-          {o.number}, {t("commandée le {date}", { date: formatDateTime(o.created_at) })}
-          {o.quotes?.number && <>, {t("devis")} <Link className="link" href={`/admin/quotes/${o.quotes.number}`}>{o.quotes.number}</Link></>}
-          {o.requests?.number && <>, {t("demande")} <Link className="link" href={`/admin/requests/${o.requests.number}`}>{o.requests.number}</Link></>}
-          {o.due_on && !cancelled && <>, {t("promise pour le {date}", { date: formatDay(o.due_on) })}</>}
+        pay={{ left: Math.max(0, left), depositLeft, today, manager, paid }} agreed={o.agreed_c} held={held}
+        cancelled={cancelled} manager={manager && !cancelled} quote={o.quotes?.number ?? null}
+        send={{
+          reminder: cancelled ? null : reminder,
+          track: c.phone && trackText && trackLink && !trackLink.expired && !cancelled ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null,
+        }}
+        link={trackLink && !cancelled ? { ...trackLink, path: `/admin/orders/${o.number}` } : null}
+        review={reviewAsk}
+        badges={<>
+          <span data-order-status={status}><Badge label={t(ORDER_STATUS[status])} variant={TONE[status]} /></span>
+          {!cancelled && (left <= 0 && held === 0 ? <span data-paid><Badge label={t("Payée")} variant="success" /></span>
+            : held > 0 ? <Badge label={t("Chez le coursier")} variant="warning" />
+            : depositLeft > 0 ? <Badge label={t("Acompte attendu")} variant="error" /> : null)}
         </>}
-        status={<span className="row">
-          <span className={orderPill(status)} data-order-status={status}>{t(ORDER_STATUS[status])}</span>
-          {!cancelled && (left <= 0 && held === 0 ? <span className="pill pill-ok" data-paid>{t("Payée")}</span>
-            : held > 0 ? <span className="pill pill-brass">{t("Chez le coursier")}</span>
-            : depositLeft > 0 ? <span className="pill pill-bad">{t("Acompte attendu")}</span> : null)}
-        </span>}
-      />
+        intro={
+          <>
+            <p className="meta">
+              {t("Commandée le {date}", { date: formatDateTime(o.created_at) })}
+              {o.quotes?.number && <>, {t("devis")} <Link className="link" href={`/admin/quotes/${o.quotes.number}`}>{o.quotes.number}</Link></>}
+              {o.requests?.number && <>, {t("demande")} <Link className="link" href={`/admin/requests/${o.requests.number}`}>{o.requests.number}</Link></>}
+            </p>
+            {cancelled ? (
+              <p className="alert alert-bad" role="note">
+                <span>{t("Annulée le {date}", { date: formatDateTime(o.cancelled_at!) })} : {o.cancel_reason}{o.deposit_outcome ? `. ${t("Argent déjà payé : {what}.", { what: t(DEPOSIT_OUTCOME[o.deposit_outcome as DepositOutcome]).toLowerCase() })}` : "."}</span>
+              </p>
+            ) : (
+              <StatusStepper steps={ORDER_STAGES.map((s) => ({ ...s, label: t(s.label) }))} current={stage.step!} finished={stage.finished} late={stage.late} />
+            )}
+          </>
+        }
+        facts={
+          <>
+            {/* the money is the one fact every tab needs */}
+            <RecordFact label={t("Prix convenu")}><span data-left={left}>{formatMAD(o.agreed_c)}</span></RecordFact>
+            <RecordFact label={t("Payé")}><span data-paid-amount={paid}>{formatMAD(paid)}</span>{held > 0 && <span className="meta"> · {t("{amount} chez le coursier", { amount: formatMAD(held) })}</span>}</RecordFact>
+            <RecordFact label={t("Reste à payer")}><strong className={left > 0 ? undefined : "muted"}>{formatMAD(Math.max(0, left))}</strong></RecordFact>
+            <RecordFact label={t("Client")}><Link className="link" href={`/admin/clients/${c.id}`}>{c.name}</Link></RecordFact>
+            {c.phone && <RecordFact label={t("Téléphone")}><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></RecordFact>}
+            {c.email && <RecordFact label="E-mail"><a className="link" href={`mailto:${c.email}`}>{c.email}</a></RecordFact>}
+            {c.city && <RecordFact label={t("Ville")}>{c.city}</RecordFact>}
+            {trackLink && !cancelled && (
+              <RecordFact label={t("Lien de suivi")}>
+                {trackLink.expired ? <span className="muted">{t("Expiré")}</span> : <a className="link" href={trackLink.url} target="_blank" rel="noopener noreferrer">{t("Voir comme le client")}</a>}
+              </RecordFact>
+            )}
+            {delivered && <ReviewFact review={(review as OrderReview | null) ?? null} asked={reviewAsked} />}
+          </>
+        }
+      >
+        <OrderTabs active={tab} explicit={asked !== undefined} />
 
-      {cancelled ? (
-        <p className="alert alert-bad" role="note">
-          <span>{t("Annulée le {date}", { date: formatDateTime(o.cancelled_at!) })} : {o.cancel_reason}{o.deposit_outcome ? `. ${t("Argent déjà payé : {what}.", { what: t(DEPOSIT_OUTCOME[o.deposit_outcome as DepositOutcome]).toLowerCase() })}` : "."}</span>
-        </p>
-      ) : (
-        <StatusStepper steps={ORDER_STAGES.map((s) => ({ ...s, label: t(s.label) }))} current={stage.step!} finished={stage.finished} late={stage.late} />
-      )}
-
-      {/* the money is the one fact every tab needs: it stays above them */}
-      <dl className="money" data-left={left}>
-        <div><dt>{t("Prix convenu")}</dt><dd>{formatMAD(o.agreed_c)}</dd></div>
-        <div><dt>{t("Payé")}</dt><dd data-paid-amount={paid}>{formatMAD(paid)}</dd></div>
-        {held > 0 && <div><dt>{t("Chez le coursier")}</dt><dd>{formatMAD(held)}</dd></div>}
-        <div className={left > 0 ? "money-left" : "money-left money-done"}><dt>{t("Reste à payer")}</dt><dd>{formatMAD(Math.max(0, left))}</dd></div>
-      </dl>
-
-      {/* tabs on the left, the order's standing facts once on the right (CON-131) */}
-      <div className="detail-grid order-grid">
-        <div className="stack">
-          <OrderTabs active={tab} explicit={asked !== undefined} />
-
-          {tab === "paiements" && (
-            <section className="card stack" aria-labelledby="h-money" data-tab-panel="paiements">
-              <h2 id="h-money" className="sr-only">{t("Paiements")}</h2>
-              {o.deposit_c > 0 && !cancelled && (
-                <p className="meta" data-deposit-state={depositLeft > 0 ? "due" : "paid"}>
-                  {depositLeft > 0 ? t("Acompte demandé : {amount}, il en manque {missing}.", { amount: formatMAD(o.deposit_c), missing: formatMAD(depositLeft) }) : t("Acompte de {amount} reçu.", { amount: formatMAD(o.deposit_c) })}
-                </p>
-              )}
-              {(!cancelled || (manager && paid > 0)) && (
-                <PaymentBar id={o.id} left={cancelled ? 0 : left} depositLeft={cancelled ? 0 : depositLeft} today={today} manager={manager} paid={paid} reminder={cancelled ? null : reminder} />
-              )}
-              {!cancelled && (
-                <PayLinks id={o.id} on={!!cmiConfig()} left={left} depositLeft={depositLeft} link={openLink}
-                  phone={c.phone ? waDigits(c.phone) : null} msg={{ lang: c.lang, client: c.name, atelier: b.name, number: o.number }} />
-              )}
-              {pays && pays.length > 0 && (
-                <ul className="list pays">
-                  {pays.map((p) => (
-                    <li key={p.id} data-payment={p.kind} className={p.voided_at ? "voided" : undefined}>
-                      <div className="list-main">
-                        <span className="who">
-                          <strong>{p.kind === "refund" ? "−" : ""}{formatMAD(p.amount_c)} <span className="meta">{t(PAY_KIND[p.kind as PayKind])}</span></strong>
-                          <span className="meta">
-                            {t("{method}, le {date}, noté par {who}", { method: t(PAY_METHOD[p.method as PayMethod]), date: formatDay(p.received_on), who: by(p.created_by) })}
-                            {p.passed_on ? `, ${t("remis à l'atelier le {date}", { date: formatDay(p.passed_on) })}` : ""}
-                            {p.note ? `. ${p.note}` : ""}
-                          </span>
-                          {p.voided_at && <span className="meta">{t("Barré : {reason}", { reason: p.void_reason ?? "" })}
+        {tab === "paiements" && (
+          <section className="card stack" aria-labelledby="h-money" data-tab-panel="paiements">
+            <h2 id="h-money" className="sr-only">{t("Paiements")}</h2>
+            {o.deposit_c > 0 && !cancelled && (
+              <p className="meta" data-deposit-state={depositLeft > 0 ? "due" : "paid"}>
+                {depositLeft > 0 ? t("Acompte demandé : {amount}, il en manque {missing}.", { amount: formatMAD(o.deposit_c), missing: formatMAD(depositLeft) }) : t("Acompte de {amount} reçu.", { amount: formatMAD(o.deposit_c) })}
+              </p>
+            )}
+            {(!cancelled || (manager && paid > 0)) && (
+              <PaymentBar id={o.id} left={cancelled ? 0 : left} depositLeft={cancelled ? 0 : depositLeft} today={today} manager={manager} paid={paid} primaryPays={!cancelled && next?.kind === "payment"} />
+            )}
+            {!cancelled && (
+              <PayLinks id={o.id} on={!!cmiConfig()} left={left} depositLeft={depositLeft} link={openLink}
+                phone={c.phone ? waDigits(c.phone) : null} msg={{ lang: c.lang, client: c.name, atelier: b.name, number: o.number }} />
+            )}
+            {pays && pays.length > 0 && (
+              <ul className="list pays">
+                {pays.map((p) => (
+                  <li key={p.id} data-payment={p.kind} className={p.voided_at ? "voided" : undefined}>
+                    <div className="list-main">
+                      <span className="who">
+                        <strong>{p.kind === "refund" ? "−" : ""}{formatMAD(p.amount_c)} <span className="meta">{t(PAY_KIND[p.kind as PayKind])}</span></strong>
+                        <span className="meta">
+                          {t("{method}, le {date}, noté par {who}", { method: t(PAY_METHOD[p.method as PayMethod]), date: formatDay(p.received_on), who: by(p.created_by) })}
+                          {p.passed_on ? `, ${t("remis à l'atelier le {date}", { date: formatDay(p.passed_on) })}` : ""}
+                          {p.note ? `. ${p.note}` : ""}
+                        </span>
+                        {p.voided_at && <span className="meta">{t("Barré : {reason}", { reason: p.void_reason ?? "" })}
 </span>}
-                        </span>
-                        <span className="row">
-                          {p.state === "held_by_courier" && !p.voided_at && <span className="pill pill-brass">{t("Chez le coursier")}</span>}
-                          {p.voided_at && <span className="pill pill-bad">{t("Barré")}</span>}
-                        </span>
-                      </div>
-                      {!p.voided_at && (p.state === "held_by_courier" || (can(me.role, "pricing.override") && p.method !== "cmi")) && (
-                        <div className="row">
-                          {p.state === "held_by_courier" && <CourierPaidButton payment={p.id} today={today} />}
-                          {can(me.role, "pricing.override") && p.method !== "cmi" && <VoidPayment payment={p.id} />}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {(!pays || pays.length === 0) && <p className="muted">{t("Aucun paiement noté pour l'instant.")}</p>}
-            </section>
-          )}
-
-          {tab === "fabrication" && (
-            <div className="stack" data-tab-panel="fabrication">
-              {!cancelled && workItems.length > 0 && <WorkCard number={o.number} items={workItems} locked={delivered} />}
-              {!cancelled && <MaterialsCard orderId={o.id} number={o.number} agreed={o.agreed_c} manager={can(me.role, "purchasing.read")} locked={delivered} />}
-              {!cancelled && <PhotoCard orderId={o.id} number={o.number} photos={photos} steps={photoSteps} locked={false} />}
-              {cancelled && <p className="muted">{t("La commande est annulée : rien à fabriquer.")}</p>}
-            </div>
-          )}
-
-          {tab === "livraison" && (
-            <div className="stack" data-tab-panel="livraison">
-              {(!cancelled || deliveries.length > 0) ? (
-                <DeliveryCard orderId={o.id} number={o.number} deliveries={deliveries} locked={cancelled} today={today}
-                  mirrors={(items ?? []).filter((i) => i.kind === "item").map((i) => ({ id: i.id, label: i.label, qty: i.qty }))}
-                  team={(team ?? []).map((t) => ({ id: t.id, name: t.full_name }))} city={c.city} left={Math.max(0, left)} />
-              ) : <p className="muted">{t("La commande est annulée : rien à livrer.")}</p>}
-              {delivered && (
-                <GalleryCard orderId={o.id} number={o.number} ok={o.gallery_ok} by={o.gallery_ok_by as "client" | "team" | null}
-                  at={o.gallery_ok_at ? formatDateTime(o.gallery_ok_at) : null} photos={galleryPhotos} />
-              )}
-            </div>
-          )}
-
-          {tab === "documents" && (
-            <div className="stack" data-tab-panel="documents">
-              <section className="card stack" aria-labelledby="h-items">
-                <h2 id="h-items">{t("Ce qui est commandé")}</h2>
-                <QuoteDoc lines={(items ?? []) as Line[]} total={o.agreed_c} deposit={o.deposit_c} />
-                {o.lead_time && <p className="meta">{t("Délai annoncé : {time}", { time: o.lead_time })}</p>}
-              </section>
-              <InvoiceCard orderId={o.id} ready={!!ready} manager={can(me.role, "invoices.write")} invoices={invoices}
-                payables={live.some((i) => !i.payment) ? [] : payables} whole={wholeOpen} buyer={buyer} pro={c.kind === "pro"}
-                email={c.email} lang={c.lang} atelier={b.name} />
-              {firstDelivered && (
-                <AfterSalesCard orderId={o.id} deliveredOn={firstDelivered} today={today}
-                  cases={(cases ?? []).map((k) => ({ number: k.number, kind: k.kind as CaseKind, status: k.status as CaseStatus, at: k.created_at }))} />
-              )}
-            </div>
-          )}
-
-          {tab === "historique" && (
-            <section className="card" aria-labelledby="h-time" data-tab-panel="historique">
-              <h2 id="h-time" className="sr-only">{t("Historique")}</h2>
-              <ol className="timeline">
-                {(events ?? []).map((e) => {
-                  const Icon = ICON[e.kind as keyof typeof ICON] ?? StickyNote;
-                  const m = (e.meta ?? {}) as Record<string, string | number | null>;
-                  const amount = typeof m.amount_c === "number" ? formatMAD(m.amount_c) : "";
-                  const client = m.by === "client";
-                  const auto = m.auto === true as unknown;
-                  // a label from lib, in the reader's language; an unknown key shows as stored
-                  const lab = (map: Record<string, string>, k: unknown) => (map[String(k)] ? t(map[String(k)]) : String(k));
-                  const kind = lab(PAY_KIND, m.kind).toLowerCase();
-                  const what =
-                    e.kind === "created" && client ? t("a accepté le devis {quote} sur son lien de suivi", { quote: String(m.quote) })
-                    : e.kind === "created" ? (m.quote ? t("a créé la commande depuis le devis {quote}", { quote: String(m.quote) })
-                      : m.shop_order ? (Number(m.web_unrecorded_c) > 0
-                        ? t("a créé la commande depuis la commande web {ref} ; {amount} y avaient été notés à la main sans moyen ni date, à enregistrer ici", { ref: String(m.shop_order), amount: formatMAD(Number(m.web_unrecorded_c)) })
-                        : t("a créé la commande depuis la commande web {ref}", { ref: String(m.shop_order) }))
-                      : t("a créé la commande"))
-                    : e.kind === "email" && auto ? t("a prévenu le client par e-mail : « {stage} »", { stage: lab(ORDER_STATUS, m.stage) })
-                    : e.kind === "pay_link" && client ? t("a demandé à payer par carte : lien de {amount} ({kind})", { amount, kind })
-                    : e.kind === "step" ? (m.done ? t("a fini « {step} » ({item})", { step: lab(STEP_LABEL, m.step), item: String(m.item) }) : t("a rouvert « {step} » ({item})", { step: lab(STEP_LABEL, m.step), item: String(m.item) }))
-                    : e.kind === "photo" ? (m.delivery ? t("a ajouté une photo de la livraison") : t("a ajouté une photo de l'atelier"))
-                    : e.kind === "delivery" ? deliveryText(t, m)
-                    : e.kind === "status" ? t("l'a passée à « {stage} »", { stage: lab(ORDER_STATUS, m.to) })
-                    : e.kind === "due" ? (m.to ? t("a promis la date du {date}", { date: formatDay(String(m.to)) }) : t("a retiré la date promise"))
-                    : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? t("a noté un remboursement de {amount}", { amount }) : t("a noté {amount} ({kind}, {method})", { amount, kind, method: lab(PAY_METHOD, m.method).toLowerCase() }))
-                    : e.kind === "payment" && m.method === "cmi" && m.web ? t(": paiement par carte de {amount} reçu sur la boutique ({kind}, commande web {ref})", { amount, kind, ref: String(m.oid) })
-                    : e.kind === "payment" && m.method === "cmi" ? (m.late
-                      ? t(": paiement par carte de {amount} reçu ({kind}, lien {link}), sur un lien annulé : à rembourser si besoin", { amount, kind, link: String(m.oid) })
-                      : t(": paiement par carte de {amount} reçu ({kind}, lien {link})", { amount, kind, link: String(m.oid) }))
-                    : e.kind === "pay_link" ? t("a fait un lien de paiement par carte de {amount} ({kind})", { amount, kind })
-                    : e.kind === "pay_link_cancel" ? t("a annulé le lien de paiement de {amount}", { amount })
-                    : e.kind === "payment_void" ? t("a barré un paiement de {amount}", { amount })
-                    : e.kind === "courier_paid" ? t("a noté que le coursier a remis {amount}", { amount })
-                    : e.kind === "price" ? t("a changé le prix : {from} devient {to}", { from: formatMAD(Number(m.from)), to: formatMAD(Number(m.to)) })
-                    : e.kind === "invoice" ? t("a émis la facture {number} ({amount})", { number: String(m.number), amount: formatMAD(Number(m.ttc_c)) })
-                    : e.kind === "credit_note" ? t("a annulé la facture {number} par l'avoir {credit}", { number: String(m.number), credit: String(m.credit_number) })
-                    : e.kind === "cancel" ? t("a annulé la commande")
-                    : e.kind === "note" && "gallery_ok" in m ? galleryText(t, m.gallery_ok as unknown === true, client, Number(m.removed) || 0)
-                    : e.kind === "whatsapp" ? t("a écrit sur WhatsApp")
-                    : e.kind === "call" ? t("a appelé")
-                    : e.kind === "email" ? t("a envoyé un e-mail")
-                    : t("a ajouté une note");
-                  return (
-                    <li key={e.id} data-event={e.kind}>
-                      <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
-                      <span className="t-body">
-                        <strong>{client ? t("Le client") : by(e.actor)}</strong> {what}
-                        {e.body && !auto && <span className="message">{e.body}</span>}
                       </span>
-                      <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
-                    </li>
-                  );
-                })}
-              </ol>
-              <OrderNoteForm id={o.id} />
-            </section>
-          )}
-        </div>
-
-        <OrderSide summary={[
-          t("Client"), trackLink && !cancelled && t("lien de suivi"), delivered && t("avis"), !cancelled && t("étape"), manager && !cancelled && t("gérant"),
-        ].filter(Boolean).join(", ")}>
-          <section className="card stack" aria-labelledby="h-client">
-            <div className="card-head">
-              <h2 id="h-client">{t("Client")}</h2>
-              <Link className="link" href={`/admin/clients/${c.id}`}>{t("Fiche")}</Link>
-            </div>
-            <dl className="facts facts-side">
-              {c.phone && <div><dt>{t("Téléphone")}</dt><dd><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></dd></div>}
-              {c.email && <div><dt>E-mail</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
-              {c.city && <div><dt>{t("Ville")}</dt><dd>{c.city}</dd></div>}
-            </dl>
+                      <span className="row">
+                        {p.state === "held_by_courier" && !p.voided_at && <span className="pill pill-brass">{t("Chez le coursier")}</span>}
+                        {p.voided_at && <span className="pill pill-bad">{t("Barré")}</span>}
+                      </span>
+                    </div>
+                    {!p.voided_at && (p.state === "held_by_courier" || (can(me.role, "pricing.override") && p.method !== "cmi")) && (
+                      <div className="row">
+                        {p.state === "held_by_courier" && <CourierPaidButton payment={p.id} today={today} />}
+                        {can(me.role, "pricing.override") && p.method !== "cmi" && <VoidPayment payment={p.id} />}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(!pays || pays.length === 0) && <p className="muted">{t("Aucun paiement noté pour l'instant.")}</p>}
           </section>
-          {trackLink && !cancelled && (
-            <ClientLink link={trackLink} path={`/admin/orders/${o.number}`} manager={manager} orderId={o.id}
-              whatsapp={c.phone && trackText ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(trackText)}` : null} />
-          )}
-          {delivered && <ReviewCard id={o.id} review={(review as OrderReview | null) ?? null} ask={reviewAsk} asked={reviewAsked} />}
-          {!cancelled && (
-            <section className="card" aria-labelledby="h-step" id="suivi">
-              <h2 id="h-step">{t("Suivi")}</h2>
-              <StepForm id={o.id} version={o.version} status={o.status} due={o.due_on ?? ""} />
+        )}
+
+        {tab === "fabrication" && (
+          <div className="stack" data-tab-panel="fabrication">
+            {!cancelled && workItems.length > 0 && <WorkCard number={o.number} items={workItems} locked={delivered} />}
+            {!cancelled && <MaterialsCard orderId={o.id} number={o.number} agreed={o.agreed_c} manager={can(me.role, "purchasing.read")} locked={delivered} />}
+            {!cancelled && <PhotoCard orderId={o.id} number={o.number} photos={photos} steps={photoSteps} locked={false} />}
+            {cancelled && <p className="muted">{t("La commande est annulée : rien à fabriquer.")}</p>}
+          </div>
+        )}
+
+        {tab === "livraison" && (
+          <div className="stack" data-tab-panel="livraison">
+            {(!cancelled || deliveries.length > 0) ? (
+              <DeliveryCard orderId={o.id} number={o.number} deliveries={deliveries} locked={cancelled} today={today}
+                mirrors={(items ?? []).filter((i) => i.kind === "item").map((i) => ({ id: i.id, label: i.label, qty: i.qty }))}
+                team={(team ?? []).map((t) => ({ id: t.id, name: t.full_name }))} city={c.city} left={Math.max(0, left)} />
+            ) : <p className="muted">{t("La commande est annulée : rien à livrer.")}</p>}
+            {delivered && (
+              <GalleryCard orderId={o.id} number={o.number} ok={o.gallery_ok} by={o.gallery_ok_by as "client" | "team" | null}
+                at={o.gallery_ok_at ? formatDateTime(o.gallery_ok_at) : null} photos={galleryPhotos} />
+            )}
+          </div>
+        )}
+
+        {tab === "documents" && (
+          <div className="stack" data-tab-panel="documents">
+            <section className="card stack" aria-labelledby="h-items">
+              <h2 id="h-items">{t("Ce qui est commandé")}</h2>
+              <QuoteDoc lines={(items ?? []) as Line[]} total={o.agreed_c} deposit={o.deposit_c} />
+              {o.lead_time && <p className="meta">{t("Délai annoncé : {time}", { time: o.lead_time })}</p>}
             </section>
-          )}
-          {manager && !cancelled && (
-            <section className="card stack" aria-labelledby="h-manager" id="gerant">
-              <h2 id="h-manager">{t("Gérant")}</h2>
-              <ManagerForms id={o.id} version={o.version} agreed={o.agreed_c} paid={paid + held} />
-            </section>
-          )}
-        </OrderSide>
-      </div>
+            <InvoiceCard orderId={o.id} ready={!!ready} manager={can(me.role, "invoices.write")} invoices={invoices}
+              payables={live.some((i) => !i.payment) ? [] : payables} whole={wholeOpen} buyer={buyer} pro={c.kind === "pro"}
+              email={c.email} lang={c.lang} atelier={b.name} />
+            {firstDelivered && (
+              <AfterSalesCard orderId={o.id} deliveredOn={firstDelivered} today={today}
+                cases={(cases ?? []).map((k) => ({ number: k.number, kind: k.kind as CaseKind, status: k.status as CaseStatus, at: k.created_at }))} />
+            )}
+          </div>
+        )}
+
+        {tab === "historique" && (
+          <section className="card" aria-labelledby="h-time" data-tab-panel="historique">
+            <h2 id="h-time" className="sr-only">{t("Historique")}</h2>
+            <ol className="timeline">
+              {(events ?? []).map((e) => {
+                const Icon = ICON[e.kind as keyof typeof ICON] ?? StickyNote;
+                const m = (e.meta ?? {}) as Record<string, string | number | null>;
+                const amount = typeof m.amount_c === "number" ? formatMAD(m.amount_c) : "";
+                const client = m.by === "client";
+                const auto = m.auto === true as unknown;
+                // a label from lib, in the reader's language; an unknown key shows as stored
+                const lab = (map: Record<string, string>, k: unknown) => (map[String(k)] ? t(map[String(k)]) : String(k));
+                const kind = lab(PAY_KIND, m.kind).toLowerCase();
+                const what =
+                  e.kind === "created" && client ? t("a accepté le devis {quote} sur son lien de suivi", { quote: String(m.quote) })
+                  : e.kind === "created" ? (m.quote ? t("a créé la commande depuis le devis {quote}", { quote: String(m.quote) })
+                    : m.shop_order ? (Number(m.web_unrecorded_c) > 0
+                      ? t("a créé la commande depuis la commande web {ref} ; {amount} y avaient été notés à la main sans moyen ni date, à enregistrer ici", { ref: String(m.shop_order), amount: formatMAD(Number(m.web_unrecorded_c)) })
+                      : t("a créé la commande depuis la commande web {ref}", { ref: String(m.shop_order) }))
+                    : t("a créé la commande"))
+                  : e.kind === "email" && auto ? t("a prévenu le client par e-mail : « {stage} »", { stage: lab(ORDER_STATUS, m.stage) })
+                  : e.kind === "pay_link" && client ? t("a demandé à payer par carte : lien de {amount} ({kind})", { amount, kind })
+                  : e.kind === "step" ? (m.done ? t("a fini « {step} » ({item})", { step: lab(STEP_LABEL, m.step), item: String(m.item) }) : t("a rouvert « {step} » ({item})", { step: lab(STEP_LABEL, m.step), item: String(m.item) }))
+                  : e.kind === "photo" ? (m.delivery ? t("a ajouté une photo de la livraison") : t("a ajouté une photo de l'atelier"))
+                  : e.kind === "delivery" ? deliveryText(t, m)
+                  : e.kind === "status" ? t("l'a passée à « {stage} »", { stage: lab(ORDER_STATUS, m.to) })
+                  : e.kind === "due" ? (m.to ? t("a promis la date du {date}", { date: formatDay(String(m.to)) }) : t("a retiré la date promise"))
+                  : e.kind === "payment" && m.method !== "cmi" ? (m.kind === "refund" ? t("a noté un remboursement de {amount}", { amount }) : t("a noté {amount} ({kind}, {method})", { amount, kind, method: lab(PAY_METHOD, m.method).toLowerCase() }))
+                  : e.kind === "payment" && m.method === "cmi" && m.web ? t(": paiement par carte de {amount} reçu sur la boutique ({kind}, commande web {ref})", { amount, kind, ref: String(m.oid) })
+                  : e.kind === "payment" && m.method === "cmi" ? (m.late
+                    ? t(": paiement par carte de {amount} reçu ({kind}, lien {link}), sur un lien annulé : à rembourser si besoin", { amount, kind, link: String(m.oid) })
+                    : t(": paiement par carte de {amount} reçu ({kind}, lien {link})", { amount, kind, link: String(m.oid) }))
+                  : e.kind === "pay_link" ? t("a fait un lien de paiement par carte de {amount} ({kind})", { amount, kind })
+                  : e.kind === "pay_link_cancel" ? t("a annulé le lien de paiement de {amount}", { amount })
+                  : e.kind === "payment_void" ? t("a barré un paiement de {amount}", { amount })
+                  : e.kind === "courier_paid" ? t("a noté que le coursier a remis {amount}", { amount })
+                  : e.kind === "price" ? t("a changé le prix : {from} devient {to}", { from: formatMAD(Number(m.from)), to: formatMAD(Number(m.to)) })
+                  : e.kind === "invoice" ? t("a émis la facture {number} ({amount})", { number: String(m.number), amount: formatMAD(Number(m.ttc_c)) })
+                  : e.kind === "credit_note" ? t("a annulé la facture {number} par l'avoir {credit}", { number: String(m.number), credit: String(m.credit_number) })
+                  : e.kind === "cancel" ? t("a annulé la commande")
+                  : e.kind === "note" && "gallery_ok" in m ? galleryText(t, m.gallery_ok as unknown === true, client, Number(m.removed) || 0)
+                  : e.kind === "whatsapp" ? t("a écrit sur WhatsApp")
+                  : e.kind === "call" ? t("a appelé")
+                  : e.kind === "email" ? t("a envoyé un e-mail")
+                  : t("a ajouté une note");
+                return (
+                  <li key={e.id} data-event={e.kind}>
+                    <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
+                    <span className="t-body">
+                      <strong>{client ? t("Le client") : by(e.actor)}</strong> {what}
+                      {e.body && !auto && <span className="message">{e.body}</span>}
+                    </span>
+                    <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
+                  </li>
+                );
+              })}
+            </ol>
+            <OrderNoteForm id={o.id} />
+          </section>
+        )}
+      </OrderRecord>
     </div>
   );
 }

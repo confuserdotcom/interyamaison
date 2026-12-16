@@ -306,28 +306,6 @@
   @media (min-width: 1100px) {
     .adm .page > .detail-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
   }
-  /* Order page (CON-131): the order's standing facts (client, tracking link, review, step,
-     manager) show once. A column beside the tabs on a wide screen; on a narrower one they fold
-     into a "Détails" row above the tabs, so a tab shows only its own work. */
-  .adm .order-grid > .order-side { order: -1; }
-  .adm .order-side-toggle {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px;
-    padding: 8px var(--pad); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
-    color: var(--ink); font: inherit; text-align: left; cursor: pointer;
-  }
-  .adm .order-side-toggle:hover { border-color: var(--line-2); }
-  .adm .order-side-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .adm .order-side-label { display: grid; gap: 2px; min-width: 0; }
-  .adm .order-side-toggle svg { flex: none; width: 20px; height: 20px; color: var(--ink-3); transition: transform 0.15s; }
-  .adm .order-side[data-open] .order-side-toggle { margin-bottom: 16px; }
-  .adm .order-side[data-open] .order-side-toggle svg { transform: rotate(180deg); }
-  @media (prefers-reduced-motion: reduce) { .adm .order-side-toggle svg { transition: none; } }
-  @media (max-width: 1099px) { .adm .order-side:not([data-open]) .order-side-body { display: none; } }
-  @media (min-width: 1100px) {
-    .adm [data-order-page] > .order-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
-    .adm .order-grid > .order-side { order: 0; }
-    .adm .order-side-toggle { display: none; }
-  }
   .adm .reply-state { margin-top: -16px; }
   .adm .reply-state > .row { align-items: center; gap: 4px 12px; }
   .adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }

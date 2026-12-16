@@ -6,6 +6,7 @@ import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
+import { confirmStep, pickMore, pickStep, sendLink } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -100,15 +101,15 @@ check(ev.meta?.by === "client", `${tag} order: made by the client's tap`);
 
 // ---- the team sees it, sends the link, and moves a step
 await b.go(`${base}/admin/orders/${order.number}`);
-check(await b.ev("!!document.querySelector('[data-client-link]')"), `${tag} order: the client's link is on the order`);
-check(await b.ev(`decodeURIComponent(document.querySelector('[data-client-link-send]')?.href ?? '').includes(${JSON.stringify(url)})`), `${tag} order: the WhatsApp message carries the link`);
-await b.side();
+check(await b.ev(`document.querySelector('[data-record-facts] a[href=${JSON.stringify(url)}]') !== null`), `${tag} order: the client's link is in the facts`);
+check(decodeURIComponent((await sendLink(b, "lien de suivi")) ?? "").includes(url), `${tag} order: the WhatsApp message carries the link`);
+await pickMore(b, "Lien de suivi du client");
+check(await b.wait("!!document.querySelector('[data-client-link]')"), `${tag} order: "…" opens the link's card`);
 await screen(b, "order link card", "[data-client-link]");
 await b.tab("historique");
 check(await b.wait(`[...document.querySelectorAll('[data-event="created"]')].some((e) => e.textContent.includes('Le client') && e.textContent.includes('lien de suivi'))`), `${tag} order: the timeline says the client accepted on the link`);
-await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
-await b.side();
-await b.click("[data-step-form] button");
+await pickStep(b, "En fabrication");
+await confirmStep(b);
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`, 10000), `${tag} order: in production`);
 
 // the client's open page catches up by itself (it reads again every minute); at 390 we just reload

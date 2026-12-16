@@ -146,8 +146,7 @@ reason in a tooltip/description), busy (a spinner over the label, width locked, 
 - WhatsApp is outlined like any other button; only its icon is green (`WhatsAppIcon`). A solid
   green button is louder than the next step.
 - `RecordLayout` applies it by itself: its `primary` is data, not a node, so there can only be one.
-  The request page follows it since CON-183; the order page and the quote editor change with their
-  slices (CON-183 part B, CON-184).
+  The request and order pages follow it since CON-183; the quote editor changes with CON-184.
 
 **Record page (CON-182, spec D4).** `RecordLayout`, tried at `/admin/preview/record` (not served in
 production). Header: back link, name, status in a word, one primary, at most one outlined second

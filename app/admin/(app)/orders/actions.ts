@@ -2,10 +2,11 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
 import { formatMAD, parseMAD } from "@/lib/money";
-import { DEPOSIT_OUTCOME, PAY_KIND, PAY_METHOD, type PayKind, type PayMethod, isOrderStep, refusal } from "@/lib/quotes/labels";
+import { DEPOSIT_OUTCOME, PAY_KIND, PAY_METHOD, type OrderStatus, type PayKind, type PayMethod, isOrderStep, refusal } from "@/lib/quotes/labels";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { SITE_URL } from "@/lib/site";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -108,36 +109,60 @@ export async function voidPayment(_: ActState, f: FormData): Promise<ActState> {
 }
 
 /** the step and the promised date; refused when someone changed them in between */
+/**
+ * The order's step (CON-183): the primary moves it one step, the facts' Étape asks first, both
+ * land here. The version the page showed must still be the order's: someone else's change is
+ * never overwritten, the answer says who. The client hears of a new stage by e-mail, after the
+ * answer (delivered then done is one stage for the client: one e-mail). The promised date stays.
+ */
+export async function moveOrderStep(id: string, version: number, status: string): Promise<{ ok?: true; error?: string }> {
+  await requireCan("sales.write");
+  const t = await adminT();
+  const input = z.object({ id: z.string().regex(UUID), version: z.number().int().nonnegative(), status: z.string().refine(isOrderStep) }).safeParse({ id, version, status });
+  if (!input.success) return { error: t("Étape inconnue.") };
+  const x = await load(input.data.id);
+  if (!x) return { error: t("Cette commande n'existe plus.") };
+  if (x.o.status === "cancelled") return { error: refusal({ message: "order_cancelled" }, formatMAD, undefined, t) };
+  if (x.o.version !== input.data.version) {
+    refresh(x.o);
+    return { error: await why(x.sb, { message: "stale" }, x.o.id) };
+  }
+  if (input.data.status === x.o.status) return { ok: true };
+  const { data, error } = await x.sb.from("orders").update({ status: input.data.status as OrderStatus }).eq("id", x.o.id).eq("version", input.data.version).select("id");
+  if (error) return { error: refusal(error, formatMAD, undefined, t) };
+  if (!data?.length) {
+    refresh(x.o);
+    return { error: await why(x.sb, { message: "stale" }, x.o.id) };
+  }
+  refresh(x.o);
+  const stage = (s: string) => (s === "done" ? "delivered" : s);
+  if (stage(input.data.status) !== stage(x.o.status)) after(() => sendStageUpdate(x.o.number, stage(input.data.status)));
+  return { ok: true };
+}
+
+/** the production board's form for one card or several (BoardMove, advanceOrders): moveOrderStep, from a form */
 export async function setOrderStep(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
-  const x = await load(f.get("id"));
-  if (!x) return { seq, error: fr("Cette commande n'existe plus.") };
-  const status = String(f.get("status") ?? "");
-  const due = text(f, "due_on", 10);
-  if (!isOrderStep(status)) return { seq, error: fr("Étape inconnue.") };
-  if (due && !DAY.test(due)) return { seq, error: fr("La date promise n'est pas une date.") };
   const version = int(f.get("version"));
   if (version === null) return { seq, error: fr("Rechargez la page.") };
-  if (x.o.status === "cancelled") return { seq, error: refusal({ message: "order_cancelled" }, formatMAD) };
-  // someone else saved first: say who, and show their choice
-  if (x.o.version !== version) {
-    refresh(x.o);
-    return { seq, error: await why(x.sb, { message: "stale" }, x.o.id) };
-  }
-  if (status === x.o.status && (due || null) === x.o.due_on) return { seq, ok: fr("Rien n'a changé.") };
-  const { data, error } = await x.sb.from("orders").update({ status, due_on: due || null }).eq("id", x.o.id).eq("version", version).select("id");
-  if (error) return { seq, error: refusal(error, formatMAD) };
-  if (!data?.length) {
-    refresh(x.o);
-    return { seq, error: await why(x.sb, { message: "stale" }, x.o.id) };
-  }
+  const r = await moveOrderStep(String(f.get("id") ?? ""), version, String(f.get("status") ?? ""));
+  return r.error ? { seq, error: r.error } : { seq, ok: fr("Enregistré.") };
+}
+
+/** the date promised to the client, saved the moment it is picked (spec D7); empty takes it away */
+export async function saveOrderDue(id: string, due: string): Promise<{ ok?: true; error?: string }> {
+  await requireCan("sales.write");
+  const t = await adminT();
+  const input = z.object({ id: z.string().regex(UUID), due: z.union([z.literal(""), z.string().regex(DAY)]) }).safeParse({ id, due });
+  if (!input.success) return { error: t("La date promise n'est pas une date.") };
+  const x = await load(input.data.id);
+  if (!x) return { error: t("Cette commande n'existe plus.") };
+  if (x.o.status === "cancelled") return { error: refusal({ message: "order_cancelled" }, formatMAD, undefined, t) };
+  const { data, error } = await x.sb.from("orders").update({ due_on: input.data.due || null }).eq("id", x.o.id).select("id");
+  if (error || !data?.length) return { error: error ? refusal(error, formatMAD, undefined, t) : t("Le changement n'a pas été enregistré. Réessayez.") };
   refresh(x.o);
-  // the client hears of a new stage by e-mail, after the answer
-  // (delivered then done is one stage for the client: one e-mail)
-  const stage = (s: string) => (s === "done" ? "delivered" : s);
-  if (stage(status) !== stage(x.o.status)) after(() => sendStageUpdate(x.o.number, stage(status)));
-  return { seq, ok: fr("Enregistré.") };
+  return { ok: true };
 }
 
 export async function changePrice(_: ActState, f: FormData): Promise<ActState> {
