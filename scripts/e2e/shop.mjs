@@ -73,7 +73,8 @@ await b.click("input[name=payment][value=transfer]");
 await b.click(".checkout-sum .btn");
 await sleep(3000);
 const at = await b.url();
-ok(/^\/fr\/commande\/INT-[2-9A-Z]{6}$/.test(at), `confirmation page (${at})`);
+// new references have 10 characters from the crypto generator (CON-213)
+ok(/^\/fr\/commande\/INT-[2-9A-HJ-NP-Z]{10}$/.test(at), `confirmation page (${at})`);
 // What the server stored is what counts: the order's subtotal must be the price the page showed.
 // Reads the local Supabase only; without one (no database), the check is skipped and says so.
 {

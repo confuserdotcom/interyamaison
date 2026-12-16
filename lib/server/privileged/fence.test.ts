@@ -15,6 +15,10 @@ describe("service-role client fence", () => {
   }, 30000);
   it("allows lib/server/privileged and a grandfathered file", async () => {
     expect(await lint("lib/server/privileged/readOrder.ts")).toHaveLength(0);
-    expect(await lint("app/[lang]/commande/[ref]/page.tsx")).toHaveLength(0);
+    expect(await lint("lib/server/privileged/orderPage.ts")).toHaveLength(0);
+    expect(await lint("app/[lang]/commande/actions.ts")).toHaveLength(0);
+  }, 30000);
+  it("refuses the order page, which reads through lib/server/privileged since CON-213", async () => {
+    expect(await lint("app/[lang]/commande/[ref]/page.tsx")).toHaveLength(1);
   }, 30000);
 });

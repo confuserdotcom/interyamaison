@@ -9,12 +9,12 @@ import { orderStatuses } from "@/lib/admin/orders";
 import { toE164 } from "@/lib/admin/phone";
 import { requireCan } from "@/lib/auth/session";
 import { parseMAD } from "@/lib/money";
-import { mad } from "@/lib/shop/order";
+import { ORDER_REF, mad } from "@/lib/shop/order";
 import { PAY_METHOD, type PayMethod, refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const schema = z.object({
-  ref: z.string().regex(/^INT-[2-9A-Z]{6}$/),
+  ref: z.string().regex(ORDER_REF),
   version: z.coerce.number().int(),
   status: z.enum(orderStatuses as [string, ...string[]]),
   staff_note: z.string().max(2000),
