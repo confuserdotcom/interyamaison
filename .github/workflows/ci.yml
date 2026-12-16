@@ -112,6 +112,8 @@ jobs:
           npm run e2e:requests
           TMPDIR=${{ runner.temp }} npm run e2e:bridge
           npm run e2e:order-due
+          # payment links: the page holds no e-mail or phone, Pay returns a form signed for CMI (CON-229)
+          npm run e2e:paylinks
           npm run e2e:design
           # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
           npm run e2e:promo

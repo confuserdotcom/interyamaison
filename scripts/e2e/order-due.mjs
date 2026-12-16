@@ -72,6 +72,8 @@ for (const c of cases) {
       check(f.amount === c.cmi && f.oid === o.ref, `${tag} ${lang} ${c.what}: CMI is asked for ${c.cmi} on ${o.ref} (${f.amount}, ${f.oid})`);
       check(f.email === o.email && f.tel === o.phone, `${tag} ${lang} ${c.what}: the e-mail and phone go to CMI only, after Pay`);
       check(f.lang === lang && /^[A-Za-z0-9+/=]+$/.test(f.HASH ?? ""), `${tag} ${lang} ${c.what}: the form is in ${lang} and signed`);
+      // only CMI's fields: anything else posted (React's $ACTION_* inputs, say) breaks the signature
+      check(Object.keys(f).every((k) => /^[A-Za-z]+$/.test(k)), `${tag} ${lang} ${c.what}: CMI gets only its own fields (${Object.keys(f).filter((k) => !/^[A-Za-z]+$/.test(k)).join(",")})`);
     }
     if (c.stage === "paid") {
       const said = lang === "fr" ? "Cette commande est payée" : "This order is paid";
