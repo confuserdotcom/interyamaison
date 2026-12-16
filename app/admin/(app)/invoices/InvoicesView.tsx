@@ -219,9 +219,11 @@ export function InvoicesView({ query, items, sections, totals, clients, months, 
               {
                 key: "pdf",
                 label: "PDF",
+                // on a phone the row opens the order's documents, where the PDF is: no room for a column
+                hideOnPhone: true,
                 // above the row's own link, so it keeps its click
                 cell: (i) => (
-                  <a className={`${quietLook} relative z-1 max-md:px-2`} href={`/admin/invoices/${i.number}/pdf`} target="_blank" rel="noopener" aria-label={`PDF ${i.number}`}>
+                  <a className={`${quietLook} relative z-1`} href={`/admin/invoices/${i.number}/pdf`} target="_blank" rel="noopener" aria-label={`PDF ${i.number}`}>
                     PDF
                   </a>
                 ),
