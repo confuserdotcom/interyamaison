@@ -52,6 +52,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
         query={query}
         counts={countTabs(query, "level", LEVELS, (q) => selectMaterials(all, q).length)}
         items={items}
+        keep={vu}
         sections={groupMaterials(items, query.group)}
         suppliers={supplierOptions(all)}
         low={all.filter((m) => m.level === "low").length}
