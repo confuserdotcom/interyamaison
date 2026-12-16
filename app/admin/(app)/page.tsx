@@ -321,8 +321,9 @@ function TodoRow({ r, t }: { r: Row; t: T }) {
           <I aria-hidden="true" strokeWidth={1.75} size={18} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{r.who}</span>
-          <span className="block truncate text-sm text-[var(--color-text-secondary)]">{r.what}</span>
+          {/* a phone wraps: cut off, the number of the request was the part that went missing */}
+          <span className="block font-semibold max-sm:[overflow-wrap:anywhere] sm:truncate">{r.who}</span>
+          <span className="block text-sm max-sm:[overflow-wrap:anywhere] sm:truncate text-[var(--color-text-secondary)]">{r.what}</span>
         </span>
         {r.when && (
           <span className={`hidden shrink-0 text-sm tabular-nums sm:block ${r.late ? "font-semibold text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>

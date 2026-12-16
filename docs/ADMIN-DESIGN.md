@@ -163,6 +163,11 @@ action, "…". Then the facts, then the work.
   nothing to send. Calls, notes and the rest stay in "…".
 - A primary that leaves the admin (wa.me, `tel:`, `mailto:`) is `{ href, external: true }`; its
   `onSelect` still runs, so the reply is logged as the app opens. Only a web address opens a new tab.
+- On a phone (below 768 px) its buttons are one bar at the bottom of the screen, in place of the tab
+  bar (CON-186, spec D13): the primary, and "…", which there also holds the second step and the
+  ways of sending. The way back is in the header. `shared.css` does the swap; `--adm-tabbar-h` is the
+  height of whichever bar is there, so toasts and save bars stay above it. What the bar opens is
+  brought into view. The client card does the same with `StickyAction`.
 - `intro` sits under the title, full width: the reply state, a form the primary opened.
 - A change that sends something to the client (an order's step e-mails it) is not a field that
   saves itself: it is the primary, or a choice in the facts that asks first (`ConfirmDialog`).
@@ -277,7 +282,7 @@ import, wipe practice). Title = the action as a question, body = what happens an
 undone, buttons: danger verb + "Annuler". Focus starts on "Annuler". Typing the reference is required
 only to wipe practice data or undo an import over 500 rows.
 
-**Toast.** Bottom right on desk, above the tab bar on phone; announced politely, without taking the
+**Toast.** Bottom right on desk, above the bottom bar on phone; announced politely, without taking the
 focus; 5 s, 6 s with an "Annuler"; past-tense verb ("Facture émise"), or "Statut → En cours" for a
 field that saves itself, with "Annuler" when the change is reversible. Errors stay on the page, next
 to what caused them; a toast carries one only when that place has left the screen.
@@ -302,7 +307,7 @@ top bar with "Quitter".
 - Dialogs and sheets trap focus and return it to the opener.
 - Saves announced in a polite live region; errors in an assertive one; field errors linked by
   `aria-describedby`.
-- Targets ≥ 44 px on phone (≥ 56 px for workshop and delivery primary actions), 8 px apart.
+- Targets ≥ 44 px on phone, both ways, checked on every page by `overflow-admin.mjs` at 390 px (≥ 56 px for workshop and delivery primary actions), 8 px apart.
 - Every e2e screen check (`screenRules`) asserts no sideways scroll, target size on phone, focus ring
   and contrast of status pills.
 

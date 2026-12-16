@@ -229,6 +229,7 @@
   .adm .search-hit-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .adm .list-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .adm .list-main .who { display: grid; gap: 2px; min-width: 0; }
+  .adm .list-main a.who { align-content: center; min-height: 44px; }
   .adm .list-main .who strong { font-weight: 600; }
   .adm .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   @media (min-width: 900px) {
@@ -310,7 +311,6 @@
   .adm .reply-state > .row { align-items: center; gap: 4px 12px; }
   .adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }
   .adm .timeline ~ [data-draft] + .note-form { margin-top: 16px; }
-  @media (max-width: 639px) { .adm [data-request-page], .adm [data-client-page] { padding-bottom: 80px; } }
   /* Sticky save bar for long forms (product page). On a phone it sits above the bottom nav. */
   .adm .savebar {
     position: sticky;
@@ -698,7 +698,7 @@
   .adm .dt th a:hover { color: var(--ink); text-decoration: underline; }
 
   @media (max-width: 899px) {
-    .adm a.link:not(p:not(.row) a, td a) { display: inline-flex; align-items: center; min-height: 44px; }
+    .adm a.link:not(p:not(.row) a, td a) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
     .adm details > summary, .adm .chart-table > summary { min-height: 44px; display: flex; align-items: center; }
   }
 
@@ -760,6 +760,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .adm *, .adm *::before, .adm *::after { transition: none !important; animation: none !important; }
+}
+
+/* Inside a record on a phone (CON-186, spec D13) there is one bar at the bottom, not two: the
+   record's buttons take the tab bar's place, and the way back is in the header. Here and not in
+   the shell, so a page without a record (one that was not found, say) keeps its tab bar.
+   --adm-tabbar-h is whatever bar is at the bottom: toasts and save bars stay above it. */
+@media (width < 48rem) {
+  .adm:has([data-record-layout], [data-sticky-action]) { --adm-tabbar-h: 0px; }
+  .adm:has([data-record-actions], [data-sticky-action]) { --adm-tabbar-h: 69px; }
+  .adm:has([data-record-layout], [data-sticky-action]) [data-nav="bar"] { display: none; }
 }
 
 /* Toasts sit above the phone's tab bar, and above a selection bar while one is open, so a toast

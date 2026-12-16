@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
+import { sendButton } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -151,8 +152,8 @@ check(await b.ev(`document.querySelectorAll('[data-record-header] [class*="bg-[v
 check(await b.ev(`(() => { const m = document.querySelector('[data-event="received"] .message'); return !!m && m.getBoundingClientRect().top < innerHeight; })()`) || w < 640, `${tag} request: the client's message is on the first screen`);
 const wa = await b.ev(`document.querySelector('${primary}').href`);
 check(wa.startsWith("https://wa.me/2126") && decodeURIComponent(wa).includes(`Bonjour Salma`) && decodeURIComponent(wa).includes(fromContact), `${tag} request: WhatsApp opens on the client's number with the message written`);
-// the e-mail sits in "Envoyer ▾", the rest in "…"
-await b.click('[data-record-send]');
+// the e-mail sits in "Envoyer ▾" (on a phone, in the bar's "…"), the rest in "…"
+await b.click(await sendButton(b));
 check(await b.wait(`[...document.querySelectorAll('[role=menuitem]')].some((e) => /E-mail|e-mail/.test(e.textContent))`), `${tag} request: "Envoyer" offers the e-mail`);
 await b.key("Escape");
 await b.click('[data-record-header] button[aria-label="Plus d\'actions"]');

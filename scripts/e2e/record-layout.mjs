@@ -67,6 +67,34 @@ if (phone) {
   await size(h);
 }
 
+// ---- CON-186: on a phone one bar, the record's, in place of the tab bar
+if (phone) {
+  const bar = await box("[data-record-actions]");
+  check(bar.x === 0 && Math.round(bar.w) === w && Math.round(bar.b) === h, `${tag}: the buttons are a full-width bar at the bottom`);
+  check(await b.ev(`!document.querySelector('[data-nav="bar"]').checkVisibility()`), `${tag}: the tab bar is gone`);
+  const shown = await b.ev("[...document.querySelectorAll('[data-record-actions] :is(a,button)')].filter((e) => e.checkVisibility()).length");
+  check(shown === 2, `${tag}: the bar holds the primary and "…" (${shown})`);
+  await b.ev("window.scrollTo(0, document.documentElement.scrollHeight)"); await sleep(300);
+  check((await box("[data-record-main]")).b <= bar.y, `${tag}: at the end of the page nothing is left under the bar`);
+  await b.ev("window.scrollTo(0, 0)");
+  // a finger, not a mouse: the menu comes up as a sheet
+  await b.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await b.click("[data-record-actions] button[aria-haspopup]");
+  const items = "[...document.querySelectorAll('dialog[open] :is(a, button), [role=dialog] :is(a, button)')].filter((e) => e.checkVisibility() && e.textContent.trim())";
+  check(await b.wait(`${items}.length === 3`, 4000), `${tag}: "…" holds the second step and the menu`);
+  await sleep(400);
+  const low = await b.ev(`${items}.map((e) => Math.round(e.closest('li').getBoundingClientRect().height)).filter((y) => y < 44)`);
+  check(low.length === 0, `${tag}: every entry is 44 px or more (${low.join(", ")})`);
+  await shot(b, "menu");
+  // the row takes the tap, not only its words: press its top edge
+  const edge = await b.ev(`(()=>{const r=${items}[1].closest('li').getBoundingClientRect();return {x:r.x+r.width-30,y:r.y+4}})()`);
+  for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, ...edge, button: "left", clickCount: 1 });
+  check(await b.wait("location.hash === '#print'", 4000), `${tag}: a tap at the edge of an entry counts`);
+  await b.wait("!document.querySelector('dialog[open]')", 4000); await sleep(400);
+  await b.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await b.go(`${base}/admin/preview/record`);
+} else check(await b.ev("getComputedStyle(document.querySelector('[data-record-actions]')).position === 'static'"), `${tag}: the buttons stay beside the name`);
+
 // ---- keyboard: Tab from the back link meets the header, then the facts, then the work
 await b.ev("document.querySelector('[data-record-back]').focus()");
 const seen = ["header"];
@@ -84,6 +112,7 @@ await pick(T.making);
 check((await status()) === T.making, `${tag}: the new status shows at once`);
 check(await hasToast(T.saved), `${tag}: the toast says "${T.saved}"`);
 await sleep(300); // the toast has finished fading in
+if (phone) check(await b.ev("document.querySelector('.adm-toasts button').getBoundingClientRect().bottom <= document.querySelector('[data-record-actions]').getBoundingClientRect().top"), `${tag}: the toast sits above the bar`);
 await shot(b, "saved");
 await b.ev(`${toastButton(T.undo)}.click()`);
 check(await hasToast(T.undone), `${tag}: undo says "${T.undone}"`);

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Heading } from "@astryxdesign/core/Heading";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { ArrowLeft, ChevronDown, LoaderCircle, Maximize2, MessageCircle, Send, WifiOff, X } from "lucide-react";
@@ -11,6 +11,7 @@ import { cardLook, primaryLook, quietLook } from "./looks";
 import { type KitLang, kitText } from "./strings";
 import { usePane } from "./SplitView";
 import { useOnline } from "./useOnline";
+import { usePhone } from "./usePhone";
 
 /** one button of a record's header: a link (`href`) or an action (`onSelect`) */
 export type RecordAction = {
@@ -39,8 +40,9 @@ const dataAttrs = (data?: Record<string, string>) => Object.fromEntries(Object.e
 
 function ActionButton({ action, look, hook }: { action: RecordAction; look: string; hook: "primary" | "secondary" }) {
   const { label, icon, busy, disabled, href, external, onSelect, data } = action;
-  // on a phone the buttons share the row, and a long label wraps instead of leaving the screen
-  const cls = cn(look, "max-sm:flex-1 max-sm:whitespace-normal [&_svg]:size-4 [&_svg]:shrink-0");
+  // on a phone the primary fills the bar, and a long label wraps instead of leaving the screen;
+  // the second step is in "…" there (`RecordLayout`)
+  const cls = cn(look, hook === "primary" ? "max-md:min-w-0 max-md:flex-1 max-md:whitespace-normal" : "max-md:hidden", "[&_svg]:size-4 [&_svg]:shrink-0");
   const off = disabled || busy;
   if (href !== undefined && !off) {
     const body = (
@@ -95,7 +97,7 @@ function SendMenu({ items, lang }: { items: ActionMenuItem[]; lang: KitLang }) {
       presentation="adaptive"
       alignment="end"
       renderTrigger={(props) => (
-        <button type="button" {...props} className={cn(quietLook, "max-sm:flex-1")} data-record-send>
+        <button type="button" {...props} className={cn(quietLook, "max-md:hidden")} data-record-send>
           <Send aria-hidden size={16} className="shrink-0" />
           {kitText(lang).send}
           <ChevronDown aria-hidden size={16} className="shrink-0" />
@@ -103,6 +105,36 @@ function SendMenu({ items, lang }: { items: ActionMenuItem[]; lang: KitLang }) {
       )}
     />
   );
+}
+
+/** the second step as an entry of "…", for the phone's bar, which only has room for the primary */
+function asItem({ label, icon, disabled, busy, href, external, onSelect }: RecordAction): ActionMenuItem {
+  return {
+    id: "secondary", label, icon, isDisabled: disabled || busy, onClick: onSelect, href,
+    ...(external && /^https?:/.test(href) ? { target: "_blank", rel: "noopener" } : {}),
+  };
+}
+
+/**
+ * On a phone the buttons are at the bottom of the screen, and what they open (a form, a refusal)
+ * is under the title, maybe far above: bring it into view. A form that puts the cursor in its
+ * first field has done so already, and then nothing moves.
+ */
+function useShowIntro(phone: boolean) {
+  const intro = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = intro.current;
+    if (!phone || !box) return;
+    const seen = new MutationObserver((changes) => {
+      const added = changes.flatMap((c) => [...c.addedNodes]).findLast((n) => n instanceof HTMLElement);
+      if (!added) return;
+      const { top, bottom } = added.getBoundingClientRect();
+      if (bottom <= 0 || top >= window.innerHeight) added.scrollIntoView({ block: "center" });
+    });
+    seen.observe(box, { childList: true });
+    return () => seen.disconnect();
+  }, [phone]);
+  return intro;
 }
 
 /** WhatsApp keeps its green on the icon only; the button around it stays outlined (button rule, ADMIN-DESIGN §4) */
@@ -130,8 +162,9 @@ export function RecordFact({ label, children, className }: { label: string; chil
   return (
     <div className={cn("flex min-w-0 flex-col gap-1 text-sm", className)} data-record-fact>
       <span className="text-[var(--color-text-secondary)]">{label}</span>
-      {/* on a phone a link in a fact is a tap target like any other: 44 px */}
-      <div className="[overflow-wrap:anywhere] max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:items-center text-[var(--color-text-primary)] tabular-nums">{children}</div>
+      {/* on a phone a link in a fact is a tap target like any other: 44 px. The margin gives the
+          extra height back, so its words stay level with the fact beside it */}
+      <div className="[overflow-wrap:anywhere] max-md:[&_a]:-my-3 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:min-w-11 max-md:[&_a]:items-center text-[var(--color-text-primary)] tabular-nums">{children}</div>
     </div>
   );
 }
@@ -152,6 +185,9 @@ export function RecordFact({ label, children, className }: { label: string; chil
  * - It fills the width its parent gives it. The rail is 320 px beside the main column from a
  *   1024 px window, as long as the parent has room for both (a split view may not); otherwise the
  *   facts are a compact block above the main column.
+ * - On a phone (below 768 px) the buttons are one bar at the bottom of the screen, in place of the
+ *   tab bar (CON-186, spec D13): the primary, and "…", which then also holds the second step and
+ *   the ways of sending. The same buttons, moved by CSS: a page never has two copies of one.
  * - Header, facts, main column is also the order in the page, so Tab and a screen reader meet
  *   where the record stands before the work on it, at every width.
  */
@@ -187,12 +223,16 @@ export function RecordLayout({
   lang?: KitLang;
 }) {
   const lang = useKitLang(forcedLang);
-  const hasMenu = !!menu?.length;
+  const phone = usePhone();
+  const introBox = useShowIntro(phone);
   const hasSend = !!send?.length;
+  // the bar of a phone has room for the primary and "…": the rest goes in "…", most used first
+  const extra: ActionMenuItem[] = phone ? [...(secondary ? [asItem(secondary)] : []), ...(send ?? [])] : [];
+  const items: ActionMenuItem[] = extra.length && menu?.length ? [...extra, { type: "divider" }, ...menu] : [...extra, ...(menu ?? [])];
   // beside its list (CON-185) the record has less room: the rail waits for a wider pane
   const pane = usePane();
   return (
-    <div className="@container w-full min-w-0" data-record-layout>
+    <div className="w-full min-w-0" data-record-layout>
       <OfflineBanner lang={lang} />
       <header className="flex flex-col gap-1 pb-4 sm:pb-6" data-record-header>
         {pane ? (
@@ -215,36 +255,44 @@ export function RecordLayout({
             <Heading level={pane ? 2 : 1} tabIndex={-1} className="min-w-0 outline-none [overflow-wrap:anywhere]" data-record-title>{title}</Heading>
             {status}
           </div>
-          {(primary || secondary || hasSend || hasMenu) && (
-            <div className="flex min-w-0 items-center gap-2 max-sm:w-full max-sm:justify-end" data-record-actions>
+          {(primary || secondary || hasSend || items.length > 0) && (
+            // the phone's bar. It takes the tab bar's place, see [data-record-actions] in shared.css
+            <div
+              className="flex min-w-0 items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:justify-end max-md:border-t max-md:border-[var(--color-border)] max-md:bg-[var(--color-background-surface)] max-md:p-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+              data-record-actions
+            >
               {primary && <ActionButton action={primary} look={primaryLook} hook="primary" />}
               {secondary && <ActionButton action={secondary} look={quietLook} hook="secondary" />}
               {hasSend && <SendMenu items={send} lang={lang} />}
-              {hasMenu && <ActionMenu items={menu} lang={lang} />}
+              {items.length > 0 && <ActionMenu items={items} lang={lang} />}
             </div>
           )}
         </div>
-        {intro && <div className="flex min-w-0 flex-col gap-2 pt-2" data-record-intro>{intro}</div>}
+        {intro && <div ref={introBox} className="flex min-w-0 flex-col gap-2 pt-2" data-record-intro>{intro}</div>}
       </header>
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-4", pane ? "@min-[56rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:gap-6" : "lg:@min-[40rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[40rem]:gap-6")}>
-        <aside
-          aria-label={factsLabel ?? kitText(lang).facts}
-          className={cn(
-            cardLook,
-            // compact: the facts side by side, two across on a phone
-            "grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-3 @min-[40rem]:grid-cols-[repeat(3,minmax(0,1fr))]",
-            // the rail: one column on the right that stays in view under the top bar, and scrolls on
-            // its own when it is taller than the window
-            pane
-              ? "@min-[56rem]:sticky @min-[56rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] @min-[56rem]:col-start-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] @min-[56rem]:grid-cols-[minmax(0,1fr)] @min-[56rem]:gap-y-4 @min-[56rem]:overflow-y-auto"
-              : "lg:@min-[40rem]:sticky lg:@min-[40rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] lg:@min-[40rem]:col-start-2 lg:@min-[40rem]:row-start-1 lg:@min-[40rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] lg:@min-[40rem]:grid-cols-[minmax(0,1fr)] lg:@min-[40rem]:gap-y-4 lg:@min-[40rem]:overflow-y-auto",
-          )}
-          data-record-facts
-        >
-          {facts}
-        </aside>
-        <div className={cn("flex min-w-0 flex-col gap-4", pane ? "@min-[56rem]:col-start-1 @min-[56rem]:row-start-1" : "lg:@min-[40rem]:col-start-1 lg:@min-[40rem]:row-start-1")} data-record-main>
-          {children}
+      {/* the container starts here, not around the header: some browsers pin a `fixed` bar to its
+          container instead of the screen */}
+      <div className="@container">
+        <div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-4", pane ? "@min-[56rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:gap-6" : "lg:@min-[40rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[40rem]:gap-6")}>
+          <aside
+            aria-label={factsLabel ?? kitText(lang).facts}
+            className={cn(
+              cardLook,
+              // compact: the facts side by side, two across on a phone
+              "grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-3 @min-[40rem]:grid-cols-[repeat(3,minmax(0,1fr))]",
+              // the rail: one column on the right that stays in view under the top bar, and scrolls on
+              // its own when it is taller than the window
+              pane
+                ? "@min-[56rem]:sticky @min-[56rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] @min-[56rem]:col-start-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] @min-[56rem]:grid-cols-[minmax(0,1fr)] @min-[56rem]:gap-y-4 @min-[56rem]:overflow-y-auto"
+                : "lg:@min-[40rem]:sticky lg:@min-[40rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] lg:@min-[40rem]:col-start-2 lg:@min-[40rem]:row-start-1 lg:@min-[40rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] lg:@min-[40rem]:grid-cols-[minmax(0,1fr)] lg:@min-[40rem]:gap-y-4 lg:@min-[40rem]:overflow-y-auto",
+            )}
+            data-record-facts
+          >
+            {facts}
+          </aside>
+          <div className={cn("flex min-w-0 flex-col gap-4", pane ? "@min-[56rem]:col-start-1 @min-[56rem]:row-start-1" : "lg:@min-[40rem]:col-start-1 lg:@min-[40rem]:row-start-1")} data-record-main>
+            {children}
+          </div>
         </div>
       </div>
     </div>

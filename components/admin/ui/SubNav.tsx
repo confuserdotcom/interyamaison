@@ -32,7 +32,7 @@ export function SubNav({ label, items, here, className }: { label: string; items
                 aria-current={on ? "page" : undefined}
                 {...i.data}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-element)] px-3.5 text-sm font-medium whitespace-nowrap no-underline transition-colors md:min-h-9",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-element)] px-3.5 text-sm font-medium whitespace-nowrap no-underline transition-colors md:min-h-9",
                   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)]",
                   on
                     ? "bg-[var(--color-background-card)] font-semibold text-[var(--color-text-primary)] shadow-sm"
