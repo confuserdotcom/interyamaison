@@ -22,7 +22,11 @@ type K = keyof typeof WORDS;
  * list had three buttons and an inline form per row); receiving is the usual move, so it is
  * the one picked first.
  */
-export function MoveForm({ id, version, unit, name }: { id: string; version: number; unit: Unit; name: string }) {
+export function MoveForm({ id, version, unit, name, main = false }: {
+  id: string; version: number; unit: Unit; name: string;
+  /** it is the page's next step (the material's own page): the solid button */
+  main?: boolean;
+}) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<K>("receive");
@@ -47,7 +51,7 @@ export function MoveForm({ id, version, unit, name }: { id: string; version: num
 
   return (
     <>
-      <button type="button" className={quiet} onClick={() => { setKind("receive"); setError(undefined); setOpen(true); }}
+      <button type="button" className={main ? primary : quiet} onClick={() => { setKind("receive"); setError(undefined); setOpen(true); }}
         aria-label={t("Mouvement de stock : {name}", { name })} data-move-open>
         {t("Mouvement")}
       </button>

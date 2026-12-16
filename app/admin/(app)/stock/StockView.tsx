@@ -31,11 +31,13 @@ function stockFields(t: T, suppliers: readonly { value: string; label: string }[
   ];
 }
 
-export function StockView({ query, counts, saved, items, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
+export function StockView({ query, counts, saved, items, keep, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
   query: ViewQuery;
   counts: TabCounts;
   saved: SavedTab[];
   items: MaterialItem[];
+  /** the material just received, corrected or counted: its row stays on screen */
+  keep?: string;
   sections: MaterialSection[];
   /** every supplier that has a material, by name */
   suppliers: { value: string; label: string }[];
@@ -114,6 +116,7 @@ export function StockView({ query, counts, saved, items, sections, suppliers, lo
           rows={items}
           sections={query.group ? sections.map((s) => ({ key: s.key, title: title(s), meta: String(s.rows.length), rows: s.rows })) : undefined}
           rowKey={(m) => m.id}
+          keep={keep}
           href={(m) => `/admin/stock/${m.id}`}
           lang={lang}
           columns={[
