@@ -23,7 +23,11 @@ import { OrderPanel } from "./OrderPanel";
 import { type SheetSize, SheetHandle } from "./SheetHandle";
 import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
+import { until } from "@/lib/until";
 import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
+
+/** how long a download waits for the room's furniture before it goes ahead with the stand-ins, ms */
+const FURNITURE_WAIT_MS = 8000;
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -132,6 +136,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
   // the room's furniture set still on its way: a quiet note over the view, never a spinner
   const [refining, setRefining] = useState(false);
+  const loading = useRef(false);
+  useEffect(() => { loading.current = refining; }, [refining]);
 
   const scene = awake && (
     <Scene
@@ -148,6 +154,9 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   // element, so React leaves it alone. What is changed meanwhile shows as soon as the photo is done.
   const [held, setHeld] = useState<ReactNode>(null);
   const take: Capture | null = shoot && (async (o) => {
+    // a click before the room's furniture has come waits for it, or the picture shows the simple
+    // stand-ins; but not for ever, as on a slow line or with a missing file it may never come (CON-247)
+    await until(() => !loading.current, FURNITURE_WAIT_MS);
     setHeld(scene);
     try { return await shoot(o); } finally { setHeld(null); }
   });
