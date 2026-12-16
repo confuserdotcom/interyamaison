@@ -358,6 +358,13 @@ current one.
   chain: 1.3 s on the same machine. Worth trying again only with a WebGPU tracer and a much
   lighter scene.
 
+  Timed again the same day on a Windows laptop (Chrome, Direct3D 11), same view and size. NVIDIA RTX
+  4000 Ada: about 33 s of fixed start-up (mostly compiling the tracing shader), then about 0.4 s a
+  sample; the button's own budget took 68 s for 102 samples, with a 35 s freeze, against 0.8 s for
+  the normal export. Intel UHD, the chip Chrome picks by default on that laptop: 7 min 41 s for 65
+  samples, against 4 s. At 390×844 with the phone budget, on the RTX, no sample was finished in time
+  and the normal export ran instead. So a strong card does not save it either.
+
 ### P7. AR: the real piece on the client's real wall
 - **`lib/arModel.ts` and `components/studio/arExport.ts`:** build the configured piece on its own
   (the same geometry builders as `MirrorModel` and `PieceModel`, refactored into pure builders) and
