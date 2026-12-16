@@ -376,18 +376,41 @@
   .adm .note-form { padding-top: 16px; border-top: 1px solid var(--line); }
 
   /* Quotes and orders */
-  .adm .qedit { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: qline; }
-  .adm .qedit > li { padding: 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--ground); }
-  .adm .qedit fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-  .adm .qedit-top { display: grid; gap: 12px; }
-  .adm .qedit-nums { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; }
-  .adm .qedit-nums .field:nth-child(3) { grid-column: 1 / -1; }
-  .adm .qedit-remove { justify-self: start; color: var(--bad); }
-  .adm .qedit [aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-  @media (min-width: 640px) {
-    .adm .qedit-top { grid-template-columns: minmax(0, 1fr) 11em; }
-    .adm .qedit-nums { grid-template-columns: 6em minmax(0, 12em) minmax(0, 12em); }
-    .adm .qedit-nums .field:nth-child(3) { grid-column: auto; }
+  /* The quote's lines (CON-184): one dense row each, the cells folding onto short rows on a phone */
+  .adm [data-quote-editor] { container-type: inline-size; }
+  .adm .qtable { --qcols: minmax(0, 1fr) 4.5rem 7rem 7rem 2.25rem; }
+  .adm .qtable[data-discount] { --qcols: minmax(0, 1fr) 4.5rem 7rem 6.5rem 7rem 2.25rem; }
+  .adm .qtable:not([data-discount]) .qtable-discount { display: none; }
+  .adm .qtable ol { margin: 0; padding: 0; list-style: none; }
+  .adm .qtable li { padding: 8px 0; border-top: 1px solid var(--line); }
+  .adm .qtable-head { display: none; }
+  .adm .qtable-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem; gap: 8px; align-items: end; }
+  .adm .qtable-row > input { grid-column: 1 / -2; }
+  .adm .qtable-row > label { display: grid; gap: 2px; min-width: 0; }
+  .adm .qtable-row > label > span { font-size: 0.8125rem; color: var(--ink-2); }
+  .adm .qtable-row input { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; }
+  .adm .qtable-row label input { text-align: right; font-variant-numeric: tabular-nums; }
+  .adm .qtable-row input:focus-visible, .adm .qtable-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .adm .qtable-row input[aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .adm .qtable-row input[readonly] { background: var(--ground); color: var(--ink-2); }
+  .adm .qtable-total { grid-column: 3 / -1; align-self: center; text-align: right; font-weight: 600; white-space: nowrap; }
+  .adm .qtable-more { grid-column: -2 / -1; grid-row: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r); background: transparent; color: var(--ink-2); cursor: pointer; }
+  .adm .qtable-more:hover { background: var(--ground); color: var(--ink); }
+  .adm .qtable-more svg { width: 18px; height: 18px; transition: transform 0.15s; }
+  .adm .qtable-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .adm .qtable-more svg { transition: none; } }
+  .adm .qtable-peek { margin: 4px 0 0; padding: 0 10px; overflow: hidden; color: var(--ink-2); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+  .adm .qtable-detail { display: grid; gap: 12px; margin-top: 8px; padding: 12px; border-radius: var(--r); background: var(--ground); }
+  .adm .qtable-detail-foot { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+  @container (min-width: 40rem) {
+    .adm .qtable-head { display: grid; grid-template-columns: var(--qcols); gap: 8px; padding: 0 0 6px; color: var(--ink-2); font-size: 0.8125rem; }
+    .adm .qtable-head > :not(:first-child) { padding-right: 10px; text-align: right; }
+    .adm .qtable-row { grid-template-columns: var(--qcols); align-items: center; }
+    .adm .qtable-row > input, .adm .qtable-total, .adm .qtable-more { grid-column: auto; grid-row: auto; }
+    .adm .qtable-row > label > span { display: none; }
+    .adm .qtable-row input { min-height: 36px; }
+    .adm .qtable-more { width: 36px; height: 36px; }
+    .adm .qtable-total { padding-right: 10px; }
   }
   .adm .qlines { display: grid; margin: 0; padding: 0; list-style: none; }
   .adm .qlines > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }

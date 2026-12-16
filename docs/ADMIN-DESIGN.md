@@ -146,7 +146,7 @@ reason in a tooltip/description), busy (a spinner over the label, width locked, 
 - WhatsApp is outlined like any other button; only its icon is green (`WhatsAppIcon`). A solid
   green button is louder than the next step.
 - `RecordLayout` applies it by itself: its `primary` is data, not a node, so there can only be one.
-  The request and order pages follow it since CON-183; the quote editor changes with CON-184.
+  The request, order and quote pages follow it (CON-183, CON-184).
 
 **Record page (CON-182, spec D4).** `RecordLayout`, tried at `/admin/preview/record` (not served in
 production). Header: back link, name, status in a word, one primary, at most one outlined second
@@ -166,6 +166,16 @@ action, "…". Then the facts, then the work.
 - `intro` sits under the title, full width: the reply state, a form the primary opened.
 - A change that sends something to the client (an order's step e-mails it) is not a field that
   saves itself: it is the primary, or a choice in the facts that asks first (`ConfirmDialog`).
+
+**A draft that saves itself (CON-184, spec D8).** `useDraftSave`, for a whole form written over
+minutes: the quote editor. No Save button.
+- It saves 800 ms after the last change, one write at a time, and at once when the page is left.
+- The status line says "Brouillon enregistré · il y a 3 s", or "Pas enregistré : <raison> · Réessayer".
+- The save carries the version it started from. Changed elsewhere, nothing is written: the page says
+  who, and "Recharger" is the way out.
+- Amounts come back from the server with each save. While one is on its way they are greyed; the
+  page never works one out.
+- Anything that acts on the record (sending it) waits for `clean`.
 
 **A field that saves itself (CON-182, spec D7).** `InlineSelect`, `InlineInput`, or the
 `useInlineSave` hook for another control. No Save button.

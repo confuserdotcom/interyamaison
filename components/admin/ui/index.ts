@@ -29,3 +29,4 @@ export { openKeys, useListKeys } from "./useListKeys";
 export { OfflineBanner, RecordFact, RecordLayout, WhatsAppIcon, type RecordAction } from "./RecordLayout";
 export { InlineInput, InlineSelect } from "./InlineField";
 export { useInlineSave, type InlineSaveOptions, type SaveReply } from "./useInlineSave";
+export { DRAFT_PAUSE_MS, useDraftSave, type DraftPhase, type DraftReply } from "./useDraftSave";

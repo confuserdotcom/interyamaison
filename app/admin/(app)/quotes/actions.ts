@@ -2,6 +2,8 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { DraftReply } from "@/components/admin/ui/useDraftSave";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
@@ -12,7 +14,7 @@ import { formatMAD } from "@/lib/money";
 import { designRows } from "@/lib/requests/design";
 import { textToHtml } from "@/lib/requests/templates";
 import { type Channel, CHANNEL, refusal } from "@/lib/quotes/labels";
-import { designLine, parseLines } from "@/lib/quotes/lines";
+import { type QuoteSums, designLine, parseLines, quoteSums } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
 import { type Measure, measureLines } from "@/lib/visits/plan";
 import { supabaseService } from "@/lib/supabase/service";
@@ -20,7 +22,7 @@ import { sendStageUpdate } from "@/lib/track/send";
 import { quoteFile } from "./pdf";
 import { reserveByNumber } from "@/lib/stock/reserve";
 
-export type ActState = { seq: number; ok?: string; error?: string; line?: number };
+export type ActState = { seq: number; ok?: string; error?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -86,26 +88,42 @@ export async function newQuote(f: FormData): Promise<void> {
   redirect(`/admin/quotes/${number}`);
 }
 
-export async function saveQuote(_: ActState, f: FormData): Promise<ActState> {
+const draftInput = z.object({
+  id: z.string().regex(UUID),
+  version: z.number().int().nonnegative(),
+  lines: z.string().max(400_000),
+  valid_until: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+  lead_time: z.string().max(80),
+  deposit_pct: z.number().int().min(0).max(100),
+  note: z.string().max(2000),
+});
+export type QuoteDraft = Omit<z.infer<typeof draftInput>, "id" | "version">;
+
+/**
+ * The draft as it stands, saved by itself while it is written (spec D8). `version` is the one the
+ * editor started from: when somebody else saved since, nothing is written and the answer says who.
+ */
+export async function saveDraft(id: string, version: number, draft: QuoteDraft): Promise<DraftReply<QuoteSums>> {
   await requireCan("sales.write");
-  const seq = seqOf(f);
-  const x = await load(f.get("id"));
-  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
-  const version = int(f.get("version"));
-  if (version === null) return { seq, error: fr("Rechargez la page.") };
-  const parsed = parseLines(String(f.get("lines") ?? "[]"));
-  if ("error" in parsed) return { seq, error: parsed.error, line: parsed.line };
-  const pct = int(f.get("deposit_pct"));
-  if (pct === null || pct > 100) return { seq, error: fr("L'acompte est un pourcentage de 0 à 100.") };
-  const valid = text(f, "valid_until", 10);
-  if (valid && !/^\d{4}-\d{2}-\d{2}$/.test(valid)) return { seq, error: fr("La date de validité n'est pas une date.") };
-  const { error } = await x.sb.rpc("save_quote", {
-    p_id: x.q.id, p_version: version,
-    p: { lines: parsed.lines, valid_until: valid, lead_time: text(f, "lead_time", 80), deposit_pct: pct, note: text(f, "note", 2000) } as never,
+  const t = await adminT();
+  const input = draftInput.safeParse({ ...draft, id, version });
+  if (!input.success) {
+    const field = input.error.issues[0]?.path[0];
+    return { error: field === "valid_until" ? t("La date de validité n'est pas une date.") : field === "deposit_pct" ? t("L'acompte est un pourcentage de 0 à 100.") : t("Le changement n'a pas été enregistré. Réessayez.") };
+  }
+  const d = input.data;
+  const x = await load(d.id);
+  if (!x) return { error: t("Ce devis n'existe plus.") };
+  const parsed = parseLines(d.lines, t);
+  if ("error" in parsed) return { error: parsed.error, line: parsed.line };
+  const { data, error } = await x.sb.rpc("save_quote", {
+    p_id: x.q.id, p_version: d.version,
+    p: { lines: parsed.lines, valid_until: d.valid_until, lead_time: d.lead_time.trim(), deposit_pct: d.deposit_pct, note: d.note.trim() } as never,
   });
-  if (error) return { seq, error: await why(x.sb, error, x.q.id) };
+  if (error?.message === "stale" || error?.message === "not_draft") return { conflict: await why(x.sb, error, x.q.id) };
+  if (error || data === null) return { error: await why(x.sb, error ?? {}, x.q.id) };
   refresh(x.q);
-  return { seq, ok: fr("Devis enregistré.") };
+  return { ok: quoteSums(parsed.lines, d.deposit_pct), version: data };
 }
 
 /** WhatsApp, the mail app or by hand: the tap that sends it marks it sent */

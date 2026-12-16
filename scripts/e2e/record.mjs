@@ -12,13 +12,27 @@ const closeMenu = async (b, trigger) => {
   await b.wait(`document.querySelector(${JSON.stringify(trigger)})?.getAttribute('aria-expanded') !== 'true'`, 3000);
 };
 
-/** the link behind an entry of "Envoyer ▾", or null when it is not offered */
-export async function sendLink(b, text) {
-  if (!(await b.ev(`!!document.querySelector('${SEND}')`))) return null;
-  await openMenu(b, SEND);
+const linkIn = async (b, trigger, text) => {
+  if (!(await b.ev(`!!document.querySelector(${JSON.stringify(trigger)})`))) return null;
+  await openMenu(b, trigger);
   const href = await b.ev(`(() => { const e = ${item(text)}; return e ? (e.closest('a') ?? e.querySelector('a'))?.href ?? null : null; })()`);
-  await closeMenu(b, SEND);
+  await closeMenu(b, trigger);
   return href;
+};
+/** the link behind an entry of "Envoyer ▾" or of "…", or null when it is not offered */
+export const sendLink = (b, text) => linkIn(b, SEND, text);
+export const moreLink = (b, text) => linkIn(b, MORE, text);
+
+/** a quote being written saves itself: wait until everything typed is in the database and can go out */
+export const draftSaved = (b, ms = 12000) => b.wait(`document.querySelector('[data-draft]')?.dataset.draft === "saved" && document.querySelector('[data-record-action="primary"]')?.disabled === false`, ms);
+
+/** sends a draft by hand ("Remis autrement"), answering the question */
+export async function handOver(b) {
+  if (await b.ev(`document.querySelector('[data-record-action="primary"]')?.dataset.send === "other"`)) await b.click('[data-send="other"]');
+  else await pickSend(b, "Remis autrement");
+  await b.wait("!!document.querySelector('[data-send-confirm]')?.checkVisibility()", 4000);
+  await b.click("[data-send-confirm]");
+  return b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`, 10000);
 }
 
 /** taps an entry of "Envoyer ▾"; a wa.me link opens its own tab, as it does for a person */
