@@ -3,7 +3,7 @@ import { useT } from "@/app/admin/Providers";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { CalendarCheck, FileText, Mail, Phone, PhoneIncoming } from "lucide-react";
 import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { type ActionMenuItem, ChoiceCards, InlineSelect, RecordLayout, type RecordAction, WhatsAppIcon, choiceGridLook } from "@/components/admin/ui";
+import { type ActionMenuItem, ChoiceCards, InlineSelect, RecordLayout, type RecordAction, WhatsAppIcon, choiceGridLook, usePane } from "@/components/admin/ui";
 import { OUTCOME, STATUS, STATUSES, type Outcome, type Status } from "@/lib/requests/labels";
 import { Alert } from "../../../Alert";
 import { newQuote } from "../../quotes/actions";
@@ -33,11 +33,17 @@ export function RequestRecord({ id, title, status, assigned, me, team, whatsapp,
   children: ReactNode;
 }) {
   const t = useT();
+  const pane = usePane();
   const [open, setOpen] = useState<"call" | "email" | null>(null);
   const [error, setError] = useState<string>();
   const [, run] = useTransition();
   // the tap opens WhatsApp (or the mail app) at once, so the phone never blocks it; the log follows
-  const log = (kind: "whatsapp" | "email") => run(async () => setError((await logReply(id, kind)).error));
+  const log = (kind: "whatsapp" | "email") => run(async () => {
+    const r = await logReply(id, kind);
+    setError(r.error);
+    // beside the Boîte, an answered request gives its place to the next one (spec D9)
+    if (!r.error) pane?.advance(t("Réponse notée"));
+  });
   // newQuote opens the new quote itself (a redirect)
   const quote = () => run(async () => { const f = new FormData(); f.set("request", id); await newQuote(f); });
   const mailto = email ? `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : null;

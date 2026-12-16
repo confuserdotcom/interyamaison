@@ -27,6 +27,13 @@ export const KIT_TEXT = {
     offlineBanner: "Hors ligne · les changements reprendront à la reconnexion",
     facts: "En bref",
     send: "Envoyer",
+    list: "Liste",
+    record: "Fiche",
+    openPage: "Ouvrir la page",
+    ownPage: "Cette ligne s'ouvre sur sa propre page.",
+    see: "Voir",
+    endOfList: "fin de la liste",
+    loading: "Chargement…",
   },
   en: {
     decrease: "Decrease",
@@ -49,6 +56,13 @@ export const KIT_TEXT = {
     offlineBanner: "Offline · changes will resume when you reconnect",
     facts: "At a glance",
     send: "Send",
+    list: "List",
+    record: "Record",
+    openPage: "Open the page",
+    ownPage: "This row opens on its own page.",
+    see: "See it",
+    endOfList: "end of the list",
+    loading: "Loading…",
   },
 } as const satisfies Record<KitLang, Record<string, string>>;
 

@@ -2,13 +2,14 @@
 import { useT } from "@/app/admin/Providers";
 import { Banknote, Ban, FileText, Hammer, Link2, PackageCheck, Star, Tag, Truck } from "lucide-react";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
-import { type ActionMenuItem, ConfirmDialog, InlineInput, RecordLayout, type RecordAction, SelectField, WhatsAppIcon, toast } from "@/components/admin/ui";
+import { type ActionMenuItem, ConfirmDialog, InlineInput, RecordLayout, type RecordAction, SelectField, WhatsAppIcon, toast, usePane } from "@/components/admin/ui";
 import type { NextStep } from "@/lib/orders/next";
 import { ORDER_STATUS, ORDER_STEPS, type OrderStatus } from "@/lib/quotes/labels";
 import { isMailed } from "@/lib/track/messages";
 import { Alert } from "../../../Alert";
 import { ClientLink } from "../../ClientLink";
 import { logOrderReply, moveOrderStep, saveOrderDue } from "../actions";
+import { useTabHref } from "./OrderTabs";
 import { ManagerForms, PaymentForm } from "./OrderActions";
 
 const icon = (I: typeof Banknote) => <I aria-hidden="true" strokeWidth={1.75} />;
@@ -86,6 +87,8 @@ export function OrderRecord({ id, version, title, status, badges, next, due, del
   children: ReactNode;
 }) {
   const t = useT();
+  const tabHref = useTabHref();
+  const pane = usePane();
   const [open, setOpen] = useState<"pay" | "price" | "cancel" | "link" | null>(null);
   const [error, setError] = useState<string>();
   const [moving, run] = useTransition();
@@ -95,7 +98,11 @@ export function OrderRecord({ id, version, title, status, badges, next, due, del
   const move = (to: OrderStatus) => run(async () => {
     const r = await moveOrderStep(id, version, to);
     setError(r.error);
-    if (!r.error) toast(`${t("Étape")} → ${t(ORDER_STATUS[to])}`);
+    if (r.error) return;
+    const said = `${t("Étape")} → ${t(ORDER_STATUS[to])}`;
+    // beside the list, the next order comes up (spec D9); on its own page the person sees what they did
+    if (pane) pane.advance(said);
+    else toast(said);
   });
 
   const primary: RecordAction | undefined =
@@ -104,7 +111,7 @@ export function OrderRecord({ id, version, title, status, badges, next, due, del
       label: next.to === "ready" ? t("Marquer prête") : status === "on_hold" ? t("Reprendre la fabrication") : t("Lancer la fabrication"),
       icon: icon(next.to === "ready" ? PackageCheck : Hammer), busy: moving, onSelect: () => move(next.to as OrderStatus), data: { next: "status", to: next.to, "agent-confirm": "" },
     }
-    : next?.kind === "delivery" ? { label: delivering ? t("Voir la livraison") : t("Planifier la livraison"), icon: icon(Truck), href: "?tab=livraison#livraison", data: { next: "delivery" } }
+    : next?.kind === "delivery" ? { label: delivering ? t("Voir la livraison") : t("Planifier la livraison"), icon: icon(Truck), href: `${tabHref("livraison")}#livraison`, data: { next: "delivery" } }
     : next?.kind === "review" && review ? { label: t("Demander un avis"), icon: icon(Star), href: review, external: true, onSelect: () => log("Avis demandé sur WhatsApp"), data: { next: "review", "agent-confirm": "" } }
     : undefined;
 

@@ -31,7 +31,7 @@ for (const page of pages.filter((p) => p !== "login")) {
   await b.go(`${base}/admin/${page}`);
   const h1 = await b.ev("document.querySelector('main h1, h1')?.textContent?.trim() ?? ''");
   // an order adds ?tab= to its own address
-  if (!h1 || (await b.url()).split("?")[0] !== `/admin/${page}`) throw new Error(`/admin/${page} did not render (heading: "${h1}")`);
+  if (!h1 || (await b.url()).split("?")[0] !== `/admin/${page.split("?")[0]}`) throw new Error(`/admin/${page} did not render (heading: "${h1}")`);
 }
 b.close();
 const cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
@@ -48,7 +48,7 @@ for (const page of pages) {
   const url = `${base}/admin/${page}`;
   for (const size of sizes) {
     // a record page ("requests/D-2026-0001") has a slash: keep it out of the file name
-    const out = join(dir, `${page.replaceAll("/", "_")}-${size.name}.json`);
+    const out = join(dir, `${page.replace(/[/?=&:]/g, "_")}-${size.name}.json`);
     execFileSync("npx", ["--yes", LIGHTHOUSE, url, "--only-categories=accessibility", "--output=json", `--output-path=${out}`, "--quiet",
       "--chrome-flags=--headless=new", ...size.args, ...(signedIn ? [`--extra-headers=${headers}`] : [])],
     // npx is npx.cmd on Windows, which Node only starts through a shell
@@ -57,7 +57,9 @@ for (const page of pages) {
     const score = Math.round(r.categories.accessibility.score * 100);
     // a signed-in page that bounced to the sign-in form would measure the wrong page
     const landed = new URL(r.finalDisplayedUrl ?? r.finalUrl).pathname;
-    const wrong = landed !== `/admin/${page}`;
+    // a split link (?fiche=, CON-185) goes to the record's own page on a phone: that is the page to measure there
+    const fiche = new URLSearchParams(page.split("?")[1]).get("fiche");
+    const wrong = landed !== `/admin/${page.split("?")[0]}` && !(fiche && landed.endsWith(`/${fiche}`));
     const flagged = Object.values(r.audits)
       .filter((a) => a.score !== null && a.score < 1 && a.scoreDisplayMode === "binary")
       .map((a) => `${a.id}: ${(a.details?.items ?? []).slice(0, 4).map((i) => i.node?.selector ?? i.node?.snippet ?? "").filter(Boolean).join(" | ")}`);
