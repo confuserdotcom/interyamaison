@@ -1,5 +1,5 @@
 // Views kit (CON-87, ADR 0007): one list, three layouts, all state in the address.
-export { ViewBar } from "./ViewBar";
+export { ListToolbar } from "./ListToolbar";
 export { ViewBoard, type BoardItem } from "./ViewBoard";
 export { ViewCards, type ViewCardItem } from "./ViewCards";
 export { ViewEmpty } from "./ViewEmpty";

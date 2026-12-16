@@ -2,7 +2,7 @@
 
 import { Badge } from "@astryxdesign/core/Badge";
 import { PageHeader } from "@/components/admin/ui";
-import { ViewBar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
+import { ListToolbar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import type { DemoClient } from "./data";
 import { FIELDS, SORTS, demoView } from "./spec";
@@ -20,7 +20,7 @@ export function Demo({ query, rows, lang }: { query: ViewQuery; rows: DemoClient
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={lang === "fr" ? "Aperçu des vues" : "Views preview"} subtitle={lang === "fr" ? "Données inventées. Liste, tableau et cartes sur les mêmes clients." : "Made-up data. List, board and cards over the same clients."} lang={lang} />
-      <ViewBar nav={nav} fields={fields} sorts={SORTS[lang]} searchLabel={lang === "fr" ? "Nom, pièce ou ville" : "Name, piece or city"} lang={lang} />
+      <ListToolbar nav={nav} fields={fields} sorts={SORTS[lang]} searchLabel={lang === "fr" ? "Nom, pièce ou ville" : "Name, piece or city"} lang={lang} />
       {rows.length === 0 ? (
         <ViewEmpty nav={nav} title={lang === "fr" ? "Aucun client ne correspond." : "No client matches."} lang={lang} />
       ) : query.view === "board" ? (

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { defineView, parseView } from "@/lib/admin/views/query";
 import type { ViewField } from "./types";
-import { ViewBar } from "./ViewBar";
+import { ListToolbar } from "./ListToolbar";
 import { ViewBoard } from "./ViewBoard";
 import { ViewEmpty } from "./ViewEmpty";
 import { ViewTable } from "./ViewTable";
@@ -40,19 +40,38 @@ beforeEach(() => {
   document.cookie = "adm-ui=; Max-Age=0; Path=/admin";
 });
 
-describe("ViewBar", () => {
-  test("the layout switch follows the radio group pattern, writes the address and remembers the layout", async () => {
-    render(<ViewBar nav={nav()} fields={[STAGE]} sorts={SORTS} searchLabel="Nom ou téléphone" />);
-    const sw = screen.getByRole("radiogroup", { name: "Affichage" });
-    await checkPattern(sw, "radio-group");
-    await userEvent.setup().click(within(sw).getByRole("radio", { name: /Tableau/ }));
-    await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?view=board", { scroll: false }));
-    expect(decodeURIComponent(document.cookie)).toContain('"clients":"board"');
+describe("ListToolbar", () => {
+  test("Affichage holds the layouts and the grouping; a layout goes in the address and is remembered", async () => {
+    const u = userEvent.setup();
+    render(<ListToolbar nav={nav("view=board")} fields={[STAGE]} sorts={SORTS} searchLabel="Nom ou téléphone" />);
+    await u.click(screen.getByRole("button", { name: "Affichage" }));
+    await checkPattern(await screen.findByRole("menu"), "menu");
+    expect(screen.getByRole("menuitemradio", { name: "Tableau" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("menuitemradio", { name: "Étape" })).toHaveAttribute("aria-checked", "true");
+    await u.click(screen.getByRole("menuitemradio", { name: "Cartes" }));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?view=cards", { scroll: false }));
+    expect(decodeURIComponent(document.cookie)).toContain('"clients":"cards"');
+  });
+
+  test("tabs are links with their counts; they keep the search, and the open one is said once", () => {
+    const counts = { field: "stage", all: 9, by: { new: 4, quoted: 5, ordered: 0 } };
+    const saved = [{ id: "v1", name: "À relancer", href: "/admin/clients?view=list&q=oujda", here: false, count: 2 }];
+    const { rerender } = render(<ListToolbar nav={nav("q=sal&f=stage:quoted")} fields={[STAGE]} sorts={SORTS} searchLabel="Nom" counts={counts} saved={saved} />);
+    const tabs = within(screen.getByRole("navigation", { name: "Vues" }));
+    expect(tabs.getAllByRole("link").map((a) => a.textContent)).toEqual(["Tout9", "Nouveau4", "Devis envoyé5", "Commandé0", "À relancer2"]);
+    expect(tabs.getByRole("link", { current: "page" })).toHaveTextContent("Devis envoyé");
+    expect(tabs.getByRole("link", { name: /Tout/ })).toHaveAttribute("href", "/admin/clients?q=sal");
+    expect(tabs.getByRole("link", { name: /Nouveau/ })).toHaveAttribute("href", "/admin/clients?q=sal&f=stage%3Anew");
+    expect(screen.queryByRole("button", { name: /Retirer le filtre/ })).toBeNull();
+    // two values are no tab: the chips say them
+    rerender(<ListToolbar nav={nav("f=stage:new,stage:quoted")} fields={[STAGE]} sorts={SORTS} searchLabel="Nom" counts={counts} />);
+    expect(tabs.queryByRole("link", { current: "page" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Retirer le filtre/ })).toHaveLength(2);
   });
 
   test("the filter menu follows the menu pattern; a checked value becomes a chip that removes it", async () => {
     const u = userEvent.setup();
-    const { rerender } = render(<ViewBar nav={nav()} fields={[STAGE]} sorts={SORTS} searchLabel="Nom" />);
+    const { rerender } = render(<ListToolbar nav={nav()} fields={[STAGE]} sorts={SORTS} searchLabel="Nom" />);
     screen.getByRole("button", { name: /Filtrer/ }).focus();
     await u.keyboard("{Enter}");
     const menu = await screen.findByRole("menu");
@@ -60,7 +79,7 @@ describe("ViewBar", () => {
     await u.click(screen.getByRole("menuitemcheckbox", { name: "Devis envoyé" }));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?f=stage%3Aquoted", { scroll: false }));
 
-    rerender(<ViewBar nav={nav("f=stage:quoted")} fields={[STAGE]} sorts={SORTS} searchLabel="Nom" />);
+    rerender(<ListToolbar nav={nav("f=stage:quoted")} fields={[STAGE]} sorts={SORTS} searchLabel="Nom" />);
     await u.keyboard("{Escape}");
     await u.click(screen.getByRole("button", { name: "Retirer le filtre Étape : Devis envoyé" }));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients", { scroll: false }));
@@ -68,7 +87,7 @@ describe("ViewBar", () => {
 
   test("the sort menu changes the key and the order apart: one never moves the other", async () => {
     const u = userEvent.setup();
-    render(<ViewBar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" />);
+    render(<ListToolbar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" />);
     await u.click(screen.getByRole("button", { name: /Tri/ }));
     await u.click(await screen.findByRole("menuitemradio", { name: SORTS[1].label }));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?sort=-name", { scroll: false }));
@@ -78,7 +97,7 @@ describe("ViewBar", () => {
 
   test("search waits for a pause, then writes q once", async () => {
     const u = userEvent.setup();
-    render(<ViewBar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" lang="en" />);
+    render(<ListToolbar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" lang="en" />);
     await u.type(screen.getByRole("searchbox", { name: "Search" }), "Fatima");
     expect(replace).not.toHaveBeenCalled();
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin/clients?q=Fatima", { scroll: false }));

@@ -59,7 +59,7 @@ export async function session({ svc, who, base, w, h, lang, path }) {
     sectionOf: (sel) => b.ev(`document.querySelector(${JSON.stringify(sel)})?.closest('[data-view-section]')?.dataset.viewSection ?? null`),
     param: (k) => b.ev(`new URLSearchParams(location.search).get(${JSON.stringify(k)})`),
     isParam: (k, v) => b.wait(`new URLSearchParams(location.search).get(${JSON.stringify(k)}) === ${JSON.stringify(v)}`, 8000),
-    /** open a menu of the bar (filter, sort, group) and press the item with this name */
+    /** open a menu of the bar (filter, sort, display) and press the item with this name */
     pick: async (menu, label) => {
       const item = `[...document.querySelectorAll('[role=menuitemcheckbox], [role=menuitemradio]')].find((e) => e.checkVisibility() && e.textContent.trim() === ${JSON.stringify(label)})`;
       await b.click(`[data-view-${menu}]`);

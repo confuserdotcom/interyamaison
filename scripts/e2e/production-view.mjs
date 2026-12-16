@@ -118,7 +118,7 @@ check(await rows() === both, `${tag} filter: "later" finds the far one`);
 
 // ---- group by promised week from the menu, kept on reload
 await go(`q=${word}`);
-await pick("[data-view-group]", "menuitemradio", T.promised);
+await pick("[data-view-display]", "menuitemradio", T.promised);
 check(await s.wait("new URLSearchParams(location.search).get('group') === 'promised'", 8000) && await s.wait("!!document.querySelector('[data-view-section=\"overdue\"]')", 8000), `${tag} week: grouped by promised week`);
 check(await keys() === "overdue,week,later,past,none", `${tag} week: late first, no date last (${await keys()})`);
 check((await head("overdue")).startsWith(T.overdue), `${tag} week: the late section is named`);

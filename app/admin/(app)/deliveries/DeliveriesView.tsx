@@ -6,7 +6,7 @@ import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { useT } from "@/app/admin/Providers";
 import { PageHeader, quietLook } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption } from "@/components/admin/ui/views";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
 import { type ViewQuery, writeView } from "@/lib/admin/views/query";
@@ -15,13 +15,15 @@ import {
   AGENDA_LABEL, type Agenda, DAYS, DELIVERY_STATES, type DeliveryItem, type DeliverySection, type DeliveryState, STATE_LABEL, deliveriesView, type deliveryTotals,
 } from "@/lib/deliveries/view";
 import { formatMAD } from "@/lib/money";
+import type { TabCounts } from "@/lib/admin/views/tabs";
 import { QuickOut } from "./QuickOut";
 
 const TONE: Record<DeliveryState, BadgeVariant> = { ready: "warning", planned: "neutral", out: "info", delivered: "success" };
 
 /** the deliveries list: which order, for whom, when, who carries it, the cash to collect, the next move */
-export function DeliveriesView({ query, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
+export function DeliveriesView({ query, counts, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
   query: ViewQuery;
+  counts: TabCounts;
   items: DeliveryItem[];
   sections: DeliverySection[];
   totals: ReturnType<typeof deliveryTotals>;
@@ -117,7 +119,7 @@ export function DeliveriesView({ query, items, sections, totals, zones, couriers
           description={t("Une commande prête apparaît ici : prévoyez sa livraison depuis sa page.")} />
       ) : (
         <>
-          <ViewBar nav={nav} fields={fields} sorts={[{ key: "day", label: t("Jour") }, { key: "collect", label: t("Montant à encaisser") }]}
+          <ListToolbar nav={nav} counts={counts} fields={fields} sorts={[{ key: "day", label: t("Jour") }, { key: "collect", label: t("Montant à encaisser") }]}
             searchLabel={t("Nom, téléphone, ville, C-2026-… ou suivi")} groupInList />
           {cap !== null && (
             <p className="alert" role="status" data-deliveries-capped>

@@ -4,8 +4,9 @@ import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { useT } from "@/app/admin/Providers";
 import { PageHeader } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { formatDay } from "@/lib/admin/time";
+import type { TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import { PROMISED } from "@/lib/orders/view";
 import { KINDS, PIECE_LABEL, PROMISED_LABEL, STAGES, type Stage, type WorkItem, type WorkSection, productionView, stageOf } from "@/lib/production/view";
@@ -15,8 +16,9 @@ import { BoardMove } from "./BoardMove";
 const TONE: Record<Stage, BadgeVariant> = { confirmed: "warning", in_production: "info", ready: "success", on_hold: "neutral" };
 
 /** the workshop list: who, how far along, when it was promised, the next move */
-export function ProductionView({ query, items, sections, totals, any, cap, failed }: {
+export function ProductionView({ query, counts, items, sections, totals, any, cap, failed }: {
   query: ViewQuery;
+  counts: TabCounts;
   items: WorkItem[];
   sections: WorkSection[];
   totals: { count: number; late: number };
@@ -73,7 +75,7 @@ export function ProductionView({ query, items, sections, totals, any, cap, faile
         <EmptyState headingLevel={2} title={t("Aucune commande à fabriquer.")} description={t("Un devis accepté arrive ici, dans « À lancer ».")} />
       ) : (
         <>
-          <ViewBar nav={nav} fields={fields} sorts={[{ key: "due", label: t("Date promise") }, { key: "created", label: t("Date de commande") }]}
+          <ListToolbar nav={nav} counts={counts} fields={fields} sorts={[{ key: "due", label: t("Date promise") }, { key: "created", label: t("Date de commande") }]}
             searchLabel={t("Nom du client ou C-2026-…")} groupInList />
           {cap !== null && (
             <p className="alert" role="status" data-production-capped>

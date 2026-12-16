@@ -5,7 +5,7 @@ import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { linkLook, PageHeader } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { type T, translator } from "@/lib/admin/i18n";
 import type { AdminLang } from "@/lib/admin/lang";
 import { type ViewQuery, writeView } from "@/lib/admin/views/query";
@@ -13,6 +13,7 @@ import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, qtyLabel } from "@/lib/s
 import { variantLabel } from "@/lib/stock/form";
 import { LEVELS, type Level, type MaterialItem, type MaterialSection, STOCK_LABEL, stockView } from "@/lib/stock/view";
 import { MoveForm } from "./MoveForm";
+import type { TabCounts } from "@/lib/admin/views/tabs";
 import { primary } from "./ui";
 
 /** more suppliers than this and the Filter menu would be a list of names: their sections lead to them instead */
@@ -30,8 +31,9 @@ function stockFields(t: T, suppliers: readonly { value: string; label: string }[
   ];
 }
 
-export function StockView({ query, items, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
+export function StockView({ query, counts, items, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
   query: ViewQuery;
+  counts: TabCounts;
   items: MaterialItem[];
   sections: MaterialSection[];
   /** every supplier that has a material, by name */
@@ -94,8 +96,8 @@ export function StockView({ query, items, sections, suppliers, low, archived, an
       />
       {tabs}
       {failed && <p className="alert alert-bad" role="alert">{t("Le stock n'a pas pu être lu. Rechargez la page.")}</p>}
-      <ViewBar
-        nav={nav}
+      <ListToolbar
+        nav={nav} counts={counts}
         fields={stockFields(t, suppliers)}
         sorts={[{ key: "name", label: t("Nom") }, { key: "left", label: t("Quantité restante") }]}
         searchLabel={t("Matériau ou fournisseur")}

@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { adminLang } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { UI_COOKIE, parseUi } from "@/lib/admin/ui-cookie";
+import { STAGES } from "@/lib/clients/stage";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { buildClientRows, selectClients, type ClientFacts, type ClientRecord } from "@/lib/clients/board";
 import { viewLinks } from "@/lib/production/photos";
@@ -38,6 +40,8 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   const lang = await adminLang(params.get("lang"));
 
   const sb = await supabaseServer();
+  // the saved views of this page, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "clients").order("position").order("created_at").limit(50);
   const [clients, requests, quotes, orders, shop] = await Promise.all([
     sb.from("clients").select("id, name, phone, email, city, kind, blocked, created_at").order("created_at", { ascending: false }).limit(CAP),
     sb.from("requests").select("client_id, status, source, topic, created_at").not("client_id", "is", null).order("created_at", { ascending: false }).limit(CAP),
@@ -110,7 +114,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   return (
     <>
       <TableKeys />
-      <ClientsView query={query} items={items} total={all.length} capped={records.length >= CAP} failed={failed} cities={cities} now={now.toISOString()} lang={lang} />
+      <ClientsView query={query} counts={countTabs(query, "stage", STAGES, (q) => selectClients(all, q).length)} saved={savedTabs(views.data ?? [], clientsView, "/admin/clients", params, (q) => selectClients(all, q).length)} items={items} total={all.length} capped={records.length >= CAP} failed={failed} cities={cities} now={now.toISOString()} lang={lang} />
     </>
   );
 }

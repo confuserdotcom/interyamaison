@@ -61,7 +61,7 @@ try {
 
   // ---- group by channel, then none; sort by wait
   await v.go(`q=${word}`);
-  check(await v.pick("group", T.channel) && await v.isParam("group", "channel"), `${tag} group: by channel, from the menu`);
+  check(await v.pick("display", T.channel) && await v.isParam("group", "channel"), `${tag} group: by channel, from the menu`);
   await b.wait("!!document.querySelector('[data-view-section=\"lead\"]')", 8000);
   check(await v.sections() === "contact:2,pro:1,lead:1,shop:1", `${tag} group: a section per channel with its count (${await v.sections()})`);
   await v.reload();

@@ -125,7 +125,7 @@ await b.go(`${base}/admin/requests?q=${phone.replace(/ /g, "")}`);
 check(await b.wait(`!!document.querySelector('[data-request="${fromContact}"]') && !!document.querySelector('[data-request="${fromStudio}"]')`), `${tag} inbox: both requests are listed`);
 check(await b.ev(`!!document.querySelector('[data-request="${fromStudio}"] [data-duplicate]')`), `${tag} inbox: the second one from the same phone is flagged as a duplicate`);
 await screenRules(b, "inbox");
-// the Inbox searches as you type (ViewBar): no Enter, the address changes after a short pause
+// the Inbox searches as you type (ListToolbar): no Enter, the address changes after a short pause
 await b.fill('[data-view-bar] input[type="search"]', phone.replace(/ /g, "").slice(0, 7));
 await b.wait("location.search.includes('q=')");
 check(await b.wait(`document.querySelectorAll('[data-request]').length === 2`), `${tag} inbox: searching the phone as typed (06…) finds the client's requests`);

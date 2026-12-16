@@ -238,13 +238,22 @@ Whole card is the link. No coloured fills; lateness = "En retard" pill + red dat
 (`?view=&q=&f=field:value,…&sort=-key&group=`); the last layout per page is remembered in the
 `adm-ui` cookie. A page defines its setup with `defineView` in a module of its own (e.g.
 `spec.ts`) and imports it in both its server page (`parseView`, then load rows) and its client part
-(`ViewBar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
+(`ListToolbar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
 never crosses from server to client as a prop: the server passes only the parsed query and rows.
 Board cards move by drag (grip), by keyboard (Space, arrows, Space; Escape cancels; read out) and on
 phone by "Déplacer vers"; the move shows at once and goes back if the save fails. Every row or card
 link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j`/`k`/`Enter`.
 
-**Groups in a list (CON-133, Orders first).** A list may group too: `ViewBar groupInList` shows the
+**One toolbar on every list (CON-185, spec D12).** `ListToolbar`, two rows.
+- Row 1: tabs with counts. First one field of the list (Commandes by stage, Devis by state), then the
+  saved views with a bookmark. They are links, so a tab can be sent or opened in a new tab.
+- A count is what the tab would show with the search and the other filters as they are. The page's
+  own `select` function works it out (`countTabs`, `savedTabs` in `lib/admin/views/tabs.ts`).
+- The open tab is not repeated as a chip. Two values of the same field are no tab: the chips say them.
+- Row 2: search, Filtrer, Trier, and Affichage, which holds the layout (Liste, Tableau, Cartes) and
+  the grouping.
+
+**Groups in a list (CON-133, Orders first).** A list may group too: `ListToolbar groupInList` shows the
 group menu with an extra "Aucun groupe", and `ViewTable sections` draws one `<tbody>` per group with a
 heading row (name, count, a money line if it matters). When the page groups by default, turning it
 off writes `group=` (empty) so the choice survives a link and a reload. A section shows 50 rows and a

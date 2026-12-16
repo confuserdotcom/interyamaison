@@ -129,7 +129,7 @@ check(await s.ev("document.querySelector('[data-month]')?.dataset.month") === OL
 
 // ---- amount due, no group, kept on reload
 await go(`q=${word}&sort=-due`);
-await s.click("[data-view-group]");
+await s.click("[data-view-display]");
 await s.wait("!!document.querySelector('[role=menuitemradio]')", 4000);
 await s.ev(`[...document.querySelectorAll('[role=menuitemradio]')].find((e) => e.textContent.trim() === ${JSON.stringify(T.noGroup)}).click()`);
 check(await soon("new URLSearchParams(location.search).get('group') === '' && !document.querySelector('[data-view-section]')"), `${tag} none: one plain list, said in the address`);
