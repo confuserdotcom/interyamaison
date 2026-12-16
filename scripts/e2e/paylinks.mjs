@@ -91,10 +91,18 @@ const p = await open(w, h);
 await p.go(`${base}/payer/${token}`);
 check(await p.ev(`document.querySelector('[data-pay-status]')?.dataset.payStatus`) === "open", `${tag} pay page: open`);
 check(await p.ev(`document.querySelector('[data-pay-amount]')?.dataset.payAmount`) === "127500", `${tag} pay page: the amount is the link's`);
-const form = await p.ev(`(() => { const f = document.querySelector('[data-pay-form]'); return f && { action: f.action, fields: Object.fromEntries(new FormData(f)) }; })()`);
+// the page holds no e-mail or phone: the signed CMI form that carries them is built when Pay is
+// pressed (CON-229). The post to CMI is stopped in the page, so nothing leaves the machine.
+const html = await (await fetch(`${base}/payer/${token}`)).text();
+check(!html.includes(tail) && !(await p.ev("!!document.querySelector('[data-pay-form], input[name=tel], input[name=email]')")), `${tag} pay page: no phone, no e-mail, no CMI form before Pay`);
+await p.ev(`HTMLFormElement.prototype.submit = function () { window.__cmi = { action: this.action, fields: Object.fromEntries(new FormData(this)) }; }; true`);
+await p.click('[data-link-pay="idle"] button');
+check(await p.wait("!!window.__cmi", 10000), `${tag} pay page: Pay builds the CMI form`);
+const form = await p.ev("window.__cmi");
 check(form?.action === "https://testpayment.cmi.co.ma/fim/est3Dgate", `${tag} pay page: the form goes to CMI's page`);
+check(!!form?.fields.tel?.includes(tail), `${tag} pay page: the form CMI gets carries the client's phone`);
 const { HASH, ...unsigned } = form?.fields ?? {};
-check(!!HASH && HASH === sign(unsigned), `${tag} pay page: the form's signature is CMI's ver3`);
+check(!!HASH && HASH === sign(unsigned), `${tag} pay page: the form's signature is CMI's ver3 (${Object.keys(unsigned).join(",")})`);
 check(form?.fields.amount === "1275.00" && form?.fields.currency === "504", `${tag} pay page: 1275.00 in dirhams`);
 check(!(await p.ev(`[...document.scripts].some((s) => /insights|analytics/.test(s.src))`)), `${tag} pay page: no analytics carries the link away`);
 const head = await fetch(`${base}/payer/${token}`);

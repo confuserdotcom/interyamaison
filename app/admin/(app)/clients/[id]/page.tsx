@@ -13,7 +13,7 @@ import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { type ClientFacts, type ClientNext, type SectionKey, clientNext, rankSections } from "@/lib/clients/next";
 import { formatMAD } from "@/lib/money";
-import { ATELIER_COLS, type AtelierRow, type ListRow, WEB_COLS, type WebRow, fromAtelier, fromWeb, webLeft } from "@/lib/orders/list";
+import { ATELIER_COLS, type AtelierRow, type ListRow, WEB_COLS, type WebRow, fromAtelier, fromWeb, webLeftC } from "@/lib/orders/list";
 import { QUOTE_STATUS, type QuoteStatus, quotePill } from "@/lib/quotes/labels";
 import { SOURCE, STATUS, type Source } from "@/lib/requests/labels";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -86,7 +86,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     quotes: (quotes ?? []).map((q) => ({ number: q.number, status: q.status as QuoteStatus, at: q.created_at })),
     orders: orders.map((o) => ({
       kind: o.kind, number: o.number, href: o.href, status: o.row.status, at: o.created_at,
-      left: o.kind === "web" ? webLeft(o.row) !== null : o.row.status !== "cancelled" && o.row.left_c > 0,
+      left: o.kind === "web" ? webLeftC(o.row) !== null : o.row.status !== "cancelled" && o.row.left_c > 0,
     })),
     upcomingVisits: visits.filter((v) => v.status === "planned").length,
   };

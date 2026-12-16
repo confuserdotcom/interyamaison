@@ -7,7 +7,7 @@ import { clientStage, type Stage, type StageEvent } from "./stage";
  * atelier already records. Nothing here is stored: the stage, the amount spent and the last piece
  * follow the requests, quotes and orders, so they can never drift from them.
  *
- * `spent` is a sum of amounts already agreed (an order's `agreed_c`, a web order's `total`), shown
+ * `spent` is a sum of amounts already agreed (an order's `agreed_c`, a web order's `total_c`), in whole MAD, shown
  * to the atelier only. It is not a price and never feeds one (`lib/shop/pricing.ts` prices).
  */
 
@@ -45,8 +45,8 @@ type OrderFact = {
 type ShopOrderFact = {
   phone: string;
   status: "new" | "confirmed" | "deposit_paid" | "in_production" | "ready" | "delivered" | "cancelled";
-  /** whole MAD */
-  total: number;
+  /** centimes, like an order's agreed_c */
+  totalC: number;
   at: string;
   piece: string | null;
   /** a public catalogue picture of the piece */
@@ -128,7 +128,7 @@ export function buildClientRows(clients: readonly ClientRecord[], facts: ClientF
 
     const keptOrders = od.filter((o) => o.status !== "cancelled");
     const keptWeb = web.filter((s) => s.status !== "cancelled");
-    const spent = Math.round(keptOrders.reduce((n, o) => n + o.agreedC, 0) / 100) + keptWeb.reduce((n, s) => n + s.total, 0);
+    const spent = Math.round((keptOrders.reduce((n, o) => n + o.agreedC, 0) + keptWeb.reduce((n, s) => n + s.totalC, 0)) / 100);
 
     const channels: Channel[] = [];
     if (rq.length || qt.length || od.length) channels.push("atelier");

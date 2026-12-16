@@ -92,11 +92,11 @@ describe("results", () => {
     const plain = { id: "l2", kind: "product", slug: "neon-salam", title: "Néon Salam", detail: "60 cm", qty: 1, unit: 900, estimate: false, madeToOrder: false, fragile: false };
     const order = (lines: unknown[], status = "new") => ({
       ref: `INT-${tag()}`, payment_method: "cod", customer_name: "Promo Results", phone: "+212600000000",
-      city: "Oujda", zone: "oujda", lines, subtotal: 0, delivery: 0, total: 0, lang: "fr", status,
+      city: "Oujda", zone: "oujda", lines, subtotal_c: 0, delivery_c: 0, total_c: 0, lang: "fr", status,
     });
     ok(await service().from("shop_orders").insert([order([line(2), plain]), order([line(1)]), order([line(5)], "cancelled")]).select("id"));
-    const all = ok(await m.rpc("promotion_results")) as { promotion_id: string; orders: number; pieces: number; sales: number; discount: number }[];
-    expect(all.find((r) => r.promotion_id === p.id)).toEqual({ promotion_id: p.id, orders: 2, pieces: 3, sales: 3240, discount: 360 });
+    const all = ok(await m.rpc("promotion_results")) as { promotion_id: string; orders: number; pieces: number; sales_c: number; discount_c: number }[];
+    expect(all.find((r) => r.promotion_id === p.id)).toEqual({ promotion_id: p.id, orders: 2, pieces: 3, sales_c: 324000, discount_c: 36000 });
   });
 
   test("staff and artisans do not read the results", async () => {

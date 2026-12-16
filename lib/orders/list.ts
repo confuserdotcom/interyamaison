@@ -1,7 +1,7 @@
 // One Orders list for the atelier (CON-42 part 2).
 //
 // Two tables hold orders: `orders` (atelier work, from an accepted quote, amounts in centimes)
-// and `shop_orders` (bought on the site, amounts in whole dirhams). The list reads both, puts
+// and `shop_orders` (bought on the site). Both hold amounts in centimes (`_c`, CON-210). The list reads both, puts
 // each row on one of the same stages, and merges them newest first. A web order that was turned
 // into atelier work (`orders.shop_order_id`) is shown once, as the atelier order.
 //
@@ -45,7 +45,7 @@ export type AtelierRow = {
   due_on: string | null; created_at: string; client_name: string; client_phone: string | null;
 };
 export type WebRow = {
-  ref: string; status: WebStatus; payment_status: WebPayment; payment_method: string; total: number; paid: number;
+  ref: string; status: WebStatus; payment_status: WebPayment; payment_method: string; total_c: number; paid_c: number;
   created_at: string; customer_name: string; phone: string; city: string; has_estimate: boolean;
 };
 
@@ -53,7 +53,7 @@ export type WebRow = {
 export const ATELIER_COLS = "id, number, status, left_c, held_c, due_on, created_at, client_name, client_phone";
 // `orders(id)` is the atelier order a web order was turned into (CON-24). Such a web order is
 // left out with `.is("orders", null)`: it is listed once, as that atelier order.
-export const WEB_COLS = "ref, status, payment_status, payment_method, total, paid, created_at, customer_name, phone, city, has_estimate, orders(id)";
+export const WEB_COLS = "ref, status, payment_status, payment_method, total_c, paid_c, created_at, customer_name, phone, city, has_estimate, orders(id)";
 
 /** one line of the list, whatever table it came from */
 export type ListRow =
@@ -65,9 +65,9 @@ export const fromAtelier = (row: AtelierRow): ListRow =>
 export const fromWeb = (row: WebRow): ListRow =>
   ({ kind: "web", key: `w:${row.ref}`, number: row.ref, href: `/admin/commandes/${row.ref}`, created_at: row.created_at, row });
 
-/** what is still to collect on a web order, in dirhams; null when nothing is */
-export function webLeft(r: Pick<WebRow, "status" | "payment_status" | "total" | "paid">): number | null {
+/** what is still to collect on a web order, in centimes; null when nothing is */
+export function webLeftC(r: Pick<WebRow, "status" | "payment_status" | "total_c" | "paid_c">): number | null {
   if (r.status === "cancelled" || !WEB_UNPAID_PAYMENTS.includes(r.payment_status)) return null;
-  const left = r.total - r.paid;
+  const left = r.total_c - r.paid_c;
   return left > 0 ? left : null;
 }

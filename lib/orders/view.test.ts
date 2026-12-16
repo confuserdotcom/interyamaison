@@ -9,7 +9,7 @@ const at = (o: Partial<AtelierRow> = {}): AtelierRow => ({
   created_at: "2026-12-01T10:00:00Z", client_name: "Salma Berrada", client_phone: "+212 661-234567", ...o,
 });
 const web = (o: Partial<WebRow> = {}): WebRow => ({
-  ref: "W-ABC", status: "confirmed", payment_status: "unpaid", payment_method: "cod", total: 1200, paid: 0,
+  ref: "W-ABC", status: "confirmed", payment_status: "unpaid", payment_method: "cod", total_c: 120000, paid_c: 0,
   created_at: "2026-12-02T10:00:00Z", customer_name: "Youssef Amrani", phone: "0662000000", city: "Oujda", has_estimate: false, ...o,
 });
 const A = (o: Partial<AtelierRow> = {}) => toItem(fromAtelier(at(o)), TODAY);
@@ -36,11 +36,11 @@ describe("one order, one stage (CON-133)", () => {
 describe("money left, in centimes", () => {
   it("reads atelier centimes and web dirhams on one scale", () => {
     expect(A({ left_c: 45_000 }).leftC).toBe(45_000);
-    expect(W({ total: 1200, paid: 200, payment_status: "deposit_paid" }).leftC).toBe(100_000);
+    expect(W({ total_c: 120000, paid_c: 20000, payment_status: "deposit_paid" }).leftC).toBe(100_000);
   });
   it("a cancelled or fully paid order has nothing left", () => {
     expect(A({ status: "cancelled", left_c: 9_900 }).leftC).toBe(0);
-    expect(W({ payment_status: "paid", paid: 1200 }).leftC).toBe(0);
+    expect(W({ payment_status: "paid", paid_c: 120000 }).leftC).toBe(0);
     expect(W({ status: "cancelled" }).leftC).toBe(0);
   });
   it("is paid, due, or neither when cancelled; money with the courier is not paid yet", () => {
@@ -49,7 +49,7 @@ describe("money left, in centimes", () => {
     expect(A({ held_c: 100 }).pay).toBe("due");
     expect(A({ status: "cancelled" }).pay).toBeNull();
     expect(W().pay).toBe("due");
-    expect(W({ payment_status: "paid", paid: 1200 }).pay).toBe("paid");
+    expect(W({ payment_status: "paid", paid_c: 120000 }).pay).toBe("paid");
   });
 });
 

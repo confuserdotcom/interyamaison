@@ -5,7 +5,7 @@ import { type InboxItem, type InboxKind, isInboxLate, stateOf, statusesOf } from
 import { type ReadAll, readAll } from "@/lib/admin/paging/readAll";
 import { SOURCE, STATUS, type Source, type Status } from "@/lib/requests/labels";
 import type { Channel, InboxEntry } from "@/lib/requests/view";
-import { mad } from "@/lib/shop/order";
+import { formatMAD } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { photoRef } from "@/lib/uploads/photo";
 
@@ -72,12 +72,12 @@ const leads = (sb: Sb, now: Date) =>
 
 const shop = (sb: Sb, now: Date) =>
   read(
-    (from, to) => sb.from("shop_orders").select("ref, created_at, status, customer_name, phone, city, total, has_estimate")
+    (from, to) => sb.from("shop_orders").select("ref, created_at, status, customer_name, phone, city, total_c, has_estimate")
       .in("status", statusesOf("shop") as ("new" | "confirmed")[]).order("created_at", { ascending: false }).order("ref").range(from, to),
     (o) => o.ref,
     (o) => entry({
       key: `shop:${o.ref}`, kind: "shop", ref: o.ref, who: o.customer_name, phone: o.phone,
-      summary: [mad(o.total), o.city].filter(Boolean).join(", "), at: o.created_at, status: o.status,
+      summary: [formatMAD(o.total_c), o.city].filter(Boolean).join(", "), at: o.created_at, status: o.status,
       late: isInboxLate("shop", o.status, o.created_at, false, now), href: `/admin/commandes/${o.ref}`,
       tags: [{ label: o.status === "new" ? fr("À confirmer") : fr("Confirmée"), tone: o.status === "new" ? "brass" : undefined }, ...(o.has_estimate ? [{ label: fr("Prix estimé") }] : [])],
     }, "shop", [o.ref, o.customer_name]),

@@ -17,13 +17,13 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   return r.data as NonNullable<T>;
 };
 
-/** a web order of 4 250 MAD with a 900 MAD deposit (integer dirhams, as checkout writes it) */
+/** a web order of 4 250 MAD with a 900 MAD deposit (centimes, as checkout writes it since CON-210) */
 async function shopOrder(over: Record<string, unknown> = {}) {
   const ref = `INT-L${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
   return ok(await service().from("shop_orders").insert({
     ref, payment_method: "card", customer_name: "Client Registre", phone: phone(), city: "Oujda", zone: "oujda",
     lines: [{ id: "l1", kind: "product", slug: "miroir-arche", title: "Miroir Arche", qty: 1, unit: 4200, estimate: false }],
-    subtotal: 4200, delivery: 50, total: 4250, deposit: 900, ...over,
+    subtotal_c: 420000, delivery_c: 5000, total_c: 425000, deposit_c: 90000, ...over,
   }).select("id, ref, version, phone").single()) as { id: string; ref: string; version: number; phone: string };
 }
 const card = (ref: string, amountC: number, ext = tx()) =>
@@ -31,8 +31,8 @@ const card = (ref: string, amountC: number, ext = tx()) =>
 const record = (c: SupabaseClient, ref: string, amountC: number, method = "cash", on = today()) =>
   c.rpc("record_shop_payment", { p_ref: ref, p_method: method, p_amount_c: amountC, p_on: on, p_note: "test" });
 const shop = async (ref: string) =>
-  ok(await service().from("shop_orders").select("paid, payment_status, status, version").eq("ref", ref).single()) as {
-    paid: number; payment_status: string; status: string; version: number;
+  ok(await service().from("shop_orders").select("paid_c, payment_status, status, version").eq("ref", ref).single()) as {
+    paid_c: number; payment_status: string; status: string; version: number;
   };
 const rows = async (shopId: string) =>
   ok(await service().from("payments").select("id, order_id, kind, method, amount_c, state, external_id, voided_at")
@@ -72,7 +72,7 @@ describe("card payments on a web order", () => {
       [null, "balance", "cmi", 335000, "received"],
     ]);
     expect(r[0].external_id).toBe(id);
-    expect(await shop(o.ref)).toMatchObject({ paid: 4250, payment_status: "paid", status: "deposit_paid" });
+    expect(await shop(o.ref)).toMatchObject({ paid_c: 425000, payment_status: "paid", status: "deposit_paid" });
     const after = await received();
     expect(after.received_c - before.received_c).toBe(425000);
     const cmi = (m: typeof before) => m.by_method.find((x) => x.method === "cmi")?.c ?? 0;
@@ -84,11 +84,11 @@ describe("record_shop_payment (staff, cash and the like)", () => {
   test("records a row, moves paid and the status; voiding takes it back", async () => {
     const o = await shopOrder({ payment_method: "cod" });
     const pid = ok(await record(staff, o.ref, 90000, "cash")) as string;
-    expect(await shop(o.ref)).toMatchObject({ paid: 900, payment_status: "deposit_paid", status: "deposit_paid" });
+    expect(await shop(o.ref)).toMatchObject({ paid_c: 90000, payment_status: "deposit_paid", status: "deposit_paid" });
     // only a manager voids, with a reason; no order event is needed for a web-only row
     expect((await staff.rpc("void_payment", { p_payment: pid, p_reason: "erreur" })).error?.message).toBe("manager_only");
     ok(await manager.rpc("void_payment", { p_payment: pid, p_reason: "saisi deux fois" }));
-    expect(await shop(o.ref)).toMatchObject({ paid: 0, payment_status: "unpaid", status: "deposit_paid" });
+    expect(await shop(o.ref)).toMatchObject({ paid_c: 0, payment_status: "unpaid", status: "deposit_paid" });
     expect((await rows(o.id))[0].voided_at).not.toBeNull();
   });
 
@@ -106,9 +106,9 @@ describe("record_shop_payment (staff, cash and the like)", () => {
 
   test("staff can no longer type the paid total or the payment status by hand", async () => {
     const o = await shopOrder();
-    const { error } = await staff.from("shop_orders").update({ paid: 4250 }).eq("ref", o.ref);
+    const { error } = await staff.from("shop_orders").update({ paid_c: 425000 }).eq("ref", o.ref);
     expect(error).not.toBeNull();
-    expect((await shop(o.ref)).paid).toBe(0);
+    expect((await shop(o.ref)).paid_c).toBe(0);
     expect((await staff.from("shop_orders").update({ payment_status: "paid" }).eq("ref", o.ref)).error).not.toBeNull();
     expect((await shop(o.ref)).payment_status).toBe("unpaid");
     // the other fields staff work stay writable
@@ -137,7 +137,7 @@ describe("converting a web order", () => {
     expect((await rows(o.id)).map((r) => r.order_id)).toEqual([order.id, order.id]);
     expect(await paidC(order.id)).toBe(425000);
     expect(ok(await service().from("order_events").select("kind").eq("order_id", order.id).eq("kind", "payment"))).toHaveLength(1);
-    expect(await shop(o.ref)).toMatchObject({ paid: 4250, payment_status: "paid" });
+    expect(await shop(o.ref)).toMatchObject({ paid_c: 425000, payment_status: "paid" });
 
     // from now on staff record money on the atelier order
     expect((await record(staff, o.ref, 10000)).error?.message).toBe("converted");
@@ -146,9 +146,9 @@ describe("converting a web order", () => {
   test("money typed before the ledger is named on the event, never invented as a payment", async () => {
     const o = await shopOrder({ payment_method: "cod" });
     // a web order from before this change: 500 MAD typed by hand, no row
-    ok(await service().from("shop_orders").update({ paid: 500 }).eq("ref", o.ref).select("id"));
+    ok(await service().from("shop_orders").update({ paid_c: 50000 }).eq("ref", o.ref).select("id"));
     ok(await record(staff, o.ref, 40000));
-    expect((await shop(o.ref)).paid).toBe(900);
+    expect((await shop(o.ref)).paid_c).toBe(90000);
     expect(ok(await staff.rpc("shop_unrecorded_c", { p_shop: o.id }))).toBe(50000);
     const number = await convert(o);
     const order = ok(await service().from("orders").select("id").eq("number", number).single()) as { id: string };

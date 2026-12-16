@@ -44,8 +44,8 @@ describe("buildClientRows", () => {
         { id: "o2", clientId: "a", status: "cancelled", agreedC: 99_900, at: "2026-11-01T09:00:00Z", deliveredAt: null, piece: "Néon" },
       ],
       shopOrders: [
-        { phone: "+212600000001", status: "delivered", total: 1200, at: "2026-11-05T09:00:00Z", piece: "Tableau pivoine", image: "/photos/tableau-pivoine.jpg" },
-        { phone: "+212600000001", status: "cancelled", total: 800, at: "2026-11-06T09:00:00Z", piece: "Tableau arbre", image: null },
+        { phone: "+212600000001", status: "delivered", totalC: 120000, at: "2026-11-05T09:00:00Z", piece: "Tableau pivoine", image: "/photos/tableau-pivoine.jpg" },
+        { phone: "+212600000001", status: "cancelled", totalC: 80000, at: "2026-11-06T09:00:00Z", piece: "Tableau arbre", image: null },
       ],
     };
     const [r] = buildClientRows([client("a", { phone: "+212600000001" })], facts, TODAY);
@@ -59,7 +59,7 @@ describe("buildClientRows", () => {
   test("a web order is matched by phone, whatever way the phone was typed", () => {
     const facts: ClientFacts = {
       ...none,
-      shopOrders: [{ phone: "06 00 00 00 02", status: "confirmed", total: 500, at: "2026-12-01T09:00:00Z", piece: "Néon", image: null }],
+      shopOrders: [{ phone: "06 00 00 00 02", status: "confirmed", totalC: 50000, at: "2026-12-01T09:00:00Z", piece: "Néon", image: null }],
     };
     const rows = buildClientRows([client("a", { phone: "+212600000002" }), client("b", { phone: "+212600000003" })], facts, TODAY);
     expect(rows.find((r) => r.id === "a")).toMatchObject({ stage: "ordered", spent: 500, channels: ["web"] });
@@ -96,7 +96,7 @@ describe("selectClients", () => {
     {
       ...none,
       orders: [{ id: "o1", clientId: "b", status: "confirmed", agreedC: 500_000, at: "2026-11-02T00:00:00Z", deliveredAt: null, piece: "Néon" }],
-      shopOrders: [{ phone: "+212611223344", status: "new", total: 900, at: "2026-12-02T00:00:00Z", piece: "Tableau", image: null }],
+      shopOrders: [{ phone: "+212611223344", status: "new", totalC: 90000, at: "2026-12-02T00:00:00Z", piece: "Tableau", image: null }],
     },
     TODAY,
   );

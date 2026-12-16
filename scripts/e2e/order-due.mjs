@@ -3,7 +3,7 @@
 // Against a local build and the local database:
 //   node scripts/e2e/order-due.mjs http://localhost:3112 1440 900
 // Three card orders are written straight into the local database (as checkout writes them, with
-// `paid` as the CMI callback leaves it): nothing paid, the deposit paid, everything paid. One has
+// `paid_c` as the CMI callback leaves it): nothing paid, the deposit paid, everything paid. One has
 // an old 6-character reference, which must still open.
 // When the server has CMI keys (CI sets test ones), Pay is pressed and the signed form it gets
 // back is checked; the post to CMI is stopped in the page, so nothing leaves the machine.
@@ -33,7 +33,7 @@ const order = async (paid, n) => {
     ref, payment_method: "card", customer_name: `Due ${w}`, phone, email,
     city: "Oujda", address: "12 rue de l'atelier", zone: "oujda", lang: "fr",
     lines: [{ id: "l1", kind: "custom", title: "Miroir sur mesure", detail: "80 × 120 cm", qty: 1, unit: 4950, estimate: false, madeToOrder: true, fragile: true }],
-    subtotal: 4950, delivery: 50, total: 5000, deposit: 1500, paid,
+    subtotal_c: 495000, delivery_c: 5000, total_c: 500000, deposit_c: 150000, paid_c: paid * 100,
   });
   if (error) throw new Error(`web order: ${error.message}`);
   return { ref, phone, email, local };
@@ -72,6 +72,8 @@ for (const c of cases) {
       check(f.amount === c.cmi && f.oid === o.ref, `${tag} ${lang} ${c.what}: CMI is asked for ${c.cmi} on ${o.ref} (${f.amount}, ${f.oid})`);
       check(f.email === o.email && f.tel === o.phone, `${tag} ${lang} ${c.what}: the e-mail and phone go to CMI only, after Pay`);
       check(f.lang === lang && /^[A-Za-z0-9+/=]+$/.test(f.HASH ?? ""), `${tag} ${lang} ${c.what}: the form is in ${lang} and signed`);
+      // only CMI's fields: anything else posted (React's $ACTION_* inputs, say) breaks the signature
+      check(Object.keys(f).every((k) => /^[A-Za-z]+$/.test(k)), `${tag} ${lang} ${c.what}: CMI gets only its own fields (${Object.keys(f).filter((k) => !/^[A-Za-z]+$/.test(k)).join(",")})`);
     }
     if (c.stage === "paid") {
       const said = lang === "fr" ? "Cette commande est payée" : "This order is paid";

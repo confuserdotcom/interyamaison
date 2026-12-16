@@ -137,7 +137,8 @@ async function storedSubtotal(ref) {
   }
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(st.API_URL ?? "")) return undefined;
   const db = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-  const { data, error } = await db.from("shop_orders").select("subtotal").eq("ref", ref).single();
+  const { data, error } = await db.from("shop_orders").select("subtotal_c").eq("ref", ref).single();
   if (error) throw new Error(`order ${ref}: ${error.message}`);
-  return data.subtotal;
+  // stored in centimes since CON-210; the page shows whole dirhams
+  return data.subtotal_c / 100;
 }
