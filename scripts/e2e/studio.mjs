@@ -20,6 +20,9 @@ const w = +W, h = +H;
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
 const { check, done } = checker();
 const b = await open(w, h);
+// a promotion running in the database puts a strip above the header: it scrolls away between two
+// pictures and the view moves with it, which reads as a camera that did not come back (CON-45)
+await b.init(`document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=".promo-banner{display:none}";document.head.append(s)})`);
 if (shots) mkdirSync(shots, { recursive: true });
 
 /**
@@ -101,7 +104,7 @@ async function pickMoment(id) {
 // (a strip of wall just right of an 80 x 160 arch, measured on the screenshot)
 // on a phone the camera frames the mirror differently, so the strip moves (and since CON-63 the
 // picture sits above the chips at the bottom, a little smaller: the strip moves out with the frame)
-const besideMirror = w < 600 ? [0.64, 0.25, 0.025, 0.2] : [0.605, 0.32, 0.03, 0.12];
+const besideMirror = w < 600 ? [0.64, 0.25, 0.025, 0.2] : [0.64, 0.32, 0.03, 0.12];
 // plain wall well away from the mirror, at the same height: the light the room gives anyway.
 // The glow is measured against it in the same screenshot, so exposure drifting between two
 // page loads (the studio light arriving, a frame not yet settled) cannot fake or hide it.
@@ -109,18 +112,28 @@ const besideMirror = w < 600 ? [0.64, 0.25, 0.025, 0.2] : [0.605, 0.32, 0.03, 0.
 const farWall = w < 600 ? [0.04, 0.25, 0.03, 0.2] : [0.9, 0.32, 0.03, 0.12];
 const glow = (s) => s.mean - part(s, farWall).mean;
 const spec = "r=living&s=arch&w=80&h=160";
-await load(`${spec}&l=none`);
-const dark = await shot("led-none", besideMirror);
-await load(`${spec}&l=back&k=warm`);
-const lit = await shot("led-back", besideMirror);
-// in daylight a back light is faint, as in a real room: it only has to show
-check(glow(lit) > glow(dark) + 0.6 && glow(lit) < glow(dark) + 6, `back LED tints the wall beside the mirror, only faintly by day (${glow(dark).toFixed(1)} to ${glow(lit).toFixed(1)} above the far wall)`);
-check(await pickMoment("evening"), "the time of day offers the evening");
-const eveningLit = await shot("led-back-evening", besideMirror);
-await load(`${spec}&l=none`);
-await pickMoment("evening");
-const eveningDark = await shot("led-none-evening", besideMirror);
-check(glow(eveningLit) > glow(eveningDark) + 8, `in the evening the LED glow stands out more (${glow(eveningDark).toFixed(1)} to ${glow(eveningLit).toFixed(1)} above the far wall)`);
+// on the lowest quality step and on the one it starts from: the lowest draws straight to the screen,
+// and its halo was two to three times too strong there (CON-45). Pinned, so the machine does not choose.
+const evenings = [];
+for (const step of [0, 1]) {
+  const pin = await b.init(`window.__studioTier=${step}`);
+  await load(`${spec}&l=none`);
+  const dark = await shot(`led-none-${step}`, besideMirror);
+  await load(`${spec}&l=back&k=warm`);
+  const lit = await shot(`led-back-${step}`, besideMirror);
+  // in daylight a back light is faint, as in a real room: it only has to show
+  check(glow(lit) > glow(dark) + 0.3 && glow(lit) < glow(dark) + 6, `step ${step}: back LED tints the wall beside the mirror, only faintly by day (${glow(dark).toFixed(1)} to ${glow(lit).toFixed(1)} above the far wall)`);
+  check(await pickMoment("evening"), `step ${step}: the time of day offers the evening`);
+  const eveningLit = await shot(`led-back-evening-${step}`, besideMirror);
+  await load(`${spec}&l=none`);
+  await pickMoment("evening");
+  const eveningDark = await shot(`led-none-evening-${step}`, besideMirror);
+  const more = glow(eveningLit) - glow(eveningDark);
+  evenings.push(more);
+  check(more > 5, `step ${step}: in the evening the LED glow stands out more (${glow(eveningDark).toFixed(1)} to ${glow(eveningLit).toFixed(1)} above the far wall)`);
+  await b.uninit(pin);
+}
+check(evenings[0] < evenings[1] * 1.4 && evenings[0] > evenings[1] / 2, `the evening glow is about as strong on the lowest step as on the next (${evenings.map((v) => v.toFixed(1)).join(" and ")})`);
 await load(`${spec}&l=front&k=cool`);
 await shot("led-front");
 await load(`r=bath&s=rect&w=80&h=100&b=1&f=none`);

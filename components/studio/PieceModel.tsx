@@ -1,6 +1,7 @@
 "use client";
 
 import { useRoomSize } from "./rooms";
+import { useAddedLight } from "./addedLight";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -171,6 +172,7 @@ function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image
   const cableX = Math.min(w / 2 - 0.06, w * 0.3);
   // RGB: one slow turn of the colour wheel every 12 s, tube, halo and the light it throws together
   const haloMat = useRef<THREE.MeshBasicMaterial>(null);
+  const added = useAddedLight();
   useFrame(({ clock, invalidate }) => {
     if (p.color !== "rgb" || !lamp.current || !haloMat.current || !mat.current) return;
     // the colour keeps turning: the only piece that asks for every frame
@@ -199,7 +201,7 @@ function Neon({ p, image, at }: { p: Extract<PieceSpec, { kind: "neon" }>; image
       )}
       <mesh position={[0, 0, 0.0005]}>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial ref={haloMat} map={halo} transparent toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial key={added.key} ref={haloMat} map={halo} transparent toneMapped={false} depthWrite={false} {...added.props} />
       </mesh>
       <mesh geometry={tubes}>
         <shaderMaterial ref={mat} uniforms={uniforms} vertexShader={TUBE_VERT} fragmentShader={TUBE_FRAG} toneMapped={false} />
