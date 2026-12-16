@@ -136,7 +136,11 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     },
     /** open one of the order page's tabs (CON-42) and wait for its panel */
     async tab(name) {
-      await this.click(`[data-order-tabs] a[href="?tab=${name}"]`);
+      const tab = `[data-order-tabs] a[href="?tab=${name}"]`;
+      // on a phone the bar scrolls sideways, and its arrow covers a tab until the scroll has settled:
+      // a click at once lands on the arrow (CON-237). Bring the tab into sight, then wait until nothing covers it.
+      await this.wait(`(()=>{const e=document.querySelector(${JSON.stringify(tab)});if(!e)return false;e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`, 5000);
+      await this.click(tab);
       return this.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 10000);
     },
     /** on a narrow screen the order page folds its side cards into "Détails" (CON-131): open it as a person would */
