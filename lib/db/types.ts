@@ -1495,14 +1495,14 @@ isOneToOne: true
                   ]
                 },"shop_orders": {
                   Row: {
-                    "address": string | null,"city": string,"created_at": string,"customer_name": string,"delivery": number | null,"delivery_c": number,"deposit": number | null,"deposit_c": number,"email": string | null,"has_estimate": boolean,"id": string,"lang": string,"lines": NonNullable<Json>,"note": string | null,"paid": number | null,"paid_c": number,"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source": string | null,"staff_note": string | null,"status": Database["public"]['Enums']["shop_order_status"],"subtotal": number | null,"subtotal_c": number,"total": number | null,"total_c": number,"updated_at": string,"updated_by": string | null,"version": number,"zone": string
+                    "address": string | null,"city": string,"created_at": string,"customer_name": string,"delivery_c": number,"deposit_c": number,"email": string | null,"has_estimate": boolean,"id": string,"lang": string,"lines": NonNullable<Json>,"note": string | null,"paid_c": number,"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source": string | null,"staff_note": string | null,"status": Database["public"]['Enums']["shop_order_status"],"subtotal_c": number,"total_c": number,"updated_at": string,"updated_by": string | null,"version": number,"zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city": string,"created_at"?: string,"customer_name": string,"delivery"?: number | null,"delivery_c": number,"deposit"?: number | null,"deposit_c": number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines": NonNullable<Json>,"note"?: string | null,"paid"?: number | null,"paid_c": number,"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal"?: number | null,"subtotal_c": number,"total"?: number | null,"total_c": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone": string
+                    "address"?: string | null,"city": string,"created_at"?: string,"customer_name": string,"delivery_c": number,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines": NonNullable<Json>,"note"?: string | null,"paid_c"?: number,"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal_c": number,"total_c": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone": string
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string,"created_at"?: string,"customer_name"?: string,"delivery"?: number | null,"delivery_c"?: number,"deposit"?: number | null,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines"?: NonNullable<Json>,"note"?: string | null,"paid"?: number | null,"paid_c"?: number,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone"?: string,"ref"?: string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal"?: number | null,"subtotal_c"?: number,"total"?: number | null,"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone"?: string
+                    "address"?: string | null,"city"?: string,"created_at"?: string,"customer_name"?: string,"delivery_c"?: number,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines"?: NonNullable<Json>,"note"?: string | null,"paid_c"?: number,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone"?: string,"ref"?: string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal_c"?: number,"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone"?: string
                   }
                   Relationships: [
                     
@@ -2332,9 +2332,6 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "card_c": number,"paid_c": number,"ref": string
             }[]
-                           },
-"shop_money_pick":
-{ Args: { "p_default_c": number,"p_insert": boolean,"p_name": string,"p_now": number,"p_now_c": number,"p_was": number,"p_was_c": number }; Returns: number
                            },
 "shop_unrecorded_c":
 { Args: { "p_shop": string }; Returns: number

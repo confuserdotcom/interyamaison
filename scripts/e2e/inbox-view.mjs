@@ -30,7 +30,7 @@ const ref = `INT-E${run}`;
 ok(await svc.from("shop_orders").insert({
   ref, payment_method: "cod", customer_name: `Omar ${word}`, phone: `06${run}34`, city: "Oujda", zone: "oujda", created_at: hours(5),
   lines: [{ id: "l1", kind: "product", slug: "miroir-arche", variant: "60x90", title: "Miroir Arche", detail: "60 × 90 cm", qty: 1, unit: 1200, estimate: false, madeToOrder: false, fragile: true }],
-  subtotal: 1200, delivery: 0, total: 1200,
+  subtotal_c: 120000, delivery_c: 0, total_c: 120000,
 }).select("id"));
 
 const v = await session({ svc, who: team.staff, base, w, h, lang, path: "/admin/requests" });
