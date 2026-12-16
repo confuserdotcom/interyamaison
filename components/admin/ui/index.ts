@@ -26,3 +26,6 @@ export { ChoiceCards, choiceCardLook, choiceCardWithHintLook, choiceGridLook, ty
 export { FormSection, SaveBar } from "./FormSection";
 export { SubNav, type SubNavItem } from "./SubNav";
 export { openKeys, useListKeys } from "./useListKeys";
+export { OfflineBanner, RecordFact, RecordLayout, WhatsAppIcon, type RecordAction } from "./RecordLayout";
+export { InlineInput, InlineSelect } from "./InlineField";
+export { useInlineSave, type InlineSaveOptions, type SaveReply } from "./useInlineSave";
