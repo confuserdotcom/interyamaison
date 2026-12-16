@@ -124,22 +124,24 @@ const addDays = (day: string, n: number) => {
 export const isLateDelivery = (d: Dated, today: string) =>
   (d.status === "planned" || d.status === "out") && !!d.planned_on && d.planned_on < today && !(d.mode === "courier" && d.status === "out");
 
+export type DayGroup = "late" | "today" | "tomorrow" | "week" | "later" | "undated" | "courier";
+
+/** the one group a delivery still to make belongs to (home page, deliveries list) */
+export function dayGroup(d: Dated, today: string): DayGroup {
+  if (d.mode === "courier" && d.status === "out") return "courier";
+  if (!d.planned_on) return "undated";
+  if (d.planned_on < today) return "late";
+  if (d.planned_on === today) return "today";
+  if (d.planned_on === addDays(today, 1)) return "tomorrow";
+  return d.planned_on <= addDays(today, 7) ? "week" : "later";
+}
+
 /**
- * The deliveries page's groups, in reading order: late, today, tomorrow, the
- * rest of the week, later, with no date, and parcels with a courier.
+ * Deliveries still to make, by group: late, today, tomorrow, the rest of the
+ * week, later, with no date, and parcels with a courier.
  */
 export function groupDeliveries<T extends Dated>(list: T[], today: string) {
-  const tomorrow = addDays(today, 1), week = addDays(today, 7);
-  const g = { late: [] as T[], today: [] as T[], tomorrow: [] as T[], week: [] as T[], later: [] as T[], undated: [] as T[], courier: [] as T[] };
-  for (const d of list) {
-    if (d.status !== "planned" && d.status !== "out") continue;
-    if (d.mode === "courier" && d.status === "out") g.courier.push(d);
-    else if (!d.planned_on) g.undated.push(d);
-    else if (d.planned_on < today) g.late.push(d);
-    else if (d.planned_on === today) g.today.push(d);
-    else if (d.planned_on === tomorrow) g.tomorrow.push(d);
-    else if (d.planned_on <= week) g.week.push(d);
-    else g.later.push(d);
-  }
+  const g: Record<DayGroup, T[]> = { late: [], today: [], tomorrow: [], week: [], later: [], undated: [], courier: [] };
+  for (const d of list) if (d.status === "planned" || d.status === "out") g[dayGroup(d, today)].push(d);
   return g;
 }

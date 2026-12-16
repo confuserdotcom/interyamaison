@@ -55,9 +55,10 @@ await b.fill('input[name="email"]', team.staff.email);
 await b.fill('input[name="password"]', team.staff.password);
 await b.click("[data-login]");
 await b.wait("!location.pathname.startsWith('/admin/login')");
-await b.go(`${base}/admin/production`);
-check(await b.ev(`!!document.querySelector('[data-col="confirmed"] [data-card="${on}"]')`), `${tag} board: the new order waits in "À lancer"`);
-check(await b.ev(`document.querySelector('[data-card="${on}"] [data-progress]')?.dataset.progress`) === "0/6", `${tag} board: 0 of 6 steps`);
+// searched by its number: a long section hides its rows past 50, and test orders pile up
+await b.go(`${base}/admin/production?q=${on}`);
+check(await b.ev(`!!document.querySelector('[data-view-section="confirmed"] [data-card="${on}"]')`), `${tag} board: the new order waits in "À lancer"`);
+check(await b.ev(`document.querySelector('tr:has([data-card="${on}"]) [data-progress]')?.dataset.progress`) === "0/6", `${tag} board: 0 of 6 steps`);
 await screen(b, "board");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/board-${w}.png`, { full: true });
 
@@ -139,11 +140,11 @@ if (process.env.NO_PHOTOS !== "1") {
 // ---- the board: late in red, then moved to "Prêtes"
 const o = ok(await svc.from("orders").select("id").eq("number", on).single());
 ok(await svc.from("orders").update({ due_on: "2026-01-05" }).eq("id", o.id));
-await b.go(`${base}/admin/production`);
-check(await b.ev(`document.querySelector('[data-col="in_production"] [data-card="${on}"]')?.dataset.late`) === "1", `${tag} board: past its promised date, the card is red`);
-check(await b.ev(`document.querySelector('[data-card="${on}"] [data-progress]')?.dataset.progress`) === "6/7", `${tag} board: 6 of 7`);
-await b.click(`[data-card="${on}"] [data-board-move] button`);
-check(await b.wait(`!!document.querySelector('[data-col="ready"] [data-card="${on}"]')`, 10000), `${tag} board: "Marquer prête" moves it to "Prêtes"`);
+await b.go(`${base}/admin/production?q=${on}`);
+check(await b.ev(`document.querySelector('[data-view-section="in_production"] [data-card="${on}"]')?.dataset.late`) === "1", `${tag} board: past its promised date, the card is red`);
+check(await b.ev(`document.querySelector('tr:has([data-card="${on}"]) [data-progress]')?.dataset.progress`) === "6/7", `${tag} board: 6 of 7`);
+await b.click(`tr:has([data-card="${on}"]) [data-board-move] button`);
+check(await b.wait(`!!document.querySelector('[data-view-section="ready"] [data-card="${on}"]')`, 10000), `${tag} board: "Marquer prête" moves it to "Prêtes"`);
 check(await b.ev(`!document.querySelector('[data-card="${on}"]')?.dataset.late`), `${tag} board: a ready order is not late`);
 await screen(b, "board after move");
 

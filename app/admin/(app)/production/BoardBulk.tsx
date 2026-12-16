@@ -4,18 +4,19 @@ import { useT } from "@/app/admin/Providers";
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState, useTransition } from "react";
 import { ArrowRight } from "lucide-react";
-import { ConfirmDialog, primaryLook, type RowSelect, SelectBox, SelectionBar, toast, useSelection } from "@/components/admin/ui";
+import { ConfirmDialog, primaryLook, type RowSelect, SelectionBar, toast, useSelection } from "@/components/admin/ui";
+import { MOVE_MAX } from "@/lib/production/view";
 import { advanceOrders } from "./actions";
 
-/** a card that can move on: what the bulk step needs to send, and what to call it */
+/** a row that can move on: what the bulk step needs to send, and what to call it */
 export type MovableCard = { id: string; number: string; client: string; version: number; from: string; due: string };
 
 const Ctx = createContext<RowSelect | null>(null);
 
-
 /**
- * Ticking board cards and moving them on together (CON-92). Only cards with a next column get a
- * box. Moving more than one asks first, because each client gets an e-mail that cannot be taken
+ * Ticking orders and moving them on together (CON-92). Only those with a next stage get a box.
+ * The header box can tick more than the server takes at once (MOVE_MAX): the bar then says so
+ * and waits, rather than send a move that would be refused. Moving more than one asks first, because each client gets an e-mail that cannot be taken
  * back; for the same reason the toast has no Annuler.
  */
 export function BoardBulk({ cards, children }: { cards: MovableCard[]; children: ReactNode }) {
@@ -30,6 +31,7 @@ export function BoardBulk({ cards, children }: { cards: MovableCard[]; children:
   const [asking, setAsking] = useState(false);
   const [busy, start] = useTransition();
   const router = useRouter();
+  const tooMany = count > MOVE_MAX;
 
   const run = () =>
     new Promise<void>((done) =>
@@ -49,10 +51,11 @@ export function BoardBulk({ cards, children }: { cards: MovableCard[]; children:
     );
 
   return (
-    <Ctx.Provider value={select}>
+    <Ctx.Provider value={cards.length ? select : null}>
       {children}
       <SelectionBar count={count} onClear={clear}>
-        <button type="button" className={primaryLook} disabled={busy} onClick={() => (count > 1 ? setAsking(true) : void run())} data-bulk-next>
+        {tooMany && <span className="text-[var(--color-text-secondary)]" role="status" data-bulk-max>{t("{n} à la fois au plus", { n: MOVE_MAX })}</span>}
+        <button type="button" className={primaryLook} disabled={busy || tooMany} onClick={() => (count > 1 ? setAsking(true) : void run())} data-bulk-next>
           {busy ? "…" : t("Étape suivante")}
           <ArrowRight aria-hidden="true" size={16} />
         </button>
@@ -70,13 +73,5 @@ export function BoardBulk({ cards, children }: { cards: MovableCard[]; children:
   );
 }
 
-/** the box on one card; a card outside BoardBulk, or one with no next column, has none */
-export function CardBox({ id }: { id: string }) {
-  const select = useContext(Ctx);
-  if (!select) return null;
-  return (
-    <span className="board-box">
-      <SelectBox checked={select.on(id)} onToggle={(range) => select.toggle(id, range)} label={select.label(id)} className="m-0" />
-    </span>
-  );
-}
+/** the selection, for the list to draw its boxes; null when nothing shown can move on */
+export const useBoardSelect = () => useContext(Ctx);
