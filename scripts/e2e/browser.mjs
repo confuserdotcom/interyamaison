@@ -20,7 +20,11 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
   // a throwaway profile per browser, removed again when Chrome exits (they are ~100 MB each)
   const profile = mkdtempSync(join(tmpdir(), "e2e-"));
-  const chrome = spawn(CHROME, ["--headless=new", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []), `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`, ...(noWebgl ? ["--disable-webgl", "--disable-3d-apis"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
+  // Linux (CI) has no GPU. Recent Chrome no longer falls back to software WebGL by itself, so the
+  // 3D view sometimes failed to start ("GL_VENDOR = Disabled") and studio checks failed at random
+  // (CON-244). SwiftShader, Chrome's own software renderer, gives WebGL on every run.
+  const linux = process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage", ...(noWebgl ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])] : [];
+  const chrome = spawn(CHROME, ["--headless=new", ...linux, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${w},${h}`, ...(noWebgl ? ["--disable-webgl", "--disable-3d-apis"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
   // cleanup must never fail a test: Chrome may still be writing for a moment after the kill
   const clean = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* left for the OS */ } };
   // Chrome runs in its own process group: killing the group also stops its helper processes.
