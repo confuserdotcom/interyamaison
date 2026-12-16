@@ -102,7 +102,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
 
-**More than one session testing at once.** Every session shares the one local database. `node scripts/db/dev-root.mjs` replaces the dev root's two-step factor on each run, which signs out every other session that is signed in as that root, mid-test (CON-123). When another session may be testing, give yours its own root, named after your issue, and use the same name for every command:
+**More than one session testing at once.** Every session shares the one local database. `node scripts/db/dev-root.mjs` keeps the dev root's password and two-step factor while they still work (the factor's secret is in a file every worktree shares, next to `.git`), so running it does not sign out another session testing as that root (CON-243; it used to, CON-123). For a root that is yours alone, named after your issue, use the same name for every command:
 
 ```
 DEV_ROOT=con-123 node scripts/db/dev-root.mjs

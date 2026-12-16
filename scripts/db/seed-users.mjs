@@ -6,11 +6,8 @@
 // new one each run made a session that seeded mid-test break another session's manager sign-in
 // ("Code incorrect ou expiré", CON-236).
 import { supabaseStatus } from "./local-status.mjs";
-import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { sharedFile } from "./shared-file.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { totp } from "../e2e/totp.mjs";
 
@@ -26,17 +23,7 @@ const TEAM = {
   accountant: { email: "compta@interya.test", password: "local-accountant-pass-2026", name: "Comptable Local", role: "accountant" },
 };
 
-/** next to the repository's shared .git folder, so every worktree finds the same file */
-function sharedFile() {
-  const here = fileURLToPath(new URL(".", import.meta.url));
-  try {
-    const common = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: here, encoding: "utf8" }).trim();
-    return join(resolve(here, common), "interya-seed-totp.json");
-  } catch {
-    return join(tmpdir(), "interya-seed-totp.json");
-  }
-}
-const SHARED = sharedFile();
+const SHARED = sharedFile("interya-seed-totp.json");
 /** per person: the factor enrolled last and its secret */
 let kept = {};
 try { kept = JSON.parse(readFileSync(SHARED, "utf8")); } catch { /* first run on this machine */ }
