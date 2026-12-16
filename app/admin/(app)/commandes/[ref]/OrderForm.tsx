@@ -26,7 +26,7 @@ export function OrderForm({ o }: { o: { ref: string; version: number; status: st
       {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
       {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
 
-      <button className="btn" disabled={pending}>{pending ? t("Enregistrement…") : t("Enregistrer")}</button>
+      <button className="btn btn-quiet" disabled={pending}>{pending ? t("Enregistrement…") : t("Enregistrer")}</button>
     </form>
   );
 }

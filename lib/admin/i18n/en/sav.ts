@@ -41,4 +41,6 @@ export const SAV: Record<string, string> = {
   "État des dossiers": "Case status",
   "Aucun dossier à traiter. Un dossier s'ouvre depuis la page d'une commande livrée.": "No case to handle. A case is opened from a delivered order's page.",
   "Aucun dossier réglé pour l'instant.": "No settled case yet.",
+  "Voir la commande {number}": "See order {number}",
+  "Fiche du client": "Client card",
 };

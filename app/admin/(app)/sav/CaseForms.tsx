@@ -96,7 +96,7 @@ export function CaseEdit({ c }: { c: { id: string; version: number; kind: CaseKi
       </label>
       {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
       {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
-      <div><button className="btn" disabled={busy} data-case-save>{busy ? t("Enregistrement…") : t("Enregistrer")}</button></div>
+      <div><button className="btn btn-quiet" disabled={busy} data-case-save>{busy ? t("Enregistrement…") : t("Enregistrer")}</button></div>
     </form>
   );
 }

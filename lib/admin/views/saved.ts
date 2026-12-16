@@ -29,6 +29,7 @@ const Stored = z
     f: z.record(z.string(), z.array(z.string())).optional().catch(undefined),
     sort: z.object({ key: z.string(), dir: z.enum(["asc", "desc"]) }).optional().catch(undefined),
     group: z.string().nullable().optional().catch(undefined),
+    hide: z.array(z.string()).optional().catch(undefined),
   })
   .catch({});
 
@@ -42,6 +43,7 @@ function toParams(raw: unknown): URLSearchParams {
   if (pairs.length) p.set("f", pairs.join(","));
   if (s.sort) p.set("sort", `${s.sort.dir === "desc" ? "-" : ""}${s.sort.key}`);
   if (s.group !== undefined) p.set("group", s.group ?? "");
+  if (s.hide?.length) p.set("hide", s.hide.join(","));
   return p;
 }
 

@@ -257,6 +257,8 @@ link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j
 - The open tab is not repeated as a chip. Two values of the same field are no tab: the chips say them.
 - Row 2: search, Filtrer, Trier, and Affichage, which holds the layout (Liste, Tableau, Cartes) and
   the grouping.
+- Affichage can also hide columns (`hide=` in the address, CON-176) when the page lists them in
+  `defineView({ columns })` and passes their labels to `ListToolbar columns`. Commandes does.
 
 **Groups in a list (CON-133, Orders first).** A list may group too: `ListToolbar groupInList` shows the
 group menu with an extra "Aucun groupe", and `ViewTable sections` draws one `<tbody>` per group with a
