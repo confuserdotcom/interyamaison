@@ -140,21 +140,27 @@ await screenRules(b, "request");
 // the contact request: WhatsApp, a call to note, a note, the status
 await b.go(`${base}/admin/requests/${fromContact}`);
 check(await b.ev(`document.querySelector('[data-reply-state]').dataset.replyState === "none"`), `${tag} request: it shows no reply yet`);
-// the header's one primary (CON-66): on a phone it is pinned at the bottom, from 640 px up it sits by the name
-const primary = w < 640 ? '[data-sticky-action] [data-reply="whatsapp"]' : '[data-page-header] [data-reply="whatsapp"]';
+// the record's one primary (CON-66, CON-183): by the name at every width
+const primary = '[data-record-header] [data-record-action="primary"][data-reply="whatsapp"]';
 check(await b.ev(`!!document.querySelector('${primary}')?.offsetParent`), `${tag} request: "Répondre sur WhatsApp" is the one visible primary`);
 // nothing (the phone's tab bar, say) lies over it
 check(await b.ev(`(() => { const e = document.querySelector('${primary}'), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`), `${tag} request: the primary can be tapped`);
 check(await b.ev(`[...document.querySelectorAll('[data-reply]')].filter((e) => e.offsetParent).length === 1`), `${tag} request: no second reply button competes with it`);
+check(await b.ev(`document.querySelectorAll('[data-record-header] [class*="bg-[var(--color-accent)]"]').length === 1`), `${tag} request: one solid button in the header`);
+// the first screen holds the request and its next step: the client's own words show without scrolling
+check(await b.ev(`(() => { const m = document.querySelector('[data-event="received"] .message'); return !!m && m.getBoundingClientRect().top < innerHeight; })()`) || w < 640, `${tag} request: the client's message is on the first screen`);
 const wa = await b.ev(`document.querySelector('${primary}').href`);
 check(wa.startsWith("https://wa.me/2126") && decodeURIComponent(wa).includes(`Bonjour Salma`) && decodeURIComponent(wa).includes(fromContact), `${tag} request: WhatsApp opens on the client's number with the message written`);
-// the other ways sit in the "…" menu
-await b.click('[data-page-header] button[aria-haspopup]');
+// the e-mail sits in "Envoyer ▾", the rest in "…"
+await b.click('[data-record-send]');
+check(await b.wait(`[...document.querySelectorAll('[role=menuitem]')].some((e) => /E-mail|e-mail/.test(e.textContent))`), `${tag} request: "Envoyer" offers the e-mail`);
+await b.key("Escape");
+await b.click('[data-record-header] button[aria-label="Plus d\'actions"]');
 check(await b.wait(`[...document.querySelectorAll('[role=menuitem]')].some((e) => /Appeler/.test(e.textContent) && (e.closest('a') ?? e.querySelector('a') ?? e).getAttribute('href')?.startsWith('tel:+2126'))`), `${tag} request: "Appeler" in the menu dials the client`);
-check(await b.ev(`["Noter un appel", "Faire un devis", "Prendre rendez-vous", "Changer le statut"].every((t) => [...document.querySelectorAll('[role=menuitem]')].some((e) => e.textContent.includes(t)))`), `${tag} request: the menu holds the call note, the quote, the visit and the status`);
+check(await b.ev(`["Noter un appel", "Faire un devis", "Prendre rendez-vous"].every((t) => [...document.querySelectorAll('[role=menuitem]')].some((e) => e.textContent.includes(t)))`), `${tag} request: the menu holds the call note, the quote and the visit`);
 await screenRules(b, "request menu", "body");
 await b.key("Escape");
-check(await b.wait(`document.querySelector('[data-page-header] button[aria-haspopup]').getAttribute('aria-expanded') === 'false'`, 3000), `${tag} request: Escape closes the menu`);
+check(await b.wait(`document.querySelector('[data-record-header] button[aria-label="Plus d\\'actions"]').getAttribute('aria-expanded') === 'false'`, 3000), `${tag} request: Escape closes the menu`);
 // the real link would open WhatsApp; the test keeps the tap and stays here
 await b.ev(`document.querySelectorAll('[data-reply="whatsapp"]').forEach((a) => { a.removeAttribute("target"); a.href = "#"; })`);
 await b.click(primary);
@@ -175,20 +181,25 @@ await b.click("[data-note-form] button");
 check(await b.wait(`[...document.querySelectorAll('[data-event="note"]')].some(e => e.textContent.includes("showroom"))`), `${tag} note: the note is in the history`);
 check(await b.wait(`document.querySelector('[data-note-form] textarea')?.value === ""`), `${tag} note: the field is empty again`);
 
-// someone else changes the status meanwhile: this form's save is refused, with who
+// status and the person in charge save themselves, with Annuler (spec D7); no Save button is left
+check(await b.ev(`!document.querySelector('[data-status-form]') && ![...document.querySelectorAll('[data-record-facts] button')].some((e) => /Enregistrer/.test(e.textContent))`), `${tag} status: no Save button in the facts`);
+const statusField = '[data-record-facts] [data-inline-field]:first-child [data-inline-control]';
+const option = (label) => `[...document.querySelectorAll('[role=option]')].find((e) => e.checkVisibility() && e.textContent.trim() === ${JSON.stringify(label)})`;
+const toast = (s) => b.wait(`(document.querySelector('.adm-toasts')?.innerText ?? '').includes(${JSON.stringify(s)})`, 6000);
+await b.click(statusField);
+check(await b.wait(`!!${option("Devis envoyé")}`, 4000), `${tag} status: the list offers "Devis envoyé"`);
+await b.ev(`${option("Devis envoyé")}.click()`);
+check(await toast("Statut → Devis envoyé"), `${tag} status: saved at once, the toast says so`);
+check(await b.wait(`document.querySelector('[data-status]')?.dataset.status === "quoted"`, 10000), `${tag} status: the badge follows`);
 {
+  // a second person sees it, and the history says who did it
   const other = await open(w, h);
   await login(other, team.manager);
   await other.go(`${base}/admin/requests/${fromContact}`);
-  await other.ev(`(() => { const s = document.querySelector('[data-status-form] select[name="status"]'); s.value = "quoted"; })()`);
-  await other.click("[data-status-form] button");
-  check(await other.wait(`document.querySelector('[data-status]')?.dataset.status === "quoted"`), `${tag} status: the manager marks it quoted`);
+  check(await other.ev(`document.querySelector('[data-status]')?.dataset.status === "quoted"`), `${tag} status: another session sees "Devis envoyé"`);
+  check(await other.ev(`[...document.querySelectorAll('[data-event="status"]')].some((e) => e.textContent.includes("Devis envoyé"))`), `${tag} status: the history says who classed it`);
   other.close();
 }
-await b.ev(`(() => { const s = document.querySelector('[data-status-form] select[name="status"]'); s.value = "lost"; })()`);
-await b.click("[data-status-form] button");
-check(await b.wait(`document.querySelector('[data-status-form] [role=alert]')?.textContent.includes("vient de changer")`), `${tag} status: a stale save is refused and says who changed it`);
-check(await b.wait(`document.querySelector('[data-status]')?.dataset.status === "quoted"`), `${tag} status: the page now shows the other person's choice`);
 
 // the call back shows on Today
 await b.go(`${base}/admin`);

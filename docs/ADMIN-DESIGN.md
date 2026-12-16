@@ -146,7 +146,8 @@ reason in a tooltip/description), busy (a spinner over the label, width locked, 
 - WhatsApp is outlined like any other button; only its icon is green (`WhatsAppIcon`). A solid
   green button is louder than the next step.
 - `RecordLayout` applies it by itself: its `primary` is data, not a node, so there can only be one.
-  Pages built before this rule change when their slice lands (CON-183, CON-184).
+  The request page follows it since CON-183; the order page and the quote editor change with their
+  slices (CON-183 part B, CON-184).
 
 **Record page (CON-182, spec D4).** `RecordLayout`, tried at `/admin/preview/record` (not served in
 production). Header: back link, name, status in a word, one primary, at most one outlined second
@@ -158,6 +159,14 @@ action, "…". Then the facts, then the work.
   the record stands before the work on it, at every width.
 - Each standing fact is there once (CON-131). One that changes is an `InlineSelect` or an
   `InlineInput`; one that is only read is a `RecordFact`.
+- "Envoyer ▾" (`send`, CON-183) holds every way of sending the record to the client: WhatsApp,
+  e-mail, PDF. It is one outlined button between the primary and "…", and absent when there is
+  nothing to send. Calls, notes and the rest stay in "…".
+- A primary that leaves the admin (wa.me, `tel:`, `mailto:`) is `{ href, external: true }`; its
+  `onSelect` still runs, so the reply is logged as the app opens. Only a web address opens a new tab.
+- `intro` sits under the title, full width: the reply state, a form the primary opened.
+- A change that sends something to the client (an order's step e-mails it) is not a field that
+  saves itself: it is the primary, or a choice in the facts that asks first (`ConfirmDialog`).
 
 **A field that saves itself (CON-182, spec D7).** `InlineSelect`, `InlineInput`, or the
 `useInlineSave` hook for another control. No Save button.

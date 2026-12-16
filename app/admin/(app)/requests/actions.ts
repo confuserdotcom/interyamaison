@@ -2,6 +2,7 @@
 import { fr } from "@/lib/admin/i18n/core";
 import { adminT } from "@/lib/admin/lang-server";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { localToUtc } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
@@ -109,35 +110,27 @@ export async function addNote(_: ActState, f: FormData): Promise<ActState> {
   return { seq, ok: fr("Note ajoutée.") };
 }
 
-/**
- * Status and assignment. The form sends what it showed; if someone changed
- * either in between, nothing is saved and the page says who.
- */
-export async function setStatus(_: ActState, f: FormData): Promise<ActState> {
-  await requireCan("sales.write");
-  const seq = seqOf(f);
-  const x = await load(f.get("id"));
-  if (!x) return { seq, error: fr("Cette demande n'existe plus.") };
-  const status = String(f.get("status") ?? "") as Status;
-  const assigned = String(f.get("assigned_to") ?? "");
-  const was = { status: String(f.get("was_status") ?? ""), assigned: String(f.get("was_assigned") ?? "") };
-  if (!(status in STATUS)) return { seq, error: fr("Statut inconnu.") };
-  if (assigned && !UUID.test(assigned)) return { seq, error: fr("Personne inconnue.") };
-  if (x.r.status !== was.status || (x.r.assigned_to ?? "") !== was.assigned) {
-    const { data: last } = await x.sb.from("request_events").select("actor, profiles(full_name)")
-      .eq("request_id", x.r.id).in("kind", ["status", "assign"]).order("id", { ascending: false }).limit(1).maybeSingle();
-    const t = await adminT();
-    const who = last?.profiles?.full_name ?? t("quelqu'un d'autre");
-    refresh(x.r.number);
-    return { seq, error: t("{who} vient de changer cette demande. La page montre maintenant son choix : vérifiez, puis enregistrez à nouveau.", { who }) };
+const statusField = z.object({ id: z.string().regex(UUID), field: z.literal("status"), value: z.enum(Object.keys(STATUS) as [Status, ...Status[]]) });
+const ownerField = z.object({ id: z.string().regex(UUID), field: z.literal("assigned_to"), value: z.union([z.literal(""), z.string().regex(UUID)]) });
+const requestField = z.discriminatedUnion("field", [statusField, ownerField]);
+export type RequestField = z.infer<typeof requestField>["field"];
 
-  }
-  if (status === x.r.status && (assigned || null) === x.r.assigned_to) return { seq, ok: fr("Rien n'a changé.") };
-  let q = x.sb.from("requests").update({ status, assigned_to: assigned || null }).eq("id", x.r.id).eq("status", was.status as Status);
-  q = was.assigned ? q.eq("assigned_to", was.assigned) : q.is("assigned_to", null);
-  const { data, error } = await q.select("id");
-  if (error) return { seq, error: fr("Le changement n'a pas été enregistré. Réessayez.") };
-  if (!data?.length) return { seq, error: fr("Quelqu'un vient de changer cette demande. Rechargez la page.") };
+/**
+ * Status or the person in charge, saved the moment it is picked (spec D7, CON-183). The field
+ * shows the change at once and offers Annuler; the database logs who changed what in the history
+ * (the requests trigger), so a change made at the same time in another tab is never silent.
+ * Errors are said in the person's language: the field shows them as they come.
+ */
+export async function saveRequestField(id: string, field: RequestField, value: string): Promise<{ ok?: true; error?: string }> {
+  await requireCan("sales.write");
+  const t = await adminT();
+  const input = requestField.safeParse({ id, field, value });
+  if (!input.success) return { error: field === "status" ? t("Statut inconnu.") : t("Personne inconnue.") };
+  const x = await load(input.data.id);
+  if (!x) return { error: t("Cette demande n'existe plus.") };
+  const patch = input.data.field === "status" ? { status: input.data.value } : { assigned_to: input.data.value || null };
+  const { data, error } = await x.sb.from("requests").update(patch).eq("id", x.r.id).select("id");
+  if (error || !data?.length) return { error: t("Le changement n'a pas été enregistré. Réessayez.") };
   refresh(x.r.number);
-  return { seq, ok: fr("Enregistré.") };
+  return { ok: true };
 }

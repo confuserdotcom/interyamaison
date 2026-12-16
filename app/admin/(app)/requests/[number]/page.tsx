@@ -11,8 +11,9 @@ import { emailSender } from "@/lib/integrations/email";
 import { whatsappSender } from "@/lib/integrations/whatsapp";
 import type { MirrorSpec } from "@/lib/mirror";
 import { designLink, designPicture, designRows } from "@/lib/requests/design";
-import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, briefRows, isLate, waitedFor } from "@/lib/requests/labels";
+import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, type Status, briefRows, isLate, waitedFor } from "@/lib/requests/labels";
 import { fill } from "@/lib/requests/templates";
+import { RecordFact } from "@/components/admin/ui";
 import { formatMAD } from "@/lib/money";
 import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus, quotePill } from "@/lib/quotes/labels";
 import { newQuote } from "../../quotes/actions";
@@ -21,7 +22,7 @@ import { whenText } from "@/lib/visits/messages";
 import { KIND_LABEL, type Kind, addDays } from "@/lib/visits/plan";
 import { loadVisits } from "../../visits/load";
 import { VisitCard } from "../../visits/VisitCard";
-import { NoteForm, RequestHeader, StatusForm } from "./RequestActions";
+import { NoteForm, RequestRecord } from "./RequestActions";
 import { WhatsAppReply } from "./WhatsAppReply";
 import { DraftReply } from "./DraftReply";
 import { textAI } from "@/lib/ai/index";
@@ -76,13 +77,18 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const canQuote = !orders?.length && !quotes?.some((q) => q.status === "draft" || q.status === "sent");
   const firstReply = events?.find((e) => e.kind === "whatsapp" || e.kind === "call" || e.kind === "email");
 
+  // the next call the team promised, if it is still to come: the follow-up in the facts
+  const remind = (events ?? []).filter((e) => e.remind_at && Date.parse(e.remind_at) > now.getTime()).map((e) => e.remind_at!).sort()[0] ?? null;
+
   return (
-    <div className="stack" data-request-page>
-      <RequestHeader
+    <div data-request-page>
+      <RequestRecord
         id={r.id}
         title={c.name}
-        subtitle={<>{t("{number}, reçue le {date}", { number: r.number, date: formatDateTime(r.created_at) })} · {t(SOURCE[r.source as Source])}</>}
-        status={<span className={r.status === "new" ? "pill pill-brass" : r.status === "won" ? "pill pill-ok" : r.status === "lost" || r.status === "spam" ? "pill pill-bad" : "pill"} data-status={r.status}>{t(STATUS[r.status])}</span>}
+        status={r.status as Status}
+        assigned={r.assigned_to ?? ""}
+        me={me.id}
+        team={(team ?? []).filter((p) => p.active || p.id === r.assigned_to).map((p) => ({ id: p.id, name: p.full_name }))}
         whatsapp={c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(fill("whatsapp", r.lang, vars))}` : null}
         tel={c.phone ? `tel:${c.phone}` : null}
         email={c.email}
@@ -92,6 +98,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         callBack={`${utcToLocal(new Date(now.getTime() + 86_400_000).toISOString()).slice(0, 10)}T10:00`}
         canQuote={canQuote}
         replyState={
+          <>
+          <p className="meta">{t("{number}, reçue le {date}", { number: r.number, date: formatDateTime(r.created_at) })} · {t(SOURCE[r.source as Source])}</p>
           <p className={unanswered && isLate(r.created_at, now) ? "meta late" : "meta"} data-reply-state={unanswered ? "none" : "done"}>
             {unanswered
               ? t("Sans réponse depuis {time}", { time: waitedFor(r.created_at, now, t) })
@@ -101,8 +109,32 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
               : t("Première réponse par e-mail, {time} après la demande", { time: waitedFor(r.created_at, new Date(r.first_reply_at!), t) })}
             {r.reply_by && ` · ${r.reply_by === "email" ? t("Le client préfère l'e-mail") : t("Le client préfère le téléphone")}`}
           </p>
+          </>
         }
-      />
+        facts={
+          <>
+            <RecordFact label={t("Rappeler le")}>{remind ? <span data-follow-up>{formatDateTime(remind)}</span> : <span className="muted">{t("Aucun rappel prévu")}</span>}</RecordFact>
+            <RecordFact label={t("Client")}>
+              <Link className="link" href={`/admin/clients/${c.id}`} data-client-card>{c.name}</Link>
+              {" "}<span className="meta">{c.kind === "pro" ? t("Professionnel") : t("Particulier")}</span>
+              {c.blocked && <> <span className="pill pill-bad">{t("Bloqué")}</span></>}
+            </RecordFact>
+            {c.phone && <RecordFact label={t("Téléphone")}><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></RecordFact>}
+            {c.email && <RecordFact label="E-mail"><a className="link" href={`mailto:${c.email}`}>{c.email}</a></RecordFact>}
+            {(r.city || c.city) && <RecordFact label={t("Ville")}>{r.city ?? c.city}</RecordFact>}
+            {c.notes && <RecordFact label={t("Notes sur le client")}><span className="muted">{c.notes}</span></RecordFact>}
+            {others && others.length > 0 && (
+              <RecordFact label={t("Autres demandes")}>
+                <ul className="mini-list">
+                  {others.map((o) => (
+                    <li key={o.number}><Link className="link" href={`/admin/requests/${o.number}`}>{o.number}</Link> <span className="meta">{formatDateTime(o.created_at)}, {t(STATUS[o.status])}</span></li>
+                  ))}
+                </ul>
+              </RecordFact>
+            )}
+          </>
+        }
+      >
 
       {dup.data && (
         <p className="alert alert-bad" role="note">
@@ -116,8 +148,66 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         <WhatsAppReply request={r.id} until={new Date(closes).toISOString()} hours={Math.max(1, Math.floor((closes - now.getTime()) / 3_600_000))} />
       )}
 
-      <div className="detail-grid">
-        <div className="stack">
+      {/* the conversation first: the client's own words, every reply, then the next one */}
+          <section className="card" aria-labelledby="h-time">
+            <h2 id="h-time">{t("Conversation")}</h2>
+            {/* oldest first, like a chat: the client's own words open it */}
+            <ol className="timeline">
+              <li data-event="received">
+                <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
+                <span className="t-body">
+                  <strong>{c.name}</strong> {t("a écrit")} {r.source === "whatsapp" ? t("sur WhatsApp") : r.source === "configurator" ? t("depuis le configurateur") : r.source === "pro" ? t("depuis la page Professionnels") : t("depuis la page contact")}{r.topic ? ` : ${r.topic}` : ""}
+                  {r.message && <span className="message">{r.message}</span>}
+                </span>
+                <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
+              </li>
+              {(events ?? []).map((e) => {
+                const Icon = KIND_ICON[e.kind as keyof typeof KIND_ICON] ?? StickyNote;
+                const meta = (e.meta ?? {}) as { from?: string; to?: string | null };
+                const quoteDid = (m: QuoteMeta) => (
+                  <>
+                    {m.action === "accepted" && m.by === "client" ? t("a accepté sur son lien de suivi le devis") : QUOTE_DID[m.action ?? ""] ? t(QUOTE_DID[m.action ?? ""]) : t("a changé le devis")}{" "}
+                    <Link className="link" href={`/admin/quotes/${m.number}`}>{m.number}</Link>
+                    {m.channel ? ` (${t(CHANNEL[m.channel as Channel])})` : ""}
+                    {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>{t("commande {n}", { n: m.order })}</Link></> : null}
+                  </>
+                );
+                const visitDid = (m: VisitMeta) => (
+                  <>
+                    {VISIT_DID[m.action ?? ""] ? t(VISIT_DID[m.action ?? ""]) : t("a changé le rendez-vous")}
+                    {m.kind ? ` (${t(KIND_LABEL[m.kind as Kind]).toLowerCase()}${m.starts_at && (m.action === "planned" || m.action === "moved") ? `, ${whenText(m.starts_at, t.lang)}` : ""})` : ""}
+                  </>
+                );
+                const what =
+                  e.kind === "whatsapp" ? t("a répondu sur WhatsApp")
+                  : e.kind === "whatsapp_in" ? t("a écrit sur WhatsApp")
+                  : e.kind === "auto_reply" && (e.meta as { channel?: string } | null)?.channel === "whatsapp" ? t("a envoyé un message WhatsApp automatique")
+                  : e.kind === "call" ? t("a appelé : {outcome}", { outcome: t(OUTCOME[e.outcome as Outcome]) })
+                  : e.kind === "email" ? t("a envoyé un e-mail")
+                  : e.kind === "note" ? t("a ajouté une note")
+                  : e.kind === "auto_reply" ? t("a envoyé la confirmation automatique")
+                  : e.kind === "status" ? t("a classé la demande « {status} »", { status: STATUS[meta.to as keyof typeof STATUS] ? t(STATUS[meta.to as keyof typeof STATUS]) : meta.to ?? "" })
+                  : e.kind === "assign" ? (meta.to ? t("l'a confiée à {who}", { who: by(meta.to) }) : t("l'a retirée de la personne qui s'en occupait"))
+                  : e.kind === "quote" ? quoteDid(e.meta as QuoteMeta)
+                  : e.kind === "visit" ? visitDid(e.meta as VisitMeta)
+                  : e.kind;
+                return (
+                  <li key={e.id} data-event={e.kind}>
+                    <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
+                    <span className="t-body">
+                      <strong>{(e.kind === "quote" && (e.meta as QuoteMeta)?.by === "client") || e.kind === "whatsapp_in" ? c.name : by(e.actor)}</strong> {what}
+                      {e.remind_at && <span className="pill pill-brass">{t("Rappeler le {date}", { date: formatDateTime(e.remind_at) })}</span>
+}
+                      {e.body && (e.kind !== "auto_reply" || (e.meta as { channel?: string } | null)?.channel === "whatsapp") && <span className="message">{e.body}</span>}
+                    </span>
+                    <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
+                  </li>
+                );
+              })}
+            </ol>
+            {(c.phone || c.email) && <DraftReply id={r.id} wa={c.phone ? waDigits(c.phone) : null} email={c.email} subject={fill("emailSubject", r.lang, vars)} ai={!!textAI()} />}
+            <NoteForm id={r.id} />
+          </section>
           <section className="card stack" aria-labelledby="h-quotes" data-quotes>
             <div className="card-head">
               <h2 id="h-quotes">{t("Devis")}</h2>
@@ -181,101 +271,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
 
           <FilesCard files={files ?? []} />
 
-          <section className="card" aria-labelledby="h-time">
-            <h2 id="h-time">{t("Conversation")}</h2>
-            {/* oldest first, like a chat: the client's own words open it */}
-            <ol className="timeline">
-              <li data-event="received">
-                <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
-                <span className="t-body">
-                  <strong>{c.name}</strong> {t("a écrit")} {r.source === "whatsapp" ? t("sur WhatsApp") : r.source === "configurator" ? t("depuis le configurateur") : r.source === "pro" ? t("depuis la page Professionnels") : t("depuis la page contact")}{r.topic ? ` : ${r.topic}` : ""}
-                  {r.message && <span className="message">{r.message}</span>}
-                </span>
-                <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>
-              </li>
-              {(events ?? []).map((e) => {
-                const Icon = KIND_ICON[e.kind as keyof typeof KIND_ICON] ?? StickyNote;
-                const meta = (e.meta ?? {}) as { from?: string; to?: string | null };
-                const quoteDid = (m: QuoteMeta) => (
-                  <>
-                    {m.action === "accepted" && m.by === "client" ? t("a accepté sur son lien de suivi le devis") : QUOTE_DID[m.action ?? ""] ? t(QUOTE_DID[m.action ?? ""]) : t("a changé le devis")}{" "}
-                    <Link className="link" href={`/admin/quotes/${m.number}`}>{m.number}</Link>
-                    {m.channel ? ` (${t(CHANNEL[m.channel as Channel])})` : ""}
-                    {m.order ? <>, <Link className="link" href={`/admin/orders/${m.order}`}>{t("commande {n}", { n: m.order })}</Link></> : null}
-                  </>
-                );
-                const visitDid = (m: VisitMeta) => (
-                  <>
-                    {VISIT_DID[m.action ?? ""] ? t(VISIT_DID[m.action ?? ""]) : t("a changé le rendez-vous")}
-                    {m.kind ? ` (${t(KIND_LABEL[m.kind as Kind]).toLowerCase()}${m.starts_at && (m.action === "planned" || m.action === "moved") ? `, ${whenText(m.starts_at, t.lang)}` : ""})` : ""}
-                  </>
-                );
-                const what =
-                  e.kind === "whatsapp" ? t("a répondu sur WhatsApp")
-                  : e.kind === "whatsapp_in" ? t("a écrit sur WhatsApp")
-                  : e.kind === "auto_reply" && (e.meta as { channel?: string } | null)?.channel === "whatsapp" ? t("a envoyé un message WhatsApp automatique")
-                  : e.kind === "call" ? t("a appelé : {outcome}", { outcome: t(OUTCOME[e.outcome as Outcome]) })
-                  : e.kind === "email" ? t("a envoyé un e-mail")
-                  : e.kind === "note" ? t("a ajouté une note")
-                  : e.kind === "auto_reply" ? t("a envoyé la confirmation automatique")
-                  : e.kind === "status" ? t("a classé la demande « {status} »", { status: STATUS[meta.to as keyof typeof STATUS] ? t(STATUS[meta.to as keyof typeof STATUS]) : meta.to ?? "" })
-                  : e.kind === "assign" ? (meta.to ? t("l'a confiée à {who}", { who: by(meta.to) }) : t("l'a retirée de la personne qui s'en occupait"))
-                  : e.kind === "quote" ? quoteDid(e.meta as QuoteMeta)
-                  : e.kind === "visit" ? visitDid(e.meta as VisitMeta)
-                  : e.kind;
-                return (
-                  <li key={e.id} data-event={e.kind}>
-                    <span className="t-icon"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
-                    <span className="t-body">
-                      <strong>{(e.kind === "quote" && (e.meta as QuoteMeta)?.by === "client") || e.kind === "whatsapp_in" ? c.name : by(e.actor)}</strong> {what}
-                      {e.remind_at && <span className="pill pill-brass">{t("Rappeler le {date}", { date: formatDateTime(e.remind_at) })}</span>
-}
-                      {e.body && (e.kind !== "auto_reply" || (e.meta as { channel?: string } | null)?.channel === "whatsapp") && <span className="message">{e.body}</span>}
-                    </span>
-                    <time className="meta" dateTime={e.at}>{formatDateTime(e.at)}</time>
-                  </li>
-                );
-              })}
-            </ol>
-            {(c.phone || c.email) && <DraftReply id={r.id} wa={c.phone ? waDigits(c.phone) : null} email={c.email} subject={fill("emailSubject", r.lang, vars)} ai={!!textAI()} />}
-            <NoteForm id={r.id} />
-          </section>
-        </div>
-
-        <div className="stack">
-          <section className="card stack" aria-labelledby="h-client">
-            <div className="card-head">
-              <h2 id="h-client">{t("Client")}</h2>
-              <Link className="link" href={`/admin/clients/${c.id}`}>{t("Fiche")}</Link>
-            </div>
-            <dl className="facts facts-side">
-              {c.phone && <div><dt>{t("Téléphone")}</dt><dd><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></dd></div>}
-              {c.email && <div><dt>E-mail</dt><dd><a className="link" href={`mailto:${c.email}`}>{c.email}</a></dd></div>}
-              {(r.city || c.city) && <div><dt>{t("Ville")}</dt><dd>{r.city ?? c.city}</dd></div>}
-              <div><dt>{t("Type")}</dt><dd>{c.kind === "pro" ? t("Professionnel") : t("Particulier")}{c.blocked && <span className="pill pill-bad">{t("Bloqué")}</span>}</dd></div>
-            </dl>
-            {c.notes && <p className="message muted">{c.notes}</p>}
-            {others && others.length > 0 && (
-              <div className="stack-s">
-                <h3>{t("Autres demandes")}</h3>
-                <ul className="mini-list">
-                  {others.map((o) => (
-                    <li key={o.number}><Link className="link" href={`/admin/requests/${o.number}`}>{o.number}</Link> <span className="meta">{formatDateTime(o.created_at)}, {STATUS[o.status]}</span></li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-
-          <section className="card" id="suivi" aria-labelledby="h-status">
-            <h2 id="h-status">{t("Suivi")}</h2>
-            <StatusForm
-              id={r.id} status={r.status} assigned={r.assigned_to ?? ""} me={me.id}
-              team={(team ?? []).filter((p) => p.active || p.id === r.assigned_to).map((p) => ({ id: p.id, name: p.full_name }))}
-            />
-          </section>
-        </div>
-      </div>
+      </RequestRecord>
     </div>
   );
 }

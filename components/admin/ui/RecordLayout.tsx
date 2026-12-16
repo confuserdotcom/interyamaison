@@ -2,7 +2,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Heading } from "@astryxdesign/core/Heading";
-import { ArrowLeft, LoaderCircle, MessageCircle, WifiOff } from "lucide-react";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { ArrowLeft, ChevronDown, LoaderCircle, MessageCircle, Send, WifiOff } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
 import { useKitLang } from "@/lib/admin/lang-context";
 import { ActionMenu, type ActionMenuItem } from "./ActionMenu";
@@ -18,18 +19,40 @@ export type RecordAction = {
   /** running: the button keeps its width and takes no second press */
   busy?: boolean;
   disabled?: boolean;
-} & ({ href: string; onSelect?: never } | { onSelect: () => void; href?: never });
+  /** `data-` hooks for tests and the agent bridge: `{ reply: "whatsapp" }` gives `data-reply="whatsapp"` */
+  data?: Record<string, string>;
+} & (
+  | {
+      href: string;
+      /** another site or app (wa.me, tel:, mailto:): a plain link, not the admin's router; a web address opens in a new tab */
+      external?: boolean;
+      /** runs too when the link is followed: a WhatsApp reply opens the app and is logged */
+      onSelect?: () => void;
+    }
+  | { onSelect: () => void; href?: never; external?: never }
+);
+
+const dataAttrs = (data?: Record<string, string>) => Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
 
 function ActionButton({ action, look, hook }: { action: RecordAction; look: string; hook: "primary" | "secondary" }) {
-  const { label, icon, busy, disabled, href, onSelect } = action;
+  const { label, icon, busy, disabled, href, external, onSelect, data } = action;
   // on a phone the buttons share the row, and a long label wraps instead of leaving the screen
   const cls = cn(look, "max-sm:flex-1 max-sm:whitespace-normal [&_svg]:size-4 [&_svg]:shrink-0");
   const off = disabled || busy;
   if (href !== undefined && !off) {
-    return (
-      <Link href={href} className={cls} data-record-action={hook}>
+    const body = (
+      <>
         {icon}
         {label}
+      </>
+    );
+    return external ? (
+      <a href={href} {...(/^https?:/.test(href) ? { target: "_blank", rel: "noopener" } : {})} onClick={onSelect} className={cls} data-record-action={hook} {...dataAttrs(data)}>
+        {body}
+      </a>
+    ) : (
+      <Link href={href} onClick={onSelect} className={cls} data-record-action={hook} {...dataAttrs(data)}>
+        {body}
       </Link>
     );
   }
@@ -43,6 +66,7 @@ function ActionButton({ action, look, hook }: { action: RecordAction; look: stri
       onClick={busy ? undefined : onSelect}
       className={cn(cls, busy && "relative cursor-progress")}
       data-record-action={hook}
+      {...dataAttrs(data)}
     >
       <span className={cn("inline-flex items-center gap-1.5", busy && "opacity-0")}>
         {icon}
@@ -54,6 +78,27 @@ function ActionButton({ action, look, hook }: { action: RecordAction; look: stri
         </span>
       )}
     </button>
+  );
+}
+
+/**
+ * "Envoyer ▾" (spec D10): every way of sending the record to the client (WhatsApp, e-mail, PDF)
+ * in one outlined button, so they never outshout the one next step.
+ */
+function SendMenu({ items, lang }: { items: ActionMenuItem[]; lang: KitLang }) {
+  return (
+    <DropdownMenu
+      items={items}
+      presentation="adaptive"
+      alignment="end"
+      renderTrigger={(props) => (
+        <button type="button" {...props} className={cn(quietLook, "max-sm:flex-1")} data-record-send>
+          <Send aria-hidden size={16} className="shrink-0" />
+          {kitText(lang).send}
+          <ChevronDown aria-hidden size={16} className="shrink-0" />
+        </button>
+      )}
+    />
   );
 }
 
@@ -113,9 +158,11 @@ export function RecordLayout({
   status,
   primary,
   secondary,
+  send,
   menu,
   facts,
   factsLabel,
+  intro,
   children,
   lang: forcedLang,
 }: {
@@ -125,7 +172,11 @@ export function RecordLayout({
   status?: ReactNode;
   primary?: RecordAction;
   secondary?: RecordAction;
+  /** "Envoyer ▾": the ways of sending to the client. Empty or absent: no button */
+  send?: ActionMenuItem[];
   menu?: ActionMenuItem[];
+  /** under the title, full width: the reply state, a form the primary opened */
+  intro?: ReactNode;
   facts: ReactNode;
   /** the rail's name for a screen reader; "En bref" by default */
   factsLabel?: string;
@@ -134,6 +185,7 @@ export function RecordLayout({
 }) {
   const lang = useKitLang(forcedLang);
   const hasMenu = !!menu?.length;
+  const hasSend = !!send?.length;
   return (
     <div className="@container w-full min-w-0" data-record-layout>
       <OfflineBanner lang={lang} />
@@ -151,14 +203,16 @@ export function RecordLayout({
             <Heading level={1} className="min-w-0 [overflow-wrap:anywhere]">{title}</Heading>
             {status}
           </div>
-          {(primary || secondary || hasMenu) && (
+          {(primary || secondary || hasSend || hasMenu) && (
             <div className="flex min-w-0 items-center gap-2 max-sm:w-full max-sm:justify-end" data-record-actions>
               {primary && <ActionButton action={primary} look={primaryLook} hook="primary" />}
               {secondary && <ActionButton action={secondary} look={quietLook} hook="secondary" />}
+              {hasSend && <SendMenu items={send} lang={lang} />}
               {hasMenu && <ActionMenu items={menu} lang={lang} />}
             </div>
           )}
         </div>
+        {intro && <div className="flex min-w-0 flex-col gap-2 pt-2" data-record-intro>{intro}</div>}
       </header>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:@min-[40rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[40rem]:gap-6">
         <aside
