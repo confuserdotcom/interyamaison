@@ -74,7 +74,9 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
 | `npm run e2e:clientlink` | The client's follow-up page |
 | `npm run e2e:production` | Workshop steps and the production board |
+| `npm run e2e:production-view` | The workshop list as a view (CON-173): filter, group, reload, old `?col=` links, moving one on from the list |
 | `npm run e2e:deliveries` | Trips, signature, delivery note |
+| `npm run e2e:deliveries-view` | The deliveries list as a view (CON-173): filter, group, cash per section, reload, old `?qui=` links, "En route" from the list |
 | `npm run e2e:visits` | Measure visits and the calendar |
 | `npm run e2e:stock` | Suppliers, materials, reservations |
 | `npm run e2e:stock-view`, `e2e:suppliers-view` | The Stock and Suppliers lists as views: filter, group, counts, old links |

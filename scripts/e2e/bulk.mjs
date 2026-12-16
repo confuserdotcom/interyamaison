@@ -132,10 +132,12 @@ if (shots) await s.shot(`${shots}/bulk-cards-${w}.png`);
 await s.key("Escape");
 
 // ---- Production: tick two cards, move them on
-await s.go(`${base}/admin/production`);
-const card = (n) => `[data-col="confirmed"] [data-card="${n}"]`;
+await s.go(`${base}/admin/production?q=Atelier${letters(run)}`);
+const card = (n) => `[data-view-section="confirmed"] tr:has([data-card="${n}"])`;
 check(await s.wait(`!!document.querySelector('${card(orders[2])} input[data-select-box]')`), `${tag} board: cards in "À lancer" carry a box`);
-check(!(await s.ev("!!document.querySelector('[data-col=\"ready\"] input[data-select-box]')")), `${tag} board: "Prêtes" has no next step, so no box`);
+await s.go(`${base}/admin/production?f=stage:ready`);
+check(await s.ev("!!document.querySelector('[data-board]') && !document.querySelector('tr[data-view-row] input[data-select-box]')"), `${tag} board: "Prêtes" has no next step, so no box`);
+await s.go(`${base}/admin/production?q=Atelier${letters(run)}`);
 await s.click(`${card(orders[0])} input[data-select-box]`);
 await s.click(`${card(orders[1])} input[data-select-box]`);
 check((await count()) === "2 sélectionnés", `${tag} board: two cards ticked`);

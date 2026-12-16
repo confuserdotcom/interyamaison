@@ -17,7 +17,7 @@ export function QuickOut({ id, courier }: { id: string; courier: boolean }) {
         onClick={() => run(async () => setError((await moveDelivery(id, "out")).error))}>
         <Truck aria-hidden="true" size={16} strokeWidth={1.75} />{pending ? t("Un instant…") : courier ? t("Remis au coursier") : t("En route")}
       </button>
-      {error && <Alert kind="bad">{t(error)}</Alert>}
+      {error && <Alert kind="bad" className="text-left whitespace-normal">{t(error)}</Alert>}
     </>
   );
 }

@@ -45,7 +45,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }
 const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} a[class*=min-h-11], ${scope} input:not([type=hidden]), ${scope} select`)})]
-    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.getAttribute("aria-label") || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px"${process.env.DEBUG ? ' + " " + e.className' : ""})`);
+    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e.type === "search" ? e.closest("[data-view-bar] .order-last") ?? e : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.getAttribute("aria-label") || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px"${process.env.DEBUG ? ' + " " + e.className' : ""})`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall on phone, 32px+ on desktop (${small.join(", ")})`);
 };
 const statusOf = (b) => b.ev(`document.querySelector('[data-order-status]')?.dataset.orderStatus`);
@@ -58,12 +58,13 @@ await b.fill('input[name="email"]', team.staff.email);
 await b.fill('input[name="password"]', team.staff.password);
 await b.click("[data-login]");
 await b.wait("!location.pathname.startsWith('/admin/login')");
-await b.go(`${base}/admin/deliveries`);
-check(await b.ev(`!!document.querySelector('[data-col="waiting"] [data-waiting="${on}"]')`), `${tag} deliveries: the ready order waits in "Prêtes, à livrer"`);
+// searched by its number: a long section hides its rows past 50, and test orders pile up
+await b.go(`${base}/admin/deliveries?q=${on}`);
+check(await b.ev(`!!document.querySelector('[data-view-section="ready"] [data-waiting="${on}"]')`), `${tag} deliveries: the ready order waits in "Prêtes, à livrer"`);
 // desk: the sidebar marks it; phone: Livraisons lives in the Plus drawer, so the sidebar is not drawn
 check(await b.ev(`(() => { const s = document.querySelector('nav[data-nav="side"]'); return !s || s.querySelector('[aria-current="page"]')?.getAttribute('href') === "/admin/deliveries"; })()`), `${tag} deliveries: Livraisons is current in the menu`);
 await screen(b, "deliveries page (waiting)");
-await b.click(`[data-waiting="${on}"] [data-plan-delivery]`);
+await b.click(`tr:has([data-waiting="${on}"]) [data-plan-delivery]`);
 check(await b.wait(`location.pathname === "/admin/orders/${on}"`, 10000), `${tag} deliveries: "Prévoir la livraison" opens the order`);
 check(await statusOf(b) === "ready", `${tag} order: it is ready`);
 
@@ -120,17 +121,17 @@ check(await b.wait(`document.querySelectorAll('[data-delivery="planned"]').lengt
 // ---- the home page and the deliveries page
 await b.go(`${base}/admin`);
 check(await b.ev(`!!document.querySelector('[data-today-delivery="${on}"]')`), `${tag} home: today's van trip is listed`);
-await b.go(`${base}/admin/deliveries`);
-check(await b.ev(`!!document.querySelector('[data-col="today"] [data-delivery-card="${on}"]')`), `${tag} deliveries: the van trip is under "Aujourd'hui"`);
-check(await b.ev(`!!document.querySelector('[data-col="undated"] [data-delivery-card="${on}"]')`), `${tag} deliveries: the courier trip has no date yet`);
+await b.go(`${base}/admin/deliveries?q=${on}`);
+check(await b.ev(`!!document.querySelector('[data-view-section="today"] [data-delivery-card="${on}"]')`), `${tag} deliveries: the van trip is under "Aujourd'hui"`);
+check(await b.ev(`!!document.querySelector('[data-view-section="undated"] [data-delivery-card="${on}"]')`), `${tag} deliveries: the courier trip has no date yet`);
 check(!(await b.ev(`!!document.querySelector('[data-waiting="${on}"]')`)), `${tag} deliveries: no longer waiting to be planned`);
 await screen(b, "deliveries page");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/deliveries-${w}.png`, { full: true });
-await b.click('[data-qui-chips] a[href$="qui=courier"]');
-check(await b.wait(`location.search === "?qui=courier"`, 8000) && await b.wait(`!document.querySelector('[data-col="today"] [data-delivery-card]')`, 8000), `${tag} deliveries: the couriers filter hides the van`);
-await b.go(`${base}/admin/deliveries`);
-await b.click(`[data-col="today"] [data-delivery-card="${on}"] [data-quick-out]`);
-check(await b.wait(`document.querySelector('[data-col="today"] [data-delivery-card="${on}"]')?.dataset.delivery === "out"`, 10000), `${tag} deliveries: "En route" sends the van`);
+await b.go(`${base}/admin/deliveries?qui=courier`);
+check(await b.wait(`new URLSearchParams(location.search).get("f") === "mode:courier"`, 8000) && await b.wait(`!document.querySelector('[data-view-section="today"] [data-delivery-card="${on}"]')`, 8000), `${tag} deliveries: the couriers filter hides the van`);
+await b.go(`${base}/admin/deliveries?q=${on}`);
+await b.click(`[data-view-section="today"] tr:has([data-delivery-card="${on}"]) [data-quick-out]`);
+check(await b.wait(`document.querySelector('[data-view-section="today"] [data-delivery-card="${on}"]')?.dataset.delivery === "out"`, 10000), `${tag} deliveries: "En route" sends the van`);
 
 // the client sees it on its way
 const c = await open(w, h);

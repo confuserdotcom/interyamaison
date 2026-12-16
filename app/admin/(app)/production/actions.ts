@@ -3,15 +3,13 @@ import { fr } from "@/lib/admin/i18n/core";
 import { z } from "zod";
 import { requireCan } from "@/lib/auth/session";
 import { BOARD } from "@/lib/production/steps";
+import { MOVE_MAX } from "@/lib/production/view";
 import { setOrderStep } from "../orders/actions";
-
-/** a team moves a morning's worth at most; past that, one column's "Voir tout" is the right tool */
-const MAX = 50;
 
 const Input = z
   .array(z.object({ id: z.string().min(1).max(64), version: z.number().int().nonnegative(), from: z.string(), due: z.string().max(10) }))
   .min(1)
-  .max(MAX);
+  .max(MOVE_MAX);
 
 export type AdvanceResult = { moved: number; failed: { id: string; error: string }[] } | { error: string };
 
