@@ -1,4 +1,4 @@
-# 0023. The studio's download is a many-light photo, made in the customer's browser
+# 0024. The studio's download is a many-light photo, made in the customer's browser
 
 - Status: Accepted
 - Date: 2026-12-16

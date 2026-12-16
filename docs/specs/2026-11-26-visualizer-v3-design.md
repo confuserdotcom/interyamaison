@@ -364,7 +364,7 @@ current one.
   the normal export. Intel UHD, the chip Chrome picks by default on that laptop: 7 min 41 s for 65
   samples, against 4 s. At 390×844 with the phone budget, on the RTX, no sample was finished in time
   and the normal export ran instead. So a strong card does not save it either.
-- **What replaced it: the many-light photo (CON-245, ADR 0023).** The download draws the normal view
+- **What replaced it: the many-light photo (CON-245, ADR 0024).** The download draws the normal view
   48 to 192 times, each lit by one shadow-casting light in another place, and averages the drawings
   (`components/studio/lightPhoto.ts`, `lib/photoLights.ts`). Real soft shadows, no tracer, no new
   dependency. A device too slow for it gets the plain export described above.
