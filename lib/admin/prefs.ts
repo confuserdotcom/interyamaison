@@ -1,4 +1,4 @@
-import type { NavGroup, NavItem } from "@/lib/admin/nav";
+import { type NavEntry, type NavItem, type Sidebar, isGroup } from "@/lib/admin/nav";
 
 /**
  * A person's own sidebar (CON-91, ADR 0007): which entries they hid and the order they put them
@@ -35,18 +35,10 @@ export function parsePrefs(raw: unknown): NavPrefs {
   return { hidden, order };
 }
 
-export type Sidebar = { primary: NavItem[]; more: NavGroup[] };
-
-function arrange(items: NavItem[], prefs: NavPrefs, current: string | null): NavItem[] {
-  const hidden = new Set(prefs.hidden);
+function arrange(items: NavItem[], prefs: NavPrefs): NavItem[] {
   const rank = new Map(prefs.order.map((k, i) => [k, i]));
-  const kept = items.flatMap((i) => {
-    if (!hidden.has(i.key)) return [i];
-    // the page the person is on never vanishes from under them: shown muted while it is open
-    return i.href === current ? [{ ...i, muted: true as const }] : [];
-  });
   // stable sort: placed entries first, by the person's order; the rest keep the default order
-  return kept
+  return items
     .map((i, n) => ({ i, n, r: rank.get(i.key) ?? Infinity }))
     .sort((a, b) => a.r - b.r || a.n - b.n)
     .map((x) => x.i);
@@ -55,10 +47,23 @@ function arrange(items: NavItem[], prefs: NavPrefs, current: string | null): Nav
 /** the sidebar after a person's choices; `current` is the href of the page that is open */
 export function applyPrefs(s: Sidebar, prefs: NavPrefs, current: string | null): Sidebar {
   if (prefs.hidden.length === 0 && prefs.order.length === 0) return s;
-  return {
-    primary: arrange(s.primary, prefs, current),
-    more: s.more.map((g) => ({ ...g, items: arrange(g.items, prefs, current) })).filter((g) => g.items.length > 0),
+  const hidden = new Set(prefs.hidden);
+  const shown = (items: NavItem[]) =>
+    items.flatMap((i) => {
+      if (!hidden.has(i.key)) return [i];
+      // the page the person is on never vanishes from under them: shown muted while it is open
+      return i.href === current ? [{ ...i, muted: true as const }] : [];
+    });
+  const list = (entries: NavEntry[]) => {
+    // pages change places among themselves; a group keeps its row, since only pages can be moved
+    const pages = arrange(entries.filter((e): e is NavItem => !isGroup(e)), prefs);
+    return entries.flatMap((e): NavEntry[] => {
+      if (!isGroup(e)) return shown([pages.shift()!]);
+      const items = shown(arrange(e.items, prefs));
+      return items.length ? [{ ...e, items }] : [];
+    });
   };
+  return { top: list(s.top), rest: list(s.rest), account: shown(arrange(s.account, prefs)) };
 }
 
 /** hides an entry, or shows it again */
@@ -69,7 +74,7 @@ export function hideToggle(p: NavPrefs, key: string): NavPrefs {
 
 /**
  * Writes one section's whole order (after a drag). Other sections' keys keep their place in the
- * list, so dragging in Ventes never moves anything in Atelier.
+ * list, so dragging in Stock never moves anything in Atelier.
  */
 export function setSectionOrder(p: NavPrefs, section: string[]): NavPrefs {
   const mine = new Set(section);

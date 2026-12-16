@@ -130,8 +130,7 @@ export function ClientsView({
   const chosen = ids.map((id) => byId.get(id)!).filter(Boolean);
 
   return (
-    // the board needs the room: six stage columns do not fit the 880 px reading width (admin.css .page > *)
-    <div className={`flex flex-col gap-4 ${query.view === "board" && items.length ? "!max-w-none" : ""}`} data-clients>
+    <div className="flex flex-col gap-4" data-clients>
       <PageHeader
         title="Clients"
         subtitle={t.subtitle}

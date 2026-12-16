@@ -1,4 +1,4 @@
-// Admin shell (CON-40, CON-86, CON-94): four primary places then everything by job in sections that fold, the rail, the phone's bar and drawer,
+// Admin shell (CON-40, CON-86, CON-94): nine places named after the work (CON-181, ADR 0021), groups that fold, the rail, the phone's bar and drawer,
 // the account menu (theme, sign-out), global search and the Cmd+K palette.
 //   node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3113 1440 900
 import { checker, open, sleep } from "./browser.mjs";
@@ -19,11 +19,18 @@ const client = await b.ev(`(async () => {
 const SIDE = 'nav[data-nav="side"]', BAR = 'nav[data-nav="bar"]';
 await b.go(`${base}/admin/orders`);
 if (!phone) {
-  const first = await b.ev(`[...document.querySelectorAll('${SIDE} a')].slice(0, 4).map((a) => a.getAttribute('href'))`);
-  check(JSON.stringify(first) === JSON.stringify(["/admin", "/admin/requests", "/admin/orders", "/admin/clients"]), `${tag}: sidebar starts with Today, Inbox, Orders, Clients (${first})`);
-  const all = await b.ev(`[...document.querySelectorAll('${SIDE} a')].map((a) => a.getAttribute('href'))`);
-  for (const h of ["/admin/quotes", "/admin/production", "/admin/deliveries", "/admin/stock", "/admin/sav", "/admin/settings"])
-    check(all.includes(h), `${tag}: ${h} has its own entry, nothing hidden`);
+  const first = await b.ev(`[...document.querySelectorAll('${SIDE} :is(a, [data-section-toggle])')].map((a) => a.getAttribute('href') ?? a.dataset.sectionToggle)`);
+  check(JSON.stringify(first) === JSON.stringify(["/admin", "/admin/requests", "/admin/quotes", "/admin/orders", "atelier", "/admin/clients", "stock", "catalogue", "finances"]), `${tag}: the sidebar is nine places, in the order of the work (${first})`);
+  await b.click("[data-user-menu]");
+  check(await b.wait(`['/admin/sav', '/admin/journal', '/admin/settings'].every((h) => document.querySelector('[data-account-link="' + h + '"]')?.checkVisibility())`, 3000), `${tag}: after-sales, Journal and Settings are in the account menu`);
+  await b.click('[data-account-link="/admin/sav"]');
+  check(await b.wait(`location.pathname === '/admin/sav'`, 8000), `${tag}: an account entry opens its page`);
+  await b.go(`${base}/admin/deliveries`);
+  check(await b.ev(`JSON.stringify([...document.querySelectorAll('[data-page] > nav .subnav a')].map((a) => a.getAttribute('href'))) === JSON.stringify(['/admin/production', '/admin/deliveries', '/admin/calendar'])`), `${tag}: Atelier's pages are tabs`);
+  check(await b.ev(`document.querySelectorAll('main, [role=main]').length === 1`), `${tag}: one main landmark`);
+  check(await b.ev(`(() => { const a = document.querySelector('[data-testid="skip-to-content"]'); const id = a?.getAttribute('href')?.slice(1); return !!id && !!document.getElementById(id)?.closest('main, [role=main]'); })()`), `${tag}: the skip link points at it`);
+  await b.go(`${base}/admin/orders`);
+  check(await b.ev(`(() => { const p = document.querySelector('[data-page]'); const s = getComputedStyle(p); return p.firstElementChild.getBoundingClientRect().width >= p.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 1; })()`), `${tag}: the list uses the full width`);
   check(await b.ev(`document.querySelector('${SIDE} [aria-current="page"]')?.getAttribute('href')`) === "/admin/orders", `${tag}: Commandes is current`);
   check(await b.ev(`!document.querySelector('${BAR}')?.offsetParent`), `${tag}: no phone bar on desk`);
   check(await b.ev(`!!document.querySelector('[data-search-open]')?.offsetParent`), `${tag}: search field in the top bar`);
@@ -33,15 +40,15 @@ if (!phone) {
   check(await b.ev(`[...document.querySelectorAll('${BAR} li > *')].every((a) => a.getBoundingClientRect().height >= 44)`), `${tag}: bar targets are 44px or more`);
   check(await b.ev(`document.querySelector('${BAR} [aria-current="page"]')?.getAttribute('href')`) === "/admin/orders", `${tag}: Commandes is current on the bar`);
   await b.click("[data-nav-more]");
-  check(await b.wait(`[...document.querySelectorAll('dialog[open] a')].some((a) => a.getAttribute('href') === '/admin/stock')`, 4000), `${tag}: Plus opens every place in a drawer`);
+  check(await b.wait(`!!document.querySelector('dialog[open] [data-section-toggle="stock"]')`, 4000), `${tag}: Plus opens every place in a drawer`);
   await b.key("Escape");
   check(await b.wait(`!document.querySelector('dialog[open]')`, 3000), `${tag}: Esc closes the drawer`);
   // a rail folded on the desk must not reach the phone: the drawer keeps labels and folding sections
-  await b.ev(`document.cookie = 'adm-ui=' + encodeURIComponent(JSON.stringify({ rail: true, closed: ['stock'], views: {} })) + '; Path=/admin'`);
+  await b.ev(`document.cookie = 'adm-ui=' + encodeURIComponent(JSON.stringify({ rail: true, closed: ['stock'], open: ['catalogue'], views: {} })) + '; Path=/admin'`);
   await b.go(`${base}/admin/orders`);
   await b.click("[data-nav-more]");
   check(await b.wait(`!!document.querySelector('dialog[open] [data-section-toggle="stock"]')`, 4000), `${tag}: the drawer folds sections too`);
-  check(await b.ev(`!document.querySelector('dialog[open] a[href="/admin/stock"]') && !!document.querySelector('dialog[open] a[href="/admin/quotes"]')`), `${tag}: the drawer keeps the desk's folded sections`);
+  check(await b.ev(`!document.querySelector('dialog[open] a[href="/admin/stock"]') && !!document.querySelector('dialog[open] a[href="/admin/produits"]')`), `${tag}: the drawer keeps what the desk folded and opened`);
   check(await b.ev(`document.querySelector('dialog[open] nav').getBoundingClientRect().width > 200`), `${tag}: the drawer shows labels even when the desk rail is folded`);
   check(await b.ev(`[...document.querySelectorAll('dialog[open] [data-section-toggle]')].every((t) => t.getBoundingClientRect().height >= 44)`), `${tag}: fold toggles are 44px or more on the phone`);
   await b.key("Escape");
@@ -88,7 +95,11 @@ if (!phone) {
   const has = (href) => b.ev(`[...document.querySelectorAll('${SIDE} a')].some((a) => a.getAttribute('href') === '${href}')`);
   const T = '[data-section-toggle="stock"]';
   await b.go(`${base}/admin/orders`);
-  check(await b.ev(`document.querySelector('${T}')?.getAttribute('aria-expanded') === 'true'`), `${tag}: Stock starts open`);
+  check(await b.ev(`document.querySelector('${T}')?.getAttribute('aria-expanded') === 'false'`), `${tag}: Stock starts folded`);
+  await b.click(T);
+  check(await b.wait(`!!document.querySelector('${SIDE} a[href="/admin/stock"]')`, 2000), `${tag}: Stock opens`);
+  await b.go(`${base}/admin/orders`);
+  check(await has("/admin/stock"), `${tag}: Stock is still open after a reload`);
   await b.click(T);
   check(await b.wait(`!document.querySelector('${SIDE} a[href="/admin/stock"]')`, 2000), `${tag}: Stock folds`);
   check(await b.ev(`document.cookie.includes('adm-ui=')`), `${tag}: the fold is written to the adm-ui cookie`);
@@ -116,15 +127,14 @@ if (!phone) {
 
   // the rail (CON-94): one icon per section, each opening a flyout of its entries
   const R = (k) => `[data-section-rail="${k}"]`;
-  check((await b.ev(`[...document.querySelectorAll('${SIDE} a')].filter((a) => a.checkVisibility()).length`)) === 4, `${tag}: the rail shows only the four primaries as links`);
-  check((await b.ev(`document.querySelectorAll('${SIDE} [data-section-rail]').length`)) === 6, `${tag}: then one icon per section (Ventes, Atelier, Prix, Stock, Catalogue, Pilotage)`);
-  check(await b.ev(`!!document.querySelector('${R("prix")}')`), `${tag}: Prix is on the rail now that Tarifs exists (CON-78)`);
+  check((await b.ev(`[...document.querySelectorAll('${SIDE} a')].filter((a) => a.checkVisibility()).length`)) === 5, `${tag}: the rail shows the five single pages as links`);
+  check((await b.ev(`document.querySelectorAll('${SIDE} [data-section-rail]').length`)) === 4, `${tag}: and one icon per group (Atelier, Stock, Catalogue, Finances)`);
   await b.click(R("stock"));
   check(await b.wait(`[...document.querySelectorAll('[role=dialog] a[href="/admin/stock/suppliers"]')].some((a) => a.checkVisibility())`, 2000), `${tag}: the Stock icon opens a flyout of its entries`);
   await b.click('[role=dialog] a[href="/admin/stock/suppliers"]');
   check(await b.wait(`location.pathname === '/admin/stock/suppliers'`, 8000), `${tag}: a flyout entry opens its page`);
   await sleep(1500);
-  check(await b.ev(`document.querySelector('${R("stock")}')?.hasAttribute('data-selected') && !document.querySelector('${R("ventes")}')?.hasAttribute('data-selected')`), `${tag}: the section holding the page shows as selected`);
+  check(await b.ev(`document.querySelector('${R("stock")}')?.hasAttribute('data-selected') && !document.querySelector('${R("finances")}')?.hasAttribute('data-selected')`), `${tag}: the section holding the page shows as selected`);
   await b.ev(`document.querySelector('${R("atelier")}').focus()`);
   await b.key("Enter");
   check(await b.wait(`document.querySelector('${R("atelier")}').getAttribute('aria-expanded') === 'true' && !!document.activeElement.closest('[role=dialog]')`, 2000), `${tag}: Enter opens the flyout and moves focus into it`);

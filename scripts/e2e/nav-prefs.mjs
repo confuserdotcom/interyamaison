@@ -69,6 +69,8 @@ async function closeEditor(b) {
 
 const b = await open(w, h);
 await loginAs(b, base, team.staff);
+// groups start folded (ADR 0021): open them, so every entry of the sidebar is in the page
+await b.ev(`document.cookie = 'adm-ui=' + encodeURIComponent(JSON.stringify({ rail: false, closed: [], open: ['atelier', 'stock', 'catalogue', 'finances'], views: {} })) + '; Path=/admin'`);
 await b.go(`${base}/admin`);
 await b.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
 

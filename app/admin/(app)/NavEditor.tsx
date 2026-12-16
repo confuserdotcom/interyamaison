@@ -5,8 +5,8 @@ import { Reorder, useDragControls } from "motion/react";
 import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Sheet } from "@/components/admin/ui";
-import type { NavItem } from "@/lib/admin/nav";
-import { type NavPrefs, type Sidebar, applyPrefs, hideToggle, moveKey, setSectionOrder } from "@/lib/admin/prefs";
+import { type NavEntry, type NavItem, type Sidebar, isGroup } from "@/lib/admin/nav";
+import { type NavPrefs, applyPrefs, hideToggle, moveKey, setSectionOrder } from "@/lib/admin/prefs";
 import { ICONS } from "./icons";
 
 type Lang = "fr" | "en";
@@ -16,6 +16,8 @@ const TEXT = {
     title: "Personnaliser le menu",
     intro: "Masquez ce que vous n'ouvrez jamais et rangez le reste. Une page masquée reste accessible par la recherche (⌘K) et par son lien.",
     main: "Principal",
+    below: "Sous le trait",
+    account: "Menu du compte",
     show: (l: string) => `Afficher ${l}`,
     up: (l: string) => `Monter ${l}`,
     down: (l: string) => `Descendre ${l}`,
@@ -27,6 +29,8 @@ const TEXT = {
     title: "Customise the menu",
     intro: "Hide what you never open and arrange the rest. A hidden page stays reachable by search (⌘K) and by its link.",
     main: "Main",
+    below: "Below the line",
+    account: "Account menu",
     show: (l: string) => `Show ${l}`,
     up: (l: string) => `Move ${l} up`,
     down: (l: string) => `Move ${l} down`,
@@ -117,10 +121,15 @@ export function NavEditor({
   const t = TEXT[lang];
   // the person's order, with nothing hidden, so hidden entries stay here to be switched back on
   const arranged = applyPrefs(sidebar, { hidden: [], order: prefs.order }, null);
+  const pages = (entries: NavEntry[]) => entries.filter((e): e is NavItem => !isGroup(e));
+  const groups = (entries: NavEntry[]) => entries.filter(isGroup).map((g) => ({ key: g.key, label: lang === "en" ? g.en : g.label, items: g.items }));
   const sections = [
-    { key: "principal", label: t.main, items: arranged.primary },
-    ...arranged.more.map((g) => ({ key: g.key, label: lang === "en" ? g.en : g.label, items: g.items })),
-  ];
+    { key: "principal", label: t.main, items: pages(arranged.top) },
+    ...groups(arranged.top),
+    ...groups(arranged.rest),
+    { key: "dessous", label: t.below, items: pages(arranged.rest) },
+    { key: "compte", label: t.account, items: arranged.account },
+  ].filter((s) => s.items.length > 0);
   const changed = prefs.hidden.length > 0 || prefs.order.length > 0;
   return (
     <Sheet
