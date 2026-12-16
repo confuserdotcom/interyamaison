@@ -523,6 +523,9 @@ def room_scene(it):
     m = it["model"]
     h = m["height"] / 100
     glb = os.path.join(ROOT, "public", "rooms", "bath.glb")
+    if not os.path.exists(glb):
+        # the room sets live in storage, not in git (CON-53)
+        raise SystemExit("public/rooms/bath.glb is missing: run node scripts/rooms/download.mjs bath.glb")
     bpy.ops.import_scene.gltf(filepath=glb)
     W, H, D = 6.0, 3.0, 5.4  # scripts/rooms/layouts/bath.json "room"
     wall = textured("plaster", "white_plaster_02", 2.4, tint="#e6dccf", bump=0.25, variation=0.3)

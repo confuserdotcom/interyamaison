@@ -4,6 +4,8 @@ A room set is the furniture of one room in one style, as one 3D file. The studio
 
 All scripts are in `scripts/rooms/`. Each one explains itself in a comment at its top.
 
+The packed sets are not in git (CON-53). The studio downloads them from the `room-sets` storage bucket, and `lib/roomFiles.json` says from where. On a fresh clone `public/rooms/` is empty, and the studio, `npm run check` and the browser tests all work without it.
+
 ## The pipeline
 
 ```
@@ -18,7 +20,7 @@ sources.json ─fetch.mjs─▶ .cache/ ─build.py (Blender)─▶ out/<room>.g
 | 3. Build and bake | `blender -b --factory-startup -P scripts/rooms/build.py -- <room>` | Places the furniture, bakes shadows and ambient light in Blender, renders the light probe, writes `scripts/rooms/out/<room>.glb`. Add `--preview` for a quick low-quality pass. |
 | 4. Pack | `node scripts/rooms/pack.mjs [room…]` | Compresses for the web into `public/rooms/`: `<room>.glb` (full), `<room>-lite.glb` (weak phones) and `<room>-probe.hdr`. |
 | 5. Budget | `node scripts/rooms/budget.mjs` | Fails if a set is too heavy. Also runs inside `npm run check`. |
-| 6. Publish (once the sets live in storage) | `node scripts/rooms/publish.mjs …` | Uploads to the `room-sets` bucket under hashed names and updates `lib/roomFiles.json`. See below. |
+| 6. Publish | `node scripts/rooms/publish.mjs …` | Uploads to the `room-sets` bucket under hashed names and updates `lib/roomFiles.json`. See below. Commit only `lib/roomFiles.json`: git ignores the packed files. |
 
 ## The budget
 
@@ -66,8 +68,7 @@ The cue is a cloth left on the furniture under the mirror: a throw, a towel or a
 
 `lib/roomFiles.json` (the manifest) says where the studio downloads each file from. ADR `../architecture/decisions/0003-room-assets-out-of-git.md` explains why.
 
-- **`"base": "/rooms/"`** — the site serves them from `public/rooms/`, which is committed to git. `pack.mjs` keeps the manifest up to date. Commit the packed files and `lib/roomFiles.json` together.
-- **`"base": "https://…/storage/v1/object/public/room-sets/"`** — they are in Supabase Storage, each under a name with its content hash. After packing, publish:
+- **`"base": "https://…/storage/v1/object/public/room-sets/"`** (today) — they are in Supabase Storage, each under a name with its content hash. After packing, publish:
 
   ```bash
   # try it on the local database first (npm run db:start); do not commit the manifest this writes
@@ -87,9 +88,20 @@ The cue is a cloth left on the furniture under the mirror: a throw, a towel or a
 
   Then commit `lib/roomFiles.json`. A file already uploaded is skipped; sets you did not re-pack stay as they were.
 
-- **Working offline** with sets in storage: pack the rooms you need, then build with `NEXT_PUBLIC_ROOMS_BASE=/rooms/`.
+- **`"base": "/rooms/"`** (only to undo ADR 0003) — the site would serve them from `public/rooms/`. `node scripts/rooms/manifest.mjs` writes this base from the files there; they would then have to come back into git, so take them out of `.gitignore` first.
 
-`npm run check` fails if a file the manifest serves from the site is missing from `public/rooms/` or differs from it: run `node scripts/rooms/manifest.mjs` after packing by hand.
+### Getting the files on disk
+
+Some work needs the packed files in `public/rooms/`:
+
+| What | Command |
+|---|---|
+| The product renders (`scripts/renders/render.py` loads `bath.glb`) | `node scripts/rooms/download.mjs bath.glb` |
+| Working offline, or testing a set before it is published | `node scripts/rooms/download.mjs` (every file), or `pack.mjs` for the sets you rebuilt; then build with `NEXT_PUBLIC_ROOMS_BASE=/rooms/` |
+
+`download.mjs` fetches each file from storage and keeps it only if its SHA-256 is the one in `lib/roomFiles.json`, so a copy on disk is always the set visitors see. A file already there with that hash is skipped. It needs no key.
+
+`npm run check` fails if a file in `public/rooms/` differs from the manifest: a set packed and not published yet. Publish it (above), or download the published one again.
 
 `npm run check` also runs `node scripts/rooms/check-manifest.mjs` (CON-56). With the base pointing at storage it HEADs every entry, so a set that was rebuilt and never published, or published as a different byte, fails the build before a visitor hits a 404. The message names the file, the URL, the HTTP status and, when storage answers a size, the size difference; then the fix. It needs internet from wherever it runs (CI, a laptop). With the base `/rooms/` it only checks each entry has a path, a sha256 and a size.
 
@@ -98,7 +110,7 @@ The cue is a cloth left on the furniture under the mirror: a throw, a towel or a
 1. Apply `supabase/migrations/20261215000001_room_sets_bucket.sql` to the project (see `db.md`).
 2. Run the publish command above with `--yes`, and commit `lib/roomFiles.json` on a branch.
 3. Check the preview: `npm run e2e:studio` against it says each set is downloaded from storage.
-4. A follow-up change removes `public/rooms/*.glb` and `*.hdr` from the working tree and adds them to `.gitignore`. Git history is not rewritten.
+4. Done in CON-53: `public/rooms/*.glb` and `*.hdr` left the working tree and are in `.gitignore`. Git history is not rewritten (that is a separate owner decision, ADR 0003).
 
 ## Product pictures from a render batch
 

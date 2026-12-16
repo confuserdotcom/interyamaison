@@ -1,8 +1,8 @@
 // Fails when a room set is over its download budget (docs/specs/2026-11-26-visualizer-v3-design.md):
 // the full set plus its light probe at most 5 MB, the lite set (tier 0) at most 1.5 MB.
 // Sizes come from public/rooms/ when a file is there (what pack.mjs last made, so what publish
-// will upload), else from the manifest (lib/roomFiles.json), so it works whether the files sit in
-// public/rooms/ or in storage (ADR 0003). Reading only the manifest measured the published sets:
+// will upload), else from the manifest (lib/roomFiles.json). The files are not in git (ADR 0003,
+// CON-53), so on a fresh clone every size comes from the manifest. Reading only the manifest measured the published sets:
 // a set packed over budget passed until it was uploaded (CON-128). Also fails when the manifest says the site serves a file
 // ("/rooms/") that is not in public/rooms/, or one there differs from it: that would be a 404 or a
 // wrong set in the studio. Runs in `npm run check`.
@@ -26,10 +26,10 @@ for (const room of rooms) {
   console.log(`${ok ? "ok  " : "OVER"} ${room}: full + probe ${(full / MB).toFixed(2)} / ${FULL / MB} MB, lite ${lite ? (lite / MB).toFixed(2) : "missing"} / ${LITE / MB} MB`);
 }
 
-// public/rooms/ holds what pack.mjs last made. Served from the site, it must match the manifest.
-// Served from storage, it must too: a set packed but never published would pass the budget above
-// on the old sizes (CON-48: two lite sets over budget went unseen that way). Until CON-53 takes
-// the files out of the repo, the copy here is the one to compare.
+// public/rooms/ holds what pack.mjs last made, or what download.mjs fetched; it is empty on a fresh
+// clone. A file there must match the manifest: served from the site, else it would be a 404 or a
+// wrong set; served from storage, a set packed but never published would pass the budget above on
+// the old sizes (CON-48: two lite sets over budget went unseen that way).
 const local = m.base === LOCAL_BASE;
 const disk = new Map((await scan()).map((f) => [f.file, f.sha256]));
 for (const [file, e] of Object.entries(m.files)) {
