@@ -311,10 +311,10 @@
   .adm .reply-state > .row { align-items: center; gap: 4px 12px; }
   .adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }
   .adm .timeline ~ [data-draft] + .note-form { margin-top: 16px; }
-  /* Sticky save bar for long forms (product page). On a phone it sits above the bottom nav. */
+  /* Sticky save bar for long forms (product page). On a phone it takes the tab bar's place (CON-255). */
   .adm .savebar {
     position: sticky;
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: 0;
     z-index: 5;
     display: flex;
     flex-wrap: wrap;
@@ -330,7 +330,11 @@
   }
   .adm .savebar [role="status"], .adm .savebar [role="alert"] { flex: 1 1 200px; }
   @media (min-width: 900px) {
-    .adm .savebar { bottom: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
+    .adm .savebar { margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
+  }
+  @media (width < 48rem) {
+    .adm .savebar { position: fixed; inset: auto 0 0; z-index: 20; margin: 0; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); background: var(--surface); }
+    .adm .savebar .btn { flex: 1 1 100%; }
   }
   .adm .reply-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .adm .reply-bar .btn { min-height: 52px; }
@@ -769,9 +773,9 @@
    the shell, so a page without a record (one that was not found, say) keeps its tab bar.
    --adm-tabbar-h is whatever bar is at the bottom: toasts and save bars stay above it. */
 @media (width < 48rem) {
-  .adm:has([data-record-layout], [data-sticky-action]) { --adm-tabbar-h: 0px; }
-  .adm:has([data-record-actions], [data-sticky-action]) { --adm-tabbar-h: 69px; }
-  .adm:has([data-record-layout], [data-sticky-action]) [data-nav="bar"] { display: none; }
+  .adm:has([data-record-layout], [data-sticky-action], .savebar) { --adm-tabbar-h: 0px; }
+  .adm:has([data-record-actions], [data-sticky-action], .savebar) { --adm-tabbar-h: 69px; }
+  .adm:has([data-record-layout], [data-sticky-action], .savebar) [data-nav="bar"] { display: none; }
 }
 
 /* Toasts sit above the phone's tab bar, and above a selection bar while one is open, so a toast
