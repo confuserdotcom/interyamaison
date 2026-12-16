@@ -224,7 +224,7 @@ b.close();
   const m = await open(w, h);
   await login(m, team.staff);
   await m.go(`${base}/admin/requests?tab=spam`);
-  check(!!n && await m.ev(`!!document.querySelector('[data-request="${n}"]')`), `${tag} spam: a blocked client's request lands in Indésirables`);
+  check(!!n && await m.wait(`!!document.querySelector('[data-request="${n}"]')`, 10000), `${tag} spam: a blocked client's request lands in Indésirables`);
   await m.go(`${base}/admin`);
   check(!(await m.ev(`!!document.querySelector('[data-today-request="${n}"]')`)), `${tag} spam: and never on Today`);
   m.close();
