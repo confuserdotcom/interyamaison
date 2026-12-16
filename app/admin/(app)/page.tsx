@@ -158,7 +158,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       what: t("Livrer la commande {n}", { n: o.ref }) + (o.city ? `, ${o.city}` : ""), at: null, late: false, when: t("Prête"), hook: {},
     })),
     ...(shopLeads ? [{
-      key: "leads", kind: "shop" as const, who: t.n(shopLeads, "{n} demande boutique", "{n} demandes boutique"), href: "/admin/requests?kind=lead",
+      key: "leads", kind: "shop" as const, who: t.n(shopLeads, "{n} demande boutique", "{n} demandes boutique"), href: "/admin/requests?f=channel:lead,state:todo",
       what: t("Photos, messages et commandes non terminées"), at: null, late: false, when: "", hook: { "data-today-leads": String(shopLeads) },
     }] : []),
     ...g.late.map((d): Row => ({
@@ -296,7 +296,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
               </div>
             ))}
             {more > 0 && (
-              <Link className="link inline-flex min-h-11 items-center" href="/admin/requests?tab=new">
+              <Link className="link inline-flex min-h-11 items-center" href="/admin/requests?f=status:new">
                 {t.n(more, "Et {n} autre demande sans réponse dans la boîte de réception", "Et {n} autres demandes sans réponse dans la boîte de réception")}
               </Link>
             )}

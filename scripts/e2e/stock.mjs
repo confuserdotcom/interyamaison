@@ -63,11 +63,11 @@ await m.fill('[data-supplier-form="new"] [data-supplier-lead]', "7");
 await screen(m, "new supplier sheet", '[role="dialog"]');
 await m.click("[data-supplier-save]");
 check(await m.wait("!document.querySelector('[data-supplier-form]')", 10000), `${tag} suppliers: the sheet closes after saving`);
-// the list is paged (earlier runs leave suppliers behind): the search finds the new one, alone
+// earlier runs leave suppliers behind: the search finds the new one, alone
 await m.go(`${base}/admin/stock/suppliers?q=${encodeURIComponent(`Oujda ${run}`)}`);
 check(await m.ev(`[...document.querySelectorAll('[data-supplier]')].map((e) => e.dataset.supplier).join() === 'Miroiterie Oujda ${run}'`), `${tag} suppliers: the supplier is added, and the search keeps only it`);
 // edit in the sheet: the lead time changes
-const supRow = `[data-supplier="Miroiterie Oujda ${run}"]`;
+const supRow = `tr:has([data-supplier="Miroiterie Oujda ${run}"])`;
 await m.click(`${supRow} [data-supplier-edit]`);
 await m.wait("!!document.querySelector('[data-supplier-form] [data-supplier-lead]')");
 await m.fill("[data-supplier-form] [data-supplier-lead]", "5");
@@ -119,12 +119,12 @@ check(await m.wait(`(document.querySelector('[data-material-form] .alert')?.inne
 await m.go(`${base}/admin`);
 check(await m.ev(`[...document.querySelectorAll('[data-low-item]')].some((e) => e.innerText.includes('Verre clair 4 mm ${run}'))`), `${tag} home: the glass is listed under "Stock bas"`);
 
-// the manager's stock list: the low glass heads it with its Order button; the "Sous le minimum" tab and the search find it
+// the manager's stock list: the low glass heads it with its Order button; the "Sous le minimum" filter (through its old address) and the search find it
 await m.go(`${base}/admin/stock`);
 check(await m.ev(`document.querySelector('[data-material]')?.dataset.low === '1'`), `${tag} stock: low materials come first`);
-check(await m.ev(`!!document.querySelector('[data-material="${glassId}"] [data-order-low]')`), `${tag} stock: the low glass has an Order button`);
+check(await m.ev(`!!document.querySelector('tr:has([data-material="${glassId}"]) [data-order-low]')`), `${tag} stock: the low glass has an Order button`);
 await m.go(`${base}/admin/stock?tab=low`);
-check(await m.ev(`[...document.querySelectorAll('[data-material]')].every((e) => e.dataset.low === '1') && !!document.querySelector('[data-material="${glassId}"]')`), `${tag} stock: the low tab lists only low materials`);
+check(await m.ev(`[...document.querySelectorAll('[data-material]')].every((e) => e.dataset.low === '1') && !!document.querySelector('[data-material="${glassId}"]')`), `${tag} stock: the old low tab lists only low materials`);
 await m.go(`${base}/admin/stock?q=${encodeURIComponent(`laiton ${run}`)}`);
 check(await m.ev(`document.querySelectorAll('[data-material]').length === 1 && !!document.querySelector('[data-material="${frameId}"]')`), `${tag} stock: the search keeps only the match`);
 
@@ -136,17 +136,17 @@ check(!(await s.ev("!!document.querySelector('[data-material-new]')")), `${tag} 
 check(await s.ev(`!!document.querySelector('[data-material="${glassId}"][data-low]')`), `${tag} stock: the glass is marked low`);
 await screen(s, "stock list");
 // one button per row: the moves live in a sheet (CON-75)
-check(await s.ev(`document.querySelectorAll('[data-material="${glassId}"] button').length === 1`), `${tag} stock: one button on the row`);
-check(!(await s.ev(`!!document.querySelector('[data-material="${glassId}"] [data-order-low]')`)), `${tag} stock: staff see no Order button`);
-await s.click(`[data-material="${glassId}"] [data-move-open]`);
+check(await s.ev(`document.querySelectorAll('tr:has([data-material="${glassId}"]) button').length === 1`), `${tag} stock: one button on the row`);
+check(!(await s.ev(`!!document.querySelector('tr:has([data-material="${glassId}"]) [data-order-low]')`)), `${tag} stock: staff see no Order button`);
+await s.click(`tr:has([data-material="${glassId}"]) [data-move-open]`);
 await s.wait(`!!document.querySelector('[data-move-for="${glassId}"][data-move-form="receive"]')`);
 await s.fill(`[data-move-for="${glassId}"] [data-move-qty]`, "20");
 await s.fill(`[data-move-for="${glassId}"] [data-move-reason]`, "BL 2231");
 await screen(s, "receive sheet", '[role="dialog"]');
 await s.click("[data-move-save]");
-check(await s.wait(`(document.querySelector('[data-material="${glassId}"] [data-available]')?.innerText ?? '').includes('23,5 m²')`, 10000), `${tag} stock: received, 23,5 m² free`);
+check(await s.wait(`(document.querySelector('tr:has([data-material="${glassId}"]) [data-available]')?.innerText ?? '').includes('23,5 m²')`, 10000), `${tag} stock: received, 23,5 m² free`);
 check(await s.ev(`!document.querySelector('[data-material="${glassId}"][data-low]')`), `${tag} stock: no longer low`);
-await s.click(`[data-material="${frameId}"] [data-move-open]`);
+await s.click(`tr:has([data-material="${frameId}"]) [data-move-open]`);
 await s.wait(`!!document.querySelector('[data-move-for="${frameId}"]')`);
 await s.click('[data-move-kind="count"]');
 await s.wait(`!!document.querySelector('[data-move-for="${frameId}"][data-move-form="count"]')`);
@@ -156,7 +156,7 @@ await s.click("[data-move-save]");
 check(await s.ev(`!!document.querySelector('[data-move-for="${frameId}"][data-move-form="count"] [data-move-reason]:invalid')`), `${tag} stock: a count needs its reason`);
 await s.fill(`[data-move-for="${frameId}"] [data-move-reason]`, "Inventaire, 2 m abîmés");
 await s.click("[data-move-save]");
-check(await s.wait(`(document.querySelector('[data-material="${frameId}"] [data-available]')?.innerText ?? '').includes('28 m')`, 10000), `${tag} stock: counted, 28 m`);
+check(await s.wait(`(document.querySelector('tr:has([data-material="${frameId}"]) [data-available]')?.innerText ?? '').includes('28 m')`, 10000), `${tag} stock: counted, 28 m`);
 await s.go(`${base}/admin/stock/${glassId}`);
 check(!(await s.ev("!!document.querySelector('[data-material-form]')")), `${tag} material: staff see no edit form`);
 check(!(await s.ev("document.body.innerText.includes('180')")), `${tag} material: staff never see the cost price`);

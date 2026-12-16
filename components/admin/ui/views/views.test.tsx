@@ -9,6 +9,7 @@ import type { ViewField } from "./types";
 import { ViewBar } from "./ViewBar";
 import { ViewBoard } from "./ViewBoard";
 import { ViewEmpty } from "./ViewEmpty";
+import { ViewTable } from "./ViewTable";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn(), refresh: vi.fn() }) }));
@@ -65,6 +66,16 @@ describe("ViewBar", () => {
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients", { scroll: false }));
   });
 
+  test("the sort menu changes the key and the order apart: one never moves the other", async () => {
+    const u = userEvent.setup();
+    render(<ViewBar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" />);
+    await u.click(screen.getByRole("button", { name: /Tri/ }));
+    await u.click(await screen.findByRole("menuitemradio", { name: SORTS[1].label }));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?sort=-name", { scroll: false }));
+    await u.click(screen.getByRole("menuitemradio", { name: "Croissant" }));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?sort=last", { scroll: false }));
+  });
+
   test("search waits for a pause, then writes q once", async () => {
     const u = userEvent.setup();
     render(<ViewBar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" lang="en" />);
@@ -87,6 +98,29 @@ const ITEMS = [
   { id: "c1", title: "Fatima Benali", href: "/admin/clients/c1", column: "new" },
   { id: "c2", title: "Youssef Amrani", href: "/admin/clients/c2", column: "quoted" },
 ];
+
+describe("ViewTable", () => {
+  test("a row with a page is one link; a row without one is plain, its button still works", async () => {
+    const press = vi.fn();
+    render(
+      <ViewTable
+        nav={nav()}
+        caption="Boîte"
+        rows={ITEMS}
+        rowKey={(i) => i.id}
+        href={(i) => (i.id === "c2" ? null : i.href)}
+        columns={[
+          { key: "name", label: "Nom", cell: (i) => i.title },
+          { key: "act", label: "Actions", cell: (i) => <button onClick={() => press(i.id)}>Traiter {i.title}</button> },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/admin/clients/c1"]);
+    expect(screen.getByRole("cell", { name: "Youssef Amrani" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Traiter Youssef Amrani" }));
+    expect(press).toHaveBeenCalledWith("c2");
+  });
+});
 
 describe("ViewBoard", () => {
   test("one column per value with its count; the phone column switch is a radio group", async () => {

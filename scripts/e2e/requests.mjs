@@ -118,15 +118,15 @@ check(await b.ev(`+document.querySelector('[data-unanswered]')?.dataset.unanswer
 await screenRules(b, "today");
 
 await b.go(`${base}/admin/requests`);
-// late requests lead the Inbox, and a shared local database holds hundreds: today's two can sit
-// past page 1, so the list is checked through this run's phone number, as the team would look
+// a shared local database holds hundreds of requests, so the list is checked through this run's
+// phone number, as the team would look
 check(await b.wait("!!document.querySelector('[data-list]')"), `${tag} inbox: the list shows`);
 await b.go(`${base}/admin/requests?q=${phone.replace(/ /g, "")}`);
 check(await b.wait(`!!document.querySelector('[data-request="${fromContact}"]') && !!document.querySelector('[data-request="${fromStudio}"]')`), `${tag} inbox: both requests are listed`);
 check(await b.ev(`!!document.querySelector('[data-request="${fromStudio}"] [data-duplicate]')`), `${tag} inbox: the second one from the same phone is flagged as a duplicate`);
 await screenRules(b, "inbox");
-// the Inbox searches as you type (DataList): no Enter, the address changes after a short pause
-await b.fill('[data-list] input[type="search"]', phone.replace(/ /g, "").slice(0, 7));
+// the Inbox searches as you type (ViewBar): no Enter, the address changes after a short pause
+await b.fill('[data-view-bar] input[type="search"]', phone.replace(/ /g, "").slice(0, 7));
 await b.wait("location.search.includes('q=')");
 check(await b.wait(`document.querySelectorAll('[data-request]').length === 2`), `${tag} inbox: searching the phone as typed (06…) finds the client's requests`);
 
@@ -224,7 +224,7 @@ b.close();
   const m = await open(w, h);
   await login(m, team.staff);
   await m.go(`${base}/admin/requests?tab=spam`);
-  check(!!n && await m.ev(`!!document.querySelector('[data-request="${n}"]')`), `${tag} spam: a blocked client's request lands in Indésirables`);
+  check(!!n && await m.wait(`!!document.querySelector('[data-request="${n}"]')`, 10000), `${tag} spam: a blocked client's request lands in Indésirables`);
   await m.go(`${base}/admin`);
   check(!(await m.ev(`!!document.querySelector('[data-today-request="${n}"]')`)), `${tag} spam: and never on Today`);
   m.close();

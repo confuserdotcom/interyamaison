@@ -186,7 +186,8 @@ export function ViewBar({
                 </MenuRadioGroup>
               </MenuGroup>
               <MenuSeparator />
-              <MenuRadioGroup<"asc" | "desc"> name={t.sort} value={query.sort.dir} onValueChange={(dir) => dir && go({ sort: { ...query.sort, dir } })}>
+              {/* its own name: the menu keys a radio group by name, and one shared with the keys mixed the two up (CON-175) */}
+              <MenuRadioGroup<"asc" | "desc"> name={`${t.sort}-order`} value={query.sort.dir} onValueChange={(dir) => dir && go({ sort: { ...query.sort, dir } })}>
                 <MenuRadioItem value="asc" label={t.asc}>
                   <ArrowUpNarrowWide aria-hidden="true" size={16} strokeWidth={1.75} />
                   {t.asc}
