@@ -19,7 +19,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
     <>
       <header className="page-head">
         <div>
-          <p className="meta"><Link className="link" href="/admin/produits">{t("Produits")}</Link></p>
+          <p className="meta row"><Link className="link" href="/admin/produits">{t("Produits")}</Link></p>
           <h1>{t("Studio photo")}</h1>
           <p className="meta">{t("D’une photo prise au téléphone, des photos de catalogue sous les bons angles.")}</p>
         </div>
