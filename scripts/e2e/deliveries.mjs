@@ -45,7 +45,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }
 const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button, ${scope} a.btn, ${scope} a[class*=min-h-11], ${scope} input:not([type=hidden]), ${scope} select`)})]
-    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.getAttribute("aria-label") || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px"${process.env.DEBUG ? ' + " " + e.className' : ""})`);
+    .filter((e) => e.offsetParent).map((e) => (e.type === "checkbox" || e.type === "radio" || e.type === "file") && e.closest("label") ? e.closest("label") : e.type === "search" ? e.closest("[data-view-bar] .order-last") ?? e : e).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.getAttribute("aria-label") || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px"${process.env.DEBUG ? ' + " " + e.className' : ""})`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall on phone, 32px+ on desktop (${small.join(", ")})`);
 };
 const statusOf = (b) => b.ev(`document.querySelector('[data-order-status]')?.dataset.orderStatus`);

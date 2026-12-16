@@ -135,7 +135,9 @@ check(await s.ev("document.querySelector('[data-view-section^=\"p-\"]').querySel
 await go(`q=${word}&group=`);
 if (phone) await pick("[data-view-sort]", "menuitemradio", en ? "Amount to collect" : "Montant à encaisser");
 else await s.click('[data-sort-key="collect"]');
-check(await s.wait("new URLSearchParams(location.search).get('sort') === 'collect'", 8000), `${tag} sort: the address holds it`);
+const sorted = await s.wait("new URLSearchParams(location.search).get('sort') === 'collect'", 8000);
+check(sorted, `${tag} sort: the address holds it${sorted ? "" : ` (${await s.url()}; menu: ${await s.ev("[...document.querySelectorAll('[role=menuitemradio]')].map((e) => e.textContent.trim() + ':' + e.getAttribute('aria-checked')).join('|')")})`}`);
+if (phone) await s.key("Escape");
 await go(`q=${word}&group=&sort=-collect`);
 check((await rows()).startsWith([soon, late, gone].map((o) => o.number).join()), `${tag} sort: the most cash first`);
 
