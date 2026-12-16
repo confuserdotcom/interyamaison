@@ -67,6 +67,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:promotions-admin` | Promotions admin (CON-80): plan a sale, live preview, warning from 30 %, refused above the owner's cap, saved under "À venir" in Oujda's time, stopped after a confirm, both in the history. Removes the rows it made |
 | `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, cart, checkout, stored order and WhatsApp message, then list prices once they end. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
 | `npm run e2e:requests` | Public forms to the admin inbox and replies |
+| `npm run e2e:inbox-view` | The Inbox as a view: filter, group, counts, old links |
 | `npm run e2e:quotes` | Request to quote to order, deposit, versions |
 | `npm run e2e:bridge` | A web order becomes an atelier order: same client, lines, total, deposit; money taken online is flagged; converting again (a second tab) opens the same atelier order |
 | `npm run e2e:design` | "Save and share" in the studio: the private link opens, in a new browser, the same address, summary and price; a change offers "Save again"; an unknown link is a 404 |
@@ -76,6 +77,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:deliveries` | Trips, signature, delivery note |
 | `npm run e2e:visits` | Measure visits and the calendar |
 | `npm run e2e:stock` | Suppliers, materials, reservations |
+| `npm run e2e:stock-view`, `e2e:suppliers-view` | The Stock and Suppliers lists as views: filter, group, counts, old links |
 | `npm run e2e:invoices` | Invoices |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |

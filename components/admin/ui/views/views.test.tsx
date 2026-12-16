@@ -9,6 +9,7 @@ import type { ViewField } from "./types";
 import { ViewBar } from "./ViewBar";
 import { ViewBoard } from "./ViewBoard";
 import { ViewEmpty } from "./ViewEmpty";
+import { ViewTable } from "./ViewTable";
 
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn(), refresh: vi.fn() }) }));
@@ -87,6 +88,29 @@ const ITEMS = [
   { id: "c1", title: "Fatima Benali", href: "/admin/clients/c1", column: "new" },
   { id: "c2", title: "Youssef Amrani", href: "/admin/clients/c2", column: "quoted" },
 ];
+
+describe("ViewTable", () => {
+  test("a row with a page is one link; a row without one is plain, its button still works", async () => {
+    const press = vi.fn();
+    render(
+      <ViewTable
+        nav={nav()}
+        caption="Boîte"
+        rows={ITEMS}
+        rowKey={(i) => i.id}
+        href={(i) => (i.id === "c2" ? null : i.href)}
+        columns={[
+          { key: "name", label: "Nom", cell: (i) => i.title },
+          { key: "act", label: "Actions", cell: (i) => <button onClick={() => press(i.id)}>Traiter {i.title}</button> },
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/admin/clients/c1"]);
+    expect(screen.getByRole("cell", { name: "Youssef Amrani" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Traiter Youssef Amrani" }));
+    expect(press).toHaveBeenCalledWith("c2");
+  });
+});
 
 describe("ViewBoard", () => {
   test("one column per value with its count; the phone column switch is a radio group", async () => {

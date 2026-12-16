@@ -29,12 +29,30 @@ export type ViewSection<T> = { key: string; title: ReactNode; meta?: ReactNode; 
 const SECTION_ROWS = 50;
 
 /**
+ * A row's first cell. With a page to open, the whole row is the link's target area (the ::after) and
+ * the text stays one tab stop; without one it is plain text in the same weight.
+ */
+function FirstCell({ href, children }: { href: string | null; children: ReactNode }) {
+  if (href === null) return <div className="font-medium text-[var(--color-text-primary)]">{children}</div>;
+  return (
+    <Link
+      href={href}
+      className="dt-main font-medium text-[var(--color-text-primary)] outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/**
  * The list layout: a table with a sticky header and sortable columns (the address holds the sort,
  * so the server sorts). The first column holds the row's link (`a.dt-main`): j / k move between
  * rows and Enter opens one, through the page's <TableKeys />. With `select` (useSelection), a first
  * column of tick boxes lets people act on several rows at once (CON-92); x ticks the focused row.
  * `selectable` limits the boxes to the rows an action applies to. With `sections`, the rows come
  * under one heading per group (a `tbody` each, its heading a row header for screen readers).
+ * A row with no page of its own (`href` gives null: a supplier, a shop message) is a plain row:
+ * nothing to open, so j / k pass over it and its buttons stay what they are.
  */
 export function ViewTable<T>({
   nav,
@@ -54,7 +72,8 @@ export function ViewTable<T>({
   columns: readonly ViewColumn<T>[];
   rows: readonly T[];
   rowKey: (row: T) => string;
-  href: (row: T) => string;
+  /** the page a row opens; null for a row that has none */
+  href: (row: T) => string | null;
   lang?: ViewLang;
   select?: RowSelect;
   /** which rows get a box; every row when left out */
@@ -158,17 +177,7 @@ export function ViewTable<T>({
                         c.hideOnPhone && "hidden md:table-cell",
                       )}
                     >
-                      {i === 0 ? (
-                        // the whole row is the link's target area (the ::after), the text stays one tab stop
-                        <Link
-                          href={href(row)}
-                          className="dt-main font-medium text-[var(--color-text-primary)] outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
-                        >
-                          {c.cell(row)}
-                        </Link>
-                      ) : (
-                        c.cell(row)
-                      )}
+                      {i === 0 ? <FirstCell href={href(row)}>{c.cell(row)}</FirstCell> : c.cell(row)}
                     </td>
                   ))}
                 </tr>

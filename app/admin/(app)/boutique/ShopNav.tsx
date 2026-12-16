@@ -6,7 +6,7 @@ import { SITE_ORDERS_HREF } from "@/lib/orders/list";
 const PLACES = [
   // the one Orders list, filtered to the site (CON-82)
   { href: SITE_ORDERS_HREF, label: fr("Commandes du site") },
-  { href: "/admin/requests?kind=lead", label: fr("Messages boutique") },
+  { href: "/admin/requests?f=channel:lead,state:todo", label: fr("Messages boutique") },
   { href: "/admin/produits", label: fr("Produits") },
   { href: "/admin/boutique", label: fr("Réglages boutique") },
   { href: "/admin/boutique/prix", label: fr("Prix") },
