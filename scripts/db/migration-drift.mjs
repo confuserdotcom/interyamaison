@@ -56,11 +56,20 @@ try {
   process.exit(1);
 }
 
-// Each table row holds a 14-digit version and two cells (local, remote). A cell is
+// Supabase CLI v3 prints one JSON object: {"migrations":[{"local","remote","time"}]},
+// where an empty string means "not there". Older CLIs print a table instead.
+const rows = [];
+const json = out.match(/\{"migrations":\[[\s\S]*\}\s*$/m);
+if (json) {
+  for (const m of JSON.parse(json[0]).migrations) {
+    const version = m.local || m.remote;
+    if (version) rows.push({ version, local: Boolean(m.local), remote: Boolean(m.remote) });
+  }
+}
+// The table: each row holds a 14-digit version and two cells (local, remote). A cell is
 // applied when it is not empty and not the "-" placeholder; box-drawing pipes are
 // part of the frame, so strip them before counting cells.
-const rows = [];
-for (const line of out.split(/\r?\n/)) {
+for (const line of json ? [] : out.split(/\r?\n/)) {
   const m = line.match(/^\s*(\d{14})\b(.*)$/);
   if (!m) continue;
   const cells = m[2]
@@ -72,6 +81,13 @@ for (const line of out.split(/\r?\n/)) {
     local: cells.length > 0 && cells[0] !== "-",
     remote: cells.length > 1 && cells[1] !== "-",
   });
+}
+
+// No row at all means the list could not be read (a new output format, or no
+// link); saying "0 applied, push everything" then would be dangerously wrong.
+if (rows.length === 0) {
+  console.error("Could not read any migration from `supabase migration list`. Output was:\n" + out);
+  process.exit(1);
 }
 
 const localFiles = readdirSync("supabase/migrations")
