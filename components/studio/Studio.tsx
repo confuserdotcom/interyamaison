@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
 import { isRound } from "@/lib/mirror";
@@ -131,27 +131,36 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const [shoot, setShoot] = useState<Capture | null>(null);
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
 
+  const scene = awake && (
+    <Scene
+      spec={spec} view={view} piece={piece} pieceImage={pieceImage}
+      onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
+      place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
+      people={st.people}
+      label={piece ? sc.types[kind] : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
+      fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} note={s.noWebgl} />} retry={pl.pos.retry}
+    />
+  );
+  // While the photo is made (a few seconds) the 3D view stays on the design it was asked for: the same
+  // element, so React leaves it alone. What is changed meanwhile shows as soon as the photo is done.
+  const [held, setHeld] = useState<ReactNode>(null);
+  const take: Capture | null = shoot && (async (o) => {
+    setHeld(scene);
+    try { return await shoot(o); } finally { setHeld(null); }
+  });
+
   return (
     <div className="studio" data-sheet={sheet}>
       <div
         className="studio-view" data-lenis-prevent ref={viewRef}
         tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined}
       >
-        {awake && (
-          <Scene
-            spec={spec} view={view} piece={piece} pieceImage={pieceImage}
-            onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
-            place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
-            people={st.people}
-            label={piece ? sc.types[kind] : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
-            fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} note={s.noWebgl} />} retry={pl.pos.retry}
-          />
-        )}
+        {held ?? scene}
         <ViewPanel lang={lang} st={st} />
         {box && <p className="sr-only" aria-live="polite" data-where>{pl.pos.say(Math.round(box.x), Math.round(box.y))}</p>}
       </div>
 
-      <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={shoot}>
+      <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={take}>
         <SheetHandle size={sheet} onSize={setSheet} labels={pl.sheet} />
         <fieldset className="kind-switch">
           <legend className="tag">{sc.type}</legend>

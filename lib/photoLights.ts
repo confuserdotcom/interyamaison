@@ -60,3 +60,9 @@ export function glow(d: V3): V3 {
   if (d[1] < -0.1) return [0.3, 0.21, 0.13];
   return [0.205, 0.184, 0.159]; // #7d776f
 }
+
+/** how long the lit drawings may take, ms, and how many are worth making */
+const BUDGET_MS = 6000, FEWEST = 48, MOST = 192;
+
+/** How many lights for a device that needs `passMs` per drawing: as many as fit the time, never so few that shadows show steps. */
+export const samplesFor = (passMs: number) => 8 * Math.round(Math.min(MOST, Math.max(FEWEST, BUDGET_MS / Math.max(1, passMs))) / 8);

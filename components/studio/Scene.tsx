@@ -21,8 +21,8 @@ import { type Network, roomSetUrl } from "@/lib/roomSet";
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
-import { type Capture, type Look, POST, capture, photo } from "./exportImage";
-import { PAINTED_SHADOW, type PhotoBudget } from "./lightPhoto";
+import { type Capture, type Look, POST, capture } from "./exportImage";
+import { PAINTED_SHADOW } from "./lightPhoto";
 import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
@@ -280,16 +280,7 @@ function Exporter({ onReady, setHigh, look }: { onReady: (c: Capture | null) => 
   const get = useThree((s) => s.get);
   useEffect(() => {
     onReady(({ strip }) => capture(get, setHigh, strip, look));
-    // prototype hook: the normal export, or with a budget the many-light photo, as a data URL with its timing
-    const w = window as unknown as { __studioPhoto?: (budget?: PhotoBudget) => Promise<object> };
-    w.__studioPhoto = async (budget) => {
-      const t = performance.now();
-      const r = budget ? await photo(get, look, budget) : { blob: await capture(get, setHigh, null, look), timing: null };
-      const ms = Math.round(performance.now() - t);
-      const url = await new Promise<string>((done) => { const f = new FileReader(); f.onload = () => done(f.result as string); f.readAsDataURL(r.blob); });
-      return { ms, timing: r.timing, bytes: r.blob.size, url };
-    };
-    return () => { onReady(null); delete w.__studioPhoto; };
+    return () => onReady(null);
   }, [get, onReady, setHigh, look]);
   return null;
 }

@@ -2,10 +2,10 @@
 
 import type { RootState } from "@react-three/fiber";
 import * as THREE from "three";
-import { type Sample, glow, halton, schedule } from "@/lib/photoLights";
+import { type Sample, glow, halton, samplesFor, schedule } from "@/lib/photoLights";
 
 /** a mirror in the view (MirrorGlass.tsx adds itself): how to redraw its reflection, as every pass changes the light in it, and what shows it */
-export type Glass = { redraw: () => void; mesh: () => THREE.Mesh | null; texture: THREE.Texture; matrix: () => THREE.Matrix4; color: string };
+export type Glass = { redraw: (into: THREE.WebGLRenderTarget) => void; mesh: () => THREE.Mesh | null; matrix: () => THREE.Matrix4; color: string };
 export const reflections = new Set<Glass>();
 /** the room's white woodwork: cornice, skirting, window bars */
 export const TRIM = "shell-trim";
@@ -17,22 +17,30 @@ const MIRROR_GAIN = 0.93;
  * With one light at a time that goes wrong (a light that reaches the glass cannot also reach the wall
  * it reflects, so that wall came out black). In the photo the glass only shows its reflection.
  */
-function plainGlass(g: Glass) {
-  const m = new THREE.ShaderMaterial({
-    uniforms: { t: { value: g.texture }, m: { value: g.matrix() }, c: { value: new THREE.Color(g.color).multiplyScalar(MIRROR_GAIN) } },
+function plainGlass(g: Glass, texture: THREE.Texture) {
+  return new THREE.ShaderMaterial({
+    // the glass also stops light on its way to the wall behind it
+    side: THREE.FrontSide, shadowSide: THREE.DoubleSide,
+    uniforms: { t: { value: texture }, m: { value: g.matrix() }, c: { value: new THREE.Color(g.color).multiplyScalar(MIRROR_GAIN) } },
     vertexShader: "uniform mat4 m; varying vec4 v; void main() { v = m * vec4(position, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "uniform sampler2D t; uniform vec3 c; varying vec4 v; void main() { gl_FragColor = vec4(texture2DProj(t, v).rgb * c, 1.0); }",
   });
-  return m;
 }
 /** the soft dark painted under things on the live view; the photo draws the real one instead */
 export const PAINTED_SHADOW = "painted-shadow";
 
-export type PhotoBudget = { samples: number; /** stop early after this long, ms */ ms?: number; /** shadow map side, px */ map?: number };
-export type PhotoTiming = { samples: number; firstMs: number; passesMs: number; slowestPassMs: number };
+export type PhotoTiming = { samples: number; passMs: number; totalMs: number; slowestPassMs: number };
+
+/** shadow map side, px */
+const MAP = 2048;
+/** drawings made first to see how fast this device is; they are not in the picture */
+const TRIES = 4;
 
 /** pairs of drawings for the shine: enough for smooth edges */
 const SHINE = 12;
+
+/** a device slower than this per drawing gets the plain export: the photo would take longer than anyone waits, ms */
+const TOO_SLOW = 250;
 
 const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
@@ -55,14 +63,20 @@ function stage(scene: THREE.Scene, map: number) {
   const set = <T extends object, K extends keyof T>(o: T, k: K, v: T[K]) => { const was = o[k]; o[k] = v; undo.push(() => { o[k] = was; }); };
   let sun: THREE.DirectionalLight | null = null, fill: THREE.DirectionalLight | null = null, ambient: THREE.AmbientLight | null = null;
   const seen = new Set<THREE.Material>(), glasses = new Set<THREE.Object3D>(), trims: THREE.Mesh[] = [];
+  const redraws: (() => void)[] = [];
   const shine: { m: THREE.MeshStandardMaterial; gloss: number; env: number }[] = [];
   for (const g of reflections) {
     const mesh = g.mesh();
     if (!mesh) continue;
     glasses.add(mesh);
-    const m = plainGlass(g);
+    // its own reflection, sharper than the live one; a row of mirrors shares the memory
+    const side = reflections.size > 1 ? 1024 : 2048;
+    const into = new THREE.WebGLRenderTarget(side, side, { type: THREE.HalfFloatType });
+    const m = plainGlass(g, into.texture);
     set(mesh, "material", m as THREE.Material);
-    undo.push(() => m.dispose());
+    set(mesh, "castShadow", true);
+    undo.push(() => { m.dispose(); into.dispose(); });
+    redraws.push(() => g.redraw(into));
   }
   scene.traverse((o) => {
     if (o instanceof THREE.DirectionalLight) { if (o.castShadow) sun = o; else fill = o; return; }
@@ -109,20 +123,22 @@ function stage(scene: THREE.Scene, map: number) {
   const R = ball.radius;
   cam.left = cam.bottom = -R; cam.right = cam.top = R; cam.near = 0.01; cam.far = 2 * R + 0.1; cam.updateProjectionMatrix();
 
-  const env = scene.environmentIntensity;
+  const env = scene.environmentIntensity, center = ball.center.clone();
   /**
    * How things shine in a pass. "lit": matt, seen by the moving light only (each light would leave its
-   * own highlight on anything glossy). "gloss" and "matt": no light but the room's reflections, with
+   * own highlight on anything glossy). "gloss" and "matt": the sun and the room's reflections, with
    * the real gloss and without it. Their difference is the shine alone, added on top of the lit passes.
    */
   const look = (as: "lit" | "gloss" | "matt") => {
     // three.js holds roughness x its map at 1: 20 is matt whatever the map says
     for (const { m, gloss, env } of shine) { m.roughness = as === "gloss" ? gloss : 20; m.envMapIntensity = as === "lit" ? 0 : env; }
-    if (as !== "lit") s.color.setRGB(0, 0, 0);
   };
-  const light = ({ kind, dir, weight }: Sample) => {
+  const light = ({ kind, dir, weight }: Sample, turn: number) => {
+    // moved sideways a little each time, or the shadow map's own grid shows as fine lines
+    ball.center.y += ((halton(turn, 2) - 0.5) * 8 * R) / map; ball.center.x += ((halton(turn, 3) - 0.5) * 8 * R) / map;
     s.target.position.copy(ball.center); s.target.updateMatrixWorld();
     s.position.set(...dir).multiplyScalar(R).add(ball.center); s.updateMatrixWorld();
+    ball.center.copy(center);
     if (kind === "dome") {
       // all the light a direction stands for: 4 pi of the sphere for the glow, the ambient spread evenly over it
       const g = glow(dir);
@@ -134,15 +150,17 @@ function stage(scene: THREE.Scene, map: number) {
     for (const t of trims) t.castShadow = kind === "sun";
     s.shadow.needsUpdate = true;
   };
-  return { light, look, sunDir, fillDir, sunUp: was.power > 0.02, undo: () => { for (const u of undo.reverse()) u(); } };
+  return { light, look, redraws, sunDir, fillDir, sunUp: was.power > 0.02, undo: () => { for (const u of undo.reverse()) u(); } };
 }
+
+const count = (scene: THREE.Scene) => { let n = 0; scene.traverse(() => { n++; }); return n; };
 
 /**
  * The many-light photo: draws the view once per light (lib/photoLights.ts), adding each drawing to a
  * float texture, one per turn of the page. Returns linear light for the export's post chain.
  * The caller must have stopped the view's own drawing: the room is changed until this ends.
  */
-export async function lightPhoto(state: RootState, width: number, height: number, budget: PhotoBudget) {
+export async function lightPhoto(state: RootState, width: number, height: number) {
   const { gl, scene } = state;
   const camera = state.camera as THREE.PerspectiveCamera;
   const ctx = gl.getContext() as WebGL2RenderingContext;
@@ -163,44 +181,77 @@ export async function lightPhoto(state: RootState, width: number, height: number
   const away = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02);
   away.position.set(0, 500, 0); away.updateMatrixWorld();
   const dispose = () => { total.dispose(); };
-  const st = stage(scene, budget.map ?? 2048);
-  const auto = gl.autoClear, live = gl.shadowMap.autoUpdate;
+  const st = stage(scene, MAP);
+  const auto = gl.autoClear, live = gl.shadowMap.autoUpdate, clear = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha();
   try {
-    const sum = schedule(budget.samples, st.sunUp ? st.sunDir.toArray() : null, st.fillDir.toArray());
-    gl.setRenderTarget(total); gl.setClearColor(0, 0); gl.clear();
-    const t0 = performance.now();
-    let first = 0, slowest = 0;
-    // the lit passes, then pairs of shine passes: + with the gloss, - without, each pair nudged alike
-    const passes = sum.length + 2 * SHINE;
-    for (let i = 0; i < passes; i++) {
+    const sun = st.sunUp ? st.sunDir.toArray() : null, fill = st.fillDir.toArray();
+    const size = state.size, things = count(scene);
+    let slowest = 0;
+    /** one drawing, added to the total `k` times over; waits until the graphics card is done with it */
+    const pass = async (light: Sample, as: "lit" | "gloss" | "matt", nudge: number, k: number) => {
       const t = performance.now();
-      const lit = i < sum.length, pair = (i - sum.length) >> 1, plus = (i - sum.length) % 2 === 0;
-      const nudge = lit ? i : pair;
-      if (lit) { if (i === 0) st.look("lit"); st.light(sum[i]); } else st.look(plus ? "gloss" : "matt");
+      st.look(as);
+      st.light(light, nudge);
       camera.setViewOffset(width, height, halton(nudge, 2) - 0.5, halton(nudge, 3) - 0.5, width, height);
       gl.autoClear = true;
       gl.shadowMap.autoUpdate = true;
       gl.setRenderTarget(none); gl.render(scene, away);
-      for (const g of reflections) g.redraw();
+      for (const redraw of st.redraws) redraw();
       gl.shadowMap.autoUpdate = false;
       gl.setRenderTarget(shot); gl.render(scene, camera);
       gl.autoClear = false;
-      mat.uniforms.k.value = lit ? 1 / sum.length : (plus ? 1 : -1) / SHINE;
+      mat.uniforms.k.value = k;
       gl.setRenderTarget(total); gl.render(sheet, flat);
       gl.setRenderTarget(null);
       await finished(ctx);
       if (ctx.isContextLost()) throw new Error("context lost");
       const took = performance.now() - t;
-      if (i === 0) first = took; else slowest = Math.max(slowest, took);
-      if (i % 4 === 3) await nextFrame();
+      slowest = Math.max(slowest, took);
+      return took;
+    };
+    const t0 = performance.now();
+    const trial = schedule(TRIES, sun, fill);
+    // the first drawing also pays for what the card has to prepare: it does not count
+    // (unless it took so long that no later one could be quick enough: do not keep anyone waiting to find out)
+    const slow = (ms: number) => { throw new Error(`too slow for the photo: ${Math.round(ms)} ms a drawing`); };
+    const first = await pass(trial[0], "lit", 0, 0);
+    if (first > 20 * TOO_SLOW) slow(first);
+    let passMs = 0;
+    for (const s of trial.slice(1)) {
+      const ms = await pass(s, "lit", 0, 0);
+      if (ms > TRIES * TOO_SLOW) slow(ms);
+      passMs += ms / (TRIES - 1);
     }
-    const timing: PhotoTiming = { samples: sum.length, firstMs: Math.round(first), passesMs: Math.round(performance.now() - t0), slowestPassMs: Math.round(slowest) };
+    if (passMs > TOO_SLOW) slow(passMs);
+    await nextFrame();
+
+    const lights = schedule(samplesFor(passMs), sun, fill);
+    const black: Sample = { kind: "sun", dir: fill, weight: 0 };
+    const shineLights = sun ? schedule(4 * SHINE, sun, fill).filter((s) => s.kind === "sun").map((s) => ({ ...s, weight: 1 })) : [];
+    gl.setRenderTarget(total); gl.setClearColor(0, 0); gl.clear(); gl.setRenderTarget(null);
+    slowest = 0;
+    for (let i = 0; i < lights.length + SHINE; i++) {
+      const j = i - lights.length;
+      if (j < 0) await pass(lights[i], "lit", i, 1 / lights.length);
+      else {
+        // the shine: with the gloss, less without it, both nudged and lit alike
+        const s = shineLights[j] ?? black;
+        await pass(s, "gloss", j, 1 / SHINE);
+        await pass(s, "matt", j, -1 / SHINE);
+      }
+      if (i % 4 === 3) {
+        await nextFrame();
+        // a window resized, or furniture that arrived meanwhile: half the drawings would show another room
+        if (state.get().size !== size || count(scene) !== things) throw new Error("the view changed");
+      }
+    }
+    const timing: PhotoTiming = { samples: lights.length, passMs: Math.round(passMs), totalMs: Math.round(performance.now() - t0), slowestPassMs: Math.round(slowest) };
     return { texture: total.texture, timing, dispose };
   } catch (e) {
     dispose();
     throw e;
   } finally {
-    gl.autoClear = auto; gl.shadowMap.autoUpdate = live;
+    gl.autoClear = auto; gl.shadowMap.autoUpdate = live; gl.setClearColor(clear, alpha);
     gl.setRenderTarget(null);
     camera.clearViewOffset();
     st.undo();

@@ -602,9 +602,9 @@ function WallTiles() {
   );
 }
 
-/** A countertop basin: a thin-walled bowl turned on a lathe. */
+/** A countertop basin: a thin-walled bowl turned on a lathe, its outline walked so the faces look outwards (shadows need that). */
 const BASIN = new THREE.LatheGeometry(
-  [[0, 0.004], [0.15, 0.012], [0.19, 0.05], [0.205, 0.12], [0.215, 0.122], [0.212, 0.1], [0.2, 0.04], [0.16, 0], [0, 0]].map(([r, y]) => new THREE.Vector2(r, y)),
+  [[0, 0.004], [0.15, 0.012], [0.19, 0.05], [0.205, 0.12], [0.215, 0.122], [0.212, 0.1], [0.2, 0.04], [0.16, 0], [0, 0]].reverse().map(([r, y]) => new THREE.Vector2(r, y)),
   48,
 );
 

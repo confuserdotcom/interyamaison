@@ -156,16 +156,16 @@ export function MirrorGlass({ resolution, color, hold = false }: { resolution: n
   useEffect(() => {
     const mesh = () => (material.current as unknown as { __r3f?: { parent?: { object?: THREE.Mesh } } } | null)?.__r3f?.parent?.object ?? null;
     const glass: Glass = {
-      mesh, texture: fbo.texture, color,
+      mesh, color,
       matrix: () => (kit.current ??= makeKit()).textureMatrix,
-      redraw: () => {
+      redraw: (into) => {
         const { gl, scene, camera } = get(), m = mesh();
-        if (m && aim((kit.current ??= makeKit()), m, camera)) draw(gl, scene, m, kit.current, fbo);
+        if (m && aim((kit.current ??= makeKit()), m, camera)) draw(gl, scene, m, kit.current, into);
       },
     };
     reflections.add(glass);
     return () => { reflections.delete(glass); };
-  }, [get, fbo, color]);
+  }, [get, color]);
 
   return (
     <reflectorImpl

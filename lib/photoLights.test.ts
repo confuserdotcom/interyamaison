@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type V3, inCone, onSphere, schedule } from "./photoLights";
+import { type V3, inCone, onSphere, samplesFor, schedule } from "./photoLights";
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -32,5 +32,11 @@ describe("the photo's lights", () => {
       expect(dot(d, [0, Math.SQRT1_2, Math.SQRT1_2])).toBeGreaterThan(Math.cos(Math.atan(0.0701)));
       expect(Math.hypot(...onSphere((i + 0.5) / 20, i / 20))).toBeCloseTo(1, 6);
     }
+  });
+  it("draws more lights on a faster device, within bounds", () => {
+    expect(samplesFor(8)).toBe(192);
+    expect(samplesFor(60)).toBe(104);
+    expect(samplesFor(250)).toBe(48);
+    expect(samplesFor(0)).toBe(192);
   });
 });
