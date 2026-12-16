@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { exportSize, jitter } from "@/lib/exportSize";
 import { type Grade, lutData } from "@/lib/grade";
 import { applyFrame, plain } from "./frameView";
+import { type PhotoTiming, lightPhoto } from "./lightPhoto";
 
 /** What the cream strip under the picture says. */
 export type Strip = { lines: string[]; link: string };
@@ -21,6 +22,13 @@ export const POST = {
 /** The room's grade at the moment of the export */
 export type Look = { grade: Grade };
 
+/** the largest picture this card can draw in one piece, px */
+function gpuMaxOf(gl: THREE.WebGLRenderer) {
+  const ctx = gl.getContext();
+  const dims = ctx.getParameter(ctx.MAX_VIEWPORT_DIMS) as Int32Array;
+  return Math.min(gl.capabilities.maxTextureSize, ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE) as number, dims[0], dims[1]);
+}
+
 const frames = (n: number) => new Promise<void>((done) => {
   const step = (k: number) => (k <= 0 ? done() : requestAnimationFrame(() => step(k - 1)));
   step(n);
@@ -34,13 +42,14 @@ const frames = (n: number) => new Promise<void>((done) => {
  * put back, then the normal view is drawn again before the browser shows
  * anything, so the screen never flickers.
  */
-function render(state: RootState, retry: number, look: Look) {
-  const { gl, scene } = state;
+function render(state: RootState, retry: number, look: Look, photo?: THREE.Texture) {
+  const { gl } = state;
+  // with a photo, its light goes through the same chain once: its edges and its shade are already in it
+  const shown = photo ? picture(photo) : null;
+  const scene = shown?.scene ?? state.scene;
   const camera = state.camera as THREE.PerspectiveCamera;
   const ctx = gl.getContext();
-  const dims = ctx.getParameter(ctx.MAX_VIEWPORT_DIMS) as Int32Array;
-  const gpuMax = Math.min(gl.capabilities.maxTextureSize, ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE) as number, dims[0], dims[1]);
-  const { width, height } = exportSize(state.size.width, state.size.height, gpuMax, retry);
+  const { width, height } = exportSize(state.size.width, state.size.height, gpuMaxOf(gl), retry);
   const ratio = gl.getPixelRatio(), old = gl.getSize(new THREE.Vector2());
   let lut: LookupTexture | null = null;
   const composer = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, gl.capabilities.maxSamples) });
@@ -49,11 +58,13 @@ function render(state: RootState, retry: number, look: Look) {
     gl.setSize(width, height, false);
     // a browser short of memory quietly gives a smaller canvas than asked: treat it as too big
     if (ctx.drawingBufferWidth !== width || ctx.drawingBufferHeight !== height) throw new Error("canvas too big");
-    composer.addPass(new RenderPass(scene, camera));
-    const ao = new N8AOPostPass(scene, camera, width, height);
-    Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
-    ao.setQualityMode("High");
-    composer.addPass(ao);
+    composer.addPass(new RenderPass(scene, shown?.camera ?? camera));
+    if (!shown) {
+      const ao = new N8AOPostPass(scene, camera, width, height);
+      Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
+      ao.setQualityMode("High");
+      composer.addPass(ao);
+    }
     lut = new LookupTexture(lutData(look.grade), 16);
     composer.addPass(new EffectPass(
       camera,
@@ -64,7 +75,7 @@ function render(state: RootState, retry: number, look: Look) {
     ));
     composer.setSize(width, height);
     const sum = new Uint16Array(width * height * 4), buf = new Uint8Array(width * height * 4);
-    const nudges = jitter();
+    const nudges: [number, number][] = shown ? [[0, 0]] : jitter();
     // the photo has no controls over it: the plain lens, not the phone's framing above them
     plain(camera);
     for (const [jx, jy] of nudges) {
@@ -79,11 +90,54 @@ function render(state: RootState, retry: number, look: Look) {
     camera.clearViewOffset();
     applyFrame(camera, state.size.width, state.size.height);
     composer.dispose();
+    shown?.dispose();
     lut?.dispose();
     gl.setPixelRatio(ratio);
     gl.setSize(old.x, old.y, false);
     // draw the normal view now, so the resized-and-back canvas is never shown blank
     state.advance(performance.now(), true);
+  }
+}
+
+/** a scene that only shows a picture across the whole frame */
+function picture(texture: THREE.Texture) {
+  const scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, depthTest: false }));
+  scene.add(quad);
+  return { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), dispose: () => { quad.geometry.dispose(); quad.material.dispose(); } };
+}
+
+/**
+ * The many-light photo (lightPhoto.ts), through the export's own post chain. Null when this device
+ * cannot make it (too slow, short of memory, the view changed under it): the plain export runs instead.
+ */
+async function photo(get: () => RootState, look: Look): Promise<ReturnType<typeof render> | null> {
+  const state = get(), loop = state.frameloop;
+  const camera = state.camera as THREE.PerspectiveCamera;
+  const controls = state.controls as { enabled: boolean } | null;
+  const turns = controls?.enabled ?? false;
+  const note = window as unknown as { __studioPhoto?: PhotoTiming | { failed: string } };
+  let p: Awaited<ReturnType<typeof lightPhoto>> | null = null;
+  // the view holds still meanwhile: the room on it is being lit for the photo
+  state.setFrameloop("never");
+  if (controls) controls.enabled = false;
+  try {
+    const { width, height } = exportSize(state.size.width, state.size.height, gpuMaxOf(state.gl));
+    plain(camera);
+    p = await lightPhoto(state, width, height);
+    const shot = render(state, 0, look, p.texture);
+    note.__studioPhoto = p.timing; // for the browser test: which picture was made, and how long it took
+    return shot;
+  } catch (e) {
+    note.__studioPhoto = { failed: String(e) };
+    console.warn("[studio] plain export instead of the photo:", e);
+    return null;
+  } finally {
+    p?.dispose();
+    applyFrame(camera, state.size.width, state.size.height);
+    if (controls) controls.enabled = turns;
+    state.setFrameloop(loop);
+    state.invalidate();
   }
 }
 
@@ -173,10 +227,13 @@ function drawStrip(g: CanvasRenderingContext2D, top: number, width: number, plan
 }
 
 /**
- * Makes the downloadable picture. `setHigh` switches the view to its
- * export quality (bigger shadow map, sharper reflection, glow on) and back.
+ * Makes the downloadable picture: the many-light photo, or the plain export where that cannot be
+ * made. For the plain one `setHigh` switches the view to its export quality (bigger shadow map,
+ * sharper reflection, glow on) and back.
  */
 export async function capture(get: () => RootState, setHigh: (on: boolean) => void, strip: Strip | null, look: Look): Promise<Blob> {
+  const lit = await photo(get, look);
+  if (lit) return encode(lit, strip);
   setHigh(true);
   let shot: ReturnType<typeof render> | null = null;
   try {
@@ -189,7 +246,11 @@ export async function capture(get: () => RootState, setHigh: (on: boolean) => vo
     setHigh(false);
   }
   if (!shot) throw new Error("export failed");
-  const { width, height, sum, n } = shot;
+  return encode(shot, strip);
+}
+
+/** averages the drawn frames and writes the JPEG, with the cream strip when asked */
+async function encode({ width, height, sum, n }: ReturnType<typeof render>, strip: Strip | null): Promise<Blob> {
   const plan = strip ? await planStrip(width, strip) : null;
   const stripH = plan?.height ?? 0;
   const canvas = document.createElement("canvas");

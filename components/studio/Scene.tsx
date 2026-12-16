@@ -22,6 +22,7 @@ import { readDevice, startTier } from "@/lib/deviceTier";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, type Look, POST, capture } from "./exportImage";
+import { PAINTED_SHADOW } from "./lightPhoto";
 import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
@@ -598,6 +599,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
 
         <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} clear={!piece && spec.mount === "floor" ? spec.width / 200 : 0} half={piece ? 0.5 : spec.width / 200} setUrl={setUrl} onSet={setSetShown} />
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
+        <group name={PAINTED_SHADOW}>
         <ContactShadows
           // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
           key={`${spec.room}-${setShown}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
@@ -605,6 +607,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           // with the set it only grounds what has no baked shadow of its own: faint, short, never a second dark layer
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
         />
+        </group>
         {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
           <>
             <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} hold={q.reflectStatic} />
