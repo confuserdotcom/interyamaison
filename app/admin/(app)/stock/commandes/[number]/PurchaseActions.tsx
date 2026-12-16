@@ -19,7 +19,7 @@ export function SendPanel({ number, draft, pdf, whatsapp, mail }: {
    
   });
   return (
-    <section className="card stack" aria-labelledby="h-send" data-send-panel>
+    <section className="card stack" aria-labelledby="h-send" id="envoyer" data-send-panel>
       <h2 id="h-send">{draft ? t("Envoyer au fournisseur") : t("Renvoyer au fournisseur")}</h2>
       <p className="meta">{t("Joignez le PDF : il porte les prix. Le message ne donne que les quantités.")}</p>
       <PdfButtons href={pdf.href} name={pdf.name} onShared={draft ? markSent : undefined} />
@@ -29,7 +29,7 @@ export function SendPanel({ number, draft, pdf, whatsapp, mail }: {
       </div>
       {draft && (
         <div className="row">
-          <button type="button" className="btn" onClick={markSent} disabled={pending} data-mark-sent>{pending ? t("Enregistrement…") : t("Marquer comme envoyé")}</button>
+          <button type="button" className="btn btn-quiet" onClick={markSent} disabled={pending} data-mark-sent>{pending ? t("Enregistrement…") : t("Marquer comme envoyé")}</button>
         </div>
       )}
       {error && <Alert kind="bad">{t(error)}</Alert>}
@@ -43,7 +43,7 @@ export function CancelPurchase({ number }: { number: string }) {
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
   return (
-    <div className="stack-s" data-cancel>
+    <div className="stack-s" id="annuler" data-cancel>
       {!sure ? (
         <button type="button" className="btn btn-danger btn-small" onClick={() => setSure(true)} data-cancel-open>{t("Annuler le bon")}</button>
       ) : (

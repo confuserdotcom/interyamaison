@@ -569,7 +569,7 @@
   @media (min-width: 900px) {
     .adm .count-bar { bottom: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
   }
-  .adm [data-send-panel] .reply-bar { grid-template-columns: minmax(0, 1fr); }
+  .adm [data-send-panel] .reply-bar { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
 
   /* Dashboard (CON-187): the figures, a row of tabs and the open tab fit one screen at 1440 x 900 */
   .adm .dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

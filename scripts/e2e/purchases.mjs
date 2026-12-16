@@ -88,6 +88,11 @@ const number = await m.ev("location.pathname.split('/').pop()");
 check((await m.ev("document.querySelector('[data-purchase-status]').dataset.purchaseStatus")) === "draft", `${tag} purchase: a draft`);
 check(await m.ev("!!document.querySelector('[data-purchase-form]')"), `${tag} purchase: the draft can still be changed`);
 await screen(m, "purchase draft");
+// CON-254: one next step in the header, or in the one bar at the bottom of a phone
+const nexts = (b) => b.ev(`[...document.querySelectorAll('[data-next]')].filter((e) => e.checkVisibility()).map((e) => e.dataset.next).join()`);
+const oneBar = (b) => b.ev(`(() => { const r = document.querySelector('[data-sticky-action]')?.getBoundingClientRect(); return !!r && r.left === 0 && Math.round(r.bottom) === innerHeight && !document.querySelector('[data-nav="bar"]').checkVisibility(); })()`);
+check((await nexts(m)) === "send", `${tag} draft: the one next step is to send it`);
+if (w < 768) check(await oneBar(m), `${tag} draft: one bar at the bottom, in place of the tab bar`);
 const wa = await m.ev("document.querySelector('[data-send-whatsapp]')?.href ?? ''");
 const waText = decodeURIComponent(wa.split("text=")[1] ?? "");
 check(wa.startsWith("https://wa.me/212600000001") && waText.includes(`Verre clair ${run} : 9,5 m²`) && !waText.includes("MAD"), `${tag} send: WhatsApp to the supplier with quantities, no prices`);
@@ -110,6 +115,8 @@ await s.go(`${base}/admin/stock/commandes/${number}`);
 check(!(await s.ev("document.querySelector('main, [role=main]').innerText.includes('MAD')")), `${tag} staff: no price on the purchase order`);
 check(!(await s.ev("!!document.querySelector('[data-send-panel]')")), `${tag} staff: no send panel`);
 await screen(s, "receive");
+check((await nexts(s)) === "receive", `${tag} staff: the one next step is to receive`);
+if (w < 768) check(await oneBar(s), `${tag} staff: one bar at the bottom, in place of the tab bar`);
 const rl = async (id) => s.ev(`[...document.querySelectorAll('[data-receive-line]')].find((e) => e.innerText.includes(${JSON.stringify(id)}))?.dataset.receiveLine`);
 const gl = await rl(`Verre clair ${run}`), ll = await rl(`Ruban LED ${run}`);
 check(await s.ev(`document.querySelector('[data-receive-line="${gl}"] [data-receive-qty]').value === '9,5'`), `${tag} receive: prefilled with what is expected`);
@@ -123,6 +130,7 @@ check(await s.wait(`document.querySelector('[data-receive-line="${gl}"] [data-re
 await s.click("[data-receive-save]");
 check(await s.wait("document.querySelector('[data-purchase-status]')?.dataset.purchaseStatus === 'received'", 10000), `${tag} receive: all of it, "Reçu"`);
 check(await s.ev("!document.querySelector('[data-receive]')"), `${tag} receive: nothing left to receive`);
+check((await nexts(s)) === "", `${tag} receive: and no next step`);
 check(await onHand(glass) === 10.5 && await onHand(led) === 20, `${tag} receive: 10,5 m² of glass and 20 m of LED on the shelf`);
 const staffPdf = await s.ev(`fetch('/admin/stock/commandes/${number}/pdf').then((r) => r.headers.get('content-type'))`);
 check(staffPdf !== "application/pdf", `${tag} staff: the PDF with prices stays closed (${staffPdf})`);

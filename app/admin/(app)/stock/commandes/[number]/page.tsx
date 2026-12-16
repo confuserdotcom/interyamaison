@@ -1,6 +1,6 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
-import { Phone } from "lucide-react";
+import { Ban, FileText, PackageCheck, Phone, Send } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatPhone, waDigits } from "@/lib/admin/phone";
@@ -13,7 +13,9 @@ import { purchasePdfName } from "@/lib/pdf/purchase";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
 import { PURCHASE_NUMBER, PURCHASE_STATUS, type PurchaseStatus, purchaseMessage, purchasePill, purchaseTotal, remaining } from "@/lib/stock/purchase";
 import { supabaseServer } from "@/lib/supabase/server";
-import { BackLink } from "../../BackLink";
+import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StickyAction } from "@/components/admin/ui/StickyAction";
 import { PurchaseForm } from "../PurchaseForm";
 import { formOptions } from "../data";
 import { CancelPurchase, SendPanel } from "./PurchaseActions";
@@ -60,20 +62,37 @@ export default async function Purchase({ params, searchParams }: { params: Promi
   const toReceive = lines.filter((l) => remaining(l) > 0).map((l) => ({ id: l.id, name: l.name, unit: l.unit, left: remaining(l) }));
   const form = manager && status === "draft" ? await formOptions() : null;
 
+  const sends = manager && open, receives = open && toReceive.length > 0;
+  const tel = p.supplier_phone ? `tel:${p.supplier_phone.replace(/[^\d+]/g, "")}` : null;
+  const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
+
+  // the one next step (CON-254, spec D13): a draft goes to the supplier; once sent, what arrives is received
+  const next = status === "draft" && sends ? "send" : receives ? "receive" : null;
+  const primary = next === "send" ? <a className="btn" href="#envoyer" data-next="send">{icon(Send)}{t("Envoyer au fournisseur")}</a>
+    : next === "receive" ? <a className="btn" href="#reception" data-next="receive">{icon(PackageCheck)}{t("Recevoir")}</a>
+    : null;
+  const items: ActionMenuItem[] = [];
+  if (receives && next !== "receive") items.push({ id: "receive", label: t("Recevoir"), icon: icon(PackageCheck), href: "#reception" });
+  if (sends && next !== "send") items.push({ id: "send", label: t("Renvoyer au fournisseur"), icon: icon(Send), href: "#envoyer" });
+  if (tel) items.push({ id: "tel", label: t("Appeler le fournisseur"), icon: icon(Phone), href: tel });
+  if (seeCost) items.push({ id: "pdf", label: t("Voir le PDF"), icon: icon(FileText), href: `/admin/stock/commandes/${number}/pdf`, target: "_blank", rel: "noopener" });
+  if (sends) items.push({ type: "divider" }, { id: "cancel", label: t("Annuler le bon"), icon: icon(Ban), variant: "destructive", href: "#annuler" });
+  const more = items.length ? <ActionMenu items={items} /> : null;
+  const bar = !!(primary || more);
+
   return (
     <>
-      <BackLink href="/admin/stock/commandes" label={t("Bons de commande")} />
-      <header className="page-head">
-        <div>
-          <h1>{t("Bon {number}", { number })}</h1>
-          <p className="meta">
-            {p.supplier_name}, {t("créé le {date}", { date: formatDateTime(p.created_at!) })}
-            {p.sent_at && <>, {t("envoyé le {date}", { date: formatDateTime(p.sent_at) })}</>}
-            {p.received_at && <>, {t("reçu le {date}", { date: formatDateTime(p.received_at) })}</>}
-          </p>
-        </div>
-        <span className={purchasePill(status)} data-purchase-status={status}>{t(PURCHASE_STATUS[status])}</span>
-      </header>
+      <PageHeader
+        crumbs={[{ label: t("Bons de commande"), href: "/admin/stock/commandes" }]} title={t("Bon {number}", { number })}
+        status={<span className={purchasePill(status)} data-purchase-status={status}>{t(PURCHASE_STATUS[status])}</span>}
+        subtitle={<>
+          {p.supplier_name}, {t("créé le {date}", { date: formatDateTime(p.created_at!) })}
+          {p.sent_at && <>, {t("envoyé le {date}", { date: formatDateTime(p.sent_at) })}</>}
+          {p.received_at && <>, {t("reçu le {date}", { date: formatDateTime(p.received_at) })}</>}
+        </>}
+        primary={primary} more={more} stickyOnPhone={bar}
+      />
+      {bar && <StickyAction>{primary}{more}</StickyAction>}
       {ok && OK[ok] && <p className="alert alert-ok" role="status">{t(OK[ok])}</p>}
 
       <div className="detail-grid">
@@ -103,11 +122,11 @@ export default async function Purchase({ params, searchParams }: { params: Promi
               </dl>
             </section>
           )}
-          {open && toReceive.length > 0 && <ReceiveForm key={toReceive.map((l) => `${l.id}:${l.left}`).join()} number={number} lines={toReceive} />}
+          {receives && <ReceiveForm key={toReceive.map((l) => `${l.id}:${l.left}`).join()} number={number} lines={toReceive} />}
         </div>
 
         <div className="stack">
-          {manager && open && (
+          {sends && (
             <SendPanel number={number} draft={status === "draft"}
               pdf={{ href: `/admin/stock/commandes/${number}/pdf`, name: purchasePdfName(number) }}
               whatsapp={p.supplier_phone ? `https://wa.me/${waDigits(p.supplier_phone)}?text=${encodeURIComponent(msg.text)}` : null}
@@ -121,9 +140,9 @@ export default async function Purchase({ params, searchParams }: { params: Promi
             <p>{p.supplier_name}</p>
             {p.lead_days != null && <p className="meta">{t.n(p.lead_days, "Délai habituel : {n} jour", "Délai habituel : {n} jours")}</p>}
 
-            {p.supplier_phone && <a className="link" href={`tel:${p.supplier_phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" className="inline-icon" />{formatPhone(p.supplier_phone)}</a>}
+            {p.supplier_phone && <a className="link" href={tel!}><Phone aria-hidden="true" className="inline-icon" />{formatPhone(p.supplier_phone)}</a>}
           </section>
-          {manager && open && <CancelPurchase number={number} />}
+          {sends && <CancelPurchase number={number} />}
         </div>
       </div>
     </>

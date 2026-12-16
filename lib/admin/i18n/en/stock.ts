@@ -52,6 +52,7 @@ export const STOCK: Record<string, string> = {
   "Joignez le PDF : il porte les prix. Le message ne donne que les quantités.": "Attach the PDF: it has the prices. The message only gives the quantities.",
   "Marquer comme envoyé": "Mark as sent",
   "Annuler le bon": "Cancel the purchase order",
+  "Appeler le fournisseur": "Call the supplier",
   "Le reste ne sera plus attendu. Ce qui est déjà reçu reste en stock.": "The rest will no longer be expected. What is already in stays in stock.",
   "Oui, annuler le bon": "Yes, cancel the purchase order",
   "Garder le bon": "Keep the purchase order",
