@@ -29,7 +29,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 | Area | State | What is missing |
 |---|---|---|
 | Saving | Partly ready (CON-18) | The database side is done: table `designs`, reached only by a private token through `save_design`, `open_design` and `update_design` (`supabase/migrations/20261215000002_designs.sql`). The studio has no save button yet (CON-19). An order still keeps only the address, at most 600 characters. → ADR 0001 |
-| Several pieces | Partly ready (CON-17) | The design document holds a list of items. The studio and the address still use one. |
+| Several pieces | Done (CON-32) | Up to four pieces on a wall (one mirror, one wallpaper), never overlapping; the address adds each extra piece as `more=`; one cart line per piece, each priced by `priceFor`. → ADR 0024 |
 | Versioning | Fixed (CON-16) | The address has a format version: `lib/linkVersion.ts`. No `v` means version 1. Golden tests in `lib/linkFormat.golden.test.ts` prove old addresses open the same piece. |
 | Assets in git | Weak | Room sets are committed. → ADR 0003 |
 | Performance in the field | Not measured | No frame rate or time-to-visible numbers from real phones. → `../quality/METRICS.md` |
@@ -49,7 +49,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
    - AR
    - the client's own wall from a photo
    - polish
-3. **Several pieces on a wall**, once the document holds a list.
+3. **Several pieces on a wall**: done (CON-32, ADR 0024).
 4. **A room designer** for whole rooms, later. It reuses the same document, scene, pricing and assets. It is not started until 1 and 3 are done.
 
 ## Open questions, to check when the work starts

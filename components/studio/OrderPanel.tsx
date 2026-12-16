@@ -10,7 +10,8 @@ import { useRequest } from "@/components/request/useRequest";
 import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
-import { measure, toQuery } from "@/lib/mirror";
+import { type MirrorSpec, measure, toQuery } from "@/lib/mirror";
+import { type DesignItem, type MirrorPiece, mirrorSpecOf } from "@/lib/design/document";
 import { mountKey } from "@/lib/rooms";
 import { sizeRows } from "@/lib/requests/design";
 import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
@@ -19,8 +20,8 @@ import { useDeal } from "@/components/shop/Deal";
 import { Price } from "@/components/shop/Price";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad, productLineText } from "@/lib/shop/order";
-import { neonHeight, pieceToQuery } from "@/lib/shop/pieces";
-import { type Rates, priceFor } from "@/lib/shop/pricing";
+import { type PieceSpec, neonHeight, pieceToQuery } from "@/lib/shop/pieces";
+import { type Quote, type Rates, priceFor } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { Btn } from "@/components/site/Btn";
@@ -29,6 +30,10 @@ import { PL } from "./studioCopy";
 import { SaveDesign } from "./SaveDesign";
 import type { Capture } from "./exportImage";
 import type { StudioState } from "./useStudioState";
+import { itemName } from "./WallPieces";
+
+/** one piece of the wall as the order sees it: its spec (a piece, or a mirror), its product and its price */
+type Line = { item: DesignItem; active: boolean; piece: PieceSpec | null; mirror: MirrorSpec; product: Product | null; quote: Quote };
 
 /**
  * The studio's form: the option panels it is given, then the summary, the price, the ways to
@@ -47,31 +52,46 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
 
   // opened from a product page: its catalogue price holds while the size is one it is sold in (eng D3)
-  const product = fromSlug ? products.find((p) => p.slug === fromSlug && (p.config?.type ?? null) === kind) ?? null : null;
+  const productFor = (k: string) => (fromSlug ? products.find((p) => p.slug === fromSlug && (p.config?.type ?? null) === k) ?? null : null);
+  const product = productFor(kind);
   // the promotion running now, applied as the checkout will (CON-81)
-  const quote = priceFor({ from: "studio", spec: piece ?? spec, product }, rates, useDeal());
-  const deal = quote.promotion ? { was: quote.was, promo: quote.promotion } : {};
-  const estimate = { price: quote.total, low: quote.low, high: quote.high };
-  const approx = quote.estimate ? "≈ " : "";
-  const shownPrice = usePriceCount(estimate.price);
+  const dealNow = useDeal();
+  const quote = priceFor({ from: "studio", spec: piece ?? spec, product }, rates, dealNow);
+  // every piece on the wall (CON-32), each priced on its own by priceFor, as the cart will
+  const lines: Line[] = st.wallItems.map((item, j) => {
+    const active = j === st.activeAt;
+    const p = item.piece.kind === "mirror" ? null : item.piece;
+    const m = !active && item.piece.kind === "mirror" ? mirrorSpecOf(spec, item as DesignItem & { piece: MirrorPiece }) : spec;
+    const prod = productFor(item.piece.kind);
+    return { item, active, piece: p, mirror: m, product: prod, quote: active ? quote : priceFor({ from: "studio", spec: p ?? m, product: prod }, rates, dealNow) };
+  });
+  const many = lines.length > 1;
+  // the sum of the lines, as the cart adds them up; a promotion shows on each line there
+  const sum = (f: (q: Quote) => number) => lines.reduce((n, l) => n + f(l.quote), 0);
+  const whole = { estimate: lines.some((l) => l.quote.estimate), price: sum((q) => q.total), low: sum((q) => q.low), high: sum((q) => q.high) };
+  const shown = many ? whole : { estimate: quote.estimate, price: quote.total, low: quote.low, high: quote.high };
+  const was = many ? undefined : quote.was && quote.was * quote.qty;
+  const approx = shown.estimate ? "≈ " : "";
+  const shownPrice = usePriceCount(shown.price);
   const pieceTitle = sc.types[kind];
 
-  const wall = spec.mount === "wall";
   const { glassArea, weightKg, totalKg } = measure(spec);
   const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
 
-  const rows: [string, string][] = [
-    [s.room, s.rooms[spec.room]],
-    [t.config.shape, shapeName(t, spec.shape)],
-    ...sizeRows(spec, lang),
-    [t.config.glass, t.config.glasses[spec.glass] + (spec.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (spec.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
-    [t.config.led, spec.led === "none" ? s.leds.none : `${s.leds[spec.led]}, ${s.tones[spec.tone].toLowerCase()}`],
-    [s.mount, wall ? `${s.mounts.wall}, ${s.fromFloor(spec.y)}` : s.mounts[mountKey("floor", spec.room)]],
-    [s.qty, String(spec.qty)],
+  const mirrorRows = (m: MirrorSpec): [string, string][] => [
+    [s.room, s.rooms[m.room]],
+    [t.config.shape, shapeName(t, m.shape)],
+    ...sizeRows(m, lang),
+    [t.config.glass, t.config.glasses[m.glass] + (m.bevel ? `, ${s.bevel.toLowerCase()}` : "") + (m.antifog ? `, ${t.config.fog.toLowerCase()}` : "")],
+    [t.config.led, m.led === "none" ? s.leds.none : `${s.leds[m.led]}, ${s.tones[m.tone].toLowerCase()}`],
+    [s.mount, m.mount === "wall" ? `${s.mounts.wall}, ${s.fromFloor(m.y)}` : s.mounts[mountKey("floor", m.room)]],
+    [s.qty, String(m.qty)],
   ];
+  const rows = mirrorRows(spec);
 
-  const pieceRows = (): [string, string][] => {
-    if (!piece) return rows.filter(([k]) => k !== s.room && k !== s.mount);
+  /** the summary rows of a piece, or of the mirror m when there is no piece */
+  const rowsOf = (piece: PieceSpec | null, m: MirrorSpec): [string, string][] => {
+    if (!piece) return mirrorRows(m).filter(([k]) => k !== s.room && k !== s.mount);
     switch (piece.kind) {
       case "neon": return [[pl.neon.text, piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, isTube(piece.color) || piece.color === "rgb" ? colorLabel(piece.color, lang) : `${colorLabel(piece.color, lang)} (${nearestLed(piece.color).tube.label[lang]})`], [s.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]]];
       case "art": return [[pl.art.art, piece.image ? pl.art.own : piece.art], [pl.art.size, `${piece.width} × ${piece.height} cm`], [pl.art.frame, pl.art.frames[piece.frame]]];
@@ -79,6 +99,8 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`]];
     }
   };
+
+  const pieceRows = () => rowsOf(piece, spec);
 
   const download = async () => {
     if (!shoot || exporting === "busy") return;
@@ -102,29 +124,38 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     }
   };
 
-  const addToOrder = (go: boolean) => {
-    const q = piece ? pieceToQuery(piece) : toQuery({ ...spec, qty: 1 });
-    const img = pieceImage && !pieceImage.startsWith("data:") ? pieceImage : undefined;
-    if (product && !quote.estimate) {
+  /** one piece of the wall into the cart, as its own line, priced as the summary shows it */
+  const addLine = (l: Line) => {
+    const { quote: q, product: prod } = l;
+    const k = l.item.piece.kind;
+    const promo = q.promotion ? { was: q.was, promo: q.promotion } : {};
+    if (prod && !q.estimate) {
       // the same piece the product page sells: a catalogue line, priced the same way in the cart
-      const v = product.variants.find((x) => x.id === quote.variant)!;
-      const f = product.finishes?.find((x) => x.id === quote.finish);
+      const v = prod.variants.find((x) => x.id === q.variant)!;
+      const f = prod.finishes?.find((x) => x.id === q.finish);
       cart.add({
-        kind: "product", slug: product.slug, variant: v.id, finish: f?.id, ...productLineText(product, v, f, lang), image: product.images[0]?.src,
-        qty: quote.qty, unit: quote.unit, ...deal, estimate: false, madeToOrder: product.madeToOrder, fragile: !!product.fragile,
+        kind: "product", slug: prod.slug, variant: v.id, finish: f?.id, ...productLineText(prod, v, f, lang), image: prod.images[0]?.src,
+        qty: q.qty, unit: q.unit, ...promo, estimate: false, madeToOrder: prod.madeToOrder, fragile: !!prod.fragile,
       });
-      track("studio_add", { type: kind, value: quote.total });
-      if (go) router.push(`/${lang}/commande`);
+      track("studio_add", { type: k, value: q.total });
       return;
     }
+    // the client's picture: the one in hand may come from this browser; a stored one travels, a drawn one does not
+    const own = l.piece && "image" in l.piece && l.piece.image !== "session" ? l.piece.image : undefined;
+    const shown = l.active ? pieceImage : own;
     cart.add({
-      kind: "custom", config: { type: kind, query: q }, upload: upload ?? (piece && "image" in piece && piece.image !== "session" ? piece.image : undefined),
-      title: `${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
-      detail: pieceRows().map(([, v]) => v).join(", ").slice(0, 380),
-      image: img, qty: quote.qty, unit: quote.unit, ...deal,
-      estimate: true, madeToOrder: true, fragile: kind === "mirror",
+      kind: "custom", config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
+      upload: l.active ? upload ?? own : own,
+      title: `${sc.types[k]} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
+      detail: rowsOf(l.piece, l.mirror).map(([, v]) => v).join(", ").slice(0, 380),
+      image: shown && !shown.startsWith("data:") ? shown : undefined, qty: q.qty, unit: q.unit, ...promo,
+      estimate: true, madeToOrder: true, fragile: k === "mirror",
     });
-    track("studio_add", { type: kind, value: estimate.price });
+    track("studio_add", { type: k, value: q.total });
+  };
+  // every piece on the wall goes in, each as its own line (CON-32)
+  const addToOrder = (go: boolean) => {
+    for (const l of lines) addLine(l);
     if (go) router.push(`/${lang}/commande`);
   };
 
@@ -162,7 +193,10 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
 
   const openWhatsApp = () => {
     if (!whatsapp) return;
-    const text = `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(estimate.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
+    const text = many
+      // several pieces: each one named with its price, then the sum, as the summary shows them
+      ? `${lang === "fr" ? `Bonjour, j’ai composé ce mur de ${lines.length} pièces :` : `Hello, I designed this wall of ${lines.length} pieces:`}\n${lines.map((l) => `- ${itemName(l.item, lang)} — ${l.quote.estimate ? "≈ " : ""}${mad(l.quote.total, lang)}`).join("\n")}\n${lang === "fr" ? "Total :" : "Total:"} ${approx}${mad(shown.price, lang)}\n${window.location.href}`
+      : `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(shown.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
     track("whatsapp_click", { from: "/configurateur" });
     window.location.assign(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
   };
@@ -186,22 +220,32 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         </div>
 
         <div className="studio-price">
-          <p className="tag">{quote.estimate ? sc.estimate : sc.catalogPrice}</p>
-          <p className="studio-amount-wrap" aria-live="polite" data-price={estimate.price}>
-            <Price className="studio-amount" unit={estimate.price} was={quote.was && quote.was * quote.qty} approx={quote.estimate} shown={shownPrice} lang={lang} />
+          <p className="tag">{many ? pl.many.total(lines.length) : quote.estimate ? sc.estimate : sc.catalogPrice}</p>
+          <p className="studio-amount-wrap" aria-live="polite" data-price={shown.price}>
+            <Price className="studio-amount" unit={shown.price} was={was} approx={shown.estimate} shown={shownPrice} lang={lang} />
           </p>
-          {quote.estimate
-            ? <p className="studio-note">{sc.estimateRange(mad(estimate.low, lang), mad(estimate.high, lang))}. {sc.estimateNote}</p>
-            : <p className="studio-note">{sc.catalogNote(product!.name)}</p>}
+          {many && (
+            <dl className="onwall-lines" aria-label={pl.many.each}>
+              {lines.map((l, j) => (
+                <div key={j} className={l.active ? "is-on" : undefined}>
+                  <dt>{itemName(l.item, lang)}</dt>
+                  <dd data-line-price={l.quote.total}>{l.quote.estimate ? "≈ " : ""}{mad(l.quote.total, lang)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {shown.estimate
+            ? <p className="studio-note">{sc.estimateRange(mad(shown.low, lang), mad(shown.high, lang))}. {sc.estimateNote}</p>
+            : !many && <p className="studio-note">{sc.catalogNote(product!.name)}</p>}
           {product && <p className="studio-note"><a className="link" href={`/${lang}/produit/${product.slug}`}>{sc.backTo(product.name)}</a></p>}
           <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
         </div>
 
-        <Btn type="submit" className="btn--full">{sc.order}</Btn>
+        <Btn type="submit" className="btn--full">{many ? pl.many.order : sc.order}</Btn>
         {/* on a phone the price and the button stay in reach while the options scroll */}
         <div className="studio-bar" aria-hidden="true">
-          <Price unit={estimate.price} was={quote.was && quote.was * quote.qty} approx={quote.estimate} lang={lang} />
-          <button className="btn btn--primary" type="submit" tabIndex={-1}>{sc.order}</button>
+          <Price unit={shown.price} was={was} approx={shown.estimate} lang={lang} />
+          <button className="btn btn--primary" type="submit" tabIndex={-1}>{many ? pl.many.order : sc.order}</button>
         </div>
         <div className="studio-actions">
           <Btn variant="secondary" onClick={() => addToOrder(false)}>{sc.add}</Btn>
