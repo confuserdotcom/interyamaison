@@ -139,11 +139,20 @@ export function allowedPayments(s: ShopSettings, custom: boolean): PaymentId[] {
   return paymentIds.filter((id) => s.payments[id] && !(custom && id === "cod"));
 }
 
-/** INT-7K3QXA: short, readable on the phone, no 0/O or 1/I */
-export function orderRef(rand: () => number = Math.random) {
-  const abc = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  return `INT-${Array.from({ length: 6 }, () => abc[Math.floor(rand() * abc.length)]).join("")}`;
+const REF_ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+
+/**
+ * INT-7K3QXA4M9P: readable on the phone, no 0/O or 1/I. The reference is the only key to the
+ * order page, so it comes from the crypto generator and has 10 characters: 32^10, about 10^15
+ * values (CON-213). 32 divides 256, so `byte & 31` picks every letter equally often.
+ */
+export function orderRef(bytes: (n: number) => Uint8Array = randomBytes) {
+  return `INT-${Array.from(bytes(10), (b) => REF_ABC[b & 31]).join("")}`;
 }
+
+/** The order page's address: 10 characters since CON-213, 6 before it, and those still open. */
+export const ORDER_REF = /^INT-(?:[2-9A-Z]{6}|[2-9A-Z]{10})$/;
 
 export const mad = (n: number, lang = "fr") => `${new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-FR").format(Math.round(n))} DH`;
 

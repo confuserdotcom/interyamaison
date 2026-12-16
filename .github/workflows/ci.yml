@@ -89,6 +89,11 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
             echo "SUPABASE_SERVICE_ROLE_KEY=$service"
             echo "SITE_URL=http://localhost:3112"
+            # made-up CMI keys and CMI's test gateway, so the card Pay button is drawn and pressed
+            # (CON-213). Not a secret: the e2e stops the post in the page, nothing reaches CMI.
+            echo "CMI_CLIENT_ID=600000000"
+            echo "CMI_STORE_KEY=ci-test-store-key"
+            echo "CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate"
           } >> "$GITHUB_ENV"
       - run: npm run db:seed-users
       - run: npm run test:db

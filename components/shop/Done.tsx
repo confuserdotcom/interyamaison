@@ -6,6 +6,7 @@ import { dueNow } from "@/lib/shop/dueNow";
 import { type CartLine, type Totals, mad, orderMessage } from "@/lib/shop/order";
 import type { PaymentId, ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
+import { CardPay } from "./CardPay";
 import { SNAPSHOT } from "./Checkout";
 import { LineList } from "./CartView";
 
@@ -15,9 +16,10 @@ export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; paymen
 const noSub = () => () => {};
 const readSnap = () => { try { return sessionStorage.getItem(SNAPSHOT); } catch { return null; } };
 
-export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
+/** `cardPay`: the server can take this order's card payment now; the CMI form itself is only built on Pay (CON-213) */
+export function Done({ lang, s, refId, order, cardPay, whatsapp, paid }: {
   lang: Locale; s: ShopSettings; refId: string; order: OrderView | null;
-  cmi: { action: string; fields: Record<string, string> } | null; whatsapp: string | null; paid?: "1" | "0";
+  cardPay: boolean; whatsapp: string | null; paid?: "1" | "0";
 }) {
   const t = shopCopy[lang];
   const raw = useSyncExternalStore(noSub, readSnap, () => null);
@@ -84,12 +86,9 @@ export function Done({ lang, s, refId, order, cmi, whatsapp, paid }: {
                 {o.payment === "paypal" && <div><dt>EUR</dt><dd>≈ {Math.ceil(due / s.paypal.eurRate)} €</dd></div>}
               </dl>
               {["transfer", "cashplus", "wafacash"].includes(o.payment) && <p className="done-note">{pi.sendProof}</p>}
-              {o.payment === "card" && (cmi ? (
-                <form method="post" action={cmi.action}>
-                  {Object.entries(cmi.fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-                  <button className="btn btn--primary">{t.done.payNow} — {mad(due, lang)}</button>
-                </form>
-              ) : <p className="done-note">{pi.cardSoon}</p>)}
+              {o.payment === "card" && (cardPay
+                ? <CardPay lang={lang} refId={refId} label={`${t.done.payNow} — ${mad(due, lang)}`} />
+                : <p className="done-note">{pi.cardSoon}</p>)}
               {o.payment === "paypal" && (s.paypal.link ? <a className="btn btn--primary" href={`${s.paypal.link.replace(/\/$/, "")}/${Math.ceil(due / s.paypal.eurRate)}EUR`} rel="noopener">{t.done.payNow}</a> : <p className="done-note">{pi.paypalSoon}</p>)}
               {o.payment === "showroom" && <p className="done-note">{pi.showroom}</p>}
               {o.payment === "cod" && <p className="done-note">{pi.cod}</p>}

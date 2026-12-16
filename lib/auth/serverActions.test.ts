@@ -22,6 +22,9 @@ const OPEN: Record<string, Record<string, string>> = {
     placeOrder: "public checkout: zod input, honeypot, every price recomputed on the server (priceLine), 5 orders per address and 300 overall per hour (order_rate)",
     saveAbandoned: "public: stores a lead only, 10 leads per address and 2000 overall per hour (lead_rate), silently skipped when limited",
   },
+  "app/[lang]/commande/[ref]/actions.ts": {
+    startCardPay: "the client's Pay button: the order reference is the key (10 random characters), 60 order pages and presses per address per hour (orderPageAllowed), writes nothing, returns the CMI form for what is owed now (CON-213)",
+  },
   "app/[lang]/leads.ts": { sendLead: "public contact form: zod input, honeypot, 10 leads per address and 2000 overall per hour (lead_rate)" },
   "app/actions/design.ts": {
     saveDesign: "public studio save: zod input, no price stored, 30 per address and 2000 overall per hour (save_design)",

@@ -3,7 +3,7 @@ import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
 import { formToValues, parseProduct, toValues } from "@/lib/admin/productForm";
 import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
 import { SEED_PRODUCTS, categoryIds } from "./catalog";
-import { type CartLine, allowedPayments, orderRef, priceLine, totals } from "./order";
+import { type CartLine, ORDER_REF, allowedPayments, orderRef, priceLine, totals } from "./order";
 import { defaultPiece, pieceFromQuery, pieceToQuery } from "./pieces";
 import { DEFAULT_RATES, mirrorEstimate, pieceEstimate, roundPrice } from "./pricing";
 import { DEFAULT_SETTINGS, mergeDeep } from "./settings";
@@ -120,8 +120,19 @@ describe("orders", () => {
     expect(totals(glass, "oujda", s).delivery).toBe(0);
     expect(totals(glass, "maroc", s).delivery).toBe(150 + s.fragileExtra);
   });
-  it("makes readable references", () => {
-    expect(orderRef()).toMatch(/^INT-[2-9A-Z]{6}$/);
+  it("makes long references from the crypto generator, readable on a phone (CON-213)", () => {
+    const refs = Array.from({ length: 200 }, () => orderRef());
+    for (const r of refs) expect(r).toMatch(/^INT-[2-9A-HJ-NP-Z]{10}$/);
+    expect(new Set(refs).size).toBe(200);
+    // every byte lands on one of the 32 letters: 32 divides 256, so none is more likely
+    expect(orderRef(() => Uint8Array.from([0, 31, 32, 255, 64, 1, 2, 3, 4, 5]))).toBe("INT-2Z2Z234567");
+  });
+  it("opens the page for new and for old references only", () => {
+    expect(ORDER_REF.test(orderRef())).toBe(true);
+    expect(ORDER_REF.test("INT-7K3QXA")).toBe(true);
+    for (const bad of ["INT-7K3QX", "INT-7K3QXA4", "INT-7K3QXA4M9P2", "int-7k3qxa", "INT-7K3QXa", "INT-7K3QXA4M9P/x", "X-INT-7K3QXA"]) {
+      expect(ORDER_REF.test(bad)).toBe(false);
+    }
   });
 });
 
