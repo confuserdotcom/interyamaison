@@ -10,11 +10,13 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
 import { isTemplate, stationCopies } from "@/lib/stations";
+import { aside } from "@/lib/wallAside";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 import { JapandiLiving, JapandiShell } from "./japandi";
 import { MinimalLiving, MinimalShell } from "./minimal";
 import { RiadLiving, RiadShell } from "./riad";
+import { ClothesRail, FoldedShelf, RAIL_HALF, SHELF_HALF } from "./shopWall";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
 // hangs on the wall at z = 0 and reflects what is behind the camera, so each room is
@@ -819,9 +821,20 @@ function Salon({ xs, clear = 0, dress = null, onSet, ...props }: SetProps & { xs
   );
 }
 
-function Shop(props: SetProps) {
+/** Where the mirror wall's furniture may stand, best first, in m: seen in the first view, else further out (CON-201). */
+const SHOP_WALL = [
+  { at: [1.7, -1.7, 2.05, -2.05, 2.2, -2.2], half: RAIL_HALF },
+  { at: [-1.15, -1.6, -2.3, 1.25, 2.3], half: SHELF_HALF },
+];
+
+/**
+ * The shop. xs: centre of each mirror on the mirror wall, half: half a mirror's width, in m. The
+ * rail and the shelf on that wall step aside for the mirrors, or hide when no room is left.
+ */
+function Shop({ xs, half, ...props }: SetProps & { xs: number[]; half: number }) {
   const { W } = useRoomSize();
   const clothes = [C.blush, C.sky, C.butter, C.sage, C.white, C.ink];
+  const [rail, shelf] = useMemo(() => aside(SHOP_WALL, xs.map((x) => ({ x, half })), W), [xs, half, W]);
   return (
     <WithSet
       {...props}
@@ -840,11 +853,9 @@ function Shop(props: SetProps) {
         </>
       }
     >
-      {/* clothes rail on the mirror wall */}
-      <Cyl at={[2.05, 1.6, 0.3]} r={0.014} h={1.5} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
-      <Cyl at={[1.32, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
-      <Cyl at={[2.78, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
-      {clothes.map((color, i) => <Box key={i} at={[1.5 + i * 0.22, 1.16, 0.3]} size={[0.05, 0.8 - (i % 3) * 0.12, 0.42]} color={color} />)}
+      {/* on the mirror wall, wherever the mirrors leave room */}
+      {rail !== null && <ClothesRail x={rail} />}
+      {shelf !== null && <FoldedShelf x={shelf} />}
       <Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} />
       {/* fitting room curtain at the back */}
       <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
@@ -870,11 +881,11 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
 
 /**
  * The room around the mirror. xs: centre of each mirror, in metres; clear: half a mirror's width,
- * in metres, when it stands on the furniture (0 when it hangs). setUrl: the room's real
+ * in metres, when it stands on the furniture (0 when it hangs); half: half its width, in metres, either way. setUrl: the room's real
  * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
  */
-export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, setUrl = null, onSet }: {
-  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; setUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, half = 0.5, setUrl = null, onSet }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; onSet?: (shown: boolean) => void;
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
@@ -893,7 +904,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
       {room === "office" && <Office set={set} onSet={onSet} dress={dress} />}
       {room === "salon" && <Salon xs={xs} clear={clear} set={set} onSet={onSet} dress={dress} />}
-      {room === "shop" && <Shop set={set} onSet={onSet} />}
+      {room === "shop" && <Shop xs={xs} half={half} set={set} onSet={onSet} />}
     </Shell>
     </DecorCtx.Provider>
     </LightCtx.Provider>
