@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { CheckCheck, Image as ImageIcon, Inbox, LifeBuoy, type LucideIcon, MessageCircle, Phone, ShoppingBag, Sparkles, Star, Undo2 } from "lucide-react";
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader, useNarrowList } from "@/components/admin/ui";
 import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import type { InboxKind } from "@/lib/admin/inbox";
 import { type T, translator } from "@/lib/admin/i18n";
@@ -124,6 +124,7 @@ function Who({ it, now, t }: { it: InboxRowItem; now: Date; t: T }) {
   const I = KINDS[it.kind].icon;
   const e164 = it.phone ? toE164(it.phone) : null;
   const unanswered = it.kind === "request" && it.status === "new" && !it.late;
+  const narrow = useNarrowList();
   // the e2e scripts and Today's links find a request by its number
   const hook = it.kind === "request" ? { "data-request": it.ref! } : { "data-inbox-item": it.key };
   return (
@@ -136,7 +137,7 @@ function Who({ it, now, t }: { it: InboxRowItem; now: Date; t: T }) {
           {(unanswered || it.late) && <span className="size-2 shrink-0 rounded-full bg-[var(--color-icon-error)]" role="img" aria-label={t("Sans réponse")} />}
           <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{it.who || t("Sans nom")}</span>
           <span className="sr-only">, {t(KINDS[it.kind].label)}</span>
-          <span className="md:hidden"><Waited it={it} now={now} t={t} /></span>
+          <span className={narrow ? undefined : "md:hidden"}><Waited it={it} now={now} t={t} /></span>
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-normal text-[var(--color-text-secondary)]">
           {it.ref && <span className="whitespace-nowrap tabular-nums">{it.ref}</span>}

@@ -3,12 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Heading } from "@astryxdesign/core/Heading";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
-import { ArrowLeft, ChevronDown, LoaderCircle, MessageCircle, Send, WifiOff } from "lucide-react";
+import { ArrowLeft, ChevronDown, LoaderCircle, Maximize2, MessageCircle, Send, WifiOff, X } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
 import { useKitLang } from "@/lib/admin/lang-context";
 import { ActionMenu, type ActionMenuItem } from "./ActionMenu";
 import { cardLook, primaryLook, quietLook } from "./looks";
 import { type KitLang, kitText } from "./strings";
+import { usePane } from "./SplitView";
 import { useOnline } from "./useOnline";
 
 /** one button of a record's header: a link (`href`) or an action (`onSelect`) */
@@ -31,6 +32,8 @@ export type RecordAction = {
     }
   | { onSelect: () => void; href?: never; external?: never }
 );
+
+const paneLink = "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-element)] text-sm text-[var(--color-text-secondary)] no-underline outline-none hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]";
 
 const dataAttrs = (data?: Record<string, string>) => Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
 
@@ -186,10 +189,18 @@ export function RecordLayout({
   const lang = useKitLang(forcedLang);
   const hasMenu = !!menu?.length;
   const hasSend = !!send?.length;
+  // beside its list (CON-185) the record has less room: the rail waits for a wider pane
+  const pane = usePane();
   return (
     <div className="@container w-full min-w-0" data-record-layout>
       <OfflineBanner lang={lang} />
       <header className="flex flex-col gap-1 pb-4 sm:pb-6" data-record-header>
+        {pane ? (
+          <div className="flex items-center gap-4 text-sm text-[var(--color-text-secondary)]" data-record-pane>
+            <button type="button" onClick={pane.close} className={paneLink} data-split-close><X aria-hidden size={16} className="shrink-0" />{kitText(lang).close}</button>
+            <Link href={pane.full} className={paneLink} data-split-full><Maximize2 aria-hidden size={14} className="shrink-0" />{kitText(lang).openPage}</Link>
+          </div>
+        ) : (
         <Link
           href={back.href}
           className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-[var(--radius-element)] text-sm text-[var(--color-text-secondary)] no-underline outline-none hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9"
@@ -198,9 +209,10 @@ export function RecordLayout({
           <ArrowLeft aria-hidden size={16} className="shrink-0" />
           {back.label}
         </Link>
+        )}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <Heading level={1} className="min-w-0 [overflow-wrap:anywhere]">{title}</Heading>
+            <Heading level={pane ? 2 : 1} tabIndex={-1} className="min-w-0 outline-none [overflow-wrap:anywhere]" data-record-title>{title}</Heading>
             {status}
           </div>
           {(primary || secondary || hasSend || hasMenu) && (
@@ -214,7 +226,7 @@ export function RecordLayout({
         </div>
         {intro && <div className="flex min-w-0 flex-col gap-2 pt-2" data-record-intro>{intro}</div>}
       </header>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:@min-[40rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[40rem]:gap-6">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-4", pane ? "@min-[56rem]:grid-cols-[minmax(0,1fr)_20rem] @min-[56rem]:gap-6" : "lg:@min-[40rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[40rem]:gap-6")}>
         <aside
           aria-label={factsLabel ?? kitText(lang).facts}
           className={cn(
@@ -223,13 +235,15 @@ export function RecordLayout({
             "grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-3 @min-[40rem]:grid-cols-[repeat(3,minmax(0,1fr))]",
             // the rail: one column on the right that stays in view under the top bar, and scrolls on
             // its own when it is taller than the window
-            "lg:@min-[40rem]:sticky lg:@min-[40rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] lg:@min-[40rem]:col-start-2 lg:@min-[40rem]:row-start-1 lg:@min-[40rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] lg:@min-[40rem]:grid-cols-[minmax(0,1fr)] lg:@min-[40rem]:gap-y-4 lg:@min-[40rem]:overflow-y-auto",
+            pane
+              ? "@min-[56rem]:sticky @min-[56rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] @min-[56rem]:col-start-2 @min-[56rem]:row-start-1 @min-[56rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] @min-[56rem]:grid-cols-[minmax(0,1fr)] @min-[56rem]:gap-y-4 @min-[56rem]:overflow-y-auto"
+              : "lg:@min-[40rem]:sticky lg:@min-[40rem]:top-[calc(var(--_app-shell-header-height,0px)+1rem)] lg:@min-[40rem]:col-start-2 lg:@min-[40rem]:row-start-1 lg:@min-[40rem]:max-h-[calc(100dvh-var(--_app-shell-header-height,0px)-2rem)] lg:@min-[40rem]:grid-cols-[minmax(0,1fr)] lg:@min-[40rem]:gap-y-4 lg:@min-[40rem]:overflow-y-auto",
           )}
           data-record-facts
         >
           {facts}
         </aside>
-        <div className="flex min-w-0 flex-col gap-4 lg:@min-[40rem]:col-start-1 lg:@min-[40rem]:row-start-1" data-record-main>
+        <div className={cn("flex min-w-0 flex-col gap-4", pane ? "@min-[56rem]:col-start-1 @min-[56rem]:row-start-1" : "lg:@min-[40rem]:col-start-1 lg:@min-[40rem]:row-start-1")} data-record-main>
           {children}
         </div>
       </div>

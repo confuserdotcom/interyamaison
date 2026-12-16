@@ -8,7 +8,10 @@ import { requireCan } from "@/lib/auth/session";
 import { ATELIER_COLS, type AtelierRow, WEB_COLS, type WebRow, fromAtelier, fromWeb } from "@/lib/orders/list";
 import { groupOrders, legacyOrdersQuery, orderTotals, ordersView, selectOrders, toItem } from "@/lib/orders/view";
 import { supabaseServer } from "@/lib/supabase/server";
+import { SplitView } from "@/components/admin/ui";
+import { ORDER_NUMBER, RECORD, RECORD_TAB } from "@/lib/admin/split";
 import { TableKeys } from "../TableKeys";
+import { OrderRecordPage } from "./[number]/record";
 import { OrdersBulk, type PlannableOrder } from "./OrdersBulk";
 import { OrdersView } from "./OrdersView";
 
@@ -46,6 +49,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   const web = (w.data ?? []) as unknown as WebRow[];
 
   const today = todayLocal();
+  const number = params.get(RECORD);
+  const t = await adminT();
   const all = [...atelier.map(fromAtelier), ...web.map(fromWeb)].map((r) => toItem(r, today));
   const items = selectOrders(all, query);
   const sections = groupOrders(items, query.group);
@@ -75,13 +80,11 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <TableKeys />
-      {ready.length > 0 ? (
-        <OrdersBulk orders={ready} today={today} lang={lang}>
-          {view}
-        </OrdersBulk>
-      ) : (
-        view
-      )}
+      <SplitView
+        kind="order" lang={lang}
+        record={number && ORDER_NUMBER.test(number) ? <OrderRecordPage key={number} number={number} missing={<p className="alert alert-bad" role="alert" data-split-missing>{t("Fiche {n} introuvable.", { n: number })}</p>} asked={params.get(RECORD_TAB) ?? undefined} /> : null}
+        list={ready.length > 0 ? <OrdersBulk orders={ready} today={today} lang={lang}>{view}</OrdersBulk> : view}
+      />
     </>
   );
 }

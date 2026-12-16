@@ -166,6 +166,7 @@ export const INBOX: Record<string, string> = {
   "Particulier": "Private client",
   "Bloqué": "Blocked",
   "Autres demandes": "Other requests",
+  "Réponse notée": "Reply noted",
   "Aucun rappel prévu": "No call-back planned",
   "Notes sur le client": "Notes about the client",
   "{name} (moi)": "{name} (me)",
