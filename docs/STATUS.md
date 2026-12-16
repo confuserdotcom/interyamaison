@@ -10,7 +10,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 
 ## Live database
 
-The live database ("Interya") has every migration in `main`, up to `20261223000001_shop_cmi_payment` (CON-192), checked with `supabase migration list` on 2026-12-15: 53 of 53, nothing live-only. `20261222000001_shop_forms_rate` (CON-100) went out the same day; it had been merged without being applied. The demo database was not changed: its history has diverged from `main` (6 demo-only versions, 29 missing; CON-54).
+The live database ("Interya") has every migration in `main`, up to `20261225000001_web_payments_ledger` (CON-52). The last two, `20261224000001_private_client_photos` (CON-209) and `20261225000001`, were applied on 2026-12-16 with the owner's yes, after a dry run that listed only them; `supabase migration list` shows both columns for every row. The demo database was not changed: its migration history has diverged from `main` (6 versions from 2026-12-05/06 that `main` does not have, CON-54).
 
 ## Next, in order
 
