@@ -150,9 +150,10 @@ check(avPdf?.head === "%PDF-", `${tag} cancel: the credit note has its PDF`);
 
 // ---- the month's list and exports
 const month = new Date().toISOString().slice(0, 7);
-await m.go(`${base}/admin/invoices`);
+await m.go(`${base}/admin/invoices?q=${on}`);
 check(await m.wait(`document.querySelector('[data-month]')?.dataset.month === '${month}'`), `${tag} list: opens on this month`);
 check(await m.ev(`!!document.querySelector('[data-invoice-row="${fn}"]') && !!document.querySelector('[data-invoice-row="${av}"]')`), `${tag} list: the invoice and its credit note`);
+check(await m.ev(`document.querySelector('[data-invoice-row="${fn}"]').closest('[data-view-section]').dataset.viewSection === "cancelled"`), `${tag} list: the invoice is under "Annulées"`);
 check(await m.ev(`!!document.querySelector('nav a[href="/admin/invoices"][aria-current="page"]')`), `${tag} list: Factures is in the sales menu`);
 await screen(m, "invoice list");
 // the month's exports are the owner's and the accountant's (export); the manager sees no button and is refused
@@ -177,6 +178,7 @@ check(z?.type === "application/zip" && z.head.startsWith("PK"), `${tag} zip: a Z
 const bad = await fetchHead(o, "/admin/invoices/export?mois=2026-13");
 o.close();
 check(bad?.status === 400, `${tag} export: a bad month is refused (${bad?.status})`);
+// an old link, from before the filters (CON-174)
 await m.go(`${base}/admin/invoices?mois=2001-01`);
 check(await m.wait("!!document.querySelector('[data-invoices-empty]')"), `${tag} list: an empty month says so`);
 

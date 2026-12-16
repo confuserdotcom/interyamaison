@@ -77,6 +77,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:visits` | Measure visits and the calendar |
 | `npm run e2e:stock` | Suppliers, materials, reservations |
 | `npm run e2e:invoices` | Invoices |
+| `npm run e2e:invoices-view` | The Invoices list (CON-174): what each invoice still owes by the payments ledger, filters, groups, totals per section, reload, old links, and what the accountant sees; desk in French, phone in English |
+| `npm run e2e:quotes-view` | The Quotes list (CON-174): one section per state with its count and total, filters, sort, reload, a client's own quotes, old links; desk in French, phone in English |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
