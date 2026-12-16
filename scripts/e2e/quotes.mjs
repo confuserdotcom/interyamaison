@@ -205,7 +205,8 @@ check(await b.wait(`document.querySelector('[data-step-form]')?.offsetParent !==
 
 // ---- lists
 await b.go(`${base}/admin/orders`);
-check(await b.ev(`document.querySelector('[data-order-number="${order}"]')?.closest('[data-view-section]')?.dataset.viewSection === "open"`), `${tag} orders: the order is in "En cours"`);
+// wait, as for the quotes list below: on a busy machine the list can still be streaming in (CON-232)
+check(await b.wait(`document.querySelector('[data-order-number="${order}"]')?.closest('[data-view-section]')?.dataset.viewSection === "open"`), `${tag} orders: the order is in "En cours"`);
 check(await b.ev(`!!document.querySelector('nav a[href="/admin/orders"][aria-current="page"]')`), `${tag} orders: the menu shows where we are`);
 await screenRules(b, "orders");
 await b.go(`${base}/admin/quotes?q=${q1}`);
