@@ -2,8 +2,10 @@
 import { readFileSync } from "node:fs";
 import { sleep } from "./browser.mjs";
 import { totp } from "./totp.mjs";
+import { devRootId } from "../db/dev-root-id.mjs";
 
-export const devRoot = () => JSON.parse(readFileSync(new URL("../db/.dev-root.json", import.meta.url), "utf8"));
+/** the dev root this session signs in as: the shared one, or its own when DEV_ROOT is set (CON-123) */
+export const devRoot = () => JSON.parse(readFileSync(new URL(`../db/${devRootId(process.env.DEV_ROOT).file}`, import.meta.url), "utf8"));
 
 /** a code from a 30 s window no earlier login used, so the server never sees a replay */
 let lastWindow = 0;
