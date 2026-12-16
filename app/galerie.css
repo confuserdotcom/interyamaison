@@ -1283,6 +1283,25 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .pay-card[data-off] { opacity: 0.45; cursor: not-allowed; }
 .pay-card[data-off] input { cursor: not-allowed; }
 
+/* checkout (CON-225): payment choices side by side, the card step, help, the phone's total bar */
+.pay-cards--side { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.co-card { display: grid; gap: 12px; padding: clamp(20px, 2.4vw, 28px); background: var(--paper); border: 1px solid var(--line); border-left: 2px solid var(--zellige); }
+.co-card p { margin: 0; font-size: 0.9375rem; line-height: 1.55; }
+.co-card-title { margin: 0; font: 500 1.0625rem/1.3 var(--font-text), system-ui, sans-serif; }
+.co-card-now { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.co-card-marks { display: flex; flex-wrap: wrap; gap: 8px; }
+.co-mark { display: inline-grid; place-items: center; min-width: 64px; height: 32px; padding: 0 10px; border: 1px solid var(--line); background: var(--bg); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; color: var(--ink); }
+.co-known { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: 0.9375rem; color: var(--muted); }
+.co-notyou { min-height: 44px; padding: 0; border: 0; background-color: transparent; font: inherit; color: var(--ink); cursor: pointer; background-size: 100% 1px; }
+.co-remember { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: center; min-height: 44px; font-size: 0.9375rem; cursor: pointer; }
+.co-remember input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+.co-help { display: grid; gap: 4px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.co-help p { margin: 0; }
+.co-help-links { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.co-help-links .link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.co-send { font-variant-numeric: tabular-nums; }
+.co-bar { display: none; }
+
 .done { display: grid; gap: clamp(48px, 6vw, 96px); }
 .done-head { display: grid; justify-items: center; gap: 20px; text-align: center; }
 .done-head > [data-reveal] { width: min(100%, 720px); }
@@ -1308,6 +1327,12 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
   .cart-grid > .lines, .checkout-main, .cart-sum, .checkout-sum { grid-column: 1 / -1; }
   .cart-sum, .checkout-sum { position: static; }
   .done-grid { grid-template-columns: 1fr; }
+  /* on a phone the total and the send button stay at hand at the bottom of the screen */
+  .checkout { padding-bottom: 96px; }
+  .co-bar { position: fixed; inset: auto 0 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--gutter, 16px) calc(12px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); }
+  .co-bar-total { display: grid; margin: 0; font-size: 0.8125rem; color: var(--muted); }
+  .co-bar-total b { font: 400 1.375rem/1.1 var(--font-display), Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .co-bar .btn { flex: 0 1 auto; min-height: 52px; }
 }
 @media (max-width: 600px) {
   .field-row, .field-row--3 { grid-template-columns: 1fr; }
@@ -1472,7 +1497,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .price--deal .price-was { color: var(--muted); text-decoration-thickness: 1px; font-size: 0.8em; }
 .price--deal .price-badge {
   display: inline-block; padding: 2px 6px; background: var(--zellige); color: var(--paper);
-  font: 500 0.6875rem/1.3 var(--font-text, inherit); letter-spacing: 0.04em; vertical-align: 0.2em; white-space: nowrap;
+  font: 500 0.6875rem/1.3 var(--font-text), system-ui, sans-serif; letter-spacing: 0.04em; vertical-align: 0.2em; white-space: nowrap;
 }
 .buy-price.price--deal .price-badge, .studio-amount.price--deal .price-badge { font-size: 0.75rem; vertical-align: 0.6em; }
 .promo-banner { background: var(--cedar); color: var(--tadelakt); font-size: 0.875rem; }

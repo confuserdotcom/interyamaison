@@ -1,10 +1,11 @@
 "use client";
-import { Lock } from "lucide-react";
+import { Lock, MessageCircle, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
 import { Btn } from "@/components/site/Btn";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
+import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { shopCopy } from "@/lib/shop/copy";
 import { allowedPayments, mad, totals } from "@/lib/shop/order";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
@@ -16,9 +17,22 @@ import { LineList } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
-type Err = Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>>;
+type Err = Partial<Record<ContactField | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>>;
+type Values = Record<ContactField, string>;
 
-export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null }) {
+const BLANK: Values = { name: "", phone: "", email: "", city: "Oujda", address: "" };
+
+// the returning client's details, read after hydration so the server and the first paint agree
+const noSub = () => () => {};
+const readKept = () => { try { return localStorage.getItem(RETURNING); } catch { return null; } };
+
+/**
+ * The checkout (CON-225): one calm page, phone first. Fields are checked with the server's own
+ * rules when the client leaves them, then as they type; a returning client finds their details
+ * filled in (this device only); the card choice says plainly what happens at the CMI. Prices come
+ * from useLivePrices and totals(), never computed here.
+ */
+export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null; phone: string | null }) {
   const t = shopCopy[lang];
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
@@ -29,8 +43,10 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
   const [payment, setPayment] = useState<PaymentId>("cod");
   const pay = allowed.includes(payment) ? payment : allowed[0];
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<Err>({});
-  const savedPhone = useRef("");
+  const [serverErr, setServerErr] = useState<Err>({});
+  const [forgot, setForgot] = useState(false);
+  const kept = useSyncExternalStore(noSub, readKept, () => null);
+  const known = forgot ? null : readReturning(kept);
   const started = useRef(false);
   const router = useRouter();
 
@@ -44,63 +60,42 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
   }
 
   const zoneObj = s.zones.find((z) => z.id === zone)!;
+  const card = pay === "card";
+  const nowAmount = tot.deposit > 0 ? tot.deposit : tot.total;
 
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const input = {
-      lines, zone, payment: pay, lang,
-      name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), email: String(f.get("email") ?? ""),
-      city: String(f.get("city") ?? ""), address: String(f.get("address") ?? ""), note: String(f.get("note") ?? ""),
-      website: String(f.get("website") ?? "") || undefined,
-    };
-    const local: Err = {};
-    if (input.name.trim().length < 2) local.name = true;
-    if (!/^\+?[\d\s.-]{8,20}$/.test(input.phone.trim())) local.phone = true;
-    if (input.city.trim().length < 2) local.city = true;
-    setErr(local);
-    if (Object.keys(local).length) return;
+  const notYou = () => {
+    try { localStorage.removeItem(RETURNING); } catch { /* nothing kept */ }
+    setForgot(true);
+  };
+
+  const submit = async (v: Values, remember: boolean, website: string, note: string) => {
+    const input = { lines, zone, payment: pay, lang, ...v, note, website: website || undefined };
     setBusy(true);
     const r = await placeOrder(input).catch(() => ({ ok: false as const, errors: { server: true as const } }));
     if (!r.ok) {
-      setErr(r.errors);
+      setServerErr(r.errors);
       setBusy(false);
       return;
     }
-    try { sessionStorage.setItem(SNAPSHOT, JSON.stringify({ ...r, name: input.name, zone })); } catch { /* the page still shows the essentials */ }
+    try {
+      if (remember) localStorage.setItem(RETURNING, returningJson(v as Returning));
+      else localStorage.removeItem(RETURNING);
+    } catch { /* a private window keeps nothing */ }
+    try { sessionStorage.setItem(SNAPSHOT, JSON.stringify({ ...r, name: v.name, zone })); } catch { /* the page still shows the essentials */ }
     track("order_submit", { value: r.totals.total, payment: r.payment, custom: r.totals.custom });
     cart.clear();
     router.push(`/${lang}/commande/${r.ref}`);
   };
 
-  return (
-    <form className="grid checkout" onSubmit={submit} noValidate
-      onFocus={() => { if (!started.current) { started.current = true; track("checkout_start", { value: tot.total }); } }}>
-      <div className="checkout-main">
-        <fieldset className="co-block">
-          <legend className="co-title">{c.you}</legend>
-          <div className="field-row">
-            <label className="field"><span>{c.name}</span><input name="name" autoComplete="name" required aria-invalid={err.name || undefined} />{err.name && <em className="form-error" role="alert">{c.errors.name}</em>}</label>
-            <label className="field">
-              <span>{c.phone}</span>
-              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" required aria-invalid={err.phone || undefined}
-                onBlur={(e) => {
-                  const v = e.currentTarget.value.trim();
-                  if (/^\+?[\d\s.-]{8,20}$/.test(v) && v !== savedPhone.current) {
-                    savedPhone.current = v;
-                    saveAbandoned({ phone: v, name: (e.currentTarget.form?.elements.namedItem("name") as HTMLInputElement | null)?.value, summary: lines.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {});
-                  }
-                }} />
-              {err.phone && <em className="form-error" role="alert">{c.errors.phone}</em>}
-            </label>
-          </div>
-          <div className="field-row">
-            <label className="field"><span>{c.city}</span><input name="city" autoComplete="address-level2" defaultValue="Oujda" required aria-invalid={err.city || undefined} />{err.city && <em className="form-error" role="alert">{c.errors.city}</em>}</label>
-            <label className="field"><span>{c.email}</span><input name="email" type="email" autoComplete="email" /></label>
-          </div>
-          <label className="field"><span>{c.address}</span><input name="address" autoComplete="street-address" aria-describedby="addr-help" /><small id="addr-help">{c.addressHelp}</small></label>
-        </fieldset>
+  const sendLabel = busy ? c.sending : card ? `${c.submit} · ${mad(nowAmount, lang)}` : c.submit;
+  const shownErr = serverErr.rate || serverErr.server || serverErr.lines || serverErr.gone || serverErr.unsaved;
 
+  return (
+    <Form key={known ? "known" : "new"} initial={known ? { ...known, email: "" } : BLANK} known={!!known} lang={lang} busy={busy} onSend={submit}
+      onStart={() => { if (!started.current) { started.current = true; track("checkout_start", { value: tot.total }); } }}
+      onPhone={(p, name) => saveAbandoned({ phone: p, name, summary: lines.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {})}
+      notYou={notYou} serverErr={serverErr}
+      middle={<>
         <fieldset className="co-block">
           <legend className="co-title">{c.zone}</legend>
           <div className="pay-cards">
@@ -111,38 +106,48 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
               </label>
             ))}
           </div>
-          {err.zone && <p className="form-error" role="alert">{c.errors.zone}</p>}
+          {serverErr.zone && <p className="form-error" role="alert">{c.errors.zone}</p>}
         </fieldset>
 
         <fieldset className="co-block">
           <legend className="co-title">{c.pay}</legend>
           {tot.custom && <p className="co-note">{c.codDisabled}</p>}
-          <div className="pay-cards">
+          <div className="pay-cards pay-cards--side">
             {paymentIds.filter((id) => s.payments[id]).map((id) => {
               const ok = allowed.includes(id);
               return (
-                <label key={id} className="pay-card" data-off={!ok || undefined}>
+                <label key={id} className="pay-card" data-off={!ok || undefined} data-pay={id}>
                   <input type="radio" name="payment" value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
                   <span><b>{t.pay[id].t}</b><i>{t.pay[id].d}</i></span>
                 </label>
               );
             })}
           </div>
-          {pay === "card" && <p className="co-note"><Lock aria-hidden="true" strokeWidth={1.25} className="inline-ic" /> {c.secure}</p>}
-          {err.payment && <p className="form-error">{c.errors.server}</p>}
+          {card && (
+            <section className="co-card" aria-labelledby="co-card-h" data-card-step>
+              <h3 id="co-card-h" className="co-card-title"><Lock aria-hidden="true" strokeWidth={1.5} className="inline-ic" /> {c.card.title}</h3>
+              <p>{c.card.cmi}</p>
+              <p>{c.card.next}</p>
+              <p className="co-card-now">{tot.deposit > 0 ? c.card.deposit(mad(tot.deposit, lang), mad(tot.balance, lang)) : c.card.full(mad(tot.total, lang))}</p>
+              <p className="co-card-marks"><span className="sr-only">{c.card.marks} : </span>
+                <span className="co-mark" aria-hidden="true">VISA</span>
+                <span className="co-mark" aria-hidden="true">Mastercard</span>
+                <span className="co-mark" aria-hidden="true">CMI</span>
+                <span className="sr-only">Visa, Mastercard, CMI</span>
+              </p>
+              {allowed.some((id) => id !== "card") && <p className="co-note">{c.card.other}</p>}
+            </section>
+          )}
+          {serverErr.payment && <p className="form-error">{c.errors.server}</p>}
         </fieldset>
-
-        <label className="field"><span>{c.note}</span><textarea name="note" rows={2} /></label>
-        <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
-      </div>
-
-      <aside className="checkout-sum">
+      </>}
+      aside={<>
         <h2 className="sum-title">{c.summary}</h2>
         <LineList lines={lines} lang={lang} editable={false} />
         <dl>
           <div><dt>{t.cart.subtotal}</dt><dd>{mad(tot.subtotal, lang)}</dd></div>
           <div><dt>{t.cart.delivery}</dt><dd>{zoneObj.id === "abroad" ? t.cart.quoted : tot.delivery ? mad(tot.delivery, lang) : t.cart.free}</dd></div>
-          <div className="sum-total"><dt>{t.cart.total}</dt><dd>{tot.estimate ? "≈ " : ""}{mad(tot.total, lang)}</dd></div>
+          <div className="sum-total"><dt>{t.cart.total}</dt><dd data-total={tot.total}>{tot.estimate ? "≈ " : ""}{mad(tot.total, lang)}</dd></div>
           {tot.deposit > 0 && (
             <>
               <div className="sum-dep"><dt>{t.cart.deposit} ({Math.round(s.depositPct * 100)} %)</dt><dd>{mad(tot.deposit, lang)}</dd></div>
@@ -151,13 +156,116 @@ export function Checkout({ lang, s, products, whatsapp }: { lang: Locale; s: Sho
           )}
         </dl>
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
-        {(err.rate || err.server || err.lines || err.gone || err.unsaved) && (
-          <p className="form-error" role="alert"><WaLinked text={err.rate ? c.errors.rate : err.gone ? c.errors.gone : err.lines ? c.errors.lines : err.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>
+        {shownErr && (
+          <p className="form-error" role="alert"><WaLinked text={serverErr.rate ? c.errors.rate : serverErr.gone ? c.errors.gone : serverErr.lines ? c.errors.lines : serverErr.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>
         )}
+        <button className="btn btn--primary co-send" disabled={busy}>{sendLabel}</button>
+        <p className="sum-note">{card ? c.cardAfter : c.noCharge}</p>
+        <Help lang={lang} whatsapp={whatsapp} phone={phone} />
+      </>}
+      bar={<>
+        {/* With a card, the bar shows what the bank is asked for now, not the whole order. */}
+        <p className="co-bar-total">{card
+          ? <><span>{c.nowBar}</span><b>{mad(nowAmount, lang)}</b></>
+          : <><span>{c.totalBar}</span><b>{tot.estimate ? "≈ " : ""}{mad(tot.total, lang)}</b></>}</p>
         <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : c.submit}</button>
-        <p className="sum-note">{c.noAccount}</p>
-      </aside>
+      </>}
+    />
+  );
+}
+
+/**
+ * The form and the client's details. Keyed by whether details were kept on this device, so "Not
+ * you?" starts again from empty fields. A field shows its error once the client has left it (or
+ * pressed send), and then follows what they type.
+ */
+function Form({ initial, known, lang, busy, onSend, onStart, onPhone, notYou, serverErr, middle, aside, bar }: {
+  initial: Values; known: boolean; lang: Locale; busy: boolean; serverErr: Err;
+  onSend: (v: Values, remember: boolean, website: string, note: string) => void;
+  onStart: () => void; onPhone: (phone: string, name: string) => void; notYou: () => void;
+  middle: React.ReactNode; aside: React.ReactNode; bar: React.ReactNode;
+}) {
+  const c = shopCopy[lang].checkout;
+  const [v, setV] = useState<Values>(initial);
+  const [seen, setSeen] = useState<Partial<Record<ContactField, true>>>({});
+  const savedPhone = useRef("");
+  const errs = contactErrors(v);
+  const show = (f: ContactField) => !!((seen[f] && errs[f]) || serverErr[f]);
+
+  const field = (f: ContactField) => ({
+    name: f, value: v[f],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV((x) => ({ ...x, [f]: e.target.value })),
+    onBlur: () => setSeen((x) => (x[f] ? x : { ...x, [f]: true })),
+    "aria-invalid": show(f) || undefined,
+    "aria-describedby": show(f) ? `co-err-${f}` : undefined,
+  });
+  const error = (f: ContactField) => show(f) && <em className="form-error" id={`co-err-${f}`}>{c.errors[f]}</em>;
+
+  const send = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (busy) return;
+    const f = new FormData(e.currentTarget);
+    if (Object.keys(errs).length) {
+      setSeen({ name: true, phone: true, email: true, city: true, address: true });
+      // the first wrong field takes the focus, so a screen reader reads its error next
+      const first = (["name", "phone", "email", "city", "address"] as ContactField[]).find((k) => errs[k]);
+      (e.currentTarget.elements.namedItem(first!) as HTMLInputElement | null)?.focus();
+      return;
+    }
+    onSend(v, f.get("remember") === "on", String(f.get("website") ?? ""), String(f.get("note") ?? ""));
+  };
+
+  return (
+    <form className="grid checkout" onSubmit={send} noValidate onFocus={onStart}>
+      <div className="checkout-main">
+        <fieldset className="co-block">
+          <legend className="co-title">{c.you}</legend>
+          {known && <p className="co-known" role="status">{c.welcomeBack(initial.name.split(" ")[0])} <button type="button" className="link co-notyou" onClick={notYou}>{c.notYou}</button></p>}
+          <div className="field-row">
+            <label className="field"><span>{c.name}</span><input {...field("name")} autoComplete="name" required />{error("name")}</label>
+            <label className="field">
+              <span>{c.phone}</span>
+              <input {...field("phone")} type="tel" inputMode="tel" autoComplete="tel" required
+                onBlur={(e) => {
+                  setSeen((x) => (x.phone ? x : { ...x, phone: true }));
+                  const p = e.currentTarget.value.trim();
+                  if (!errs.phone && p !== savedPhone.current) { savedPhone.current = p; onPhone(p, v.name); }
+                }} />
+              {error("phone")}
+            </label>
+          </div>
+          <div className="field-row">
+            <label className="field"><span>{c.city}</span><input {...field("city")} autoComplete="address-level2" required />{error("city")}</label>
+            <label className="field"><span>{c.email}</span><input {...field("email")} type="email" inputMode="email" autoComplete="email" />{error("email")}</label>
+          </div>
+          <label className="field"><span>{c.address}</span><input {...field("address")} autoComplete="street-address" aria-describedby={show("address") ? "co-err-address" : "addr-help"} /><small id="addr-help">{c.addressHelp}</small>{error("address")}</label>
+          <label className="co-remember"><input type="checkbox" name="remember" defaultChecked /> <span>{c.remember}</span></label>
+        </fieldset>
+
+        {middle}
+
+        <label className="field"><span>{c.note}</span><textarea name="note" rows={2} maxLength={800} /></label>
+        <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
+      </div>
+
+      <aside className="checkout-sum">{aside}</aside>
+      <div className="co-bar">{bar}</div>
     </form>
+  );
+}
+
+/** a real person nearby: the atelier's WhatsApp and phone, next to the send button */
+function Help({ lang, whatsapp, phone }: { lang: Locale; whatsapp: string | null; phone: string | null }) {
+  const c = shopCopy[lang].checkout;
+  if (!whatsapp && !phone) return null;
+  return (
+    <div className="co-help">
+      <p>{c.help}</p>
+      <p className="co-help-links">
+        {whatsapp && <a className="link" href={whatsapp}><MessageCircle aria-hidden="true" strokeWidth={1.5} className="inline-ic" /> {c.helpWa}</a>}
+        {phone && <a className="link" href={`tel:${phone.replace(/[^\d+]/g, "")}`}><Phone aria-hidden="true" strokeWidth={1.5} className="inline-ic" /> {c.helpCall(phone)}</a>}
+      </p>
+    </div>
   );
 }
 

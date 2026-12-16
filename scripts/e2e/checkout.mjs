@@ -1,0 +1,132 @@
+// The checkout (CON-225): field errors that wait for the client, the card step that says only
+// what is true, the help next to the send button, the phone's bottom bar, and a returning client
+// who finds their details on this device and can clear them with "Not you?".
+// usage: node scripts/e2e/checkout.mjs http://localhost:3112 1440 900 [fr|en]
+import { open, sleep, checker } from "./browser.mjs";
+
+const [base = "http://localhost:3112", w = "1440", h = "900", lang = "fr"] = process.argv.slice(2);
+const phone = +w <= 900;
+const tag = `${w} ${lang}`;
+// any way to pay but card, so no order here ever leaves for CMI
+const other = "input[name=payment]:not([value=card]):not(:disabled)";
+const b = await open(+w, +h);
+const { check, done } = checker();
+// each run places two orders and the shop takes five an hour from one address: a run of its own
+// address keeps three runs in a row (and a re-run) under the limit, as three clients would be
+const ip = `10.${(Math.random() * 255) | 0}.${(Math.random() * 255) | 0}.${(Math.random() * 255) | 0}`;
+await b.send("Network.enable");
+await b.send("Network.setExtraHTTPHeaders", { headers: { "x-forwarded-for": ip } });
+const visible = (s) => b.ev(`(() => { const e = document.querySelector(${JSON.stringify(s)}); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })()`);
+const text = (s) => b.ev(`document.querySelector(${JSON.stringify(s)})?.textContent?.trim() ?? ""`);
+
+const toCheckout = async () => {
+  await b.go(`${base}/${lang}/produit/miroir-organique-laiton`);
+  await b.ev("document.documentElement.style.scrollBehavior='auto'; true");
+  await b.click(".buy-now");
+  return b.wait("!!document.querySelector('.checkout input[name=name]')", 10000);
+};
+
+// a first visit: nothing kept on this device
+await b.go(`${base}/${lang}`);
+await b.ev("localStorage.clear(); sessionStorage.clear(); true");
+check(await toCheckout(), `${tag}: buy now opens the checkout`);
+check(!(await b.ev("document.documentElement.scrollWidth > window.innerWidth + 1")), `${tag}: no sideways scroll`);
+check(!(await visible(".co-known")), `${tag}: a first visit is not welcomed back`);
+check((await b.ev("document.querySelectorAll('.checkout [aria-invalid=true], .checkout [id^=co-err-]').length")) === 0, `${tag}: no error before the client does anything`);
+
+// typing a short phone shows nothing until the client leaves the field
+await b.fill("input[name=phone]", "0612");
+check(!(await b.ev("document.querySelector('input[name=phone]').getAttribute('aria-invalid') === 'true'")), `${tag}: no phone error while typing`);
+await b.ev("document.querySelector('input[name=city]').focus(); true");
+await sleep(200);
+check(await b.ev("document.querySelector('input[name=phone]').getAttribute('aria-invalid') === 'true'"), `${tag}: the phone error shows once the client leaves the field`);
+await b.fill("input[name=phone]", "0612345678");
+await sleep(200);
+check(!(await b.ev("document.querySelector('input[name=phone]').getAttribute('aria-invalid') === 'true'")), `${tag}: the phone error clears as soon as the number is right`);
+
+// sending with fields missing: errors on each, focus on the first, no order
+await b.fill("input[name=phone]", "");
+const before = await b.url();
+await b.ev(`document.querySelector(${JSON.stringify(phone ? ".co-bar .btn" : ".co-send")}).click(); true`);
+await sleep(600);
+const invalid = await b.ev("[...document.querySelectorAll('.checkout [aria-invalid=true]')].map((e) => e.name)");
+check(["name", "phone"].every((n) => invalid.includes(n)), `${tag}: a send with empty fields marks name and phone (${invalid.join(", ")})`);
+check(await b.ev("document.activeElement?.name === 'name'"), `${tag}: the first missing field gets the focus`);
+check((await b.url()) === before, `${tag}: nothing is sent`);
+check(await b.ev("[...document.querySelectorAll('.checkout [aria-invalid=true]')].every((e) => { const id = e.getAttribute('aria-describedby'); return !!id && !!document.getElementById(id.split(' ')[0])?.textContent.trim(); })"), `${tag}: each error is tied to its field for screen readers`);
+
+// a real person next to the send button
+const wa = await b.ev("document.querySelector('.co-help a[href*=\"wa.me\"], .co-help a[href*=\"whatsapp\"]')?.href ?? ''");
+const tel = await b.ev("document.querySelector('.co-help a[href^=\"tel:\"]')?.getAttribute('href') ?? ''");
+check(!!wa && /^tel:\+?\d{9,}$/.test(tel), `${tag}: help offers WhatsApp and a phone number (${tel})`);
+
+// the card step: only when card is offered, and it names the amount charged now
+const cardOn = await b.ev("!!document.querySelector('input[name=payment][value=card]:not(:disabled)')");
+check(cardOn, `${tag}: card is offered locally (the CI CMI test settings)`);
+if (cardOn) {
+  // a made-to-measure piece cannot be paid on delivery, so the page may open on card: start elsewhere
+  await b.click(other);
+  await sleep(300);
+  check(!(await visible("[data-card-step]")), `${tag}: the card step stays shut while another way is chosen`);
+  await b.click("input[name=payment][value=card]");
+  await sleep(300);
+  check(await visible("[data-card-step]"), `${tag}: choosing card opens the card step`);
+  const now = await b.ev("document.querySelector('.co-card-now')?.textContent ?? ''");
+  const deposit = await b.ev("document.querySelector('.sum-dep dd')?.textContent?.trim() ?? ''");
+  check(!!deposit && now.includes(deposit), `${tag}: the card step says the deposit is what is charged now (${deposit})`);
+  check(/CMI/.test(await text("[data-card-step]")), `${tag}: the card step says the payment happens at CMI`);
+  const send = await text(".co-send");
+  check(send.includes(deposit), `${tag}: the send button names the amount (${send})`);
+  if (phone) {
+    const bar = await text(".co-bar-total");
+    check(bar.includes(deposit) && /maintenant|now/i.test(bar), `${tag}: the phone bar shows what is charged now (${bar})`);
+  }
+  await b.click(other);
+  await sleep(300);
+  check(!(await visible("[data-card-step]")), `${tag}: another way to pay shuts the card step`);
+}
+
+// the phone keeps the total and the send button in reach; the desktop has them in the summary
+check((await visible(".co-bar")) === phone, `${tag}: the bottom bar shows ${phone ? "on a phone" : "only on a phone"}`);
+if (phone) {
+  check(await b.ev("document.querySelector('.co-bar').getBoundingClientRect().height <= 120"), `${tag}: the bottom bar stays small`);
+  check(await b.ev("document.querySelector('.co-bar .btn').getBoundingClientRect().height >= 44"), `${tag}: the bar's button is a 44 px touch target`);
+}
+
+// an order paid another way than card (nothing leaves for CMI), with "remember" left on
+const name = lang === "fr" ? "Nadia Bennani" : "Sam Carter";
+await b.fill("input[name=name]", name);
+await b.fill("input[name=phone]", "0612345678");
+await b.fill("input[name=address]", "12 rue de l'atelier");
+await b.fill("input[name=email]", "client@example.test");
+await b.click(other);
+check(await b.ev("document.querySelector('input[name=remember]').checked"), `${tag}: remember is on by default`);
+await b.ev(`document.querySelector(${JSON.stringify(phone ? ".co-bar .btn" : ".co-send")}).click(); true`);
+check(await b.wait("/\\/commande\\/[A-Z0-9-]+/.test(location.pathname)", 15000), `${tag}: the order is sent and its page opens`);
+const kept = await b.ev("JSON.parse(localStorage.getItem('interya-client') ?? 'null')");
+check(kept?.name === name && kept?.phone && !("email" in kept), `${tag}: name, phone and address are kept on this device, the e-mail is not`);
+
+// coming back: welcomed by first name, fields filled, "Not you?" clears it all
+check(await toCheckout(), `${tag}: back to the checkout`);
+check(await b.wait("!!document.querySelector('.co-known')"), `${tag}: a returning client is welcomed back`);
+check((await text(".co-known")).includes(name.split(" ")[0]), `${tag}: by first name`);
+check((await b.ev("document.querySelector('input[name=name]').value")) === name, `${tag}: the name is filled in`);
+check((await b.ev("document.querySelector('input[name=email]').value")) === "", `${tag}: the e-mail is not`);
+await b.click(".co-notyou");
+await sleep(300);
+check(!(await visible(".co-known")) && (await b.ev("document.querySelector('input[name=name]').value")) === "", `${tag}: "Not you?" empties the form`);
+check((await b.ev("localStorage.getItem('interya-client')")) === null, `${tag}: and forgets this device's details`);
+
+// "remember" off: nothing is kept
+await b.fill("input[name=name]", name);
+await b.fill("input[name=phone]", "0612345678");
+await b.fill("input[name=address]", "12 rue de l'atelier");
+await b.click("input[name=remember]");
+await b.click(other);
+await b.ev(`document.querySelector(${JSON.stringify(phone ? ".co-bar .btn" : ".co-send")}).click(); true`);
+check(await b.wait("/\\/commande\\/[A-Z0-9-]+/.test(location.pathname)", 15000), `${tag}: a second order is sent`);
+check((await b.ev("localStorage.getItem('interya-client')")) === null, `${tag}: with remember off, nothing is kept`);
+
+check(b.errors.length === 0, `${tag}: no script errors${b.errors.length ? ` (${b.errors[0]})` : ""}`);
+b.close();
+process.exit(done() ? 1 : 0);
