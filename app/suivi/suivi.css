@@ -14,18 +14,6 @@ html:has(.track), body:has(.track) { background: var(--cream); }
 .track-foot { text-align: center; }
 .track-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* the steps: a dotted rail, done in brass, the current one ringed */
-.track-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
-.track-steps li { position: relative; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 12px; min-height: 40px; color: var(--muted); }
-.track-steps li:not(:last-child)::after { content: ""; position: absolute; left: 10px; top: 28px; bottom: -12px; border-left: 2px dotted var(--linen); }
-.track-steps li.is-done:not(:last-child)::after { border-left-style: solid; border-color: var(--brass); }
-.track-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--linen); background: var(--paper); }
-.track-steps .is-done .track-dot { background: var(--brass); border-color: var(--brass); }
-.track-steps .is-now .track-dot { background: var(--butter); border-color: var(--brass-ink); box-shadow: 0 0 0 4px rgb(246 226 160 / 0.6); }
-.track-steps .is-done, .track-steps .is-now { color: var(--ink); }
-.track-steps .is-now .track-step-name { font-weight: 600; }
-.track-steps time { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-
 .track-lines, .track-pays { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .track-lines li { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--linen); }
 .track-line-head, .track-pays li { display: flex; justify-content: space-between; gap: 16px; color: var(--ink); }
