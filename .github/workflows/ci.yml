@@ -121,6 +121,8 @@ jobs:
           # payment links: the page holds no e-mail or phone, Pay returns a form signed for CMI (CON-229)
           npm run e2e:paylinks
           npm run e2e:design
+          # several pieces on one wall: add, pick, keyboard, no overlap, undo, one cart line each (CON-32)
+          npm run e2e:several
           # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
           npm run e2e:promo
           # clicking anywhere on a row of an admin table opens the record (CON-132), at both
