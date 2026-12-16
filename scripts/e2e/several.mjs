@@ -49,6 +49,20 @@ const pressed = () => b.ev(`[...document.querySelectorAll('.onwall-piece')].find
 const kindOn = () => b.ev(`[...document.querySelectorAll('.kind-switch input')].findIndex(i=>i.checked)`);
 const prices = () => b.ev(`({all:+document.querySelector('[data-price]').dataset.price,lines:[...document.querySelectorAll('[data-line-price]')].map(d=>+d.dataset.linePrice)})`);
 const settle = () => sleep(700); // the address is written 120 ms after the last change; undo steps settle at 400 ms
+/**
+ * opens "Add a piece" until its chips show. On a slow machine (CI) a click right after a page load can land
+ * before React is listening and the menu stays shut: wait for the chips, and open again once if they never came.
+ */
+async function openAdd() {
+  const chips = `!!document.querySelector('[data-add]:not([data-add-open])')`;
+  for (let i = 0; i < 2; i++) {
+    if (!(await b.ev(chips))) await clickEl(`document.querySelector('[data-add-open]')`);
+    if (await b.wait(chips, 5000)) return true;
+  }
+  console.log("  (the 'Add a piece' choices never showed)");
+  return false;
+}
+const addPiece = async (kind) => (await openAdd()) && clickEl(`document.querySelector('[data-add=${JSON.stringify(kind)}]')`);
 
 await b.go(`${base}/${lang}/configurateur?r=living&s=arch&w=80&h=160&f=brass&y=100&fresh=1`);
 for (let i = 0; i < 40 && !(await b.ev(`!!${canvas}`)); i++) await sleep(250);
@@ -101,12 +115,12 @@ await sleep(1500);
 check((await count()) === 2 && (await address()) === link, "the link opens both pieces, the same address back");
 
 // fill the wall: four at most, one mirror; the extra kinds are gone from the choice
-check(await clickEl(`document.querySelector('[data-add-open]')`), "'Add a piece' again");
+check(await b.wait(`!!document.querySelector('[data-add-open]')`, 5000), "'Add a piece' is there after the reload");
+check(await openAdd(), "'Add a piece' opens again");
 check(!(await b.ev(`!!document.querySelector('[data-add="mirror"]')`)), "no second mirror on offer");
 check(await clickEl(`document.querySelector('[data-add="art"]')`), "an art print added");
 await settle();
-check(await clickEl(`document.querySelector('[data-add-open]')`), "and once more");
-check(await clickEl(`document.querySelector('[data-add="wallpaper"]')`), "wallpaper added");
+check(await addPiece("wallpaper"), "wallpaper added");
 await settle();
 check((await count()) === 4, "four pieces on the wall");
 check(!(await b.ev(`!!document.querySelector('[data-add-open]')`)), "no way to add a fifth");
