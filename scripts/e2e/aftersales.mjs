@@ -93,6 +93,10 @@ check(await b.ev(`document.querySelector('[data-case-state]')?.dataset.caseState
 check(await b.ev(`document.querySelector('[data-warranty]')?.dataset.warranty`) === "on", `${tag} case: under warranty`);
 check(await b.ev(`document.querySelector('[data-warranty-until]')?.dataset.warrantyUntil`) === until, `${tag} case: same warranty end as the order`);
 await screen(b, "case page");
+// CON-252: one next step, a word to the client; on a phone it is the one bar at the bottom
+const nexts = () => b.ev(`[...document.querySelectorAll('[data-next]')].filter((e) => e.checkVisibility()).map((e) => e.dataset.next).join()`);
+check((await nexts()) === "whatsapp", `${tag} case: the one next step is to write to the client`);
+if (w < 768) check(await b.ev(`(() => { const r = document.querySelector('[data-sticky-action]').getBoundingClientRect(); return r.left === 0 && Math.round(r.bottom) === innerHeight && !document.querySelector('[data-nav="bar"]').checkVisibility(); })()`), `${tag} case: one bar at the bottom, in place of the tab bar`);
 
 // ---- a photo of the damage, shrunk in the browser, sent to private storage
 await b.ev(`(async () => {
@@ -138,6 +142,7 @@ await b.click("[data-case-save]");
 check(await b.wait(`document.querySelector('[data-case-state]')?.dataset.caseState === "resolved"`, 10000), `${tag} case: resolved`);
 const rs = ok(await svc.from("aftersales_cases").select("resolved_at").eq("number", caseNo).single());
 check(!!rs.resolved_at, `${tag} db: resolved_at is stamped`);
+check((await nexts()) === "", `${tag} case: settled, nothing is left to do (writing to the client moves to "…")`);
 await b.go(`${base}/admin/sav?tab=resolved`);
 check(await b.ev(`!!document.querySelector('[data-case="${caseNo}"]')`), `${tag} SAV list: the case moves to "Réglés"`);
 await b.go(`${base}/admin/orders/${done1.number}?tab=documents`);

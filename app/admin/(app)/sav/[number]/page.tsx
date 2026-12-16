@@ -1,5 +1,8 @@
 import { adminT } from "@/lib/admin/lang-server";
-import { ChevronLeft, MessageCircle } from "lucide-react";
+import { Camera, Mail, MessageCircle, Package, Phone, UserRound } from "lucide-react";
+import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StickyAction } from "@/components/admin/ui/StickyAction";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CASE_KIND, CASE_STATUS, type CaseKind, type CaseStatus, casePill, covered } from "@/lib/aftersales/labels";
@@ -31,22 +34,37 @@ export default async function CasePage({ params }: { params: Promise<{ number: s
   const today = todayLocal();
   const ok = covered(c.warranty_until, today);
   const status = c.status as CaseStatus;
+  const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
+  const wa = client?.phone ? `https://wa.me/${waDigits(client.phone)}` : null;
+  const tel = client?.phone ? `tel:${client.phone}` : null;
+
+  // the one next step while the case is open (CON-252, spec D13): a word to the client
+  const primary = status === "resolved" ? null
+    : wa ? <a className="btn" href={wa} target="_blank" rel="noopener" data-next="whatsapp">{icon(MessageCircle)}{t("Écrire sur WhatsApp")}</a>
+    : tel ? <a className="btn" href={tel} data-next="call">{icon(Phone)}{t("Appeler")}</a>
+    : null;
+  const items: ActionMenuItem[] = [];
+  if (wa && status === "resolved") items.push({ id: "wa", label: t("Écrire sur WhatsApp"), icon: icon(MessageCircle), href: wa, target: "_blank", rel: "noopener" });
+  if (tel && (wa || status === "resolved")) items.push({ id: "tel", label: t("Appeler"), icon: icon(Phone), href: tel });
+  if (client?.email) items.push({ id: "mail", label: t("Envoyer un e-mail"), icon: icon(Mail), href: `mailto:${client.email}` });
+  if (items.length) items.push({ type: "divider" });
+  if (c.photos.length < 12) items.push({ id: "photo", label: t("Ajouter une photo"), icon: icon(Camera), href: "#photos" });
+  items.push({ id: "order", label: t("Voir la commande {number}", { number: c.orders.number }), icon: icon(Package), href: `/admin/orders/${c.orders.number}` });
+  if (client) items.push({ id: "client", label: t("Fiche du client"), icon: icon(UserRound), href: `/admin/clients/${client.id}` });
+  const more = <ActionMenu items={items} />;
 
   return (
     <>
-      <Link href="/admin/sav" className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />{t("Service après-vente")}</Link>
-      <header className="page-head">
-        <div>
-          <h1>{client?.name ?? t("Client")}</h1>
-          <p className="meta">
-            {t("{number}, ouvert le {date}, commande", { number: c.number, date: formatDateTime(c.created_at) })} <Link className="link" href={`/admin/orders/${c.orders.number}`}>{c.orders.number}</Link>
-          </p>
-        </div>
-        <p className="row">
+      <PageHeader
+        crumbs={[{ label: t("Service après-vente"), href: "/admin/sav" }]} title={client?.name ?? t("Client")}
+        status={<>
           <span className={casePill(status)} data-case-state={status}>{t(CASE_STATUS[status])}</span>
           <span className={ok ? "pill pill-ok" : "pill pill-bad"} data-warranty={ok ? "on" : "off"}>{ok ? t("Sous garantie") : t("Hors garantie")}</span>
-        </p>
-      </header>
+        </>}
+        subtitle={<>{t("{number}, ouvert le {date}, commande", { number: c.number, date: formatDateTime(c.created_at) })} <Link className="link" href={`/admin/orders/${c.orders.number}`}>{c.orders.number}</Link></>}
+        primary={primary} more={more} stickyOnPhone
+      />
+      <StickyAction>{primary}{more}</StickyAction>
 
       <div className="detail-grid">
         <div className="stack">
@@ -54,7 +72,7 @@ export default async function CasePage({ params }: { params: Promise<{ number: s
             <h2 id="h-case">{t(CASE_KIND[c.kind as CaseKind])}</h2>
             <CaseEdit c={{ id: c.id, version: c.version, kind: c.kind as CaseKind, status, description: c.description, resolution: c.resolution, cost_c: c.cost_c }} />
           </section>
-          <section className="card stack" aria-labelledby="h-case-photos" data-case-photos={c.photos.length}>
+          <section className="card stack" aria-labelledby="h-case-photos" id="photos" data-case-photos={c.photos.length}>
             <div className="card-head">
               <h2 id="h-case-photos">{t("Photos")}</h2>
               <span className="meta">{c.photos.length || ""}</span>
@@ -103,11 +121,6 @@ export default async function CasePage({ params }: { params: Promise<{ number: s
                 {client.email && <div><dt>E-mail</dt><dd><a className="link" href={`mailto:${client.email}`}>{client.email}</a></dd></div>}
                 {client.city && <div><dt>{t("Ville")}</dt><dd>{client.city}</dd></div>}
               </dl>
-              {client.phone && (
-                <a className="btn btn-wa btn-small" href={`https://wa.me/${waDigits(client.phone)}`} target="_blank" rel="noopener">
-                  <MessageCircle aria-hidden="true" strokeWidth={1.75} />WhatsApp
-                </a>
-              )}
             </section>
           )}
         </div>
