@@ -11,7 +11,7 @@ import { type T, translator } from "@/lib/admin/i18n";
 import type { AdminLang } from "@/lib/admin/lang";
 import { formatPhone } from "@/lib/admin/phone";
 import { dayKey, formatDay } from "@/lib/admin/time";
-import type { TabCounts } from "@/lib/admin/views/tabs";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import { KIND_LABEL, MATERIAL_KINDS } from "@/lib/stock/bom";
 import { SUPPLIER_LABEL, SUPPLIER_STATES, type SupplierItem, type SupplierSection, type SupplierState, suppliersView } from "@/lib/stock/suppliersView";
@@ -23,9 +23,10 @@ const supplierFields = (t: T): ViewField[] => [
   { key: "state", label: t(SUPPLIER_LABEL.fields.state), options: SUPPLIER_STATES.map((v) => ({ value: v, label: t(SUPPLIER_LABEL.state[v]) })) },
 ];
 
-export function SuppliersView({ query, counts, items, sections, any, capped, failed, writer, tabs, lang }: {
+export function SuppliersView({ query, counts, saved, items, sections, any, capped, failed, writer, tabs, lang }: {
   query: ViewQuery;
   counts: TabCounts;
+  saved: SavedTab[];
   items: SupplierItem[];
   sections: SupplierSection[];
   any: boolean;
@@ -53,7 +54,7 @@ export function SuppliersView({ query, counts, items, sections, any, capped, fai
       {tabs}
       {failed && <p className="alert alert-bad" role="alert">{t("Les fournisseurs n'ont pas pu être lus. Rechargez la page.")}</p>}
       <ListToolbar
-        nav={nav} counts={counts}
+        nav={nav} counts={counts} saved={saved}
         fields={supplierFields(t)}
         sorts={[{ key: "name", label: t("Nom") }, { key: "last", label: t("Dernier achat") }]}
         searchLabel={t("Nom ou téléphone")}

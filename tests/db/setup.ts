@@ -1,9 +1,11 @@
-import { execFileSync } from "node:child_process";
+import { supabaseStatus } from "../../scripts/db/local-status.mjs";
 
-/** Reads the local Supabase's URL and keys so tests never need a .env file. */
-export default function setup() {
-  const out = execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8" });
-  const s = JSON.parse(out.slice(out.indexOf("{")));
+/**
+ * Reads the local Supabase's URL and keys so tests never need a .env file. The shared helper runs
+ * the CLI through a shell (npx is npx.cmd on Windows) and checks the stack answers.
+ */
+export default async function setup() {
+  const s = await supabaseStatus();
   if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(s.API_URL)) {
     throw new Error(`refusing to test against ${s.API_URL}`);
   }
