@@ -1,26 +1,23 @@
 import { adminT } from "@/lib/admin/lang-server";
-import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { waDigits } from "@/lib/admin/phone";
+import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
-import { formatMAD } from "@/lib/money";
-import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus, quotePill as pillClass } from "@/lib/quotes/labels";
-import { type Line, totals } from "@/lib/quotes/lines";
+import { CHANNEL, QUOTE_STATUS, type Channel, type QuoteStatus } from "@/lib/quotes/labels";
+import { type Line, quoteSums, totals } from "@/lib/quotes/lines";
 import { quotePdfName } from "@/lib/pdf/names";
 import { quoteMessage } from "@/lib/quotes/message";
 import { supabaseServer } from "@/lib/supabase/server";
-import { reviseQuote } from "../actions";
+import { RecordFact } from "@/components/admin/ui";
 import { trackUrl } from "@/lib/track/messages";
-import { ClientLink } from "../../ClientLink";
-import { PdfButtons } from "../PdfButtons";
 import { QuoteDoc } from "../QuoteDoc";
-import { SentActions } from "./QuoteActions";
-import { QuoteEditor, type SendInfo } from "./QuoteEditor";
+import { SentQuoteRecord } from "./QuoteActions";
+import { QuoteDraftRecord } from "./QuoteEditor";
+import type { SendInfo } from "./send";
 import { StockCheck } from "./StockCheck";
 
 export async function generateMetadata() {
@@ -59,30 +56,22 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
   const expired = !!q.valid_until && q.valid_until < todayLocal();
   const send: SendInfo = {
     whatsapp: c.phone ? `https://wa.me/${waDigits(c.phone)}?text=${encodeURIComponent(msg.text)}` : null,
-    email: c.email, emailOn: !!emailSender(), subject: msg.subject, body: msg.text,
+    phone: c.phone, email: c.email, emailOn: !!emailSender(), subject: msg.subject, body: msg.text,
     pdf: { href: `/admin/quotes/${q.number}/pdf`, name: quotePdfName(q.number, q.lang) },
-    blocked: !lines.length || sum.total === 0 ? t("Ajoutez au moins une ligne avec un prix, puis enregistrez.") : expired ? t("La date de validité est passée : changez-la, puis enregistrez.") : null,
+    blocked: !lines.length || sum.total === 0 ? t("Ajoutez au moins une ligne avec un prix pour l'envoyer.") : expired ? t("La date de validité est passée : changez-la pour l'envoyer.") : null,
   };
   const status = q.status as QuoteStatus;
   const back = q.requests?.number ? { href: `/admin/requests/${q.requests.number}`, label: q.requests.number } : { href: "/admin/quotes", label: t("Devis") };
-
-  return (
+  const title = `${q.number} · ${c.name}`;
+  const manager = can(me.role, "pricing.override");
+  const meta = (
     <>
-      <Link href={back.href} className="back link-quiet"><ChevronLeft aria-hidden="true" strokeWidth={1.75} />{back.label}</Link>
-      <header className="page-head">
-        <div>
-          <h1>{t("Devis pour {name}", { name: c.name })}</h1>
-          <p className="meta">
-            {t("{number}, créé le {date}", { number: q.number, date: formatDateTime(q.created_at) })}
-            {q.sent_at && <>{t(", envoyé le {date}", { date: formatDateTime(q.sent_at) })} {q.sent_by ? `(${t(CHANNEL[q.sent_by as Channel])})` : ""}</>}
-          </p>
-        </div>
-        <p className="row">
-          <span className={pillClass(status)} data-quote-status={status}>{t(QUOTE_STATUS[status])}</span>
-          {status === "sent" && expired && <span className="pill pill-bad">{t("Validité passée")}</span>}
-        </p>
-      </header>
-
+      {t("Créé le {date}", { date: formatDateTime(q.created_at) })}
+      {q.sent_at && <>{t(", envoyé le {date}", { date: formatDateTime(q.sent_at) })} {q.sent_by ? `(${t(CHANNEL[q.sent_by as Channel])})` : ""}</>}
+    </>
+  );
+  const notes = (
+    <>
       {erreur === "version" && <p className="alert alert-bad" role="alert">{t("La nouvelle version n'a pas été créée. Réessayez.")}</p>}
       {older && <p className="meta">{t("Nouvelle version de")} <Link className="link" href={`/admin/quotes/${older.number}`}>{older.number}</Link>.</p>}
       {newer && (
@@ -98,61 +87,49 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
       {status === "declined" && (
         <p className="alert alert-bad" role="note"><span>{t("Refusé le {date}", { date: formatDateTime(q.decided_at!) })}{q.decline_reason ? ` : ${q.decline_reason}` : "."}</span></p>
       )}
-
-      {status === "draft" ? (
-        <>
-        <QuoteEditor
-          id={q.id} version={q.version} manager={can(me.role, "pricing.override")} lines={lines}
-          conditions={{ valid_until: q.valid_until ?? "", lead_time: q.lead_time ?? "", deposit_pct: q.deposit_pct, note: q.note ?? "" }}
-          send={send}
-        />
-        <StockCheck lines={lines} />
-        </>
-      ) : (
-        <div className="detail-grid">
-          <section className="card stack" aria-labelledby="h-doc">
-            <h2 id="h-doc">{t("Le devis")}</h2>
-            <QuoteDoc lines={lines} depositPct={q.deposit_pct} />
-            <dl className="facts">
-              {q.lead_time && <div><dt>{t("Délai")}</dt><dd>{q.lead_time}</dd></div>}
-              {q.valid_until && <div><dt>{t("Valable jusqu'au")}</dt><dd>{formatDay(q.valid_until)}</dd></div>}
-              {q.note && <div><dt>{t("Mot pour le client")}</dt><dd className="message">{q.note}</dd></div>}
-            </dl>
-            <PdfButtons href={send.pdf.href} name={send.pdf.name} />
-          </section>
-          <div className="stack">
-            {status === "sent" && <StockCheck lines={lines} />}
-            {status === "sent" && <SentActions id={q.id} version={q.version} total={sum.total} deposit={sum.deposit} send={send} />}
-            {status === "declined" && !newer && <SentActionsDeclined id={q.id} />}
-            {trackLink && !order && (status === "sent" || status === "declined") && (
-              <ClientLink link={trackLink} path={`/admin/quotes/${q.number}`} manager={can(me.role, "pricing.override")} />
-            )}
-            <section className="card" aria-labelledby="h-client">
-              <div className="card-head">
-                <h2 id="h-client">{t("Client")}</h2>
-                <Link className="link" href={`/admin/clients/${c.id}`}>{t("Fiche")}</Link>
-              </div>
-              <p>{c.name}</p>
-              <p className="meta">{t("Total {amount}", { amount: formatMAD(sum.total) })}</p>
-
-            </section>
-          </div>
-        </div>
-      )}
     </>
   );
-}
+  const client = (
+    <>
+      <RecordFact label={t("Client")}><Link className="link" href={`/admin/clients/${c.id}`}>{c.name}</Link></RecordFact>
+      {c.phone && <RecordFact label={t("Téléphone")}><a className="link" href={`tel:${c.phone}`}>{formatPhone(c.phone)}</a></RecordFact>}
+      {c.email && <RecordFact label="E-mail"><a className="link" href={`mailto:${c.email}`}>{c.email}</a></RecordFact>}
+    </>
+  );
 
-async function SentActionsDeclined({ id }: { id: string }) {
-  const t = await adminT();
+  if (status === "draft") {
+    return (
+      <QuoteDraftRecord
+        // another draft is another editor: nothing typed in one may land in the other
+        key={q.id} id={q.id} number={q.number} version={q.version} manager={manager} lines={lines} sums={quoteSums(lines, q.deposit_pct)}
+        conditions={{ valid_until: q.valid_until ?? "", lead_time: q.lead_time ?? "", deposit_pct: q.deposit_pct, note: q.note ?? "" }}
+        send={send} back={back} title={title} meta={meta} notes={notes} facts={client} stock={<StockCheck lines={lines} />}
+      />
+    );
+  }
   return (
-
-    <section className="card stack" aria-labelledby="h-again">
-      <h2 id="h-again">{t("Proposer autre chose")}</h2>
-      <form action={reviseQuote}>
-        <input type="hidden" name="id" value={id} />
-        <button className="btn btn-quiet" data-revise>{t("Faire une nouvelle version")}</button>
-      </form>
-    </section>
+    <SentQuoteRecord
+      key={q.id} id={q.id} number={q.number} version={q.version} status={status} expired={expired} total={sum.total} deposit={sum.deposit} send={send}
+      order={order?.number ?? null} newer={!!newer} manager={manager} back={back} title={title}
+      link={trackLink && !order && (status === "sent" || status === "declined") ? trackLink : null}
+      intro={<><p className="meta">{meta}</p>{notes}</>}
+      facts={
+        <>
+          {q.valid_until && <RecordFact label={t("Valable jusqu'au")}>{formatDay(q.valid_until)}</RecordFact>}
+          {q.lead_time && <RecordFact label={t("Délai")}>{q.lead_time}</RecordFact>}
+          {client}
+          {trackLink && !trackLink.expired && !order && (status === "sent" || status === "declined") && (
+            <RecordFact label={t("Lien de suivi")}><a className="link" href={trackLink.url} target="_blank" rel="noopener noreferrer" data-quote-track>{t("Voir comme le client")}</a></RecordFact>
+          )}
+        </>
+      }
+    >
+      <section className="card stack" aria-labelledby="h-doc">
+        <h2 id="h-doc">{t("Le devis")}</h2>
+        <QuoteDoc lines={lines} depositPct={q.deposit_pct} />
+        {q.note && <dl className="facts"><div><dt>{t("Mot pour le client")}</dt><dd className="message">{q.note}</dd></div></dl>}
+      </section>
+      {status === "sent" && <StockCheck lines={lines} />}
+    </SentQuoteRecord>
   );
 }

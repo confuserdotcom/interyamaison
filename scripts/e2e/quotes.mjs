@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
-import { confirmStep, inMore, pickStep, sendLink } from "./record.mjs";
+import { confirmStep, draftSaved, handOver, inMore, pickMore, pickStep, sendLink } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -70,6 +70,7 @@ await b.click("[data-new-quote]");
 check(await b.wait(`/^\\/admin\\/quotes\\/DV-${year}-\\d{4}$/.test(location.pathname)`), `${tag} quote: "Faire un devis" opens a new draft`);
 const q1 = (await b.url()).split("/").pop();
 check((await b.ev(`document.querySelector('[data-line="1"] input[name="label"]').value`)) === "Miroir sur mesure, forme ronde", `${tag} quote: the design names the first line`);
+await b.click('[data-line="1"] [data-line-more]');
 check((await b.ev(`document.querySelector('[data-line="1"] textarea').value`)).includes("Dimensions : "), `${tag} quote: the design's sizes are in its detail`);
 check(!!(await b.ev(`!!document.querySelector('[data-send-blocked]')`)), `${tag} quote: an unpriced quote can't be sent`);
 check(!(await b.ev(`!!document.querySelector('input[name="discount"]')`)), `${tag} quote: staff don't see a discount field`);
@@ -78,22 +79,54 @@ await screenRules(b, "quote draft");
 await b.fill('[data-line="1"] input[name="price"]', "2 400");
 await b.click('[data-add="delivery"]');
 await b.fill('[data-line="2"] input[name="price"]', "150");
-check(await b.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "255000"`), `${tag} quote: the total follows what is typed (2 550 MAD)`);
-check(await b.ev(`!!document.querySelector('[data-dirty]')`), `${tag} quote: unsaved changes are flagged`);
-check(await b.ev(`document.querySelector('[data-send-card] [data-send-blocked]')?.textContent.includes("Enregistrez")`), `${tag} quote: sending waits for the save`);
+// nothing to press: it saves itself, and the amounts are the server's
+check(await b.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "255000"`), `${tag} quote: the server's total comes back (2 550 MAD)`);
+check(await draftSaved(b), `${tag} quote: the draft saved itself, it can be sent`);
+check(await b.ev(`document.querySelector('[data-draft]').textContent.includes("Brouillon enregistré")`), `${tag} quote: it says so`);
+check(!(await b.ev(`!!document.querySelector('[data-save]')`)), `${tag} quote: no Save button`);
+check(await b.ev(`document.querySelectorAll('[data-record-header] [data-record-action="primary"]').length === 1`), `${tag} quote: one primary`);
 
-// a wrong price is refused, and the line it is on is named
+// a wrong price is not saved, its line is named, and fixing it is enough
 await b.fill('[data-line="2"] input[name="price"]', "cent");
-await b.click("[data-save]");
-check(await b.wait(`document.querySelector('[data-quote-editor] [role=alert]')?.textContent.includes("Ligne 2")`), `${tag} quote: a wrong price names its line`);
+check(await b.wait(`document.querySelector('[data-draft]')?.dataset.draft === "failed" && document.querySelector('[data-line-error]')?.textContent.includes("Ligne 2")`), `${tag} quote: a wrong price names its line`);
+check(await b.ev(`document.querySelector('[data-line="2"]').hasAttribute('data-bad') && document.querySelector('[data-record-action="primary"]').disabled`), `${tag} quote: the line is marked, and nothing can be sent`);
 await b.fill('[data-line="2"] input[name="price"]', "150");
-await b.click("[data-save]");
-check(await b.wait(`!document.querySelector('[data-dirty]') && !document.querySelector('[data-send-blocked]')`, 10000), `${tag} quote: saved, it can be sent`);
-const wa = await b.ev(`document.querySelector('[data-send="whatsapp"]')?.href ?? ""`);
-check(decodeURIComponent(wa).includes(q1) && decodeURIComponent(wa).includes("Total : 2 550"), `${tag} quote: WhatsApp carries the quote and its total`);
+check(await draftSaved(b), `${tag} quote: fixed, it saves again by itself`);
 
-await b.click('[data-send="other"]');
-check(await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`), `${tag} quote: handed over, it is marked sent`);
+// the keyboard: Enter adds a line and puts the cursor in it; an empty one is not saved
+await b.ev(`document.querySelector('[data-line="2"] input[name="price"]').focus()`);
+await b.key("Enter");
+check(await b.wait(`document.activeElement === document.querySelector('[data-line="3"] input[name="label"]')`, 3000), `${tag} quote: Enter adds a line, the cursor is in it`);
+await b.go(`${base}/admin/quotes/${q1}`);
+check(await b.ev(`document.querySelectorAll('[data-line]').length === 2 && document.querySelector('[data-line="1"] input[name="price"]').value === "2400"`), `${tag} quote: after a reload everything typed is there, the empty line is not`);
+
+// two tabs on one draft: the second is told, and the first one's work is not overwritten
+{
+  const other = await open(w, h);
+  await login(other, team.manager);
+  await other.go(`${base}/admin/quotes/${q1}`);
+  await b.fill('[data-quote-conditions] input[name="lead_time"]', "3 semaines");
+  check(await draftSaved(b), `${tag} two tabs: the first one saves`);
+  await other.fill('[data-quote-conditions] input[name="lead_time"]', "10 semaines");
+  check(await other.wait(`!!document.querySelector('[data-draft-conflict]')`, 10000), `${tag} two tabs: the second is told it changed elsewhere`);
+  await other.click("[data-draft-conflict] button");
+  check(await other.wait(`document.querySelector('[data-quote-conditions] input[name="lead_time"]')?.value === "3 semaines" && !document.querySelector('[data-draft-conflict]')`, 10000), `${tag} two tabs: Recharger shows what the first one wrote`);
+  other.close();
+}
+
+// sending asks, with the server's total and the client's number
+await b.ev(`window.open = (u) => { window.__opened = u; return null; }`);
+await b.click('[data-send="whatsapp"]');
+check(await b.wait(`document.querySelector('[data-send-total]')?.dataset.sendTotal === "255000"`, 4000), `${tag} send: the question shows the total`);
+if (w < 768) await screenRules(b, "send question", "[role=alertdialog]");
+await b.key("Escape");
+check(await b.wait(`!document.querySelector('[data-send-confirm]')?.checkVisibility()`, 4000) && await b.ev(`!window.__opened && document.querySelector('[data-quote-status]').dataset.quoteStatus === "draft"`), `${tag} send: Escape sends nothing`);
+await b.click('[data-send="whatsapp"]');
+await b.wait(`!!document.querySelector('[data-send-confirm]')?.checkVisibility()`, 4000);
+await b.click("[data-send-confirm]");
+check(await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`, 10000), `${tag} send: confirmed, it is marked sent`);
+const wa = await b.ev(`window.__opened ?? ""`);
+check(wa.startsWith("https://wa.me/") && decodeURIComponent(wa).includes(q1) && decodeURIComponent(wa).replace(/\s/g, " ").includes("Total : 2 550 MAD"), `${tag} send: WhatsApp carries the quote and its total`);
 check(!(await b.ev(`!!document.querySelector('[data-quote-editor]')`)), `${tag} quote: a sent quote can't be edited`);
 
 await b.go(`${base}/admin/requests/${request}`);
@@ -102,14 +135,12 @@ check(await b.ev(`!!document.querySelector('[data-event="quote"] a[href="/admin/
 
 // ---- a new version: the old one is kept and retired when the new one goes out
 await b.go(`${base}/admin/quotes/${q1}`);
-await b.click("[data-revise]");
+await pickMore(b, "Faire une nouvelle version");
 check(await b.wait(`location.pathname !== "/admin/quotes/${q1}" && /DV-/.test(location.pathname)`), `${tag} version: a new draft opens`);
 const q2 = (await b.url()).split("/").pop();
 await b.fill('[data-line="1"] input[name="price"]', "2 300");
-await b.click("[data-save]");
-await b.wait(`!document.querySelector('[data-dirty]')`, 10000);
-await b.click('[data-send="other"]');
-await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`);
+await draftSaved(b);
+check(await handOver(b), `${tag} version: handed over by hand, it is marked sent`);
 await b.go(`${base}/admin/quotes/${q1}`);
 check(await b.ev(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "superseded"`), `${tag} version: the first quote is now "Remplacé"`);
 
@@ -234,8 +265,7 @@ b.close();
   await m.fill('[data-line="1"] input[name="price"]', "1000");
   await m.fill('[data-line="1"] input[name="discount"]', "100");
   check(await m.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "90000"`), `${tag} manager: the discount comes off the total`);
-  await m.click("[data-save]");
-  check(await m.wait(`!document.querySelector('[data-dirty]')`, 10000), `${tag} manager: a quote with a discount saves`);
+  check(await draftSaved(m), `${tag} manager: a quote with a discount saves itself`);
   check(m.errors.length === 0, `${tag} manager: no console errors (${m.errors.slice(0, 2).join(" | ")})`);
   m.close();
 }

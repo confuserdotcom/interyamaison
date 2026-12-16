@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
+import { moreLink } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -62,11 +63,12 @@ await b.wait("!location.pathname.startsWith('/admin/login')");
 
 // ---- the quote's PDF
 await b.go(`${base}/admin/quotes/${qn}`);
-check(await b.wait("!!document.querySelector('[data-pdf-view]')"), `${tag} quote: the PDF can be opened`);
-const pdf = await b.ev(`fetch(document.querySelector('[data-pdf-view]').href).then(async (r) => ({ type: r.headers.get('content-type'), disp: r.headers.get('content-disposition'), head: new TextDecoder().decode((await r.arrayBuffer()).slice(0, 5)) }))`);
+const pdfUrl = await moreLink(b, "Voir le PDF");
+check(!!pdfUrl, `${tag} quote: the PDF can be opened`);
+const pdf = await b.ev(`fetch(${JSON.stringify(pdfUrl)}).then(async (r) => ({ type: r.headers.get('content-type'), disp: r.headers.get('content-disposition'), head: new TextDecoder().decode((await r.arrayBuffer()).slice(0, 5)) }))`);
 check(pdf?.type === "application/pdf" && pdf.head === "%PDF-", `${tag} quote: the PDF is a PDF (${pdf?.type})`);
 check(pdf?.disp?.includes(`Devis-${qn}.pdf`), `${tag} quote: the file is named after the quote`);
-check(await b.ev(`document.querySelector('[data-pdf-save]').getAttribute('href').endsWith('?telecharger')`), `${tag} quote: a download link saves the file`);
+check((await moreLink(b, "Télécharger le PDF"))?.endsWith("?telecharger"), `${tag} quote: a download link saves the file`);
 const anonPdf = await fetch(`${base}/admin/quotes/${qn}/pdf`, { redirect: "manual" });
 check(anonPdf.status >= 300 && anonPdf.status < 400, `${tag} quote: the PDF is closed to visitors (${anonPdf.status})`);
 

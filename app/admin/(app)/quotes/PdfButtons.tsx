@@ -9,6 +9,21 @@ const noop = () => () => {};
 const canShareFiles = () =>
   typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [new File([""], "x.pdf", { type: "application/pdf" })] });
 
+/** hands the PDF itself to the phone's share sheet; true once it went out, false when the sheet was closed */
+export async function sharePdf(href: string, name: string): Promise<boolean> {
+  try {
+    const r = await fetch(href, { cache: "no-store" });
+    if (!r.ok || r.headers.get("content-type") !== "application/pdf") throw new Error(String(r.status));
+    await navigator.share({ files: [new File([await r.blob()], name, { type: "application/pdf" })], title: name });
+    return true;
+  } catch (e) {
+    // closing the share sheet is not an error
+    if (e instanceof DOMException && e.name === "AbortError") return false;
+    throw e;
+  }
+}
+export const useCanSharePdf = () => useSyncExternalStore(noop, canShareFiles, () => false);
+
 /**
  * The quote's PDF: open it, save it, or (on a phone) share the file itself.
  * `onShared` runs once the share sheet reports success, so a draft can be
@@ -16,7 +31,7 @@ const canShareFiles = () =>
  */
 export function PdfButtons({ href, name, disabled, onShared }: { href: string; name: string; disabled?: string | null; onShared?: () => void }) {
   const t = useT();
-  const share = useSyncExternalStore(noop, canShareFiles, () => false);
+  const share = useCanSharePdf();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -24,15 +39,9 @@ export function PdfButtons({ href, name, disabled, onShared }: { href: string; n
     setError(undefined);
     setBusy(true);
     try {
-      const r = await fetch(href, { cache: "no-store" });
-      if (!r.ok || r.headers.get("content-type") !== "application/pdf") throw new Error(String(r.status));
-      const file = new File([await r.blob()], name, { type: "application/pdf" });
-      await navigator.share({ files: [file], title: name });
-      onShared?.();
-    } catch (e) {
-      // closing the share sheet is not an error
-      if (!(e instanceof DOMException && e.name === "AbortError")) setError(t("Le PDF n'a pas pu être partagé. Réessayez, ou téléchargez-le."))
-;
+      if (await sharePdf(href, name)) onShared?.();
+    } catch {
+      setError(t("Le PDF n'a pas pu être partagé. Réessayez, ou téléchargez-le."));
     } finally {
       setBusy(false);
     }

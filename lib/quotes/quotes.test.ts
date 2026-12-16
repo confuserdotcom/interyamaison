@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { refusal } from "./labels";
-import { type Line, designLine, parseLines, totals } from "./lines";
+import { type Line, designLine, parseLines, quoteSums, totals } from "./lines";
 import { payLinkMessage, paymentReminder, quoteMessage } from "./message";
 import { formatMAD } from "@/lib/money";
 
@@ -114,5 +114,20 @@ describe("refusal", () => {
     expect(refusal({ message: "stale" }, formatMAD)).toContain("Rechargez");
     expect(refusal({ message: "something else" }, formatMAD)).toContain("Réessayez");
     expect(refusal({ code: "23514", message: "violates check" }, formatMAD)).toContain("ligne");
+  });
+});
+
+describe("a draft that saves itself (CON-184)", () => {
+  test("keeps a line without a price yet, at 0, and names it", () => {
+    const r = parseLines(L([{ label: "Miroir", price: "2 400" }, { label: "Pose", price: "" }]));
+    expect(r).toMatchObject({ lines: [{ unit_c: 240000 }, { label: "Pose", unit_c: 0 }] });
+    expect(quoteSums((r as { lines: Line[] }).lines, 50)).toEqual({ total: 240000, items: 240000, fees: 0, deposit: 120000, lines: [240000, 0], unpriced: ["Pose"] });
+  });
+
+  test("the amount of each line adds up to the total, discounts and fees included", () => {
+    const r = parseLines(L([{ label: "A", price: "10,50", qty: "3", discount: "1,50" }, { label: "Livraison", kind: "delivery", price: "150" }])) as { lines: Line[] };
+    const s = quoteSums(r.lines, 0);
+    expect(s.lines).toEqual([3000, 15000]);
+    expect(s).toMatchObject({ total: 18000, items: 3000, fees: 15000, deposit: 0 });
   });
 });
