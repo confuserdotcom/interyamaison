@@ -113,7 +113,7 @@ const SMALL = `(()=>{
 
 let langOk = true;
 // records whose buttons take the tab bar's place on a phone (spec D13)
-const ONE_BAR = /^\/(requests|quotes|orders|clients)\/[^/?]+$/;
+const ONE_BAR = /^\/(requests|quotes|orders|clients|commandes)\/[^/?]+$/;
 const visit = async (path) => {
   // pages are rendered on the server; half the usual wait keeps the whole sweep near a minute
   await b.go(`${base}/admin${path}`, { wait: 1500 });

@@ -90,7 +90,9 @@ export function ViewTable<T>({
   const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const width = columns.length + (select ? 1 : 0);
+  // columns the person hid (Affichage, CON-176); the first one, the row's link, always shows
+  const cols = columns.filter((c, i) => i === 0 || !nav.query.hide?.includes(c.key));
+  const width = cols.length + (select ? 1 : 0);
   const { go } = useViewNav(nav.spec, nav.query, nav.path, nav.page);
   const { sort } = nav.query;
   // beside an open record the table shows what a phone shows
@@ -112,7 +114,7 @@ export function ViewTable<T>({
                 <SelectBox checked={select.all} onToggle={select.toggleAll} label={selectAllLabel(lang)} />
               </th>
             )}
-            {columns.map((c) => {
+            {cols.map((c) => {
               const on = c.sort !== undefined && sort.key === c.sort;
               const Icon = on ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
               return (
@@ -180,7 +182,7 @@ export function ViewTable<T>({
                       )}
                     </td>
                   )}
-                  {columns.map((c, i) => (
+                  {cols.map((c, i) => (
                     <td
                       key={c.key}
                       className={cn(

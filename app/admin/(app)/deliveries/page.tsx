@@ -1,7 +1,7 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { localToUtc, todayLocal } from "@/lib/admin/time";
-import { countTabs } from "@/lib/admin/views/tabs";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
@@ -39,6 +39,8 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   const query = parseView(deliveriesView, params);
   const t = await adminT();
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "deliveries").order("position").order("created_at").limit(50);
   const today = todayLocal();
   // delivered in the last seven days, counted from midnight in Oujda that day, not midnight UTC
   const weekAgo = new Date(`${today}T12:00:00Z`);
@@ -72,6 +74,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
         open={orders}
         query={query}
         counts={countTabs(query, "state", DELIVERY_STATES, (q) => selectDeliveries(all, q).length)}
+        saved={savedTabs(views.data ?? [], deliveriesView, "/admin/deliveries", params, (q) => selectDeliveries(all, q).length)}
         items={items}
         // the whole list says "nothing today"; a filtered one only shows what matches
         sections={groupDeliveryItems(items, query.group, !narrowed)}

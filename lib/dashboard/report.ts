@@ -10,9 +10,15 @@ import { bucketLabel, rate } from "./period";
 export type Bucket = "day" | "week" | "month";
 export type Dashboard = {
   from: string; to: string; today: string; demo: boolean; bucket: Bucket;
-  money: { quoted_c: number; quotes: number; confirmed_c: number; orders: number; received_c: number; held_c: number; to_collect_c: number; by_method: { method: string; c: number }[] };
+  money: { quoted_c: number; quotes: number; confirmed_c: number; orders: number; received_c: number; held_c: number; to_collect_c: number;
+    /** as it stood at the end of the period; absent until the database has CON-240 */
+    to_collect_end_c?: number; by_method: { method: string; c: number }[] };
   funnel: { requests: number; configurator: number; replied: number; quoted: number; ordered: number; delivered: number };
-  speed: { reply_h: number | null; reply_24h: number; replied: number; quote_d: number | null; delivery_d: number | null; late: { number: string; client: string; due_on: string; status: string }[] };
+  speed: { reply_h: number | null;
+    /** the median first reply; absent until the database has CON-240 */
+    reply_med_h?: number | null;
+    /** how many were late at the end of the period; absent until the database has CON-240 */
+    late_end?: number; reply_24h: number; replied: number; quote_d: number | null; delivery_d: number | null; late: { number: string; client: string; due_on: string; status: string }[] };
   sells: { items: { dim: Dim; key: string; sold: number; asked: number }[]; clients: { kind: string; orders: number; c: number }[]; cities: { city: string; orders: number; c: number }[] };
   sources: { source: string; requests: number; ordered: number }[];
   staff: { id: string; name: string; role: string; replies: number; requests: number; first: number; reply_h: number | null }[];

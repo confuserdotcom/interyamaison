@@ -6,7 +6,7 @@ import { useT } from "@/app/admin/Providers";
 import { PageHeader } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewColumn, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { formatDay } from "@/lib/admin/time";
-import type { TabCounts } from "@/lib/admin/views/tabs";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import { PROMISED } from "@/lib/orders/view";
 import { KINDS, PIECE_LABEL, PROMISED_LABEL, STAGES, type Stage, type WorkItem, type WorkSection, productionView, stageOf } from "@/lib/production/view";
@@ -16,13 +16,14 @@ import { BoardMove } from "./BoardMove";
 const TONE: Record<Stage, BadgeVariant> = { confirmed: "warning", in_production: "info", ready: "success", on_hold: "neutral" };
 
 /** the workshop list: who, how far along, when it was promised, the next move */
-export function ProductionView({ move, open, query, counts, items, sections, totals, any, cap, failed }: {
+export function ProductionView({ move, open, query, counts, saved, items, sections, totals, any, cap, failed }: {
   /** may move an order on (sales.write): else no tick box and no step button */
   move: boolean;
   /** may open an order's page (sales.read): else the rows are plain */
   open: boolean;
   query: ViewQuery;
   counts: TabCounts;
+  saved: SavedTab[];
   items: WorkItem[];
   sections: WorkSection[];
   totals: { count: number; late: number };
@@ -79,7 +80,7 @@ export function ProductionView({ move, open, query, counts, items, sections, tot
         <EmptyState headingLevel={2} title={t("Aucune commande à fabriquer.")} description={t("Un devis accepté arrive ici, dans « À lancer ».")} />
       ) : (
         <>
-          <ListToolbar nav={nav} counts={counts} fields={fields} sorts={[{ key: "due", label: t("Date promise") }, { key: "created", label: t("Date de commande") }]}
+          <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={[{ key: "due", label: t("Date promise") }, { key: "created", label: t("Date de commande") }]}
             searchLabel={t("Nom du client ou C-2026-…")} groupInList />
           {cap !== null && (
             <p className="alert" role="status" data-production-capped>

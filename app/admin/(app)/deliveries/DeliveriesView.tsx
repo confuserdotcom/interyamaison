@@ -15,19 +15,20 @@ import {
   AGENDA_LABEL, type Agenda, DAYS, DELIVERY_STATES, type DeliveryItem, type DeliverySection, type DeliveryState, STATE_LABEL, deliveriesView, type deliveryTotals,
 } from "@/lib/deliveries/view";
 import { formatMAD } from "@/lib/money";
-import type { TabCounts } from "@/lib/admin/views/tabs";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { QuickOut } from "./QuickOut";
 
 const TONE: Record<DeliveryState, BadgeVariant> = { ready: "warning", planned: "neutral", out: "info", delivered: "success" };
 
 /** the deliveries list: which order, for whom, when, who carries it, the cash to collect, the next move */
-export function DeliveriesView({ write, open, query, counts, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
+export function DeliveriesView({ write, open, query, counts, saved, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
   /** may plan and move a delivery (deliveries.write) */
   write: boolean;
   /** may open an order's page (sales.read): else the rows are plain */
   open: boolean;
   query: ViewQuery;
   counts: TabCounts;
+  saved: SavedTab[];
   items: DeliveryItem[];
   sections: DeliverySection[];
   totals: ReturnType<typeof deliveryTotals>;
@@ -123,7 +124,7 @@ export function DeliveriesView({ write, open, query, counts, items, sections, to
           description={t("Une commande prête apparaît ici : prévoyez sa livraison depuis sa page.")} />
       ) : (
         <>
-          <ListToolbar nav={nav} counts={counts} fields={fields} sorts={[{ key: "day", label: t("Jour") }, { key: "collect", label: t("Montant à encaisser") }]}
+          <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={[{ key: "day", label: t("Jour") }, { key: "collect", label: t("Montant à encaisser") }]}
             searchLabel={t("Nom, téléphone, ville, C-2026-… ou suivi")} groupInList />
           {cap !== null && (
             <p className="alert" role="status" data-deliveries-capped>

@@ -40,6 +40,7 @@ export function ListToolbar({
   groupInList = false,
   counts,
   saved = [],
+  columns = [],
   lang: forcedLang,
 }: {
   nav: ViewNav;
@@ -54,6 +55,8 @@ export function ListToolbar({
   counts?: TabCounts;
   /** the saved views of this page (`savedTabs`) */
   saved?: readonly SavedTab[];
+  /** the columns a person may hide, with their labels: they need `columns` in the page's spec (CON-176) */
+  columns?: readonly { key: string; label: string }[];
   lang?: ViewLang;
 }) {
   const lang = useKitLang(forcedLang);
@@ -104,6 +107,9 @@ export function ListToolbar({
   const listGroups = groupInList && query.view === "list";
   const layouts = spec.layouts.length > 1;
   const grouping = (query.view === "board" || listGroups) && groupFields.length > 0;
+  // hiding columns only means something on the table
+  const hideable = query.view === "list" ? columns.filter((c) => spec.columns?.includes(c.key)) : [];
+  const hidden = query.hide ?? [];
   const Shown = ICON[view];
   const menuFields = fields.filter((fd) => fd.menu !== false);
   const sortLabel = sorts.find((s) => s.key === query.sort.key)?.label ?? query.sort.key;
@@ -200,7 +206,7 @@ export function ListToolbar({
           </Menu>
         )}
 
-        {(layouts || grouping) && (
+        {(layouts || grouping || hideable.length > 0) && (
           <Menu>
             <MenuTrigger className={trigger} data-view-display>
               <Shown aria-hidden="true" size={16} strokeWidth={1.75} />
@@ -239,6 +245,25 @@ export function ListToolbar({
                       </MenuRadioItem>
                     )}
                   </MenuRadioGroup>
+                </MenuGroup>
+              )}
+              {(layouts || grouping) && hideable.length > 0 && <MenuSeparator />}
+              {hideable.length > 0 && (
+                <MenuGroup>
+                  <MenuGroupLabel>{t.columns}</MenuGroupLabel>
+                  {hideable.map((c) => (
+                    <MenuCheckboxItem
+                      key={c.key}
+                      value={`col:${c.key}`}
+                      label={c.label}
+                      closeOnSelect={false}
+                      checked={!hidden.includes(c.key)}
+                      onCheckedChange={(on: boolean) => go({ hide: on ? hidden.filter((k) => k !== c.key) : [...hidden, c.key] })}
+                      data-view-column={c.key}
+                    >
+                      {c.label}
+                    </MenuCheckboxItem>
+                  ))}
                 </MenuGroup>
               )}
             </MenuContent>

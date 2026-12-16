@@ -490,16 +490,31 @@ export function offset(pts: Pt[], d: number): Pt[] {
   return out;
 }
 
-/** distance from a point to the closest edge of a closed outline */
-function distanceTo(pts: Pt[], [x, y]: Pt): number {
-  let best = Infinity;
-  for (let i = 0; i < pts.length; i++) {
-    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+/**
+ * A test for "is this point closer than r to some edge of the outline?".
+ * unfold asks it for every point of an offset ring against every edge
+ * (240 x 240 per ring, many rings per mirror), so the edges are laid out once
+ * in a flat array, lengths are compared squared instead of through Math.hypot
+ * (slow in V8), and the scan stops at the first edge close enough (CON-57).
+ */
+function closerThan(pts: Pt[], r: number): (p: Pt) => boolean {
+  const n = pts.length, e = new Float64Array(n * 5);
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
     const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
-    const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / l2)) : 0;
-    best = Math.min(best, Math.hypot(x - ax - t * vx, y - ay - t * vy));
+    e.set([ax, ay, vx, vy, l2 ? 1 / l2 : 0], i * 5);
   }
-  return best;
+  const r2 = r * r;
+  return ([x, y]) => {
+    if (r <= 0) return false;
+    for (let k = 0; k < e.length; k += 5) {
+      const dx = x - e[k], dy = y - e[k + 1], vx = e[k + 2], vy = e[k + 3];
+      const t = Math.max(0, Math.min(1, (dx * vx + dy * vy) * e[k + 4]));
+      const ex = dx - t * vx, ey = dy - t * vy;
+      if (ex * ex + ey * ey < r2) return true;
+    }
+    return false;
+  };
 }
 
 /**
@@ -511,7 +526,7 @@ function distanceTo(pts: Pt[], [x, y]: Pt): number {
  */
 function unfold(src: Pt[], out: Pt[], d: number) {
   const n = src.length;
-  const bad = out.map((p) => distanceTo(src, p) < Math.abs(d) - 1e-5);
+  const bad = out.map(closerThan(src, Math.abs(d) - 1e-5));
   if (!bad.includes(true) || !bad.includes(false)) return;
   const at = (i: number) => out[((i % n) + n) % n];
   const isBad = (i: number) => bad[((i % n) + n) % n];
