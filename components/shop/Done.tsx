@@ -1,11 +1,15 @@
 "use client";
+import "@/app/track-steps.css";
 import { Btn } from "@/components/site/Btn";
 import { useSyncExternalStore } from "react";
+import { TZ } from "@/lib/admin/time";
+import type { atelierProgress } from "@/lib/shop/atelierProgress";
 import { shopCopy } from "@/lib/shop/copy";
 import { dueNow } from "@/lib/shop/dueNow";
 import { type CartLine, type Totals, mad, orderMessage } from "@/lib/shop/order";
 import type { PaymentId, ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
+import { TRACK_WORDS } from "@/lib/track/words";
 import { CardPay } from "./CardPay";
 import { SNAPSHOT } from "./Checkout";
 import { LineList } from "./CartView";
@@ -13,12 +17,17 @@ import { LineList } from "./CartView";
 /** `paid`: what the shop has recorded so far, whole dirhams (0 for the snapshot shown right after ordering) */
 export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; stored: boolean; paid: number };
 
+/** where the atelier order behind a converted web order stands (CON-220) */
+export type Progress = ReturnType<typeof atelierProgress>;
+
+const shortDay = (lang: Locale, iso: string) => new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: TZ }).format(new Date(iso));
+
 const noSub = () => () => {};
 const readSnap = () => { try { return sessionStorage.getItem(SNAPSHOT); } catch { return null; } };
 
 /** `cardPay`: the server can take this order's card payment now; the CMI form itself is only built on Pay (CON-213) */
-export function Done({ lang, s, refId, order, cardPay, whatsapp, paid }: {
-  lang: Locale; s: ShopSettings; refId: string; order: OrderView | null;
+export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp, paid }: {
+  lang: Locale; s: ShopSettings; refId: string; order: OrderView | null; progress?: Progress | null;
   cardPay: boolean; whatsapp: string | null; paid?: "1" | "0";
 }) {
   const t = shopCopy[lang];
@@ -36,6 +45,7 @@ export function Done({ lang, s, refId, order, cardPay, whatsapp, paid }: {
   const msg = o ? orderMessage(refId, o.lines, o.totals, { name: o.name, city: o.city, payment: o.payment, lang }) : `${lang === "fr" ? "Bonjour, ma commande" : "Hello, my order"} ${refId}`;
   const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}` : null;
   const pi = t.payInfo;
+  const w = TRACK_WORDS[lang];
 
   return (
     <div className="done">
@@ -64,7 +74,9 @@ export function Done({ lang, s, refId, order, cardPay, whatsapp, paid }: {
       <div className="done-grid">
         <section>
           <h2 className="done-h">{t.done.payTitle}</h2>
-          {o && owed?.stage === "paid" ? (
+          {progress?.cancelled ? (
+            <div className="pay-box" data-due="0" data-due-stage="cancelled"><p className="done-note">{w.cancelled}</p></div>
+          ) : o && owed?.stage === "paid" ? (
             <div className="pay-box" data-due="0" data-due-stage="paid"><p className="ok-note" role="status">{pi.paidAll}</p></div>
           ) : o && owed ? (
             <div className="pay-box" data-due={due} data-due-stage={owed.stage}>
@@ -96,8 +108,23 @@ export function Done({ lang, s, refId, order, cardPay, whatsapp, paid }: {
           ) : <p className="done-note">{pi.ref} : {refId}</p>}
         </section>
         <section>
-          <h2 className="done-h">{t.done.next}</h2>
-          <ol className="steps">{t.done.steps(s.promise.callbackHours).map((x) => <li key={x}>{x}</li>)}</ol>
+          {progress ? (<>
+            {/* the atelier has taken the order on: the client follows its steps, as on the tracking page */}
+            <h2 className="done-h" id="h-progress">{w.now}</h2>
+            {progress.onHold && <p className="done-note" role="status">{w.onHold}</p>}
+            <ol className="track-steps done-progress" aria-labelledby="h-progress" data-atelier-stage={progress.current}>
+              {progress.rows.map((r) => (
+                <li key={r.stage} className={r.current ? "is-now" : r.done ? "is-done" : undefined} aria-current={r.current ? "step" : undefined} data-step={r.stage}>
+                  <span className="track-dot" aria-hidden="true" />
+                  <span className="track-step-name">{w.stages[r.stage]}</span>
+                  {r.at && <time dateTime={r.at}>{shortDay(lang, r.at)}</time>}
+                </li>
+              ))}
+            </ol>
+          </>) : (<>
+            <h2 className="done-h">{t.done.next}</h2>
+            <ol className="steps">{t.done.steps(s.promise.callbackHours).map((x) => <li key={x}>{x}</li>)}</ol>
+          </>)}
           {o && <LineList lines={o.lines} lang={lang} editable={false} />}
           {o && <p className="done-total">{t.cart.total} : <b>{o.totals.estimate ? "≈ " : ""}{mad(o.totals.total, lang)}</b></p>}
           <Btn variant="text" href={`/${lang}/catalogue`}>{t.done.another}</Btn>

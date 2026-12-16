@@ -6,6 +6,7 @@ import { Shell, isLocale } from "@/components/shop/Shell";
 import { getBusiness } from "@/lib/businessFacts";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { shopCopy } from "@/lib/shop/copy";
+import { atelierProgress } from "@/lib/shop/atelierProgress";
 import { getShopSettings } from "@/lib/shop/data";
 import { dueNow } from "@/lib/shop/dueNow";
 import { ORDER_REF } from "@/lib/shop/order";
@@ -34,13 +35,18 @@ export default async function Page({ params, searchParams }: Props) {
   }
   const { paye } = await searchParams;
   const [s, b, o] = await Promise.all([getShopSettings(), getBusiness(), readOrderForPage(ref)]);
-  // what is owed now (CON-221): the same "left to pay" the payment callback checks; nothing once paid
-  const due = o ? dueNow({ total: o.totals.total, deposit: o.totals.deposit, paid: o.paid }).amount : 0;
+  // where the atelier order behind it stands, once the atelier has it (CON-220)
+  const progress = o?.atelier ? atelierProgress(o.atelier) : null;
+  // what is owed now (CON-221): the same "left to pay" the payment callback checks; nothing once
+  // paid, nothing for a cancelled order (the atelier talks to the client about any refund)
+  const due = o && !progress?.cancelled ? dueNow({ total: o.totals.total, deposit: o.totals.deposit, paid: o.paid }).amount : 0;
   const cardPay = !!cmiConfig() && o?.payment === "card" && s.payments.card && due > 0;
+  // the atelier facts stay on the server: the page gets only the steps worked out from them
+  const view = o ? { ref: o.ref, lines: o.lines, totals: o.totals, payment: o.payment, name: o.name, city: o.city, stored: true, paid: o.paid } : null;
   return (
     <Shell lang={lang} path={`/commande/${ref}`} advisor={false}>
       <div className="wrap buy-page">
-        <Done lang={lang} s={s} refId={ref} order={o && { ...o, stored: true }} cardPay={cardPay} whatsapp={b.whatsapp} paid={paye === "1" ? "1" : paye === "0" ? "0" : undefined} />
+        <Done lang={lang} s={s} refId={ref} order={view} progress={progress} cardPay={cardPay} whatsapp={b.whatsapp} paid={paye === "1" ? "1" : paye === "0" ? "0" : undefined} />
       </div>
     </Shell>
   );
