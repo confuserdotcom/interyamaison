@@ -3,8 +3,10 @@
 // literal (browser metadata, for example) says why with a "token-check: allow" comment.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows pathname is "/C:/..." and no folder is found (CON-226).
+const root = fileURLToPath(new URL("..", import.meta.url));
 const dirs = ["app/admin", "components/admin"].map((d) => join(root, d));
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 // The token homes (ADR 0004): tokens.css for the shared --a- tokens, astryx.css for the Astryx theme
@@ -24,6 +26,11 @@ const walk = (d) => {
   }
 };
 dirs.forEach(walk);
+// No file at all means the walk is broken, not that the admin is clean: fail instead of passing.
+if (!files.length) {
+  console.error(`admin tokens: no file found under ${dirs.join(", ")}; the check read nothing`);
+  process.exit(1);
+}
 
 const hits = [];
 for (const f of files) {

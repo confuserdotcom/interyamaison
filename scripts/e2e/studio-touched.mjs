@@ -8,7 +8,9 @@
 //   gh pr diff <n> --name-only | node scripts/e2e/studio-touched.mjs
 // prints the first studio file changed and exits 0, or prints why not and exits 1.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, normalize } from "node:path";
+// Repo-relative paths are compared with what git prints, which always uses "/". The posix helpers
+// keep them that way on Windows too, where node:path would give "\" and nothing would match (CON-226).
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Changes to these always count, imported or not. The gate itself (this script, the CI workflow) is
@@ -50,7 +52,7 @@ export function studioFiles(entries, read, exists) {
     seen.add(file);
     if (file.endsWith(".json") || file.endsWith(".css")) continue;
     for (const spec of importsOf(read(file) ?? "")) {
-      const base = spec.startsWith("@/") ? spec.slice(2) : normalize(join(dirname(file), spec));
+      const base = spec.startsWith("@/") ? spec.slice(2) : posix.normalize(posix.join(posix.dirname(file), spec));
       const hit = EXT.map((e) => base + e).find(exists);
       if (hit) todo.push(hit);
     }
@@ -73,7 +75,7 @@ function walk(root, dir) {
   const abs = join(root, dir);
   if (!existsSync(abs)) return [];
   return readdirSync(abs).flatMap((n) => {
-    const rel = join(dir, n);
+    const rel = posix.join(dir, n);
     return statSync(join(root, rel)).isDirectory() ? walk(root, rel) : [rel];
   });
 }
