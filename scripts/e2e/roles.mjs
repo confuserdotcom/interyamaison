@@ -15,7 +15,8 @@ const login = async (b, u) => {
   await b.fill('input[name="email"]', u.email);
   await b.fill('input[name="password"]', u.password);
   await b.click("[data-login]");
-  await b.wait("!location.pathname.startsWith('/admin/login') || !!document.querySelector('[role=alert]')");
+  // the form keeps an empty alert box for its errors: only one with words in it is an answer
+  await b.wait("!location.pathname.startsWith('/admin/login') || !!document.querySelector('[role=alert]')?.textContent.trim()", 15000);
 };
 const refused = async (b, path, who) => {
   await b.go(`${base}${path}`);
@@ -31,12 +32,19 @@ const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.te
 {
   const b = await open(w, h);
   await login(b, team.artisan);
-  check((await b.url()) === "/admin", `${tag}: artisan lands on Today without a code`);
+  check((await b.url()) === "/admin", `${tag}: artisan lands on Today without a code (got ${await b.url()})`);
   const nav = await navText(b);
   for (const k of ["Commandes", "Clients", "Devis", "Rapports", "Réglages"]) check(!nav.includes(k), `${tag}: artisan has no ${k} link`);
   check(!(await b.ev("/\\d\\s?MAD|DH\\b/.test(document.querySelector('main, [role=main]').innerText)")), `${tag}: artisan's Today shows no amounts`);
   await opens(b, "/admin/production", "artisan");
   await opens(b, "/admin/stock", "artisan");
+  // nothing on the workshop or the deliveries that the server would refuse (CON-227)
+  for (const p of ["/admin/production", "/admin/deliveries"]) {
+    await b.go(`${base}${p}`);
+    await b.wait("!!document.querySelector('[data-view-bar]')", 15000);
+    const refused = await b.ev("[...document.querySelectorAll('[data-view-table] :is([data-board-move], [data-quick-out], [data-plan-delivery], input[type=checkbox], a[href^=\"/admin/orders/\"])')].filter((e) => e.checkVisibility()).length");
+    check(refused === 0, `${tag}: artisan, ${p} offers nothing they may not do (${refused})`);
+  }
   for (const p of ["/admin/orders", "/admin/clients", "/admin/quotes", "/admin/dashboard", "/admin/settings/users"]) await refused(b, p, "artisan");
   check(await b.ev("document.querySelector('[role=alert]')?.textContent.includes('Votre rôle n’ouvre pas cette page')"), `${tag}: artisan is told why`);
   await b.go(`${base}/admin/search?q=Test`);

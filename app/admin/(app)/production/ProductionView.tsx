@@ -4,7 +4,7 @@ import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { useT } from "@/app/admin/Providers";
 import { PageHeader } from "@/components/admin/ui";
-import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewColumn, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { formatDay } from "@/lib/admin/time";
 import type { TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
@@ -16,7 +16,11 @@ import { BoardMove } from "./BoardMove";
 const TONE: Record<Stage, BadgeVariant> = { confirmed: "warning", in_production: "info", ready: "success", on_hold: "neutral" };
 
 /** the workshop list: who, how far along, when it was promised, the next move */
-export function ProductionView({ query, counts, items, sections, totals, any, cap, failed }: {
+export function ProductionView({ move, open, query, counts, items, sections, totals, any, cap, failed }: {
+  /** may move an order on (sales.write): else no tick box and no step button */
+  move: boolean;
+  /** may open an order's page (sales.read): else the rows are plain */
+  open: boolean;
   query: ViewQuery;
   counts: TabCounts;
   items: WorkItem[];
@@ -91,8 +95,8 @@ export function ProductionView({ query, counts, items, sections, totals, any, ca
               rows={items}
               sections={query.group ? sections.map((s) => ({ key: s.key, title: <span className="text-[13px] font-semibold">{title(s)}</span>, meta: meta(s), rows: s.rows })) : undefined}
               rowKey={(o) => o.id}
-              href={(o) => `/admin/orders/${o.number}`}
-              select={select}
+              href={(o) => (open ? `/admin/orders/${o.number}` : null)}
+              select={move ? select : undefined}
               selectable={(o) => !!stageOf(o.stage).next}
               columns={[
                 {
@@ -129,6 +133,7 @@ export function ProductionView({ query, counts, items, sections, totals, any, ca
                 { key: "stage", label: t("Étape"), hideOnPhone: true, cell: stage },
                 { key: "progress", label: t("Avancement"), hideOnPhone: true, cell: progress },
                 { key: "due", label: t("Date promise"), sort: "due", hideOnPhone: true, cell: due },
+                ...(move ? [
                 {
                   key: "next",
                   label: t("Étape suivante"),
@@ -139,6 +144,7 @@ export function ProductionView({ query, counts, items, sections, totals, any, ca
                     return next && <div className="relative z-[1] flex justify-end"><BoardMove id={o.id} version={o.version} next={next} due={o.due ?? ""} label={move!} /></div>;
                   },
                 },
+                ] satisfies ViewColumn<WorkItem>[] : []),
               ]}
             />
           )}
