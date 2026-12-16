@@ -48,10 +48,17 @@ Option 3.
   refuse centimes (`p_amount_c % 100`, `payments_shop_whole_dirhams`) stay until the contract
   step.
 
-## Contract step (later, CON-228)
+## Contract step (CON-228)
 
 Once this change has been live for a full deploy cycle: drop the old five columns and the
 trigger, and lift the whole-dirham checks. Only then can a web order hold centimes.
+
+Done in `20261227000001_shop_orders_drop_dirhams.sql`: the five dirham columns,
+`shop_orders_money_sync` and `shop_money_pick` are gone; `deposit_c` and `paid_c` default to 0
+(the trigger used to fill them); `record_shop_cmi_payment` and `record_shop_payment` take any
+positive amount in centimes, and `payments_shop_whole_dirhams` is dropped. A deployment older
+than #272 (CON-210) cannot run against a database with this migration: a rollback past it needs
+the columns back first.
 
 ## Consequences
 

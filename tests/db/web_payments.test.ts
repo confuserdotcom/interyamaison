@@ -92,10 +92,10 @@ describe("record_shop_payment (staff, cash and the like)", () => {
     expect((await rows(o.id))[0].voided_at).not.toBeNull();
   });
 
-  test("refuses card, centimes, a future date, more than what is left, cancelled, and people without the right", async () => {
+  test("refuses card, nothing, a future date, more than what is left, cancelled, and people without the right", async () => {
     const o = await shopOrder({ payment_method: "cod" });
     expect((await record(staff, o.ref, 90000, "cmi")).error?.message).toBe("bad_method");
-    expect((await record(staff, o.ref, 90050)).error?.message).toBe("bad_amount");
+    expect((await record(staff, o.ref, 0)).error?.message).toBe("bad_amount");
     expect((await record(staff, o.ref, 90000, "cash", "2999-01-01")).error?.message).toBe("future_date");
     expect((await record(staff, o.ref, 425100)).error?.message).toBe("over_left");
     expect((await record(artisan, o.ref, 90000)).error).not.toBeNull();
@@ -161,11 +161,8 @@ describe("converting a web order", () => {
 });
 
 describe("the ledger's own rules", () => {
-  test("a row needs an order, and a web row is whole dirhams", async () => {
-    const o = await shopOrder();
+  test("a row needs an order", async () => {
     const base = { kind: "other", method: "cash", received_on: today(), state: "received" };
     expect((await service().from("payments").insert({ ...base, amount_c: 10000 })).error?.message).toMatch(/payments_has_order/);
-    expect((await service().from("payments").insert({ ...base, shop_order_id: o.id, amount_c: 10050 })).error?.message)
-      .toMatch(/payments_shop_whole_dirhams/);
   });
 });

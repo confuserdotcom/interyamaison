@@ -35,7 +35,7 @@ Website checkout ─▶ shop_orders  (/admin/commandes) ──convert──▶ o
 Request ─▶ quote ─▶ orders       (/admin/orders) ─▶ production ─▶ delivery ─▶ invoice ─▶ after-sales
 ```
 
-- A piece bought on the website is stored in `shop_orders`; its money is in whole dirhams.
+- A piece bought on the website is stored in `shop_orders`; its money is in centimes (`total_c`, `paid_c`…), like the atelier (ADR 0022).
 - Staff turn it into an atelier order with one action (`convert_shop_order`, `lib/admin/convert.ts`). The conversion is safe to repeat: one web order makes at most one atelier order.
 - What is still apart:
   - Money taken on the website is not yet in the atelier order's payments (CON-52); the conversion notes it in the order's history.

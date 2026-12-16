@@ -63,9 +63,9 @@ describe("record_shop_cmi_payment", () => {
     expect((await read(ref)).paid_c).toBe(400000);
   });
 
-  test("an amount that is not whole dirhams, zero or negative is refused", async () => {
+  test("zero or a negative amount is refused", async () => {
     const ref = await shopOrder();
-    for (const c of [90050, 0, -100]) {
+    for (const c of [0, -100]) {
       expect((await pay(ref, c, tx())).error).toMatchObject({ message: "bad_amount" });
     }
     expect((await read(ref)).paid_c).toBe(0);
