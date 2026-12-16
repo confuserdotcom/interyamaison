@@ -590,7 +590,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} clear={!piece && spec.mount === "floor" ? spec.width / 200 : 0} setUrl={setUrl} onSet={setSetShown} />
+        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} clear={!piece && spec.mount === "floor" ? spec.width / 200 : 0} half={piece ? 0.5 : spec.width / 200} setUrl={setUrl} onSet={setSetShown} />
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <ContactShadows
           // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
