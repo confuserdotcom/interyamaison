@@ -1,8 +1,9 @@
-// Phase 8a: the manager's dashboard. Against a local build with a local database:
+// Phase 8a and CON-187: the manager's dashboard. Against a local build with a local database:
 //   npm run db:seed-users && node scripts/e2e/dashboard.mjs http://localhost:3141 390 844
 // A request answered in two hours, quoted, ordered and part paid lands on a day of its own in
 // the past; the manager opens the dashboard from the home page, picks that day by typing the
-// dates, reads the figures and downloads the CSV. Staff can't open it or its export.
+// dates, reads the six figures and the four tabs, and downloads each tab's CSV. A day with nothing
+// on it says so in words. Staff can't open the dashboard or its export.
 import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -77,7 +78,8 @@ check(await m.wait("!!document.querySelector('[data-dashboard-link]')", 10000), 
 await m.click("[data-dashboard-link]");
 check(await m.wait("location.pathname === '/admin/dashboard'", 10000), `${tag} home: the link opens the dashboard`);
 check(await m.ev(`document.querySelector('.chip[aria-current="page"]')?.textContent`) === "Ce mois", `${tag} dashboard: this month by default`);
-check(await m.ev(`document.querySelectorAll('[data-section]').length`) === 8, `${tag} dashboard: eight sections`);
+check(await m.ev(`[...document.querySelectorAll('[data-figures] [data-stat]')].map((e) => e.dataset.stat).join()`) === "received,to-collect,confirmed,reply,late,margin", `${tag} dashboard: six figures on top`);
+check(await m.ev(`document.querySelectorAll('[data-dash-tabs] a').length`) === 4 && await m.ev(`document.querySelector('[data-dash-tabs] a[aria-current="true"]')?.getAttribute("href")`) === "/admin/dashboard?p=month&tab=sales", `${tag} dashboard: four tabs, Ventes open`);
 check(await m.ev(`(() => { const s = document.querySelector('nav[data-nav="side"]'); return !s || s.querySelector('[aria-current="page"]')?.getAttribute('href') === "/admin/dashboard"; })()`), `${tag} dashboard: "Tableau de bord" is current in the menu`);
 await screen(m, "dashboard (month)");
 
@@ -90,42 +92,88 @@ check(await m.wait(`location.search.includes("p=custom") && document.querySelect
 await screen(m, "dashboard (one day)");
 check((await text(m, '[data-stat="received"] .stat-value')) === "1 000 MAD", `${tag} money: 1 000 MAD received`);
 check((await text(m, '[data-stat="confirmed"] .stat-value')) === "3 000 MAD", `${tag} money: 3 000 MAD confirmed`);
-check((await text(m, '[data-stat="quoted"]')).includes("1 devis"), `${tag} money: one quote sent`);
-check((await text(m, "[data-by-method]")).includes("Espèces"), `${tag} money: received in cash`);
+check((await text(m, '[data-stat="confirmed"]')).includes("1 commande"), `${tag} money: one order`);
+check((await text(m, '[data-fact="quoted"]')).includes("3 000 MAD") && (await text(m, '[data-fact="quoted"]')).includes("· 1"), `${tag} money: one quote sent, 3 000 MAD`);
+check((await text(m, '[data-method="cash"]')).includes("1 000 MAD"), `${tag} money: received in cash`);
 check((await text(m, '[data-section="funnel"] [data-bar="requests"]')).includes("2"), `${tag} funnel: two requests`);
 check((await text(m, '[data-section="funnel"] [data-bar="ordered"]')).includes("100 %"), `${tag} funnel: the quoted request was ordered (100 % from the step before)`);
 check((await text(m, '[data-stat="reply"] .stat-value')) === "2 h", `${tag} speed: first reply in 2 h`);
-check(await m.ev(`!!document.querySelector('[data-late-order="${on}"]')`), `${tag} speed: the order due that day is late`);
+// the figure counts every late order; "promise sur la période" is this day's own
+check((await text(m, '[data-stat="late"]')).includes("dont 1 sur la période"), `${tag} late: the order due that day is counted as late`);
+check((await text(m, '[data-section="sources"]')).includes("Configurateur"), `${tag} sources: the configurator`);
+const summary = '[data-chart="received"] summary';
+check((await text(m, '[data-chart="received"] [data-chart-total]')) === "1 000 MAD", `${tag} chart: the figure above the chart is the money received`);
+const row = String(await m.ev(`document.querySelector('[data-chart="received"] tbody tr')?.textContent`)).replace(/\s/g, " ");
+check(row.startsWith(String(Number(D.slice(8)))) && row.includes("1 000 MAD"), `${tag} chart: the first row says its day and amount (${row})`);
+// just after the server starts the page may still be settling: click once the link has stopped moving
+await m.wait(`(() => { const y = document.querySelector(${JSON.stringify(summary)}).getBoundingClientRect().y, still = window.__y === y; window.__y = y; return still; })()`, 5000);
+await m.click(summary);
+check((await text(m, '[data-chart="received"] table')).includes("1 000 MAD"), `${tag} chart: "Voir les chiffres" shows the table`);
+
+// ---- each tab keeps the period
+const tab = async (name) => {
+  await m.ev(`document.querySelector('[data-dash-tabs] a[href$="tab=${name}"]').scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" })`);
+  await m.wait(`(() => { const e = document.querySelector('[data-dash-tabs] a[href$="tab=${name}"]'), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`, 5000);
+  await m.click(`[data-dash-tabs] a[href$="tab=${name}"]`);
+  const open = await m.wait(`!!document.querySelector('[data-tab-panel="${name}"]') && document.querySelectorAll('[data-tab-panel]').length === 1`, 10000);
+  check(open && await m.ev(`document.querySelector('[data-period]').dataset.period === "${D}/${D}" && location.search.includes("tab=${name}")`), `${tag} tab ${name}: opens, and keeps the day`);
+  await screen(m, `dashboard, ${name}`);
+};
+await tab("sells");
 check((await text(m, '[data-dim="shape"]')).includes("Ronde"), `${tag} sells: the round mirror`);
 check((await text(m, '[data-dim="option"]')).includes("Anti-buée"), `${tag} sells: with anti-fog`);
 check((await text(m, '[data-dim="cities"]')).includes("Oujda"), `${tag} sells: from Oujda`);
-check((await text(m, '[data-section="sources"]')).includes("Configurateur"), `${tag} sources: the configurator`);
+await tab("speed");
 check(await m.ev(`!!document.querySelector('[data-staff-row="${staffId}"]')`), `${tag} staff: the person who called`);
-check((await text(m, '[data-chart="received"] [data-chart-total]')).replace(/\s/g, " ") === "1 000 MAD", `${tag} chart: the figure above the chart is the money received`);
-const row = String(await m.ev(`document.querySelector('[data-chart="received"] tbody tr')?.textContent`)).replace(/\s/g, " ");
-check(row.startsWith(String(Number(D.slice(8)))) && row.includes("1 000 MAD"), `${tag} chart: the first row says its day and amount (${row})`);
-await m.click('[data-chart="received"] summary');
-check((await text(m, '[data-chart="received"] table')).includes("1 000 MAD"), `${tag} chart: "Voir les chiffres" shows the table`);
+check((await text(m, '[data-chart="reply-24h"]')).includes("1 sur 1"), `${tag} speed: 1 of 1 answered within a day`);
+check(await m.ev(`document.querySelectorAll('[data-late-order]').length <= 6 && (document.querySelectorAll('[data-late-order]').length < 6 || !!document.querySelector('[data-late-all]') || document.querySelector('[data-stat="late"] .stat-value').textContent === "6")`), `${tag} speed: six late orders at most, then a link to all of them`);
+await tab("stock");
+check((await text(m, '[data-fact="sales"]')).includes("3 000 MAD"), `${tag} stock: the sales the margin is worked out on`);
+
+// ---- every figure opens a list that answers
+for (const id of ["received", "to-collect", "confirmed", "reply", "late", "margin"]) {
+  const href = await m.ev(`document.querySelector('[data-figures] [data-stat="${id}"]').getAttribute("href")`);
+  const r = await m.ev(`fetch(${JSON.stringify(href)}).then((r) => ({ ok: r.ok, at: new URL(r.url).pathname + new URL(r.url).search }))`);
+  check(r.ok && !r.at.includes("refuse") && r.at.split("?")[0] === href.split("?")[0], `${tag} figure ${id}: opens ${href}`);
+}
 
 // ---- the CSV
-const csv = await fetchText(m, `/admin/dashboard/export?part=money&p=custom&from=${D}&to=${D}`);
-check(csv.status === 200 && csv.type.startsWith("text/csv") && csv.disp.includes(`interya-money-${D}-${D}.csv`), `${tag} csv: a file named for the part and the day`);
+check(await m.ev(`document.querySelector('[data-csv]').getAttribute("href") === "/admin/dashboard/export?p=custom&from=${D}&to=${D}&tab=stock"`), `${tag} csv: the button exports the open tab`);
+const file = (name) => fetchText(m, `/admin/dashboard/export?tab=${name}&p=custom&from=${D}&to=${D}`);
+const csv = await file("sales");
+check(csv.status === 200 && csv.type.startsWith("text/csv") && csv.disp.includes(`interya-ventes-${D}-${D}.csv`), `${tag} csv: a file named for the tab and the day`);
 check(csv.bom && csv.body.includes("Encaissé;1000;") && csv.body.includes("Devis envoyés;3000;1"), `${tag} csv: semicolons, dirhams, a byte-order mark (${JSON.stringify(csv.body.slice(0, 160))})`);
-const all = await fetchText(m, `/admin/dashboard/export?p=custom&from=${D}&to=${D}`);
-check(["Argent", "Dans le temps", "Parcours", "Délais", "Ce qui se vend", "D'où viennent", "Équipe", "Stock et marge"].every((t) => all.body.includes(t)), `${tag} csv: "Tout exporter" holds every part`);
-check(all.body.includes(`En retard : ${on}`), `${tag} csv: the late order is listed`);
-check((await fetchText(m, "/admin/dashboard/export?part=nope")).status === 404, `${tag} csv: an unknown part is refused`);
+check(["Argent", "Dans le temps", "Parcours", "D'où viennent"].every((t) => csv.body.includes(t)), `${tag} csv: Ventes holds all its tables`);
+const slow = await file("speed");
+check(slow.body.includes("Équipe") && slow.body.includes(`En retard : ${on}`), `${tag} csv: Délais holds the team and the late order`);
+check((await file("sells")).body.includes("Ce qui se vend") && (await file("stock")).body.includes("Stock et marge"), `${tag} csv: the other two tabs`);
+check((await file("nope")).status === 404, `${tag} csv: an unknown tab is refused`);
+
+// ---- a day with nothing on it: sentences, not empty axes
+await m.go(`${base}/admin/dashboard?p=custom&from=1990-01-01&to=1990-01-03&tab=sales`);
+check((await text(m, '[data-empty="received"]')).includes("Rien d'encaissé") && (await text(m, '[data-empty="requests-orders"]')).includes("Aucune demande") && await m.ev("!document.querySelector('[data-chart]')"), `${tag} empty: a sentence in place of each chart`);
+check((await text(m, '[data-stat="received"]')).includes("rien à comparer"), `${tag} empty: no made-up change`);
+await m.go(`${base}/admin/dashboard?p=custom&from=1990-01-01&to=1990-01-03&tab=sells`);
+check((await text(m, '[data-empty="sells"]')).includes("Aucun miroir"), `${tag} empty: what sells says so`);
+
+// ---- each tab fits one screen on the desk (the demo note is extra, and goes with the demo data)
+if (w >= 1440) for (const name of ["sales", "sells", "speed", "stock"]) {
+  await m.go(`${base}/admin/dashboard?p=year&tab=${name}`);
+  await m.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`);
+  const bottom = await m.ev(`(() => { const n = document.querySelector('[data-demo-note]'); const extra = n ? n.getBoundingClientRect().height + 16 : 0; return Math.round(document.querySelector('[data-tab-panel]').getBoundingClientRect().bottom + scrollY - extra); })()`);
+  check(bottom <= h, `${tag} tab ${name}: fits one screen (ends at ${bottom} of ${h})`);
+}
 
 // ---- broken dates fall back to this month, saying why; chips still work
 await m.go(`${base}/admin/dashboard?p=custom&from=${D}&to=1999-01-01`);
 check((await text(m, "[data-period-error]")).includes("avant la date de début"), `${tag} dashboard: reversed dates are refused`);
-await m.click('.chip[href="/admin/dashboard?p=year"]');
-check(await m.wait(`location.search === "?p=year" && document.querySelector('[data-period]')?.dataset.period.endsWith("-01-01/" + document.querySelector('[data-period]').dataset.period.slice(11))`, 10000), `${tag} dashboard: "Cette année" from 1 January`);
+await m.click('.chip[href^="/admin/dashboard?p=year"]');
+check(await m.wait(`location.search === "?p=year&tab=sales" && document.querySelector('[data-period]')?.dataset.period.endsWith("-01-01/" + document.querySelector('[data-period]').dataset.period.slice(11))`, 10000), `${tag} dashboard: "Cette année" from 1 January`);
 await screen(m, "dashboard (year)");
 const spill = await m.ev(`[...document.querySelectorAll('.stat-value')].filter((e) => e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 0.5 || e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent)`);
 check(spill.length === 0, `${tag} dashboard: every amount fits its tile on one line (${spill.join(", ")})`);
-await m.click('.chip[href="/admin/dashboard?p=week"]');
-check(await m.wait(`location.search === "?p=week"`, 10000), `${tag} dashboard: "Cette semaine"`);
+await m.click('.chip[href^="/admin/dashboard?p=week"]');
+check(await m.wait(`location.search === "?p=week&tab=sales"`, 10000), `${tag} dashboard: "Cette semaine"`);
 
 // ---- staff: no dashboard, no export
 const s = await open(w, h);
@@ -133,7 +181,7 @@ await login(s, team.staff);
 check(!(await s.ev("!!document.querySelector('[data-dashboard-link]')")), `${tag} home: staff see no dashboard link`);
 await s.go(`${base}/admin/dashboard`);
 check(await s.wait("location.pathname === '/admin'", 10000) && (await s.ev("location.search")).includes("refuse"), `${tag} staff: the dashboard sends them home`);
-const refused = await fetchText(s, `/admin/dashboard/export?p=custom&from=${D}&to=${D}`);
+const refused = await fetchText(s, `/admin/dashboard/export?tab=sales&p=custom&from=${D}&to=${D}`);
 check(!refused.type.startsWith("text/csv") && !refused.body.includes("Encaissé"), `${tag} staff: the export gives nothing`);
 
 await m.close();

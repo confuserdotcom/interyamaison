@@ -1,18 +1,21 @@
-import { Download } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { adminT } from "@/lib/admin/lang-server";
+import type { Figure } from "@/lib/dashboard/tabs";
 
-/** a "CSV" link next to a section title */
-export async function Csv({ href, label }: { href: string; label: string }) {
-  const t = await adminT();
+/** one card of a tab, named by its title; a chart draws its own title, beside its legend */
+export function Panel({ id, title, children }: { id: string; title?: string; children: ReactNode }) {
   return (
-    <a className="link csv-link" href={href} download data-csv={href}>
-      <Download aria-hidden="true" className="inline-icon" />CSV<span className="sr-only">{t(" : {label}", { label })}</span>
-    </a>
+    <section className="card dash-panel" aria-labelledby={`d-${id}`} data-section={id}>
+      {title && <h2 id={`d-${id}`}>{title}</h2>}
+      {children}
+    </section>
   );
 }
 
 /** a ranked list as bars: magnitude in one hue, the number in ink beside it */
-export function Bars({ rows, max: top }: { rows: { key: string; label: string; value: number; note?: string }[]; max?: number }) {
+export function Bars({ rows, max: top }: { rows: { key: string; label: string; value: number; note?: ReactNode }[]; max?: number }) {
   const max = top ?? Math.max(0, ...rows.map((r) => r.value));
   return (
     <ul className="hbars">
@@ -27,18 +30,34 @@ export function Bars({ rows, max: top }: { rows: { key: string; label: string; v
   );
 }
 
-/** a headline figure, and how it moved since the period before */
-export async function Stat({ id, label, value, change, note }: { id: string; label: string; value: string; change?: number | null; note?: string }) {
+/** one of the six figures on top: how it moved since the period before, and the list behind it on a click */
+export async function FigureTile({ f }: { f: Figure }) {
   const t = await adminT();
+  const c = f.change;
+  return (
+    <li>
+      <Link className="stat stat-link" href={f.href} data-stat={f.id}>
+        <span className="label">{f.label}</span>
+        <strong className="num stat-value">{f.value}</strong>
+        <span className="meta">
+          {c != null && <span data-change={c}>{`${c > 0 ? "+" : c < 0 ? "−" : ""}${Math.abs(c)} %`}<span className="sr-only"> {t("sur la période d’avant")}</span></span>}
+          {c != null && f.note && " · "}
+          {f.note}
+          {c == null && !f.note && t("rien à comparer")}
+        </span>
+        <ArrowUpRight aria-hidden="true" className="stat-go" />
+        <span className="sr-only">, {f.opens}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** a figure inside a tab */
+export function Stat({ id, label, value, note }: { id: string; label: string; value: string; note?: string }) {
   return (
     <div className="stat" data-stat={id}>
       <span className="label">{label}</span>
       <strong className="num stat-value">{value}</strong>
-      {change != null && (
-        <span className="meta" data-change={change}>
-          {t("{change} % sur la période d’avant", { change: `${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}` })}
-        </span>
-      )}
       {note && <span className="meta">{note}</span>}
     </div>
   );

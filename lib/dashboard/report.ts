@@ -175,4 +175,3 @@ export function csvParts(d: Dashboard, site?: SiteStats | null, t: T = frT): Rec
 
 export const PARTS = ["site", "money", "series", "funnel", "speed", "sells", "sources", "staff", "stock"] as const;
 export type Part = (typeof PARTS)[number];
-export const isPart = (s: unknown): s is Part => typeof s === "string" && (PARTS as readonly string[]).includes(s);

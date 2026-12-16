@@ -37,5 +37,4 @@ export const INVOICES: Record<string, string> = {
   "Bon introuvable.": "Purchase order not found.",
   "Partie inconnue.": "Unknown section.",
   "Les chiffres n'ont pas pu être lus.": "The figures could not be loaded.",
-  "Les statistiques du site ne sont pas branchées.": "Website statistics are not connected.",
 };
