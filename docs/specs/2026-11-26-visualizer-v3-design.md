@@ -337,6 +337,13 @@ current one.
   stays the additive glow from `lib/glow.ts`.
 - **Person:** the capsule figure becomes a CC0 posed mannequin (matte plaster, deliberately not
   photoreal), scaled by height. `lib/visibility.ts` stays unchanged.
+- **As built (CON-219, 2026-12-16):** the mannequin is built in code instead of downloaded
+  (`lib/mannequin.ts`). It is an artist's plaster mannequin: a turned head, neck and torso, turned
+  limbs between ball joints, flat hands and feet pointing at the wall, and no face. It is one
+  merged geometry of about 7,300 triangles with one matte material, so it costs one draw call (the
+  capsule figure cost 10). Nothing is downloaded and there is no licence to record. The
+  proportions, and so the eye height, did not change. `lib/mannequin.test.ts` holds its height,
+  breadth, facing and triangle count.
 
 ### P6. "Photo HD": near-photographic still
 - Add `three-gpu-pathtracer`, loaded only on click. `components/studio/pathTrace.ts` renders the
