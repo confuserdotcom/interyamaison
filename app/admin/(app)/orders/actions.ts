@@ -73,8 +73,14 @@ export async function recordPayment(_: ActState, f: FormData): Promise<ActState>
 async function payment(id: unknown) {
   if (typeof id !== "string" || !UUID.test(id)) return null;
   const sb = await supabaseServer();
-  const { data } = await sb.from("payments").select("id, orders(id, number, client_id)").eq("id", id).maybeSingle();
-  return data?.orders ? { sb, p: data, o: data.orders } : null;
+  const { data } = await sb.from("payments").select("id, orders(id, number, client_id), shop_orders(ref)").eq("id", id).maybeSingle();
+  if (!data || (!data.orders && !data.shop_orders)) return null;
+  // a web order's row (CON-52) may have no atelier order yet: refresh the web order's page then
+  const refreshAll = () => {
+    if (data.orders) refresh(data.orders);
+    if (data.shop_orders) revalidatePath(`/admin/commandes/${data.shop_orders.ref}`);
+  };
+  return { sb, p: data, refresh: refreshAll };
 }
 
 export async function courierPaid(_: ActState, f: FormData): Promise<ActState> {
@@ -86,7 +92,7 @@ export async function courierPaid(_: ActState, f: FormData): Promise<ActState> {
   if (!DAY.test(on)) return { seq, error: fr("Indiquez la date.") };
   const { error } = await x.sb.rpc("courier_paid", { p_payment: x.p.id, p_on: on });
   if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
-  refresh(x.o);
+  x.refresh();
   return { seq, ok: fr("Noté : l'argent est arrivé à l'atelier.") };
 }
 
@@ -97,7 +103,7 @@ export async function voidPayment(_: ActState, f: FormData): Promise<ActState> {
   if (!x) return { seq, error: fr("Ce paiement n'existe plus.") };
   const { error } = await x.sb.rpc("void_payment", { p_payment: x.p.id, p_reason: text(f, "reason", 500) });
   if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
-  refresh(x.o);
+  x.refresh();
   return { seq, ok: fr("Paiement barré.") };
 }
 

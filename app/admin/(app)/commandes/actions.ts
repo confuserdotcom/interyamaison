@@ -1,5 +1,6 @@
 "use server";
 import { fr } from "@/lib/admin/i18n/core";
+import { adminT } from "@/lib/admin/lang-server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -7,14 +8,15 @@ import { convertRefusal } from "@/lib/admin/convert";
 import { orderStatuses } from "@/lib/admin/orders";
 import { toE164 } from "@/lib/admin/phone";
 import { requireCan } from "@/lib/auth/session";
+import { parseMAD } from "@/lib/money";
+import { mad } from "@/lib/shop/order";
+import { PAY_METHOD, type PayMethod, refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
 
 const schema = z.object({
   ref: z.string().regex(/^INT-[2-9A-Z]{6}$/),
   version: z.coerce.number().int(),
   status: z.enum(orderStatuses as [string, ...string[]]),
-  payment_status: z.enum(["unpaid", "deposit_paid", "paid", "refunded"]),
-  paid: z.coerce.number().int().min(0).max(10_000_000),
   staff_note: z.string().max(2000),
 });
 
@@ -61,4 +63,37 @@ export async function convertOrder(prev: OrderState, form: FormData): Promise<Or
   revalidatePath(`/admin/commandes/${r.data.ref}`);
   revalidatePath("/admin/orders");
   redirect(`/admin/orders/${number}`);
+}
+
+export type PayState = { seq: number; ok?: string; error?: string };
+
+/**
+ * Money staff take for a web order (cash, transfer, cheque, terminal, cash on delivery) is a row
+ * in the one payments ledger (CON-52, ADR 0020), with its method and date. The database decides
+ * deposit or balance, moves the paid total and the step, and refuses once the order is an atelier
+ * order: from then on money is recorded there.
+ */
+export async function recordShopPayment(prev: PayState, form: FormData): Promise<PayState> {
+  await requireCan("payments.write");
+  const seq = prev.seq + 1;
+  const ref = String(form.get("ref") ?? "");
+  if (!schema.shape.ref.safeParse(ref).success) return { seq, error: fr("Cette commande n'existe plus.") };
+  const method = String(form.get("method") ?? "") as PayMethod;
+  if (!(method in PAY_METHOD) || method === "cmi") return { seq, error: fr("Choisissez comment le client a payé.") };
+  const amount = parseMAD(String(form.get("amount") ?? ""));
+  // web orders are whole dirhams until CON-210
+  if (!amount || amount % 100 !== 0) return { seq, error: fr("Le montant n'est pas valable : en dirhams entiers (par exemple 1 200).") };
+  const on = String(form.get("received_on") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return { seq, error: fr("Indiquez la date du paiement.") };
+  const note = String(form.get("note") ?? "").trim().slice(0, 500);
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("record_shop_payment", {
+    p_ref: ref, p_method: method, p_amount_c: amount, p_on: on, p_note: note || (null as unknown as string),
+  });
+  const t = await adminT();
+  if (error) return { seq, error: error.message === "converted" ? t("Cette commande est devenue une commande atelier : notez le paiement là-bas.") : refusal(error, (c) => mad(c / 100), error.details, t) };
+  revalidatePath(`/admin/commandes/${ref}`);
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  return { seq, ok: t("{amount} encaissé.", { amount: mad(amount / 100) }) };
 }
