@@ -1,6 +1,6 @@
 // ADR 0013 and 0015 in the browser: the product page shows the pictures of the chosen configuration.
-// The test mirror "Lune" carries Blender test renders (lib/shop/testRenders.ts): one packshot, angle
-// and macro per LED tone, one room shot per size and tone. The gallery must show only pictures that
+// The test mirror "Lune" carries test pictures (lib/shop/testRenders.ts): studio shots per LED tone,
+// room shots per size and tone (60 and 80 cm so far; 100 cm and the packshot are still to come). The gallery must show only pictures that
 // match the choice, swap them when the client changes it, say "illustration", and the cart line must
 // carry the matching picture. Needs no database: the test data in the code is enough.
 //   npx next dev --webpack -p 3165 && node scripts/e2e/product-pictures.mjs http://localhost:3165 390 844 [shots-folder]
@@ -55,7 +55,9 @@ try {
     await pick(b, "variant", 2);
     const big = await shown(b);
     check(same(big, expected("100", "neutral")), `${tag} ${lang}: 100 cm shows its own room picture`);
-    check(big.filter((s) => !neutral.includes(s)).length === 1, `${tag} ${lang}: only the room picture changed with the size`);
+    // a size with no room picture of its own yet drops the room shot: the rest must not move
+    const studio = (list) => list.filter((s) => !s.includes("/room-"));
+    check(same(studio(big), studio(neutral)), `${tag} ${lang}: only the room picture changed with the size`);
 
     // anti-fog does not show in pictures: nothing changes
     await pick(b, "opt-antifog", 1);

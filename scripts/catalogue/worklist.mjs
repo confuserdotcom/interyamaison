@@ -2,6 +2,7 @@
 //
 //   npm run catalogue:worklist [slug…] [-- --out worklist.json]           the live products (needs keys)
 //   npm run catalogue:worklist -- --test [slug…] [--out worklist.json]     the test catalogue in the code
+//   add --redo to list every picture again, as if none were there (a new render pipeline version)
 //
 // For each product: the configurations no picture covers yet, per required shot (lib/shop/coverage.ts).
 // Each item is shaped like a batch.json item without `file` and `sha256`: a render pipeline or a
@@ -13,6 +14,7 @@ import { writeFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 const test = args.includes("--test");
+const redo = args.includes("--redo");
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 ? args[outAt + 1] : "worklist.json";
 const slugs = args.filter((a, i) => !a.startsWith("--") && i !== outAt + 1);
@@ -55,7 +57,7 @@ function model(p, shows) {
 const items = [];
 const lines = [];
 for (const p of products) {
-  const c = coverage(p);
+  const c = coverage(redo ? { ...p, images: [] } : p);
   if (c.configurations === null) { lines.push(`  ${p.slug}: too many configurations to list, split the product`); continue; }
   for (const n of c.needs) {
     const m = model(p, n.shows);
