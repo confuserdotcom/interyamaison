@@ -68,9 +68,12 @@ if (cardOn) {
   await b.click(other);
   await sleep(300);
   check(!(await visible("[data-card-step]")), `${tag}: the card step stays shut while another way is chosen`);
+  check((await b.ev("document.querySelectorAll('.co-steps li').length")) === 2, `${tag}: without card there is no payment page among the steps`);
   await b.click("input[name=payment][value=card]");
   await sleep(300);
   check(await visible("[data-card-step]"), `${tag}: choosing card opens the card step`);
+  check((await b.ev("document.querySelectorAll('.co-steps li').length")) === 3, `${tag}: with card, the steps show the CMI's card page between this page and the confirmation`);
+  check((await b.ev("document.querySelectorAll('.co-card-list li').length")) === 4, `${tag}: the card step says what the client will type on the CMI's page`);
   const now = await b.ev("document.querySelector('.co-card-now')?.textContent ?? ''");
   const deposit = await b.ev("document.querySelector('.sum-dep dd')?.textContent?.trim() ?? ''");
   check(!!deposit && now.includes(deposit), `${tag}: the card step says the deposit is what is charged now (${deposit})`);

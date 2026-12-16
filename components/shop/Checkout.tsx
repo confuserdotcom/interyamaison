@@ -1,5 +1,8 @@
 "use client";
-import { Lock, MessageCircle, Phone } from "lucide-react";
+import {
+  Banknote, CalendarDays, CreditCard, Globe, KeyRound, Landmark, Lock, type LucideIcon, MapPin,
+  MessageCircle, MessageSquareText, Phone, Store, Truck, UserRound, Wallet,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
@@ -19,6 +22,12 @@ export const SNAPSHOT = "interya-last-order";
 
 type Err = Partial<Record<ContactField | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>>;
 type Values = Record<ContactField, string>;
+
+// one picture per way to pay, so the list reads at a glance
+const PAY_ICON: Record<PaymentId, LucideIcon> = {
+  cod: Banknote, card: CreditCard, transfer: Landmark, cashplus: Store, wafacash: Store, paypal: Globe, showroom: MapPin,
+};
+const ic = { "aria-hidden": true, strokeWidth: 1.5 } as const;
 
 const BLANK: Values = { name: "", phone: "", email: "", city: "Oujda", address: "" };
 
@@ -87,17 +96,17 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
     router.push(`/${lang}/commande/${r.ref}`);
   };
 
-  const sendLabel = busy ? c.sending : card ? `${c.submit} · ${mad(nowAmount, lang)}` : c.submit;
+  const sendLabel = busy ? c.sending : card ? `${c.submitCard} · ${mad(nowAmount, lang)}` : c.submit;
   const shownErr = serverErr.rate || serverErr.server || serverErr.lines || serverErr.gone || serverErr.unsaved;
 
   return (
     <Form key={known ? "known" : "new"} initial={known ? { ...known, email: "" } : BLANK} known={!!known} lang={lang} busy={busy} onSend={submit}
       onStart={() => { if (!started.current) { started.current = true; track("checkout_start", { value: tot.total }); } }}
       onPhone={(p, name) => saveAbandoned({ phone: p, name, summary: lines.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {})}
-      notYou={notYou} serverErr={serverErr}
+      notYou={notYou} serverErr={serverErr} card={card}
       middle={<>
         <fieldset className="co-block">
-          <legend className="co-title">{c.zone}</legend>
+          <legend className="co-title"><Truck {...ic} className="co-title-ic" />{c.zone}</legend>
           <div className="pay-cards">
             {s.zones.map((z) => (
               <label key={z.id} className="pay-card">
@@ -110,31 +119,34 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
         </fieldset>
 
         <fieldset className="co-block">
-          <legend className="co-title">{c.pay}</legend>
+          <legend className="co-title"><Wallet {...ic} className="co-title-ic" />{c.pay}</legend>
           {tot.custom && <p className="co-note">{c.codDisabled}</p>}
           <div className="pay-cards pay-cards--side">
             {paymentIds.filter((id) => s.payments[id]).map((id) => {
               const ok = allowed.includes(id);
+              const Icon = PAY_ICON[id];
               return (
                 <label key={id} className="pay-card" data-off={!ok || undefined} data-pay={id}>
                   <input type="radio" name="payment" value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
-                  <span><b>{t.pay[id].t}</b><i>{t.pay[id].d}</i></span>
+                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{t.pay[id].d}</i></span>
                 </label>
               );
             })}
           </div>
           {card && (
             <section className="co-card" aria-labelledby="co-card-h" data-card-step>
-              <h3 id="co-card-h" className="co-card-title"><Lock aria-hidden="true" strokeWidth={1.5} className="inline-ic" /> {c.card.title}</h3>
+              <h3 id="co-card-h" className="co-card-title"><Lock {...ic} className="inline-ic" /> {c.card.title}</h3>
               <p>{c.card.cmi}</p>
-              <p>{c.card.next}</p>
+              {/* where the card details go: not on this page, by design (CMI 3D Pay Hosting) */}
+              <p className="co-card-lead">{c.card.fields}</p>
+              <ul className="co-card-list">
+                <li><CreditCard {...ic} />{c.card.number}</li>
+                <li><CalendarDays {...ic} />{c.card.expiry}</li>
+                <li><KeyRound {...ic} />{c.card.cvv}</li>
+                <li><MessageSquareText {...ic} />{c.card.sms}</li>
+              </ul>
               <p className="co-card-now">{tot.deposit > 0 ? c.card.deposit(mad(tot.deposit, lang), mad(tot.balance, lang)) : c.card.full(mad(tot.total, lang))}</p>
-              <p className="co-card-marks"><span className="sr-only">{c.card.marks} : </span>
-                <span className="co-mark" aria-hidden="true">VISA</span>
-                <span className="co-mark" aria-hidden="true">Mastercard</span>
-                <span className="co-mark" aria-hidden="true">CMI</span>
-                <span className="sr-only">Visa, Mastercard, CMI</span>
-              </p>
+              <CardMarks label={c.card.marks} />
               {allowed.some((id) => id !== "card") && <p className="co-note">{c.card.other}</p>}
             </section>
           )}
@@ -168,7 +180,7 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
         <p className="co-bar-total">{card
           ? <><span>{c.nowBar}</span><b>{mad(nowAmount, lang)}</b></>
           : <><span>{c.totalBar}</span><b>{tot.estimate ? "≈ " : ""}{mad(tot.total, lang)}</b></>}</p>
-        <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : c.submit}</button>
+        <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : card ? c.submitCard : c.submit}</button>
       </>}
     />
   );
@@ -179,8 +191,8 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
  * you?" starts again from empty fields. A field shows its error once the client has left it (or
  * pressed send), and then follows what they type.
  */
-function Form({ initial, known, lang, busy, onSend, onStart, onPhone, notYou, serverErr, middle, aside, bar }: {
-  initial: Values; known: boolean; lang: Locale; busy: boolean; serverErr: Err;
+function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notYou, serverErr, middle, aside, bar }: {
+  initial: Values; known: boolean; lang: Locale; busy: boolean; card: boolean; serverErr: Err;
   onSend: (v: Values, remember: boolean, website: string, note: string) => void;
   onStart: () => void; onPhone: (phone: string, name: string) => void; notYou: () => void;
   middle: React.ReactNode; aside: React.ReactNode; bar: React.ReactNode;
@@ -218,8 +230,9 @@ function Form({ initial, known, lang, busy, onSend, onStart, onPhone, notYou, se
   return (
     <form className="grid checkout" onSubmit={send} noValidate onFocus={onStart}>
       <div className="checkout-main">
+        <Steps lang={lang} card={card} />
         <fieldset className="co-block">
-          <legend className="co-title">{c.you}</legend>
+          <legend className="co-title"><UserRound {...ic} className="co-title-ic" />{c.you}</legend>
           {known && <p className="co-known" role="status">{c.welcomeBack(initial.name.split(" ")[0])} <button type="button" className="link co-notyou" onClick={notYou}>{c.notYou}</button></p>}
           <div className="field-row">
             <label className="field"><span>{c.name}</span><input {...field("name")} autoComplete="name" required />{error("name")}</label>
@@ -251,6 +264,43 @@ function Form({ initial, known, lang, busy, onSend, onStart, onPhone, notYou, se
       <aside className="checkout-sum">{aside}</aside>
       <div className="co-bar">{bar}</div>
     </form>
+  );
+}
+
+/**
+ * Where the client is, said truthfully: this page, then the CMI's card page only when paying by
+ * card, then the confirmation. Without a card there is no payment page, so no such step.
+ */
+function Steps({ lang, card }: { lang: Locale; card: boolean }) {
+  const c = shopCopy[lang].checkout.steps;
+  const steps = card ? [c.here, c.card, c.done] : [c.here, c.done];
+  return (
+    <ol className="co-steps" aria-label={c.label} data-steps={steps.length}>
+      {steps.map((label, k) => (
+        <li key={label} aria-current={k === 0 ? "step" : undefined}>
+          <span className="co-step-n" aria-hidden="true">{k + 1}</span>
+          <span>{label}{k === 0 && <span className="sr-only"> {c.now}</span>}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** the cards the CMI takes, drawn in their own colours (Mastercard's circles, Visa's blue), plus the CMI */
+function CardMarks({ label }: { label: string }) {
+  return (
+    <p className="co-card-marks">
+      <span className="sr-only">{label} : Visa, Mastercard, CMI</span>
+      <span className="co-mark co-mark--visa" aria-hidden="true">VISA</span>
+      <span className="co-mark" aria-hidden="true">
+        <svg viewBox="0 0 38 24" width="34" height="22" focusable="false">
+          <circle cx="15" cy="12" r="8" fill="#EB001B" />
+          <circle cx="23" cy="12" r="8" fill="#F79E1B" />
+          <path d="M19 5.07A8 8 0 0 1 19 18.93A8 8 0 0 1 19 5.07Z" fill="#FF5F00" />
+        </svg>
+      </span>
+      <span className="co-mark co-mark--cmi" aria-hidden="true">CMI</span>
+    </p>
   );
 }
 
