@@ -4,7 +4,7 @@ import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
 import { todayLocal } from "@/lib/admin/time";
-import { countTabs } from "@/lib/admin/views/tabs";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { monthRange } from "@/lib/invoices/csv";
@@ -48,6 +48,8 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
   const { from, to } = monthRange(month)!;
 
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "invoices").order("position").order("created_at").limit(50);
   const [all, acc] = await Promise.all([
     readAll(async (a, b) => {
       const { data, error } = await sb.from("invoices").select(COLS).order("created_at", { ascending: false }).order("id").range(a, b);
@@ -70,6 +72,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
       <InvoicesView
         query={query}
         counts={countTabs(query, "state", INVOICE_STATES, (q) => selectInvoices(every, q).length)}
+        saved={savedTabs(views.data ?? [], invoicesView, "/admin/invoices", params, (q) => selectInvoices(every, q).length)}
         items={items}
         sections={groupInvoices(items, query.group)}
         totals={invoiceTotals(items)}
