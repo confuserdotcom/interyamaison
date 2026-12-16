@@ -2,7 +2,7 @@
 
 import type { RootState } from "@react-three/fiber";
 import * as THREE from "three";
-import { forTrace } from "@/lib/traceMaterial";
+import { floatGeometry, forTrace } from "@/lib/traceMaterial";
 
 /** How long the photo may take, and how many samples are enough (CON-28, spec P6). */
 export type TraceBudget = { ms: number; samples: number };
@@ -14,14 +14,21 @@ const COMPILE_MS = 60_000;
 const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
 /**
- * Swaps every material for what the path tracer can read (lib/traceMaterial.ts) and returns how
- * to put the scene back exactly as it was.
+ * Swaps every material for what the path tracer can read, and every quantized geometry for plain
+ * floats (lib/traceMaterial.ts), and returns how to put the scene back exactly as it was.
  */
 function prepare(scene: THREE.Scene) {
   const undo: (() => void)[] = [];
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.visible || Array.isArray(mesh.material)) return;
+    if (!mesh.isMesh || !mesh.visible) return;
+    const geometry = mesh.geometry;
+    const plain = floatGeometry(geometry);
+    if (plain) {
+      mesh.geometry = plain;
+      undo.push(() => { mesh.geometry = geometry; plain.dispose(); });
+    }
+    if (Array.isArray(mesh.material)) return;
     const was = mesh.material;
     const next = forTrace(was);
     if (next === was) return;

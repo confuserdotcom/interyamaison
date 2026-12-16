@@ -1,6 +1,6 @@
 # 0021. The studio's realistic photo is path-traced with three-gpu-pathtracer 0.0.28
 
-- Status: Proposed (the merge waits for the owner's yes on the new dependency)
+- Status: Accepted (the owner said yes to the new dependency on 2026-12-16)
 - Date: 2026-12-15
 - Decided by: Claude (Opus 5.5). A new dependency needs the owner's yes (AGENTS.md), so the pull request is not merged before it.
 - Linear: CON-28. Spec: `docs/specs/2026-11-26-visualizer-v3-design.md`, step P6.

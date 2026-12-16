@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { forTrace, traceBudget } from "./traceMaterial";
+import { floatGeometry, forTrace, traceBudget } from "./traceMaterial";
 
 describe("forTrace", () => {
   it("keeps a lit material as it is: the path tracer reads it", () => {
@@ -62,5 +62,50 @@ describe("traceBudget", () => {
       expect(b.ms).toBeGreaterThanOrEqual(10_000);
       expect(b.ms).toBeLessThanOrEqual(25_000);
     }
+  });
+});
+
+describe("floatGeometry", () => {
+  /** a quantized mesh as the room sets ship it: positions as normalized 16-bit numbers, scaled back by the node */
+  function quantized() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Int16Array([32767, 0, -32767, 0, 16384, 0, -32767, -32767, 32767]), 3, true));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array([0, 127, 0, 0, 127, 0, 0, 127, 0]), 3, true));
+    g.setAttribute("uv", new THREE.BufferAttribute(new Uint16Array([0, 65535, 65535, 0, 32768, 32768]), 2, true));
+    g.setIndex([0, 1, 2]);
+    g.addGroup(0, 3, 0);
+    return g;
+  }
+
+  it("leaves a geometry that is already plain floats alone", () => {
+    const g = new THREE.BoxGeometry(1, 1, 1);
+    expect(floatGeometry(g)).toBeNull();
+  });
+
+  it("gives plain floats for a quantized geometry, so one such mesh cannot squeeze the whole scene into a 2 m cube", () => {
+    const g = quantized();
+    const f = floatGeometry(g) as THREE.BufferGeometry;
+    for (const name of ["position", "normal", "uv"]) {
+      const a = f.getAttribute(name) as THREE.BufferAttribute;
+      expect(a.array).toBeInstanceOf(Float32Array);
+      expect(a.normalized).toBe(false);
+      expect(a.count).toBe(g.getAttribute(name).count);
+    }
+    expect(f.getAttribute("position").getX(0)).toBeCloseTo(1, 4);
+    expect(f.getAttribute("position").getY(1)).toBeCloseTo(0.5, 3);
+    expect(f.getAttribute("normal").getY(0)).toBeCloseTo(1, 4);
+    expect(f.getAttribute("uv").getY(0)).toBeCloseTo(1, 4);
+    expect(f.index?.array).toEqual(g.index?.array);
+    expect(f.groups).toEqual(g.groups);
+    // the original is untouched: the page puts it back after the photo
+    expect(g.getAttribute("position").array).toBeInstanceOf(Int16Array);
+  });
+
+  it("unpacks interleaved attributes too", () => {
+    const buf = new THREE.InterleavedBuffer(new Float32Array([0, 1, 2, 9, 3, 4, 5, 9, 6, 7, 8, 9]), 4);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.InterleavedBufferAttribute(buf, 3, 0));
+    const f = floatGeometry(g) as THREE.BufferGeometry;
+    expect(Array.from(f.getAttribute("position").array)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   });
 });

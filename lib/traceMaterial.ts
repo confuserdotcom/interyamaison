@@ -46,3 +46,32 @@ export function forTrace(m: THREE.Material): THREE.Material | null {
 export function traceBudget(phone: boolean): { ms: number; samples: number } {
   return phone ? { ms: 12_000, samples: 96 } : { ms: 20_000, samples: 256 };
 }
+
+/**
+ * A copy of the geometry with every attribute as plain 32-bit floats, or null
+ * when it already is. The path tracer merges the whole room into one buffer
+ * whose number type comes from the first mesh it meets (three-gpu-pathtracer
+ * 0.0.28). The room sets ship quantized (normalized 16-bit positions), so one
+ * such mesh made every world position clamp to [-1, 1]: the whole room shrank
+ * into a 2 m cube behind the camera and the photo came out as the background
+ * colour alone. Pure: the geometry given is left as it is.
+ */
+export function floatGeometry(g: THREE.BufferGeometry): THREE.BufferGeometry | null {
+  const attrs = Object.entries(g.attributes);
+  const plain = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) =>
+    !("isInterleavedBufferAttribute" in a && a.isInterleavedBufferAttribute) && a.array instanceof Float32Array && !a.normalized;
+  if (attrs.every(([, a]) => plain(a))) return null;
+  const f = new THREE.BufferGeometry();
+  for (const [name, a] of attrs) {
+    if (plain(a)) { f.setAttribute(name, a); continue; }
+    const out = new Float32Array(a.count * a.itemSize);
+    // getComponent reads through interleaving and undoes the normalization
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out[i * a.itemSize + c] = a.getComponent(i, c);
+    f.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
+  }
+  f.setIndex(g.index);
+  for (const gr of g.groups) f.addGroup(gr.start, gr.count, gr.materialIndex);
+  f.boundingBox = g.boundingBox?.clone() ?? null;
+  f.boundingSphere = g.boundingSphere?.clone() ?? null;
+  return f;
+}
