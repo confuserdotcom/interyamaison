@@ -42,10 +42,11 @@ ok(await staff.rpc("record_payment", { p_order: order.id, p_kind: "deposit", p_m
 
 // the admin's page body is a div with role=main (the kit's AppShell), not a <main> tag.
 // Touch targets: 44 px on phone, from 768 px up the kit's controls are 36 px (32 leaves room).
+// The views kit's search field is a bare input inside its drawn box: the box is what is tapped.
 const screen = async (b, name, scope = ":is(main, [role=main])") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} :is(button, a.btn, a[class*=min-h-11], input:not([type=hidden]), select)`)})]
-    .filter((e) => e.offsetParent).map((e) => [e, e.type === "radio" ? e.closest("label") ?? e : e])
+    .filter((e) => e.offsetParent).map((e) => [e, e.type === "radio" ? e.closest("label") ?? e : e.type === "search" ? e.closest("[data-view-bar] .order-last") ?? e : e])
     .filter(([, t]) => t.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map(([e]) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is tall enough to tap (${small.join(", ")})`);
 };
@@ -150,9 +151,10 @@ check(avPdf?.head === "%PDF-", `${tag} cancel: the credit note has its PDF`);
 
 // ---- the month's list and exports
 const month = new Date().toISOString().slice(0, 7);
-await m.go(`${base}/admin/invoices`);
+await m.go(`${base}/admin/invoices?q=${on}`);
 check(await m.wait(`document.querySelector('[data-month]')?.dataset.month === '${month}'`), `${tag} list: opens on this month`);
 check(await m.ev(`!!document.querySelector('[data-invoice-row="${fn}"]') && !!document.querySelector('[data-invoice-row="${av}"]')`), `${tag} list: the invoice and its credit note`);
+check(await m.ev(`document.querySelector('[data-invoice-row="${fn}"]').closest('[data-view-section]').dataset.viewSection === "cancelled"`), `${tag} list: the invoice is under "Annulées"`);
 check(await m.ev(`!!document.querySelector('nav a[href="/admin/invoices"][aria-current="page"]')`), `${tag} list: Factures is in the sales menu`);
 await screen(m, "invoice list");
 // the month's exports are the owner's and the accountant's (export); the manager sees no button and is refused
@@ -177,6 +179,7 @@ check(z?.type === "application/zip" && z.head.startsWith("PK"), `${tag} zip: a Z
 const bad = await fetchHead(o, "/admin/invoices/export?mois=2026-13");
 o.close();
 check(bad?.status === 400, `${tag} export: a bad month is refused (${bad?.status})`);
+// an old link, from before the filters (CON-174)
 await m.go(`${base}/admin/invoices?mois=2001-01`);
 check(await m.wait("!!document.querySelector('[data-invoices-empty]')"), `${tag} list: an empty month says so`);
 

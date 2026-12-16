@@ -7,7 +7,7 @@ import { CASE_KIND, CASE_STATUS } from "@/lib/aftersales/labels";
 import { ROLE_LABEL } from "@/lib/admin/permissions/matrix";
 import { ORDER_STATUS as SHOP_ORDER, PAYMENT_LABEL, PAYMENT_STATUS } from "@/lib/admin/orders";
 import { MODE_LABEL, SLOT_LABEL } from "@/lib/deliveries/plan";
-import { CHANNEL, DEPOSIT_OUTCOME, LINE_KIND, ORDER_STATUS, PAY_KIND, PAY_METHOD, QUOTE_STATUS, QUOTE_TABS } from "@/lib/quotes/labels";
+import { CHANNEL, DEPOSIT_OUTCOME, LINE_KIND, ORDER_STATUS, PAY_KIND, PAY_METHOD, QUOTE_STATUS } from "@/lib/quotes/labels";
 import { BUDGET, BUSINESS, DEADLINE, OUTCOME, SOURCE, STATUS, TABS } from "@/lib/requests/labels";
 import { ORDER_STAGES } from "@/lib/orders/next";
 import { WEB_LABEL } from "@/lib/orders/list";
@@ -23,7 +23,7 @@ export const LABELS: string[] = [
   CASE_KIND, CASE_STATUS,
   VISIT, CAL_LABEL, MODE_LABEL, SLOT_LABEL,
   SHOP_ORDER, PAYMENT_STATUS, PAYMENT_LABEL,
-  QUOTE_STATUS, LINE_KIND, ORDER_STATUS, QUOTE_TABS, PAY_KIND, PAY_METHOD, DEPOSIT_OUTCOME, CHANNEL,
+  QUOTE_STATUS, LINE_KIND, ORDER_STATUS, PAY_KIND, PAY_METHOD, DEPOSIT_OUTCOME, CHANNEL,
   MATERIAL, UNIT_LABEL,
   STEP_LABEL, WEB_LABEL, ORDER_STAGES, BOARD,
   ROLE_LABEL,

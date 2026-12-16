@@ -37,18 +37,6 @@ const plainCellSel = (table) => b.ev(`(() => {
     : '${table} tbody tr:nth-child(1) > td:nth-child(' + (i + 1) + ')';
 })()`);
 
-// The demo's rows may sit in a stage other than the page's default tab; walk the tabs until rows show.
-const rowsOf = (table) => `document.querySelectorAll('${table} tbody tr').length`;
-const cycleTabs = async (table, tabSel) => {
-  if (await b.wait(rowsOf(table), 6000)) return true;
-  const n = await b.ev(`document.querySelectorAll(${JSON.stringify(tabSel)}).length`);
-  for (let i = 0; i < n; i++) {
-    await b.ev(`document.querySelectorAll(${JSON.stringify(tabSel)})[${i}].click()`);
-    if (await b.wait(rowsOf(table), 8000)) return true;
-  }
-  return false;
-};
-
 try {
   await loginAs(b, base);
   await ensureDemo();
@@ -93,8 +81,7 @@ try {
 
     // ---- Quotes: same pattern on the quotes table
     await b.go(`${base}/admin/quotes`);
-    await b.wait("!!document.querySelector('[data-quotes-table]')", 20000);
-    check(await cycleTabs("[data-quotes-table]", "ul.subnav.tabs a"), `${tag} quotes: the table has rows to click`);
+    check(await b.wait("!!document.querySelector('[data-quotes-table] tr[data-view-row]')", 20000), `${tag} quotes: the table has rows to click`);
     const qcell = await plainCellSel("[data-quotes-table]");
     check(!!qcell, `${tag} quotes: a plain cell exists in the first row`);
     if (qcell) {

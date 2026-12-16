@@ -185,8 +185,6 @@ export const SHARED: Record<string, string> = {
   "En livraison": "Out for delivery",
   "Terminée": "Done",
   "En attente": "Waiting",
-  "Acceptés": "Accepted",
-  "Refusés ou remplacés": "Declined or replaced",
   "Acompte": "Deposit",
   "Solde": "Balance",
   "Autre versement": "Other payment",

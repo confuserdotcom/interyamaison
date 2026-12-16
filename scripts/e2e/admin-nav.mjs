@@ -146,16 +146,12 @@ if (!phone) {
   check((await width()) === wide, `${tag}: "[" opens it again`);
 }
 
-// lists: a table on desk, cards on the phone; j/k move between rows
+// lists: one table at every size; j/k move between rows
 for (const [path, attr] of [["/admin/orders", "orders"], ["/admin/quotes", "quotes"], ["/admin/clients", "clients"]]) {
   await b.go(`${base}${path}`);
   const table = await b.ev(`(() => { const t = document.querySelector('[data-${attr}-table]'); return !!t && !!t.offsetParent; })()`);
-  const cards = await b.ev(`(() => { const c = document.querySelector('.dt-cards'); return !!c && !!c.offsetParent; })()`);
-  // lists on the kit's ViewTable (orders, clients) keep one table at every size and drop their
-  // phone-hidden columns; the older lists (quotes) still swap to cards on the phone (CON-138)
-  const kit = await b.ev(`!!document.querySelector('[data-${attr}-table] [data-view-table]')`);
-  if (kit) check(table && !cards, `${tag} ${attr}: one table${phone ? ", phone columns only" : ""}`);
-  else check(phone ? !table && cards : table && !cards, `${tag} ${attr}: ${phone ? "cards" : "a table"} shown`);
+  // the kit's ViewTable keeps one table at every size and drops its phone-hidden columns (CON-138, CON-174)
+  check(table, `${tag} ${attr}: one table${phone ? ", phone columns only" : ""}`);
   if (!phone && table) {
     check(await b.ev(`[...document.querySelectorAll('[data-${attr}-table] thead th')].every((th) => th.getAttribute('scope') === 'col')`), `${tag} ${attr}: headers are scoped`);
     await b.key("j"); await b.key("j");
