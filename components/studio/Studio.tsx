@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
 import { isRound } from "@/lib/mirror";
@@ -24,7 +24,11 @@ import { WallPieces } from "./WallPieces";
 import { type SheetSize, SheetHandle } from "./SheetHandle";
 import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
+import { until } from "@/lib/until";
 import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
+
+/** how long a download waits for the room's furniture before it goes ahead with the stand-ins, ms */
+const FURNITURE_WAIT_MS = 8000;
 
 // three.js only loads here, when someone opens the configurator
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -134,6 +138,31 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const onCapture = useCallback((c: Capture | null) => setShoot(() => c), []);
   // the room's furniture set still on its way: a quiet note over the view, never a spinner
   const [refining, setRefining] = useState(false);
+  const loading = useRef(false);
+  useEffect(() => { loading.current = refining; }, [refining]);
+
+  const scene = awake && (
+    <Scene
+      spec={spec} view={view} piece={piece} pieceImage={pieceImage}
+      onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
+      place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
+      people={st.people}
+      onRefine={setRefining}
+      others={st.otherViews} onPick={st.select}
+      label={piece ? s.view3dPiece(s.rooms[spec.room], sc.types[kind]) : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
+      fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} others={st.otherBoxes} note={s.noWebgl} />} retry={pl.pos.retry}
+    />
+  );
+  // While the photo is made (a few seconds) the 3D view stays on the design it was asked for: the same
+  // element, so React leaves it alone. What is changed meanwhile shows as soon as the photo is done.
+  const [held, setHeld] = useState<ReactNode>(null);
+  const take: Capture | null = shoot && (async (o) => {
+    // a click before the room's furniture has come waits for it, or the picture shows the simple
+    // stand-ins; but not for ever, as on a slow line or with a missing file it may never come (CON-247)
+    await until(() => !loading.current, FURNITURE_WAIT_MS);
+    setHeld(scene);
+    try { return await shoot(o); } finally { setHeld(null); }
+  });
 
   return (
     <div className="studio" data-sheet={sheet}>
@@ -141,25 +170,14 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         className="studio-view" data-lenis-prevent ref={viewRef}
         tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined}
       >
-        {awake && (
-          <Scene
-            spec={spec} view={view} piece={piece} pieceImage={pieceImage}
-            onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
-            place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
-            people={st.people}
-            onRefine={setRefining}
-            others={st.otherViews} onPick={st.select}
-            label={piece ? s.view3dPiece(s.rooms[spec.room], sc.types[kind]) : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
-            fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} others={st.otherBoxes} note={s.noWebgl} />} retry={pl.pos.retry}
-          />
-        )}
+        {held ?? scene}
         {/* for the eyes only: the room is already described in text, and its furniture changes nothing in the order */}
         {awake && refining && <p className="studio-refine" aria-hidden="true">{s.refining}</p>}
         <ViewPanel lang={lang} st={st} />
         {box && <p className="sr-only" aria-live="polite" data-where>{pl.pos.say(Math.round(box.x), Math.round(box.y))}</p>}
       </div>
 
-      <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={shoot}>
+      <OrderPanel lang={lang} st={st} rates={rates} depositPct={depositPct} whatsapp={whatsapp} products={products} shoot={take}>
         <SheetHandle size={sheet} onSize={setSheet} labels={pl.sheet} />
         <fieldset className="kind-switch">
           <legend className="tag">{sc.type}</legend>

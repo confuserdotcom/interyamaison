@@ -45,11 +45,11 @@ try {
   check(await v.pick("filter", T.low), `${tag} filter: "${T.low}" is in the menu`);
   check(await v.isParam("f", "level:low") && await v.hasRows(2), `${tag} filter: two materials are below the minimum, the address says so`);
   await v.reload();
-  check(await v.rows() === 2 && await b.ev("!!document.querySelector('[data-view-chip=\"level:low\"]')"), `${tag} filter: a reload gives the same list, with its chip`);
+  check(await v.rows() === 2 && await b.ev("!!document.querySelector('[data-view-tab=\"low\"][aria-current]')"), `${tag} filter: a reload gives the same list, with its chip`);
 
   // ---- group by kind, sorted by what is left
   await v.go(`q=${word}`);
-  check(await v.pick("group", T.kind) && await v.isParam("group", "kind"), `${tag} group: by kind, from the menu`);
+  check(await v.pick("display", T.kind) && await v.isParam("group", "kind"), `${tag} group: by kind, from the menu`);
   await b.wait("!!document.querySelector('[data-view-section=\"glass\"]')", 8000);
   check(await v.sections() === "glass:3,frame:2", `${tag} group: a section per kind with its count (${await v.sections()})`);
   check(await v.pick("sort", T.left) && await v.isParam("sort", "left"), `${tag} sort: by quantity left, from the menu`);
@@ -58,7 +58,7 @@ try {
   await v.reload();
   check(await order() === want && await v.sections() === "glass:3,frame:2", `${tag} group: a reload gives the same view`);
   await v.shot("stock-kind");
-  check(await v.pick("group", T.none) && await v.isParam("group", ""), `${tag} group: none, and the address says so`);
+  check(await v.pick("display", T.none) && await v.isParam("group", ""), `${tag} group: none, and the address says so`);
   check(await b.wait("!document.querySelector('[data-view-section]')", 8000) && await v.rows() === 5, `${tag} group: one plain list`);
 
   // ---- by supplier: the heading leads to their materials only

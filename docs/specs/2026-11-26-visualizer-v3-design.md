@@ -337,6 +337,13 @@ current one.
   stays the additive glow from `lib/glow.ts`.
 - **Person:** the capsule figure becomes a CC0 posed mannequin (matte plaster, deliberately not
   photoreal), scaled by height. `lib/visibility.ts` stays unchanged.
+- **As built (CON-219, 2026-12-16):** the mannequin is built in code instead of downloaded
+  (`lib/mannequin.ts`). It is an artist's plaster mannequin: a turned head, neck and torso, turned
+  limbs between ball joints, flat hands and feet pointing at the wall, and no face. It is one
+  merged geometry of about 7,300 triangles with one matte material, so it costs one draw call (the
+  capsule figure cost 10). Nothing is downloaded and there is no licence to record. The
+  proportions, and so the eye height, did not change. `lib/mannequin.test.ts` holds its height,
+  breadth, facing and triangle count.
 
 ### P6. "Photo HD": near-photographic still
 - Add `three-gpu-pathtracer`, loaded only on click. `components/studio/pathTrace.ts` renders the
@@ -364,6 +371,10 @@ current one.
   the normal export. Intel UHD, the chip Chrome picks by default on that laptop: 7 min 41 s for 65
   samples, against 4 s. At 390×844 with the phone budget, on the RTX, no sample was finished in time
   and the normal export ran instead. So a strong card does not save it either.
+- **What replaced it: the many-light photo (CON-245, ADR 0024).** The download draws the normal view
+  48 to 192 times, each lit by one shadow-casting light in another place, and averages the drawings
+  (`components/studio/lightPhoto.ts`, `lib/photoLights.ts`). Real soft shadows, no tracer, no new
+  dependency. A device too slow for it gets the plain export described above.
 
 ### P7. AR: the real piece on the client's real wall
 - **`lib/arModel.ts` and `components/studio/arExport.ts`:** build the configured piece on its own

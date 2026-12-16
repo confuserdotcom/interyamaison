@@ -1,7 +1,8 @@
 // The record page's moving parts (RecordLayout, CON-183), as a person uses them: "Envoyer ▾", "…" and an order's Étape.
 const item = (text) => `[...document.querySelectorAll('[role=menuitem]')].find((e) => e.checkVisibility() && e.textContent.includes(${JSON.stringify(text)}))`;
-const SEND = "[data-record-send]";
 const MORE = "[data-record-actions] button[aria-haspopup]:not([data-record-send])";
+/** "Envoyer ▾"; on a phone its entries are in the bar's "…" (CON-186, spec D13) */
+export const sendButton = (b) => b.ev(`document.querySelector('[data-record-send]')?.checkVisibility() === false ? ${JSON.stringify(MORE)} : "[data-record-send]"`);
 
 const openMenu = async (b, trigger) => {
   await b.click(trigger);
@@ -20,7 +21,7 @@ const linkIn = async (b, trigger, text) => {
   return href;
 };
 /** the link behind an entry of "Envoyer ▾" or of "…", or null when it is not offered */
-export const sendLink = (b, text) => linkIn(b, SEND, text);
+export const sendLink = async (b, text) => linkIn(b, await sendButton(b), text);
 export const moreLink = (b, text) => linkIn(b, MORE, text);
 
 /** a quote being written saves itself: wait until everything typed is in the database and can go out */
@@ -37,7 +38,7 @@ export async function handOver(b) {
 
 /** taps an entry of "Envoyer ▾"; a wa.me link opens its own tab, as it does for a person */
 export async function pickSend(b, text) {
-  await openMenu(b, SEND);
+  await openMenu(b, await sendButton(b));
   await b.ev(`(() => { const e = ${item(text)}; (e.closest('a') ?? e.querySelector('a') ?? e).click(); })()`);
 }
 

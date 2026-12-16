@@ -5,7 +5,7 @@ import { RecordFact, RecordLayout, WhatsAppIcon } from "./RecordLayout";
 
 const back = { label: "Commandes", href: "/admin/orders" };
 const facts = <RecordFact label="Client"><a href="#client">Salma B.</a></RecordFact>;
-afterEach(() => void vi.restoreAllMocks());
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("RecordLayout", () => {
   test("back, title, primary, secondary, menu, facts, main: that is the Tab order too", () => {
@@ -56,6 +56,36 @@ describe("RecordLayout", () => {
     expect(screen.getByRole("button", { name: "Envoyer" }).className).not.toMatch(/bg-\[var\(--color-accent/);
     rerender(<RecordLayout back={back} title="x" send={[{ label: "WhatsApp", onClick: () => {} }]} facts={facts} lang="en">y</RecordLayout>);
     expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+  });
+
+  test("on a phone the bar is the primary and \"…\", which then holds the second step and the ways of sending", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("width < 48rem"), addEventListener: () => {}, removeEventListener: () => {} }));
+    render(
+      <RecordLayout back={back} title="x" primary={{ label: "Go", onSelect: () => {} }} secondary={{ label: "Écrire", href: "/x" }}
+        send={[{ label: "WhatsApp", onClick: () => {} }]} menu={[{ label: "Imprimer", onClick: () => {} }]} facts={facts}>y</RecordLayout>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Plus d'actions" }));
+    // "Envoyer ▾" is still in the page (CSS hides it, which jsdom does not read): look in the last menu
+    const menu = (await screen.findAllByRole("menu", { hidden: true })).at(-1)!;
+    const entries = within(menu).getAllByRole("menuitem", { hidden: true }).map((e) => e.textContent);
+    expect(entries).toEqual(["Écrire", "WhatsApp", "Imprimer"]);
+  });
+
+  test("on a phone, a form the bar opens far above is brought into view; one already in sight is not moved", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    let top = -900;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top, bottom: top + 300 }) as DOMRect);
+    const page = (form: string | null) => <RecordLayout back={back} title="x" intro={<><p>state</p>{form && <form key={form}>{form}</form>}</>} facts={facts}>y</RecordLayout>;
+    const { rerender } = render(page(null));
+    rerender(page("pay"));
+    await act(async () => {});
+    expect(scroll).toHaveBeenCalledTimes(1);
+    top = 100;
+    rerender(page("price"));
+    await act(async () => {});
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   test("a running primary takes no second press and keeps the focus", () => {

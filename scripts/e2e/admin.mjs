@@ -15,7 +15,7 @@ const login = async (b, email, password) => {
   await b.fill('input[name="email"]', email);
   await b.fill('input[name="password"]', password);
   await b.click("[data-login]");
-  await b.wait("!location.pathname.startsWith('/admin/login') || !!document.querySelector('[role=alert]')");
+  await b.wait("!location.pathname.startsWith('/admin/login') || !!document.querySelector('[role=alert]')?.textContent.trim()");
 };
 
 /** the design rules every admin screen must keep */

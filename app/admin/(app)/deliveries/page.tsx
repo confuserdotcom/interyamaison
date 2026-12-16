@@ -1,10 +1,12 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { localToUtc, todayLocal } from "@/lib/admin/time";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
+import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
-import {
+import { DELIVERY_STATES,
   type TripRow, deliveriesView, deliveryTotals, fromReady, fromTrip, groupDeliveryItems, legacyDeliveriesQuery, optionsOf, selectDeliveries,
 } from "@/lib/deliveries/view";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -24,7 +26,10 @@ const COLS = "id, order_id, number, client_name, client_phone, mode, status, pla
  * live in the address; the rows are read whole and worked out in `lib/deliveries/view.ts`.
  */
 export default async function Deliveries({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
-  await requireCan("deliveries.read");
+  const me = await requireCan("deliveries.read");
+  // an artisan sees the deliveries but neither moves one nor opens an order (CON-227)
+  const write = can(me.role, "deliveries.write");
+  const orders = can(me.role, "sales.read");
   const sp = await searchParams;
   // links from before the views (`?qui=`) still open the same list
   const legacy = legacyDeliveriesQuery(sp);
@@ -63,7 +68,10 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
     <>
       <TableKeys />
       <DeliveriesView
+        write={write}
+        open={orders}
         query={query}
+        counts={countTabs(query, "state", DELIVERY_STATES, (q) => selectDeliveries(all, q).length)}
         items={items}
         // the whole list says "nothing today"; a filtered one only shows what matches
         sections={groupDeliveryItems(items, query.group, !narrowed)}

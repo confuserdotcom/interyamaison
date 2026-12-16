@@ -30,11 +30,6 @@ ok(await svc.from("materials").update({ active: false }).eq("active", true).in("
 ok(await svc.from("materials").update({ active: false }).eq("active", true).in("kind", ["mount", "packaging"]));
 // and the screws an earlier run added by hand (one plain fixing may be active at a time)
 ok(await svc.from("materials").update({ active: false }).eq("active", true).eq("kind", "fixing").is("variant", null).like("name", "Vis inox %"));
-// the order below expects no wall mount and no box in stock, so recalculating names them as missing.
-// The demo data (e2e:overflow, the audit) and purchases.mjs leave both active in the shared local
-// database; then the order reserves 5 materials instead of 2 and four checks fail (CON-238)
-ok(await svc.from("materials").update({ active: false }).eq("active", true).eq("kind", "mount").eq("variant", "wall"));
-ok(await svc.from("materials").update({ active: false }).eq("active", true).eq("kind", "packaging"));
 const run = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
 
 const screen = async (b, name, scope = "main") => {

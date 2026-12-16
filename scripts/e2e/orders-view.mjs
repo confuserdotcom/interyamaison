@@ -103,7 +103,7 @@ check((await s.url()).startsWith("/admin/orders?"), `${tag} select: ticking does
 await s.click(box(late));
 
 // ---- no group, from the menu, kept on reload
-await s.click("[data-view-group]");
+await s.click("[data-view-display]");
 await s.wait(`[...document.querySelectorAll('[role=menuitemradio]')].some((e) => e.textContent.trim() === ${JSON.stringify(T.noGroup)})`, 3000);
 await s.ev(`[...document.querySelectorAll('[role=menuitemradio]')].find((e) => e.textContent.trim() === ${JSON.stringify(T.noGroup)}).click()`);
 check(await s.wait("new URLSearchParams(location.search).get('group') === ''", 6000).then(() => true, () => false), `${tag} none: the address says "no group"`);

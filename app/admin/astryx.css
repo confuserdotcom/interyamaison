@@ -55,11 +55,18 @@
   }
 }
 
+/* A menu's bottom sheet (a finger on a phone): Astryx draws each row 48 px tall, but only the 24 px
+   around the words took the tap (CON-186). Stretch the entry's own link or button over its row. */
+@layer components {
+  dialog .astryx-dropdown-menu li.astryx-item { position: relative; }
+  dialog .astryx-dropdown-menu li.astryx-item > :is(a, button)::after { content: ""; position: absolute; inset: 0; }
+}
+
 /* Phones: the top bar's "Interya" link (back to Today) is a tap target like any other. Astryx
    draws it at text height; give it the house 44 px without changing how it looks. */
 @layer components {
   @media (max-width: 767px) {
-    nav[aria-label="Barre du haut"] a {
+    .astryx-top-nav-heading {
       display: inline-flex;
       align-items: center;
       min-height: 44px;

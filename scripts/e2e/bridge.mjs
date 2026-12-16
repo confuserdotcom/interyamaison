@@ -64,7 +64,7 @@ const shown = (r) => `!!document.querySelector('${cell(r)}')?.checkVisibility()`
 const section = (r) => `document.querySelector('${cell(r)}')?.closest('[data-view-section]')?.dataset.viewSection`;
 await b.go(`${base}/admin/orders?f=stage:confirm`);
 check(await b.wait(shown(ref)), `${tag} list: the web order is in "À confirmer"`);
-check(await b.ev(`!!document.querySelector('[data-view-chip="stage:confirm"]')`), `${tag} list: "À confirmer" is the filter in force`);
+check(await b.ev(`!!document.querySelector('[data-view-tab="confirm"][aria-current]')`), `${tag} list: "À confirmer" is the filter in force`);
 check(await b.ev(`document.querySelector('${cell(ref)}').dataset.source === "site"`), `${tag} list: the row says it came from the site`);
 await screenRules(b, "orders list");
 // the old links still land on the same list

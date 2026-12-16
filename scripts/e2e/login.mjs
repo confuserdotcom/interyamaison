@@ -22,7 +22,7 @@ export async function loginAs(b, base, who = devRoot()) {
   await b.fill('input[name="email"]', who.email);
   await b.fill('input[name="password"]', who.password);
   await b.click("[data-login]");
-  await b.wait("location.pathname !== '/admin/login' || !!document.querySelector('[role=alert]')");
+  await b.wait("location.pathname !== '/admin/login' || !!document.querySelector('[role=alert]')?.textContent.trim()");
   if ((await b.url()).startsWith("/admin/mfa") && who.totpSecret) {
     await b.fill('input[name="code"]', await freshCode(who.totpSecret));
     await b.click("[data-verify]");

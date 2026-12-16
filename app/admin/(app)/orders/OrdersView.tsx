@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { PageHeader, useNarrowList } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewSortOption } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { PAYMENT_LABEL } from "@/lib/admin/orders";
 import { formatPhone } from "@/lib/admin/phone";
@@ -15,6 +15,7 @@ import {
   ORDER_LABEL, ORDER_SOURCES, ORDER_STAGES, type OrderItem, type OrderSection, PAYS, PROMISED, ordersView,
 } from "@/lib/orders/view";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/quotes/labels";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { useOrderSelect } from "./OrdersBulk";
 
 type Lang = "fr" | "en";
@@ -112,7 +113,7 @@ const placed = (iso: string, lang: Lang) =>
   new Intl.DateTimeFormat(lang === "fr" ? "fr-MA" : "en-GB", { day: "numeric", month: "short", timeZone: "Africa/Casablanca" }).format(new Date(iso));
 
 export function OrdersView({
-  query,
+  query, counts, saved,
   items,
   sections,
   totals,
@@ -123,6 +124,8 @@ export function OrdersView({
   lang,
 }: {
   query: ViewQuery;
+  counts: TabCounts;
+  saved: SavedTab[];
   items: OrderItem[];
   sections: OrderSection[];
   totals: { count: number; leftC: number; overdue: number };
@@ -197,7 +200,7 @@ export function OrdersView({
           {t.failed}
         </p>
       )}
-      <ViewBar nav={nav} fields={fields} sorts={ORDER_SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
+      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={ORDER_SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
       {capped && <p className="text-sm text-[var(--color-text-secondary)]">{t.capped}</p>}
 
       {items.length === 0 ? (

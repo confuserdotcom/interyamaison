@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
-import { groupMaterials, legacyStockQuery, type MaterialRow, selectMaterials, stockView, supplierOptions, toMaterial } from "@/lib/stock/view";
+import { LEVELS, groupMaterials, legacyStockQuery, type MaterialRow, selectMaterials, stockView, supplierOptions, toMaterial } from "@/lib/stock/view";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
 import { StockNav } from "./StockNav";
@@ -49,6 +50,7 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
       <TableKeys />
       <StockView
         query={query}
+        counts={countTabs(query, "level", LEVELS, (q) => selectMaterials(all, q).length)}
         items={items}
         sections={groupMaterials(items, query.group)}
         suppliers={supplierOptions(all)}

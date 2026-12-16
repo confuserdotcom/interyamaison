@@ -4,10 +4,11 @@ import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
 import { todayLocal } from "@/lib/admin/time";
+import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { monthRange } from "@/lib/invoices/csv";
-import {
+import { INVOICE_STATES,
   type InvoiceRow, groupInvoices, invoiceTotals, invoicesView, legacyInvoicesQuery, selectInvoices, shownMonth, toInvoiceItems,
 } from "@/lib/invoices/view";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -68,6 +69,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
       <TableKeys />
       <InvoicesView
         query={query}
+        counts={countTabs(query, "state", INVOICE_STATES, (q) => selectInvoices(every, q).length)}
         items={items}
         sections={groupInvoices(items, query.group)}
         totals={invoiceTotals(items)}

@@ -5,8 +5,9 @@ import { useCallback, useMemo } from "react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Info, Star } from "lucide-react";
 import { PageHeader, useSelection } from "@/components/admin/ui";
-import { ViewBar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
+import { ListToolbar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
 import { formatPhone } from "@/lib/admin/phone";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import type { Channel } from "@/lib/clients/board";
 import { STAGE_LABEL, type Stage } from "@/lib/clients/stage";
@@ -90,7 +91,7 @@ function since(iso: string, now: string, lang: Lang): string {
 }
 
 export function ClientsView({
-  query,
+  query, counts, saved,
   items,
   total,
   capped,
@@ -100,6 +101,8 @@ export function ClientsView({
   lang,
 }: {
   query: ViewQuery;
+  counts: TabCounts;
+  saved: SavedTab[];
   items: ClientItem[];
   total: number;
   capped: boolean;
@@ -147,7 +150,7 @@ export function ClientsView({
           {t.failed}
         </p>
       )}
-      <ViewBar nav={nav} fields={fields} sorts={CLIENT_SORTS[lang]} searchLabel={t.search} lang={lang} />
+      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={CLIENT_SORTS[lang]} searchLabel={t.search} lang={lang} />
       {capped && <p className="text-sm text-[var(--color-text-secondary)]">{t.capped(total)}</p>}
 
       {items.length === 0 ? (

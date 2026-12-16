@@ -163,6 +163,11 @@ action, "…". Then the facts, then the work.
   nothing to send. Calls, notes and the rest stay in "…".
 - A primary that leaves the admin (wa.me, `tel:`, `mailto:`) is `{ href, external: true }`; its
   `onSelect` still runs, so the reply is logged as the app opens. Only a web address opens a new tab.
+- On a phone (below 768 px) its buttons are one bar at the bottom of the screen, in place of the tab
+  bar (CON-186, spec D13): the primary, and "…", which there also holds the second step and the
+  ways of sending. The way back is in the header. `shared.css` does the swap; `--adm-tabbar-h` is the
+  height of whichever bar is there, so toasts and save bars stay above it. What the bar opens is
+  brought into view. The client card does the same with `StickyAction`.
 - `intro` sits under the title, full width: the reply state, a form the primary opened.
 - A change that sends something to the client (an order's step e-mails it) is not a field that
   saves itself: it is the primary, or a choice in the facts that asks first (`ConfirmDialog`).
@@ -238,13 +243,22 @@ Whole card is the link. No coloured fills; lateness = "En retard" pill + red dat
 (`?view=&q=&f=field:value,…&sort=-key&group=`); the last layout per page is remembered in the
 `adm-ui` cookie. A page defines its setup with `defineView` in a module of its own (e.g.
 `spec.ts`) and imports it in both its server page (`parseView`, then load rows) and its client part
-(`ViewBar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
+(`ListToolbar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
 never crosses from server to client as a prop: the server passes only the parsed query and rows.
 Board cards move by drag (grip), by keyboard (Space, arrows, Space; Escape cancels; read out) and on
 phone by "Déplacer vers"; the move shows at once and goes back if the save fails. Every row or card
 link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j`/`k`/`Enter`.
 
-**Groups in a list (CON-133, Orders first).** A list may group too: `ViewBar groupInList` shows the
+**One toolbar on every list (CON-185, spec D12).** `ListToolbar`, two rows.
+- Row 1: tabs with counts. First one field of the list (Commandes by stage, Devis by state), then the
+  saved views with a bookmark. They are links, so a tab can be sent or opened in a new tab.
+- A count is what the tab would show with the search and the other filters as they are. The page's
+  own `select` function works it out (`countTabs`, `savedTabs` in `lib/admin/views/tabs.ts`).
+- The open tab is not repeated as a chip. Two values of the same field are no tab: the chips say them.
+- Row 2: search, Filtrer, Trier, and Affichage, which holds the layout (Liste, Tableau, Cartes) and
+  the grouping.
+
+**Groups in a list (CON-133, Orders first).** A list may group too: `ListToolbar groupInList` shows the
 group menu with an extra "Aucun groupe", and `ViewTable sections` draws one `<tbody>` per group with a
 heading row (name, count, a money line if it matters). When the page groups by default, turning it
 off writes `group=` (empty) so the choice survives a link and a reload. A section shows 50 rows and a
@@ -268,7 +282,7 @@ import, wipe practice). Title = the action as a question, body = what happens an
 undone, buttons: danger verb + "Annuler". Focus starts on "Annuler". Typing the reference is required
 only to wipe practice data or undo an import over 500 rows.
 
-**Toast.** Bottom right on desk, above the tab bar on phone; announced politely, without taking the
+**Toast.** Bottom right on desk, above the bottom bar on phone; announced politely, without taking the
 focus; 5 s, 6 s with an "Annuler"; past-tense verb ("Facture émise"), or "Statut → En cours" for a
 field that saves itself, with "Annuler" when the change is reversible. Errors stay on the page, next
 to what caused them; a toast carries one only when that place has left the screen.
@@ -293,7 +307,7 @@ top bar with "Quitter".
 - Dialogs and sheets trap focus and return it to the opener.
 - Saves announced in a polite live region; errors in an assertive one; field errors linked by
   `aria-describedby`.
-- Targets ≥ 44 px on phone (≥ 56 px for workshop and delivery primary actions), 8 px apart.
+- Targets ≥ 44 px on phone, both ways, checked on every page by `overflow-admin.mjs` at 390 px (≥ 56 px for workshop and delivery primary actions), 8 px apart.
 - Every e2e screen check (`screenRules`) asserts no sideways scroll, target size on phone, focus ring
   and contrast of status pills.
 

@@ -181,13 +181,13 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         </>}
         subtitle={[c.city, t("client depuis le {date}", { date: formatDateTime(c.created_at).slice(0, 10) })
 ].filter(Boolean).join(", ")}
-        primary={primary} more={<ActionMenu items={items} />} stickyOnPhone={!!primary}
+        primary={primary} more={<ActionMenu items={items} />} stickyOnPhone
       />
-      {primary && <StickyAction>{primary}</StickyAction>}
+      <StickyAction>{primary}<ActionMenu items={items} /></StickyAction>
 
       {erreur === "devis" && <p className="alert alert-bad" role="alert">{t("Le devis n'a pas été créé. Réessayez.")}</p>}
 
-      <div className="detail-grid" data-client-page={primary ? "" : undefined}>
+      <div className="detail-grid">
         <div className="stack" data-ranked={shown.map((s) => s.key).join(" ")}>
           {shown.map((s) => <div key={s.key} data-live={s.live || undefined}>{section[s.key]}</div>)}
           {folded.length > 0 && <p className="muted" data-folded>{folded.join(", ").replace(/^./, (x) => x.toUpperCase())}.</p>}

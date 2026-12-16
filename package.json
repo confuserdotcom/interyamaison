@@ -68,6 +68,7 @@
     "e2e:record-layout": "npm run db:seed-users && node scripts/e2e/record-layout.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/record-layout.mjs http://localhost:3112 1440 900 en && node scripts/e2e/record-layout.mjs http://localhost:3112 390 844 fr && node scripts/e2e/record-layout.mjs http://localhost:3112 390 844 en",
     "e2e:nav-prefs": "npm run db:seed-users && node scripts/e2e/nav-prefs.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/nav-prefs.mjs http://localhost:3112 390 844",
     "e2e:lighthouse-admin": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/lighthouse-admin.mjs http://localhost:3112",
+    "e2e:list-tabs": "npm run db:seed-users && node scripts/e2e/list-tabs.mjs http://localhost:3112 1440 900 && node scripts/e2e/list-tabs.mjs http://localhost:3112 390 844",
     "e2e:split-view": "npm run db:seed-users && node scripts/e2e/split-view.mjs http://localhost:3112 1440 900 && node scripts/e2e/split-view.mjs http://localhost:3112 390 844",
     "e2e:orders-view": "npm run db:seed-users && node scripts/e2e/orders-view.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/orders-view.mjs http://localhost:3112 390 844 en",
     "e2e:rowclick": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/table-row-click.mjs http://localhost:3112 1440 900 && node -e \"setTimeout(()=>{},30000)\" && node scripts/db/dev-root.mjs && node scripts/e2e/table-row-click.mjs http://localhost:3112 390 844",
