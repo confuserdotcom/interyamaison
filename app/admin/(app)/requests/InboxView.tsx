@@ -11,7 +11,7 @@ import type { AdminLang } from "@/lib/admin/lang";
 import { formatPhone, toE164, waDigits } from "@/lib/admin/phone";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import { waited } from "@/lib/requests/labels";
-import { CHANNELS, FOLLOWERS, INBOX_LABEL, type InboxRow, type InboxSection, inboxView, REQUEST_STATUSES, VIEW_STATES } from "@/lib/requests/view";
+import { type Channel, CHANNELS, FOLLOWERS, INBOX_LABEL, type InboxRow, type InboxSection, inboxView, REQUEST_STATUSES, VIEW_STATES, type ViewState } from "@/lib/requests/view";
 import { markLead } from "../demandes/actions";
 import type { LeadExtra } from "./load";
 
@@ -53,7 +53,7 @@ export function InboxView({ query, items, sections, totals, any, capped, failed,
   const { todo, unanswered } = totals;
   const at = new Date(now);
 
-  const name = (key: string) => (query.group === "channel" ? INBOX_LABEL.channel : INBOX_LABEL.state)[key as never] as string;
+  const name = (key: string) => (query.group === "channel" ? INBOX_LABEL.channel[key as Channel] : INBOX_LABEL.state[key as ViewState]);
   const only = (state: string) => !query.q && Object.keys(query.f).join() === "state" && query.f.state.join() === state;
 
   return (
