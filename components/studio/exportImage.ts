@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { exportSize, jitter } from "@/lib/exportSize";
 import { type Grade, lutData } from "@/lib/grade";
 import { applyFrame, plain } from "./frameView";
+import { type PhotoBudget, type PhotoTiming, lightPhoto } from "./lightPhoto";
 
 /** What the cream strip under the picture says. */
 export type Strip = { lines: string[]; link: string };
@@ -34,8 +35,11 @@ const frames = (n: number) => new Promise<void>((done) => {
  * put back, then the normal view is drawn again before the browser shows
  * anything, so the screen never flickers.
  */
-function render(state: RootState, retry: number, look: Look) {
-  const { gl, scene } = state;
+function render(state: RootState, retry: number, look: Look, photo?: THREE.Texture) {
+  const { gl } = state;
+  // with a photo, its light goes through the same chain once: its edges and its shade are already in it
+  const shown = photo ? picture(photo) : null;
+  const scene = shown?.scene ?? state.scene;
   const camera = state.camera as THREE.PerspectiveCamera;
   const ctx = gl.getContext();
   const dims = ctx.getParameter(ctx.MAX_VIEWPORT_DIMS) as Int32Array;
@@ -49,11 +53,13 @@ function render(state: RootState, retry: number, look: Look) {
     gl.setSize(width, height, false);
     // a browser short of memory quietly gives a smaller canvas than asked: treat it as too big
     if (ctx.drawingBufferWidth !== width || ctx.drawingBufferHeight !== height) throw new Error("canvas too big");
-    composer.addPass(new RenderPass(scene, camera));
-    const ao = new N8AOPostPass(scene, camera, width, height);
-    Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
-    ao.setQualityMode("High");
-    composer.addPass(ao);
+    composer.addPass(new RenderPass(scene, shown?.camera ?? camera));
+    if (!shown) {
+      const ao = new N8AOPostPass(scene, camera, width, height);
+      Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
+      ao.setQualityMode("High");
+      composer.addPass(ao);
+    }
     lut = new LookupTexture(lutData(look.grade), 16);
     composer.addPass(new EffectPass(
       camera,
@@ -64,7 +70,7 @@ function render(state: RootState, retry: number, look: Look) {
     ));
     composer.setSize(width, height);
     const sum = new Uint16Array(width * height * 4), buf = new Uint8Array(width * height * 4);
-    const nudges = jitter();
+    const nudges: [number, number][] = shown ? [[0, 0]] : jitter();
     // the photo has no controls over it: the plain lens, not the phone's framing above them
     plain(camera);
     for (const [jx, jy] of nudges) {
@@ -79,11 +85,39 @@ function render(state: RootState, retry: number, look: Look) {
     camera.clearViewOffset();
     applyFrame(camera, state.size.width, state.size.height);
     composer.dispose();
+    shown?.dispose();
     lut?.dispose();
     gl.setPixelRatio(ratio);
     gl.setSize(old.x, old.y, false);
     // draw the normal view now, so the resized-and-back canvas is never shown blank
     state.advance(performance.now(), true);
+  }
+}
+
+/** a scene that only shows a picture across the whole frame */
+function picture(texture: THREE.Texture) {
+  const scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, depthTest: false }));
+  scene.add(quad);
+  return { scene, camera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), dispose: () => { quad.geometry.dispose(); quad.material.dispose(); } };
+}
+
+/** The many-light photo, through the export's own post chain (prototype: reached from window.__studioPhoto only). */
+export async function photo(get: () => RootState, look: Look, budget: PhotoBudget): Promise<{ blob: Blob; timing: PhotoTiming }> {
+  const state = get(), loop = state.frameloop;
+  const camera = state.camera as THREE.PerspectiveCamera;
+  const { width, height } = exportSize(state.size.width, state.size.height, Math.min(state.gl.capabilities.maxTextureSize, 4096));
+  let p: Awaited<ReturnType<typeof lightPhoto>> | null = null;
+  state.setFrameloop("never");
+  try {
+    plain(camera);
+    p = await lightPhoto(state, width, height, budget);
+    return { blob: await encode(render(state, 0, look, p.texture), null), timing: p.timing };
+  } finally {
+    p?.dispose();
+    applyFrame(camera, state.size.width, state.size.height);
+    state.setFrameloop(loop);
+    state.invalidate();
   }
 }
 
@@ -189,7 +223,11 @@ export async function capture(get: () => RootState, setHigh: (on: boolean) => vo
     setHigh(false);
   }
   if (!shot) throw new Error("export failed");
-  const { width, height, sum, n } = shot;
+  return encode(shot, strip);
+}
+
+/** averages the drawn frames and writes the JPEG, with the cream strip when asked */
+async function encode({ width, height, sum, n }: ReturnType<typeof render>, strip: Strip | null): Promise<Blob> {
   const plan = strip ? await planStrip(width, strip) : null;
   const stripH = plan?.height ?? 0;
   const canvas = document.createElement("canvas");

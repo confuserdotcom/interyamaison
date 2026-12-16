@@ -5,6 +5,8 @@ import { type ThreeElement, extend, useFrame, useThree } from "@react-three/fibe
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import { type Glass, reflections } from "./lightPhoto";
+
 extend({ ReflectorImpl });
 declare module "@react-three/fiber" {
   interface ThreeElements { reflectorImpl: ThreeElement<typeof ReflectorImpl> }
@@ -148,6 +150,22 @@ export function MirrorGlass({ resolution, color, hold = false }: { resolution: n
     draw(gl, scene, mesh, k, fbo);
     s.drawn = true;
   });
+
+  // the many-light photo changes the light between two drawings: it asks for the reflection itself
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const mesh = () => (material.current as unknown as { __r3f?: { parent?: { object?: THREE.Mesh } } } | null)?.__r3f?.parent?.object ?? null;
+    const glass: Glass = {
+      mesh, texture: fbo.texture, color,
+      matrix: () => (kit.current ??= makeKit()).textureMatrix,
+      redraw: () => {
+        const { gl, scene, camera } = get(), m = mesh();
+        if (m && aim((kit.current ??= makeKit()), m, camera)) draw(gl, scene, m, kit.current, fbo);
+      },
+    };
+    reflections.add(glass);
+    return () => { reflections.delete(glass); };
+  }, [get, fbo, color]);
 
   return (
     <reflectorImpl

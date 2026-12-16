@@ -9,6 +9,7 @@ import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
+import { TRIM } from "./lightPhoto";
 import { isTemplate, stationCopies } from "@/lib/stations";
 import { aside } from "@/lib/wallAside";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
@@ -325,7 +326,7 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
       {side(-W / 2, Math.PI / 2)}
       {side(W / 2, -Math.PI / 2)}
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, D]} ry={Math.PI} shadow={false} />
-      <mesh geometry={trim} castShadow receiveShadow>
+      <mesh name={TRIM} geometry={trim} castShadow receiveShadow>
         <meshStandardMaterial color={C.white} roughness={0.6} />
       </mesh>
 
