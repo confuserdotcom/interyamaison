@@ -30,7 +30,8 @@ const { cookies } = await b.send("Network.getCookies", { urls: [base] });
 for (const page of pages.filter((p) => p !== "login")) {
   await b.go(`${base}/admin/${page}`);
   const h1 = await b.ev("document.querySelector('main h1, h1')?.textContent?.trim() ?? ''");
-  if (!h1 || (await b.url()) !== `/admin/${page}`) throw new Error(`/admin/${page} did not render (heading: "${h1}")`);
+  // an order adds ?tab= to its own address
+  if (!h1 || (await b.url()).split("?")[0] !== `/admin/${page}`) throw new Error(`/admin/${page} did not render (heading: "${h1}")`);
 }
 b.close();
 const cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");

@@ -93,7 +93,6 @@ export const SHARED: Record<string, string> = {
   "Le site": "The website",
   "Brouillon": "Draft",
   "Enregistré.": "Saved.",
-  "Rien n'a changé.": "Nothing changed.",
   "Le serveur ne répond pas. Réessayez.": "The server is not answering. Try again.",
   "Votre rôle n’ouvre pas cette page. Demandez au propriétaire si vous en avez besoin.": "Your role cannot open this page. Ask the owner if you need it.",
   "à l'instant": "just now",

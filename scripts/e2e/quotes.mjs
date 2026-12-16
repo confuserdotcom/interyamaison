@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
+import { confirmStep, inMore, pickStep, sendLink } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -124,12 +125,16 @@ const order = (await b.url()).split("?")[0].split("/").pop();
 check(await b.wait(`!!document.querySelector('[data-left]')`, 10000), `${tag} order: the page has drawn`);
 check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 MAD left to pay`);
 check((await data(b, "[data-deposit-state]", "depositState")) === "due", `${tag} order: the deposit is due`);
-check(await b.ev(`!!document.querySelector('[data-remind]')`), `${tag} order: a WhatsApp reminder is ready`);
-check(!(await b.ev(`!!document.querySelector('[data-change-price]')`)), `${tag} order: staff can't change the price`);
+check((await sendLink(b, "Rappeler l'acompte"))?.startsWith("https://wa.me/"), `${tag} order: a WhatsApp reminder is ready in "Envoyer"`);
+check(!(await inMore(b, "Changer le prix")), `${tag} order: staff can't change the price`);
+// CON-183: one solid button, and five buttons at most before the form is opened
+check(await b.ev(`document.querySelectorAll('[data-record-header] [data-record-action="primary"]').length === 1`), `${tag} order: one primary`);
+const buttons = await b.ev(`[...document.querySelectorAll('[data-order-page] :is(button, a.btn, a[data-record-action])')].filter((e) => e.checkVisibility() && !e.closest('[data-order-tabs]') && !e.matches('[data-step-control]')).map((e) => e.getAttribute('aria-label') ?? e.textContent.trim())`);
+check(buttons.length <= 5, `${tag} order: five buttons at most (${buttons.join(", ")})`);
 await screenRules(b, "order");
 
 // ---- payments: too much is refused; the deposit; the balance with the courier
-await b.click("[data-pay]");
+await b.click('[data-next="payment"]');
 check((await b.ev(`document.querySelector('[data-payment-form] input[name="amount"]').value`)) === "1225", `${tag} pay: the form starts with the deposit due (1 225)`);
 await screenRules(b, "payment form", "[data-payment-form]");
 await b.fill('[data-payment-form] input[name="amount"]', "9 999");
@@ -151,26 +156,33 @@ check((await data(b, "[data-left]", "left")) === "0" && !(await b.ev(`!!document
 await b.click("[data-courier-paid] button");
 check(await b.wait(`!!document.querySelector('[data-paid]')`, 10000), `${tag} pay: once the courier pays, the order is paid`);
 
-// ---- steps, and a stale save from a second person
-await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
-await b.ev(`document.querySelector('[data-step-form] input[name="due_on"]').value = "${today}"`);
+// ---- the promised date saves itself
+// a date picked in the browser's calendar: a whole value at once, the focus still in the field
+await b.ev(`(() => { const e = document.querySelector('[data-record-facts] input[type="date"]'); e.focus();
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "${today}"); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+check(await b.wait(`(document.querySelector('.adm-toasts')?.innerText ?? '').includes("Date promise au client →")`, 8000), `${tag} date: saved without a button, the toast says so`);
+
+// ---- steps ask first, and a stale answer is refused
+await b.go(`${base}/admin/orders/${order}`);
+check(await b.ev(`document.querySelector('[data-record-facts] input[type="date"]').value`) === today, `${tag} date: it is still there after a reload`);
+check(await pickStep(b, "En fabrication"), `${tag} step: picking one asks first`);
+check(await b.ev(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "confirmed"`), `${tag} step: nothing moves before the answer`);
 {
   const m = await open(w, h);
   await login(m, team.manager);
   await m.go(`${base}/admin/orders/${order}`);
-  check(await m.ev(`!!document.querySelector('[data-change-price]')`), `${tag} manager: the manager can change the price`);
-  await m.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "on_hold"`);
-  await m.side();
-  await m.click("[data-step-form] button");
+  check(await inMore(m, "Changer le prix"), `${tag} manager: the manager can change the price`);
+  await pickStep(m, "En attente");
+  await confirmStep(m);
   check(await m.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "on_hold"`), `${tag} step: the manager puts it on hold`);
   m.close();
 }
-await b.side();
-await b.click("[data-step-form] button");
-check(await b.wait(`document.querySelector('[data-step-form] [role=alert]')?.textContent.includes("vient de modifier")`), `${tag} step: a stale save is refused and says who`);
-await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
-await b.click("[data-step-form] button");
-check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`), `${tag} step: after reloading, it saves`);
+await confirmStep(b);
+check(await b.wait(`document.querySelector('[data-step-field]')?.textContent.includes("vient de modifier")`), `${tag} step: a stale save is refused and says who`);
+check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "on_hold"`), `${tag} step: the page shows the other person's choice`);
+await pickStep(b, "En fabrication");
+await confirmStep(b);
+check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`), `${tag} step: asked again, it saves`);
 await b.tab("historique");
 // the page fits the screen (a wide tab bar once pushed it past a phone's edge), and the open tab,
 // the last one, is in sight inside the sideways-scrolling bar
@@ -178,30 +190,21 @@ check(await b.ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} 
 check(await b.ev(`(() => { const r = document.querySelector('[data-order-tabs] [aria-current="true"]')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth; })()`), `${tag} order: the open tab is in sight`);
 check(await b.ev(`document.querySelectorAll('[data-event="payment"]').length === 2 && !!document.querySelector('[data-event="courier_paid"]')`), `${tag} order: payments are in the history`);
 
-// ---- the client, tracking link, step and manager cards show once, outside the tabs (CON-131):
-// beside the tabs on a wide screen, folded into "Détails" above them on a phone
+// ---- the standing facts show once, outside the tabs (CON-131): a rail beside them on a wide
+// screen, a compact block above them on a phone
 const wide = w >= 1100;
-await b.go(`${base}/admin/orders/${order}`); // fresh: the step saves above opened Détails
+await b.go(`${base}/admin/orders/${order}`);
 for (const t of ["paiements", "fabrication", "livraison", "documents", "historique"]) {
   await b.tab(t);
   const side = await b.ev(`(() => {
-    const ids = ["h-client", "h-step"].map((id) => document.querySelectorAll('[aria-labelledby="' + id + '"]').length);
-    const inTab = !!document.querySelector('[data-tab-panel] :is([aria-labelledby="h-client"], [data-client-link], [data-step-form])');
-    const s = document.querySelector('[data-order-side]').getBoundingClientRect(), p = document.querySelector('[data-tab-panel]').getBoundingClientRect();
-    const body = document.querySelector('.order-side-body');
-    return { once: ids.every((n) => n === 1) && document.querySelectorAll('[data-client-link]').length === 1, inTab,
-      beside: s.left >= p.right, above: s.bottom <= p.top, shut: body.offsetParent === null };
+    const s = document.querySelector('[data-record-facts]').getBoundingClientRect(), p = document.querySelector('[data-tab-panel]').getBoundingClientRect();
+    const n = (q) => document.querySelectorAll(q).length;
+    return { once: n('[data-step-field]') === 1 && n('[data-left]') === 1 && n('[data-record-facts] a[href^="/admin/clients/"]') === 1,
+      inTab: !!document.querySelector('[data-tab-panel] :is([data-step-field], a[href^="/admin/clients/"])'), beside: s.left >= p.right, above: s.bottom <= p.top };
   })()`);
-  check(side.once && !side.inTab, `${tag} order ${t}: each side card shows once, outside the tab`);
-  check(wide ? side.beside : side.above && side.shut, `${tag} order ${t}: ${wide ? "the cards sit beside the tabs" : "the cards fold into Détails above the tabs"}`);
+  check(side.once && !side.inTab, `${tag} order ${t}: each fact shows once, outside the tab`);
+  check(wide ? side.beside : side.above, `${tag} order ${t}: the facts sit ${wide ? "beside" : "above"} the tabs`);
 }
-if (!wide) {
-  await b.side();
-  check(await b.ev(`document.querySelector('[data-order-side-toggle]').getAttribute('aria-expanded') === 'true' && document.querySelector('[data-step-form]').offsetParent !== null`), `${tag} order: Détails opens and shows the step form`);
-}
-// the header menu's "Changer l'étape" link lands on the step form, opening Détails on a phone
-await b.go(`${base}/admin/orders/${order}#suivi`);
-check(await b.wait(`document.querySelector('[data-step-form]')?.offsetParent !== null`), `${tag} order: a #suivi link shows the step form`);
 
 // ---- lists
 await b.go(`${base}/admin/orders`);
