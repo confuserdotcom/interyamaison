@@ -9,6 +9,8 @@ export type Glass = { redraw: (into: THREE.WebGLRenderTarget) => void; mesh: () 
 export const reflections = new Set<Glass>();
 /** the room's white woodwork: cornice, skirting, window bars */
 export const TRIM = "shell-trim";
+/** a rail that carries lit lamps: their light, which the photo leaves out, would wash its shadow off the wall */
+export const LAMP_RAIL = "lamp-rail";
 /** how much light a real mirror gives back */
 const MIRROR_GAIN = 0.93;
 
@@ -83,13 +85,15 @@ function stage(scene: THREE.Scene, map: number) {
     if (o instanceof THREE.AmbientLight) { ambient = o; return; }
     if (o.name === PAINTED_SHADOW || o.name.endsWith("-shadow")) { set(o, "visible", false); return; }
     if (!(o instanceof THREE.Mesh) || glasses.has(o)) return;
+    const rail = o.name === LAMP_RAIL;
+    if (rail) set(o, "castShadow", false);
     if (o.name === TRIM) { trims.push(o); set(o, "castShadow", true); }
     for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.Material[]) {
       if (m.blending === THREE.MultiplyBlending) set(o, "visible", false);
       if (!(m instanceof THREE.MeshStandardMaterial)) continue;
       // furniture sets stay out of the live shadow map to save draw calls; here everything solid casts,
       // except the room's own shell, or no light would get in
-      if (!m.transparent && !(o.geometry instanceof THREE.PlaneGeometry)) set(o, "castShadow", true);
+      if (!rail && !m.transparent && !(o.geometry instanceof THREE.PlaneGeometry)) set(o, "castShadow", true);
       if (seen.has(m)) continue;
       seen.add(m);
       const gloss = m.roughness;

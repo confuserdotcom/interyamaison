@@ -9,7 +9,7 @@ import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
-import { TRIM } from "./lightPhoto";
+import { LAMP_RAIL, TRIM } from "./lightPhoto";
 import { isTemplate, stationCopies } from "@/lib/stations";
 import { aside } from "@/lib/wallAside";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
@@ -36,10 +36,10 @@ export type V3 = [number, number, number];
 /** Furniture in oak or walnut gets the wood grain, not a flat colour. */
 const GRAIN: Record<string, SurfaceId> = { [C.oak]: "oak", [C.walnut]: "walnut" };
 
-export function Box({ at, size, color, rough = 0.85, rot }: { at: V3; size: V3; color: string; rough?: number; rot?: V3 }) {
+export function Box({ at, size, color, rough = 0.85, rot, name }: { at: V3; size: V3; color: string; rough?: number; rot?: V3; name?: string }) {
   const grain = GRAIN[color];
   return (
-    <mesh position={at} rotation={rot} castShadow receiveShadow>
+    <mesh name={name} position={at} rotation={rot} castShadow receiveShadow>
       <boxGeometry args={size} />
       {grain ? <meshStandardMaterial {...surface(grain)} roughness={rough + 0.15} /> : <meshStandardMaterial color={color} roughness={rough} />}
     </mesh>
@@ -817,7 +817,7 @@ function Salon({ xs, clear = 0, dress = null, onSet, ...props }: SetProps & { xs
       {chairs.map((o) => <primitive key={o.uuid} object={o} />)}
       {/* globe lights above the stations */}
       {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
-      <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
+      <Box name={LAMP_RAIL} at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
     </WithSet>
   );
 }
