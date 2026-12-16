@@ -4,6 +4,7 @@ import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
 import { countTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
+import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
 import {
   type BoardRow, type Kind, type PieceLine, STAGES, groupWork, kindOf, legacyProductionQuery, productionView, selectWork, stageOf, toWork, workTotals,
@@ -30,7 +31,10 @@ type Sb = Awaited<ReturnType<typeof supabaseServer>>;
  * filtered in memory (`lib/production/view.ts`): a section's count is then the count of what it holds.
  */
 export default async function Production({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
-  await requireCan("production.work");
+  const me = await requireCan("production.work");
+  // an artisan sees the work but neither moves an order on nor opens its page (CON-227)
+  const move = can(me.role, "sales.write");
+  const open = can(me.role, "sales.read");
   const sp = await searchParams;
   // links from before the views (`?col=`) still open the same list
   const legacy = legacyProductionQuery(sp);
@@ -57,8 +61,10 @@ export default async function Production({ searchParams }: { searchParams: Promi
   return (
     <>
       <TableKeys />
-      <BoardBulk cards={movable}>
+      <BoardBulk cards={move ? movable : []}>
         <ProductionView
+          move={move}
+          open={open}
           query={query}
           counts={countTabs(query, "stage", STAGES, (q) => selectWork(all, q).length)}
           items={items}

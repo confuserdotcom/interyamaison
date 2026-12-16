@@ -21,7 +21,11 @@ import { QuickOut } from "./QuickOut";
 const TONE: Record<DeliveryState, BadgeVariant> = { ready: "warning", planned: "neutral", out: "info", delivered: "success" };
 
 /** the deliveries list: which order, for whom, when, who carries it, the cash to collect, the next move */
-export function DeliveriesView({ query, counts, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
+export function DeliveriesView({ write, open, query, counts, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
+  /** may plan and move a delivery (deliveries.write) */
+  write: boolean;
+  /** may open an order's page (sales.read): else the rows are plain */
+  open: boolean;
   query: ViewQuery;
   counts: TabCounts;
   items: DeliveryItem[];
@@ -135,7 +139,7 @@ export function DeliveriesView({ query, counts, items, sections, totals, zones, 
               rows={items}
               sections={query.group ? sections.map((s) => ({ key: s.key, title: title(s), meta: meta(s), rows: s.rows })) : undefined}
               rowKey={(d) => d.id}
-              href={href}
+              href={(d) => (open ? href(d) : null)}
               columns={[
                 {
                   key: "number",
@@ -191,9 +195,9 @@ export function DeliveriesView({ query, counts, items, sections, totals, zones, 
                   cell: (d) => (
                     // above the row's link, which covers the whole row
                     <div className="relative z-[1] ml-auto flex w-fit flex-col items-end gap-2 lg:flex-row lg:items-center">
-                      {d.state === "ready" && <Link className={quietLook} href={href(d)} aria-label={t("Prévoir la livraison de {n}", { n: d.number })} data-plan-delivery>{t("Prévoir")}</Link>}
+                      {write && open && d.state === "ready" && <Link className={quietLook} href={href(d)} aria-label={t("Prévoir la livraison de {n}", { n: d.number })} data-plan-delivery>{t("Prévoir")}</Link>}
                       {d.trackingUrl && <a className={quietLook} href={d.trackingUrl} target="_blank" rel="noopener noreferrer">{t("Suivre le colis")}</a>}
-                      {d.state === "planned" && <QuickOut id={d.id} courier={d.mode === "courier"} />}
+                      {write && d.state === "planned" && <QuickOut id={d.id} courier={d.mode === "courier"} />}
                     </div>
                   ),
                 },
