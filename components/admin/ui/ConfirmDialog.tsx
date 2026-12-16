@@ -62,7 +62,9 @@ export function ConfirmDialog({
           // phone: a sheet from the bottom, near the thumb; desk: a centred card
           "inset-x-0 bottom-0 rounded-t-[var(--radius-container)] pb-[max(1.25rem,env(safe-area-inset-bottom))]",
           "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[min(28rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-container)] sm:pb-5",
-          "transition-[opacity,translate] duration-150 starting:translate-y-3 starting:opacity-0 motion-reduce:transition-none",
+          // it rises 12 px into place. On a desk the start keeps the -50% that centres it: a plain
+          // translate-y-3 replaced it, and the card slid half its height (CON-186)
+          "transition-[opacity,translate] duration-150 starting:translate-y-3 sm:starting:-translate-y-[calc(50%-0.75rem)] starting:opacity-0 motion-reduce:transition-none",
         )}
       >
         <div className="flex flex-col gap-1.5">
