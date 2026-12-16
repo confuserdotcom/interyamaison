@@ -1,17 +1,25 @@
-import type { NavGroup, NavItem } from "@/lib/admin/nav";
+import { PLACE_KEYS, PLACE_OF, type NavGroup, type NavItem, placePagesFor } from "@/lib/admin/nav";
+import type { Role } from "@/lib/admin/permissions/matrix";
 
 /**
- * A person's own sidebar (CON-91, ADR 0007): which entries they hid and the order they put them
+ * A person's own sidebar (CON-91, ADR 0007): which places they hid and the order they put them
  * in. Stored in `admin_prefs.nav` so it follows them across devices.
  *
  * This is display only. Roles decide what a person may open (lib/admin/permissions); applyPrefs
  * runs after that and can only take entries away or move them, never add one. A hidden page stays
  * reachable by Cmd-K and by its URL.
  *
- * Keys are the entry keys from lib/admin/nav.ts. A key that no entry has any more is ignored, so
- * renaming an entry shows it again rather than hiding it by mistake.
+ * Keys are the place keys from lib/admin/nav.ts. A key that no place has any more is ignored, so
+ * renaming one shows it again rather than hiding it by mistake.
+ *
+ * Version 2 (ADR 0021) is `{ v: 2, hidden, order }` with place keys. A row written before it holds
+ * the keys of the old 20-entry sidebar; parsePrefs reads it through migratePrefs and the next save
+ * writes version 2. Nothing rewrites rows on the database.
  */
 export type NavPrefs = { hidden: string[]; order: string[] };
+
+/** the version savePrefs writes; a row without it is from the old sidebar */
+export const PREFS_VERSION = 2;
 
 export const DEFAULT_PREFS: NavPrefs = Object.freeze({ hidden: [], order: [] }) as unknown as NavPrefs;
 
@@ -25,14 +33,41 @@ function keyList(v: unknown): string[] | null {
   return [...new Set(v.filter((k): k is string => typeof k === "string" && KEY.test(k)))].slice(0, MAX_KEYS);
 }
 
-/** reads `admin_prefs.nav`; anything it cannot read falls back to the defaults and never throws */
-export function parsePrefs(raw: unknown): NavPrefs {
+/** keeps only well-formed key lists; anything it cannot read falls back to the defaults and never throws */
+export function cleanPrefs(raw: unknown): NavPrefs {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return DEFAULT_PREFS;
   const r = raw as Record<string, unknown>;
   const hidden = keyList(r.hidden);
   const order = keyList(r.order);
   if (!hidden || !order) return DEFAULT_PREFS;
   return { hidden, order };
+}
+
+/** what savePrefs writes to `admin_prefs.nav` */
+export function storedPrefs(p: NavPrefs): NavPrefs & { v: number } {
+  return { v: PREFS_VERSION, ...cleanPrefs(p) };
+}
+
+/**
+ * The old sidebar's choices as places (ADR 0021). A place is hidden when every one of its pages
+ * the role may open was hidden; without a role, every page of it counts. The order keeps the first
+ * time each place appears. Keys of pages that left the sidebar (SAV, Journal, Réglages) drop out.
+ */
+export function migratePrefs(old: NavPrefs, role?: Role): NavPrefs {
+  const hid = new Set(old.hidden);
+  const hidden = PLACE_KEYS.filter((k) => {
+    const pages = placePagesFor(k, role);
+    return pages.length > 0 && pages.every((pg) => hid.has(pg));
+  });
+  const order = [...new Set(old.order.flatMap((k) => PLACE_OF[k] ?? []))];
+  return hidden.length || order.length ? { hidden, order } : DEFAULT_PREFS;
+}
+
+/** reads `admin_prefs.nav` for a person of this role; an old row is migrated, nothing ever throws */
+export function parsePrefs(raw: unknown, role?: Role): NavPrefs {
+  const p = cleanPrefs(raw);
+  if (p === DEFAULT_PREFS) return p;
+  return (raw as { v?: unknown }).v === PREFS_VERSION ? p : migratePrefs(p, role);
 }
 
 export type Sidebar = { primary: NavItem[]; more: NavGroup[] };

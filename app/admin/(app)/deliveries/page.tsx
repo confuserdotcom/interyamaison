@@ -121,7 +121,7 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   // one section per group, most urgent first: late, today, then what is ready but not planned yet
   const section = (key: string, label: string, n: number, body: React.ReactNode) => (
     <section key={key} className="flex flex-col gap-1" aria-labelledby={`col-${key}`} data-col={key}>
-      <h2 id={`col-${key}`} className={`flex items-baseline gap-2 px-3 text-xs font-semibold tracking-wide uppercase ${key === "late" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
+      <h2 id={`col-${key}`} className={`flex items-baseline gap-2 px-3 text-[13px] font-semibold ${key === "late" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
         {label}<span className="tabular-nums font-normal">{n}</span>
       </h2>
       {body}

@@ -2,7 +2,7 @@
 import { Bell, ChevronRight, LogOut, PanelLeft, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -14,10 +14,10 @@ import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
 import type { Role } from "@/lib/admin/permissions/matrix";
 import {
   MENU,
-  currentHref,
+  accountFor,
   moreFor,
   phoneBarFor,
-  placesFor,
+  placeAt,
   primaryFor,
   type NavGroup,
   type NavItem,
@@ -80,7 +80,9 @@ function Item({
   // saved views sit under their page, always open; on the folded rail an entry with children
   // would become a flyout instead of a link, so there they are left out
   const rail = useSideNavCollapse().isCollapsed;
-  const views = use(SavedCtx)(item.href);
+  // a place's saved views are those of each of its pages (Atelier: Production, Livraisons, Agenda)
+  const viewsOf = use(SavedCtx);
+  const views = (item.tabs ?? [item]).flatMap((tab) => viewsOf(tab.href));
   const sub = rail ? [] : views;
   const onView = sub.some((v) => v.here);
   // the span carries the hover motion (shared.css, .nav-ic): a hammer taps, a box lifts, a cog turns
@@ -186,6 +188,8 @@ function Section({
 }
 
 function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCustomise: () => void }) {
+  const router = useRouter();
+  const pages = accountFor(role);
   const { theme, setTheme } = useThemeChoice();
   const { lang, setLang } = useAdminLang();
   const t = SHELL_TEXT[lang];
@@ -209,6 +213,25 @@ function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCus
           <p className="text-xs text-[var(--color-text-secondary)]">{roleLabel}</p>
         </div>
         <MenuSeparator />
+        {/* SAV, Journal and Réglages: opened now and then, so here and in Cmd-K, not in the sidebar (ADR 0021) */}
+        {pages.length > 0 && (
+          <>
+            <MenuGroup>
+              <MenuGroupLabel>{t.more}</MenuGroupLabel>
+              {pages.map((p) => {
+                const I = ICONS[p.icon];
+                const label = lang === "en" ? p.en : p.label;
+                return (
+                  <MenuItem key={p.key} value={p.key} label={label} onSelect={() => router.push(p.href)} data-account-link={p.href}>
+                    <I aria-hidden="true" strokeWidth={1.75} size={16} />
+                    {label}
+                  </MenuItem>
+                );
+              })}
+            </MenuGroup>
+            <MenuSeparator />
+          </>
+        )}
         <MenuGroup>
           <MenuGroupLabel>{t.theme}</MenuGroupLabel>
           <MenuRadioGroup<Theme> name={t.theme} value={theme} onValueChange={(v) => v && setTheme(v)}>
@@ -250,10 +273,45 @@ function UserMenu({ name, role, onCustomise }: { name: string; role: Role; onCus
 }
 
 /**
- * The admin frame (spec §7). Desk: a sidebar with the role's four primary places, then every
- * other place grouped by job; a top bar with search, notifications and the account menu
- * (theme, sign-out: nowhere else). Phone: the same top bar, and a bottom bar with the four
- * primaries and "Plus", which opens the full sidebar as a drawer.
+ * A place's pages as tabs (ADR 0021): Atelier shows Production, Livraisons, Agenda. Links, not an
+ * ARIA tablist, because each tab is its own page. Shown on the tab's own page only, not on a
+ * record inside it, where the record's header leads. A place the role may open one page of shows
+ * none. The row scrolls sideways on a narrow screen, with no arrow buttons (spec D13).
+ */
+function PlaceTabs({ place, path }: { place: NavItem; path: string }) {
+  const { lang } = useAdminLang();
+  const tabs = place.tabs ?? [];
+  if (tabs.length < 2 || !tabs.some((t) => t.href === path)) return null;
+  const name = lang === "en" ? place.en : place.label;
+  return (
+    <nav aria-label={SHELL_TEXT[lang].tabs(name)} className="-mb-2 overflow-x-auto border-b border-[var(--color-border)]" data-place-tabs={place.key}>
+      <ul className="flex min-w-max gap-1">
+        {tabs.map((t) => {
+          const cur = t.href === path;
+          return (
+            <li key={t.key}>
+              <Link
+                href={t.href}
+                aria-current={cur ? "page" : undefined}
+                className={`-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap transition-colors duration-100 motion-reduce:transition-none md:min-h-9 ${cur ? "border-[var(--color-text-primary)] font-semibold text-[var(--color-text-primary)]" : "border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"}`}
+                data-place-tab={t.href}
+              >
+                {lang === "en" ? t.en : t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/**
+ * The admin frame (spec §7, ADR 0021). Desk: a sidebar with the six daily places, then the
+ * folding Gestion section (Stock, Catalogue, Finances); a top bar with search, notifications and
+ * the account menu (SAV, Journal, Réglages, theme, language, sign-out). A place with several pages
+ * shows them as tabs above the page. Phone: the same top bar, and a bottom bar with up to four
+ * places and "Plus", which opens the full sidebar as a drawer.
  */
 export function Shell({
   name,
@@ -309,7 +367,9 @@ export function Shell({
   }, [save]);
   const path = usePathname();
   const [drawer, setDrawer] = useState(false);
-  const here = currentHref(path, placesFor(role));
+  // the place holding this page (its sidebar entry is the one selected), null on SAV, Réglages...
+  const spot = placeAt(path, role);
+  const here = spot?.place.href ?? null;
   const search = useSearchParams();
   const viewsFor = useMemo(() => {
     const params = new URLSearchParams(search?.toString() ?? "");
@@ -435,6 +495,7 @@ export function Shell({
         {/* .page is a grid (shared.css): without minmax(0, 1fr) a wide child (a scrolling strip, a
             table) widens the one column past the screen, and the shell clips it out of sight */}
         <div key={path} className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
+          {spot && <PlaceTabs place={spot.place} path={path} />}
           {children}
         </div>
       </AppShell>
@@ -443,7 +504,7 @@ export function Shell({
         className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--color-border)] bg-[var(--color-background-surface)] pb-[env(safe-area-inset-bottom)] md:hidden"
         data-nav="bar"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${bar.length}, minmax(0, 1fr))` }}>
           {bar.map((item) => {
             const I = ICONS[item.icon];
             const isMenu = item.href === MENU.href;
@@ -468,7 +529,7 @@ export function Shell({
                   )}
                 </span>
                 <span className="max-w-full truncate text-[11px] leading-tight">
-                  {item.href === INBOX ? t.inboxShort : lang === "en" ? item.en : item.label}
+                  {lang === "en" ? item.en : item.label}
                   {item.href === INBOX && unanswered > 0 && (
                     <span className="sr-only">{t.unanswered(unanswered)}</span>
                   )}

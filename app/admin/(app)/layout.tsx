@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const adoptLang = savedLang && savedLang !== pickLang(null, parseLang(jar.get(LANG_COOKIE)?.value)) ? savedLang : null;
   return (
     <>
-      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)}>{children}</Shell>
+      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav, me.role)}>{children}</Shell>
       <CommandK role={me.role} />
       <Keys role={me.role} />
       <AgentBridge />

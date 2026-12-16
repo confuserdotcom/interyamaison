@@ -5,7 +5,7 @@ import { Kbd } from "@astryxdesign/core/Kbd";
 import { Sheet } from "@/components/admin/ui";
 import { chord, KEYS_EVENT, typing } from "@/components/admin/ui/useListKeys";
 import { CHORD_MS, goKeys, KEYS_TEXT, readKey, SHEET } from "@/lib/admin/keys";
-import { placesFor } from "@/lib/admin/nav";
+import { pagesFor } from "@/lib/admin/nav";
 import type { Role } from "@/lib/auth/access";
 import { useAdminLang } from "../Providers";
 
@@ -19,7 +19,7 @@ export function Keys({ role }: { role: Role }) {
   const { lang } = useAdminLang();
   const t = KEYS_TEXT[lang];
   const [open, setOpen] = useState(false);
-  const go = useMemo(() => goKeys(placesFor(role)), [role]);
+  const go = useMemo(() => goKeys(pagesFor(role)), [role]);
 
   useEffect(() => {
     const show = () => setOpen(true);
@@ -59,7 +59,7 @@ export function Keys({ role }: { role: Role }) {
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title} className={g.title === t.go ? "sm:col-span-2" : undefined}>
             {/* the section's aria-label names the group; a plain line here, so the sheet's own h3 style stays out */}
-            <p aria-hidden="true" className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">{g.title}</p>
+            <p aria-hidden="true" className="mb-2 text-[13px] font-semibold text-[var(--color-text-secondary)]">{g.title}</p>
             <dl className={g.title === t.go ? "grid gap-x-6 gap-y-2 sm:grid-cols-2" : "grid gap-y-2"}>
               {g.lines.map((l) => (
                 <div key={l.keys.join(" ") + l.text} className="flex items-center justify-between gap-3 text-sm">

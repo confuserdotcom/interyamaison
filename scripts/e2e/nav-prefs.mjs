@@ -4,7 +4,8 @@
 // it at once; after a reload it is still gone (saved in admin_prefs). The page is still reachable
 // by its link, and while it is open its entry shows greyed. Moving an entry up changes the
 // sidebar's order. Rétablir brings back the role's sidebar and empties the saved sidebar. The artisan's
-// sidebar does not change.
+// sidebar does not change. A row saved by the old 20-entry sidebar is read as places (ADR 0021):
+// the artisan who hid Matériaux and Achats no longer sees Stock, and the row is left as it was.
 import { supabaseStatus } from "../db/local-status.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -99,6 +100,7 @@ await shot(b, "hidden");
 let saved = false;
 for (let t = 0; t < 20 && !saved; t++) { saved = (await prefsOf(staffId))?.hidden?.includes(target.key); if (!saved) await sleep(250); }
 check(saved, `${tag}: the choice is saved in admin_prefs`);
+check((await prefsOf(staffId))?.v === 2, `${tag}: the saved sidebar is version 2 (place keys)`);
 
 // ---- after a reload it is still gone; the page itself still opens by its link, greyed while open
 await b.go(`${base}/admin`);
@@ -134,6 +136,16 @@ await sidebar(m);
 const theirs = await keysIn(m);
 check(theirs[0] === "today", `${tag}: another person's sidebar keeps its order (${theirs.slice(0, 3).join(",")})`);
 check((await prefsOf(artisanId)) === null, `${tag}: no row was written for them`);
+// a row from the old sidebar: page keys, no version
+const old = { hidden: ["stock", "purchases", "production"], order: ["deliveries"] };
+await svc.from("admin_prefs").upsert({ user_id: artisanId, nav: old });
+await m.go(`${base}/admin`);
+await m.wait("!!document.querySelector(':is(main, [role=main]) h1')", 8000);
+await sidebar(m);
+const migrated = await keysIn(m);
+check(!migrated.includes("stock") && migrated.includes("atelier"), `${tag}: an old row is read as places: Stock hidden, Atelier kept (${migrated.join(",")})`);
+check(JSON.stringify(await prefsOf(artisanId)) === JSON.stringify(old), `${tag}: reading an old row does not rewrite it`);
+await svc.from("admin_prefs").delete().eq("user_id", artisanId);
 m.close();
 
 // ---- Rétablir: back to the role's sidebar, the saved sidebar emptied (the row stays for the language)

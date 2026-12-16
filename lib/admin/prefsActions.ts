@@ -3,18 +3,18 @@ import { cookies } from "next/headers";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { LANG_COOKIE, parseLang } from "./lang";
-import { type NavPrefs, parsePrefs } from "./prefs";
+import { type NavPrefs, storedPrefs } from "./prefs";
 
 /**
  * Saves a person's own sidebar (CON-91, ADR 0007). Row-level security keeps each row to its
- * owner; parsePrefs keeps what is stored to known-shaped keys. The sidebar already shows the
- * change before this returns, so there is no page refresh: the next load reads the row.
+ * owner; storedPrefs keeps what is stored to known-shaped keys and marks it version 2 (ADR 0021).
+ * The sidebar already shows the change before this returns, so there is no page refresh: the next
+ * load reads the row.
  */
 export async function savePrefs(nav: NavPrefs): Promise<{ ok: boolean }> {
   await requireCan("team");
-  const clean = parsePrefs(nav);
   const sb = await supabaseServer();
-  const { error } = await sb.from("admin_prefs").upsert({ nav: clean });
+  const { error } = await sb.from("admin_prefs").upsert({ nav: storedPrefs(nav) });
   return { ok: !error };
 }
 

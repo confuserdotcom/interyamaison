@@ -220,6 +220,7 @@ export const SHARED: Record<string, string> = {
   "L’erreur est enregistrée. Réessayez ; si elle revient, notez ce que vous faisiez et signalez-le.": "The error has been recorded. Try again; if it comes back, note what you were doing and report it.",
   "Chargement…": "Loading…",
   "Affichage": "Display",
+  "Autres pages": "Other pages",
   "Se déconnecter": "Sign out",
   "Thème": "Theme",
 };

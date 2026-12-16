@@ -197,10 +197,10 @@
   .adm .pill-bad { color: var(--bad); background: var(--bad-tint); }
 
   /* Page container & headings */
+  /* lists and records use the whole width (CON-181, spec D11); only running text keeps a reading measure */
   .adm .page {
     width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
+    margin: 0;
     padding: 20px var(--pad) calc(96px + env(safe-area-inset-bottom));
     display: grid;
     gap: 16px;
@@ -211,8 +211,8 @@
   .adm .section { display: grid; gap: 12px; margin-top: 8px; }
   @media (min-width: 1024px) {
     .adm .page { padding: 40px 48px 64px; gap: 24px; }
-    .adm .page > * { max-width: 880px; }
   }
+  .adm .page > p, .adm .page-head .meta { max-width: 72ch; }
 
   /* Lists & menu */
   .adm .nav-group-label { margin: 0; padding: 0 12px 4px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-3); }

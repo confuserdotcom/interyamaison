@@ -4,7 +4,7 @@ Status: 2026-11-26. Source of truth for every screen under `/admin` (D27). Repla
 `docs/specs/2026-11-18-admin-design.md`; its words rules and pill meanings carry over. The public
 site, the client's private link and the PDFs are out of scope.
 
-> **Being replaced, slice by slice.** `docs/specs/2026-12-15-admin-ux-review.md` (CON-180) wins wherever the two disagree: workflow nav, full-width layout, record template with a facts rail, inline save, one primary per view, Inter, and a look inspired by Shopify's admin (grey canvas, white cards, small motion). Each slice (CON-189, then CON-181 to CON-187) rewrites the matching section here when it lands.
+> **Being replaced, slice by slice.** `docs/specs/2026-12-15-admin-ux-review.md` (CON-180) wins wherever the two disagree: workflow nav, full-width layout, record template with a facts rail, inline save, one primary per view, Inter, and a look inspired by Shopify's admin (grey canvas, white cards, small motion). Each slice (CON-189, then CON-181 to CON-187) rewrites the matching section here when it lands. Done: navigation and width (CON-181, §3.1 and ADR 0021).
 
 **Being replaced (2026-12-03).** The admin is moving to Astryx components, Tailwind 4, Bklit charts and
 `motion`, one area per pull request: see ADR `architecture/decisions/0004-admin-ui-stack.md` and the
@@ -100,7 +100,7 @@ The "Interya" wordmark is the same face at 600; no brand typeface in the admin.
 | `--a-t-h1` | 24 / 32 | 600 | page title |
 | `--a-t-figure` | 28 / 34 | 600 | home money line figures only |
 
-No all-caps, no letter-spaced eyebrows. Sidebar group labels: `--a-t-meta`, `--a-ink-3`, sentence case. Each group folds from its whole title row, chevron at the end (CON-86, CON-134); the group holding the current page never folds. `[` folds the whole sidebar to its icon rail, where each section is one icon with a flyout of its entries (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
+No all-caps, no letter-spaced eyebrows, anywhere in the admin (CON-181). Group headers in a list or board (a column of the workshop board, a catalogue group): sentence case, 13 px semibold, with a count. Sidebar section titles: `--a-t-meta`, `--a-ink-3`, sentence case. A section folds from its whole title row, chevron at the end (CON-86, CON-134); the section holding the current page never folds. `[` folds the whole sidebar to its icon rail, where a section is one icon with a flyout of its places (CON-94). Both are kept per device in the `adm-ui` cookie (ADR 0007).
 More space above a heading than below it (24 / 8).
 
 ### 2.5 Motion
@@ -123,10 +123,35 @@ reduce` sets all durations to 0 except opacity fades of 80 ms. Skeletons never s
 | < 768 | top bar (title, one action) + bottom bar (5 slots by role, D23), safe-area padding | cards, 56 px min height, sticky filter row | one column; sticky bottom action bar (WhatsApp, Appeler, primary) |
 | 768–1023 | same as phone | cards in two columns where content is short | one column, two-column forms |
 | 1024–1439 | sidebar collapsed to 64 px icons; the link list scrolls; each label appears level with its icon on hover or keyboard focus (fixed-position, so the scroll box does not clip it) and stays in the accessibility tree | table | main + 320 px side column |
-| ≥ 1440 | sidebar 240 px | table + optional 400 px preview panel (click row: preview; Enter: open) | main + 320 px side column, content max 1280 |
+| ≥ 1440 | sidebar 240 px | table + optional 400 px preview panel (click row: preview; Enter: open) | main + 320 px side column |
 
-Page anatomy (all widths): h1 + count, primary action right; one toolbar row (search, filter chips,
-saved views, sort); content. Never two tab rows.
+Content uses the whole width beside the sidebar (CON-181: the old 880 px cap left 40 % of a 1440 screen
+empty). Only running text keeps a reading measure of 72ch (a page's lead paragraph and subtitle).
+
+Page anatomy (all widths): a place's tabs when it has several pages; h1 + count, primary action right;
+one toolbar row (search, filter chips, saved views, sort); content. Never two tab rows.
+
+### 3.1 Navigation: nine places (CON-181, ADR 0021)
+
+```
+Aujourd'hui · Boîte · Devis · Commandes · Atelier · Clients
+── Gestion (folds) ──
+Stock · Catalogue · Finances
+account menu: SAV · Journal · Réglages · theme · language · customise the menu · sign out
+```
+
+- A place groups existing pages; no URL changed. Atelier: Production, Livraisons, Agenda. Stock:
+  Matériaux, Achats, Fournisseurs. Catalogue: Produits, Boutique, Tarifs, Promos. Finances:
+  Factures, Tableau de bord. The data lives in `lib/admin/nav.ts`.
+- A place with several pages shows them as tabs at the top of each of those pages (links with
+  `aria-current="page"`, not an ARIA tablist); a record inside one shows no tabs. The row scrolls
+  sideways on a phone, with no arrow buttons. Tabs are 44 px tall on a phone, 36 px on the desk.
+- A role sees a place when it may open one of its pages, and a tab only for a page it may open.
+  The sidebar links a place to its first such page.
+- Phone bar: up to four places by role, then "Plus" (the whole sidebar as a drawer).
+- SAV, Journal and Réglages are in the account menu, on the phone's menu page and in Cmd-K.
+- Each person's hidden and reordered places (CON-91) are stored as version 2 in `admin_prefs.nav`;
+  a row saved before is read as places (ADR 0021).
 
 ## 4. Components
 

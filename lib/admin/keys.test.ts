@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GO, goKeys, readKey, SHEET } from "./keys";
-import { placesFor } from "./nav";
+import { pagesFor } from "./nav";
 
 const k = (key: string, o: Partial<{ metaKey: boolean; ctrlKey: boolean; altKey: boolean; typing: boolean }> = {}) => ({
   key, metaKey: false, ctrlKey: false, altKey: false, typing: false, ...o,
@@ -50,13 +50,13 @@ describe("readKey: one key map for the whole admin", () => {
 
 describe("goKeys: only places the person may open", () => {
   it("the owner gets every g letter, each going to a real page", () => {
-    const keys = goKeys(placesFor("owner"));
+    const keys = goKeys(pagesFor("owner"));
     expect(keys.map((x) => x.letter).sort()).toEqual(Object.keys(GO).sort());
     expect(keys.find((x) => x.letter === "c")).toMatchObject({ href: "/admin/clients", label: "Clients", en: "Clients" });
   });
 
   it("a role without sales gets no g c or g o", () => {
-    const places = placesFor("owner").filter((p) => p.key !== "clients" && p.key !== "orders");
+    const places = pagesFor("owner").filter((p) => p.key !== "clients" && p.key !== "orders");
     const letters = goKeys(places).map((x) => x.letter);
     expect(letters).not.toContain("c");
     expect(letters).not.toContain("o");

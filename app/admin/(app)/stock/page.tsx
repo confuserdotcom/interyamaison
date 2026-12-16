@@ -144,7 +144,7 @@ function MaterialRow({ r, buyer, head, t }: { r: Row; buyer: boolean; head?: str
   const lowNow = r.low && r.active;
   return (
     <div className="flex flex-col" data-material={r.id} data-low={lowNow ? "1" : undefined}>
-      {head && <h2 className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-[var(--color-text-secondary)] uppercase" data-stock-group>{head}</h2>}
+      {head && <h2 className="px-3 pt-4 pb-1 text-[13px] font-semibold text-[var(--color-text-secondary)]" data-stock-group>{head}</h2>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
         <Link href={`/admin/stock/${r.id}`} className="dt-main flex min-h-11 min-w-0 flex-1 basis-56 flex-col justify-center rounded-lg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
           <span className="flex items-center gap-2">

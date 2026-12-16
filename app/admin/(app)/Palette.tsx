@@ -6,7 +6,7 @@ import { CommandPalette, CommandPaletteFooter, CommandPaletteInput } from "@astr
 import { Kbd } from "@astryxdesign/core/Kbd";
 import type { SearchableItem, SearchSource } from "@astryxdesign/core/Typeahead";
 import type { Role } from "@/lib/auth/access";
-import { placesFor } from "@/lib/admin/nav";
+import { pagesFor } from "@/lib/admin/nav";
 import { groupHits } from "@/lib/admin/search/kinds";
 import { openKeys } from "@/components/admin/ui";
 import { KEYS_TEXT } from "@/lib/admin/keys";
@@ -33,7 +33,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
   const source: SearchSource<Row> = useMemo(() => {
     const keysRow = row(KEYS, t("Aide"), KEYS_TEXT[t.lang].palette);
     const places = (term: string) => [
-      ...placesFor(role)
+      ...pagesFor(role)
         .filter((i) => !term || i.label.toLowerCase().includes(term))
         .slice(0, term ? 5 : 8)
         .map((i) => row(i.href, t("Aller à"), t(i.label))),

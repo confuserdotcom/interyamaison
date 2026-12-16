@@ -131,7 +131,7 @@ function Section({ id, label, count, tone, footer, children, t }: { id: string; 
   const empty = !children || (Array.isArray(children) && children.length === 0);
   return (
     <section className="flex flex-col gap-1" aria-labelledby={`col-${id}`} data-col={id}>
-      <h2 id={`col-${id}`} className={`flex items-baseline gap-2 px-3 text-xs font-semibold tracking-wide uppercase ${tone === "error" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
+      <h2 id={`col-${id}`} className={`flex items-baseline gap-2 px-3 text-[13px] font-semibold ${tone === "error" ? "text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>
         {label}<span className="font-normal tabular-nums">{count}</span>
       </h2>
       {empty ? <p className="px-3 text-sm text-[var(--color-text-secondary)]">{t("Aucune.")}</p>
