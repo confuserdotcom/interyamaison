@@ -100,3 +100,11 @@ Hiding a sidebar entry never removes access. Rights stay in capabilities (`lib/a
 - Done here: the frame (sidebar, top bar, account menu, phone bar). Page bodies are CON-109 to CON-113.
 - `lib/admin/strings-parity.test.ts` reads every `{ fr, en }` table under `app/admin`, `components/admin` and `lib/admin` and fails when one side lacks a key.
 - Test: unit `lib/admin/lang.test.ts` and the parity test, db `tests/db/prefs.test.ts`, e2e `scripts/e2e/admin-lang.mjs` at 1440×900 and 390×844.
+
+## As built: hidden columns (CON-176, 2026-12-16)
+
+The address gains `hide=`, the columns a list hides, comma separated and sorted: `?hide=created,due`. A page offers it by listing its hideable columns in `defineView({ columns })`; the first column, the row's link, is never among them.
+
+The address lists the hidden columns, not the shown ones (the issue first said `cols=`). A column added to a page later then shows by default, and a link or a saved view from before it stays valid. An unknown column in an old link is dropped, as with every other part of the address.
+
+Saved views keep `hide`. On a phone the columns a phone already hides stay hidden. Commandes is the first page to offer it.

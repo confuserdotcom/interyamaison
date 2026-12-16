@@ -97,3 +97,31 @@ describe("view query in the URL (ADR 0007, CON-87)", () => {
     expect(() => defineView({ layouts: ["list"], filters: {}, sorts: ["a"], groups: ["x"], defaults: { view: "list", sort: "a", group: null } })).toThrow();
   });
 });
+
+describe("hidden columns (CON-176)", () => {
+  const orders = defineView({
+    layouts: ["list"], filters: { stage: z.enum(["open", "done"]) }, sorts: ["created"], groups: ["stage"],
+    defaults: { view: "list", sort: "-created", group: null }, columns: ["client", "due", "created"],
+  });
+
+  it("shows every column by default, and a page without hideable columns has no `hide` at all", () => {
+    expect(parseView(orders, p("")).hide).toEqual([]);
+    expect(parseView(clients, p("hide=city")).hide).toBeUndefined();
+  });
+
+  it("reads the hidden ones, once each and sorted, and drops a column the page does not allow", () => {
+    expect(parseView(orders, p("hide=created,due,created,number,gone")).hide).toEqual(["created", "due"]);
+  });
+
+  it("writes them only when some are hidden, and round-trips", () => {
+    expect(writeView(orders, parseView(orders, p("")))).toBe("");
+    const q = parseView(orders, p("hide=due,created&f=stage:open"));
+    expect(writeView(orders, q)).toBe("f=stage%3Aopen&hide=created%2Cdue");
+    expect(parseView(orders, p(writeView(orders, q)))).toEqual(q);
+  });
+
+  it("refuses a page that lists a column twice", () => {
+    expect(() => defineView({ layouts: ["list"], filters: {}, sorts: ["a"], groups: [], defaults: { view: "list", sort: "a", group: null }, columns: ["a", "a"] })).toThrow();
+  });
+});
+

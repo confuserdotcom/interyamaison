@@ -72,6 +72,8 @@ export const ordersView = defineView({
   sorts: ["created", "due", "left"],
   groups: ["stage", "source", "promised", "client"],
   defaults: { view: "list", sort: "-created", group: "stage" },
+  // every column but the order number can be hidden (Affichage, CON-176)
+  columns: ["client", "state", "left", "due", "created"],
 });
 
 /** one order as the list filters, sorts and groups it; `row` keeps what the cells draw */
