@@ -66,6 +66,16 @@ describe("ViewBar", () => {
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients", { scroll: false }));
   });
 
+  test("the sort menu changes the key and the order apart: one never moves the other", async () => {
+    const u = userEvent.setup();
+    render(<ViewBar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" />);
+    await u.click(screen.getByRole("button", { name: /Tri/ }));
+    await u.click(await screen.findByRole("menuitemradio", { name: SORTS[1].label }));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?sort=-name", { scroll: false }));
+    await u.click(screen.getByRole("menuitemradio", { name: "Croissant" }));
+    await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?sort=last", { scroll: false }));
+  });
+
   test("search waits for a pause, then writes q once", async () => {
     const u = userEvent.setup();
     render(<ViewBar nav={nav()} fields={[]} sorts={SORTS} searchLabel="Nom" lang="en" />);

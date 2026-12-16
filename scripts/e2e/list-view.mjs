@@ -64,7 +64,10 @@ export async function session({ svc, who, base, w, h, lang, path }) {
       const item = `[...document.querySelectorAll('[role=menuitemcheckbox], [role=menuitemradio]')].find((e) => e.checkVisibility() && e.textContent.trim() === ${JSON.stringify(label)})`;
       await b.click(`[data-view-${menu}]`);
       if (!(await b.wait(`!!${item}`, 4000))) return false;
-      await b.ev(`${item}.click()`);
+      // by keyboard, as a person could: the menu acts on the item it has highlighted, which a
+      // scripted click (or a click with no mouse move before it) does not change
+      await b.ev(`${item}.focus()`);
+      await b.key("Enter");
       await b.key("Escape");
       return true;
     },

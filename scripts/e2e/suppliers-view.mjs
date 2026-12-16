@@ -15,7 +15,7 @@ const T = lang === "en" ? { glass: "Glass", last: "Last purchase", none: "No gro
 // draft; Dar is inactive
 const name = (n) => `${n} ${word}`;
 const sups = ok(await svc.from("suppliers").insert([
-  { name: name("Atlas"), phone: "0536 68 12 34", lead_days: 5 }, { name: name("Bahia"), phone: null, lead_days: null }, { name: name("Casa"), phone: null, lead_days: 2 }, { name: name("Dar"), phone: null, lead_days: null, active: false },
+  { name: name("Atlas"), phone: "0536 68 12 34", lead_days: 5, active: true }, { name: name("Bahia"), phone: null, lead_days: null, active: true }, { name: name("Casa"), phone: null, lead_days: 2, active: true }, { name: name("Dar"), phone: null, lead_days: null, active: false },
 ]).select("id, name"));
 const id = Object.fromEntries(sups.map((s) => [s.name.split(" ")[0], s.id]));
 const [glass, led] = ok(await svc.from("materials").insert([
