@@ -22,7 +22,7 @@ Then read whatever the Linear issue you picked up points to.
 | `STATUS.md` | Next, blocked, live database. Changes rarely; no session notes. |
 | `status/log/` | One hand-over file per session, `<yyyy-mm-dd>-con-<n>.md`. |
 | `GLOSSARY.md` | Business and technical words in plain language. |
-| `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, assets, db, Sentry, troubleshooting. |
+| `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, assets, db, backups and restore, Sentry, troubleshooting. |
 | `architecture/overview.md` | The systems, the client's journey, and the main data. |
 | `architecture/decisions/` | ADRs: one page per decision that is hard to undo. `0000-template.md` is the form. |
 | `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |
