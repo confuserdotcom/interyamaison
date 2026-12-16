@@ -64,5 +64,5 @@ As built in CON-14:
 - **Order of the move:**
   1. Code (this change): files still in git, manifest base `/rooms/`. Nothing changes for visitors.
   2. Owner: apply the bucket migration to the remote project, run `publish.mjs`, commit the new manifest.
-  3. A follow-up removes `public/rooms/*.glb|hdr` from the working tree and ignores them. History is not rewritten.
-- To undo: run `node scripts/rooms/manifest.mjs` with the files back in `public/rooms/`, which points the manifest at the site again.
+  3. A follow-up removes `public/rooms/*.glb|hdr` from the working tree and ignores them. History is not rewritten. Done 2026-12-16 (CON-53): `scripts/rooms/download.mjs` puts the published files back on disk, checked against their SHA-256, for the renders and for offline work.
+- To undo: take `public/rooms/*.glb|hdr` out of `.gitignore`, get the files (`download.mjs`), run `node scripts/rooms/manifest.mjs`, which points the manifest at the site again, and commit the files with it.

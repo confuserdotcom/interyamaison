@@ -42,7 +42,7 @@ Today nothing turns a `shop_orders` row into an `orders` row. See `architecture/
 | Room | One of the studio's rooms (living room, bathroom, bedroom and so on). |
 | Style | The look of a room, e.g. moderne or riad. Each room has a set per style. |
 | Décor level | How furnished the room is, from bare to "lived-in". |
-| Room set | The furniture of one room in one style, as a 3D file (`public/rooms/<room>.glb`). |
+| Room set | The furniture of one room in one style, as a 3D file (`<room>.glb`), kept in the `room-sets` storage bucket (`lib/roomFiles.json`). |
 | GLB | A 3D file format (binary glTF). |
 | Lite set | A lighter room set for weak phones: smaller textures, fewer triangles. |
 | Probe (`-probe.hdr`) | A 360° picture of the light from where the mirror hangs, so the reflection looks right. |
