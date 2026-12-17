@@ -34,11 +34,15 @@ same piece (`lib/linkVersion.ts`).
    The panel shows each piece's price and their sum; ordering puts one cart line per piece.
    No pricing rule changes; the sum is the same addition the cart already makes.
 
-## Amended 2026-12-17 (the owner's notes; CON-300, CON-301)
+## Amended 2026-12-17 (the owner's notes; CON-300, CON-301, CON-305)
 
-- **A neon may hang on a wood wall** (`mayStack`, `lib/placement.ts`). It sits on the face of the
-  wood (`WOOD_FACE`) and comes there by itself when both are added. Every other pair is still kept
-  apart: a mirror or a print on wood was not asked for, and a mirror needs its own fixing.
+- **A neon or a mirror may hang on a wood wall** (`mayStack`, `lib/placement.ts`): the atelier
+  mounts both. It sits on the face of the wood (`WOOD_FACE`) and comes there by itself when both are
+  added. Every other pair is still kept apart, a neon and a mirror on the same wood included.
+- **Its light takes the colour of the wood** (`LANDS`, `components/studio/addedLight.ts`). An LED's
+  glow is a layer added to the wall, tuned on pale paint; on dark slats it lay like fog. It is now
+  multiplied by what it lands on: the wood, the dark gap between two slats, the wall seen through a
+  screen. A new wood style needs its own line there.
 - **A set can be taken apart** (`splitSet`, `lib/mirror.ts`): each mirror becomes a piece of its own,
   where it hung, at the same price. So a wall may hold several mirrors, `MAX_MIRRORS` (four) in all,
   sets included, and together they count as one of the four pieces. The 3D view never draws more than
