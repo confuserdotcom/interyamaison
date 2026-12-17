@@ -24,6 +24,7 @@
     "e2e:pictures": "node scripts/e2e/product-pictures.mjs http://localhost:3112 1440 900 && node scripts/e2e/product-pictures.mjs http://localhost:3112 390 844",
     "e2e:catalogue-down": "node scripts/e2e/catalogue-down.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/catalogue-down.mjs http://localhost:3112 390 844 fr && node scripts/e2e/catalogue-down.mjs http://localhost:3112 390 844 en",
     "e2e:buying": "node scripts/e2e/buying.mjs http://localhost:3112 1440 900 && node scripts/e2e/buying.mjs http://localhost:3112 390 844",
+    "e2e:receipts": "npm run db:seed-users && node scripts/e2e/receipts.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/receipts.mjs http://localhost:3112 390 844",
     "e2e:checkout": "node scripts/e2e/checkout.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/checkout.mjs http://localhost:3112 390 844 en && node scripts/e2e/checkout.mjs http://localhost:3112 390 844 fr",
     "e2e:price": "node scripts/e2e/price-parity.mjs http://localhost:3112 1440 900 && node scripts/e2e/price-parity.mjs http://localhost:3112 390 844",
     "e2e:promotions-admin": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/promotions-admin.mjs http://localhost:3112 1440 900 && node scripts/e2e/promotions-admin.mjs http://localhost:3112 390 844",

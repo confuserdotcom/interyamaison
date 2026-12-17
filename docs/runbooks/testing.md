@@ -66,6 +66,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:top` | A link opens the next page at its top, Back returns to where you were, catalogue filters keep their place (CON-289) |
 | `npm run e2e:glow` | A back-lit mirror's light on the wall fades out with no visible edge (needs ffmpeg, CON-288) |
 | `npm run e2e:buying` | Typing a quantity, taking a line out and undoing it, own dimensions into the 3D studio, payment at the showroom for Oujda only, the two sides of the contact page (CON-290 to CON-295) |
+| `npm run e2e:receipts` | After ordering: the order's link, steps to pay, a receipt refused then confirmed, finding the order again, delivery of large pieces (CON-297 to CON-299, needs the database) |
 | `npm run e2e:export` | Saving a studio picture |
 | `npm run e2e:wall`, `e2e:wall-size`, `e2e:lights` | Wall fill, wall sizes, lights in the rooms |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
