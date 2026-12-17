@@ -65,6 +65,14 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   await send("Runtime.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
   if (reduce) await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  // E2E_SLOW=/admin/dashboard E2E_LATENCY=4000 holds every request whose address contains that
+  // path (the page and its React data) for that many ms: a slow page on a slow server or CI runner,
+  // on a fast machine. A test that reads a page before it has drawn fails here first (CON-256).
+  const slow = process.env.E2E_SLOW, latency = Number(process.env.E2E_LATENCY) || 3000;
+  if (slow) {
+    listeners.push(["Fetch.requestPaused", (p) => setTimeout(() => send("Fetch.continueRequest", { requestId: p.requestId }).catch(() => {}), latency)]);
+    await send("Fetch.enable", { patterns: [{ urlPattern: `*${slow}*`, requestStage: "Request" }] });
+  }
   // a DOM node can't be returned by value: ask for !!el, never el (it would come back undefined)
   const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value;
   return {
