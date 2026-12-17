@@ -27,15 +27,26 @@ async function shot(name) {
 async function press(at) {
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
 }
-/** clicks, with the mouse, the element an expression finds, once scrolled into view, only if nothing covers it */
+/**
+ * Clicks, with the mouse, the element an expression finds. CI is slow: the element may not be drawn yet,
+ * or the page may still be scrolling to it, so wait (up to 5 s) until it is there, on screen, uncovered and
+ * standing still. Never clickable in that time: says why, and returns false.
+ */
 async function clickEl(expr) {
-  await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'center'})})()`);
-  await sleep(500);
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return {miss:'not found'};const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:{miss:'covered by '+(hit?hit.outerHTML.slice(0,120):'nothing')}})()`);
-  if (at?.miss) { console.log(`  (${expr}: ${at.miss})`); return false; }
-  await press(at);
-  await sleep(500);
-  return true;
+  const look = `(()=>{const el=${expr};if(!el)return {miss:'not found'};el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:{miss:'covered by '+(hit?hit.outerHTML.slice(0,120):'nothing')}})()`;
+  let last = null;
+  for (let i = 0; i < 50; i++) {
+    const at = await b.ev(look);
+    if (at && !at.miss && last && !last.miss && Math.hypot(at.x - last.x, at.y - last.y) < 1) {
+      await press(at);
+      await sleep(500);
+      return true;
+    }
+    last = at;
+    await sleep(100);
+  }
+  console.log(`  (${expr}: ${last?.miss ?? "never stood still"})`);
+  return false;
 }
 const CODES = { ArrowLeft: 37, ArrowRight: 39, Enter: 13, z: 90 };
 async function key(k, mods = 0) {
@@ -85,7 +96,7 @@ check(!(await b.ev(`!!document.querySelector('.onwall-list')`)), "no list while 
 check(!(await b.ev(`!!document.querySelector('[data-line-price]')`)), "one price, as before");
 
 // add a neon: it comes in hand, beside the mirror, not over it
-check(await clickEl(`document.querySelector('[data-add-open]')`), "'Add a piece' opens with the mouse");
+check(await openAdd(), "'Add a piece' opens with the mouse");
 check(await clickEl(`document.querySelector('[data-add="neon"]')`), "the neon can be picked");
 await settle();
 check(await holds(2), `two pieces on the wall (${await count()})`);
