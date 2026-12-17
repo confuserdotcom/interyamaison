@@ -114,11 +114,12 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
     !(later ?? []).some((l) => l.request_id === r.request_id && l.at > r.at));
 
   // the web shop: checkout orders to confirm, pieces ready to go, leads to handle; open after-sales
-  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }, { data: sav, count: savOpen }] = await Promise.all([
+  const [{ data: shopNew }, { data: shopReady }, { count: shopLeads }, { data: sav, count: savOpen }, { data: receipts }] = await Promise.all([
     sb.from("shop_orders").select("ref, created_at, customer_name, phone, total_c, status, has_estimate").in("status", ["new", "confirmed"]).order("created_at", { ascending: false }).limit(SHOWN),
     sb.from("shop_orders").select("ref, customer_name, city, updated_at").eq("status", "ready").order("updated_at", { ascending: false }).limit(SHOWN),
     sb.from("leads").select("id", { count: "exact", head: true }).eq("handled", false),
     sb.from("aftersales_cases").select("number, kind, status, created_at, orders(clients(name, phone))", { count: "exact" }).in("status", ["open", "in_progress"]).order("created_at").limit(SHOWN),
+    sb.from("shop_receipts").select("id, created_at, expected_c, shop_orders!inner(ref, customer_name, phone, status)").eq("status", "waiting").neq("shop_orders.status", "cancelled").order("created_at").limit(SHOWN),
   ]);
 
   // until this person has a device for alerts, a hint to turn them on
@@ -145,6 +146,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
       what: t("Relancer le devis {n}, {total}", { n: q.number, total: formatMAD(q.total_c) }),
       at: q.sent_at, late: false, phone: q.clients?.phone, when: t("envoyé le {day}", { day: day1(todayLocal(new Date(q.sent_at!))) }),
       hook: { "data-follow-quote": q.number },
+    })),
+    // a client says they paid: somebody looks at the account and answers (CON-298)
+    ...(receipts ?? []).map((r): Row => ({
+      key: `rc-${r.id}`, kind: "shop", who: r.shop_orders.customer_name, href: `/admin/commandes/${r.shop_orders.ref}#recus`,
+      what: t("Vérifier le reçu de {total}, commande {n}", { n: r.shop_orders.ref, total: formatMAD(r.expected_c) }),
+      at: r.created_at, late: isLate(r.created_at, now), phone: r.shop_orders.phone, when: t("Reçu à vérifier"),
+      hook: { "data-today-receipt": r.shop_orders.ref },
     })),
     ...(shopNew ?? []).map((o): Row => ({
       key: `s-${o.ref}`, kind: "shop", who: o.customer_name, href: `/admin/commandes/${o.ref}`,

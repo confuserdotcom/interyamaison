@@ -1425,6 +1425,15 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); counter-increment: s; }
 .steps li::before { content: "0" counter(s); color: var(--brass); font-variant-numeric: tabular-nums; }
 .done-total { margin: 0; }
+.keep-link { display: grid; justify-items: center; gap: 12px; padding: clamp(24px, 3vw, 40px); text-align: center; border: 1px solid var(--line); }
+.keep-link .done-note:empty { display: none; }
+.keep-link-url { width: min(100%, 560px); min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.4 var(--font-text), system-ui, sans-serif; text-align: center; text-overflow: ellipsis; }
+.keep-link-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.pay-guide summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 500; }
+.pay-guide .steps { padding-top: 12px; }
+.receipt { display: grid; justify-items: start; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.receipt [role="status"]:empty { display: none; }
+.find-order { max-width: 640px; }
 /* back from CMI's card page (CON-225): received, confirming, late, failed */
 .pay-back { display: grid; justify-items: center; gap: 8px; width: min(100%, 560px); padding: 24px clamp(20px, 4vw, 32px); background: var(--surface); text-align: center; }
 .pay-back p { margin: 0; }

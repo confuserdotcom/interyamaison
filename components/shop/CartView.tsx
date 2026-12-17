@@ -6,6 +6,7 @@ import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { shopCopy } from "@/lib/shop/copy";
 import { type LiveLine, SHOWROOM_ZONE, mad } from "@/lib/shop/order";
+import { studioQuery } from "@/lib/design/orderLine";
 import { deliveryFor } from "@/lib/shop/delivery";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Priced, Rates } from "@/lib/shop/pricing";
@@ -64,7 +65,7 @@ export function EmptyOrder({ lang }: { lang: Locale }) {
 /** how long "Undo" stays after a line is taken out */
 const UNDO_MS = 8000;
 
-export function LineList({ lines, lang, editable = true, priced = true, onDrop, onRemove }: { lines: LiveLine[]; lang: Locale; editable?: boolean; priced?: boolean; onDrop?: () => void; onRemove?: (l: LiveLine) => void }) {
+export function LineList({ lines, lang, editable = true, priced = true, link3d = false, onDrop, onRemove }: { lines: LiveLine[]; lang: Locale; editable?: boolean; link3d?: boolean; priced?: boolean; onDrop?: () => void; onRemove?: (l: LiveLine) => void }) {
   const t = shopCopy[lang].cart;
   // the button pressed goes away with its line: the focus moves to the next blocked line, or to the order button
   const drop = (id: string) => {
@@ -93,6 +94,8 @@ export function LineList({ lines, lang, editable = true, priced = true, onDrop, 
             <p className="line-title">{l.title}</p>
             <p className="line-detail">{l.detail}</p>
             {l.estimate && <p className="line-est">{t.estimate}</p>}
+            {/* the piece as it was designed, from the order page (CON-297) */}
+            {link3d && studioQuery(l) && <a className="link" href={`/${lang}/configurateur?${studioQuery(l)}`} data-open-3d>{shopCopy[lang].done.open3d}</a>}
           </div>
           {editable ? (
             <Qty value={l.qty} onChange={(n) => cart.setQty(l.id, n)} onRemove={() => remove(l)} name={`${shopCopy[lang].product.qty}, ${l.title}`} lang={lang} />

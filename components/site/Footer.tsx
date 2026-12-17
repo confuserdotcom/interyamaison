@@ -58,6 +58,7 @@ export async function Footer({ lang }: { lang: Locale }) {
               <Link key={id} href={`${home}/${id}`}>{p.pages[id].title}</Link>
             ))}
             <Link href={`${home}/contact`}>{p.pages.contact.title}</Link>
+            <Link href={`${home}/commande/retrouver`}>{shopCopy[lang].find.link}</Link>
             <a href={mailto(b, t.book.subject)}>{b.email}</a>
           </nav>
           <div className="site-footer-legal">

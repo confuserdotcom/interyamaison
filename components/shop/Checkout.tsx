@@ -9,6 +9,7 @@ import { track } from "@vercel/analytics";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { shopCopy } from "@/lib/shop/copy";
+import { PayGuide } from "./PayGuide";
 import { deliveryFor } from "@/lib/shop/delivery";
 import { allowedPayments, mad, totals } from "@/lib/shop/order";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
@@ -144,6 +145,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
               );
             })}
           </div>
+          <PayGuide id={pay} lang={lang} open={false} facts={{ amount: mad(nowAmount, lang), callbackHours: s.promise.callbackHours }} />
           {card && (
             <section className="co-card" aria-labelledby="co-card-h" data-card-step>
               <h3 id="co-card-h" className="co-card-title"><Lock {...ic} className="inline-ic" /> {c.card.title}</h3>

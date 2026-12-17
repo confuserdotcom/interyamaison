@@ -97,3 +97,34 @@ export async function recordShopPayment(prev: PayState, form: FormData): Promise
   revalidatePath("/admin");
   return { seq, ok: t("{amount} encaissé.", { amount: formatMAD(amount) }) };
 }
+
+/**
+ * What a person says of a client's receipt (CON-298, ADR 0027): the money arrived, which writes one
+ * row in the payments ledger, or it did not, with the words the client reads on the order page.
+ */
+export async function decideReceipt(prev: PayState, form: FormData): Promise<PayState> {
+  await requireCan("payments.write");
+  const seq = prev.seq + 1;
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return { seq, error: fr("Ce reçu n'existe plus.") };
+  const sb = await supabaseServer(), t = await adminT();
+  let ok: string, error;
+  if (form.get("do") === "refuse") {
+    const reason = String(form.get("reason") ?? "").trim().slice(0, 300);
+    if (!reason) return { seq, error: t("Écrivez la raison : le client la lira.") };
+    ({ error } = await sb.rpc("refuse_shop_receipt", { p_id: id.data, p_reason: reason }));
+    ok = t("Reçu refusé. Le client le voit sur sa commande.");
+  } else {
+    const amount = parseMAD(String(form.get("amount") ?? ""));
+    if (!amount) return { seq, error: t("Le montant n'est pas valable.") };
+    const on = String(form.get("received_on") ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return { seq, error: t("Indiquez la date du paiement.") };
+    ({ error } = await sb.rpc("confirm_shop_receipt", { p_id: id.data, p_amount_c: amount, p_on: on }));
+    ok = t("{amount} encaissé.", { amount: formatMAD(amount) });
+  }
+  if (error) return { seq, error: refusal(error, formatMAD, error.details, t) };
+  revalidatePath("/admin/commandes/[ref]", "page");
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  return { seq, ok };
+}

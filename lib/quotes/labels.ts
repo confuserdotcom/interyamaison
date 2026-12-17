@@ -74,6 +74,7 @@ export function refusal(e: { message?: string; code?: string } | null | undefine
     case "bad_amount": return t("Le montant n'est pas valable.");
     case "bad_method": return t("Ce moyen de paiement ne se saisit pas à la main.");
     case "order_cancelled": return t("Cette commande est annulée.");
+    case "receipt_decided": return t("Ce reçu a déjà une réponse. Rechargez la page.");
     case "converted": return t("Cette commande est devenue une commande atelier : notez le paiement là-bas.");
     case "reason_needed": return t("Écrivez la raison : elle reste dans l'historique.");
     case "outcome_needed": return t("Le client a déjà payé : dites ce que devient cet argent.");

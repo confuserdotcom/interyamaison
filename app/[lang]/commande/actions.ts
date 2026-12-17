@@ -8,7 +8,7 @@ import {
   type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
 } from "@/lib/shop/order";
 import { orderMoneyC } from "@/lib/shop/orderMoney";
-import { orderEmail, storeOrder } from "@/lib/shop/storeOrder";
+import { clientOrderEmail, orderEmail, storeOrder } from "@/lib/shop/storeOrder";
 import type { PaymentId } from "@/lib/shop/settings";
 import { serviceConfigured } from "@/lib/server/privileged/configured";
 import { insertShopOrder, saveLead } from "@/lib/server/privileged/shopOrders";
@@ -70,6 +70,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   const message = orderMessage(ref, lines, t, c);
   // the atelier hears about it even when the database is not set up yet (local work without Supabase)
   await mailAtelier("order", ref, lines, t, c);
+  if (stored && c.email) await mailClient(ref, lines, t, c, c.email);
 
   return { ok: true, ref, stored, lines, totals: t, payment: c.payment, message };
 }
@@ -82,6 +83,15 @@ async function mailAtelier(kind: "order" | "unsaved", ref: string, lines: CartLi
   const m = orderEmail(kind, ref, lines, t, c);
   await mail.send({ to: b.email, ...m, replyTo: c.email || undefined })
     .catch((e) => console.error("[placeOrder] email failed:", kind, ref, e instanceof Error ? e.message : e));
+}
+
+/** the client's own copy, with the link to the order (CON-297); best effort too */
+async function mailClient(ref: string, lines: CartLine[], t: Totals, c: Checkout, to: string) {
+  const mail = emailSender();
+  if (!mail) return;
+  const b = await getBusiness();
+  await mail.send({ to, ...clientOrderEmail(ref, lines, t, c), replyTo: b.email })
+    .catch((e) => console.error("[placeOrder] client email failed:", ref, e instanceof Error ? e.message : e));
 }
 
 /** a phone left in the checkout without sending: the atelier can call back */
