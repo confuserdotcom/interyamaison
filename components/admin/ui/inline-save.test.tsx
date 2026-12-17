@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createRoot } from "react-dom/client";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { InlineInput, InlineSelect } from "./InlineField";
 import { toast, Toaster } from "./toast";
 import { type SaveReply, useInlineSave } from "./useInlineSave";
@@ -37,6 +38,13 @@ function setup(value: Status = "new", lang: "fr" | "en" = "fr") {
   const h = renderHook((p: { value: Status }) => useInlineSave({ value: p.value, save: s.save, label: "Statut", format: (v) => NAMES[v], lang }), { initialProps: { value } });
   return { ...s, ...h, set: (v: Status) => act(() => h.result.current.set(v)) };
 }
+
+// One Toaster for the whole file, as AdminProviders has one for the whole admin. UI SDK looks for it
+// a second after the first toast, whichever test is running by then: mounted per test, it would
+// sometimes be missing and fail the run (CON-272).
+const host = createRoot(document.body.appendChild(document.createElement("div")));
+beforeAll(() => act(() => host.render(<Toaster />)));
+afterAll(() => act(() => host.unmount()));
 
 beforeEach(() => {
   line = true;
@@ -249,7 +257,7 @@ const OPTIONS = (Object.keys(NAMES) as Status[]).map((value) => ({ value, label:
 describe("inline fields", () => {
   test("a refused choice is marked invalid with its reason, and Réessayer gives the focus back to the field", async () => {
     const s = server();
-    render(<><InlineSelect label="Statut" options={OPTIONS} value="new" save={s.save} /><Toaster /></>);
+    render(<InlineSelect label="Statut" options={OPTIONS} value="new" save={s.save} />);
     const field = screen.getByRole("combobox", { name: "Statut" });
     fireEvent.click(field);
     await act(async () => fireEvent.click(screen.getByRole("option", { name: "Prête" })));
