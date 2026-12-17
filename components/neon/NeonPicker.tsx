@@ -1,5 +1,6 @@
 "use client";
 
+import { neonText } from "@/lib/neon/spacing";
 import { useId, useState } from "react";
 import {
   type NeonColor, RGB, TUBES, colorLabel, hueHex, hueOf, isTube, nearestLed, neonHex, parseNeonColor, tube,
@@ -144,7 +145,7 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", ti
         // the words lit on a swatch of wall, with the day/evening switch in its corner
         <div className="np-stage">
           <div className="np-preview" data-night={evening || undefined} aria-hidden="true">
-            <span style={{ font: neonCssFont(font, "clamp(2.5rem, 7vw, 3.75rem)/1.15"), color: value === "rgb" ? undefined : hex, ["--np-glow" as string]: hex, opacity: 0.35 + 0.65 * ((glow ?? 100) / 100) }} data-rgb={value === "rgb" || undefined}>{preview}</span>
+            <span style={{ font: neonCssFont(font, "clamp(2.5rem, 7vw, 3.75rem)/1.15"), color: value === "rgb" ? undefined : hex, ["--np-glow" as string]: hex, opacity: 0.35 + 0.65 * ((glow ?? 100) / 100) }} data-rgb={value === "rgb" || undefined}>{neonText(font, preview)}</span>
           </div>
           {light}
         </div>

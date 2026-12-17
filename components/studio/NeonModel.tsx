@@ -8,6 +8,7 @@ import { neonCssFont } from "@/components/neon/faces";
 import { fadeStep, neonLight } from "@/lib/neon/effects";
 import { type NeonFont, isArabicFont } from "@/lib/neon/fonts";
 import { type NeonIcon, iconOutlines } from "@/lib/neon/icons";
+import { neonText } from "@/lib/neon/spacing";
 import { wallGlow } from "@/lib/neonGlow";
 import { type P2, traceTubes } from "@/lib/neonPath";
 import { cutPlate } from "@/lib/neonPlate";
@@ -37,7 +38,7 @@ function wordMask(text: string, font: NeonFont, aspect: number, icon?: NeonIcon,
   const c = document.createElement("canvas");
   c.width = TRACE_W; c.height = Math.max(8, Math.round(TRACE_W / aspect));
   const g = c.getContext("2d", { willReadFrequently: true })!;
-  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = text.split("\n").map((l) => neonText(font, l.trim())).filter(Boolean);
   if (!lines.length) return { m: new Uint8Array(c.width * c.height), w: c.width, h: c.height };
   const set = (px: number) => { g.font = neonCssFont(font, `${px}px`); g.direction = isArabicFont(font) ? "rtl" : "ltr"; g.textAlign = "left"; g.textBaseline = "alphabetic"; };
   set(100);
