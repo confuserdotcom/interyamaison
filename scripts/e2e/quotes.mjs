@@ -51,7 +51,8 @@ let request;
   await sleep(1500);
   // the "ask for a quote" button is a text button in .studio-actions; it has no class of its own
   check(await b.ev(`(() => { const x = [...document.querySelectorAll('.studio-actions button')].find((e) => e.textContent.trim() === "Demander un devis pour cette pièce"); x?.click(); return !!x; })()`), `${tag} studio: the quote request opens`);
-  await sleep(300);
+  // wait for the panel, not a fixed time: on a slow runner it opened later than 300 ms (CON-244)
+  await b.wait(`!!document.querySelector('.studio-request input[name="name"]')`, 10000);
   await b.fill('.studio-request input[name="name"]', "Karim Alaoui");
   await b.fill('.studio-request input[name="phone"]', phone);
   await b.click('.studio-request input[name="consent"]', { block: "end" });
