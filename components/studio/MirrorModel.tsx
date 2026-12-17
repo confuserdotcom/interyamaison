@@ -13,6 +13,7 @@ import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
 import { type Real, useReal } from "./materials";
 import { MirrorGlass } from "./MirrorGlass";
+import { useAddedLight } from "./addedLight";
 
 const FRAME: Record<FrameId, { color: string; metalness: number; roughness: number }> = {
   brass: { color: "#b8935a", metalness: 1, roughness: 0.32 },
@@ -234,6 +235,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
   const glassZ = glassDepth(framed) + (spec.raised && framed ? RAISE : 0);
   const tone = TONE[spec.tone];
   const led = ledLevels(evening, night);
+  const added = useAddedLight();
 
   return (
     <group position={[x, base + dy, z]} rotation={[lean, 0, 0]}>
@@ -260,8 +262,8 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           {/* the light strip behind the glass washes the wall around the mirror, following its shape */}
           {spec.led === "back" && (
             <mesh geometry={geo.halo} position={[0, 0, -0.012]} renderOrder={-1}>
-              <meshBasicMaterial
-                color={hot(tone, led.halo)} vertexColors transparent blending={THREE.AdditiveBlending}
+              <meshBasicMaterial key={added.key}
+                color={hot(tone, led.halo)} vertexColors transparent {...added.props}
                 depthWrite={false} toneMapped={false}
               />
             </mesh>
@@ -323,7 +325,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           {spec.led === "front" && (
             <group position={[0, 0, glassZ + 0.001]}>
               <mesh geometry={geo.ledGlow} ref={inGlass}>
-                <meshBasicMaterial color={hot(tone, 1.2)} vertexColors transparent opacity={led.stripGlow} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+                <meshBasicMaterial key={added.key} color={hot(tone, 1.2)} vertexColors transparent opacity={led.stripGlow} {...added.props} depthWrite={false} toneMapped={false} />
               </mesh>
               <mesh geometry={geo.ledStrip} ref={inGlass}>
                 <meshBasicMaterial color={hot(tone, led.strip)} vertexColors toneMapped={false} />

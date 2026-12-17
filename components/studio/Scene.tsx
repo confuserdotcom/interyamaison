@@ -25,6 +25,7 @@ import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, type Look, POST, capture } from "./exportImage";
 import { PAINTED_SHADOW } from "./lightPhoto";
+import { Straight } from "./addedLight";
 import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
@@ -666,6 +667,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
         />
         </group>
+        <Straight.Provider value={!q.post}>
         {piece ? <LightCtx.Provider value={light}><PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /></LightCtx.Provider> : (
           <>
             <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
@@ -675,6 +677,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {others.map((o) => (
           <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} onPick={() => onPick?.(o.index)} />
         ))}
+        </Straight.Provider>
         <ViewMove aim={aim} box={focus} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
         <Budget tier={tier} />

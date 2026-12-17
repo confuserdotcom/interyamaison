@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddedLight } from "./addedLight";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -222,6 +223,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
   useEffect(() => () => sign?.dispose(), [sign]);
 
   const dayLamps = useContext(LightCtx).day.lamps;
+  const added = useAddedLight();
   const rgb = p.color === "rgb";
   const hex = neonHex(p.color);
   // the dimmer: 100 % is full light
@@ -273,7 +275,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
       {/* the light on the wall; on a black plate it lands on the plate instead */}
       <mesh position={[0, 0, black ? 0.0005 : -STANDOFF + 0.002]} renderOrder={1}>
         <planeGeometry args={[sign.gw, sign.gh]} />
-        <meshBasicMaterial ref={wall} map={sign.light} transparent toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial key={added.key} ref={wall} map={sign.light} transparent toneMapped={false} depthWrite={false} {...added.props} />
       </mesh>
       <mesh geometry={sign.plate} renderOrder={2}>
         {black
