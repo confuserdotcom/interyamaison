@@ -408,6 +408,23 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
   check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
 }
+// a shape beside the words (CON-266): picking one goes into the link and draws it
+{
+  await load("type=neon&color=pink&text=love&r=living");
+  await pickMoment("night");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const plain = await shot("neon-no-shape");
+  const heart = `[...document.querySelectorAll('.chip')].find(c=>c.textContent.trim()==='Cœur')`;
+  check(await b.ev(`!!${heart}`), "a neon offers shapes");
+  await clickEl(heart);
+  await b.still();
+  check((await query()).icon === "heart", `the shape goes into the link (icon ${(await query()).icon})`);
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const withHeart = await shot("neon-heart");
+  check(differ(plain, withHeart) > 0.3, `the heart is drawn beside the words (${differ(plain, withHeart).toFixed(2)})`);
+}
 // the light switch (CON-263): the sign shows switched off, and the link, so the order, does not change
 {
   await load("type=neon&color=pink&text=salam&r=living");

@@ -7,11 +7,12 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { neonCssFont } from "@/components/neon/faces";
 import { fadeStep, neonLight } from "@/lib/neon/effects";
 import { type NeonFont, isArabicFont } from "@/lib/neon/fonts";
+import { type NeonIcon, iconOutlines } from "@/lib/neon/icons";
 import { wallGlow } from "@/lib/neonGlow";
 import { type P2, traceTubes } from "@/lib/neonPath";
 import { cutPlate } from "@/lib/neonPlate";
 import { TUBE_RADIUS, tubeGeometry, tubeRadius } from "@/lib/neonTube";
-import { type NeonSpec, neonHeight, neonHex, neonSecondColor } from "@/lib/shop/pieces";
+import { type NeonSpec, neonHeight, neonHex, neonIcon, neonSecondColor } from "@/lib/shop/pieces";
 import { LightCtx, SignsOff } from "./roomLight";
 
 /** split: the row, in mask pixels, between the first line of words and the rest (CON-264) */
@@ -27,8 +28,12 @@ const toMask = (c: HTMLCanvasElement, lit: (r: number, g: number, b: number, a: 
   return { m, w: c.width, h: c.height };
 };
 
-/** the words, filled, as large as the sign allows; the lines sit as close as their letters do without touching */
-function wordMask(text: string, font: NeonFont, aspect: number): Px {
+/**
+ * the words, filled, as large as the sign allows; the lines sit as close as their letters do without
+ * touching. A shape (CON-266) sits beside the block of words, after it in reading order unless `first`,
+ * about a line tall, drawn as an outline that is traced into the same tube.
+ */
+function wordMask(text: string, font: NeonFont, aspect: number, icon?: NeonIcon, first = false): Px {
   const c = document.createElement("canvas");
   c.width = TRACE_W; c.height = Math.max(8, Math.round(TRACE_W / aspect));
   const g = c.getContext("2d", { willReadFrequently: true })!;
@@ -42,12 +47,27 @@ function wordMask(text: string, font: NeonFont, aspect: number): Px {
   for (let i = 1; i < lines.length; i++) base.push(base[i - 1] + Math.max(78, box[i - 1].actualBoundingBoxDescent + box[i].actualBoundingBoxAscent + 12));
   const tall = base.at(-1)! + box.at(-1)!.actualBoundingBoxDescent;
   const ink = box.map((b) => b.actualBoundingBoxLeft + b.actualBoundingBoxRight);
+  // the shape, at 100 px: about a line tall, never taller than the words, with a letter's gap before it
+  const side = icon ? Math.min(tall, 125) : 0, gap = icon ? 28 : 0;
   const pad = TRACE_W * 0.03;
-  const k = Math.min((c.width - 2 * pad) / Math.max(1, ...ink), (c.height - 2 * pad) / Math.max(1, tall));
+  const k = Math.min((c.width - 2 * pad) / Math.max(1, Math.max(...ink) + gap + side), (c.height - 2 * pad) / Math.max(1, tall));
   set(100 * k);
   g.fillStyle = "#fff";
   const top = (c.height - tall * k) / 2;
-  lines.forEach((l, i) => g.fillText(l, (c.width - ink[i] * k) / 2 + box[i].actualBoundingBoxLeft * k, top + base[i] * k));
+  // the words' middle moves aside to make room; in Arabic "after" is to the left
+  const left = isArabicFont(font) !== first;
+  const shift = ((gap + side) * k) / 2 * (icon ? (left ? 1 : -1) : 0);
+  lines.forEach((l, i) => g.fillText(l, (c.width - ink[i] * k) / 2 + shift + box[i].actualBoundingBoxLeft * k, top + base[i] * k));
+  if (icon) {
+    const s = side * k, x0 = left ? (c.width - (Math.max(...ink) + gap + side) * k) / 2 : (c.width + (Math.max(...ink) + gap - side) * k) / 2;
+    const y0 = top + ((tall - side) / 2) * k;
+    g.strokeStyle = "#fff"; g.lineWidth = Math.max(5, s * 0.075); g.lineJoin = "round"; g.lineCap = "round";
+    for (const o of iconOutlines(icon)) {
+      g.beginPath();
+      o.forEach(([x, y], i) => (i ? g.lineTo(x0 + x * s, y0 + y * s) : g.moveTo(x0 + x * s, y0 + y * s)));
+      g.closePath(); g.stroke();
+    }
+  }
   // halfway between the first line's lowest ink and the second line's highest
   const split = lines.length > 1 ? top + ((base[0] + box[0].actualBoundingBoxDescent + base[1] - box[1].actualBoundingBoxAscent) / 2) * k : undefined;
   return { ...toMask(c, (_r, _g, _b, a) => a > 127), split };
@@ -266,9 +286,10 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
   const { text, font, backing } = p;
   const ready = useLettering(font, text, !!image);
   const second = neonSecondColor(p);
+  const icon = neonIcon(p);
   const two = !!second;
   // made again only when the letters, the size or the plate change, not while the colour or brightness slides
-  const sign = useMemo(() => (ready ? build(image ? drawingMask(image, w / h) : wordMask(text, font, w / h), w, h, backing, two, !image && isArabicFont(font)) : null), [ready, text, font, image, w, h, backing, two]);
+  const sign = useMemo(() => (ready ? build(image ? drawingMask(image, w / h) : wordMask(text, font, w / h, icon, p.iconAt === "start"), w, h, backing, two, !image && isArabicFont(font)) : null), [ready, text, font, image, w, h, backing, two, icon, p.iconAt]);
   useEffect(() => () => sign?.dispose(), [sign]);
 
   const dayLamps = useContext(LightCtx).day.lamps;

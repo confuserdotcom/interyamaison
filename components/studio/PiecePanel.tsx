@@ -13,6 +13,7 @@ import {
   WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
 } from "@/lib/shop/pieces";
 import { PRESETS } from "@/lib/neon/spectrum";
+import { neonIconAts, neonIcons } from "@/lib/neon/icons";
 import { neonCssFont } from "@/components/neon/faces";
 import { NeonPicker, tubePresets } from "@/components/neon/NeonPicker";
 import { Choice, Group, SWATCH, Slider, Toggle } from "./controls";
@@ -20,6 +21,9 @@ import { CustomShape } from "./CustomShape";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 import { NO_OPTIONS_OFF, type OptionsOff, allowed } from "@/lib/shop/options";
+
+/** the shape choices: none first, then the shapes (CON-266) */
+const ICON_CHOICES = ["none", ...neonIcons] as const;
 
 /** what the piece is: its words or picture, size, finish and light (tab 1, "Pièce") */
 export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; st: StudioState; off?: OptionsOff }) {
@@ -59,6 +63,18 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             lang={lang} value={piece.color} presets={tubePresets([...PRESETS, "rgb"], lang)} onChange={(color) => setPiece({ color })}
             glow={piece.glow} onGlow={(glow) => setPiece({ glow })} evening={daylight(view.hour).evening} onEvening={(evening) => show({ hour: evening ? EVENING_HOUR : DAY_HOUR })}
           />
+          {/* a shape beside the words (CON-266): bent in the same tube */}
+          {!piece.image && (
+            <fieldset>
+              <legend>{pl.neon.icon}</legend>
+              <Choice name="icon" ids={ICON_CHOICES} value={piece.icon ?? "none"} label={(id) => pl.neon.icons[id]} onPick={(id) => setPiece({ icon: id === "none" ? undefined : id, ...(id === "none" ? { iconAt: undefined } : {}) })} />
+              {piece.icon && (
+                <div className="gap-top">
+                  <Choice name="iconAt" ids={neonIconAts} value={piece.iconAt ?? "end"} label={(id) => pl.neon.iconAts[id]} onPick={(at) => setPiece({ iconAt: at === "start" ? "start" : undefined })} />
+                </div>
+              )}
+            </fieldset>
+          )}
           {/* a second colour, for the lines after the first (CON-264): only where it can be made */}
           {!piece.image && piece.color !== "rgb" && piece.text.includes("\n") && (
             <>
