@@ -104,6 +104,11 @@ export function pieceDocument(spec: RoomFields, piece: PieceSpec, at: { x: numbe
   return { v: DOC_VERSION, ...roomOf(spec), items: [{ piece, at, rot: at ? clampRot(rot) : 0 }] };
 }
 
+/** The same wall with this item in hand: first, as an address and an order line want it; the others keep their order. */
+export function withInHand(doc: DesignDocument, item: DesignItem): DesignDocument {
+  return { ...doc, items: [item, ...doc.items.filter((i) => i !== item)] };
+}
+
 /** Reads a studio address, from any version, into a document. Anything missing or invalid falls back to a safe value. */
 export function fromAddress(query: URLSearchParams): DesignDocument {
   const doc = itemFromAddress(query);

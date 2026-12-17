@@ -8,6 +8,8 @@ import { type Priced, type Quote, priceFor } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 import { photoRef } from "@/lib/uploads/photo";
+import type { DesignDocument } from "@/lib/design/document";
+import { designMatches, readDesign, specInHand } from "@/lib/design/orderLine";
 
 /** one row of the order: a catalogue piece, or a piece drawn in the studio */
 export type CartLine = {
@@ -21,6 +23,8 @@ export type CartLine = {
   choices?: Choices;
   /** studio piece: its type and the link query that describes it */
   config?: { type: "mirror" | PieceKind; query: string };
+  /** made in the studio: the whole wall, this piece first (CON-20). For the atelier to look at; never priced from */
+  design?: DesignDocument;
   /** a picture the customer sent (photo, drawing, logo) */
   upload?: string;
   title: string;
@@ -46,6 +50,8 @@ export const lineSchema = z.object({
   finish: z.string().max(40).optional(),
   choices: z.record(z.string().max(40), z.string().max(40)).refine((c) => Object.keys(c).length <= 12).optional(),
   config: z.object({ type: z.enum(["mirror", "neon", "art", "wood", "wallpaper"]), query: z.string().max(600) }).optional(),
+  // checked by priceLine (readDesign): a design that does not hold is left out, it never refuses an order
+  design: z.unknown().optional(),
   upload: z.string().max(400).optional(),
   title: z.string().max(120),
   detail: z.string().max(400),
@@ -91,6 +97,9 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   const rest: CartLine = { ...line };
   delete rest.was;
   delete rest.promo;
+  // the design stays only once checked against what is priced below
+  delete rest.design;
+  const design = readDesign(line.design);
   // only a client photo the site stored travels with an order, by its site address (CON-209)
   const photo = photoRef(line.upload);
   if (photo) rest.upload = photo;
@@ -110,13 +119,17 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
     // the words on the order come from what was priced, not from the browser; every group is written down
     const choices = Object.keys(ch).length ? { choices: ch } : {};
     if (!Object.keys(ch).length) delete rest.choices;
-    return { ...rest, ...choices, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    // a catalogue piece placed in the studio: its design is kept when it is this product, size and finish
+    const drawn = design && design.items[0].piece.kind === p.config?.type ? priceFor({ from: "studio", spec: specInHand(design), product: p }, s.rates) : null;
+    const seen = design && drawn && !drawn.estimate && drawn.variant === v.id && drawn.finish === f?.id ? { design } : {};
+    return { ...rest, ...choices, ...seen, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const query = new URLSearchParams(line.config.query);
   const spec = line.config.type === "mirror" ? { ...fromQuery(query), qty: 1 } : pieceFromQuery(line.config.type, query);
   const q = priceFor({ from: "studio", spec, qty: 1 }, s.rates, deal);
-  return { ...rest, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
+  const seen = design && designMatches(design, line.config.type, line.config.query) ? { design } : {};
+  return { ...rest, ...seen, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
 
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };

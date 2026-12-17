@@ -11,7 +11,7 @@ import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
 import { type MirrorSpec, measure, toQuery } from "@/lib/mirror";
-import { type DesignItem, type MirrorPiece, mirrorSpecOf } from "@/lib/design/document";
+import { type DesignItem, type MirrorPiece, mirrorSpecOf, withInHand } from "@/lib/design/document";
 import { mountKey } from "@/lib/rooms";
 import { sizeRows } from "@/lib/requests/design";
 import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
@@ -129,12 +129,14 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const { quote: q, product: prod } = l;
     const k = l.item.piece.kind;
     const promo = q.promotion ? { was: q.was, promo: q.promotion } : {};
+    // the whole wall goes with each piece, so the atelier sees it where the client put it (CON-20)
+    const design = withInHand({ ...st.design, items: st.wallItems }, l.item);
     if (prod && !q.estimate) {
       // the same piece the product page sells: a catalogue line, priced the same way in the cart
       const v = prod.variants.find((x) => x.id === q.variant)!;
       const f = prod.finishes?.find((x) => x.id === q.finish);
       cart.add({
-        kind: "product", slug: prod.slug, variant: v.id, finish: f?.id, ...productLineText(prod, v, f, lang), image: prod.images[0]?.src,
+        kind: "product", design, slug: prod.slug, variant: v.id, finish: f?.id, ...productLineText(prod, v, f, lang), image: prod.images[0]?.src,
         qty: q.qty, unit: q.unit, ...promo, estimate: false, madeToOrder: prod.madeToOrder, fragile: !!prod.fragile,
       });
       track("studio_add", { type: k, value: q.total });
@@ -144,7 +146,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const own = l.piece && "image" in l.piece && l.piece.image !== "session" ? l.piece.image : undefined;
     const shown = l.active ? pieceImage : own;
     cart.add({
-      kind: "custom", config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
+      kind: "custom", design, config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
       upload: l.active ? upload ?? own : own,
       title: `${sc.types[k]} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
       detail: rowsOf(l.piece, l.mirror).map(([, v]) => v).join(", ").slice(0, 380),
