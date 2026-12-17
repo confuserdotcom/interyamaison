@@ -26,7 +26,7 @@ import { PAINTED_SHADOW } from "./lightPhoto";
 import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
-import { LightCtx } from "./roomLight";
+import { LightCtx, SignsOff } from "./roomLight";
 import { type At, PieceModel } from "./PieceModel";
 import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
@@ -34,7 +34,8 @@ import { type DesignItem, itemBox } from "@/lib/design/document";
 import { Person } from "./Person";
 
 /** what the view shows besides the piece; `hour` is the time of day, 7 to 23 (lib/daylight.ts) */
-export type View = { steam: boolean; hour: number; figure: boolean; dims: boolean };
+/** what the view shows, never part of the order: off is the neon signs switched off (CON-263) */
+export type View = { steam: boolean; hour: number; figure: boolean; dims: boolean; off: boolean };
 /** a move asked for by the hand, in cm; `done` once it lets go (one step for undo) */
 export type Place = (x: number, y: number, done?: boolean) => void;
 /** The people in front of the mirror: their heights in cm, who stands in front, and whether we look through their eyes. */
@@ -653,7 +654,10 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
         />
         </group>
-        {piece ? <LightCtx.Provider value={light}><PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /></LightCtx.Provider> : (
+        {/* every sign on the wall, the one in hand and the others, knows the hour and the switch */}
+        <LightCtx.Provider value={light}>
+        <SignsOff.Provider value={view.off}>
+        {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
           <>
             <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} hold={q.reflectStatic} />
             <Shots spec={spec} close={close} eye={eye} />
@@ -662,6 +666,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {others.map((o) => (
           <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} hold={q.reflectStatic} onPick={() => onPick?.(o.index)} />
         ))}
+        </SignsOff.Provider>
+        </LightCtx.Provider>
         <ViewMove aim={aim} box={focus} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
         <Budget tier={tier} />

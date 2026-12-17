@@ -395,6 +395,23 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const c = await shot("neon-rgb-b");
   check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
 }
+// the light switch (CON-263): the sign shows switched off, and the link, so the order, does not change
+{
+  await load("type=neon&color=pink&text=salam&r=living");
+  await pickMoment("night");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const lit = await shot("neon-on");
+  const before = await b.ev("location.search");
+  const sw = `[...document.querySelectorAll('.chip')].find(c=>/éteint/.test(c.textContent))`;
+  check(await b.ev(`!!${sw}`), "a neon has a light switch");
+  await clickEl(sw);
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const dark = await shot("neon-off");
+  check(differ(lit, dark) > 0.5, `switched off, the sign and its glow go out (${differ(lit, dark).toFixed(2)})`);
+  check((await b.ev("location.search")) === before, "the switch is a view: the link stays the same");
+}
 // any neon colour: a typed code goes into the link, the sign changes, the nearest real tube is named,
 // and "use this tube" swaps to it; a brightness under full is kept in the link
 {

@@ -63,6 +63,8 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             <legend>{pl.neon.fx}</legend>
             <Choice name="fx" ids={neonFx} value={piece.fx} label={(id) => pl.neon.fxs[id]} onPick={(fx) => setPiece({ fx })} />
           </fieldset>
+          {/* a view, not an option: the sign is ordered lit either way */}
+          <div className="chips"><Toggle on={view.off} label={pl.neon.off} onChange={(off) => show({ off })} /></div>
         </Group>
         <Group title={pl.groups.size} open onZoom={setClose}>
           <Slider label={s.width} value={piece.width} min={PIECE_LIMITS.neon.width[0]} max={PIECE_LIMITS.neon.width[1]} step={5} onChange={(width) => setPiece({ width })} />

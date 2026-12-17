@@ -11,7 +11,7 @@ import { type P2, traceTubes } from "@/lib/neonPath";
 import { cutPlate } from "@/lib/neonPlate";
 import { TUBE_RADIUS, tubeGeometry, tubeRadius } from "@/lib/neonTube";
 import { type NeonSpec, neonHeight, neonHex } from "@/lib/shop/pieces";
-import { LightCtx } from "./roomLight";
+import { LightCtx, SignsOff } from "./roomLight";
 
 type Px = { m: Uint8Array; w: number; h: number };
 
@@ -222,6 +222,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
   useEffect(() => () => sign?.dispose(), [sign]);
 
   const dayLamps = useContext(LightCtx).day.lamps;
+  const off = useContext(SignsOff);
   const rgb = p.color === "rgb";
   const hex = neonHex(p.color);
   // the dimmer: 100 % is full light
@@ -237,7 +238,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
 
   /** the whole sign at one moment: tubes, wall, plate edge, lamp and glints move together */
   const paint = (c: THREE.Color, level: number, time: number, px?: number) => {
-    const l = k * level;
+    const l = off ? 0 : k * level;
     // a sunlit room: the tubes have to outshine it, and their glow on the wall all but vanishes
     const sunny = 1 - dayLamps;
     const t = tube.current?.uniforms, g = glint.current?.uniforms;
@@ -245,10 +246,13 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
     if (g) { g.uColor.value.copy(c); g.uGain.value = 5 * l; g.uTime.value = time; if (px) g.uPx.value = px; }
     // light on a wall looks deeper than the tube it comes from: the tube is nearly white, its glow is not
     wall.current?.color.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5).multiplyScalar((0.5 - 0.38 * sunny) * l);
-    rim.current?.color.copy(c).multiplyScalar(1.3 * l);
+    // switched off, the cut edge of clear acrylic only catches the room's light
+    if (off) rim.current?.color.setScalar(0.35); else rim.current?.color.copy(c).multiplyScalar(1.3 * l);
     if (lamp.current) { lamp.current.color.copy(c); lamp.current.intensity = 0.7 * l; }
   };
-  const moving = rgb || p.fx !== "steady";
+  const moving = !off && (rgb || p.fx !== "steady");
+  // the unlit tube: milky silicone with a hint of its colour, shaded by the room like anything else
+  const unlit = useMemo(() => new THREE.Color("#efece6").lerp(new THREE.Color(rgb ? "#ffffff" : hex), 0.28), [hex, rgb]);
   useEffect(() => { paint(color, 1, 1.3); });
   const turned = useMemo(() => new THREE.Color(), []);
   useFrame(({ clock, camera, size, viewport, invalidate }) => {
@@ -271,10 +275,12 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
     // the group's z = 0 is the plate's face, STANDOFF off the wall
     <group position={[at.x / 100, cy, STANDOFF]}>
       {/* the light on the wall; on a black plate it lands on the plate instead */}
-      <mesh position={[0, 0, black ? 0.0005 : -STANDOFF + 0.002]} renderOrder={1}>
-        <planeGeometry args={[sign.gw, sign.gh]} />
-        <meshBasicMaterial ref={wall} map={sign.light} transparent toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </mesh>
+      {!off && (
+        <mesh position={[0, 0, black ? 0.0005 : -STANDOFF + 0.002]} renderOrder={1}>
+          <planeGeometry args={[sign.gw, sign.gh]} />
+          <meshBasicMaterial ref={wall} map={sign.light} transparent toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      )}
       <mesh geometry={sign.plate} renderOrder={2}>
         {black
           ? <meshStandardMaterial attach="material-0" color="#141414" roughness={0.35} />
@@ -289,9 +295,11 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
         <meshStandardMaterial color="#cfccc6" metalness={0.35} roughness={0.35} />
       </mesh>
       <mesh geometry={sign.tubes} renderOrder={3}>
-        <shaderMaterial ref={tube} uniforms={tubeU} vertexShader={TUBE_VERT} fragmentShader={TUBE_FRAG} toneMapped={false} />
+        {off
+          ? <meshStandardMaterial color={unlit} roughness={0.45} />
+          : <shaderMaterial ref={tube} uniforms={tubeU} vertexShader={TUBE_VERT} fragmentShader={TUBE_FRAG} toneMapped={false} />}
       </mesh>
-      {p.fx === "glitter" && (
+      {p.fx === "glitter" && !off && (
         <points geometry={sign.glints} renderOrder={4} frustumCulled={false}>
           <shaderMaterial ref={glint} uniforms={glintU} vertexShader={GLINT_VERT} fragmentShader={GLINT_FRAG} transparent depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
         </points>
@@ -302,7 +310,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
           <meshStandardMaterial color="#d9d5cf" transparent opacity={0.6} roughness={0.5} />
         </mesh>
       )}
-      <pointLight ref={lamp} distance={3.4} decay={2} position={[0, 0, 0.6]} />
+      {!off && <pointLight ref={lamp} distance={3.4} decay={2} position={[0, 0, 0.6]} />}
     </group>
   );
 }

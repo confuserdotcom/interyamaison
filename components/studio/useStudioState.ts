@@ -111,7 +111,7 @@ export function useStudioState() {
     const id = ric(() => setAwake(true), { timeout: 1500 });
     return () => window.cancelIdleCallback(id);
   }, [linkRead]);
-  const [view, setView] = useState<View>({ steam: false, hour: DAY_HOUR, figure: false, dims: true });
+  const [view, setView] = useState<View>({ steam: false, hour: DAY_HOUR, figure: false, dims: true, off: false });
 
   // the close-up: opening "Frame and glass" or "Lighting", or picking in them, flies to the corner;
   // any other group, moving the mirror, or the button brings the room back
