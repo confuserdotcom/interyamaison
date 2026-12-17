@@ -50,6 +50,13 @@ const query = async () => new URLSearchParams(await address());
 const pressed = () => b.ev(`[...document.querySelectorAll('.onwall-piece')].findIndex(x=>x.getAttribute('aria-pressed')==='true')`);
 const kindOn = () => b.ev(`[...document.querySelectorAll('.kind-switch input')].findIndex(i=>i.checked)`);
 const prices = () => b.ev(`({all:+document.querySelector('[data-price]').dataset.price,lines:[...document.querySelectorAll('[data-line-price]')].map(d=>+d.dataset.linePrice)})`);
+/**
+ * Each change rewrites the address. That must never replay the page transition, which fades the whole
+ * page for half a second and swallows the next click (CON-268). Counts its animations until read.
+ */
+const watchPageVT = () => b.ev(`(()=>{window.__pageVT=0;setInterval(()=>{window.__pageVT=Math.max(window.__pageVT,document.getAnimations().filter(a=>String(a.effect?.pseudoElement).includes('view-transition')).length)},16)})()`);
+let pageVT = 0;
+const readPageVT = async () => { pageVT = Math.max(pageVT, (await b.ev(`window.__pageVT`)) ?? 0); };
 const settle = () => sleep(700); // the address is written 120 ms after the last change; undo steps settle at 400 ms
 /**
  * opens "Add a piece" until its chips show. On a slow machine (CI) a click right after a page load can land
@@ -70,6 +77,7 @@ await b.go(`${base}/${lang}/configurateur?r=living&s=arch&w=80&h=160&f=brass&y=1
 for (let i = 0; i < 40 && !(await b.ev(`!!${canvas}`)); i++) await sleep(250);
 await sleep(2500);
 await b.ev(`localStorage.removeItem('interya-cart-v1')`);
+await watchPageVT();
 
 // alone on the wall: no list, one way to add
 check((await count()) === 1, "one piece on the wall to start with");
@@ -111,10 +119,12 @@ check(await b.ev(`document.activeElement?.classList.contains('onwall-piece')`), 
 
 // the link opens the same wall
 const link = await address();
+await readPageVT();
 await b.go(`${base}/${lang}/configurateur${link}`);
 for (let i = 0; i < 40 && !(await b.ev(`!!${canvas}`)); i++) await sleep(250);
 await sleep(1500);
 check((await count()) === 2 && (await address()) === link, "the link opens both pieces, the same address back");
+await watchPageVT();
 
 // fill the wall: four at most, one mirror; the extra kinds are gone from the choice
 check(await b.wait(`!!document.querySelector('[data-add-open]')`, 5000), "'Add a piece' is there after the reload");
@@ -162,6 +172,8 @@ check(small === 0, `every button in the list is at least 44 px (${small} too sma
 const over = await b.ev(`document.documentElement.scrollWidth>innerWidth`);
 check(!over, "nothing runs off the side of the page");
 
+await readPageVT();
+check(pageVT === 0, `no change in the studio replays the page transition (${pageVT} animations)`);
 check(b.errors.length === 0, `no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
 b.close();
 process.exit(done() ? 1 : 0);
