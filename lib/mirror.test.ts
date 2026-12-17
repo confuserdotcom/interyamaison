@@ -27,6 +27,52 @@ describe("outline", () => {
     const top = pts.filter((p) => p[1] > 0.79), bottom = pts.filter((p) => p[1] < -0.79);
     expect(bottom.length).toBeGreaterThan(top.length);
   });
+
+  it("a capsule has straight sides and fully round ends, upright or lying (CON-158)", () => {
+    // 60 × 120: two half circles of 30 cm radius on a 60 × 60 rectangle
+    expect(area(outline("capsule", 60, 120))).toBeCloseTo(0.6 * 0.6 + Math.PI * 0.3 * 0.3, 2);
+    const side = outline("capsule", 60, 120).filter(([, y]) => Math.abs(y) < 0.29);
+    for (const [x] of side) expect(Math.abs(x)).toBeCloseTo(0.3, 3);
+    // smooth ends: no facet longer than 2 cm on a 60 cm wide capsule
+    const pts = outline("capsule", 60, 120, 240);
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+      expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeLessThan(0.02);
+    }
+    expect(area(outline("capsule", 120, 60))).toBeCloseTo(area(outline("capsule", 60, 120)), 3);
+  });
+
+  it("a wavy mirror looks like the atelier's Vague: deep waves on the long sides, soft short sides (CON-158)", () => {
+    const pts = outline("wavy", 70, 170, 480);
+    expect(outline("wavy", 70, 170, 480)).toEqual(pts);
+    // the long side: six troughs, crest to trough about 8 cm on a 70 cm mirror
+    const side = pts.filter(([x, y]) => x > 0 && Math.abs(y) < 0.7).sort((a, b) => a[1] - b[1]);
+    const xs = side.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.07);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.09);
+    const troughs = side.slice(1, -1).filter(([x], i) => x < side[i][0] && x <= side[i + 2][0] && x < 0.33).length;
+    expect(troughs).toBeGreaterThanOrEqual(5);
+    // the short side is one soft curve: its height goes one way, then the other, never back and forth
+    const top = pts.filter(([x, y]) => y > 0.8 && Math.abs(x) < 0.25).sort((a, b) => a[0] - b[0]);
+    const turns = top.slice(1, -1).filter(([, y], i) => (y - top[i][1]) * (top[i + 2][1] - y) < 0).length;
+    expect(turns).toBeLessThanOrEqual(1);
+    // the same on the left and the right
+    for (const [x, y] of pts.filter((_, i) => i % 40 === 0)) expect(pts.some(([u, v]) => Math.hypot(u + x, v - y) < 0.01)).toBe(true);
+    // a fair outline that never crosses itself
+    expect(area(pts)).toBeGreaterThan(0.7 * 1.7 * 0.8);
+  });
+
+  it("a wavy mirror lying down has its waves along the top and bottom (CON-158)", () => {
+    const pts = outline("wavy", 170, 70, 480);
+    const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.7, 2);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.7, 2);
+    // it starts at the top centre, like every shape
+    expect(Math.abs(pts[0][0])).toBeLessThan(0.02);
+    expect(pts[0][1]).toBeGreaterThan(0.25);
+    const top = pts.filter(([x, y]) => y > 0 && Math.abs(x) < 0.7).map(([, y]) => y);
+    expect(Math.max(...top) - Math.min(...top)).toBeGreaterThan(0.07);
+  });
 });
 
 describe("area and perimeter", () => {
@@ -339,6 +385,13 @@ describe("links", () => {
       arr: "gallery", gap: 25, ww: 420, wh: 260, custom: null,
     });
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
+  });
+  it("carry the capsule and the wavy outline (CON-158)", () => {
+    for (const shape of ["capsule", "wavy"] as const) {
+      const s = normalize({ ...DEFAULT_SPEC, shape, width: 60, height: 120 });
+      expect(new URLSearchParams(toQuery(s)).get("s")).toBe(shape);
+      expect(fromQuery(new URLSearchParams(toQuery(s))).shape).toBe(shape);
+    }
   });
   it("leave the wall size out of a link when it is the usual 600 x 300", () => {
     expect(toQuery(DEFAULT_SPEC)).not.toMatch(/ww=|wh=/);

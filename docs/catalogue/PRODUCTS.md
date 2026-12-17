@@ -38,11 +38,11 @@ Questions for the owner:
 - No finishes (no tone choice, no anti-fog).
 - Materials text: 5 mm silvered glass, IP65 LED.
 - Pictures: real photos `bathCapsule`, `bathOrganicUnit`.
-- Studio preset uses shape `oval`: `r=bath&s=oval&w=60&h=120&f=none&l=back`. The studio has no capsule (stadium) shape, so the 3D preview is an oval, not the product's shape.
+- Studio preset uses shape `capsule`: `r=bath&s=capsule&w=60&h=120&f=none&l=back`. Until CON-158 it was an oval, because the studio had no capsule shape.
 
 Questions for the owner:
 - Does the capsule come with tone or anti-fog choices like Lune?
-- Should the studio get a true capsule shape?
+- ~~Should the studio get a true capsule shape?~~ Yes (owner, 2026-12-17, CON-158). It is cut at the oval's shape rate.
 
 ## Vague (`miroir-ondule-sur-pied`)
 
@@ -51,7 +51,7 @@ Questions for the owner:
 - Finishes: the same four frames as Sable.
 - Materials text: 5 mm glass, moisture-resistant MDF back.
 - Pictures: real photos `wavyStanding`, `organicBrass`.
-- Studio preset uses shape `organic` with floor mount: `r=bedroom&s=organic&w=70&h=170&m=floor&f=oak`. The studio's organic outline is not a wavy outline.
+- Studio preset uses shape `wavy` with floor mount: `r=bedroom&s=wavy&w=70&h=170&m=floor&f=oak`. Until CON-158 it used the organic outline, which is not wavy. The wavy outline is cut at the organic shape rate (owner, 2026-12-17).
 
 Questions for the owner:
 - Which frames are really made for the floor mirror?

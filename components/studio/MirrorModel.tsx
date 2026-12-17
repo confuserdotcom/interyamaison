@@ -2,7 +2,7 @@
 
 import { bevelStrip } from "@/lib/bevel";
 import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
-import { FRONT_GLOW, FRONT_STRIP, glowBand, ledLevels, ringBand } from "@/lib/glow";
+import { FRONT_GLOW, FRONT_STRIP, fair, glowBand, ledLevels, ringBand } from "@/lib/glow";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -131,10 +131,15 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     const open = isOpen(dims);
     const edge = panelled ? outerOutline(dims, SMOOTH) : o;
     // a double line (CON-84): on the panel just inside the frame, or just outside a frame that hugs the glass
-    const lineAt = panelled ? offset(edge, -DOUBLE_GAP - LINE_WIDTH) : offset(edge, FRAME_WIDTH[spec.thickness] + DOUBLE_GAP);
+    // a moulding's outside cannot follow a wave tighter than the moulding is wide: it sweeps
+    // through it, on an outline smoothed just enough (CON-158); its inside still hugs the glass
+    const fw = FRAME_WIDTH[spec.thickness];
+    const moulding = fair(edge, [0, fw + DOUBLE_GAP + LINE_WIDTH]);
+    const lineAt = panelled ? offset(edge, -DOUBLE_GAP - LINE_WIDTH) : offset(moulding, fw + DOUBLE_GAP);
     const line = toShape(offset(lineAt, LINE_WIDTH));
     line.holes.push(new THREE.Path(v2(lineAt)));
-    const ring = toShape(offset(edge, FRAME_WIDTH[spec.thickness]));
+    const frameOut = offset(moulding, fw);
+    const ring = toShape(frameOut);
     ring.holes.push(new THREE.Path(v2(offset(edge, -0.002))));
     // the panel between frame and glass: a board of the frame's finish, the glass's shape cut out
     const board = toShape(edge);
@@ -146,6 +151,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     chamfer.setAttribute("position", new THREE.BufferAttribute(strip.positions, 3));
     chamfer.setIndex(strip.index);
     chamfer.computeVertexNormals();
+    const front = fair(o, [...FRONT_GLOW, ...FRONT_STRIP].map(([d]) => d));
     const g = glowBand(edge);
     const halo = new THREE.BufferGeometry();
     halo.setAttribute("position", new THREE.BufferAttribute(g.positions, 3));
@@ -157,7 +163,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     let gap: THREE.BufferGeometry | null = null;
     if (hang) {
       // from the mirror's true outside: past the frame's moulding when it has one
-      const sb = glowBand(framed ? offset(edge, FRAME_WIDTH[spec.thickness]) : o, 6, SHADOW_REACH);
+      const sb = glowBand(framed ? frameOut : o, 6, SHADOW_REACH);
       gap = new THREE.BufferGeometry();
       gap.setAttribute("position", new THREE.BufferAttribute(sb.positions, 3));
       gap.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(Array.from(sb.strength).flatMap((k) => { const c = standoffShade(k); return [c, c, c]; })), 3));
@@ -188,8 +194,9 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       }) : [],
       // a frameless mirror still has a body: the glass on its backing
       slab: new THREE.ExtrudeGeometry(toShape(o), { ...extrude, bevelSize: 0.0015, bevelThickness: 0.0015, depth: 0.012 }),
-      ledGlow: band(o, FRONT_GLOW),
-      ledStrip: band(o, FRONT_STRIP),
+      // the strip and its glow on one outline, smoothed only where a wave is tighter than the strip is deep
+      ledGlow: band(front, FRONT_GLOW),
+      ledStrip: band(front, FRONT_STRIP),
       // metres of LED: the light the band throws into the room grows with it
       ledLength: perimeter(o),
       halo,

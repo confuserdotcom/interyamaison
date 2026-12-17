@@ -87,6 +87,17 @@ const est = (raw: number, min: number, spread: number, lines: Estimate["lines"])
   return { price, low: roundPrice(price * (1 - spread)), high: roundPrice(price * (1 + spread)), raw, lines };
 };
 
+/**
+ * The cutting rate each shape is priced at, from the one list the owner sets in Admin › Prix.
+ * A visitor's own design is cut free-hand like the organic shape. The capsule takes the oval's
+ * rate and the wavy outline the organic one: the owner's choice, 2026-12-17 (CON-158).
+ * A new shape must say which rate it takes: the type refuses one left out.
+ */
+const CUT_AS: Record<MirrorSpec["shape"], keyof Rates["mirror"]["shapeExtra"]> = {
+  arch: "arch", round: "round", rect: "rect", oval: "oval", sun: "sun", organic: "organic",
+  capsule: "oval", wavy: "organic", custom: "organic",
+};
+
 export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
   const m = r.mirror;
   const pts = shapeOutline(s);
@@ -94,8 +105,7 @@ export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimat
   // the outside: the panel when the frame has its own outline (CON-71), else the glass itself
   const outer = hasPanel(s) ? outerOutline(s) : pts;
   const outerP = perimeter(outer);
-  // a visitor's own design is cut free-hand like the organic shape, and priced like it
-  const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[s.shape === "custom" ? "organic" : s.shape]) * (s.bevel ? 1 + m.bevelPct : 1);
+  const glass = a * m.glassM2[s.glass] * (1 + m.shapeExtra[CUT_AS[s.shape]]) * (s.bevel ? 1 + m.bevelPct : 1);
   // an open frame (CON-84) has no panel: the glass is held by spacers instead
   const panel = hasPanel(s) && !isOpen(s) ? Math.max(0, area(outer) - a) * m.panelM2[s.frame] * (1 + m.outlineExtra[s.fo]) : 0;
   const spacers = spacerCount(s) * m.spacer;

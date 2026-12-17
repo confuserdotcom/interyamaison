@@ -2,6 +2,7 @@ import { z } from "zod";
 import { toQuery, fromQuery } from "@/lib/mirror";
 import { pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { neonFonts } from "@/lib/neon/fonts";
+import { shapeIds } from "@/lib/site";
 
 /** what the photo reader returns: the kind of piece and the settings to rebuild it in the studio */
 export const Reading = z.object({
@@ -10,7 +11,7 @@ export const Reading = z.object({
   summary_fr: z.string().describe("One sentence in French describing the piece as a décor shop would."),
   summary_en: z.string().describe("The same sentence in English."),
   mirror: z.object({
-    shape: z.enum(["arch", "round", "rect", "oval", "organic", "sun"]),
+    shape: z.enum(shapeIds),
     width_cm: z.number(), height_cm: z.number(),
     frame: z.enum(["brass", "oak", "walnut", "black", "none"]),
     glass: z.enum(["clear", "bronze", "smoked"]),
