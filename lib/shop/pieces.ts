@@ -120,6 +120,19 @@ export function pieceToQuery(p: PieceSpec): string {
   return q.toString();
 }
 
+/** a sign with no words to count: a drawing, or an empty field. It is reckoned like the studio's first sign, "salam" */
+const NO_WORDS = ["salam"];
+/**
+ * The lines that are really bent, for the size and the price: no blank line, no space at an end, one space
+ * between words, an accented letter as one letter. What nobody sees on the sign must never move its price:
+ * Enter after "Interya" took it from 1550 to 2600 DH (CON-277). A drawing's words are not drawn, so they do
+ * not count either.
+ */
+export function bentLines(p: Pick<NeonSpec, "text" | "image">): string[] {
+  const lines = p.image ? [] : p.text.normalize("NFC").split("\n").map((l) => l.replace(/[\p{Cf}\uFE0F]/gu, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  return lines.length ? lines : NO_WORDS;
+}
+
 /**
  * The second line's colour, when the sign really has two: two lines or more, a second colour that
  * differs from the first, letters (a drawing is one line) and not the colour-changing tube, which
@@ -127,7 +140,7 @@ export function pieceToQuery(p: PieceSpec): string {
  */
 export function neonSecondColor(p: NeonSpec): NeonColor | undefined {
   const c = p.color2;
-  return c && c !== p.color && p.color !== "rgb" && c !== "rgb" && !p.image && p.text.includes("\n") ? c : undefined;
+  return c && c !== p.color && p.color !== "rgb" && c !== "rgb" && !p.image && bentLines(p).length > 1 ? c : undefined;
 }
 
 /** the shape beside the words, when there is one: a drawing has none (CON-266) */
@@ -144,8 +157,8 @@ const ARABIC_NARROW = 0.5;
  * A shape beside the words takes the width of ICON_CHARS letters (CON-266).
  */
 function heightFor(p: NeonSpec, narrow: number, withIcon = true) {
-  const lines = p.text.split("\n").length;
-  const chars = Math.max(3, Math.max(...p.text.split("\n").map((l) => l.length))) * narrow + (withIcon && neonIcon(p) ? ICON_CHARS : 0);
+  const bent = bentLines(p), lines = bent.length;
+  const chars = Math.max(3, ...bent.map((l) => l.length)) * narrow + (withIcon && neonIcon(p) ? ICON_CHARS : 0);
   return Math.round(Math.min(p.width * 0.8, Math.max(18, (p.width / chars) * 1.6 * lines)) + 5);
 }
 
@@ -163,12 +176,13 @@ export function neonHeight(p: NeonSpec) {
  * rule means a sign's estimate does not change with its lettering (CON-260).
  */
 export function neonTubeM(p: NeonSpec) {
-  const letters = p.text.replace(/\s/g, "").length || 4;
+  const bent = bentLines(p);
+  const letters = bent.join("").replace(/\s/g, "").length;
   // reckoned without the shape too: a shape always adds its own tube, it never makes a sign cheaper
   // by leaving the letters less room (CON-266)
   const h = heightFor(p, 1, false) - 5;
   // a shape is about one line tall, and its outline is iconTube of its heights long
   const icon = neonIcon(p);
-  const shape = icon ? iconTube(icon) * Math.min(h, (h / p.text.split("\n").length) * 1.2) : 0;
+  const shape = icon ? iconTube(icon) * Math.min(h, (h / bent.length) * 1.2) : 0;
   return Math.max(1, (letters * h * 2.6 + shape) / 100);
 }
