@@ -58,6 +58,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:seo-copy` | What buyers and answer engines read (CON-283): category, product, create and photo pages have titles of 45–60 characters and descriptions of 120–155, the essentials text with the from price, questions that open by keyboard and match the FAQPage data, 44 px questions on phone, no sideways scroll |
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
