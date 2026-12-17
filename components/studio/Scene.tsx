@@ -140,14 +140,14 @@ const STILL: Kick = { id: 0, push: 0 };
  * A piece on the wall that is not in hand: drawn as it is, with no hand on it. A tap (not a
  * drag, which turns the room) puts it in hand.
  */
-function OtherOnWall({ o, view, resolution, hold, onPick }: { o: OtherView; view: View; resolution: number; hold: boolean; onPick: () => void }) {
+function OtherOnWall({ o, view, resolution, onPick }: { o: OtherView; view: View; resolution: number; onPick: () => void }) {
   const pick = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(); };
   if (o.mirror) {
     const m = o.mirror, d = daylight(view.hour);
     return (
       <group onClick={pick}>
         {spots(m).map((p, i) => (
-          <MirrorModel key={i} spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} holdReflection={hold} />
+          <MirrorModel key={i} spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} />
         ))}
       </group>
     );
@@ -672,7 +672,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           </>
         )}
         {others.map((o) => (
-          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} hold={q.reflectStatic} onPick={() => onPick?.(o.index)} />
+          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} onPick={() => onPick?.(o.index)} />
         ))}
         <ViewMove aim={aim} box={focus} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
