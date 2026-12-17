@@ -96,6 +96,43 @@ if (phone) {
   check(await b.ev("document.querySelector('.co-bar .btn').getBoundingClientRect().height >= 44"), `${tag}: the bar's button is a 44 px touch target`);
 }
 
+// a piece no longer sold (CON-106): marked in the cart and here, left out of the total, and in the
+// way of the order until it is removed
+const dead = { id: "dead", kind: "product", slug: "no-longer-sold", title: "Ancien miroir", detail: "80 cm", qty: 2, unit: 99999, estimate: false, madeToOrder: false, fragile: false };
+const put = (keep) => b.ev(`(() => { const k = 'interya-cart-v1'; const l = JSON.parse(localStorage.getItem(k) ?? '[]'); localStorage.setItem(k, JSON.stringify([...(${keep} ? l : []), ${JSON.stringify(dead)}])); return true; })()`);
+const gone = () => b.ev("document.querySelectorAll('.line[data-gone]').length");
+const total = await b.ev("document.querySelector('[data-total]').dataset.total");
+const sendBtn = phone ? ".co-bar .btn" : ".co-send";
+const basket = await b.ev("localStorage.getItem('interya-cart-v1')");
+await put(true);
+for (const [page, button] of [["panier", ".cart-sum .btn"], ["commande", sendBtn]]) {
+  await b.go(`${base}/${lang}/${page}`);
+  check((await gone()) === 1 && (await b.ev("document.querySelectorAll('.line').length")) === 2, `${tag} ${page}: the piece no longer sold is marked, the other is not`);
+  check(/Plus disponible|No longer available/.test(await text(".line-gone")), `${tag} ${page}: in words`);
+  check(!(await b.ev("/99.?999|199.?998/.test(document.querySelector('main, body').textContent)")), `${tag} ${page}: its old price is nowhere`);
+  check((await b.ev("(() => { const r = document.querySelector('.line-drop').getBoundingClientRect(); return Math.min(r.width, r.height); })()")) >= 44, `${tag} ${page}: its remove button is a 44 px touch target`);
+  check(!!(await text(".cart-sum .form-error, .checkout-sum .form-error")), `${tag} ${page}: the page says why the order waits`);
+  check(!(await b.ev("document.documentElement.scrollWidth > window.innerWidth + 1")), `${tag} ${page}: no sideways scroll`);
+  if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/${page}-${w}-${lang}.png`, { full: true });
+  const here = await b.url();
+  await b.click(button);
+  await sleep(400);
+  check((await b.url()) === here && (await b.ev("document.activeElement?.className.includes('line-drop')")), `${tag} ${page}: the order button takes the client to it (${await text(button)})`);
+}
+check((await b.ev("document.querySelector('[data-total]').dataset.total")) === total, `${tag}: the total is the other piece's alone`);
+await b.click(".line-drop");
+await sleep(400);
+check((await gone()) === 0 && !(await visible(".checkout-sum .form-error")) && (await b.ev(`document.querySelector(${JSON.stringify(sendBtn)}).type === 'submit'`)), `${tag}: once removed, the order can be sent`);
+// nothing else in the basket: the cart to clear, not a checkout for the delivery alone
+await put(false);
+await b.go(`${base}/${lang}/commande`);
+check((await gone()) === 1 && !(await visible(".checkout")), `${tag}: with only that piece, there is no form to fill`);
+await b.click(".line-drop");
+await sleep(400);
+check(await visible(".cart-empty"), `${tag}: and removing it leaves an empty order`);
+await b.ev(`localStorage.setItem('interya-cart-v1', ${JSON.stringify(basket)}); true`);
+await b.go(`${base}/${lang}/commande`);
+
 // an order paid another way than card (nothing leaves for CMI), with "remember" left on
 const name = lang === "fr" ? "Nadia Bennani" : "Sam Carter";
 await b.fill("input[name=name]", name);
