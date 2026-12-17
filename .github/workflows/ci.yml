@@ -12,6 +12,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      # the 3D room sets are served by the test site itself, from the cache below (CON-259)
+      NEXT_PUBLIC_ROOMS_BASE: /rooms/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +22,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The room sets (125 MB) come from GitHub's cache, not from the live Supabase storage:
+      # fetching them on every run used five times the free plan's egress (CON-259).
+      # download.mjs checks each file's SHA-256 and fetches only what the cache lacks,
+      # so a cache hit downloads nothing. The key changes when the published sets change.
+      - uses: actions/cache@v4
+        with:
+          path: public/rooms
+          key: rooms-${{ hashFiles('lib/roomFiles.json') }}
+      - run: node scripts/rooms/download.mjs
       # the same gate as on a laptop: lint, types, unit tests, admin capabilities and
       # colour tokens, Astryx theme, room size budget. One source of truth in package.json,
       # so a gate added there runs here too (CON-49).
@@ -63,6 +75,9 @@ jobs:
     name: database e2e
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      # room sets from the cache, never the live storage (see the "check" job, CON-259)
+      NEXT_PUBLIC_ROOMS_BASE: /rooms/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,6 +85,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: public/rooms
+          key: rooms-${{ hashFiles('lib/roomFiles.json') }}
+      - run: node scripts/rooms/download.mjs
       # The Supabase CLI is a dev dependency. Only the services the tests use are started.
       - name: Start local Supabase
         run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
@@ -121,6 +141,8 @@ jobs:
           # payment links: the page holds no e-mail or phone, Pay returns a form signed for CMI (CON-229)
           npm run e2e:paylinks
           npm run e2e:design
+          # several pieces on one wall: add, pick, keyboard, no overlap, undo, one cart line each (CON-32)
+          npm run e2e:several
           # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
           npm run e2e:promo
           # clicking anywhere on a row of an admin table opens the record (CON-132), at both

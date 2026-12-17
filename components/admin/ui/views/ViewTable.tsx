@@ -68,6 +68,7 @@ export function ViewTable<T>({
   select,
   selectable,
   sections,
+  keep,
 }: {
   nav: ViewNav;
   /** read by screen readers only, e.g. "Clients" */
@@ -79,6 +80,8 @@ export function ViewTable<T>({
   href: (row: T) => string | null;
   lang?: ViewLang;
   select?: RowSelect;
+  /** `rowKey` of a row that always shows, even past the first rows of a long section: the one just changed */
+  keep?: string;
   /** which rows get a box; every row when left out */
   selectable?: (row: T) => boolean;
   /** the rows cut into groups; `rows` still holds them all (the caption counts them) */
@@ -148,7 +151,8 @@ export function ViewTable<T>({
         </thead>
         {(sections ?? [{ key: "", title: null, rows }]).map((sec) => {
           const all = opened.has(sec.key) || sec.rows.length <= SECTION_ROWS + 10;
-          const shown = all ? sec.rows : sec.rows.slice(0, SECTION_ROWS);
+          const kept = all || !keep ? undefined : sec.rows.slice(SECTION_ROWS).find((r) => rowKey(r) === keep);
+          const shown = all ? sec.rows : [...sec.rows.slice(0, SECTION_ROWS), ...(kept ? [kept] : [])];
           return (
             <tbody key={sec.key} data-view-section={sections ? sec.key : undefined}>
               {sections && (

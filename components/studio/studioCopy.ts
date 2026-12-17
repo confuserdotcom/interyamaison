@@ -14,6 +14,15 @@ export const PL = {
     tabs: { label: "Étapes", piece: "Modèle", position: "Position", wall: "Mur", view: "Vue" },
     sheet: { more: "Agrandir le panneau", less: "Réduire le panneau" },
     cam: { legend: "Point de vue", views: { front: "De face", left: "Trois-quarts gauche", right: "Trois-quarts droite", fit: "Cadrer la pièce", reset: "Vue de départ" } },
+    many: {
+      title: "Sur ce mur", inHand: "en cours de réglage",
+      remove: (name: string) => `Retirer du mur : ${name}`,
+      add: "Ajouter une pièce", which: "Quelle pièce ajouter ?", cancel: "Annuler",
+      full: "Quatre pièces au plus sur un mur.",
+      noRoom: "Plus de place libre sur ce mur pour cette pièce : déplacez ou réduisez une autre pièce d’abord.",
+      hint: "Touchez une pièce dans la vue ou dans la liste pour la régler et la déplacer.",
+      total: (n: number) => `Les ${n} pièces du mur`, each: "Chaque pièce", order: "Commander ces pièces",
+    },
     pos: {
       align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
       x: "Depuis le centre", y: "Depuis le sol", snap: "Aimanter aux repères", keys: "Dans la vue 3D : flèches pour 1 cm, Maj + flèches pour 10 cm.",
@@ -38,6 +47,15 @@ export const PL = {
     tabs: { label: "Steps", piece: "Model", position: "Position", wall: "Wall", view: "View" },
     sheet: { more: "Open the panel further", less: "Make the panel smaller" },
     cam: { legend: "Viewpoint", views: { front: "Straight on", left: "Three-quarter left", right: "Three-quarter right", fit: "Fit the piece", reset: "Starting view" } },
+    many: {
+      title: "On this wall", inHand: "being set",
+      remove: (name: string) => `Take off the wall: ${name}`,
+      add: "Add a piece", which: "Which piece to add?", cancel: "Cancel",
+      full: "Four pieces at most on one wall.",
+      noRoom: "No free space left on this wall for that piece: move or shrink another piece first.",
+      hint: "Tap a piece in the view or in the list to set it and move it.",
+      total: (n: number) => `All ${n} pieces on the wall`, each: "Each piece", order: "Order these pieces",
+    },
     pos: {
       align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },
       x: "From the centre", y: "From the floor", snap: "Snap to guides", keys: "In the 3D view: arrows for 1 cm, Shift + arrows for 10 cm.",

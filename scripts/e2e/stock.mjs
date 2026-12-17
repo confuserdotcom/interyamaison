@@ -201,6 +201,14 @@ await s.go(`${base}/admin/stock/${glassId}`);
 const held = await text(s, "[data-reserved]");
 check(/^1,[01]\d? m²$/.test(held.trim()), `${tag} material: about 1,1 m² reserved for 2 × 1 m × 0,5 m (${held})`);
 check((await text(s, "[data-held]")).includes(number), `${tag} material: the order holding it is listed`);
+// CON-253: the page's one next step is a stock movement; on a phone it is in the one bar at the bottom
+const moveButtons = "[...document.querySelectorAll('[data-move-open]')].filter((e) => e.checkVisibility())";
+check((await s.ev(`${moveButtons}.length`)) === 1, `${tag} material: one "Mouvement" button`);
+if (w < 768) check(await s.ev(`(() => { const bar = document.querySelector('[data-sticky-action]'), r = bar.getBoundingClientRect(); return bar.contains(${moveButtons}[0]) && r.left === 0 && Math.round(r.bottom) === innerHeight && !document.querySelector('[data-nav="bar"]').checkVisibility(); })()`), `${tag} material: one bar at the bottom, in place of the tab bar`);
+await s.ev(`${moveButtons}[0].click()`);
+check(await s.wait(`!!document.querySelector('[data-move-for="${glassId}"][data-move-form="receive"]')`, 4000), `${tag} material: it opens the movement form`);
+await s.key("Escape");
+await s.wait(`!document.querySelector('[data-move-for="${glassId}"]')`, 4000);
 
 // by hand: screws for the order; then remove them
 const screws = ok(await svc.from("materials").insert({ name: `Vis inox ${run}`, kind: "fixing", unit: "piece", on_hand: 200, cost_c: 50 }).select("id").single()).id;

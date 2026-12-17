@@ -139,6 +139,22 @@ describe("ViewTable", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Traiter Youssef Amrani" }));
     expect(press).toHaveBeenCalledWith("c2");
   });
+
+  test("a long section stops at 50 rows, and still shows the row just changed", () => {
+    const many = Array.from({ length: 90 }, (_, i) => ({ id: `m${i}`, title: `Matériau ${i}` }));
+    const table = (keep?: string) => (
+      <ViewTable nav={nav()} caption="Stock" rows={many} rowKey={(m) => m.id} keep={keep} href={(m) => `/m/${m.id}`} columns={[{ key: "name", label: "Nom", cell: (m) => m.title }]} />
+    );
+    const { rerender } = render(table());
+    expect(screen.getAllByRole("link")).toHaveLength(50);
+    rerender(table("m80"));
+    expect(screen.getAllByRole("link")).toHaveLength(51);
+    expect(screen.getByRole("link", { name: "Matériau 80" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /39/ })).toBeInTheDocument();
+    // already among the first rows: not shown twice
+    rerender(table("m3"));
+    expect(screen.getAllByRole("link")).toHaveLength(50);
+  });
 });
 
 describe("ViewBoard", () => {
