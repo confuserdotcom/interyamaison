@@ -25,7 +25,6 @@ type Item = { t: string; d: string };
 export type Idea = { t: string; d: string; spec: Partial<MirrorSpec> };
 export type RoomPage = {
   title: string;
-  description: string;
   h1: string;
   lede: string;
   tips: Item[];
@@ -38,10 +37,9 @@ export const ideaSpec = (slug: RoomSlug, idea: Idea): MirrorSpec =>
 export const configLink = (lang: Locale, slug: RoomSlug, idea?: Idea) =>
   `/${lang}/configurateur?${toQuery(idea ? ideaSpec(slug, idea) : enterRoom(DEFAULT_SPEC, ROOM_OF[slug]))}`;
 
-const fr: { index: { title: string; description: string; h1: string; lede: string; open: string }; ui: Record<string, string>; rooms: Record<RoomSlug, RoomPage> } = {
+const fr: { index: { title: string; h1: string; lede: string; open: string }; ui: Record<string, string>; rooms: Record<RoomSlug, RoomPage> } = {
   index: {
     title: "Inspirations par pièce",
-    description: "Quel miroir pour quelle pièce : salle de bain, entrée, salon, chambre, bureau, salon de coiffure et commerces. Conseils de hauteur et idées à composer en 3D.",
     h1: "Un miroir pour chaque pièce",
     lede: "Chaque pièce a ses règles : la hauteur, la lumière, l’humidité, ce qu’on veut y voir. Choisissez la vôtre, on vous montre par où commencer.",
     open: "Voir la pièce",
@@ -70,7 +68,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
   rooms: {
     "salle-de-bain": {
       title: "Miroirs de salle de bain",
-      description: "Miroirs de salle de bain sur mesure à Oujda : rétroéclairés LED, anti-buée, ronds, organiques ou rectangulaires. Hauteur de pose et conseils.",
       h1: "Miroirs de salle de bain",
       lede: "Une pièce humide, une lumière souvent faible et un miroir qu’on regarde tous les jours de près. L’éclairage et l’anti-buée comptent autant que la forme.",
       tips: [
@@ -86,7 +83,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
     },
     entree: {
       title: "Miroirs d’entrée",
-      description: "Miroirs pour l’entrée et le couloir : arches au-dessus d’une console, miroirs sur pied pour se voir en entier. Conseils de taille et de hauteur.",
       h1: "Miroirs d’entrée",
       lede: "Le dernier regard avant de sortir, et la première impression en entrant. Un miroir agrandit un couloir étroit et renvoie la lumière de la porte.",
       tips: [
@@ -102,7 +98,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
     },
     salon: {
       title: "Miroirs et tableaux de salon",
-      description: "Miroirs et tableaux pour le salon : au-dessus du canapé ou du buffet, soleil, arches, séries. Comment choisir la taille et la hauteur.",
       h1: "Miroirs et tableaux de salon",
       lede: "Au-dessus du canapé, du buffet ou de la cheminée, c’est souvent la pièce qu’on remarque en premier. Elle donne la mesure du mur.",
       tips: [
@@ -118,7 +113,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
     },
     chambre: {
       title: "Miroirs de chambre",
-      description: "Miroirs de chambre : grand miroir sur pied, miroir de coiffeuse avec LED, arches. Conseils pour bien le placer.",
       h1: "Miroirs de chambre",
       lede: "Le grand miroir pour s’habiller, celui de la coiffeuse pour se préparer. Dans une chambre, il se fait discret le soir et utile le matin.",
       tips: [
@@ -134,7 +128,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
     },
     bureau: {
       title: "Miroirs de bureau",
-      description: "Miroirs pour le bureau et l’espace de travail : agrandir une petite pièce, apporter de la lumière, sans reflet gênant à l’écran.",
       h1: "Miroirs de bureau",
       lede: "Un petit bureau paraît plus grand, et plus clair, avec un miroir bien placé. Le tout est de le mettre là où il n’éblouit pas l’écran.",
       tips: [
@@ -150,7 +143,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
     },
     "salon-de-coiffure": {
       title: "Miroirs pour salon de coiffure",
-      description: "Miroirs de poste pour salons de coiffure et barbiers à Oujda : séries identiques, LED à lumière neutre, pose sur place.",
       h1: "Miroirs pour salon de coiffure",
       lede: "Chaque poste a son miroir, et tous doivent être identiques. La lumière doit montrer la vraie couleur des cheveux. On fabrique et on pose la série entière.",
       tips: [
@@ -166,7 +158,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
     },
     commerces: {
       title: "Miroirs pour commerces, cafés et cabinets",
-      description: "Miroirs et décors pour boutiques, cafés, hôtels et cabinets (dentaires, esthétiques) : formes sur mesure découpées à la CNC, logos, séries.",
       h1: "Boutiques, cafés et cabinets",
       lede: "Un miroir de cabine, une pièce signature derrière le comptoir, une forme à l’image du métier : en cabinet dentaire, on a déjà découpé des miroirs en forme de dent.",
       tips: [
@@ -186,7 +177,6 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
 const en: typeof fr = {
   index: {
     title: "Ideas by room",
-    description: "Which mirror for which room: bathroom, hallway, living room, bedroom, office, hair salon and shops. Height advice and ideas to compose in 3D.",
     h1: "A mirror for every room",
     lede: "Every room has its rules: the height, the light, the damp, what you want to see in it. Pick yours and we show you where to start.",
     open: "See the room",
@@ -215,7 +205,6 @@ const en: typeof fr = {
   rooms: {
     "salle-de-bain": {
       title: "Bathroom mirrors",
-      description: "Made-to-measure bathroom mirrors in Oujda: LED backlit, anti-fog, round, organic or rectangular. Fitting height and advice.",
       h1: "Bathroom mirrors",
       lede: "A damp room, often dim, and a mirror you look into closely every day. The lighting and the anti-fog matter as much as the shape.",
       tips: [
@@ -231,7 +220,6 @@ const en: typeof fr = {
     },
     entree: {
       title: "Hallway mirrors",
-      description: "Mirrors for the entrance and hallway: arches above a console table, standing mirrors to see yourself in full. Size and height advice.",
       h1: "Hallway mirrors",
       lede: "The last look before going out, and the first impression coming in. A mirror widens a narrow hallway and sends back the light from the door.",
       tips: [
@@ -247,7 +235,6 @@ const en: typeof fr = {
     },
     salon: {
       title: "Living room mirrors and art",
-      description: "Mirrors and framed art for the living room: above the sofa or sideboard, sunburst, arches, sets. How to choose the size and height.",
       h1: "Living room mirrors and art",
       lede: "Above the sofa, the sideboard or the fireplace, it is often the piece people notice first. It sets the scale of the wall.",
       tips: [
@@ -263,7 +250,6 @@ const en: typeof fr = {
     },
     chambre: {
       title: "Bedroom mirrors",
-      description: "Bedroom mirrors: tall standing mirrors, dressing-table mirrors with LEDs, arches. Advice on where to place them.",
       h1: "Bedroom mirrors",
       lede: "The tall mirror to get dressed, the dressing-table one to get ready. In a bedroom it stays quiet at night and useful in the morning.",
       tips: [
@@ -279,7 +265,6 @@ const en: typeof fr = {
     },
     bureau: {
       title: "Office mirrors",
-      description: "Mirrors for the office and workspace: make a small room bigger and brighter, without glare on the screen.",
       h1: "Office mirrors",
       lede: "A small office looks bigger, and brighter, with a well-placed mirror. The trick is to put it where it does not dazzle the screen.",
       tips: [
@@ -295,7 +280,6 @@ const en: typeof fr = {
     },
     "salon-de-coiffure": {
       title: "Hair salon mirrors",
-      description: "Station mirrors for hair salons and barbers in Oujda: identical series, neutral LED light, fitted on site.",
       h1: "Hair salon mirrors",
       lede: "Every station has its mirror, and they must all match. The light has to show the true colour of the hair. We make and fit the whole series.",
       tips: [
@@ -311,7 +295,6 @@ const en: typeof fr = {
     },
     commerces: {
       title: "Mirrors for shops, cafés and clinics",
-      description: "Mirrors and decor for shops, cafés, hotels and clinics (dental, beauty): custom shapes cut on the CNC, logos, series.",
       h1: "Shops, cafés and clinics",
       lede: "A fitting-room mirror, a signature piece behind the counter, a shape that speaks of the trade: for dental clinics we have already cut tooth-shaped mirrors.",
       tips: [

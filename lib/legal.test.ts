@@ -15,7 +15,7 @@ describe("legal pages", () => {
     for (const l of locales) {
       for (const id of legalDocIds) {
         const d = legalDocs[l][id];
-        const text = [d.title, d.description, d.h1, d.lede, ...d.sections.flatMap((s) => [s.h, ...s.p])];
+        const text = [d.title, d.h1, d.lede, ...d.sections.flatMap((s) => [s.h, ...s.p])];
         for (const t of text) {
           expect(t.trim()).not.toBe("");
           expect(t).not.toMatch(/null|undefined|TODO|XXX|à compléter|\[.*\]/i);

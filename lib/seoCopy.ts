@@ -3,6 +3,9 @@ import { mad as madRaw } from "./shop/order";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { Deal } from "./shop/promotions";
 import type { ShopSettings } from "./shop/settings";
+import type { LegalDocId } from "./legal";
+import type { PageId } from "./pages";
+import type { RoomSlug } from "./roomPages";
 import type { Locale } from "./site";
 
 /**
@@ -193,26 +196,37 @@ export function categorySeo(cat: CategoryId, f: CategoryFacts, s: Settings, lang
 }
 
 /**
- * A product's title as buyers search: "<kind> <name> — <finish or size>, Oujda". The brand is
- * added only while the title stays within 60 characters, the length search results show.
+ * A product's title as buyers search: "<kind> <name> — <finish or size>, Oujda | Interya", 45 to
+ * 60 characters, the length search results show. A short one says "made in Oujda"; a long one
+ * drops the brand first.
  */
 export function productTitle(p: Pick<Product, "name" | "kind" | "finishes" | "variants">, lang: Locale): string {
   const first = p.finishes?.[0]?.label[lang] ?? p.variants[0]?.label[lang];
   const detail = first ? ` — ${first.charAt(0).toLowerCase()}${first.slice(1)}` : "";
-  const t = `${p.kind[lang]} ${p.name}${detail}, Oujda`;
-  return t.length + " | Interya".length <= 60 ? `${t} | Interya` : t;
+  const t = `${p.kind[lang]} ${p.name}${detail}`;
+  const made = lang === "fr" ? "fait à Oujda" : "made in Oujda";
+  const options = [`${t}, Oujda | Interya`, `${t}, ${made} | Interya`, `${t}, Oujda`];
+  return options.find((o) => o.length >= 45 && o.length <= 60) ?? options.find((o) => o.length <= 60) ?? options[2];
 }
+
+/** what a short product description ends with, longest first: where to ask the atelier */
+const ASK: L<string[]> = {
+  fr: ["Une question ? L’atelier vous répond sur WhatsApp.", "Questions sur WhatsApp."],
+  en: ["Questions? The atelier answers on WhatsApp.", "Ask us on WhatsApp."],
+};
 
 /**
  * A product's search description, 120 to 155 characters: its own text, then the facts a buyer
- * weighs (from price, where and how fast it is made) when the text is short, cut on a word.
+ * weighs (from price, where and how fast it is made) when the text is short, then where to ask
+ * if it is still short; a long one is cut on a word.
  */
 export function productDescription(p: Pick<Product, "description" | "leadDays">, from: number, lang: Locale): string {
   const facts = lang === "fr"
     ? `Dès ${mad(from)}, fabriqué à Oujda en ${span(p.leadDays, "fr")} jours, livré dans tout le Maroc.`
     : `From ${mad(from, "en")}, made in Oujda in ${span(p.leadDays, "en")} days, delivered across Morocco.`;
   const own = p.description[lang].trim();
-  const text = own.length >= 120 ? own : `${own}${/[.!?…]$/.test(own) ? "" : "."} ${facts}`;
+  let text = own.length >= 120 ? own : `${own}${/[.!?…]$/.test(own) ? "" : "."} ${facts}`;
+  if (text.length < 120) text = ASK[lang].map((a) => `${text} ${a}`).find((x) => x.length <= 155) ?? text;
   if (text.length <= 155) return text;
   const cut = text.slice(0, 154);
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:]$/, "")}…`;
@@ -262,5 +276,112 @@ export const photoSeo: L<{ title: string; description: string; about: string; fa
       { q: "Does sending an image commit me to order?", a: "No. The atelier answers with a price and a lead time, and then you decide. Nothing is made without your yes." },
       { q: "Can you change the size or colour of the piece in my photo?", a: "Yes. The piece is remade to your size, and you pick the shape, frame or colour in the 3D configurator, with the price following." },
     ],
+  },
+};
+
+/** the pages that are not a category, a product, "create" or "photo" (CON-285) */
+export type SeoPage = "catalogue" | "conseil" | "configurateur" | "pieces" | "realisations" | "journal" | PageId | RoomSlug | LegalDocId;
+
+/**
+ * The search title and description of every other indexable page (CON-285): 45 to 60 and 120 to
+ * 155 characters, like the rest. Kept here rather than next to each page's text, so the lengths
+ * are checked in one place and a change to a page's text never cuts what search results show.
+ */
+export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>> = {
+  catalogue: {
+    fr: { title: "Catalogue déco murale : miroirs, néons, bois | Interya", description: "Miroirs, néons LED, murs en bois, papier peint et tableaux, faits dans notre atelier d’Oujda. Prix affichés, livrés partout au Maroc." },
+    en: { title: "Wall decor shop: mirrors, LED neon, wood walls | Interya", description: "Mirrors, LED neon, wood walls, wallpaper and art, made in our Oujda atelier. Prices shown on every piece, delivered anywhere in Morocco." },
+  },
+  conseil: {
+    fr: { title: "Quel miroir ou quelle déco choisir ? Conseil | Interya", description: "Trois questions sur votre pièce, votre mur et votre style, et l’atelier d’Oujda vous montre les miroirs et décors qui iront le mieux chez vous." },
+    en: { title: "Which mirror or wall decor suits your room? | Interya", description: "Three questions about your room, your wall and your style, and the Oujda atelier shows you the mirrors and decor that will work best at home." },
+  },
+  configurateur: {
+    fr: { title: "Configurateur 3D de miroir sur mesure, Oujda | Interya", description: "Composez votre miroir en 3D et placez-le dans une salle de bain, un salon ou un bureau : forme, dimensions, cadre, verre, LED, avec son prix." },
+    en: { title: "3D mirror configurator, made to measure in Oujda | Interya", description: "Design your mirror in 3D and place it in a bathroom, a living room or an office: shape, size, frame, glass and LED, with its price as you go." },
+  },
+  pieces: {
+    fr: { title: "Idées de miroirs et de déco murale par pièce | Interya", description: "Quel miroir pour quelle pièce : salle de bain, entrée, salon, chambre, bureau, salon de coiffure, commerces. Hauteurs, tailles et idées en 3D." },
+    en: { title: "Mirror and wall decor ideas, room by room | Interya", description: "Which mirror for which room: bathroom, hallway, living room, bedroom, office, hair salon and shops. Height advice and ideas to design in 3D." },
+  },
+  realisations: {
+    fr: { title: "Réalisations : miroirs et déco chez nos clients | Interya", description: "Miroirs, néons et pièces faits main dans notre atelier d’Oujda, photographiés chez nos clients avec leur accord. Des idées pour votre intérieur." },
+    en: { title: "Our work: mirrors and wall decor in clients’ homes | Interya", description: "Mirrors, neon signs and pieces handmade in our Oujda atelier, photographed in our clients’ homes with their agreement. Ideas for your own walls." },
+  },
+  journal: {
+    fr: { title: "Journal : conseils pour choisir et poser un miroir | Interya", description: "Les conseils de l’atelier Interya d’Oujda : à quelle hauteur poser un miroir, quelle lumière, quelle forme et quel cadre, pièce par pièce." },
+    en: { title: "Journal: advice on choosing and hanging a mirror | Interya", description: "Advice from the Interya atelier in Oujda: how high to hang a mirror, which light, which shape and which frame, room by room, in short answers." },
+  },
+  atelier: {
+    fr: { title: "L’atelier de miroirs et de déco Interya à Oujda | Interya", description: "L’atelier Interya à Oujda : comment nous mesurons, découpons, encadrons et posons chaque miroir, et qui fabrique vos pièces, du verre à la pose." },
+    en: { title: "The Interya mirror and wall decor atelier in Oujda", description: "The Interya atelier in Oujda: how we measure, cut, frame and hang every mirror, and who makes your pieces, from the glass to the fitting on your wall." },
+  },
+  "sur-mesure": {
+    fr: { title: "Miroirs sur mesure et découpe CNC à Oujda | Interya", description: "Formes libres, enseignes, panneaux décoratifs : envoyez votre dessin ou votre fichier, l’atelier d’Oujda le découpe à la machine et vous le livre." },
+    en: { title: "Made-to-measure mirrors and CNC cutting in Oujda | Interya", description: "Free-form mirrors, signs and decorative panels: send us your drawing or file, and the Oujda atelier cuts it on the machine and delivers it to you." },
+  },
+  professionnels: {
+    fr: { title: "Miroirs pour hôtels, salons de coiffure et cafés | Interya", description: "Miroirs et décoration pour hôtels, salons de coiffure, cafés, bureaux et architectes : séries identiques, prise de mesures et pose par l’atelier." },
+    en: { title: "Mirrors for hotels, hair salons and cafés | Interya", description: "Mirrors and decor for hotels, hair salons, cafés, offices and architects: identical series, on-site measuring and fitting by the Oujda atelier." },
+  },
+  showroom: {
+    fr: { title: "Showroom miroirs, cadres et néons à Oujda | Interya", description: "Le showroom Interya à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet de miroir ou de déco avec l’atelier." },
+    en: { title: "Mirror, frame and neon showroom in Oujda | Interya", description: "The Interya showroom in Oujda: see the frames, the glass and the light in person, and plan your mirror or wall decor project with the atelier." },
+  },
+  faq: {
+    fr: { title: "Questions fréquentes sur nos miroirs et décors | Interya", description: "Délais, livraison, pose, verre, LED, anti-buée, entretien et paiement : les réponses de l’atelier d’Oujda aux questions qu’on nous pose le plus." },
+    en: { title: "Mirror and wall decor questions, answered | Interya", description: "Lead times, delivery, fitting, glass, LED, anti-fog, care and payment: answers from the Oujda atelier to the questions we are asked most often." },
+  },
+  livraison: {
+    fr: { title: "Livraison au Maroc et pose de miroirs à Oujda | Interya", description: "Livraison partout au Maroc et pose à Oujda : comment votre pièce est emballée, quelles fixations pour votre mur, et ce qu’il faut préparer." },
+    en: { title: "Delivery across Morocco, mirror fitting in Oujda | Interya", description: "Delivery anywhere in Morocco and fitting in Oujda: how your piece is packed, which fixings suit your wall, and what to prepare before we arrive." },
+  },
+  entretien: {
+    fr: { title: "Entretenir un miroir, un cadre ou une LED | Interya", description: "Comment nettoyer et entretenir un miroir, un cadre en bois, en laiton ou en métal noir, l’éclairage LED et l’anti-buée : les gestes de l’atelier." },
+    en: { title: "How to care for mirrors, frames and LED lights | Interya", description: "How to clean and care for a mirror, a wooden, brass or black metal frame, LED lighting and anti-fog: the simple routine the atelier recommends." },
+  },
+  contact: {
+    fr: { title: "Contact et devis miroir sur mesure à Oujda | Interya", description: "Contacter l’atelier Interya à Oujda : téléphone, e-mail, WhatsApp, Instagram. Devis de miroir sur mesure, tableaux, découpe CNC, projets pros." },
+    en: { title: "Contact and made-to-measure mirror quotes, Oujda | Interya", description: "Contact the Interya atelier in Oujda: phone, email, Instagram, Facebook. Made-to-measure mirror quotes, framed art, CNC cutting, trade projects." },
+  },
+  "salle-de-bain": {
+    fr: { title: "Miroirs de salle de bain sur mesure, LED, Oujda | Interya", description: "Miroirs de salle de bain sur mesure à Oujda : rétroéclairés LED, anti-buée, ronds, organiques ou rectangulaires. Hauteur de pose et conseils." },
+    en: { title: "Bathroom mirrors made to measure, LED, in Oujda | Interya", description: "Made-to-measure bathroom mirrors from Oujda: LED backlit, anti-fog, round, organic or rectangular. How high to hang them, and what to choose." },
+  },
+  entree: {
+    fr: { title: "Miroirs d’entrée et de couloir sur mesure, Oujda | Interya", description: "Miroirs pour l’entrée et le couloir : arches au-dessus d’une console, miroirs sur pied pour se voir en entier. Conseils de taille et de hauteur." },
+    en: { title: "Hallway and entrance mirrors, made in Oujda | Interya", description: "Mirrors for the entrance and hallway: arches above a console table, standing mirrors to see yourself in full. Advice on the right size and height." },
+  },
+  salon: {
+    fr: { title: "Miroirs et tableaux de salon sur mesure, Oujda | Interya", description: "Miroirs et tableaux pour le salon : au-dessus du canapé ou du buffet, soleil, arches, séries. Comment choisir la taille et la hauteur de pose." },
+    en: { title: "Living room mirrors and wall art, made in Oujda | Interya", description: "Mirrors and framed art for the living room: above the sofa or sideboard, sunburst, arches, sets. How to choose the size and the hanging height." },
+  },
+  chambre: {
+    fr: { title: "Miroirs de chambre sur pied, LED ou arche, Oujda | Interya", description: "Miroirs de chambre : grand miroir sur pied, miroir de coiffeuse avec LED, arches. Où le placer, à quelle hauteur, et quelle taille choisir." },
+    en: { title: "Bedroom mirrors: standing, LED or arched, Oujda | Interya", description: "Bedroom mirrors: tall standing mirrors, dressing-table mirrors with LEDs, arches. Where to place them, how high to hang them, which size to pick." },
+  },
+  bureau: {
+    fr: { title: "Miroirs de bureau et d’espace de travail, Oujda | Interya", description: "Miroirs pour le bureau et l’espace de travail : agrandir une petite pièce, apporter de la lumière, sans reflet gênant sur l’écran de l’ordinateur." },
+    en: { title: "Office and workspace mirrors, made in Oujda | Interya", description: "Mirrors for the office and workspace: make a small room look bigger and brighter, without glare on your screen. Sizes, shapes and where to hang." },
+  },
+  "salon-de-coiffure": {
+    fr: { title: "Miroirs pour salon de coiffure et barbier, Oujda | Interya", description: "Miroirs de poste pour salons de coiffure et barbiers à Oujda : séries identiques, LED à lumière neutre, pose sur place par l’atelier Interya." },
+    en: { title: "Hair salon and barber mirrors, made in Oujda | Interya", description: "Station mirrors for hair salons and barbers in Oujda: identical series, neutral LED light for true colours, fitted on site by the Interya atelier." },
+  },
+  commerces: {
+    fr: { title: "Miroirs pour commerces, cafés et cabinets, Oujda | Interya", description: "Miroirs et décors pour boutiques, cafés, hôtels et cabinets (dentaires, esthétiques) : formes sur mesure découpées à la CNC, logos, séries." },
+    en: { title: "Mirrors for shops, cafés and clinics in Oujda | Interya", description: "Mirrors and decor for shops, cafés, hotels and clinics (dental, beauty): custom shapes cut on the CNC, logos and identical series for every room." },
+  },
+  "mentions-legales": {
+    fr: { title: "Mentions légales du site Interya, atelier d’Oujda", description: "Qui édite le site Interya, l’atelier de miroirs et de décoration murale d’Oujda, qui l’héberge, et comment nous joindre pour toute question." },
+    en: { title: "Legal notice for the Interya site, Oujda atelier", description: "Who publishes the site of Interya, the mirror and wall decor atelier in Oujda, who hosts it, and how to reach us with any question about it." },
+  },
+  confidentialite: {
+    fr: { title: "Politique de confidentialité et données | Interya", description: "Les données que nous recevons quand vous nous écrivez ou commandez, ce que nous en faisons, combien de temps, et vos droits selon la loi 09-08." },
+    en: { title: "Privacy policy: your data and your rights | Interya", description: "The data we receive when you write to us or order, what we do with it, how long we keep it, and your rights under Moroccan law 09-08." },
+  },
+  "conditions-de-vente": {
+    fr: { title: "Conditions générales de vente de l’atelier | Interya", description: "Devis, commande, paiement, acompte, délais, livraison, pose, retours et garantie : les conditions de vente de l’atelier Interya à Oujda." },
+    en: { title: "Terms of sale of the Interya atelier in Oujda", description: "Quotes, orders, payment, deposit, lead times, delivery, fitting, returns and warranty: the terms of sale of the Interya atelier in Oujda, Morocco." },
   },
 };

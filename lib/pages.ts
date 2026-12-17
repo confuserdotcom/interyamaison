@@ -90,8 +90,6 @@ const fr = {
   pages: {
     atelier: {
       title: "L’atelier",
-      seo: "L’atelier de miroirs Interya à Oujda",
-      description: "L’atelier Interya à Oujda : comment nous mesurons, découpons, finissons et posons chaque miroir.",
       h1: "L’atelier, à Oujda",
       lede: "Ici, on dessine, on découpe et on monte des miroirs, des supports et des tableaux. Pas de catalogue d’usine : chaque pièce est pensée pour un mur.",
       dayH: "Une journée à l’atelier",
@@ -111,8 +109,6 @@ const fr = {
     },
     "sur-mesure": {
       title: "Sur mesure & découpe CNC",
-      seo: "Miroirs sur mesure et découpe CNC à Oujda — Interya",
-      description: "Formes libres, enseignes, panneaux décoratifs : envoyez votre dessin ou votre fichier, l’atelier le découpe à la machine.",
       h1: "Votre forme, découpée à la machine",
       lede: "Une arche aux proportions précises, une enseigne pour votre boutique, un panneau ajouré : si ça se dessine, on peut sans doute le découper.",
       makeH: "Ce qu’on fabrique",
@@ -147,8 +143,6 @@ const fr = {
     },
     professionnels: {
       title: "Professionnels",
-      seo: "Miroirs pour hôtels, salons et cafés — Interya",
-      description: "Miroirs et décoration pour hôtels, salons de coiffure, cafés, bureaux et architectes : séries, prise de mesures et pose.",
       h1: "Pour les hôtels, salons et bureaux",
       lede: "Dix miroirs identiques pour un salon de coiffure, une enseigne pour un café, des chambres d’hôtel assorties : on travaille aussi en série, avec un seul interlocuteur du devis à la pose.",
       forH: "Avec qui on travaille",
@@ -172,8 +166,6 @@ const fr = {
     },
     showroom: {
       title: "Showroom",
-      seo: "Showroom miroirs et cadres à Oujda — Interya",
-      description: "Le showroom Interya à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet avec l’atelier.",
       h1: "Venez voir et toucher",
       lede: "Un écran ne rend ni le grain du noyer, ni la chaleur du laiton, ni la teinte d’un verre bronze. Au showroom, on choisit en vrai.",
       archH: "Passez sous l’arche",
@@ -195,8 +187,6 @@ const fr = {
     },
     faq: {
       title: "Questions fréquentes",
-      seo: "Questions fréquentes sur nos miroirs — Interya",
-      description: "Délais, livraison, pose, verre, LED, anti-buée, entretien et paiement : les réponses de l’atelier.",
       h1: "Vos questions",
       lede: "Les réponses aux questions qu’on nous pose le plus souvent. La vôtre n’y est pas ? Écrivez-nous.",
       groups: [
@@ -235,8 +225,6 @@ const fr = {
     },
     livraison: {
       title: "Livraison et pose",
-      seo: "Livraison au Maroc et pose à Oujda — Interya",
-      description: "Livraison partout au Maroc et pose à Oujda : emballage, fixations adaptées au mur, et ce qu’il faut préparer.",
       h1: "Livraison et pose",
       lede: "Un miroir voyage mal quand il est mal emballé, et tombe quand il est mal fixé. On s’occupe des deux.",
       blocks: [
@@ -254,8 +242,6 @@ const fr = {
     },
     entretien: {
       title: "Entretien",
-      seo: "Entretenir un miroir, un cadre, une LED — Interya",
-      description: "Comment entretenir un miroir, un cadre en bois, en laiton ou en métal noir, l’éclairage LED et l’anti-buée.",
       h1: "Prendre soin de vos pièces",
       lede: "Quelques gestes simples, et votre miroir garde son éclat pendant des années.",
       items: [
@@ -269,8 +255,6 @@ const fr = {
     },
     contact: {
       title: "Contact",
-      seo: "Contact et devis miroir sur mesure, Oujda — Interya",
-      description: "Contacter l’atelier Interya à Oujda : téléphone, e-mail, Instagram, Facebook. Devis miroir sur mesure, tableaux, découpe CNC, projets professionnels.",
       h1: "Écrire à l’atelier",
       lede: "Une question, une mesure, une photo de votre mur : dites-nous ce que vous avez en tête. On vous répond avec une proposition.",
       formH: "Votre demande",
@@ -381,8 +365,6 @@ const en: PagesDict = {
   pages: {
     atelier: {
       title: "The workshop",
-      seo: "The Interya mirror workshop in Oujda",
-      description: "The Interya workshop in Oujda: how we measure, cut, finish and hang every mirror.",
       h1: "The workshop, in Oujda",
       lede: "Here we draw, cut and assemble mirrors, stands and framed art. No factory catalogue: every piece is designed for a wall.",
       dayH: "A day at the workshop",
@@ -402,8 +384,6 @@ const en: PagesDict = {
     },
     "sur-mesure": {
       title: "Custom & CNC cutting",
-      seo: "Made-to-measure mirrors and CNC cutting — Interya",
-      description: "Free-form mirrors, signs, decorative panels: send us your drawing or file and the workshop cuts it on the machine.",
       h1: "Your shape, cut by machine",
       lede: "An arch in exact proportions, a sign for your shop, a pierced panel: if it can be drawn, we can most likely cut it.",
       makeH: "What we make",
@@ -438,8 +418,6 @@ const en: PagesDict = {
     },
     professionnels: {
       title: "For business",
-      seo: "Mirrors for hotels, salons and cafés — Interya",
-      description: "Mirrors and decoration for hotels, hair salons, cafés, offices and architects: series, on-site measuring and fitting.",
       h1: "For hotels, salons and offices",
       lede: "Ten identical mirrors for a hair salon, a sign for a café, matching hotel rooms: we also work in series, with one contact from quote to fitting.",
       forH: "Who we work with",
@@ -463,8 +441,6 @@ const en: PagesDict = {
     },
     showroom: {
       title: "Showroom",
-      seo: "Mirror and frame showroom in Oujda — Interya",
-      description: "The Interya showroom in Oujda: see frames, glass and light in person and plan your project with the workshop.",
       h1: "Come and see, come and touch",
       lede: "A screen shows neither the grain of walnut, nor the warmth of brass, nor the tint of bronze glass. At the showroom you choose in person.",
       archH: "Step through the arch",
@@ -486,8 +462,6 @@ const en: PagesDict = {
     },
     faq: {
       title: "Questions",
-      seo: "Mirror questions, answered — Interya",
-      description: "Lead times, delivery, fitting, glass, LED, anti-fog, care and payment: answers from the workshop.",
       h1: "Your questions",
       lede: "Answers to the questions we hear most. Yours is not here? Write to us.",
       groups: [
@@ -526,8 +500,6 @@ const en: PagesDict = {
     },
     livraison: {
       title: "Delivery and fitting",
-      seo: "Delivery across Morocco, fitting in Oujda — Interya",
-      description: "Delivery across Morocco and fitting in Oujda: packaging, fixings suited to the wall, and what to prepare.",
       h1: "Delivery and fitting",
       lede: "A badly packed mirror travels badly, and a badly fixed one falls. We take care of both.",
       blocks: [
@@ -545,8 +517,6 @@ const en: PagesDict = {
     },
     entretien: {
       title: "Care",
-      seo: "Caring for mirrors, frames and LEDs — Interya",
-      description: "How to care for a mirror, a wooden, brass or black metal frame, LED lighting and anti-fog.",
       h1: "Caring for your pieces",
       lede: "A few simple habits, and your mirror keeps its shine for years.",
       items: [
@@ -560,8 +530,6 @@ const en: PagesDict = {
     },
     contact: {
       title: "Contact",
-      seo: "Contact and mirror quotes, Oujda — Interya",
-      description: "Contact the Interya workshop in Oujda: phone, email, Instagram, Facebook. Made-to-measure mirror quotes, framed art, CNC cutting, trade projects.",
       h1: "Write to the workshop",
       lede: "A question, a measurement, a photo of your wall: tell us what you have in mind. We reply with a proposal.",
       formH: "Your request",
