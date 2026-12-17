@@ -7,7 +7,7 @@
 import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, toQuery } from "@/lib/mirror";
 import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
 import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
-import { type PieceSpec, neonTubeM, pieceToQuery } from "./pieces";
+import { type PieceSpec, neonSecondColor, neonTubeM, pieceToQuery } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
 export type Rates = {
@@ -32,7 +32,7 @@ export type Rates = {
     ledM: number;
     min: number;
   };
-  neon: { base: number; tubeM: number; rgbPct: number; cutPct: number; blackPct: number; outdoorPct: number; min: number };
+  neon: { base: number; tubeM: number; rgbPct: number; twoColorPct: number; cutPct: number; blackPct: number; outdoorPct: number; min: number };
   art: { printM2: number; paintedM2: number; frameM: number; min: number };
   wood: { slatsM2: number; screenM2: number; panelM2: number; walnutPct: number; ledM: number; min: number };
   wallpaper: { stockM2: number; customM2: number; hangingM2: number; min: number };
@@ -59,7 +59,7 @@ export const DEFAULT_RATES: Rates = {
     ledM: 140,
     min: 450,
   },
-  neon: { base: 450, tubeM: 290, rgbPct: 0.25, cutPct: 0.1, blackPct: 0.05, outdoorPct: 0.2, min: 690 },
+  neon: { base: 450, tubeM: 290, rgbPct: 0.25, twoColorPct: 0.1, cutPct: 0.1, blackPct: 0.05, outdoorPct: 0.2, min: 690 },
   art: { printM2: 1500, paintedM2: 3800, frameM: 180, min: 390 },
   wood: { slatsM2: 780, screenM2: 950, panelM2: 680, walnutPct: 0.15, ledM: 160, min: 590 },
   wallpaper: { stockM2: 75, customM2: 140, hangingM2: 45, min: 390 },
@@ -112,6 +112,8 @@ export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate 
       const tube = neonTubeM(p) * n.tubeM;
       let raw = n.base + tube;
       if (p.color === "rgb") raw *= 1 + n.rgbPct;
+      // a second colour is a second LED strip and its joins (CON-264, the owner's rule: +10 %)
+      if (neonSecondColor(p)) raw *= 1 + n.twoColorPct;
       if (p.backing === "cut") raw *= 1 + n.cutPct;
       if (p.backing === "black") raw *= 1 + n.blackPct;
       if (p.outdoor) raw *= 1 + n.outdoorPct;
@@ -191,7 +193,8 @@ const isMirror = (x: MirrorSpec | PieceSpec): x is MirrorSpec => !("kind" in x);
 /** the studio piece's size in cm: [width, height], height null when only the width counts */
 function studioSize(x: MirrorSpec | PieceSpec): [number, number | null] | null {
   if (isMirror(x)) return [x.width, x.height];
-  if (x.kind === "neon") return [x.width, null];
+  // a catalogue neon is one colour: a two-colour sign is made to measure and priced as one
+  if (x.kind === "neon") return neonSecondColor(x) ? null : [x.width, null];
   if (x.kind === "wallpaper") return null;
   return [x.width, x.height];
 }

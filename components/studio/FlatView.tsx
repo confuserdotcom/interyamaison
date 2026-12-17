@@ -5,7 +5,11 @@ import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
 import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
 import { NEON_FAMILY } from "@/components/neon/faces";
+import type { NeonIcon } from "@/lib/neon/icons";
 import { neonText } from "@/lib/neon/spacing";
+
+/** the shape beside a neon's words, as a character, for the flat picture shown without 3D */
+const ICON_GLYPH: Record<NeonIcon, string> = { heart: "♥", moon: "☾", star: "★", bolt: "⚡", crescent: "☪" };
 
 /**
  * The wall seen straight on, drawn flat: used when the device cannot show the 3D view
@@ -62,7 +66,7 @@ export function FlatView({ spec, piece, box, rot = 0, others = [], note }: { spe
             />
             {piece.kind === "neon" && (
               <text x={sx(box.x)} y={sy(box.y + box.h / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(box.h * 0.6, 40)} style={{ fontFamily: NEON_FAMILY[piece.font] }} fill={neonHex(piece.color)}>
-                {neonText(piece.font, piece.text.split("\n")[0])}
+                {piece.icon && piece.iconAt === "start" ? `${ICON_GLYPH[piece.icon]} ` : ""}{neonText(piece.font, piece.text.split("\n")[0])}{piece.icon && piece.iconAt !== "start" ? ` ${ICON_GLYPH[piece.icon]}` : ""}
               </text>
             )}
           </g>

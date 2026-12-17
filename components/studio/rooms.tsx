@@ -186,7 +186,7 @@ const WINDOWS: Record<WindowKind, { at: [number, number]; size: [number, number]
 };
 
 /** A painted plaster wall: the paint is the material colour, the plaster its texture. */
-function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
+export function Plaster({ w, h, color, at, ry = 0, shadow = true }: { w: number; h: number; color: string; at: V3; ry?: number; shadow?: boolean }) {
   const drawn = useSurface("plaster", w, h, 1.6);
   // the lime plaster scan, once here, gives the wall its trowel marks; the drawn grain stays as colour
   const scan = useShellScan("plaster", w / PLASTER_TILE, h / PLASTER_TILE);

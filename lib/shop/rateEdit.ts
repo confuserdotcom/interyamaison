@@ -62,6 +62,7 @@ const ROWS: [string, Unit, string, string][] = [
   ["neon.base", "dh", "Néon : forfait", "Neon: base price"],
   ["neon.tubeM", "dhM", "Néon : tube, par mètre", "Neon: tube, per metre"],
   ["neon.rgbPct", "pct", "Supplément couleurs RVB", "RGB colour surcharge"],
+  ["neon.twoColorPct", "pct", "Supplément deux couleurs", "Two-colour surcharge"],
   ["neon.cutPct", "pct", "Supplément support découpé", "Cut backing surcharge"],
   ["neon.blackPct", "pct", "Supplément support noir", "Black backing surcharge"],
   ["neon.outdoorPct", "pct", "Supplément extérieur", "Outdoor surcharge"],

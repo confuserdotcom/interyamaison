@@ -416,6 +416,85 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const c = await shot("neon-rgb-b");
   check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
 }
+// written on (CON-265): the words light letter by letter, so two moments of the sign differ
+{
+  await load("type=neon&color=pink&text=salam&fx=write&r=living", { moving: true });
+  await b.ev("window.scrollTo(0,0)");
+  // one writing cycle is 6.5 s and holds fully lit for 3.2 s: five moments 1.4 s apart always see it move
+  const frames = [];
+  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); }
+  const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
+  check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
+}
+// a shape beside the words (CON-266): picking one goes into the link and draws it
+{
+  await load("type=neon&color=pink&text=love&r=living");
+  await pickMoment("night");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const plain = await shot("neon-no-shape");
+  const heart = `[...document.querySelectorAll('.chip')].find(c=>c.textContent.trim()==='Cœur')`;
+  check(await b.ev(`!!${heart}`), "a neon offers shapes");
+  await clickEl(heart);
+  await b.still();
+  check((await query()).icon === "heart", `the shape goes into the link (icon ${(await query()).icon})`);
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const withHeart = await shot("neon-heart");
+  check(differ(plain, withHeart) > 0.3, `the heart is drawn beside the words (${differ(plain, withHeart).toFixed(2)})`);
+}
+// a sign for outdoor use, seen on a façade at dusk (CON-267): a view, the link stays the same
+{
+  await load("type=neon&color=pink&text=Open&out=1&r=living");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const room = await shot("neon-outdoor-room");
+  const before = await b.ev("location.search");
+  const sw = `[...document.querySelectorAll('.chip')].find(c=>/Voir sur une façade/.test(c.textContent))`;
+  check(await b.ev(`!!${sw}`), "an outdoor neon can be seen on a façade");
+  await clickEl(sw);
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const street = await shot("neon-facade");
+  check(differ(room, street) > 1, `the room gives way to a façade (${differ(room, street).toFixed(2)})`);
+  check((await b.ev("location.search")) === before, "the façade is a view: the link stays the same");
+  check(!(await b.ev(`!!document.querySelector('.studio-refine')`)), "no 'refining the room' on the façade");
+}
+// the light switch (CON-263): the sign shows switched off, and the link, so the order, does not change
+{
+  await load("type=neon&color=pink&text=salam&r=living");
+  await pickMoment("night");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const lit = await shot("neon-on");
+  const before = await b.ev("location.search");
+  const sw = `[...document.querySelectorAll('.chip')].find(c=>/éteint/.test(c.textContent))`;
+  check(await b.ev(`!!${sw}`), "a neon has a light switch");
+  await clickEl(sw);
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const dark = await shot("neon-off");
+  check(differ(lit, dark) > 0.5, `switched off, the sign and its glow go out (${differ(lit, dark).toFixed(2)})`);
+  check((await b.ev("location.search")) === before, "the switch is a view: the link stays the same");
+}
+// a second colour for the next line (CON-264): the switch turns it on, it goes into the link, the sign changes
+{
+  await load("type=neon&color=pink&text=Bonne%0Anuit&r=living");
+  await pickMoment("night");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const one = await shot("neon-one-colour");
+  const two = `[...document.querySelectorAll('.chip')].find(c=>/Une autre couleur/.test(c.textContent))`;
+  check(await b.ev(`!!${two}`), "a two-line neon offers a second colour");
+  await clickEl(two);
+  await b.still();
+  check((await query()).c2 === "white", `the second colour goes into the link (c2 ${(await query()).c2})`);
+  check(await b.ev(`!!document.querySelector('input[name^="ncolor2"]')`), "the next line has its own colour picker");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const both = await shot("neon-two-colours");
+  check(differ(one, both) > 0.3, `the next line changes colour (${differ(one, both).toFixed(2)})`);
+}
 // any neon colour: a typed code goes into the link, the sign changes, the nearest real tube is named,
 // and "use this tube" swaps to it; a brightness under full is kept in the link
 {
