@@ -4,6 +4,7 @@ import { type MirrorSpec, hasPanel, insetOutline, isOpen, outerOutline, shapeOut
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
 import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
+import { NEON_FAMILY } from "@/components/neon/faces";
 
 /**
  * The wall seen straight on, drawn flat: used when the device cannot show the 3D view
@@ -55,7 +56,7 @@ export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec
               stroke={piece.kind === "neon" ? neonHex(piece.color) : frame} strokeWidth={piece.kind === "neon" ? 2 : 3}
             />
             {piece.kind === "neon" && (
-              <text x={sx(box.x)} y={sy(box.y + box.h / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(box.h * 0.6, 40)} fill={neonHex(piece.color)}>
+              <text x={sx(box.x)} y={sy(box.y + box.h / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(box.h * 0.6, 40)} style={{ fontFamily: NEON_FAMILY[piece.font] }} fill={neonHex(piece.color)}>
                 {piece.text.split("\n")[0]}
               </text>
             )}

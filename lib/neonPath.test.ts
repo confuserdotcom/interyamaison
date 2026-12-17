@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simplify, strokeWidth, thin, trace, tubePaths } from "./neonPath";
+import { smooth, simplify, strokeWidth, thin, trace, tubePaths } from "./neonPath";
 
 /** a w×h mask with the pixels `on(x, y)` set */
 function mask(w: number, h: number, on: (x: number, y: number) => boolean) {
@@ -78,6 +78,19 @@ describe("tubePaths", () => {
     expect(total).toBeGreaterThan(70);
     expect(total).toBeLessThan(95);
   });
+  it("keeps the dots: an i has a stem and a dot, two Arabic points stay two", () => {
+    const W = 60, H = 60;
+    const disc = (cx: number, cy: number) => (x: number, y: number) => Math.hypot(x - cx, y - cy) <= 4;
+    const i = tubePaths(mask(W, H, (x, y) => (x >= 26 && x < 34 && y >= 24 && y < 54) || disc(30, 10)(x, y)), W, H, 8);
+    expect(i.length).toBe(2);
+    const dot = i.find((p) => p[0][1] < 18)!;
+    expect(dot.every(([x, y]) => Math.hypot(x - 30, y - 10) < 2)).toBe(true);
+    expect(tubePaths(mask(W, H, (x, y) => disc(15, 30)(x, y) || disc(45, 30)(x, y)), W, H, 8).length).toBe(2);
+  });
+  it("leaves a speck in a photographed drawing dark", () => {
+    const W = 60, H = 60;
+    expect(tubePaths(mask(W, H, (x, y) => (x >= 10 && x < 50 && y >= 36 && y < 44) || (x === 5 && y === 5)), W, H, 8).length).toBe(1);
+  });
   it("is empty for an empty mask", () => {
     expect(tubePaths(new Uint8Array(400), 20, 20, 4)).toEqual([]);
   });
@@ -90,5 +103,20 @@ describe("strokeWidth", () => {
     const sw = strokeWidth(m, thin(m, W, H));
     expect(sw).toBeGreaterThan(5);
     expect(sw).toBeLessThan(8);
+  });
+});
+
+describe("smooth", () => {
+  it("turns a staircase into a slope and leaves the ends where they are", () => {
+    const stairs: [number, number][] = Array.from({ length: 41 }, (_, i) => [i, Math.floor(i / 2)]);
+    const p = smooth(stairs, 4);
+    expect([p[0], p.at(-1)]).toEqual([stairs[0], stairs.at(-1)]);
+    const bend = (q: [number, number][]) => Math.max(...q.slice(1, -1).map(([, y], i) => Math.abs(q[i][1] - 2 * y + q[i + 2][1])));
+    expect(bend(p.slice(6, -6))).toBeLessThan(bend(stairs) / 3);
+  });
+  it("keeps a loop closed", () => {
+    const ring: [number, number][] = Array.from({ length: 41 }, (_, i) => [20 + 10 * Math.cos((i * Math.PI) / 20), 20 + 10 * Math.sin((i * Math.PI) / 20)]);
+    const p = smooth(ring, 3);
+    expect(p.at(-1)).toEqual(p[0]);
   });
 });

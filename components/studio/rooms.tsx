@@ -5,10 +5,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type DecorId, type FloorId, ROOMS, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
-import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
+import { type Daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
+import { DAY_LIGHT, LightCtx, type RoomLight } from "./roomLight";
+export { LightCtx, type RoomLight };
 import { LAMP_RAIL, TRIM } from "./lightPhoto";
 import { isTemplate, stationCopies } from "@/lib/stations";
 import { aside } from "@/lib/wallAside";
@@ -112,10 +114,6 @@ export function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s
   );
 }
 
-/** The light of the room's time of day, for what in it is lit: the lamps, the window, the ceiling. */
-export type RoomLight = { day: Daylight; sunAt: V3 };
-const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
-export const LightCtx = createContext<RoomLight>(DAY_LIGHT);
 /** how furnished the room is (lib/rooms.ts decorIds): bare draws no furniture, styled leaves out the set's "lived-" pieces */
 const DecorCtx = createContext<DecorId>("styled");
 
