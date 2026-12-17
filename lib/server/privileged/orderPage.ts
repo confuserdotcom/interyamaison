@@ -6,6 +6,8 @@ import type { CartLine, Totals } from "@/lib/shop/order";
 import { cToDh, orderTotals } from "@/lib/shop/orderMoney";
 import type { PaymentId } from "@/lib/shop/settings";
 import { supabaseService } from "@/lib/supabase/service";
+import { serviceConfigured } from "./configured";
+import { takeRate } from "./rateLimit";
 
 /*
  * The client's order page, /[lang]/commande/[ref] (CON-213). The visitor is not signed in: the
@@ -29,8 +31,6 @@ import { supabaseService } from "@/lib/supabase/service";
  */
 export const ORDER_PAGE_PER_HOUR = 60;
 
-const configured = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-
 /**
  * True when this visitor may open an order page now. Counted in the database
  * (`take_rate_limit`, shared by every server instance), keyed by the hashed address.
@@ -42,11 +42,7 @@ export async function orderPageAllowed(h: Headers): Promise<boolean> {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !secret) return true;
   try {
-    const { data, error } = await supabaseService().rpc("take_rate_limit", {
-      p_key: `order-page:${ipHash(clientIp(h), secret)}`, p_max: ORDER_PAGE_PER_HOUR, p_window: "1 hour",
-    });
-    if (error) throw new Error(error.message);
-    return data === true;
+    return await takeRate(`order-page:${ipHash(clientIp(h), secret)}`, ORDER_PAGE_PER_HOUR);
   } catch (e) {
     console.error("[order page] rate check failed, refusing:", e instanceof Error ? e.message : e);
     return false;
@@ -70,7 +66,7 @@ async function atelierOf(shopId: string): Promise<AtelierFacts | null> {
 export type PageOrder = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; paid: number; atelier: AtelierFacts | null };
 
 export async function readOrderForPage(ref: string): Promise<PageOrder | null> {
-  if (!configured()) return null;
+  if (!serviceConfigured()) return null;
   const { data } = await supabaseService().from("shop_orders")
     .select("id, ref, lines, subtotal_c, delivery_c, total_c, deposit_c, paid_c, has_estimate, payment_method, customer_name, city, created_at")
     .eq("ref", ref).maybeSingle();
@@ -88,7 +84,7 @@ export async function readOrderForPage(ref: string): Promise<PageOrder | null> {
 export type CardPayment = { totalC: number; depositC: number; paidC: number; payment: PaymentId; name: string; email: string | null; phone: string };
 
 export async function readCardPayment(ref: string): Promise<CardPayment | null> {
-  if (!configured()) return null;
+  if (!serviceConfigured()) return null;
   const { data } = await supabaseService().from("shop_orders")
     .select("id, total_c, deposit_c, paid_c, payment_method, customer_name, email, phone, created_at")
     .eq("ref", ref).maybeSingle();

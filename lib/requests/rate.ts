@@ -1,5 +1,5 @@
 import { ipHash, clientIp } from "@/lib/requests/submit";
-import { supabaseService } from "@/lib/supabase/service";
+import { checkFormRate } from "@/lib/server/privileged/rateLimit";
 
 /**
  * The answer of a rate-limit function (order_rate, lead_rate): "limited" when the
@@ -23,7 +23,7 @@ export async function overLimit(fn: "order_rate" | "lead_rate", forwarded: strin
   const ip = clientIp(forwarded);
   let error: { message?: string } | null;
   try {
-    ({ error } = await supabaseService().rpc(fn, { p_ip_hash: ip ? ipHash(ip, key) : undefined }));
+    error = await checkFormRate(fn, ip ? ipHash(ip, key) : undefined);
   } catch (e) {
     error = { message: e instanceof Error ? e.message : String(e) };
   }

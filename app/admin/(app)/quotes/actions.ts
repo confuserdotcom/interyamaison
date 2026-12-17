@@ -19,10 +19,10 @@ import { sentDesign } from "@/lib/requests/sentDesign";
 import { type QuoteSums, designLine, parseLines, quoteSums } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
 import { type Measure, measureLines } from "@/lib/visits/plan";
-import { supabaseService } from "@/lib/supabase/service";
+import { logEmail } from "@/lib/server/privileged/serviceLog";
 import { sendStageUpdate } from "@/lib/track/send";
 import { quoteFile } from "./pdf";
-import { reserveByNumber } from "@/lib/stock/reserve";
+import { reserveByNumber } from "@/lib/server/privileged/stock";
 
 export type ActState = { seq: number; ok?: string; error?: string };
 
@@ -159,15 +159,13 @@ export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
   if (x.q.status !== "draft" && x.q.status !== "sent") return { seq, error: refusal({ message: "not_draft" }, formatMAD) };
   const sender = emailSender();
   if (!sender) return { seq, error: fr("Les e-mails ne sont pas encore branchés sur ce site.") };
-  const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
-    supabaseService().from("integration_events").insert({ service: "email", direction: "out", kind: "quote", ...row });
   try {
     const [{ email: replyTo }, pdf] = await Promise.all([getBusiness(), quoteFile(x.sb, { id: x.q.id })]);
     if (!pdf) return { seq, error: fr("Le PDF du devis n'a pas pu être fait. Réessayez.") };
     const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo, attachments: [{ filename: pdf.name, content: pdf.data }] });
-    await log({ ok: true, external_id: id, detail: { quote: x.q.number, by: me.id } });
+    await logEmail({ kind: "quote", ok: true, external_id: id, detail: { quote: x.q.number, by: me.id } });
   } catch (e) {
-    await log({ ok: false, detail: { quote: x.q.number, message: String(e).slice(0, 500) } });
+    await logEmail({ kind: "quote", ok: false, detail: { quote: x.q.number, message: String(e).slice(0, 500) } });
     return { seq, error: fr("L'e-mail n'est pas parti. Le détail est dans Réglages, Services externes.") };
   }
   const { error } = await x.sb.rpc("send_quote", { p_id: x.q.id, p_version: version, p_channel: "email" });

@@ -26,6 +26,39 @@ From `../perf/2026-11-26-redesign.md`:
 | Room set, full plus probe | 5 MB | `scripts/rooms/budget.mjs`, in `npm run check` |
 | Room set, lite | 1.5 MB | same |
 
+## Tests and CI (CON-103)
+
+Measured on 2026-12-17. No target or threshold yet.
+
+**Unit tests over `lib/`**, with `npm run test:coverage`: 83.9 % of lines (6225 of 7418), 76.1 % of branches (6181 of 8123), 278 files, 42 of them never run. This counts the unit tests only; the database tests (`npm run test:db`) and the browser tests run more code and are not in it.
+
+The ten least-covered files of `lib/shop`, `lib/auth`, `lib/admin/permissions` and `lib/payments`:
+
+| File | Lines | Branches |
+|---|---|---|
+| `lib/shop/data.ts` | 0 % (0/53) | 0 % (0/44) |
+| `lib/shop/copy.ts` | 7.69 % (3/39) | 0 % (0/4) |
+| `lib/auth/session.ts` | 11.11 % (3/27) | 0 % (0/22) |
+| `lib/shop/order.ts` | 90.38 % (47/52) | 72.97 % (54/74) |
+| `lib/admin/permissions/matrix.ts` | 92.85 % (13/14) | 80 % (8/10) |
+| `lib/shop/images.ts` | 98.79 % (82/83) | 94.69 % (125/132) |
+| `lib/shop/pricing.ts` | 99.26 % (135/136) | 91.57 % (174/190) |
+| `lib/shop/storeOrder.ts` | 100 % (13/13) | 65.38 % (17/26) |
+| `lib/shop/catalog.ts` | 100 % (26/26) | 71.42 % (15/21) |
+| `lib/payments/cmi.ts` | 100 % (23/23) | 78.57 % (33/42) |
+
+`data.ts` and `session.ts` talk to the database, and `copy.ts` is wording, so unit tests hardly touch them.
+
+**CI**, with `node scripts/ci-times.mjs`:
+
+| | Median | Slowest |
+|---|---|---|
+| `check` job | 24.4 min | 38.9 min |
+| `database e2e` job | 36.3 min | 46.7 min |
+| Runs that failed, then passed on a re-run of the same commit | 36 of 398 (9 %), 2026-12-04 to 2026-12-17 | |
+
+Times are the green jobs of the last 50 finished runs. The re-run figure leaves out runs stopped by a newer push, and counts only failures somebody re-ran, so the real share can be higher.
+
 ## Nightly browser run (tier 3)
 
 `.github/workflows/nightly.yml` writes each script's minutes and result to the run's summary. The first 14 nights go here (CON-102); a script green on all 14 is proposed for the pull request job.
