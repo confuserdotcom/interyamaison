@@ -2,6 +2,7 @@
 
 import type { RootState } from "@react-three/fiber";
 import * as THREE from "three";
+import { GAIN, STRAIGHT_LIGHT } from "./addedLight";
 import { type Sample, glow, halton, samplesFor, schedule } from "@/lib/photoLights";
 
 /** a mirror in the view (MirrorGlass.tsx adds itself): how to redraw its reflection, as every pass changes the light in it, and what shows it */
@@ -90,6 +91,11 @@ function stage(scene: THREE.Scene, map: number) {
     if (o.name === TRIM) { trims.push(o); set(o, "castShadow", true); }
     for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.Material[]) {
       if (m.blending === THREE.MultiplyBlending) set(o, "visible", false);
+      // on a weak device LED and neon light is mixed for the screen; the photo adds light up before its tone curve
+      if (m.name === STRAIGHT_LIGHT && m instanceof THREE.MeshBasicMaterial) {
+        set(m, "blending", THREE.AdditiveBlending as THREE.Blending);
+        set(m, "color", m.color.clone().multiplyScalar(1 / GAIN));
+      }
       if (!(m instanceof THREE.MeshStandardMaterial)) continue;
       // furniture sets stay out of the live shadow map to save draw calls; here everything solid casts,
       // except the room's own shell, or no light would get in

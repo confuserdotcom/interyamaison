@@ -1,4 +1,6 @@
 import { adminT } from "@/lib/admin/lang-server";
+import { studioQuery } from "@/lib/design/orderLine";
+import { designLink } from "@/lib/requests/design";
 import { formatMAD } from "@/lib/money";
 import { LINE_KIND, type LineKind } from "@/lib/quotes/labels";
 import { type Line, lineTotal, totals } from "@/lib/quotes/lines";
@@ -16,6 +18,7 @@ export async function QuoteDoc({ lines, depositPct, deposit, total }: { lines: L
               <strong>{l.label}</strong>
               {l.kind !== "item" && !l.label.toLowerCase().startsWith(LINE_KIND[l.kind as LineKind].toLowerCase()) && <span className="pill">{t(LINE_KIND[l.kind as LineKind])}</span>}
               {l.detail && <span className="qline-detail">{l.detail}</span>}
+              {studioQuery(l.design) && <a className="link" href={designLink(studioQuery(l.design)!)} target="_blank" rel="noopener" data-open-3d>{t("Ouvrir en 3D")}</a>}
             </div>
             <div className="qline-money">
               <strong>{formatMAD(lineTotal(l))}</strong>

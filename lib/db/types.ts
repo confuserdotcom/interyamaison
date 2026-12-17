@@ -331,6 +331,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"design_versions": {
+                  Row: {
+                    "created_at": string,"design_id": string,"document": Json,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"design_id": string,"document": Json,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"design_id"?: string,"document"?: Json,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "design_versions_design_id_fkey"
+      columns: ["design_id"]
+isOneToOne: false
+      referencedRelation: "designs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"designs": {
                   Row: {
                     "contact": string | null,"created_at": string,"document": Json,"id": string,"token": string,"updated_at": string
@@ -1313,14 +1333,14 @@ isOneToOne: false
                   ]
                 },"requests": {
                   Row: {
-                    "assigned_to": string | null,"city": string | null,"client_id": string,"created_at": string,"brief": Json | null,"design": Json | null,"duplicate_of": string | null,"first_reply_at": string | null,"id": string,"lang": string,"message": string | null,"number": string,"reply_by": string | null,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                    "assigned_to": string | null,"city": string | null,"client_id": string,"created_at": string,"brief": Json | null,"design": Json | null,"design_id": string | null,"design_version": number | null,"duplicate_of": string | null,"first_reply_at": string | null,"id": string,"lang": string,"message": string | null,"number": string,"reply_by": string | null,"source": Database["public"]['Enums']["request_source"],"status": Database["public"]['Enums']["request_status"],"topic": string | null,"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_to"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"brief"?: Json | null,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number": string,"reply_by"?: string | null,"source": Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id": string,"created_at"?: string,"brief"?: Json | null,"design"?: Json | null,"design_id"?: string | null,"design_version"?: number | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number": string,"reply_by"?: string | null,"source": Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "assigned_to"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"brief"?: Json | null,"design"?: Json | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number"?: string,"reply_by"?: string | null,"source"?: Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "assigned_to"?: string | null,"city"?: string | null,"client_id"?: string,"created_at"?: string,"brief"?: Json | null,"design"?: Json | null,"design_id"?: string | null,"design_version"?: number | null,"duplicate_of"?: string | null,"first_reply_at"?: string | null,"id"?: string,"lang"?: string,"message"?: string | null,"number"?: string,"reply_by"?: string | null,"source"?: Database["public"]['Enums']["request_source"],"status"?: Database["public"]['Enums']["request_status"],"topic"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {

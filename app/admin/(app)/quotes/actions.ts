@@ -14,6 +14,8 @@ import { formatMAD } from "@/lib/money";
 import { designRows } from "@/lib/requests/design";
 import { textToHtml } from "@/lib/requests/templates";
 import { type Channel, CHANNEL, refusal } from "@/lib/quotes/labels";
+import { quoteLines } from "@/lib/quotes/fromDesign";
+import { sentDesign } from "@/lib/requests/sentDesign";
 import { type QuoteSums, designLine, parseLines, quoteSums } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
 import { type Measure, measureLines } from "@/lib/visits/plan";
@@ -66,11 +68,14 @@ export async function newQuote(f: FormData): Promise<void> {
   let lines: unknown[] = [];
   let back = `/admin/clients/${client}`;
   if (UUID.test(request)) {
-    const { data: r } = await sb.from("requests").select("number, design").eq("id", request).maybeSingle();
+    const { data: r } = await sb.from("requests").select("number, design, design_id, design_version").eq("id", request).maybeSingle();
     if (!r) redirect("/admin/requests");
     back = `/admin/requests/${r.number}`;
     const d = r.design as { v: number; spec?: MirrorSpec } | null;
-    if (d?.spec) lines = [designLine(designRows(d.spec), d, d.spec.qty)];
+    // what the client designed, each piece on its line; a request from before CON-21 holds one mirror
+    const wall = await sentDesign(sb, r);
+    if (wall) lines = quoteLines(wall);
+    else if (d?.spec) lines = [designLine(designRows(d.spec), d, d.spec.qty)];
     else {
       // no design: the sizes taken on the wall at the last measure visit, each with its price to set
       const { data: v } = await sb.from("appointments").select("measures").eq("request_id", request).eq("kind", "measure").eq("status", "done")

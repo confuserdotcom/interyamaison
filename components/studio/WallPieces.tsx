@@ -1,29 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { DesignItem } from "@/lib/design/document";
-import { isRound } from "@/lib/mirror";
 import { MAX_PIECES } from "@/lib/placement";
-import { type Locale, dicts, shapeName } from "@/lib/site";
+import { itemName } from "@/lib/design/words";
+import type { Locale } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
 import { KINDS, type Kind, PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
-
-/** a piece on the wall in a few words, the same in the list, the summary and the cart: "Néon « salam »", "Tableau 60 × 80 cm" */
-export function itemName(item: DesignItem, lang: Locale): string {
-  const p = item.piece;
-  const type = shopCopy[lang].studio.types[p.kind];
-  switch (p.kind) {
-    case "mirror": {
-      const shape = shapeName(dicts[lang], p.shape).toLowerCase();
-      const size = isRound(p.shape) ? `Ø ${p.width} cm` : `${p.width} × ${p.height} cm`;
-      return `${type} ${shape}, ${size}${p.qty > 1 ? ` (× ${p.qty})` : ""}`;
-    }
-    case "neon": return `${type} « ${p.image ? PL[lang].neon.drawing : p.text.replace(/\n/g, " / ")} »`;
-    case "art": case "wood": return `${type} ${p.width} × ${p.height} cm`;
-    case "wallpaper": return `${type}, ${PL[lang].paper.patterns[p.pattern].toLowerCase()}`;
-  }
-}
 
 /**
  * Several pieces on one wall (CON-32): the list of what hangs on it, the piece in hand marked,

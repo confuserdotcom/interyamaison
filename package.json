@@ -56,6 +56,8 @@
     "e2e:quotes-view": "npm run db:seed-users && node scripts/e2e/quotes-view.mjs http://localhost:3112 1440 900 fr && npm run db:seed-users && node scripts/e2e/quotes-view.mjs http://localhost:3112 390 844 en",
     "e2e:promo": "node scripts/e2e/promotions.mjs http://localhost:3112 1440 900 && node scripts/e2e/promotions.mjs http://localhost:3112 390 844",
     "e2e:design": "node scripts/e2e/design-save.mjs http://localhost:3112 1440 900 && node scripts/e2e/design-save.mjs http://localhost:3112 390 844",
+    "e2e:design-order": "npm run db:seed-users && node scripts/e2e/design-order.mjs http://localhost:3112 1440 900 && node scripts/e2e/design-order.mjs http://localhost:3112 390 844",
+    "e2e:design-quote": "npm run db:seed-users && node scripts/e2e/design-quote.mjs http://localhost:3112 1440 900 && node scripts/e2e/design-quote.mjs http://localhost:3112 390 844",
     "e2e:order-due": "node scripts/e2e/order-due.mjs http://localhost:3112 1440 900 && node scripts/e2e/order-due.mjs http://localhost:3112 390 844",
     "e2e:order-paid": "node scripts/e2e/order-paid.mjs http://localhost:3112 1440 900 && node scripts/e2e/order-paid.mjs http://localhost:3112 390 844",
     "e2e:bridge": "npm run db:seed-users && node scripts/e2e/bridge.mjs http://localhost:3112 1440 900 && node scripts/e2e/bridge.mjs http://localhost:3112 390 844",

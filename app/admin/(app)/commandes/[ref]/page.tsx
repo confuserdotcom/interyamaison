@@ -9,6 +9,7 @@ import { can } from "@/lib/admin/permissions/matrix";
 import { ORDER_STATUS, PAYMENT_LABEL, customerWhatsApp } from "@/lib/admin/orders";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
+import { studioQuery } from "@/lib/design/orderLine";
 import type { CartLine } from "@/lib/shop/order";
 import { formatMAD } from "@/lib/money";
 import { dhToC } from "@/lib/shop/orderMoney";
@@ -93,7 +94,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                 <span className="who">
                   <strong>{l.qty} × {l.title}</strong>
                   <span className="meta">{l.detail}</span>
-                  {l.config && <a className="link" href={`/${o.lang}/configurateur?${l.config.query}`} target="_blank" rel="noopener">{t("Ouvrir en 3D")}</a>}
+                  {studioQuery(l) && <a className="link" href={`/${o.lang}/configurateur?${studioQuery(l)}`} target="_blank" rel="noopener" data-open-3d>{t("Ouvrir en 3D")}</a>}
                   {photoRef(l.upload) && <a className="link" href={photoRef(l.upload)!} target="_blank" rel="noopener noreferrer">{t("Image du client")}</a>}
                 </span>
                 <span className="row">{l.estimate && <span className="pill">{t("Estimation")}</span>}<strong>{formatMAD(dhToC(l.unit * l.qty))}</strong></span>

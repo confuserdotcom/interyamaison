@@ -60,6 +60,17 @@ describe("convert_shop_order", () => {
     expect(ev).toEqual([expect.objectContaining({ kind: "created", meta: expect.objectContaining({ shop_order: so.ref }) })]);
   });
 
+  test("the design on a web line goes to the atelier item, and changes no amount (CON-20)", async () => {
+    const design = { v: 1, room: "salon", items: [{ piece: { kind: "neon" }, at: { x: 40, y: 170 }, rot: 0 }, { piece: { kind: "mirror", custom: null }, at: null, rot: 0 }] };
+    const so = await shopOrder({ lines: [{ ...custom, design }, product] });
+    const number = ok(await convert(s, so)) as string;
+    const o = ok(await s.from("orders").select("id, agreed_c").eq("number", number).single());
+    const items = ok(await s.from("order_items").select("design, unit_c").eq("order_id", o.id).order("position"));
+    expect(items[0]).toEqual({ design: expect.objectContaining({ config: custom.config, design }), unit_c: 180000 });
+    expect(items[1].design).not.toHaveProperty("design");
+    expect(o.agreed_c).toBe(425000);
+  });
+
   test("a second call returns the same atelier order and creates nothing", async () => {
     const so = await shopOrder();
     const a = ok(await convert(s, so));

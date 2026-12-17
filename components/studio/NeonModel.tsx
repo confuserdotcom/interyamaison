@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddedLight } from "./addedLight";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -141,20 +142,23 @@ function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: 
   const m = ([x, y]: P2): P2 => [(x / px.w - 0.5) * w, (0.5 - y / px.h) * h];
   const lines = paths.map((p) => p.map(m));
 
-  // the light each line throws on the wall: the first line's in red, the rest's in green
+  // the light each group of tubes throws on the wall, kept as a texture of its own: one, or two on a
+  // two-colour sign
   const gw = w + 2 * REACH, gh = h + 2 * REACH;
-  const [glow, glow2] = groups.map((g) => (g.length ? wallGlow(g.map((p) => p.map(m)), gw, gh) : null));
-  const size = (glow ?? glow2)!;
-  const half = new Uint16Array(size.w * size.h * 4), one = THREE.DataUtils.toHalfFloat(1);
-  const at = (gl: typeof glow, i: number) => THREE.DataUtils.toHalfFloat(gl ? Math.min(4, gl.data[i]) : 0);
-  for (let y = 0; y < size.h; y++) for (let x = 0; x < size.w; x++) {
-    // a data texture starts at the bottom row
-    const i = (size.h - 1 - y) * size.w + x, o = (y * size.w + x) * 4;
-    half[o] = at(glow, i); half[o + 1] = at(glow2, i); half[o + 2] = 0; half[o + 3] = one;
-  }
-  const glowSize = size;
-  const light = new THREE.DataTexture(half, glowSize.w, glowSize.h, THREE.RGBAFormat, THREE.HalfFloatType);
-  light.minFilter = light.magFilter = THREE.LinearFilter; light.needsUpdate = true;
+  const cast = (group: P2[][]) => {
+    if (!group.length) return null;
+    const glow = wallGlow(group.map((p) => p.map(m)), gw, gh);
+    const half = new Uint16Array(glow.w * glow.h * 4), one = THREE.DataUtils.toHalfFloat(1);
+    for (let y = 0; y < glow.h; y++) for (let x = 0; x < glow.w; x++) {
+      // a data texture starts at the bottom row
+      const v = THREE.DataUtils.toHalfFloat(Math.min(4, glow.data[(glow.h - 1 - y) * glow.w + x])), o = (y * glow.w + x) * 4;
+      half[o] = half[o + 1] = half[o + 2] = v; half[o + 3] = one;
+    }
+    const t = new THREE.DataTexture(half, glow.w, glow.h, THREE.RGBAFormat, THREE.HalfFloatType);
+    t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  };
+  const light = cast(groups[0]), light2 = cast(groups[1]);
 
   // the plate: cut round the words, or a rectangle with eased corners
   const shape = new THREE.Shape();
@@ -197,8 +201,8 @@ function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: 
   glints.setAttribute("seed", new THREE.Float32BufferAttribute(seeds, 2));
 
   return {
-    tubes, light, plate, fixings, glints, gw, gh, foot,
-    dispose() { tubes.dispose(); light.dispose(); plate.dispose(); fixings.dispose(); glints.dispose(); },
+    tubes, light, light2, plate, fixings, glints, gw, gh, foot,
+    dispose() { tubes.dispose(); light?.dispose(); light2?.dispose(); plate.dispose(); fixings.dispose(); glints.dispose(); },
   };
 }
 
@@ -266,18 +270,6 @@ const GLINT_FRAG = `
     #include <colorspace_fragment>
   }`;
 
-/** the light on the wall: red is the first line's glow, green the rest's, each in its own colour */
-const WALL_VERT = `
-  varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const WALL_FRAG = `
-  uniform sampler2D map; uniform vec3 uC1; uniform vec3 uC2; varying vec2 vUv;
-  void main() {
-    vec4 t = texture2D(map, vUv);
-    gl_FragColor = vec4(t.r * uC1 + t.g * uC2, 1.0);
-    #include <colorspace_fragment>
-  }`;
-
 const still = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** an LED neon sign: lit tubes on a plate, off the wall, with the light they throw on it (CON-218, CON-260) */
@@ -295,6 +287,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
 
   const dayLamps = useContext(LightCtx).day.lamps;
   const off = useContext(SignsOff);
+  const added = useAddedLight();
   const rgb = p.color === "rgb";
   const hex = neonHex(p.color);
   // the dimmer: 100 % is full light
@@ -304,9 +297,9 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
   const color2 = useMemo(() => new THREE.Color(hex2), [hex2]);
   const tube = useRef<THREE.ShaderMaterial>(null);
   const glint = useRef<THREE.ShaderMaterial>(null);
-  const wall = useRef<THREE.ShaderMaterial>(null);
+  const wall = useRef<THREE.MeshBasicMaterial>(null);
+  const wall2 = useRef<THREE.MeshBasicMaterial>(null);
   const tubeMesh = useRef<THREE.Mesh>(null);
-  const wallU = useMemo(() => ({ map: { value: sign?.light ?? null }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() } }), [sign]);
   const rim = useRef<THREE.MeshBasicMaterial>(null);
   const lamp = useRef<THREE.PointLight>(null);
   const tubeU = useMemo(() => ({ uColor: { value: new THREE.Color() }, uGain: { value: 1 }, uTime: { value: 0 }, uGlitter: { value: 0 }, uDay: { value: 0 }, uColor2: { value: new THREE.Color() }, uProgress: { value: 1 } }), []);
@@ -325,11 +318,8 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
     if (g) { g.uColor.value.copy(c); g.uGain.value = 5 * l; g.uTime.value = time; if (px) g.uPx.value = px; }
     // light on a wall looks deeper than the tube it comes from: the tube is nearly white, its glow is not
     const wl = (0.5 - 0.38 * sunny) * lw;
-    const u = wall.current?.uniforms;
-    if (u) {
-      u.uC1.value.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5).multiplyScalar(wl);
-      u.uC2.value.setRGB(c2.r ** 1.5, c2.g ** 1.5, c2.b ** 1.5).multiplyScalar(wl);
-    }
+    wall.current?.color.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5).multiplyScalar(wl);
+    wall2.current?.color.setRGB(c2.r ** 1.5, c2.g ** 1.5, c2.b ** 1.5).multiplyScalar(wl);
     // the plate's edge and the light on the room take both colours together
     mid.copy(c).lerp(c2, 0.5);
     // switched off, the cut edge of clear acrylic only catches the room's light
@@ -377,7 +367,14 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
       {!off && (
         <mesh position={[0, 0, black ? 0.0005 : -STANDOFF + 0.002]} renderOrder={1}>
           <planeGeometry args={[sign.gw, sign.gh]} />
-          <shaderMaterial ref={wall} uniforms={wallU} vertexShader={WALL_VERT} fragmentShader={WALL_FRAG} transparent toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
+          <meshBasicMaterial key={added.key} ref={wall} map={sign.light} transparent toneMapped={false} depthWrite={false} {...added.props} />
+        </mesh>
+      )}
+      {/* a second colour throws its own light, a layer like the first */}
+      {!off && sign.light2 && (
+        <mesh position={[0, 0, black ? 0.0006 : -STANDOFF + 0.0022]} renderOrder={1}>
+          <planeGeometry args={[sign.gw, sign.gh]} />
+          <meshBasicMaterial key={added.key} ref={wall2} map={sign.light2} transparent toneMapped={false} depthWrite={false} {...added.props} />
         </mesh>
       )}
       <mesh geometry={sign.plate} renderOrder={2}>

@@ -70,6 +70,8 @@ await b.go(`${base}/admin/requests/${request}`);
 await b.click("[data-new-quote]");
 check(await b.wait(`/^\\/admin\\/quotes\\/DV-${year}-\\d{4}$/.test(location.pathname)`), `${tag} quote: "Faire un devis" opens a new draft`);
 const q1 = (await b.url()).split("/").pop();
+// the address changes before the draft is drawn
+await b.wait(`!!document.querySelector('[data-line="1"] input[name="label"]')`, 10000);
 check((await b.ev(`document.querySelector('[data-line="1"] input[name="label"]').value`)) === "Miroir sur mesure, forme ronde", `${tag} quote: the design names the first line`);
 await b.click('[data-line="1"] [data-line-more]');
 check((await b.ev(`document.querySelector('[data-line="1"] textarea').value`)).includes("Dimensions : "), `${tag} quote: the design's sizes are in its detail`);
