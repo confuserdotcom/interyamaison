@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, FRONT_STRIP, GLOW_INSIDE, GLOW_REACH, fair, folded, glowAt, glowBand, ledLevels, ringBand, triArea } from "./glow";
+import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, FRONT_STRIP, GLOW_INSIDE, GLOW_REACH, fair, folded, glowAt, glowBand, ledLevels, lightColors, ringBand, triArea } from "./glow";
 import { DEFAULT_SPEC, FRAME_WIDTH, area, normalize, offset, outline } from "./mirror";
 import type { Pt } from "./sketch";
 import { type ShapeId, shapeIds } from "./site";
@@ -22,6 +22,18 @@ describe("glowAt", () => {
   it("falls off fast near the edge: half gone within the first fifth of the reach", () => {
     expect(glowAt(GLOW_REACH / 5)).toBeLessThan(0.5);
     expect(glowAt(GLOW_REACH / 2)).toBeGreaterThan(0);
+  });
+});
+
+describe("lightColors (CON-288)", () => {
+  it("keeps the strength in alpha on plain white, so nothing covers the wall where no light lands", () => {
+    expect([...lightColors(new Float32Array([1, 0.5, 0]))]).toEqual([1, 1, 1, 1, 1, 1, 1, 0.5, 1, 1, 1, 0]);
+  });
+  it("a halo's outer ring is fully see-through", () => {
+    const n = 48, g = glowBand(outline("round", 0.8, 0.8, n));
+    const c = lightColors(g.strength);
+    expect(c).toHaveLength((g.positions.length / 3) * 4);
+    for (let i = g.strength.length - n; i < g.strength.length; i++) expect(c[i * 4 + 3]).toBe(0);
   });
 });
 

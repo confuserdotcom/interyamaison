@@ -63,6 +63,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
+| `npm run e2e:top` | A link opens the next page at its top, Back returns to where you were, catalogue filters keep their place (CON-289) |
+| `npm run e2e:glow` | A back-lit mirror's light on the wall fades out with no visible edge (needs ffmpeg, CON-288) |
 | `npm run e2e:export` | Saving a studio picture |
 | `npm run e2e:wall`, `e2e:wall-size`, `e2e:lights` | Wall fill, wall sizes, lights in the rooms |
 | `npm run e2e:custom` | Made-to-measure request from the studio |

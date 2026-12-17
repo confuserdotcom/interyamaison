@@ -39,6 +39,18 @@ export function glowBand(edge: Pt[], rings = 10, reach = GLOW_REACH) {
 }
 
 /**
+ * A light's strength per vertex, as white with the strength in alpha. The materials premultiply, so
+ * the light that lands is the same as with the strength in the colour. But the corner shading (N8AO)
+ * leaves out whatever a see-through layer covers, by its alpha: with alpha 1 up to the band's rim the
+ * shading came back at once there, a visible circle on the wall (CON-288). Now it returns as the light fades.
+ */
+export function lightColors(strength: Float32Array): Float32Array {
+  const out = new Float32Array(strength.length * 4).fill(1);
+  strength.forEach((k, i) => { out[i * 4 + 3] = k; });
+  return out;
+}
+
+/**
  * How bright the LEDs read, as multiples of their colour. The view's glow
  * pass only blooms what is brighter than 1.6, so:
  * - the wall wash behind the mirror never blooms: it is light on a wall, not

@@ -31,7 +31,8 @@ const STRAIGHT = {
  * How a layer of light (an LED's halo, a neon's) lands on what is behind it: props for its
  * meshBasicMaterial, and a key for it, as the two ways are two shaders. With the finishing passes
  * light simply adds up and the tone curve holds it back; without them the same sum made the halo two
- * to three times too strong on a weak device (CON-45).
+ * to three times too strong on a weak device (CON-45). The layer's strength goes in its alpha, not its
+ * colour: see lightColors in lib/glow.ts.
  */
 export function useAddedLight() {
   const straight = useContext(Straight);
