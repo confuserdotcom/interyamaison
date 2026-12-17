@@ -22,6 +22,24 @@ export const ORBIT = { minDistance: 1.6, maxDistance: 4.6, minAzimuth: -0.95, ma
 export const HOME: Pose = { position: [0.94, 1.6, 4.19], target: [0, 1.35, 0] };
 
 /**
+ * Where the studio opens on a piece. On the wall, or on a piece of furniture: HOME. A piece that
+ * stands on the floor (`floor`, its box in cm) is low, and often to one side of the furniture: the
+ * same view slides halfway towards it and looks a little lower, so it shows whole, foot included,
+ * above the controls (CON-287). It slides less where a wall is in the way.
+ */
+export function openingPose(floor: Box | null, wall?: Partial<WallSize>): Pose {
+  if (!floor) return HOME;
+  for (let k = 0.5; k > 0; k -= 0.05) {
+    const dx = (floor.x / 100) * k;
+    const position: V3 = [HOME.position[0] + dx, HOME.position[1], HOME.position[2]];
+    if (inRoom(position, CLEAR, wall)) return { position, target: [HOME.target[0] + dx, FLOOR_LOOK, 0] };
+  }
+  return { position: HOME.position, target: [HOME.target[0], FLOOR_LOOK, 0] };
+}
+/** m: how high the opening view looks for a piece on the floor, against 1.35 for one on the wall */
+const FLOOR_LOOK = 1;
+
+/**
  * Framing for a view whose bottom `covered` px sit under controls (the phone studio's light,
  * measures and "see them in the room" chips). The picture moves up and steps back a little, so
  * what was at its bottom edge (the console or vanity under the mirror) ends at the top of the
@@ -49,9 +67,10 @@ function around(target: V3, distance: number, azimuth: number, polar: number): P
 /**
  * The pose for a view. `box` is what is on the wall (cm: x centre, y bottom), `aspect` the
  * view's width over its height. A pose that would leave the room steps closer until it fits.
+ * `home` is where this studio opened (openingPose).
  */
-export function cameraPose(view: CameraView, box: Box | null, aspect: number, wall?: Partial<WallSize>): Pose {
-  if (view === "reset") return HOME;
+export function cameraPose(view: CameraView, box: Box | null, aspect: number, wall?: Partial<WallSize>, home: Pose = HOME): Pose {
+  if (view === "reset") return home;
   const at: V3 = box ? [box.x / 100, (box.y + box.h / 2) / 100, 0] : HOME.target;
   // far enough back that the piece (or a 2.4 m stretch of wall) fills about two thirds of the view
   const half = Math.tan((lensFov(aspect) * Math.PI) / 360);

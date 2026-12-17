@@ -1,9 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { HOME, ORBIT, cameraPose, cameraViews, frameAbove } from "./camera";
+import { HOME, ORBIT, cameraPose, cameraViews, frameAbove, openingPose } from "./camera";
 import { inRoom } from "./closeup";
 
 const dist = (p: { position: number[]; target: number[] }) => Math.hypot(...p.position.map((v, i) => v - p.target[i]));
 const print = { x: 120, y: 110, w: 60, h: 80 };
+
+describe("openingPose", () => {
+  const vague = { x: 103, y: 0, w: 70, h: 170 };
+  it("is the room view for a piece on the wall", () => {
+    expect(openingPose(null)).toBe(HOME);
+  });
+  it("slides towards a mirror on the floor and looks lower, from the same side, inside the orbit (CON-287)", () => {
+    for (const x of [103, -103, 250, 0]) {
+      const p = openingPose({ ...vague, x });
+      expect(Math.sign(p.target[0])).toBe(Math.sign(x));
+      expect(Math.abs(p.target[0])).toBeLessThanOrEqual(Math.abs(x) / 200 + 1e-9);
+      expect(p.target[1]).toBeLessThan(HOME.target[1]);
+      expect(p.position[0] - p.target[0]).toBeCloseTo(HOME.position[0] - HOME.target[0]);
+      const polar = Math.acos((p.position[1] - p.target[1]) / dist(p));
+      expect(polar).toBeGreaterThan(ORBIT.minPolar);
+      expect(polar).toBeLessThan(ORBIT.maxPolar);
+      expect(dist(p)).toBeLessThanOrEqual(ORBIT.maxDistance);
+      expect(inRoom(p.position)).toBe(true);
+    }
+  });
+  it("stays in a narrow room, and \"reset\" goes back to it", () => {
+    const p = openingPose({ ...vague, x: 90 }, { ww: 240 });
+    expect(inRoom(p.position, 0.1, { ww: 240 })).toBe(true);
+    expect(cameraPose("reset", vague, 1.6, undefined, p)).toBe(p);
+  });
+});
 
 describe("cameraPose", () => {
   it("reset goes back to where the studio opens", () => {

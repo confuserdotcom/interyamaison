@@ -158,7 +158,11 @@ export function useStudioState() {
     }
     set({ x: 0, y: ROOMS[spec.room].y });
   };
-  const atHome = piece ? (() => { const h = pieceHome(piece); return !h || (px === h.x && py === h.y && rot === 0); })() : spec.x === 0 && (spec.mount !== "wall" || spec.y === normalize({ ...spec, y: ROOMS[spec.room].y }).y);
+  const atHome = piece ? (() => { const h = pieceHome(piece); return !h || (px === h.x && py === h.y && rot === 0); })() : (() => {
+    // the furniture may keep a floor mirror from the middle of the wall: home is where it lands (CON-287)
+    const h = normalize({ ...spec, x: 0, y: ROOMS[spec.room].y });
+    return spec.x === h.x && (spec.mount !== "wall" || spec.y === h.y);
+  })();
   const moveTo = (b: Box) => {
     if (!box) return;
     if (piece) { setPlace(Math.round(b.x), Math.round(b.y)); return; }

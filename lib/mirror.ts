@@ -564,10 +564,17 @@ export const LEAN = (7 * Math.PI) / 180;
 type Stand = Pick<MirrorSpec, "mount" | "height" | "y"> & Partial<Pick<MirrorSpec, "room" | "x" | "width" | "qty" | "gap" | "ww" | "wh">>;
 
 /**
+ * From this height (cm) a floor mirror is full-length: it stands on the floor, never on a
+ * dresser or a console, where a client could not see it whole (CON-287). The salon's counter
+ * runs the whole wall and takes any mirror (CON-127).
+ */
+export const FULL_LENGTH = 150;
+
+/**
  * Where a floor mirror (or row) stands against the furniture under the wall, in cm:
  * "on" its top when the whole row fits on it and under the ceiling, "beside" it on the
- * floor when it would not (too wide, too tall, or a basin in the way), "clear" when it
- * does not meet the furniture at all. Never through it.
+ * floor when it would not (too wide, too tall, full-length, or a basin in the way),
+ * "clear" when it does not meet the furniture at all. Never through it.
  */
 export function floorStand(spec: Stand): { at: "on" | "beside" | "clear"; top: number } {
   const none = { at: "clear" as const, top: 0 };
@@ -577,7 +584,8 @@ export function floorStand(spec: Stand): { at: "on" | "beside" | "clear"; top: n
   const w = setSize({ width: spec.width, height: spec.height, qty: spec.qty ?? 1, gap: spec.gap, mount: "floor" }).w;
   const lo = spec.x - w / 2, hi = spec.x + w / 2;
   if (hi <= f.x - f.w / 2 || lo >= f.x + f.w / 2) return none;
-  const onTop = spec.room !== "bath" && lo >= f.x - f.w / 2 - 1 && hi <= f.x + f.w / 2 + 1 && f.top + spec.height <= roomBox(spec).height - MARGIN;
+  const onTop = spec.room !== "bath" && (spec.room === "salon" || spec.height < FULL_LENGTH)
+    && lo >= f.x - f.w / 2 - 1 && hi <= f.x + f.w / 2 + 1 && f.top + spec.height <= roomBox(spec).height - MARGIN;
   return { at: onTop ? "on" : "beside", top: f.top };
 }
 

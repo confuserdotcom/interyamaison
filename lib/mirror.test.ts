@@ -156,6 +156,22 @@ describe("a floor mirror and the furniture", () => {
       expect(s.x - half >= f.x + f.w / 2 || s.x + half <= f.x - f.w / 2, o.room).toBe(true);
     }
   });
+  it("a full-length mirror stands on the floor beside the furniture, never on it, and shows whole (CON-287)", () => {
+    // Vague, as its product link opens it: 70 × 170 in the bedroom, where the dresser would have held it
+    const s = floor({ room: "bedroom", shape: "wavy", width: 70, height: 170 });
+    const f = furnitureOf("bedroom", wallOf(s))!;
+    expect(floorStand(s).at).not.toBe("on");
+    expect(placement(s).base).toBeLessThan(0.05);
+    const half = setSize(s).w / 2;
+    expect(s.x - half >= f.x + f.w / 2 || s.x + half <= f.x - f.w / 2).toBe(true);
+    // in every room with furniture, from 150 cm up; the salon's counter is the place for any mirror (CON-127)
+    for (const room of roomIds.filter((r) => r !== "salon")) for (const height of [150, 180]) {
+      const t = floor({ room, width: 60, height, wh: 320 });
+      if (furnitureOf(room, wallOf(t))) expect(floorStand(t).at, `${room} ${height}`).not.toBe("on");
+    }
+    // a smaller one still stands on the dresser
+    expect(floorStand(floor({ room: "bedroom", width: 60, height: 120 })).at).toBe("on");
+  });
   it("stays where it is where there is no furniture", () => {
     expect(floor({ room: "shop", width: 60, height: 160, x: 20 }).x).toBe(20);
     expect(placement(floor({ room: "shop", width: 60, height: 160 })).base).toBeLessThan(0.05);

@@ -9,11 +9,11 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { posed } from "@/lib/scenePose";
 import { type V3, closeup, lensFov } from "@/lib/closeup";
-import { HOME, ORBIT } from "@/lib/camera";
+import { ORBIT, openingPose } from "@/lib/camera";
 import { daylight } from "@/lib/daylight";
 import { gradeAt, lutData } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
-import { type MirrorSpec, placement, spots } from "@/lib/mirror";
+import { type MirrorSpec, floorStand, placement, spots } from "@/lib/mirror";
 import { type FlatReason } from "@/lib/analytics/studioPerf";
 import { drawnReflections } from "./MirrorGlass";
 import { fieldStats } from "./fieldStats";
@@ -594,6 +594,10 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const turn = Math.min(ORBIT.maxAzimuth, Math.asin(Math.min(1, Math.max(0, width / 2 - 0.15) / ORBIT.maxDistance)));
   const half = Math.max(3.2, width / 2 + 0.2);
   const roomM = useMemo(() => ({ W: rb.width / 100, H: rb.height / 100, D: rb.depth / 100 }), [rb.width, rb.height, rb.depth]);
+  // where the view opens, and where "back to the start" goes: on a mirror standing on the floor it
+  // makes room for the foot (CON-287). The opening one is kept, so the view never moves with the piece.
+  const home = openingPose(!piece && spec.mount === "floor" && floorStand(spec).at !== "on" ? focus : null, spec);
+  const [opening] = useState(home);
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
@@ -627,7 +631,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         }}
         shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
         gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
-        camera={{ position: [Math.min(HOME.position[0], width / 2 - 0.3), HOME.position[1], Math.min(HOME.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
+        camera={{ position: [Math.min(opening.position[0], width / 2 - 0.3), opening.position[1], Math.min(opening.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
       >
         <RoomSize.Provider value={roomM}>
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
@@ -690,7 +694,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </SignsOff.Provider>
         </LightCtx.Provider>
         </Straight.Provider>
-        <ViewMove aim={aim} box={focus} />
+        <ViewMove aim={aim} box={focus} home={home} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
         <Budget tier={tier} />
         <FieldProbe high={high} />
@@ -703,7 +707,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
 
         <OrbitControls
           makeDefault enablePan={false} enableDamping dampingFactor={0.08}
-          target={HOME.target}
+          target={opening.target}
           minDistance={ORBIT.minDistance} maxDistance={ORBIT.maxDistance}
           minAzimuthAngle={-turn} maxAzimuthAngle={turn}
           minPolarAngle={ORBIT.minPolar} maxPolarAngle={ORBIT.maxPolar}
