@@ -27,13 +27,16 @@ jobs:
   e2e:
     name: every browser script
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # 59 scripts took 135 min on 2026-12-17, three of them cut off at 10 min (CON-281)
+    timeout-minutes: 240
     env:
       # test values only, never real keys: the CMI gateway is never called (scripts/e2e/paylinks.mjs)
       CMI_CLIENT_ID: "600000001"
       CMI_STORE_KEY: e2e-store-key
       CMI_GATEWAY_URL: https://testpayment.cmi.co.ma/fim/est3Dgate
       NEXT_PUBLIC_SITE_URL: http://localhost:3112
+      # the admin kit's preview pages, a 404 otherwise (record-layout.mjs, overflow-admin.mjs)
+      ADMIN_PREVIEW: "1"
       # room sets from the cache, never the live storage (ci.yml "check" job, CON-259)
       NEXT_PUBLIC_ROOMS_BASE: /rooms/
     steps:

@@ -12,8 +12,10 @@ import { spawn } from "node:child_process";
 import { appendFileSync, createWriteStream, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// ten minutes per script, both sizes: a hung browser must not eat the whole night
-const PER_SCRIPT_MS = 10 * 60_000;
+// Per script, both sizes: a hung browser must not eat the whole night. The studio test takes about
+// 4.5 minutes per size on a desktop with a graphics card and did not finish in 10 on the runner,
+// which draws the 3D in software; wall-size and budget did not either (CON-281).
+const PER_SCRIPT_MS = 25 * 60_000;
 
 const scripts = Object.keys(JSON.parse(readFileSync("package.json", "utf8")).scripts)
   .filter((k) => k.startsWith("e2e:"))
@@ -31,14 +33,19 @@ function one(name) {
     const child = spawn("npm", ["run", "--silent", `e2e:${name}`], { stdio: ["ignore", "pipe", "pipe"], detached: true });
     child.stdout.pipe(log);
     child.stderr.pipe(log);
+    let late = false;
     const timer = setTimeout(() => {
+      late = true;
       log.write(`\n[nightly] stopped after ${PER_SCRIPT_MS / 60_000} min\n`);
-      try { process.kill(-child.pid, "SIGKILL"); } catch { /* already gone */ }
+      // ask first, so the script closes its browser (browser.mjs): killed outright, it left Chrome running
+      const stop = (signal) => { try { process.kill(-child.pid, signal); } catch { /* already gone */ } };
+      stop("SIGTERM");
+      setTimeout(() => stop("SIGKILL"), 10_000).unref();
     }, PER_SCRIPT_MS);
     child.on("close", (code, signal) => {
       clearTimeout(timer);
       log.end();
-      done(signal ? "timed out" : code === 0 ? "passed" : "failed");
+      done(late || signal ? "timed out" : code === 0 ? "passed" : "failed");
     });
   });
 }

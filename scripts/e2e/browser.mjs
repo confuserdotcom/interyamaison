@@ -39,6 +39,9 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   };
   chrome.on("exit", () => { kill(); clean(); });
   process.on("exit", () => { kill(); clean(); });
+  // stopped from outside (the nightly's time limit, Ctrl + C): Node then skips "exit", and Chrome, in a
+  // group of its own, would keep drawing and slow down every test after this one (CON-281)
+  for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => process.exit(1));
   let stderr = "";
   chrome.stderr.on("data", (d) => { stderr = (stderr + d).slice(-2000); });
   // a cold start on a CI runner can take well over 10 s; wait for a page target, not just the port

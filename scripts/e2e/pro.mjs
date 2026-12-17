@@ -160,7 +160,7 @@ check(await s.ev("document.querySelector('[data-files]')?.dataset.files") === "2
 check(await s.ev("document.querySelector('[data-dxf-preview] path')?.getAttribute('d')?.startsWith('M') === true"), `${tag} admin: the DXF is drawn`);
 check(await s.ev("document.querySelector('[data-size-mm]')?.dataset.sizeMm") === "600x900", `${tag} admin: the DXF size is shown`);
 check(await s.ev("document.querySelector('[data-file-kind=dxf] [data-warnings]')?.dataset.warnings.includes('open_contours')"), `${tag} admin: the open contour is flagged`);
-check(await s.wait("document.querySelector('[data-file-kind=image] img')?.complete && document.querySelector('[data-file-kind=image] img').naturalWidth === 40"), `${tag} admin: the photo shows`);
+check(await s.wait("document.querySelector('[data-file-kind=image] img')?.complete && document.querySelector('[data-file-kind=image] img').naturalWidth === 40", 20000), `${tag} admin: the photo shows`);
 // storage is another origin: the browser hides its content-disposition, so read the name off the link
 const dl = await s.ev(`(() => { const href = document.querySelector('[data-file-kind=dxf] [data-file-download]').href;
   return fetch(href).then(async (r) => ({ status: r.status, name: new URL(href).searchParams.get('download'), head: (await r.text()).slice(0, 20) })); })()`);

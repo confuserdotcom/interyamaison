@@ -712,9 +712,9 @@ if (w < 900) {
     if (shots && flat?.data) writeFileSync(join(shots, `flat-${w}.png`), Buffer.from(flat.data, "base64"));
     const retry = `document.querySelector('.studio-retry')`;
     check(await clickEl(retry, false), "a button offers to start the 3D view again");
-    await sleep(2500);
+    // the 3D view starts again from nothing: wait for it, a fixed 2.5 s was too short 1 time in 10 (CON-140)
     // (R3F keeps the fallback inside <canvas> as hidden content, so only a drawing outside it counts)
-    check(await b.ev(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`), "the 3D view comes back");
+    check(await b.wait(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`, 20000), "the 3D view comes back");
   } else check(false, "the test browser can lose the graphics context");
   // three.js reports the lost context in the console: that one is expected
   b.errors.splice(before);
