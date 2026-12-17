@@ -83,8 +83,8 @@ current one.
 
 1. **Pick the right tier at the start, not after stuttering.** `lib/deviceTier.ts` (tested with a
    table of real GPU names) reads the GPU name (`WEBGL_debug_renderer_info`), the number of CPU
-   cores, `deviceMemory` and screen size to choose tier 0, 1 or 2. `PerformanceMonitor` still steps
-   up or down after that. Today every device starts at tier 1 (`START_TIER`).
+   cores, `deviceMemory` and screen size to choose tier 0, 1 or 2. `lib/frameRate.ts` steps
+   up or down after that (it replaced `PerformanceMonitor`, CON-261). Today every device starts at tier 1 (`START_TIER`).
 2. **Draw only when something changes.** `<Canvas frameloop="demand">` with `invalidate()` calls
    from orbit damping, drag, the pendulum swing, the set fade and the time-of-day slider. A still
    scene then uses zero GPU, which saves phone battery and heat. Today the scene redraws 60 times a
@@ -435,11 +435,22 @@ current one.
     reflection pass skips every mesh lying wholly behind the glass's plane (the wall it hangs on,
     the measuring lines, a shelf beside it): the tilted near plane dropped their pixels anyway,
     but each still cost a draw call (about 12 in the bath).
-  - `reflectStatic` is read: at tier 0 the reflection is held while the camera moves and redrawn
-    160 ms after it stops. This is the one visible change, on tier 0 only, during a move.
+  - ~~`reflectStatic` is read: at tier 0 the reflection is held while the camera moves and redrawn
+    160 ms after it stops.~~ Undone by CON-261 (2026-12-17): clients saw a frozen mirror. See below.
   - The measuring lines are one mesh instead of six.
   Merging the code rooms' meshes was not needed: their meshes nearly all have a material of their
   own. `budget.mjs` in CI is still to do.
+
+- **The mirror moves again (CON-261, 2026-12-17).** On the live site the reflection froze while
+  the camera moved, on every slow-ish device. Two causes: tier 0 held the reflection during a move
+  (above), and drei's `PerformanceMonitor` (flipflops 3) counted each step up as a flip, so after
+  about 11 s even a steady 60 fps device fell to tier 0 for good. Fixes:
+  - The reflection is drawn on every frame at every tier; `reflectStatic` is gone. With it, tier 0
+    costs 53 to 75 calls on a moving frame (budget 80), tier 1 91 to 116, tier 2 87 to 113.
+  - `lib/frameRate.ts` (tested) replaces `PerformanceMonitor`: it measures only while frames are
+    drawn (a pause is not slowness), steps one tier at a time, and stops trying a step that failed
+    twice. A device that starts at tier 0 and draws 60 frames a second now climbs to tier 1.
+  - `budget.mjs` checks the reflection is drawn again on each frame of a move.
 
 - **Shadows and the night, redone (3D review, 2026-12-03).** The hard shadow seen in the bedroom
   was the sun patch: a flat, additive polygon with a cut edge. It now fades in over a penumbra
