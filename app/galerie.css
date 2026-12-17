@@ -303,6 +303,9 @@ a:hover .pic img { transform: scale(1.03); }
 /* route change: a 300 ms cross-fade (decision 6A) */
 ::view-transition-old(.page) { animation: page-out 300ms var(--ease) both; }
 ::view-transition-new(.page) { animation: arch-in 300ms var(--ease) both; }
+/* only the page fades: the header and footer around it are the same on both pages, and the
+   browser's own root cross-fade ran a second fade next to this one (CON-274) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes arch-in { from { opacity: 0; } to { opacity: 1; } }
 

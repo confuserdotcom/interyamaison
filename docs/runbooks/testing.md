@@ -67,6 +67,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:wall`, `e2e:wall-size`, `e2e:lights` | Wall fill, wall sizes, lights in the rooms |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
+| `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
@@ -77,7 +78,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 |---|---|
 | `npm run e2e:admin` | Login with authenticator, the admin at both sizes |
 | `npm run e2e:promotions-admin` | Promotions admin (CON-80): plan a sale, live preview, warning from 30 %, refused above the owner's cap, saved under "À venir" in Oujda's time, stopped after a confirm, both in the history. Removes the rows it made |
-| `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, cart, checkout, stored order and WhatsApp message, then list prices once they end. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
+| `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, the product's schema.org `Offer` (same price, `priceValidUntil` the end day; CON-284), cart, checkout, stored order and WhatsApp message, then list prices once they end. The server needs `SUPABASE_SERVICE_ROLE_KEY` (local) or the order is not stored. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
 | `npm run e2e:requests` | Public forms to the admin inbox and replies |
 | `npm run e2e:inbox-view` | The Inbox as a view: filter, group, counts, old links |
 | `npm run e2e:quotes` | Request to quote to order, deposit, versions |
