@@ -151,9 +151,11 @@ function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: 
     const glow = wallGlow(group.map((p) => p.map(m)), gw, gh);
     const half = new Uint16Array(glow.w * glow.h * 4), one = THREE.DataUtils.toHalfFloat(1);
     for (let y = 0; y < glow.h; y++) for (let x = 0; x < glow.w; x++) {
-      // a data texture starts at the bottom row
-      const v = THREE.DataUtils.toHalfFloat(Math.min(4, glow.data[(glow.h - 1 - y) * glow.w + x])), o = (y * glow.w + x) * 4;
-      half[o] = half[o + 1] = half[o + 2] = v; half[o + 3] = one;
+      // a data texture starts at the bottom row; white, with the strength (0 to 1) in alpha, so the
+      // corner shading returns as the light fades and not at the texture's edge (lightColors in lib/glow.ts)
+      const o = (y * glow.w + x) * 4;
+      half[o] = half[o + 1] = half[o + 2] = one;
+      half[o + 3] = THREE.DataUtils.toHalfFloat(glow.data[(glow.h - 1 - y) * glow.w + x]);
     }
     const t = new THREE.DataTexture(half, glow.w, glow.h, THREE.RGBAFormat, THREE.HalfFloatType);
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;

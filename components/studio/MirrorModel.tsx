@@ -2,7 +2,7 @@
 
 import { bevelStrip } from "@/lib/bevel";
 import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
-import { FRONT_GLOW, FRONT_STRIP, fair, glowBand, ledLevels, ringBand } from "@/lib/glow";
+import { FRONT_GLOW, FRONT_STRIP, fair, glowBand, ledLevels, lightColors, ringBand } from "@/lib/glow";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -155,7 +155,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     const g = glowBand(edge);
     const halo = new THREE.BufferGeometry();
     halo.setAttribute("position", new THREE.BufferAttribute(g.positions, 3));
-    halo.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(Array.from(g.strength).flatMap((k) => [k, k, k])), 3));
+    halo.setAttribute("color", new THREE.BufferAttribute(lightColors(g.strength), 4));
     halo.setIndex(g.index);
     // what it hangs on (CON-217): a rail across the back, on a pin in the wall; none on a floor mirror
     const hang = hanger(spec.mount, open ? o : edge);
