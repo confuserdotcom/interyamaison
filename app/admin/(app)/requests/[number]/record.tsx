@@ -12,7 +12,10 @@ import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { whatsappSender } from "@/lib/integrations/whatsapp";
 import type { MirrorSpec } from "@/lib/mirror";
+import { parseDocument, toAddress } from "@/lib/design/document";
+import { itemName, itemRows, mirrorOf } from "@/lib/design/words";
 import { designLink, designPicture, designRows } from "@/lib/requests/design";
+import { sentDesign } from "@/lib/requests/sentDesign";
 import { OUTCOME, SOURCE, STATUS, type Outcome, type Source, type Status, briefRows, isLate, waitedFor } from "@/lib/requests/labels";
 import { fill } from "@/lib/requests/templates";
 import { RecordFact } from "@/components/admin/ui";
@@ -36,6 +39,18 @@ const KIND_ICON = { whatsapp: MessageCircle, whatsapp_in: MessageCircle, call: P
 const VISIT_DID: Record<string, string> = { planned: fr("a pris rendez-vous"), moved: fr("a changé l'heure du rendez-vous"), done: fr("a noté le rendez-vous fait"), missed: fr("a noté que le client n'était pas là"), cancelled: fr("a annulé le rendez-vous") };
 type VisitMeta = { action?: string; kind?: string; starts_at?: string };
 const QUOTE_DID: Record<string, string> = { draft: fr("a commencé le devis"), sent: fr("a envoyé le devis"), resent: fr("a renvoyé le devis"), revised: fr("a fait une nouvelle version du devis"), accepted: fr("a noté que le client accepte le devis"), declined: fr("a noté que le client refuse le devis") };
+
+/** the mirror's outline at its real proportions, without 3D */
+function MirrorPicture({ spec, label }: { spec: MirrorSpec; label: string }) {
+  const pic = designPicture(spec);
+  return (
+    <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label={label}>
+      {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
+      <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
+      <path d={pic.glass} fill={pic.fill} style={{ stroke: "var(--a-glass-stroke)" }} strokeWidth={1} />
+    </svg>
+  );
+}
 
 /** one request: its own page, or the pane beside the Boîte (CON-185) */
 export async function RequestRecordPage({ number, erreur, missing }: { number: string; erreur?: string; /** shown instead of the 404 page, in the pane */ missing?: ReactNode }) {
@@ -71,7 +86,19 @@ export async function RequestRecordPage({ number, erreur, missing }: { number: s
   const unanswered = !r.first_reply_at;
   const vars = { name: c.name, number: r.number, atelier: b.name };
   const design = r.design as { v: number; query: string; spec: MirrorSpec } | null;
-  const pic = design ? designPicture(design.spec) : null;
+  // what the client designed, as it was when they sent it (CON-21); a request from before holds one mirror
+  const [wall, { data: kept }] = await Promise.all([
+    sentDesign(sb, r),
+    r.design_id ? sb.from("design_versions").select("version, document, created_at").eq("design_id", r.design_id).order("version", { ascending: false }).limit(100) : Promise.resolve({ data: null }),
+  ]);
+  const pieces: { name: string; rows: [string, string][]; spec: MirrorSpec | null }[] = wall
+    ? wall.items.map((i) => ({ name: itemName(i, t.lang), rows: itemRows(wall, i, t.lang), spec: mirrorOf(wall, i) }))
+    : design ? [{ name: "", rows: designRows(design.spec, t.lang), spec: design.spec }] : [];
+  // every version the client saved, the newest first (CON-215)
+  const saved = (kept ?? []).map((v) => {
+    const doc = parseDocument(v.document);
+    return { version: v.version, created_at: v.created_at, address: doc && toAddress(doc) };
+  });
   const brief = briefRows(r.brief as Parameters<typeof briefRows>[0]);
   const canQuote = !orders?.length && !quotes?.some((q) => q.status === "draft" || q.status === "sent");
   const firstReply = events?.find((e) => e.kind === "whatsapp" || e.kind === "call" || e.kind === "email");
@@ -222,7 +249,7 @@ export async function RequestRecordPage({ number, erreur, missing }: { number: s
                   </li>
                 ))}
               </ul>
-            ) : <p className="muted">{design ? t("Le devis part du miroir dessiné par le client : il ne reste qu'à mettre les prix.")
+            ) : <p className="muted">{pieces.length > 0 ? t("Le devis part de ce que le client a dessiné : il ne reste qu'à mettre les prix.")
               : visits.some((v) => v.measures?.length) ? t("Le devis part des mesures prises chez le client : il ne reste qu'à mettre les prix.")
               : t("Pas encore de devis.")}</p>}
             {canQuote && (
@@ -239,22 +266,38 @@ export async function RequestRecordPage({ number, erreur, missing }: { number: s
             tomorrow={addDays(todayLocal(now), 1)} locked={r.status === "lost" || r.status === "spam"}
           />
 
-          {design && pic && (
-            <section className="card" aria-labelledby="h-design">
+          {pieces.length > 0 && (
+            <section className="card stack" aria-labelledby="h-design" data-request-design={pieces.length}>
               <div className="card-head">
-                <h2 id="h-design">{t("Le miroir demandé")}</h2>
-                <a className="link" href={designLink(design.query)} target="_blank" rel="noopener">{t("Ouvrir en 3D")}<ExternalLink aria-hidden="true" className="inline-icon" /></a>
+                <h2 id="h-design">{pieces.length > 1 ? t("Le mur demandé : {n} pièces", { n: pieces.length }) : pieces[0].spec ? t("Le miroir demandé") : t("La pièce demandée")}</h2>
+                <a className="link" href={designLink(wall ? toAddress(wall) : design!.query)} target="_blank" rel="noopener" style={{ whiteSpace: "nowrap" }} data-open-3d>{t("Ouvrir en 3D")}<ExternalLink aria-hidden="true" className="inline-icon" /></a>
               </div>
-              <div className="design">
-                <svg viewBox={pic.viewBox} className="design-pic" role="img" aria-label={t("Dessin du miroir demandé, à ses proportions")}>
-                  {pic.glow && <path d={pic.outer} fill="none" stroke={pic.glow} strokeWidth={16} opacity={0.8} />}
-                  <path d={pic.outer} fill={pic.framed ? pic.frame : "none"} stroke={pic.framed ? "none" : pic.frame} strokeWidth={1.5} />
-                  <path d={pic.glass} fill={pic.fill} style={{ stroke: "var(--a-glass-stroke)" }} strokeWidth={1} />
-                </svg>
-                <dl className="facts">
-                  {designRows(design.spec, t.lang).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-                </dl>
-              </div>
+              {pieces.map((p, i) => (
+                <div key={i} className="stack" data-design-piece>
+                  {pieces.length > 1 && <h3>{p.name}</h3>}
+                  <div className={p.spec ? "design" : undefined}>
+                    {p.spec && <MirrorPicture spec={p.spec} label={t("Dessin du miroir demandé, à ses proportions")} />}
+                    <dl className="facts">
+                      {p.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                    </dl>
+                  </div>
+                </div>
+              ))}
+              {saved.length > 1 && (
+                <div className="stack" data-design-versions={saved.length}>
+                  <h3>{t("Les versions de cette composition")}</h3>
+                  {saved[0].version > (r.design_version ?? 0) && <p className="help">{t("Le client a changé sa composition depuis la demande. Le devis part de la version envoyée avec la demande.")}</p>}
+                  <ul className="mini-list">
+                    {saved.map((v) => (
+                      <li key={v.version} data-design-version={v.version}>
+                        <span>{t("Version {n}, {date}", { n: v.version, date: formatDateTime(v.created_at) })}</span>{" "}
+                        {v.version === r.design_version && <span className="pill">{t("Envoyée avec la demande")}</span>}{" "}
+                        {v.address && <a className="link" href={designLink(v.address)} target="_blank" rel="noopener" aria-label={t("Ouvrir la version {n} en 3D", { n: v.version })}>{t("Ouvrir en 3D")}</a>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
           )}
 

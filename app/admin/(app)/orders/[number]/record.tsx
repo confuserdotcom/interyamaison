@@ -75,7 +75,7 @@ export async function OrderRecordPage({ number, asked, missing }: { number: stri
   const c = o.clients;
 
   const [{ data: items }, { data: pays }, { data: events }, { data: money }, { data: team }, b, { data: links }, { data: track }, { data: work }, { data: shots }, { data: dels }, { data: review }] = await Promise.all([
-    sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c").eq("order_id", o.id).order("position"),
+    sb.from("order_items").select("id, kind, label, detail, qty, unit_c, discount_c, design").eq("order_id", o.id).order("position"),
     sb.from("payments").select("*").eq("order_id", o.id).order("created_at"),
     sb.from("order_events").select("id, at, actor, kind, body, meta").eq("order_id", o.id).order("at").order("id"),
     sb.from("order_list").select("paid_c, held_c, left_c").eq("id", o.id).single(),

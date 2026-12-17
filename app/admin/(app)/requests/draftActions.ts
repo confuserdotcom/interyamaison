@@ -8,6 +8,8 @@ import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import type { MirrorSpec } from "@/lib/mirror";
 import { designRows } from "@/lib/requests/design";
+import { sentDesign } from "@/lib/requests/sentDesign";
+import { itemName, itemRows } from "@/lib/design/words";
 import { SOURCE, type Source, briefRows } from "@/lib/requests/labels";
 import { fill } from "@/lib/requests/templates";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -26,7 +28,7 @@ export async function draftReply(id: string): Promise<Draft | { error: string }>
   if (typeof id !== "string" || !UUID.test(id)) return { error: fr("Demande inconnue.") };
   const sb = await supabaseServer();
   const [{ data: r }, { data: events }, b] = await Promise.all([
-    sb.from("requests").select("number, lang, source, topic, message, brief, design, city, clients(name, city)").eq("id", id).maybeSingle(),
+    sb.from("requests").select("number, lang, source, topic, message, brief, design, design_id, design_version, city, clients(name, city)").eq("id", id).maybeSingle(),
     sb.from("request_events").select("kind, body").eq("request_id", id).in("kind", ["whatsapp_in", "whatsapp", "email", "note", "call"]).order("at").limit(30),
     getBusiness(),
   ]);
@@ -41,7 +43,9 @@ export async function draftReply(id: string): Promise<Draft | { error: string }>
   const design = r.design as { spec?: MirrorSpec } | null;
   let details: [string, string][] = briefRows(r.brief as Parameters<typeof briefRows>[0]);
   try {
-    if (design?.spec) details = [...details, ...designRows(design.spec, lang)];
+    const wall = await sentDesign(sb, r);
+    if (wall) details = [...details, ...wall.items.flatMap((i): [string, string][] => [[lang === "fr" ? "Pièce" : "Piece", itemName(i, lang)], ...itemRows(wall, i, lang)])];
+    else if (design?.spec) details = [...details, ...designRows(design.spec, lang)];
   } catch { /* an old design shape: the message alone is enough */ }
   const ctx: ReplyContext = {
     atelier: b.name, city: b.city, hours: b.hours.fr?.join(" ; ") || "aux heures d’ouverture", phone: b.phones[0] ?? null, lang,

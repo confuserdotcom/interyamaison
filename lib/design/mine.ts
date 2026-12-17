@@ -35,6 +35,11 @@ export function parseOpen(raw: string | null): OpenDesign | null {
     ? { token: v.token, address: v.address } : null;
 }
 
+/** the saved link that still shows exactly this design, whoever saved it: a request for a price points at it (CON-21) */
+export function openToken(open: OpenDesign | null, address: string): string | null {
+  return open && open.address === address ? open.token : null;
+}
+
 /** the token to save over, or null for a new link */
 export function resumeToken(open: OpenDesign | null, mine: string[], address: string): string | null {
   return open && open.address === address && mine.includes(open.token) ? open.token : null;
