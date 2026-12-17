@@ -7,7 +7,7 @@ import { STAGES } from "@/lib/clients/stage";
 import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { buildClientRows, selectClients, type ClientFacts, type ClientRecord } from "@/lib/clients/board";
-import { viewLinks } from "@/lib/production/photos";
+import { viewLinks } from "@/lib/server/privileged/workFiles";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
 import { ClientsView, type ClientItem } from "./ClientsView";

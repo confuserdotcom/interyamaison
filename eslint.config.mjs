@@ -1,7 +1,8 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { SERVICE_CLIENT_GRANDFATHERED } from "./lib/server/privileged/allowlist.mjs";
+
+const SERVICE_CLIENT = "The service-role client bypasses row-level security. Add a named function in lib/server/privileged/ with its gate written next to it (CON-212).";
 
 export default defineConfig([
   ...nextVitals,
@@ -21,15 +22,16 @@ export default defineConfig([
     },
   },
   // CON-212: the service-role client bypasses row-level security. Only lib/server/privileged/
-  // and the files in its allowlist (a list that only shrinks) may import it.
+  // may import it (CON-223 emptied the list of exceptions), with `import` or with `await import()`.
   {
     files: ["**/*.{ts,tsx,js,jsx,mjs}"],
-    ignores: ["lib/server/privileged/**", "lib/supabase/service.ts", "scripts/**", "tests/**", "**/*.test.{ts,tsx}", ...SERVICE_CLIENT_GRANDFATHERED],
+    ignores: ["lib/server/privileged/**", "lib/supabase/service.ts", "scripts/**", "tests/**", "**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{
         group: ["@/lib/supabase/service", "**/supabase/service"],
-        message: "The service-role client bypasses row-level security. Add a named function in lib/server/privileged/ with its gate written next to it (CON-212).",
+        message: SERVICE_CLIENT,
       }] }],
+      "no-restricted-syntax": ["error", { selector: "ImportExpression[source.value=/supabase\\u002Fservice$/]", message: SERVICE_CLIENT }],
     },
   },
 ]);

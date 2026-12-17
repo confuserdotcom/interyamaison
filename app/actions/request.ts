@@ -7,7 +7,11 @@ import { type RequestInput, parseRequest } from "@/lib/requests/parse";
 import { type SendResult, clientIp, ipHash, notifyNewRequest } from "@/lib/requests/submit";
 import { newRequestPush } from "@/lib/push/messages";
 import { notifyNow } from "@/lib/push/server";
-import type { PrepareResult } from "@/lib/requests/uploads";
+import { automationEnabled } from "@/lib/server/privileged/automations";
+import { submitPublicRequest } from "@/lib/server/privileged/publicRequests";
+import type { PrepareResult } from "@/lib/server/privileged/requestFiles";
+import { logEmail } from "@/lib/server/privileged/serviceLog";
+import { noteOnRequest } from "@/lib/server/privileged/timeline";
 
 /**
  * The one way a request from the public site reaches the admin. Public on
@@ -24,15 +28,11 @@ export async function sendRequest(input: RequestInput): Promise<SendResult> {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { ok: false, error: "off" };
-  const { supabaseService } = await import("@/lib/supabase/service");
-  const sb = supabaseService();
   const v = parsed.value;
   const ip = clientIp((await headers()).get("x-forwarded-for"));
 
   const { files, ...row } = v;
-  const { data, error } = await sb.rpc("submit_request", {
-    p: { ...row, ip_hash: ip ? ipHash(ip, key) : null },
-  }).abortSignal(AbortSignal.timeout(8000));
+  const { data, error } = await submitPublicRequest(row, ip ? ipHash(ip, key) : null);
   if (error || !data?.[0]) {
     if (error?.message === "rate_limited") return { ok: false, error: "rate" };
     console.error("[request] submit failed", error?.code, error?.message);
@@ -42,18 +42,18 @@ export async function sendRequest(input: RequestInput): Promise<SendResult> {
 
   after(async () => {
     if (files.length) {
-      const { claimFiles } = await import("@/lib/requests/uploads");
-      await claimFiles(sb, saved.id, files);
+      const { claimFiles } = await import("@/lib/server/privileged/requestFiles");
+      await claimFiles(saved.id, files);
     }
     const b = await getBusiness();
     // the confirmation to the client has a switch in Réglages, Automatisations
-    const { data: auto } = await sb.from("automations").select("enabled").eq("id", "auto_reply").maybeSingle();
+    const autoReply = (await automationEnabled("auto_reply")) ?? true;
     await notifyNewRequest(saved, v, {
       sender: emailSender(),
-      autoReply: auto?.enabled ?? true,
+      autoReply,
       atelier: { name: b.name, email: b.email },
-      log: async (row) => sb.from("integration_events").insert({ service: "email", direction: "out", ...row }),
-      event: async (row) => sb.from("request_events").insert(row),
+      log: logEmail,
+      event: noteOnRequest,
     });
     if (!saved.spam) await notifyNow("new_request", newRequestPush({ number: saved.number, name: v.name, city: v.city }));
   });
@@ -67,7 +67,7 @@ export async function sendRequest(input: RequestInput): Promise<SendResult> {
 export async function prepareUploads(files: { name: string; size: number }[]): Promise<PrepareResult> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { ok: false, error: "off" };
-  const [{ supabaseService }, { prepareSlots }] = await Promise.all([import("@/lib/supabase/service"), import("@/lib/requests/uploads")]);
+  const { prepareSlots } = await import("@/lib/server/privileged/requestFiles");
   const ip = clientIp((await headers()).get("x-forwarded-for"));
-  return prepareSlots(supabaseService(), files, ip ? ipHash(ip, key) : null);
+  return prepareSlots(files, ip ? ipHash(ip, key) : null);
 }
