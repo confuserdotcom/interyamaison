@@ -3,6 +3,7 @@ import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
 import { PageHeader, cardLook, linkLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { cn } from "@/lib/admin/cn";
 import { STATUS_LABEL } from "@/lib/admin/journalForm";
 import { requireCan } from "@/lib/auth/session";
 import type { JournalStatus } from "@/lib/journal";
@@ -53,7 +54,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
               <li key={r.id} data-article={r.slug} data-status={s} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <strong className="font-semibold text-[var(--color-text-primary)]">
-                    <Link className={linkLook} href={`/admin/journal/${r.slug}`}>{r.title_fr}</Link>
+                    <Link className={cn(linkLook, "max-md:inline-flex max-md:min-h-11 max-md:items-center")} href={`/admin/journal/${r.slug}`}>{r.title_fr}</Link>
                   </strong>
                   <span className={metaLook}>{day(r.published_on)}{r.title_en ? "" : t(" · anglais à écrire")}</span>
                 </div>

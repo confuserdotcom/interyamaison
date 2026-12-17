@@ -2,13 +2,14 @@
 
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { CheckCheck, Image as ImageIcon, Inbox, LifeBuoy, type LucideIcon, MessageCircle, Phone, ShoppingBag, Sparkles, Star, Undo2 } from "lucide-react";
-import { PageHeader } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
+import { PageHeader, useNarrowList } from "@/components/admin/ui";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import type { InboxKind } from "@/lib/admin/inbox";
 import { type T, translator } from "@/lib/admin/i18n";
 import { fr } from "@/lib/admin/i18n/core";
 import type { AdminLang } from "@/lib/admin/lang";
 import { formatPhone, toE164, waDigits } from "@/lib/admin/phone";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
 import { waited } from "@/lib/requests/labels";
 import { type Channel, CHANNELS, FOLLOWERS, INBOX_LABEL, type InboxRow, type InboxSection, inboxView, REQUEST_STATUSES, VIEW_STATES, type ViewState } from "@/lib/requests/view";
@@ -36,8 +37,10 @@ function inboxFields(t: T): ViewField[] {
   ];
 }
 
-export function InboxView({ query, items, sections, totals, any, capped, failed, now, lang }: {
+export function InboxView({ query, counts, saved, items, sections, totals, any, capped, failed, now, lang }: {
   query: ViewQuery;
+  counts: TabCounts;
+  saved: SavedTab[];
   items: InboxRowItem[];
   sections: InboxSection<InboxRowItem>[];
   /** over the whole inbox, filters aside */
@@ -69,8 +72,8 @@ export function InboxView({ query, items, sections, totals, any, capped, failed,
         lang={lang}
       />
       {failed && <p className="alert alert-bad" role="alert">{t("Une partie de la boîte n'a pas pu être lue. Rechargez la page.")}</p>}
-      <ViewBar
-        nav={nav}
+      <ListToolbar
+        nav={nav} counts={counts} saved={saved}
         fields={inboxFields(t)}
         sorts={[{ key: "at", label: t("Date d'arrivée") }, { key: "wait", label: t("Attente") }]}
         searchLabel={t("Nom, téléphone ou numéro")}
@@ -124,6 +127,7 @@ function Who({ it, now, t }: { it: InboxRowItem; now: Date; t: T }) {
   const I = KINDS[it.kind].icon;
   const e164 = it.phone ? toE164(it.phone) : null;
   const unanswered = it.kind === "request" && it.status === "new" && !it.late;
+  const narrow = useNarrowList();
   // the e2e scripts and Today's links find a request by its number
   const hook = it.kind === "request" ? { "data-request": it.ref! } : { "data-inbox-item": it.key };
   return (
@@ -136,7 +140,7 @@ function Who({ it, now, t }: { it: InboxRowItem; now: Date; t: T }) {
           {(unanswered || it.late) && <span className="size-2 shrink-0 rounded-full bg-[var(--color-icon-error)]" role="img" aria-label={t("Sans réponse")} />}
           <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{it.who || t("Sans nom")}</span>
           <span className="sr-only">, {t(KINDS[it.kind].label)}</span>
-          <span className="md:hidden"><Waited it={it} now={now} t={t} /></span>
+          <span className={narrow ? undefined : "md:hidden"}><Waited it={it} now={now} t={t} /></span>
         </span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-normal text-[var(--color-text-secondary)]">
           {it.ref && <span className="whitespace-nowrap tabular-nums">{it.ref}</span>}

@@ -70,4 +70,17 @@ describe("saved views", () => {
     expect((await anon().from("admin_views").insert(view()).select("id")).error).not.toBeNull();
     expect(ok(await anon().from("admin_views").select("id"))).toHaveLength(0);
   });
+
+  test("every list can hold views, each under the right of its own page (CON-231)", async () => {
+    for (const page of ["requests", "quotes", "production", "deliveries", "stock", "suppliers"]) {
+      ok(await st.from("admin_views").insert(view({ page })).select("id").single());
+    }
+    // the artisan opens the workshop and the stock, never the Boîte or the quotes
+    for (const page of ["production", "stock", "suppliers"]) ok(await ar.from("admin_views").insert(view({ page })).select("id").single());
+    for (const page of ["requests", "quotes"]) expect((await ar.from("admin_views").insert(view({ page }))).error).not.toBeNull();
+    // invoices need invoices.read, which staff does not have
+    expect((await st.from("admin_views").insert(view({ page: "invoices" }))).error).not.toBeNull();
+    // a page the database does not know is refused
+    expect((await st.from("admin_views").insert(view({ page: "nowhere" }))).error).not.toBeNull();
+  });
 });

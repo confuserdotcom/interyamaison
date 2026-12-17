@@ -77,6 +77,9 @@ const t0 = Date.now();
 check(await click(button), "the download button is there and clickable");
 const name = await landed([]);
 check(name === "interya-arch-80x160.jpg", `a JPEG named after the mirror lands (${name}, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+// the many-light photo (CON-245), or, on a machine too slow for it (a CI runner draws without a graphics card), the plain export
+const made = await b.ev(`window.__studioPhoto ?? null`);
+check(!!made && (made.samples >= 48 || /too slow/.test(made.failed)), `the photo was made, or given up only for being too slow (${JSON.stringify(made)})`);
 if (name) {
   const file = join(dir, name), p = probe(file);
   check(p.codec === "mjpeg", `it is a JPEG (${p.codec})`);

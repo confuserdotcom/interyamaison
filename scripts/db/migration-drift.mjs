@@ -37,19 +37,24 @@ try {
     // `supabase migration list --workdir supabase` ignores [db] port in config.toml
     // and defaults to 54322. On Windows that port can be inside a Hyper-V excluded
     // range, so the CLI default is wrong here. Ask `supabase status` for the real
-    // port (config.toml -> running stack) and hand it over via SUPABASE_DB_URL.
-    let dbUrl = "";
+    // port (config.toml -> running stack) and hand it over with --db-url.
+    // supabaseStatus is async: without the await it returned a Promise, the URL
+    // read as empty, and the list went to 54322 on every machine (CON-239).
+    // A stack that is down fails here, with the fix in the message, instead of
+    // falling back to a port where nothing listens.
+    let dbUrl;
     try {
-      const st = supabaseStatus();
-      dbUrl = st.DB_URL || st.DB?.URL || "";
-    } catch {
-      // not running or no JSON; fall back to the CLI default below
+      const st = await supabaseStatus();
+      dbUrl = st.DB_URL || st.DB?.URL;
+    } catch (e) {
+      console.error(`Cannot reach the local stack.\n${e.message}`);
+      process.exit(1);
     }
-    out = run(
-      dbUrl
-        ? `set "SUPABASE_DB_URL=${dbUrl}" && npx supabase migration list --workdir supabase --db-url ${dbUrl}`
-        : "npx supabase migration list --workdir supabase",
-    );
+    if (!dbUrl) {
+      console.error("`supabase status` gave no DB_URL. Is the local stack fully started? Try `npx supabase start`.");
+      process.exit(1);
+    }
+    out = run(`npx supabase migration list --workdir supabase --db-url "${dbUrl}"`);
   }
 } catch (e) {
   console.error(e.stderr || e.message);

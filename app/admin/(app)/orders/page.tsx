@@ -3,12 +3,16 @@ import { redirect } from "next/navigation";
 import { adminLang } from "@/lib/admin/lang-server";
 import { can } from "@/lib/admin/permissions/matrix";
 import { todayLocal } from "@/lib/admin/time";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { ATELIER_COLS, type AtelierRow, WEB_COLS, type WebRow, fromAtelier, fromWeb } from "@/lib/orders/list";
-import { groupOrders, legacyOrdersQuery, orderTotals, ordersView, selectOrders, toItem } from "@/lib/orders/view";
+import { ORDER_STAGES, groupOrders, legacyOrdersQuery, orderTotals, ordersView, selectOrders, toItem } from "@/lib/orders/view";
 import { supabaseServer } from "@/lib/supabase/server";
+import { SplitView } from "@/components/admin/ui";
+import { ORDER_NUMBER, RECORD, RECORD_TAB } from "@/lib/admin/split";
 import { TableKeys } from "../TableKeys";
+import { OrderRecordPage } from "./[number]/record";
 import { OrdersBulk, type PlannableOrder } from "./OrdersBulk";
 import { OrdersView } from "./OrdersView";
 
@@ -37,6 +41,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   const lang = await adminLang(params.get("lang"));
 
   const sb = await supabaseServer();
+  // the saved views of this page, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "orders").order("position").order("created_at").limit(50);
   const [a, w] = await Promise.all([
     sb.from("order_list").select(ATELIER_COLS).order("created_at", { ascending: false }).limit(CAP),
     // a web order turned into atelier work is listed once, as that atelier order
@@ -46,6 +52,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   const web = (w.data ?? []) as unknown as WebRow[];
 
   const today = todayLocal();
+  const number = params.get(RECORD);
+  const t = await adminT();
   const all = [...atelier.map(fromAtelier), ...web.map(fromWeb)].map((r) => toItem(r, today));
   const items = selectOrders(all, query);
   const sections = groupOrders(items, query.group);
@@ -62,6 +70,8 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   const view = (
     <OrdersView
       query={query}
+      counts={countTabs(query, "stage", ORDER_STAGES, (q) => selectOrders(all, q).length)}
+      saved={savedTabs(views.data ?? [], ordersView, "/admin/orders", params, (q) => selectOrders(all, q).length)}
       items={items}
       sections={sections}
       totals={orderTotals(items)}
@@ -75,13 +85,11 @@ export default async function Orders({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <TableKeys />
-      {ready.length > 0 ? (
-        <OrdersBulk orders={ready} today={today} lang={lang}>
-          {view}
-        </OrdersBulk>
-      ) : (
-        view
-      )}
+      <SplitView
+        kind="order" lang={lang}
+        record={number && ORDER_NUMBER.test(number) ? <OrderRecordPage key={number} number={number} missing={<p className="alert alert-bad" role="alert" data-split-missing>{t("Fiche {n} introuvable.", { n: number })}</p>} asked={params.get(RECORD_TAB) ?? undefined} /> : null}
+        list={ready.length > 0 ? <OrdersBulk orders={ready} today={today} lang={lang}>{view}</OrdersBulk> : view}
+      />
     </>
   );
 }

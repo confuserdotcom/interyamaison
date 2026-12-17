@@ -1,5 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["dub1"],
-  "crons": [{ "path": "/api/cron", "schedule": "0 8 * * *" }]
+  "ignoreCommand": "node scripts/vercel/ignore-build.mjs",
+  "crons": [{ "path": "/api/cron", "schedule": "0 8 * * *" }],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true,
+      "feat/admin-v2": true,
+      "preview/**": true
+    }
+  }
 }

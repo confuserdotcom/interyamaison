@@ -99,7 +99,8 @@ function Fields({ v, state, action, pending, suppliers, materials }: {
       {state.error && <Alert kind="bad">{state.row != null ? t("Ligne {n} : {error}", { n: state.row + 1, error: t(state.error) }) : t(state.error)}
 </Alert>}
       <div className="row">
-        <button className="btn" disabled={pending} data-purchase-save>{pending ? t("Enregistrement…") : v.id ? t("Enregistrer le bon") : t("Créer le bon")}</button>
+        {/* outlined on the order's own page, where the header has the solid button (CON-254) */}
+        <button className={v.id ? "btn btn-quiet" : "btn"} disabled={pending} data-purchase-save>{pending ? t("Enregistrement…") : v.id ? t("Enregistrer le bon") : t("Créer le bon")}</button>
       </div>
     </form>
   );

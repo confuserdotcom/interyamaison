@@ -83,8 +83,8 @@ current one.
 
 1. **Pick the right tier at the start, not after stuttering.** `lib/deviceTier.ts` (tested with a
    table of real GPU names) reads the GPU name (`WEBGL_debug_renderer_info`), the number of CPU
-   cores, `deviceMemory` and screen size to choose tier 0, 1 or 2. `PerformanceMonitor` still steps
-   up or down after that. Today every device starts at tier 1 (`START_TIER`).
+   cores, `deviceMemory` and screen size to choose tier 0, 1 or 2. `lib/frameRate.ts` steps
+   up or down after that (it replaced `PerformanceMonitor`, CON-261). Today every device starts at tier 1 (`START_TIER`).
 2. **Draw only when something changes.** `<Canvas frameloop="demand">` with `invalidate()` calls
    from orbit damping, drag, the pendulum swing, the set fade and the time-of-day slider. A still
    scene then uses zero GPU, which saves phone battery and heat. Today the scene redraws 60 times a
@@ -337,6 +337,13 @@ current one.
   stays the additive glow from `lib/glow.ts`.
 - **Person:** the capsule figure becomes a CC0 posed mannequin (matte plaster, deliberately not
   photoreal), scaled by height. `lib/visibility.ts` stays unchanged.
+- **As built (CON-219, 2026-12-16):** the mannequin is built in code instead of downloaded
+  (`lib/mannequin.ts`). It is an artist's plaster mannequin: a turned head, neck and torso, turned
+  limbs between ball joints, flat hands and feet pointing at the wall, and no face. It is one
+  merged geometry of about 7,300 triangles with one matte material, so it costs one draw call (the
+  capsule figure cost 10). Nothing is downloaded and there is no licence to record. The
+  proportions, and so the eye height, did not change. `lib/mannequin.test.ts` holds its height,
+  breadth, facing and triangle count.
 
 ### P6. "Photo HD": near-photographic still
 - Add `three-gpu-pathtracer`, loaded only on click. `components/studio/pathTrace.ts` renders the
@@ -346,6 +353,28 @@ current one.
 - It targets about 10–25 s on desktop. Phones use a lower sample count. It falls back to today's
   `capture()` on failure or without WebGL2.
 - The output goes through the existing strip and file naming (`exportImage.ts`, `lib/exportSize.ts`).
+- **Built, measured and dropped (CON-28, 2026-12-16).** The tracer was built (PR #262, closed
+  unmerged; its branch keeps the code and ADR 0021). Measured in Chrome on an Apple M2, on the living
+  room at 1440×900 (export 2458×2250): one traced sample costs the GPU about 25–30 s. The tracer
+  times its loop on the CPU, which only queues the work, so its "20 s" budget queued minutes of it,
+  and reading the picture back then waited for all of it. Two samples took 139 s; 72 samples had
+  not finished after 6½ minutes. The page is frozen throughout, and setting up the scene alone held
+  the main thread 40 to 60 s. A phone is slower still. A clean picture needs dozens of samples, so
+  no budget makes this fit 10–25 s. The HD still stays today's export: the scene drawn again at up
+  to 2.5× (`lib/exportSize.ts`, at most 3000 px), 8 jittered frames averaged, through the same post
+  chain: 1.3 s on the same machine. Worth trying again only with a WebGPU tracer and a much
+  lighter scene.
+
+  Timed again the same day on a Windows laptop (Chrome, Direct3D 11), same view and size. NVIDIA RTX
+  4000 Ada: about 33 s of fixed start-up (mostly compiling the tracing shader), then about 0.4 s a
+  sample; the button's own budget took 68 s for 102 samples, with a 35 s freeze, against 0.8 s for
+  the normal export. Intel UHD, the chip Chrome picks by default on that laptop: 7 min 41 s for 65
+  samples, against 4 s. At 390×844 with the phone budget, on the RTX, no sample was finished in time
+  and the normal export ran instead. So a strong card does not save it either.
+- **What replaced it: the many-light photo (CON-245, ADR 0024).** The download draws the normal view
+  48 to 192 times, each lit by one shadow-casting light in another place, and averages the drawings
+  (`components/studio/lightPhoto.ts`, `lib/photoLights.ts`). Real soft shadows, no tracer, no new
+  dependency. A device too slow for it gets the plain export described above.
 
 ### P7. AR: the real piece on the client's real wall
 - **`lib/arModel.ts` and `components/studio/arExport.ts`:** build the configured piece on its own
@@ -373,6 +402,12 @@ current one.
 - `lib/quality.ts` gains `ao`, `grade` and `setLod`. Tier 0 drops N8AO and uses the low-poly LOD
   of the set.
 - Recheck the context-lost fallback (`FlatView`) and reduced motion.
+- **As built (CON-31, 2026-12-16).**
+  - **Loading.** While the room's furniture set loads and fades in, a quiet note shows over the view: "Affinage de la pièce" or "Refining the room", with a slow brass dot. It appears only after 0.6 s, so a room from the cache never flashes it. It shows at once, without the dot's pulse, under reduced motion, and moves below the close-up's back button when that shows. On a phone it sits in the top-left corner. It is hidden from screen readers. The scene reports it with `onRefine`.
+  - **Quality.** `ao` and `setLod` are in `lib/quality.ts`. The colour grade is per room and hour, inside the post pass (`Post`), which tier 0 turns off (`post: false`), so it needs no knob of its own.
+  - **Context-lost fallback and reduced motion.** Checked again by `studio.mjs` (the context is lost and the flat view takes over) and `motion.mjs`.
+  - **The draw-call budget in CI.** Done in CON-190.
+  - **Screen reader.** The canvas is an image named after what it shows, now for every kind of piece (see `docs/3d/platform.md`, "Answered").
 - **Draw calls, measured again (2026-12-03).** The 155 to 232 calls quoted in P3 were one-off
   frames: `budget.mjs` read the last frame drawn, and with a draw-on-change view that was the frame
   where the set faded in and the contact shadow, the environment and the probe were rebuilt. A
@@ -400,11 +435,22 @@ current one.
     reflection pass skips every mesh lying wholly behind the glass's plane (the wall it hangs on,
     the measuring lines, a shelf beside it): the tilted near plane dropped their pixels anyway,
     but each still cost a draw call (about 12 in the bath).
-  - `reflectStatic` is read: at tier 0 the reflection is held while the camera moves and redrawn
-    160 ms after it stops. This is the one visible change, on tier 0 only, during a move.
+  - ~~`reflectStatic` is read: at tier 0 the reflection is held while the camera moves and redrawn
+    160 ms after it stops.~~ Undone by CON-261 (2026-12-17): clients saw a frozen mirror. See below.
   - The measuring lines are one mesh instead of six.
   Merging the code rooms' meshes was not needed: their meshes nearly all have a material of their
   own. `budget.mjs` in CI is still to do.
+
+- **The mirror moves again (CON-261, 2026-12-17).** On the live site the reflection froze while
+  the camera moved, on every slow-ish device. Two causes: tier 0 held the reflection during a move
+  (above), and drei's `PerformanceMonitor` (flipflops 3) counted each step up as a flip, so after
+  about 11 s even a steady 60 fps device fell to tier 0 for good. Fixes:
+  - The reflection is drawn on every frame at every tier; `reflectStatic` is gone. With it, tier 0
+    costs 53 to 75 calls on a moving frame (budget 80), tier 1 91 to 116, tier 2 87 to 113.
+  - `lib/frameRate.ts` (tested) replaces `PerformanceMonitor`: it measures only while frames are
+    drawn (a pause is not slowness), steps one tier at a time, and stops trying a step that failed
+    twice. A device that starts at tier 0 and draws 60 frames a second now climbs to tier 1.
+  - `budget.mjs` checks the reflection is drawn again on each frame of a move.
 
 - **Shadows and the night, redone (3D review, 2026-12-03).** The hard shadow seen in the bedroom
   was the sun patch: a flat, additive polygon with a cut edge. It now fades in over a penumbra

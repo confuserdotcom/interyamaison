@@ -17,7 +17,10 @@ describe("studio address format, as it is today", () => {
   });
 
   it.each(PIECE_LINKS)("%s %s", (kind, link) => {
-    const spec = pieceFromQuery(kind, new URLSearchParams(link));
-    expect({ spec, written: pieceToQuery(spec) }).toMatchSnapshot();
+    const full = pieceFromQuery(kind, new URLSearchParams(link));
+    // a neon's effect came later (CON-260): every old link stays a steady light, and writes no fx
+    const { fx, ...spec } = full as typeof full & { fx?: string };
+    if (full.kind === "neon") expect(fx).toBe("steady");
+    expect({ spec, written: pieceToQuery(full) }).toMatchSnapshot();
   });
 });

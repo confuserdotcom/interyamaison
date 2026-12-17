@@ -673,6 +673,29 @@ html[data-framed] .studio { min-height: 100svh; }
 .studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.875rem; color: var(--muted); }
 .studio-panel .tag { color: var(--muted); }
 .kind-switch legend { margin-bottom: 10px; }
+/* several pieces on one wall (CON-32): the list under the type switch, the piece in hand marked */
+.onwall { display: grid; gap: 10px; }
+.onwall > .tag { margin: 0; }
+.onwall-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: piece; }
+.onwall-list li { display: flex; align-items: stretch; border: 1px solid var(--line); background: var(--bg); transition: border-color 0.2s var(--ease); }
+.onwall-list li:hover { border-color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.onwall-list li.is-on { border-color: var(--ink); }
+.onwall-piece { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; font-size: 0.9375rem; line-height: 1.3; text-align: left; cursor: pointer; counter-increment: piece; }
+.onwall-piece::before { content: counter(piece); flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.onwall-list li.is-on .onwall-piece::before { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.onwall-piece em { margin-left: auto; font-style: normal; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.onwall-remove { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; transition: color 0.2s var(--ease); }
+.onwall-remove:hover { color: var(--ink); }
+.onwall-piece:focus-visible, .onwall-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.onwall-add { margin: 0; padding: 0; border: 0; }
+.onwall .chip--quiet span { border-color: transparent; color: var(--muted); }
+.onwall-open { justify-self: start; }
+.onwall [role="status"]:empty { display: none; }
+.onwall-lines { display: grid; gap: 4px; margin: 4px 0 2px; font-size: 0.875rem; }
+.onwall-lines div { display: flex; justify-content: space-between; gap: 16px; }
+.onwall-lines dt { color: var(--muted); }
+.onwall-lines .is-on dt { color: var(--ink); }
+.onwall-lines dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabs { display: grid; gap: 8px; }
 .wall-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .wall-custom .chip { position: relative; }
@@ -729,6 +752,13 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .studio-tools .tool:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .studio-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .studio .studio-view:focus-visible { outline: 2px solid var(--brass); outline-offset: -4px; }
+/* the furniture set on its way: shown only past 0.6 s, so a room from the cache never flashes it */
+.studio-refine { position: absolute; left: var(--gutter); top: 96px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; background: color-mix(in srgb, var(--bg) 86%, transparent); color: var(--muted); font-size: 0.8125rem; pointer-events: none; opacity: 0; animation: studio-refine-in 0.4s var(--ease) 0.6s forwards; }
+.studio-refine::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); animation: studio-refine-dot 1.6s ease-in-out 0.6s infinite; }
+.studio-view:has(.studio-back) .studio-refine { top: 148px; } /* under the close-up's back button */
+@keyframes studio-refine-in { to { opacity: 1; } }
+@keyframes studio-refine-dot { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .studio-refine { animation: none; opacity: 1; } .studio-refine::before { animation: none; } }
 .pos-distances { font-variant-numeric: tabular-nums; }
 .text-field { display: grid; gap: 6px; }
 .text-field span { font-size: 0.875rem; color: var(--muted); }
@@ -792,6 +822,7 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
   /* the header comes back over the top of the view when the page scrolls up: keep the button low, by the thumb */
   .studio .studio-view .studio-back { left: 10px; top: auto; bottom: 64px; }
   .studio-tools { right: 10px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .studio-refine, .studio-view:has(.studio-back) .studio-refine { left: 10px; top: 10px; }
   .studio-quick { left: 10px; right: 10px; bottom: 10px; max-width: none; justify-content: flex-start; }
   .studio-quick .chip span { min-height: 44px; padding: 0 12px; font-size: 0.8125rem; }
   /* what scrolls or is focused into view stops above the price bar, never under it */
@@ -1465,7 +1496,8 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .np-tube .text-btn { min-height: 44px; margin-left: auto; font-size: 0.875rem; }
 .np-preview { display: grid; place-items: center; min-height: 112px; padding: 16px; border-radius: 10px; background: #e9e2d6; overflow: hidden; transition: background 0.4s var(--ease); }
 .np-preview[data-night] { background: #17120f; }
-.np-preview span { font: italic 600 clamp(2rem, 5vw, 2.75rem)/1 var(--font-display, Georgia, serif); color: #fff; text-shadow: 0 0 2px #fff, 0 0 8px var(--np-glow), 0 0 22px var(--np-glow), 0 0 44px var(--np-glow); transition: color 0.3s, text-shadow 0.3s; }
+/* the lettering comes from components/neon/faces.ts; the light is white at the core, its colour round it */
+.np-preview span { color: #fff; -webkit-text-stroke: 1px color-mix(in srgb, var(--np-glow) 35%, #fff); text-shadow: 0 0 3px var(--np-glow), 0 0 8px var(--np-glow), 0 0 22px var(--np-glow), 0 0 48px var(--np-glow), 0 0 90px var(--np-glow); transition: color 0.3s, text-shadow 0.3s; }
 .np-preview:not([data-night]) span { text-shadow: 0 0 1px var(--np-glow), 0 0 6px var(--np-glow); }
 .np-preview span[data-rgb] { color: #fff; animation: np-rgb 9s linear infinite; }
 @keyframes np-rgb {

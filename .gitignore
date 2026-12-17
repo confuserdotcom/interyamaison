@@ -15,7 +15,7 @@ shots/
 supabase/.temp/
 supabase/.branches/
 scripts/db/.seed-state.json
-scripts/db/.dev-root.json
+scripts/db/.dev-root*.json
 
 # room sets live in storage (lib/roomFiles.json, ADR 0003, CON-53); pack.mjs or download.mjs puts copies here
 /public/rooms/*.glb

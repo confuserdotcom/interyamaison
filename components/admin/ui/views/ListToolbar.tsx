@@ -1,18 +1,19 @@
 "use client";
 import { useKitLang } from "@/lib/admin/lang-context";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, BookmarkPlus, Columns3, LayoutGrid, ListFilter, Rows3, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Bookmark, BookmarkPlus, Columns3, LayoutGrid, ListFilter, Rows3, X } from "lucide-react";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { cn } from "@/lib/admin/cn";
 import { KEYS_TEXT } from "@/lib/admin/keys";
 import { saveView } from "@/lib/admin/views/actions";
 import { isViewPage } from "@/lib/admin/views/pages";
-import type { Layout } from "@/lib/admin/views/query";
+import { type Layout, writeView } from "@/lib/admin/views/query";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { pinnedQuery, worthSaving } from "@/lib/admin/views/saved";
 import { Menu, MenuCheckboxItem, MenuContent, MenuGroup, MenuGroupLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "../menu";
-import { Segmented } from "../segmented";
 import { toast } from "../toast";
 import { openKeys } from "../useListKeys";
 import { NameDialog } from "./NameDialog";
@@ -26,16 +27,20 @@ const trigger =
   "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)] md:min-h-8 [&_svg]:text-[var(--color-icon-secondary)]";
 
 /**
- * The bar above every list that has views (CON-87): layout switch, search, filter chips, sort
- * and group. Each change rewrites the address (ADR 0007), so the server sends the new rows and
+ * The one toolbar above every list (spec D12, CON-185; CON-87 before it). Row 1: tabs with counts,
+ * the list's own (`counts`) then the saved views. Row 2: search, Filtrer, Trier and Affichage
+ * (layout and grouping). Each change rewrites the address (ADR 0007), so the server sends the new rows and
  * the link can be shared as is. Behaviour (focus, arrows, Esc, phone sheet) is UI SDK's.
  */
-export function ViewBar({
+export function ListToolbar({
   nav,
   fields,
   sorts,
   searchLabel,
   groupInList = false,
+  counts,
+  saved = [],
+  columns = [],
   lang: forcedLang,
 }: {
   nav: ViewNav;
@@ -46,6 +51,12 @@ export function ViewBar({
   searchLabel: string;
   /** the list layout is cut into sections by a group (Orders, CON-133); the board always is */
   groupInList?: boolean;
+  /** the tabs: one of `fields`, with how many rows each value would show (`countTabs`) */
+  counts?: TabCounts;
+  /** the saved views of this page (`savedTabs`) */
+  saved?: readonly SavedTab[];
+  /** the columns a person may hide, with their labels: they need `columns` in the page's spec (CON-176) */
+  columns?: readonly { key: string; label: string }[];
   lang?: ViewLang;
 }) {
   const lang = useKitLang(forcedLang);
@@ -88,10 +99,18 @@ export function ViewBar({
     const fd = fields.find((x) => x.key === field);
     return { field: fd?.label ?? field, value: fd?.options.find((o) => o.value === value)?.label ?? value };
   };
-  const chips = Object.entries(query.f).flatMap(([k, vs]) => vs.map((v) => ({ k, v, ...label(k, v) })));
+  // one value of the tabs' field is a tab that is on: a chip would say it twice
+  const tab = counts && query.f[counts.field]?.length === 1 ? query.f[counts.field][0] : null;
+  const chips = Object.entries(query.f).filter(([k]) => !(tab && k === counts?.field)).flatMap(([k, vs]) => vs.map((v) => ({ k, v, ...label(k, v) })));
   const groupFields = fields.filter((fd) => spec.groups.includes(fd.key));
   // a list may also show everything as one block; a board always needs columns
   const listGroups = groupInList && query.view === "list";
+  const layouts = spec.layouts.length > 1;
+  const grouping = (query.view === "board" || listGroups) && groupFields.length > 0;
+  // hiding columns only means something on the table
+  const hideable = query.view === "list" ? columns.filter((c) => spec.columns?.includes(c.key)) : [];
+  const hidden = query.hide ?? [];
+  const Shown = ICON[view];
   const menuFields = fields.filter((fd) => fd.menu !== false);
   const sortLabel = sorts.find((s) => s.key === query.sort.key)?.label ?? query.sort.key;
   const Dir = query.sort.dir === "desc" ? ArrowDownWideNarrow : ArrowUpNarrowWide;
@@ -107,22 +126,8 @@ export function ViewBar({
 
   return (
     <div className="flex flex-col gap-2" data-view-bar aria-busy={pending}>
+      {(counts || saved.length > 0) && <Tabs nav={nav} fields={fields} counts={counts} saved={saved} tab={tab} label={t.views} all={t.all} />}
       <div className="flex flex-wrap items-center gap-2">
-        {spec.layouts.length > 1 && (
-          <Segmented<Layout>
-            label={t.layout}
-            value={view}
-            onValueChange={(next) => {
-              setView(next);
-              go({ view: next });
-            }}
-            options={spec.layouts.map((l) => {
-              const I = ICON[l];
-              return { value: l, label: t.layouts[l], icon: <I aria-hidden="true" size={16} strokeWidth={1.75} />, attrs: { "data-layout": l } };
-            })}
-          />
-        )}
-
         <div className="order-last w-full sm:order-none sm:max-w-80 sm:flex-1">
           <TextInput
             type="search"
@@ -201,29 +206,66 @@ export function ViewBar({
           </Menu>
         )}
 
-        {(query.view === "board" || listGroups) && groupFields.length > 0 && (
+        {(layouts || grouping || hideable.length > 0) && (
           <Menu>
-            <MenuTrigger className={trigger} data-view-group>
-              <Columns3 aria-hidden="true" size={16} strokeWidth={1.75} />
-              <span className="sr-only">{t.group} : </span>
-              {groupFields.find((g) => g.key === query.group)?.label ?? t.noGroup}
+            <MenuTrigger className={trigger} data-view-display>
+              <Shown aria-hidden="true" size={16} strokeWidth={1.75} />
+              {t.layout}
             </MenuTrigger>
             <MenuContent align="end" className="w-56">
-              <MenuGroup>
-                <MenuGroupLabel>{t.group}</MenuGroupLabel>
-                <MenuRadioGroup name={t.group} value={query.group ?? ""} onValueChange={(g) => go({ group: g || null })}>
-                  {groupFields.map((g) => (
-                    <MenuRadioItem key={g.key} value={g.key} label={g.label}>
-                      {g.label}
-                    </MenuRadioItem>
+              {layouts && (
+                <MenuGroup>
+                  <MenuGroupLabel>{t.layout}</MenuGroupLabel>
+                  <MenuRadioGroup<Layout> name={t.layout} value={view} onValueChange={(next) => { if (!next) return; setView(next); go({ view: next }); }}>
+                    {spec.layouts.map((l) => {
+                      const I = ICON[l];
+                      return (
+                        <MenuRadioItem key={l} value={l} label={t.layouts[l]}>
+                          <I aria-hidden="true" size={16} strokeWidth={1.75} />
+                          {t.layouts[l]}
+                        </MenuRadioItem>
+                      );
+                    })}
+                  </MenuRadioGroup>
+                </MenuGroup>
+              )}
+              {layouts && grouping && <MenuSeparator />}
+              {grouping && (
+                <MenuGroup>
+                  <MenuGroupLabel>{t.group}</MenuGroupLabel>
+                  <MenuRadioGroup name={t.group} value={query.group ?? ""} onValueChange={(g) => go({ group: g || null })}>
+                    {groupFields.map((g) => (
+                      <MenuRadioItem key={g.key} value={g.key} label={g.label}>
+                        {g.label}
+                      </MenuRadioItem>
+                    ))}
+                    {listGroups && (
+                      <MenuRadioItem value="" label={t.noGroup}>
+                        {t.noGroup}
+                      </MenuRadioItem>
+                    )}
+                  </MenuRadioGroup>
+                </MenuGroup>
+              )}
+              {(layouts || grouping) && hideable.length > 0 && <MenuSeparator />}
+              {hideable.length > 0 && (
+                <MenuGroup>
+                  <MenuGroupLabel>{t.columns}</MenuGroupLabel>
+                  {hideable.map((c) => (
+                    <MenuCheckboxItem
+                      key={c.key}
+                      value={`col:${c.key}`}
+                      label={c.label}
+                      closeOnSelect={false}
+                      checked={!hidden.includes(c.key)}
+                      onCheckedChange={(on: boolean) => go({ hide: on ? hidden.filter((k) => k !== c.key) : [...hidden, c.key] })}
+                      data-view-column={c.key}
+                    >
+                      {c.label}
+                    </MenuCheckboxItem>
                   ))}
-                  {listGroups && (
-                    <MenuRadioItem value="" label={t.noGroup}>
-                      {t.noGroup}
-                    </MenuRadioItem>
-                  )}
-                </MenuRadioGroup>
-              </MenuGroup>
+                </MenuGroup>
+              )}
             </MenuContent>
           </Menu>
         )}
@@ -285,5 +327,50 @@ export function ViewBar({
         </ul>
       )}
     </div>
+  );
+}
+
+/** row 1. Links, not buttons: a tab is an address, so it opens in a new tab and can be sent */
+function Tabs({ nav, fields, counts, saved, tab, label, all }: {
+  nav: ViewNav; fields: readonly ViewField[]; counts?: TabCounts; saved: readonly SavedTab[]; tab: string | null; label: string; all: string;
+}) {
+  const { spec, query, path } = nav;
+  const bar = useRef<HTMLUListElement>(null);
+  const href = (f: Record<string, string[]>) => { const qs = writeView(spec, { ...query, f }); return qs ? `${path}?${qs}` : path; };
+  const mine = saved.find((s) => s.here);
+  const own: { key: string; name: string; href: string; here: boolean; count: number }[] = [];
+  if (counts) {
+    const { [counts.field]: cur, ...others } = query.f;
+    own.push({ key: "all", name: all, href: href(others), here: !cur?.length && !mine, count: counts.all });
+    for (const o of fields.find((x) => x.key === counts.field)?.options ?? []) {
+      if (o.value in counts.by) own.push({ key: o.value, name: o.label, href: href({ ...others, [counts.field]: [o.value] }), here: tab === o.value && !mine, count: counts.by[o.value] });
+    }
+  }
+  const on = mine?.id ?? own.find((x) => x.here)?.key;
+  // on a narrow list the row scrolls sideways: keep the open tab in sight
+  useEffect(() => {
+    const ul = bar.current, li = ul?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
+    if (ul && li) ul.scrollLeft = li.offsetLeft - (ul.clientWidth - li.clientWidth) / 2;
+  }, [on]);
+  return (
+    <nav aria-label={label} className="border-b border-[var(--color-border)]" data-view-tabs>
+      <ul ref={bar} className="relative -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
+        {[...own, ...saved.map((s) => ({ ...s, key: s.id, saved: true }))].map((x) => (
+          <li key={x.key} className="shrink-0">
+            <Link
+              href={x.href} replace scroll={false} aria-current={x.here ? "page" : undefined} data-view-tab={x.key} data-count={x.count}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap no-underline outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-9",
+                x.here ? "border-[var(--color-accent)] font-semibold text-[var(--color-text-primary)]" : "border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
+              )}
+            >
+              {"saved" in x && <Bookmark aria-hidden="true" size={14} strokeWidth={1.75} />}
+              {x.name}
+              <span className="text-xs font-normal tabular-nums text-[var(--color-text-secondary)]">{x.count}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

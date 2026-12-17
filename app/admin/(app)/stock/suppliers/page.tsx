@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
-import {
+import { SUPPLIER_STATES,
   buildSuppliers, groupSuppliers, legacySuppliersQuery, type PurchaseLineRow, type PurchaseRow, selectSuppliers, type SuppliedMaterial, suppliersView,
 } from "@/lib/stock/suppliersView";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -33,6 +34,8 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
   const lang = await adminLang(params.get("lang"));
 
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "suppliers").order("position").order("created_at").limit(50);
   const [suppliers, materials, purchases, lines] = await Promise.all([
     readAll((a, b) => sb.from("suppliers").select("id, version, name, phone, email, lead_days, note, active").order("name").order("id").range(a, b), (r) => r.id),
     readAll((a, b) => sb.from("materials").select("id, kind, supplier_id").eq("active", true).not("supplier_id", "is", null).order("id").range(a, b), (r) => r.id),
@@ -46,6 +49,8 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
   return (
     <SuppliersView
       query={query}
+      counts={countTabs(query, "state", SUPPLIER_STATES, (q) => selectSuppliers(all, q).length)}
+      saved={savedTabs(views.data ?? [], suppliersView, "/admin/stock/suppliers", params, (q) => selectSuppliers(all, q).length)}
       items={items}
       sections={groupSuppliers(items, query.group)}
       any={all.length > 0}

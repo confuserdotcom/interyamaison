@@ -7,6 +7,8 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
 import { type RowSelect, SelectBox, selectAllLabel } from "../selection";
 import { viewText, type ViewLang } from "./strings";
+import { recordNumber } from "@/lib/admin/split";
+import { useNarrowList, useSplit } from "../SplitView";
 import type { ViewNav } from "./types";
 import { useViewNav } from "./useViewNav";
 
@@ -32,11 +34,12 @@ const SECTION_ROWS = 50;
  * A row's first cell. With a page to open, the whole row is the link's target area (the ::after) and
  * the text stays one tab stop; without one it is plain text in the same weight.
  */
-function FirstCell({ href, children }: { href: string | null; children: ReactNode }) {
+function FirstCell({ href, current, children }: { href: string | null; current: boolean; children: ReactNode }) {
   if (href === null) return <div className="font-medium text-[var(--color-text-primary)]">{children}</div>;
   return (
     <Link
       href={href}
+      aria-current={current || undefined}
       className="dt-main font-medium text-[var(--color-text-primary)] outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
     >
       {children}
@@ -65,6 +68,7 @@ export function ViewTable<T>({
   select,
   selectable,
   sections,
+  keep,
 }: {
   nav: ViewNav;
   /** read by screen readers only, e.g. "Clients" */
@@ -76,6 +80,8 @@ export function ViewTable<T>({
   href: (row: T) => string | null;
   lang?: ViewLang;
   select?: RowSelect;
+  /** `rowKey` of a row that always shows, even past the first rows of a long section: the one just changed */
+  keep?: string;
   /** which rows get a box; every row when left out */
   selectable?: (row: T) => boolean;
   /** the rows cut into groups; `rows` still holds them all (the caption counts them) */
@@ -84,9 +90,16 @@ export function ViewTable<T>({
   const lang = useKitLang(forcedLang);
   const t = viewText(lang);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const width = columns.length + (select ? 1 : 0);
+  // columns the person hid (Affichage, CON-176); the first one, the row's link, always shows
+  const cols = columns.filter((c, i) => i === 0 || !nav.query.hide?.includes(c.key));
+  const width = cols.length + (select ? 1 : 0);
   const { go } = useViewNav(nav.spec, nav.query, nav.path, nav.page);
   const { sort } = nav.query;
+  // beside an open record the table shows what a phone shows
+  const narrow = useNarrowList();
+  const open = useSplit()?.current ?? null;
+  const isOpen = (h: string | null) => open !== null && recordNumber(h, /./) === open;
+  const away = (c: ViewColumn<T>) => c.hideOnPhone && (narrow ? "hidden" : "hidden md:table-cell");
 
   return (
     <div className="overflow-x-auto rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]" data-list data-view-table>
@@ -101,7 +114,7 @@ export function ViewTable<T>({
                 <SelectBox checked={select.all} onToggle={select.toggleAll} label={selectAllLabel(lang)} />
               </th>
             )}
-            {columns.map((c) => {
+            {cols.map((c) => {
               const on = c.sort !== undefined && sort.key === c.sort;
               const Icon = on ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
               return (
@@ -112,7 +125,7 @@ export function ViewTable<T>({
                   className={cn(
                     "sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-background-card)] px-3 py-0 text-left text-xs font-medium whitespace-nowrap text-[var(--color-text-secondary)]",
                     c.numeric && "text-right",
-                    c.hideOnPhone && "hidden md:table-cell",
+                    away(c),
                   )}
                 >
                   {c.sort ? (
@@ -120,7 +133,7 @@ export function ViewTable<T>({
                       type="button"
                       onClick={() => go({ sort: { key: c.sort!, dir: on && sort.dir === "asc" ? "desc" : "asc" } })}
                       className={cn(
-                        "-mx-1 inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-element)] px-1 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9",
+                        "-mx-1 inline-flex min-h-11 min-w-11 items-center gap-1 rounded-[var(--radius-element)] px-1 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9",
                         on && "text-[var(--color-text-primary)]",
                       )}
                       data-sort-key={c.sort}
@@ -138,7 +151,8 @@ export function ViewTable<T>({
         </thead>
         {(sections ?? [{ key: "", title: null, rows }]).map((sec) => {
           const all = opened.has(sec.key) || sec.rows.length <= SECTION_ROWS + 10;
-          const shown = all ? sec.rows : sec.rows.slice(0, SECTION_ROWS);
+          const kept = all || !keep ? undefined : sec.rows.slice(SECTION_ROWS).find((r) => rowKey(r) === keep);
+          const shown = all ? sec.rows : [...sec.rows.slice(0, SECTION_ROWS), ...(kept ? [kept] : [])];
           return (
             <tbody key={sec.key} data-view-section={sections ? sec.key : undefined}>
               {sections && (
@@ -158,7 +172,7 @@ export function ViewTable<T>({
               {shown.map((row) => (
                 <tr
                   key={rowKey(row)}
-                  className="group relative hover:bg-[var(--color-overlay-hover)] has-[a.dt-main:focus-visible]:bg-[var(--color-overlay-hover)] has-[input:checked]:bg-[var(--color-overlay-hover)]"
+                  className="group relative hover:bg-[var(--color-overlay-hover)] has-[a.dt-main:focus-visible]:bg-[var(--color-overlay-hover)] has-[input:checked]:bg-[var(--color-overlay-hover)] has-[a.dt-main[aria-current]]:bg-[var(--color-background-muted)] has-[a.dt-main[aria-current]]:shadow-[inset_3px_0_0_var(--color-accent)]"
                   data-view-row={rowKey(row)}
                 >
                   {select && (
@@ -168,16 +182,16 @@ export function ViewTable<T>({
                       )}
                     </td>
                   )}
-                  {columns.map((c, i) => (
+                  {cols.map((c, i) => (
                     <td
                       key={c.key}
                       className={cn(
                         "border-b border-[var(--color-border)] px-3 py-2.5 align-middle group-last:border-b-0",
                         c.numeric && "text-right tabular-nums",
-                        c.hideOnPhone && "hidden md:table-cell",
+                        away(c),
                       )}
                     >
-                      {i === 0 ? <FirstCell href={href(row)}>{c.cell(row)}</FirstCell> : c.cell(row)}
+                      {i === 0 ? <FirstCell href={href(row)} current={isOpen(href(row))}>{c.cell(row)}</FirstCell> : c.cell(row)}
                     </td>
                   ))}
                 </tr>

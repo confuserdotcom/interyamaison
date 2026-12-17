@@ -26,7 +26,7 @@ export const fieldLook =
  */
 export const chipLook = (on: boolean) =>
   cn(
-    "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-9",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-9",
     on ? "border-[var(--color-border-emphasized)] bg-[var(--color-background-muted)] font-semibold" : "border-[var(--color-border)] hover:bg-[var(--color-overlay-hover)]",
   );
 

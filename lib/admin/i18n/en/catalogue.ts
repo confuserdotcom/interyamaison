@@ -148,6 +148,8 @@ export const CATALOGUE: Record<string, string> = {
   "JPG, PNG ou WebP, 10 Mo au plus.": "JPG, PNG or WebP, 10 MB at most.",
   "Envoi impossible. Réessayez.": "Could not upload. Try again.",
   "Masquer": "Hide",
+  "{name} est de nouveau en ligne": "{name} is back online",
+  "{name} est masqué du site": "{name} is hidden from the site",
   "Remettre en ligne": "Put back live",
   "Nom ou type de produit": "Product name or type",
   "Aucun produit masqué.": "No hidden products.",

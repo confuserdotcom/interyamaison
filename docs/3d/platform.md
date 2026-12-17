@@ -11,6 +11,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 | Piece specs | `lib/mirror.ts`, `lib/shop/pieces.ts` | Mirror, neon, art, wood, wallpaper. Each has a typed spec and an address format. The format's version and upgrade steps are in `lib/linkVersion.ts`. |
 | Scene | `components/studio/Scene.tsx`, `rooms.tsx` | three.js through @react-three/fiber and drei. |
 | Placement | `lib/placement.ts`, wall fill, wall sizes | One piece, one wall. |
+| Neon sign | `components/studio/NeonModel.tsx`; `lib/neonPath.ts`, `neonTube.ts`, `neonPlate.ts`, `neonGlow.ts`; letterings in `components/neon/faces.ts` and `lib/neon/fonts.ts` | The words are drawn in the chosen lettering, thinned to their centre lines and bent into one round tube. The plate is cut round the words, or is a clear or black rectangle. The glow on the wall is worked out once per sign and kept in a texture. The sign reads the room's hour (`roomLight.ts`): at night the tube is near white with colour at its edges and lights the wall; by day it reads as solid colour and the wall glow nearly vanishes. Effects: steady, pulse (`pulseLevel`, 3.2 s), glitter. A visitor who asks for less motion gets a still sign. |
 | Quality | `lib/deviceTier.ts`, `lib/quality.ts` | Tier 0–2 from the device. Steps down while running if frames drop. |
 | Failure | `components/studio/FlatView.tsx`, used by `Studio.tsx`; `Scene.tsx` listens for `webglcontextlost` | If WebGL is lost, a flat picture replaces the 3D. |
 | Export | `lib/exportSize.ts` | Saves a picture of the scene. |
@@ -29,7 +30,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 | Area | State | What is missing |
 |---|---|---|
 | Saving | Partly ready (CON-18) | The database side is done: table `designs`, reached only by a private token through `save_design`, `open_design` and `update_design` (`supabase/migrations/20261215000002_designs.sql`). The studio has no save button yet (CON-19). An order still keeps only the address, at most 600 characters. → ADR 0001 |
-| Several pieces | Partly ready (CON-17) | The design document holds a list of items. The studio and the address still use one. |
+| Several pieces | Done (CON-32) | Up to four pieces on a wall (one mirror, one wallpaper), never overlapping; the address adds each extra piece as `more=`; one cart line per piece, each priced by `priceFor`. → ADR 0024 |
 | Versioning | Fixed (CON-16) | The address has a format version: `lib/linkVersion.ts`. No `v` means version 1. Golden tests in `lib/linkFormat.golden.test.ts` prove old addresses open the same piece. |
 | Assets in git | Weak | Room sets are committed. → ADR 0003 |
 | Performance in the field | Not measured | No frame rate or time-to-visible numbers from real phones. → `../quality/METRICS.md` |
@@ -49,7 +50,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
    - AR
    - the client's own wall from a photo
    - polish
-3. **Several pieces on a wall**, once the document holds a list.
+3. **Several pieces on a wall**: done (CON-32, ADR 0024).
 4. **A room designer** for whole rooms, later. It reuses the same document, scene, pricing and assets. It is not started until 1 and 3 are done.
 
 ## Open questions, to check when the work starts
@@ -58,4 +59,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 - Phone heat and battery over a long session.
 - Can someone else rebuild every room set on another machine? Blender version, sources still online.
 - Caching of room sets once they move out of git.
-- Accessibility of the 3D canvas itself: what a screen reader user gets.
+
+## Answered
+
+- **What a screen reader user gets from the 3D canvas (CON-31, 2026-12-16).** The canvas is an image (`role="img"`). Its name says what it shows: for a mirror, the shape, the size and the room ("3D preview: arch mirror, 80 × 160 cm, in the living room"); for another piece, the piece and the room. Every choice is also written out in the order summary, as text. Dragging the piece on the wall reads its new position aloud. Without WebGL, the fallback message is plain text. The furniture-loading note is hidden from screen readers, because the room's furniture changes nothing in the order. `scripts/e2e/screen-reader.mjs` checks all of this.

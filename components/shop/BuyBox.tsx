@@ -7,6 +7,7 @@ import { track } from "@vercel/analytics";
 import { type Product, finishOf } from "@/lib/shop/catalog";
 import { type Choices, choiceLabels, defaultChoices } from "@/lib/shop/choices";
 import type { NeonColor } from "@/lib/neon/spectrum";
+import { neonFonts } from "@/lib/neon/fonts";
 import { NeonPicker } from "@/components/neon/NeonPicker";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad, productLineText } from "@/lib/shop/order";
@@ -114,7 +115,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
           <NeonPicker
             lang={lang} name="finish" value={finish as NeonColor} onChange={pickFinish}
             presets={(p.finishes ?? []).map((x) => ({ id: x.id as NeonColor, label: x.label[lang], swatch: x.swatch, extra: x.delta ? `+${mad(x.delta, lang)}` : undefined }))}
-            preview={new URLSearchParams(p.config!.query).get("text") ?? p.name} evening={evening} onEvening={setEvening}
+            preview={new URLSearchParams(p.config!.query).get("text") ?? p.name} font={neonFonts.find((f) => f === new URLSearchParams(p.config!.query).get("font"))} evening={evening} onEvening={setEvening}
           />
         </div>
       )}

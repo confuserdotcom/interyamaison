@@ -103,7 +103,7 @@ check((await s.url()).startsWith("/admin/orders?"), `${tag} select: ticking does
 await s.click(box(late));
 
 // ---- no group, from the menu, kept on reload
-await s.click("[data-view-group]");
+await s.click("[data-view-display]");
 await s.wait(`[...document.querySelectorAll('[role=menuitemradio]')].some((e) => e.textContent.trim() === ${JSON.stringify(T.noGroup)})`, 3000);
 await s.ev(`[...document.querySelectorAll('[role=menuitemradio]')].find((e) => e.textContent.trim() === ${JSON.stringify(T.noGroup)}).click()`);
 check(await s.wait("new URLSearchParams(location.search).get('group') === ''", 6000).then(() => true, () => false), `${tag} none: the address says "no group"`);
@@ -135,6 +135,21 @@ await go(`q=${word}&sort=due&group=`);
 const order1 = await s.ev("[...document.querySelectorAll('[data-orders-table] [data-order-number]')].slice(0, 2).map((e) => e.dataset.orderNumber).join()");
 check(order1 === `${late},${karim}`, `${tag} sort: by promised date, soonest first, undated last (${order1})`);
 check((await params()).sort === "due", `${tag} sort: the address holds the sort`);
+
+// ---- a column hidden from Affichage stays hidden after a reload (CON-176)
+await go(`q=${word}`);
+const heads = () => s.ev("[...document.querySelectorAll('[data-orders-table] thead th')].filter((e) => e.checkVisibility()).map((e) => e.textContent.trim()).join('|')");
+const before = (await heads()).split("|").length;
+await s.click("[data-view-display]");
+check(await s.wait("!!document.querySelector('[data-view-column=\"created\"]')", 3000), `${tag} columns: Affichage lists the columns`);
+await s.ev("document.querySelector('[data-view-column=\"created\"]').click()");
+await s.key("Escape");
+check(await s.wait("new URLSearchParams(location.search).get('hide') === 'created'", 6000), `${tag} columns: the address holds the hidden column`);
+await s.go(`${base}${await s.url()}`);
+await s.wait("!!document.querySelector('[data-orders-table] tr[data-view-row]')", 20000);
+// the reload drops ?lang=, so the headers may read in either language; a phone already hides the date
+const after = await heads();
+check(!/Passée le|Placed/.test(after) && /Commande|Order/.test(after) && after.split("|").length === before - (phone ? 0 : 1),`${tag} columns: after a reload the date column is gone, the order number stays (${after})`);
 
 // ---- an old link still lands on the same list
 await s.go(`${base}/admin/orders?stage=delivered&source=atelier`);

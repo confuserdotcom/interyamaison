@@ -1,10 +1,12 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { localToUtc, todayLocal } from "@/lib/admin/time";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
+import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
-import {
+import { DELIVERY_STATES,
   type TripRow, deliveriesView, deliveryTotals, fromReady, fromTrip, groupDeliveryItems, legacyDeliveriesQuery, optionsOf, selectDeliveries,
 } from "@/lib/deliveries/view";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -24,7 +26,10 @@ const COLS = "id, order_id, number, client_name, client_phone, mode, status, pla
  * live in the address; the rows are read whole and worked out in `lib/deliveries/view.ts`.
  */
 export default async function Deliveries({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
-  await requireCan("deliveries.read");
+  const me = await requireCan("deliveries.read");
+  // an artisan sees the deliveries but neither moves one nor opens an order (CON-227)
+  const write = can(me.role, "deliveries.write");
+  const orders = can(me.role, "sales.read");
   const sp = await searchParams;
   // links from before the views (`?qui=`) still open the same list
   const legacy = legacyDeliveriesQuery(sp);
@@ -34,6 +39,8 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
   const query = parseView(deliveriesView, params);
   const t = await adminT();
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "deliveries").order("position").order("created_at").limit(50);
   const today = todayLocal();
   // delivered in the last seven days, counted from midnight in Oujda that day, not midnight UTC
   const weekAgo = new Date(`${today}T12:00:00Z`);
@@ -63,7 +70,11 @@ export default async function Deliveries({ searchParams }: { searchParams: Promi
     <>
       <TableKeys />
       <DeliveriesView
+        write={write}
+        open={orders}
         query={query}
+        counts={countTabs(query, "state", DELIVERY_STATES, (q) => selectDeliveries(all, q).length)}
+        saved={savedTabs(views.data ?? [], deliveriesView, "/admin/deliveries", params, (q) => selectDeliveries(all, q).length)}
         items={items}
         // the whole list says "nothing today"; a filtered one only shows what matches
         sections={groupDeliveryItems(items, query.group, !narrowed)}

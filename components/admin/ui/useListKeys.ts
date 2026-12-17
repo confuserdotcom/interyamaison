@@ -5,7 +5,7 @@ import { CHORD_MS, readKey } from "@/lib/admin/keys";
 /** the event that opens the shortcut sheet (app/admin/(app)/Keys.tsx listens for it) */
 export const KEYS_EVENT = "adm:keys";
 
-/** opens the shortcut sheet from anywhere: the palette's "Raccourcis clavier", the ViewBar hint */
+/** opens the shortcut sheet from anywhere: the palette's "Raccourcis clavier", the ListToolbar hint */
 export function openKeys() {
   window.dispatchEvent(new Event(KEYS_EVENT));
 }
@@ -33,15 +33,17 @@ export function useListKeys() {
       const live = Date.now() - chord.at < CHORD_MS;
       let a = readKey({ key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey, typing: inField }, live);
       const links = [...document.querySelectorAll<HTMLAnchorElement>(ROWS)].filter((l) => l.offsetParent);
-      const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const focused = links.indexOf(document.activeElement as HTMLAnchorElement);
+      // beside an open record the keyboard is in the record: go on from its row, not from the top
+      const i = focused >= 0 ? focused : links.findIndex((l) => l.getAttribute("aria-current") === "true");
       // the arrows move too, but only once a row has focus, so they still scroll the page otherwise
-      if (!a && !inField && i >= 0 && !live && (e.key === "ArrowDown" || e.key === "ArrowUp")) a = { kind: e.key === "ArrowDown" ? "next" : "prev" };
+      if (!a && !inField && focused >= 0 && !live && (e.key === "ArrowDown" || e.key === "ArrowUp")) a = { kind: e.key === "ArrowDown" ? "next" : "prev" };
       if (!a) return;
       if (a.kind === "clear") {
         const el = document.activeElement as HTMLElement | null;
         // a search box clears itself on the first Escape; the next one lets go of it
         if (inField && el instanceof HTMLInputElement && el.value) return;
-        if (el && el !== document.body && (inField || i >= 0)) el.blur();
+        if (el && el !== document.body && (inField || focused >= 0)) el.blur();
         return;
       }
       if (a.kind === "select") {

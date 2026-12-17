@@ -5,6 +5,9 @@ export type ViewLang = "fr" | "en";
 
 const TEXT = {
   fr: {
+    views: "Vues",
+    columns: "Colonnes",
+    all: "Tout",
     layout: "Affichage",
     layouts: { list: "Liste", board: "Tableau", cards: "Cartes" } satisfies Record<Layout, string>,
     search: "Rechercher",
@@ -50,7 +53,10 @@ const TEXT = {
     removed: (name: string) => `Vue « ${name} » supprimée`,
   },
   en: {
-    layout: "Layout",
+    views: "Views",
+    columns: "Columns",
+    all: "All",
+    layout: "Display",
     layouts: { list: "List", board: "Board", cards: "Cards" } satisfies Record<Layout, string>,
     search: "Search",
     filter: "Filter",

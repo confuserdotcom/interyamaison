@@ -103,7 +103,7 @@ function Fields({ v, suppliers, state, action, pending }: {
           <span>{t("En usage (décochez pour archiver)")}</span>
         </label>
       )}
-      <button className="btn" disabled={pending} data-material-save>{pending ? t("Enregistrement…") : isNew ? t("Ajouter le matériau") : t("Enregistrer")}</button>
+      <button className={isNew ? "btn" : "btn btn-quiet"} disabled={pending} data-material-save>{pending ? t("Enregistrement…") : isNew ? t("Ajouter le matériau") : t("Enregistrer")}</button>
     </form>
   );
 }

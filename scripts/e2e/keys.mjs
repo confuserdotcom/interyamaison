@@ -52,10 +52,10 @@ try {
     await b.key("Escape");
     await b.ev("document.activeElement?.blur()");
 
-    // the hint in the ViewBar opens the sheet
+    // the hint in the ListToolbar opens the sheet
     await b.go(`${base}/admin/clients`);
     await b.wait("!!document.querySelector('[data-keys-hint]')", 20000);
-    check(await b.ev("!!document.querySelector('[data-keys-hint]').offsetParent"), `${tag} the ViewBar shows the keyboard hint on a desk`);
+    check(await b.ev("!!document.querySelector('[data-keys-hint]').offsetParent"), `${tag} the ListToolbar shows the keyboard hint on a desk`);
     await b.click("[data-keys-hint]");
     check(await b.wait(sheet, 4000).then(() => true, () => false), `${tag} the hint opens the sheet`);
     await b.key("Escape");

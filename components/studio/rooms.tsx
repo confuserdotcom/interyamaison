@@ -5,16 +5,21 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { type DecorId, type FloorId, ROOMS, ROOM_SIZE, type RoomId, type StyleId } from "@/lib/rooms";
-import { type Daylight, daylight, sunPatch } from "@/lib/daylight";
+import { type Daylight, sunPatch } from "@/lib/daylight";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type PlantKind, buildPlant, potProfile, soilHeight } from "@/lib/plant";
 import { roomProbeUrl, setStyle } from "@/lib/roomSet";
+import { DAY_LIGHT, LightCtx, type RoomLight } from "./roomLight";
+export { LightCtx, type RoomLight };
+import { LAMP_RAIL, TRIM } from "./lightPhoto";
 import { isTemplate, stationCopies } from "@/lib/stations";
+import { aside } from "@/lib/wallAside";
 import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 import { JapandiLiving, JapandiShell } from "./japandi";
 import { MinimalLiving, MinimalShell } from "./minimal";
 import { RiadLiving, RiadShell } from "./riad";
+import { ClothesRail, FoldedShelf, RAIL_HALF, SHELF_HALF } from "./shopWall";
 
 // Every room is a box, in metres: 6 x 3 m unless the buyer typed their own wall. The mirror
 // hangs on the wall at z = 0 and reflects what is behind the camera, so each room is
@@ -33,10 +38,10 @@ export type V3 = [number, number, number];
 /** Furniture in oak or walnut gets the wood grain, not a flat colour. */
 const GRAIN: Record<string, SurfaceId> = { [C.oak]: "oak", [C.walnut]: "walnut" };
 
-export function Box({ at, size, color, rough = 0.85, rot }: { at: V3; size: V3; color: string; rough?: number; rot?: V3 }) {
+export function Box({ at, size, color, rough = 0.85, rot, name }: { at: V3; size: V3; color: string; rough?: number; rot?: V3; name?: string }) {
   const grain = GRAIN[color];
   return (
-    <mesh position={at} rotation={rot} castShadow receiveShadow>
+    <mesh name={name} position={at} rotation={rot} castShadow receiveShadow>
       <boxGeometry args={size} />
       {grain ? <meshStandardMaterial {...surface(grain)} roughness={rough + 0.15} /> : <meshStandardMaterial color={color} roughness={rough} />}
     </mesh>
@@ -109,10 +114,6 @@ export function Plant({ at, s = 1, kind = "floor", pot = C.butter }: { at: V3; s
   );
 }
 
-/** The light of the room's time of day, for what in it is lit: the lamps, the window, the ceiling. */
-export type RoomLight = { day: Daylight; sunAt: V3 };
-const DAY_LIGHT: RoomLight = { day: daylight(13), sunAt: [0, 3.4, 4.4] };
-export const LightCtx = createContext<RoomLight>(DAY_LIGHT);
 /** how furnished the room is (lib/rooms.ts decorIds): bare draws no furniture, styled leaves out the set's "lived-" pieces */
 const DecorCtx = createContext<DecorId>("styled");
 
@@ -323,7 +324,7 @@ function Shell({ wall, floor, window: kind, dress = null, children }: ShellProps
       {side(-W / 2, Math.PI / 2)}
       {side(W / 2, -Math.PI / 2)}
       <Plaster w={W} h={H} color={wall} at={[0, H / 2, D]} ry={Math.PI} shadow={false} />
-      <mesh geometry={trim} castShadow receiveShadow>
+      <mesh name={TRIM} geometry={trim} castShadow receiveShadow>
         <meshStandardMaterial color={C.white} roughness={0.6} />
       </mesh>
 
@@ -599,9 +600,9 @@ function WallTiles() {
   );
 }
 
-/** A countertop basin: a thin-walled bowl turned on a lathe. */
+/** A countertop basin: a thin-walled bowl turned on a lathe, its outline walked so the faces look outwards (shadows need that). */
 const BASIN = new THREE.LatheGeometry(
-  [[0, 0.004], [0.15, 0.012], [0.19, 0.05], [0.205, 0.12], [0.215, 0.122], [0.212, 0.1], [0.2, 0.04], [0.16, 0], [0, 0]].map(([r, y]) => new THREE.Vector2(r, y)),
+  [[0, 0.004], [0.15, 0.012], [0.19, 0.05], [0.205, 0.12], [0.215, 0.122], [0.212, 0.1], [0.2, 0.04], [0.16, 0], [0, 0]].reverse().map(([r, y]) => new THREE.Vector2(r, y)),
   48,
 );
 
@@ -814,14 +815,25 @@ function Salon({ xs, clear = 0, dress = null, onSet, ...props }: SetProps & { xs
       {chairs.map((o) => <primitive key={o.uuid} object={o} />)}
       {/* globe lights above the stations */}
       {[-2.2, -1.1, 0, 1.1, 2.2].map((x) => <Ball key={x} at={[x, 2.62, 0.22]} r={0.085} color={C.glow} glow />)}
-      <Box at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
+      <Box name={LAMP_RAIL} at={[0, 2.72, 0.2]} size={[4.8, 0.03, 0.05]} color={C.brass} rough={0.4} />
     </WithSet>
   );
 }
 
-function Shop(props: SetProps) {
+/** Where the mirror wall's furniture may stand, best first, in m: seen in the first view, else further out (CON-201). */
+const SHOP_WALL = [
+  { at: [1.7, -1.7, 2.05, -2.05, 2.2, -2.2], half: RAIL_HALF },
+  { at: [-1.15, -1.6, -2.3, 1.25, 2.3], half: SHELF_HALF },
+];
+
+/**
+ * The shop. xs: centre of each mirror on the mirror wall, half: half a mirror's width, in m. The
+ * rail and the shelf on that wall step aside for the mirrors, or hide when no room is left.
+ */
+function Shop({ xs, half, ...props }: SetProps & { xs: number[]; half: number }) {
   const { W } = useRoomSize();
   const clothes = [C.blush, C.sky, C.butter, C.sage, C.white, C.ink];
+  const [rail, shelf] = useMemo(() => aside(SHOP_WALL, xs.map((x) => ({ x, half })), W), [xs, half, W]);
   return (
     <WithSet
       {...props}
@@ -840,11 +852,9 @@ function Shop(props: SetProps) {
         </>
       }
     >
-      {/* clothes rail on the mirror wall */}
-      <Cyl at={[2.05, 1.6, 0.3]} r={0.014} h={1.5} color={C.brass} metal={1} rough={0.35} rot={[0, 0, Math.PI / 2]} />
-      <Cyl at={[1.32, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
-      <Cyl at={[2.78, 0.8, 0.3]} r={0.014} h={1.6} color={C.brass} metal={1} rough={0.35} />
-      {clothes.map((color, i) => <Box key={i} at={[1.5 + i * 0.22, 1.16, 0.3]} size={[0.05, 0.8 - (i % 3) * 0.12, 0.42]} color={color} />)}
+      {/* on the mirror wall, wherever the mirrors leave room */}
+      {rail !== null && <ClothesRail x={rail} />}
+      {shelf !== null && <FoldedShelf x={shelf} />}
       <Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} />
       {/* fitting room curtain at the back */}
       <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
@@ -870,11 +880,11 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
 
 /**
  * The room around the mirror. xs: centre of each mirror, in metres; clear: half a mirror's width,
- * in metres, when it stands on the furniture (0 when it hangs). setUrl: the room's real
+ * in metres, when it stands on the furniture (0 when it hangs); half: half its width, in metres, either way. setUrl: the room's real
  * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
  */
-export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, setUrl = null, onSet }: {
-  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; setUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, half = 0.5, setUrl = null, onSet }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; onSet?: (shown: boolean) => void;
 }) {
   const look = LOOK[room];
   const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
@@ -893,7 +903,7 @@ export function Room({ room, wall, floor, decor = "styled", style = "moderne", l
       {room === "bedroom" && <Bedroom set={set} onSet={onSet} dress={dress} />}
       {room === "office" && <Office set={set} onSet={onSet} dress={dress} />}
       {room === "salon" && <Salon xs={xs} clear={clear} set={set} onSet={onSet} dress={dress} />}
-      {room === "shop" && <Shop set={set} onSet={onSet} />}
+      {room === "shop" && <Shop xs={xs} half={half} set={set} onSet={onSet} />}
     </Shell>
     </DecorCtx.Provider>
     </LightCtx.Provider>

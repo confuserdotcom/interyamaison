@@ -1,10 +1,9 @@
 // Perf baseline per admin route: compressed JS bytes and LCP, cold cache per route, 4x CPU slowdown.
-import { readFileSync } from "node:fs";
 const WT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const { open, sleep } = await import(`${WT}/scripts/e2e/browser.mjs`);
-const { freshCode } = await import(`${WT}/scripts/e2e/login.mjs`);
+const { freshCode, devRoot } = await import(`${WT}/scripts/e2e/login.mjs`);
 const [base, w, h] = [process.argv[2], +process.argv[3], +process.argv[4]];
-const root = JSON.parse(readFileSync(`${WT}/scripts/db/.dev-root.json`, "utf8"));
+const root = devRoot();
 const ROUTES = ["/admin", "/admin/dashboard", "/admin/orders", "/admin/requests", "/admin/quotes", "/admin/production", "/admin/deliveries",
   "/admin/stock", "/admin/clients", "/admin/orders?f=source:site", "/admin/settings", "/admin/orders/C-2026-0445"];
 

@@ -37,12 +37,12 @@ for (const tier of [0, 1, 2]) {
     // a frame that also rebuilds the shadow map or the reflection, and the same build measured 90
     // or 144 draw calls from run to run (CON-190). The median of seven is the frame the view draws
     // while moving; the worst one is printed next to it.
-    const frames = [];
+    const frames = [], mirrored = [still?.reflections ?? 0];
     for (let i = 0; i < 7; i++) {
       await b.wheel(-35, 300, 450);
       await b.ev(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`);
       const c = await b.ev(`window.__studioCost && window.__studioCost()`);
-      if (c) frames.push(c);
+      if (c) { frames.push(c); mirrored.push(c.reflections); }
     }
     if (!frames.length) { check(false, `${room} @ tier ${tier}: the view reported its cost`); continue; }
     frames.sort((x, y) => x.calls - y.calls);
@@ -50,6 +50,8 @@ for (const tier of [0, 1, 2]) {
     cost.worst = frames.at(-1).calls;
     cost.still = still?.calls;
     rows.push({ room, ...cost });
+    // the mirror follows the eye on every step: each picture of a move has its own reflection (CON-261)
+    check(mirrored.every((n, i) => i === 0 || n > mirrored[i - 1]), `${room} @ tier ${tier}: the reflection is drawn again while the camera moves (${mirrored.join(", ")})`);
     check(cost.tier === tier, `${room}: runs on the pinned step ${tier} (got ${cost.tier})`);
     check(cost.calls <= BUDGET[tier].calls, `${room} @ tier ${tier}: ${cost.calls} draw calls ≤ ${BUDGET[tier].calls}`);
     check(cost.triangles <= BUDGET[tier].tris, `${room} @ tier ${tier}: ${cost.triangles} triangles ≤ ${BUDGET[tier].tris}`);

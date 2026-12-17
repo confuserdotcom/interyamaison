@@ -92,8 +92,8 @@ Open the printed link within 24 h, choose a password, then set up the authentica
 - Below its minimum, a material shows on the home page under "Stock bas".
 
 ## Dashboard and analytics (phase 8)
-- Managers only: Accueil, Tableau de bord. Money, the path from request to delivery, reply and delivery times, what sells, where clients come from, the team's replies, stock and margin, for this week, month, year or chosen dates, compared with the period before. Each part exports to CSV for Excel.
-- With the three PostHog keys set, the site counts visits, sources, pages and configurator use without cookies or stored ids, and the privacy page names PostHog. The client link, payment pages and the admin send nothing. The dashboard then shows the site's own funnel and sources above the atelier's.
+- Managers only: Accueil, Tableau de bord. Money, the path from request to delivery, reply and delivery times, what sells, where clients come from, the team's replies, stock and margin, for this week, month, year or chosen dates, compared with the period before. Six figures stay on top, each opening the list behind it; four tabs (Ventes, Ce qui se vend, Délais, Stock) hold the rest, and each tab exports to CSV for Excel. Money left to collect and late orders are as of today, so they show no change.
+- With the three PostHog keys set, the site counts visits, sources, pages and configurator use without cookies or stored ids, and the privacy page names PostHog. The client link, payment pages and the admin send nothing. The dashboard's Ventes tab then has a "Sur le site" section with the site's own funnel, sources and pages.
 
 ## Automations (phase 9a)
 - Managers: Réglages, Automatisations. Each job has a switch and a timing: requests unanswered after N hours, quote follow-up after N days, late orders each morning, balance due N days after delivery, the Monday summary of last week, and the confirmation e-mail to new clients. "Lancer maintenant" runs it at once.

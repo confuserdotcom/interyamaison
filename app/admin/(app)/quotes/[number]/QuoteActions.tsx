@@ -1,66 +1,80 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
-import { Check, Copy, Mail, MessageCircle, X } from "lucide-react";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Check, Copy, Link2, PackageCheck, X } from "lucide-react";
+import { type ReactNode, useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { type ActionMenuItem, RecordLayout, type RecordAction } from "@/components/admin/ui";
 import { formatMAD } from "@/lib/money";
+import { QUOTE_STATUS, type QuoteStatus } from "@/lib/quotes/labels";
 import { Alert } from "../../../Alert";
-import { type ActState, acceptQuote, declineQuote, markSent, reviseQuote } from "../actions";
-import { EmailQuoteForm, type SendInfo } from "./QuoteEditor";
+import { ClientLink } from "../../ClientLink";
+import { type ActState, acceptQuote, declineQuote, reviseQuote } from "../actions";
+import { type SendInfo, useSendQuote } from "./send";
 
 const start: ActState = { seq: 0 };
+const TONE: Record<QuoteStatus, BadgeVariant> = { draft: "neutral", sent: "info", accepted: "success", declined: "error", superseded: "neutral" };
+const icon = (I: typeof Check) => <I aria-hidden="true" strokeWidth={1.75} />;
 
-/** a sent quote: the client's answer, a new version, or sending it again */
-export function SentActions({ id, version, total, deposit, send }: { id: string; version: number; total: number; deposit: number; send: SendInfo }) {
+/**
+ * A quote that went out, on the record page (CON-184). It no longer changes: the one next step is
+ * the client's answer, then the order it became; refused, it is a new version. Sending it again is
+ * in "Envoyer ▾", the PDF and the rest in "…".
+ */
+export function SentQuoteRecord({ id, number, version, status, expired, total, deposit, send, order, newer, link, manager, back, title, intro, facts, children }: {
+  id: string; number: string; version: number; status: Exclude<QuoteStatus, "draft">; expired: boolean; total: number; deposit: number; send: SendInfo;
+  order: string | null;
+  /** it already has a newer version: no second one */
+  newer: boolean;
+  link: { id: string; url: string; expires_at: string | null; expired: boolean } | null;
+  manager: boolean;
+  back: { label: string; href: string }; title: string; intro: ReactNode; facts: ReactNode; children: ReactNode;
+}) {
   const t = useT();
-  const [open, setOpen] = useState<"accept" | "decline" | "email" | null>(null);
-  const [error, setError] = useState<string>();
-  const [, run] = useTransition();
-  const again = (channel: "whatsapp" | "email") => run(async () => setError((await markSent(id, version, channel)).error));
-  const mailto = send.email ? `mailto:${send.email}?subject=${encodeURIComponent(send.subject)}&body=${encodeURIComponent(send.body)}` : null;
+  const [open, setOpen] = useState<"accept" | "decline" | "link" | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const [revising, run] = useTransition();
+  // reviseQuote opens the new version itself (a redirect)
+  const revise = () => run(async () => { const f = new FormData(); f.set("id", id); await reviseQuote(f); });
+  const out = useSendQuote({ id, number, version, send, total, unpriced: [], draft: false, off: null });
+
+  const again: RecordAction = { label: t("Faire une nouvelle version"), icon: icon(Copy), busy: revising, onSelect: revise, data: { revise: "" } };
+  const primary: RecordAction | undefined =
+    status === "sent" ? { label: t("Le client accepte"), icon: icon(Check), onSelect: () => setOpen(open === "accept" ? null : "accept"), data: { accept: "" } }
+    : status === "accepted" && order ? { label: t("Voir la commande"), icon: icon(PackageCheck), href: `/admin/orders/${order}`, data: { order: "" } }
+    : status === "declined" && !newer ? again
+    : undefined;
+  const items: ActionMenuItem[] = [];
+  if (status === "sent") {
+    items.push({ id: "decline", label: t("Le client refuse"), icon: icon(X), onClick: () => setOpen("decline") });
+    items.push({ id: "revise", label: again.label, icon: icon(Copy), onClick: revise });
+  }
+  if (link) items.push({ id: "link", label: t("Lien de suivi du client"), icon: icon(Link2), onClick: () => setOpen("link") });
+  if (items.length) items.push({ type: "divider" });
+  items.push(...out.pdf);
 
   return (
-    <div className="stack">
-      <section className="card stack" aria-labelledby="h-answer">
-        <h2 id="h-answer">{t("Réponse du client")}</h2>
-        <div className="row">
-          <button type="button" className="btn" data-accept aria-expanded={open === "accept"} onClick={() => setOpen(open === "accept" ? null : "accept")}>
-            <Check aria-hidden="true" strokeWidth={1.75} />{t("Le client accepte")}
-          </button>
-          <button type="button" className="btn btn-quiet" data-decline aria-expanded={open === "decline"} onClick={() => setOpen(open === "decline" ? null : "decline")}>
-            <X aria-hidden="true" strokeWidth={1.75} />{t("Le client refuse")}
-          </button>
-        </div>
-        {open === "accept" && <AcceptForm id={id} version={version} total={total} deposit={deposit} onCancel={() => setOpen(null)} />}
-        {open === "decline" && <DeclineForm id={id} onCancel={() => setOpen(null)} />}
-      </section>
-
-      <section className="card stack" aria-labelledby="h-again">
-        <h2 id="h-again">{t("Changer ou renvoyer")}</h2>
-        <p className="muted">{t("Un devis envoyé ne se modifie plus : une nouvelle version garde celui-ci dans l'historique.")}</p>
-        <form action={reviseQuote}>
-          <input type="hidden" name="id" value={id} />
-          <button className="btn btn-quiet" data-revise><Copy aria-hidden="true" strokeWidth={1.75} />{t("Faire une nouvelle version")}</button>
-        </form>
-        <div className="reply-bar">
-          {send.whatsapp && (
-            <a className="btn btn-wa" href={send.whatsapp} target="_blank" rel="noopener" data-resend="whatsapp" onClick={() => again("whatsapp")}>
-              <MessageCircle aria-hidden="true" strokeWidth={1.75} />{t("Renvoyer sur WhatsApp")}
-            </a>
-          )}
-          {send.email && send.emailOn && (
-            <button type="button" className="btn btn-quiet" aria-expanded={open === "email"} onClick={() => setOpen(open === "email" ? null : "email")}>
-              <Mail aria-hidden="true" strokeWidth={1.75} />{t("Renvoyer par e-mail")}
-            </button>
-          )}
-          {send.email && !send.emailOn && mailto && (
-            <a className="btn btn-quiet" href={mailto} onClick={() => again("email")}><Mail aria-hidden="true" strokeWidth={1.75} />{t("Renvoyer par e-mail")}</a>
-          )}
-        </div>
-        {error && <Alert kind="bad">{t(error)}</Alert>}
-
-        {open === "email" && <EmailQuoteForm id={id} version={version} to={send.email!} subject={send.subject} body={send.body} onDone={() => setOpen(null)} />}
-      </section>
-    </div>
+    <RecordLayout
+      back={back} title={title}
+      status={
+        <span className="flex flex-wrap items-center gap-2">
+          <span data-quote-status={status}><Badge label={t(QUOTE_STATUS[status])} variant={TONE[status]} /></span>
+          {status === "sent" && expired && <Badge label={t("Validité passée")} variant="error" />}
+        </span>
+      }
+      primary={primary} send={status === "sent" ? out.items : []} menu={items}
+      intro={
+        <>
+          {intro}
+          {open === "accept" && <AcceptForm id={id} version={version} total={total} deposit={deposit} onCancel={close} />}
+          {open === "decline" && <DeclineForm id={id} onCancel={close} />}
+          {open === "link" && link && <ClientLink link={link} path={`/admin/quotes/${number}`} manager={manager} />}
+          {out.panel}
+        </>
+      }
+      facts={facts}
+    >
+      {children}
+    </RecordLayout>
   );
 }
 

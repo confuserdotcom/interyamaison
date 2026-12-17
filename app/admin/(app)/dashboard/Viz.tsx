@@ -6,7 +6,6 @@ import { AreaChart } from "@/components/admin/charts/area-chart";
 import { Bar } from "@/components/admin/charts/bar";
 import { BarChart } from "@/components/admin/charts/bar-chart";
 import { BarXAxis } from "@/components/admin/charts/bar-x-axis";
-import { FunnelChart } from "@/components/admin/charts/funnel-chart";
 import { Grid } from "@/components/admin/charts/grid";
 import { Ring } from "@/components/admin/charts/ring";
 import { RingChart } from "@/components/admin/charts/ring-chart";
@@ -26,10 +25,29 @@ import { formatMAD } from "@/lib/money";
 const BRASS = "var(--chart-1)";
 const BLUE = "var(--chart-2)";
 const PREVIOUS = "var(--chart-previous)";
+/** low and wide: two charts side by side and a row of cards under them fit one screen */
+const WIDE = "5 / 1";
+const MARGIN = { top: 8, right: 8, bottom: 28, left: 8 };
 
 export type Point = { label: string; from: string; requests: number; orders: number; received_c: number; before_c: number | null };
 
-function Legend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
+/** the card's title, and what each colour is with its total: one line instead of three */
+function Caption({ id, title, items }: { id: string; title: string; items: LegendItem[] }) {
+  return (
+    <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 id={id}>{title}</h2>
+      <Legend items={items} />
+    </figcaption>
+  );
+}
+
+/** a chart with nothing to draw: its title and a sentence */
+const Empty = ({ id, title, text }: { id: string; title: string; text: string }) => (
+  <div className="stack-s"><h2 id={`d-${id}`}>{title}</h2><p className="meta" data-empty={id}>{text}</p></div>
+);
+
+type LegendItem = { label: string; color: string; dashed?: boolean; total?: string; key?: string };
+function Legend({ items }: { items: LegendItem[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-text-secondary)]">
       {items.map((i) => (
@@ -39,6 +57,7 @@ function Legend({ items }: { items: { label: string; color: string; dashed?: boo
               ? <line x1="0" y1="4" x2="16" y2="4" stroke={i.color} strokeWidth="2" strokeDasharray="3 3" />
               : <rect x="0" y="1" width="16" height="6" rx="2" fill={i.color} />}
           </svg>
+          {i.total != null && <strong className="num text-[var(--color-text-primary)]" data-chart-total={i.key}>{i.total}</strong>}
           {i.label}
         </li>
       ))}
@@ -65,22 +84,22 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
 
 /**
  * Money received over time, against the same days of the period before (gray dashes).
- * One bucket is not a trend: then the figure above says it all and only the table stays.
+ * One bucket is not a trend: then the figure above says it all and only the table stays. Nothing
+ * received at all is a sentence, not an empty pair of axes.
  */
 export function ReceivedTrend({ points, total, hasBefore }: { points: Point[]; total: number; hasBefore: boolean }) {
   const t = useT();
+  if (!points.some((p) => p.received_c)) return <Empty id="received" title={t("Encaissé")} text={t("Rien d'encaissé sur la période.")} />;
   const data = points.map((p) => ({ date: new Date(`${p.from}T12:00:00`), received: p.received_c / 100, before: (p.before_c ?? 0) / 100, label: p.label, p }));
   return (
     <figure className="stack-s" data-chart="received">
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="label">{t("Encaissé")}</span>
-        <strong className="num" data-chart-total>{formatMAD(total)}</strong>
-      </figcaption>
+      <Caption id="d-received" title={t("Encaissé")} items={[
+        { key: "received", total: formatMAD(total), label: t("cette période"), color: BRASS },
+        ...(hasBefore && points.length > 1 ? [{ label: t("période d'avant"), color: PREVIOUS, dashed: true }] : []),
+      ]} />
       {points.length > 1 && (
-        <>
-          {hasBefore && <Legend items={[{ label: t("Cette période"), color: BRASS }, { label: t("Période d'avant"), color: PREVIOUS, dashed: true }]} />}
           <div role="img" aria-label={t("Encaissé : {list}", { list: points.map((p) => `${p.label} ${formatMAD(p.received_c)}`).join(", ") })}>
-            <AreaChart data={data} aspectRatio="2 / 1" margin={{ left: 8, right: 8 }}>
+            <AreaChart data={data} aspectRatio={WIDE} margin={MARGIN}>
               <Grid horizontal />
               {hasBefore && <Area dataKey="before" stroke={PREVIOUS} fill={PREVIOUS} fillOpacity={0} strokeWidth={1.5} dashFromIndex={0} dashArray="4 4" curve={curveMonotoneX} />}
               <Area dataKey="received" stroke={BRASS} fill={BRASS} fillOpacity={0.25} strokeWidth={2} curve={curveMonotoneX} />
@@ -96,7 +115,6 @@ export function ReceivedTrend({ points, total, hasBefore }: { points: Point[]; t
               />
             </AreaChart>
           </div>
-        </>
       )}
       <Table
         head={hasBefore ? [t("Période"), t("Encaissé"), t("Période d'avant")] : [t("Période"), t("Encaissé")]}
@@ -111,16 +129,16 @@ export function RequestsOrders({ points }: { points: Point[] }) {
   const t = useT();
   const req = points.reduce((s, p) => s + p.requests, 0);
   const ord = points.reduce((s, p) => s + p.orders, 0);
+  if (!req && !ord) return <Empty id="requests-orders" title={t("Demandes et commandes")} text={t("Aucune demande ni commande sur la période.")} />;
   const data = points.map((p) => ({ label: p.label, requests: p.requests, orders: p.orders }));
   return (
     <figure className="stack-s" data-chart="requests-orders">
-      <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="label">{t("Demandes et commandes")}</span>
-        <span className="num text-sm"><strong data-chart-total="requests">{req}</strong> {t.n(req, "demande", "demandes")} · <strong data-chart-total="orders">{ord}</strong> {t.n(ord, "commande", "commandes")}</span>
-      </figcaption>
-      <Legend items={[{ label: t("Demandes"), color: BRASS }, { label: t("Commandes"), color: BLUE }]} />
+      <Caption id="d-requests-orders" title={t("Demandes et commandes")} items={[
+        { key: "requests", total: String(req), label: t.n(req, "demande", "demandes"), color: BRASS },
+        { key: "orders", total: String(ord), label: t.n(ord, "commande", "commandes"), color: BLUE },
+      ]} />
       <div role="img" aria-label={t("Demandes et commandes : {list}", { list: points.map((p) => `${p.label} ${t.n(p.requests, "{n} demande", "{n} demandes")}, ${t.n(p.orders, "{n} commande", "{n} commandes")}`).join(" ; ") })}>
-        <BarChart data={data} xDataKey="label" aspectRatio="2 / 1" barGap={0.3}>
+        <BarChart data={data} xDataKey="label" aspectRatio={WIDE} margin={MARGIN} barGap={0.3}>
           <Grid horizontal />
           <Bar dataKey="requests" fill={BRASS} lineCap="round" />
           <Bar dataKey="orders" fill={BLUE} lineCap="round" />
@@ -138,47 +156,9 @@ export function RequestsOrders({ points }: { points: Point[] }) {
   );
 }
 
-/**
- * From a request to a delivery. The funnel shows the shape; the list under it carries every
- * number and the rate from the step before, so the figures read without hovering.
- */
-export function Funnel({ steps }: { steps: { key: string; label: string; n: number; rate: number | null }[] }) {
-  const t = useT();
-  const top = steps[0]?.n ?? 0;
-  return (
-    <div className="stack-s" data-funnel>
-      {top > 0 && (
-        <div aria-hidden="true">
-          <FunnelChart
-            data={steps.map((s) => ({ label: s.label, value: s.n }))}
-            color={BRASS}
-            layers={2}
-            showLabels={false}
-            showValues={false}
-            showPercentage={false}
-            edges="curved"
-            style={{ aspectRatio: "4 / 1" }}
-          />
-        </div>
-      )}
-      <ol className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-5">
-        {steps.map((s) => (
-          <li key={s.key} data-bar={s.key} className="flex flex-col">
-            <span className="text-xs text-[var(--color-text-secondary)]">{s.label}</span>
-            <strong className="num text-lg leading-tight">{s.n}</strong>
-            {/* short on screen (the cards are narrow), whole sentence for a screen reader */}
-            {s.rate != null && <span className="meta text-xs">{s.rate} %<span className="sr-only"> {t("de l'étape d'avant")}</span></span>}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 /** share of first replies sent within a day: a progress ring, the percent in the middle */
 export function ReplyRing({ within, of }: { within: number; of: number }) {
   const t = useT();
-  if (!of) return null;
   const pct = Math.round((within / of) * 100);
   return (
     <figure className="flex items-center gap-4" data-chart="reply-24h">

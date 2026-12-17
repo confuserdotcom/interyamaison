@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
+import { confirmStep, draftSaved, handOver, inMore, pickMore, pickStep, sendLink } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -70,6 +71,7 @@ await b.click("[data-new-quote]");
 check(await b.wait(`/^\\/admin\\/quotes\\/DV-${year}-\\d{4}$/.test(location.pathname)`), `${tag} quote: "Faire un devis" opens a new draft`);
 const q1 = (await b.url()).split("/").pop();
 check((await b.ev(`document.querySelector('[data-line="1"] input[name="label"]').value`)) === "Miroir sur mesure, forme ronde", `${tag} quote: the design names the first line`);
+await b.click('[data-line="1"] [data-line-more]');
 check((await b.ev(`document.querySelector('[data-line="1"] textarea').value`)).includes("Dimensions : "), `${tag} quote: the design's sizes are in its detail`);
 check(!!(await b.ev(`!!document.querySelector('[data-send-blocked]')`)), `${tag} quote: an unpriced quote can't be sent`);
 check(!(await b.ev(`!!document.querySelector('input[name="discount"]')`)), `${tag} quote: staff don't see a discount field`);
@@ -78,22 +80,54 @@ await screenRules(b, "quote draft");
 await b.fill('[data-line="1"] input[name="price"]', "2 400");
 await b.click('[data-add="delivery"]');
 await b.fill('[data-line="2"] input[name="price"]', "150");
-check(await b.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "255000"`), `${tag} quote: the total follows what is typed (2 550 MAD)`);
-check(await b.ev(`!!document.querySelector('[data-dirty]')`), `${tag} quote: unsaved changes are flagged`);
-check(await b.ev(`document.querySelector('[data-send-card] [data-send-blocked]')?.textContent.includes("Enregistrez")`), `${tag} quote: sending waits for the save`);
+// nothing to press: it saves itself, and the amounts are the server's
+check(await b.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "255000"`), `${tag} quote: the server's total comes back (2 550 MAD)`);
+check(await draftSaved(b), `${tag} quote: the draft saved itself, it can be sent`);
+check(await b.ev(`document.querySelector('[data-draft]').textContent.includes("Brouillon enregistré")`), `${tag} quote: it says so`);
+check(!(await b.ev(`!!document.querySelector('[data-save]')`)), `${tag} quote: no Save button`);
+check(await b.ev(`document.querySelectorAll('[data-record-header] [data-record-action="primary"]').length === 1`), `${tag} quote: one primary`);
 
-// a wrong price is refused, and the line it is on is named
+// a wrong price is not saved, its line is named, and fixing it is enough
 await b.fill('[data-line="2"] input[name="price"]', "cent");
-await b.click("[data-save]");
-check(await b.wait(`document.querySelector('[data-quote-editor] [role=alert]')?.textContent.includes("Ligne 2")`), `${tag} quote: a wrong price names its line`);
+check(await b.wait(`document.querySelector('[data-draft]')?.dataset.draft === "failed" && document.querySelector('[data-line-error]')?.textContent.includes("Ligne 2")`), `${tag} quote: a wrong price names its line`);
+check(await b.ev(`document.querySelector('[data-line="2"]').hasAttribute('data-bad') && document.querySelector('[data-record-action="primary"]').disabled`), `${tag} quote: the line is marked, and nothing can be sent`);
 await b.fill('[data-line="2"] input[name="price"]', "150");
-await b.click("[data-save]");
-check(await b.wait(`!document.querySelector('[data-dirty]') && !document.querySelector('[data-send-blocked]')`, 10000), `${tag} quote: saved, it can be sent`);
-const wa = await b.ev(`document.querySelector('[data-send="whatsapp"]')?.href ?? ""`);
-check(decodeURIComponent(wa).includes(q1) && decodeURIComponent(wa).includes("Total : 2 550"), `${tag} quote: WhatsApp carries the quote and its total`);
+check(await draftSaved(b), `${tag} quote: fixed, it saves again by itself`);
 
-await b.click('[data-send="other"]');
-check(await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`), `${tag} quote: handed over, it is marked sent`);
+// the keyboard: Enter adds a line and puts the cursor in it; an empty one is not saved
+await b.ev(`document.querySelector('[data-line="2"] input[name="price"]').focus()`);
+await b.key("Enter");
+check(await b.wait(`document.activeElement === document.querySelector('[data-line="3"] input[name="label"]')`, 3000), `${tag} quote: Enter adds a line, the cursor is in it`);
+await b.go(`${base}/admin/quotes/${q1}`);
+check(await b.ev(`document.querySelectorAll('[data-line]').length === 2 && document.querySelector('[data-line="1"] input[name="price"]').value === "2400"`), `${tag} quote: after a reload everything typed is there, the empty line is not`);
+
+// two tabs on one draft: the second is told, and the first one's work is not overwritten
+{
+  const other = await open(w, h);
+  await login(other, team.manager);
+  await other.go(`${base}/admin/quotes/${q1}`);
+  await b.fill('[data-quote-conditions] input[name="lead_time"]', "3 semaines");
+  check(await draftSaved(b), `${tag} two tabs: the first one saves`);
+  await other.fill('[data-quote-conditions] input[name="lead_time"]', "10 semaines");
+  check(await other.wait(`!!document.querySelector('[data-draft-conflict]')`, 10000), `${tag} two tabs: the second is told it changed elsewhere`);
+  await other.click("[data-draft-conflict] button");
+  check(await other.wait(`document.querySelector('[data-quote-conditions] input[name="lead_time"]')?.value === "3 semaines" && !document.querySelector('[data-draft-conflict]')`, 10000), `${tag} two tabs: Recharger shows what the first one wrote`);
+  other.close();
+}
+
+// sending asks, with the server's total and the client's number
+await b.ev(`window.open = (u) => { window.__opened = u; return null; }`);
+await b.click('[data-send="whatsapp"]');
+check(await b.wait(`document.querySelector('[data-send-total]')?.dataset.sendTotal === "255000"`, 4000), `${tag} send: the question shows the total`);
+if (w < 768) await screenRules(b, "send question", "[role=alertdialog]");
+await b.key("Escape");
+check(await b.wait(`!document.querySelector('[data-send-confirm]')?.checkVisibility()`, 4000) && await b.ev(`!window.__opened && document.querySelector('[data-quote-status]').dataset.quoteStatus === "draft"`), `${tag} send: Escape sends nothing`);
+await b.click('[data-send="whatsapp"]');
+await b.wait(`!!document.querySelector('[data-send-confirm]')?.checkVisibility()`, 4000);
+await b.click("[data-send-confirm]");
+check(await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`, 10000), `${tag} send: confirmed, it is marked sent`);
+const wa = await b.ev(`window.__opened ?? ""`);
+check(wa.startsWith("https://wa.me/") && decodeURIComponent(wa).includes(q1) && decodeURIComponent(wa).replace(/\s/g, " ").includes("Total : 2 550 MAD"), `${tag} send: WhatsApp carries the quote and its total`);
 check(!(await b.ev(`!!document.querySelector('[data-quote-editor]')`)), `${tag} quote: a sent quote can't be edited`);
 
 await b.go(`${base}/admin/requests/${request}`);
@@ -102,14 +136,12 @@ check(await b.ev(`!!document.querySelector('[data-event="quote"] a[href="/admin/
 
 // ---- a new version: the old one is kept and retired when the new one goes out
 await b.go(`${base}/admin/quotes/${q1}`);
-await b.click("[data-revise]");
+await pickMore(b, "Faire une nouvelle version");
 check(await b.wait(`location.pathname !== "/admin/quotes/${q1}" && /DV-/.test(location.pathname)`), `${tag} version: a new draft opens`);
 const q2 = (await b.url()).split("/").pop();
 await b.fill('[data-line="1"] input[name="price"]', "2 300");
-await b.click("[data-save]");
-await b.wait(`!document.querySelector('[data-dirty]')`, 10000);
-await b.click('[data-send="other"]');
-await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`);
+await draftSaved(b);
+check(await handOver(b), `${tag} version: handed over by hand, it is marked sent`);
 await b.go(`${base}/admin/quotes/${q1}`);
 check(await b.ev(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "superseded"`), `${tag} version: the first quote is now "Remplacé"`);
 
@@ -125,12 +157,16 @@ const order = (await b.url()).split("?")[0].split("/").pop();
 check(await b.wait(`!!document.querySelector('[data-left]')`, 10000), `${tag} order: the page has drawn`);
 check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 MAD left to pay`);
 check((await data(b, "[data-deposit-state]", "depositState")) === "due", `${tag} order: the deposit is due`);
-check(await b.ev(`!!document.querySelector('[data-remind]')`), `${tag} order: a WhatsApp reminder is ready`);
-check(!(await b.ev(`!!document.querySelector('[data-change-price]')`)), `${tag} order: staff can't change the price`);
+check((await sendLink(b, "Rappeler l'acompte"))?.startsWith("https://wa.me/"), `${tag} order: a WhatsApp reminder is ready in "Envoyer"`);
+check(!(await inMore(b, "Changer le prix")), `${tag} order: staff can't change the price`);
+// CON-183: one solid button, and five buttons at most before the form is opened
+check(await b.ev(`document.querySelectorAll('[data-record-header] [data-record-action="primary"]').length === 1`), `${tag} order: one primary`);
+const buttons = await b.ev(`[...document.querySelectorAll('[data-order-page] :is(button, a.btn, a[data-record-action])')].filter((e) => e.checkVisibility() && !e.closest('[data-order-tabs]') && !e.matches('[data-step-control]')).map((e) => e.getAttribute('aria-label') ?? e.textContent.trim())`);
+check(buttons.length <= 5, `${tag} order: five buttons at most (${buttons.join(", ")})`);
 await screenRules(b, "order");
 
 // ---- payments: too much is refused; the deposit; the balance with the courier
-await b.click("[data-pay]");
+await b.click('[data-next="payment"]');
 check((await b.ev(`document.querySelector('[data-payment-form] input[name="amount"]').value`)) === "1225", `${tag} pay: the form starts with the deposit due (1 225)`);
 await screenRules(b, "payment form", "[data-payment-form]");
 await b.fill('[data-payment-form] input[name="amount"]', "9 999");
@@ -152,26 +188,33 @@ check((await data(b, "[data-left]", "left")) === "0" && !(await b.ev(`!!document
 await b.click("[data-courier-paid] button");
 check(await b.wait(`!!document.querySelector('[data-paid]')`, 10000), `${tag} pay: once the courier pays, the order is paid`);
 
-// ---- steps, and a stale save from a second person
-await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
-await b.ev(`document.querySelector('[data-step-form] input[name="due_on"]').value = "${today}"`);
+// ---- the promised date saves itself
+// a date picked in the browser's calendar: a whole value at once, the focus still in the field
+await b.ev(`(() => { const e = document.querySelector('[data-record-facts] input[type="date"]'); e.focus();
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "${today}"); e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+check(await b.wait(`(document.querySelector('.adm-toasts')?.innerText ?? '').includes("Date promise au client →")`, 8000), `${tag} date: saved without a button, the toast says so`);
+
+// ---- steps ask first, and a stale answer is refused
+await b.go(`${base}/admin/orders/${order}`);
+check(await b.ev(`document.querySelector('[data-record-facts] input[type="date"]').value`) === today, `${tag} date: it is still there after a reload`);
+check(await pickStep(b, "En fabrication"), `${tag} step: picking one asks first`);
+check(await b.ev(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "confirmed"`), `${tag} step: nothing moves before the answer`);
 {
   const m = await open(w, h);
   await login(m, team.manager);
   await m.go(`${base}/admin/orders/${order}`);
-  check(await m.ev(`!!document.querySelector('[data-change-price]')`), `${tag} manager: the manager can change the price`);
-  await m.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "on_hold"`);
-  await m.side();
-  await m.click("[data-step-form] button");
+  check(await inMore(m, "Changer le prix"), `${tag} manager: the manager can change the price`);
+  await pickStep(m, "En attente");
+  await confirmStep(m);
   check(await m.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "on_hold"`), `${tag} step: the manager puts it on hold`);
   m.close();
 }
-await b.side();
-await b.click("[data-step-form] button");
-check(await b.wait(`document.querySelector('[data-step-form] [role=alert]')?.textContent.includes("vient de modifier")`), `${tag} step: a stale save is refused and says who`);
-await b.ev(`document.querySelector('[data-step-form] select[name="status"]').value = "in_production"`);
-await b.click("[data-step-form] button");
-check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`), `${tag} step: after reloading, it saves`);
+await confirmStep(b);
+check(await b.wait(`document.querySelector('[data-step-field]')?.textContent.includes("vient de modifier")`), `${tag} step: a stale save is refused and says who`);
+check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "on_hold"`), `${tag} step: the page shows the other person's choice`);
+await pickStep(b, "En fabrication");
+await confirmStep(b);
+check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "in_production"`), `${tag} step: asked again, it saves`);
 await b.tab("historique");
 // the page fits the screen (a wide tab bar once pushed it past a phone's edge), and the open tab,
 // the last one, is in sight inside the sideways-scrolling bar
@@ -179,30 +222,21 @@ check(await b.ev(`document.documentElement.scrollWidth <= innerWidth`), `${tag} 
 check(await b.ev(`(() => { const r = document.querySelector('[data-order-tabs] [aria-current="true"]')?.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth; })()`), `${tag} order: the open tab is in sight`);
 check(await b.ev(`document.querySelectorAll('[data-event="payment"]').length === 2 && !!document.querySelector('[data-event="courier_paid"]')`), `${tag} order: payments are in the history`);
 
-// ---- the client, tracking link, step and manager cards show once, outside the tabs (CON-131):
-// beside the tabs on a wide screen, folded into "Détails" above them on a phone
+// ---- the standing facts show once, outside the tabs (CON-131): a rail beside them on a wide
+// screen, a compact block above them on a phone
 const wide = w >= 1100;
-await b.go(`${base}/admin/orders/${order}`); // fresh: the step saves above opened Détails
+await b.go(`${base}/admin/orders/${order}`);
 for (const t of ["paiements", "fabrication", "livraison", "documents", "historique"]) {
   await b.tab(t);
   const side = await b.ev(`(() => {
-    const ids = ["h-client", "h-step"].map((id) => document.querySelectorAll('[aria-labelledby="' + id + '"]').length);
-    const inTab = !!document.querySelector('[data-tab-panel] :is([aria-labelledby="h-client"], [data-client-link], [data-step-form])');
-    const s = document.querySelector('[data-order-side]').getBoundingClientRect(), p = document.querySelector('[data-tab-panel]').getBoundingClientRect();
-    const body = document.querySelector('.order-side-body');
-    return { once: ids.every((n) => n === 1) && document.querySelectorAll('[data-client-link]').length === 1, inTab,
-      beside: s.left >= p.right, above: s.bottom <= p.top, shut: body.offsetParent === null };
+    const s = document.querySelector('[data-record-facts]').getBoundingClientRect(), p = document.querySelector('[data-tab-panel]').getBoundingClientRect();
+    const n = (q) => document.querySelectorAll(q).length;
+    return { once: n('[data-step-field]') === 1 && n('[data-left]') === 1 && n('[data-record-facts] a[href^="/admin/clients/"]') === 1,
+      inTab: !!document.querySelector('[data-tab-panel] :is([data-step-field], a[href^="/admin/clients/"])'), beside: s.left >= p.right, above: s.bottom <= p.top };
   })()`);
-  check(side.once && !side.inTab, `${tag} order ${t}: each side card shows once, outside the tab`);
-  check(wide ? side.beside : side.above && side.shut, `${tag} order ${t}: ${wide ? "the cards sit beside the tabs" : "the cards fold into Détails above the tabs"}`);
+  check(side.once && !side.inTab, `${tag} order ${t}: each fact shows once, outside the tab`);
+  check(wide ? side.beside : side.above, `${tag} order ${t}: the facts sit ${wide ? "beside" : "above"} the tabs`);
 }
-if (!wide) {
-  await b.side();
-  check(await b.ev(`document.querySelector('[data-order-side-toggle]').getAttribute('aria-expanded') === 'true' && document.querySelector('[data-step-form]').offsetParent !== null`), `${tag} order: Détails opens and shows the step form`);
-}
-// the header menu's "Changer l'étape" link lands on the step form, opening Détails on a phone
-await b.go(`${base}/admin/orders/${order}#suivi`);
-check(await b.wait(`document.querySelector('[data-step-form]')?.offsetParent !== null`), `${tag} order: a #suivi link shows the step form`);
 
 // ---- lists
 await b.go(`${base}/admin/orders`);
@@ -232,8 +266,7 @@ b.close();
   await m.fill('[data-line="1"] input[name="price"]', "1000");
   await m.fill('[data-line="1"] input[name="discount"]', "100");
   check(await m.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "90000"`), `${tag} manager: the discount comes off the total`);
-  await m.click("[data-save]");
-  check(await m.wait(`!document.querySelector('[data-dirty]')`, 10000), `${tag} manager: a quote with a discount saves`);
+  check(await draftSaved(m), `${tag} manager: a quote with a discount saves itself`);
   check(m.errors.length === 0, `${tag} manager: no console errors (${m.errors.slice(0, 2).join(" | ")})`);
   m.close();
 }

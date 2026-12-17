@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { PageHeader } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption, type ViewSortOption } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
 import { type ViewQuery, writeView } from "@/lib/admin/views/query";
 import { formatMAD } from "@/lib/money";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { QUOTE_STATES, type QuoteItem, type QuoteSection, type QuoteState, quotesView } from "@/lib/quotes/view";
 
 type Lang = "fr" | "en";
@@ -61,8 +62,10 @@ const SORTS: Record<Lang, ViewSortOption[]> = {
   en: [{ key: "created", label: "Quote date" }, { key: "total", label: "Amount" }],
 };
 
-export function QuotesView({ query, items, sections, totals, ages, clients, any, capped, failed, lang }: {
+export function QuotesView({ query, counts, saved, items, sections, totals, ages, clients, any, capped, failed, lang }: {
   query: ViewQuery;
+  counts: TabCounts;
+  saved: SavedTab[];
   items: QuoteItem[];
   sections: QuoteSection[];
   totals: { count: number; open: number };
@@ -109,7 +112,7 @@ export function QuotesView({ query, items, sections, totals, ages, clients, any,
     <div className="flex flex-col gap-4" data-quotes>
       <PageHeader title={t.title} subtitle={<span data-quotes-summary>{t.summary(totals.count, totals.open)}</span>} lang={lang} />
       {failed && <p className="alert alert-bad" role="alert">{t.failed}</p>}
-      <ViewBar nav={nav} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
+      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
       {capped > 0 && <p className="text-sm text-[var(--color-text-secondary)]" role="status">{t.capped(capped)}</p>}
 
       {items.length === 0 ? (

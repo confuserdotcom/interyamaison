@@ -229,6 +229,7 @@
   .adm .search-hit-text strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .adm .list-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .adm .list-main .who { display: grid; gap: 2px; min-width: 0; }
+  .adm .list-main a.who { align-content: center; min-height: 44px; }
   .adm .list-main .who strong { font-weight: 600; }
   .adm .list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   @media (min-width: 900px) {
@@ -306,33 +307,10 @@
   @media (min-width: 1100px) {
     .adm .page > .detail-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
   }
-  /* Order page (CON-131): the order's standing facts (client, tracking link, review, step,
-     manager) show once. A column beside the tabs on a wide screen; on a narrower one they fold
-     into a "Détails" row above the tabs, so a tab shows only its own work. */
-  .adm .order-grid > .order-side { order: -1; }
-  .adm .order-side-toggle {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px;
-    padding: 8px var(--pad); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface);
-    color: var(--ink); font: inherit; text-align: left; cursor: pointer;
-  }
-  .adm .order-side-toggle:hover { border-color: var(--line-2); }
-  .adm .order-side-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .adm .order-side-label { display: grid; gap: 2px; min-width: 0; }
-  .adm .order-side-toggle svg { flex: none; width: 20px; height: 20px; color: var(--ink-3); transition: transform 0.15s; }
-  .adm .order-side[data-open] .order-side-toggle { margin-bottom: 16px; }
-  .adm .order-side[data-open] .order-side-toggle svg { transform: rotate(180deg); }
-  @media (prefers-reduced-motion: reduce) { .adm .order-side-toggle svg { transition: none; } }
-  @media (max-width: 1099px) { .adm .order-side:not([data-open]) .order-side-body { display: none; } }
-  @media (min-width: 1100px) {
-    .adm [data-order-page] > .order-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; }
-    .adm .order-grid > .order-side { order: 0; }
-    .adm .order-side-toggle { display: none; }
-  }
   .adm .reply-state { margin-top: -16px; }
   .adm .reply-state > .row { align-items: center; gap: 4px 12px; }
   .adm .timeline ~ [data-draft] { padding-top: 16px; border-top: 1px solid var(--line); }
   .adm .timeline ~ [data-draft] + .note-form { margin-top: 16px; }
-  @media (max-width: 639px) { .adm [data-request-page], .adm [data-client-page] { padding-bottom: 80px; } }
   /* Sticky save bar for long forms (product page). On a phone it sits above the bottom nav. */
   .adm .savebar {
     position: sticky;
@@ -398,18 +376,41 @@
   .adm .note-form { padding-top: 16px; border-top: 1px solid var(--line); }
 
   /* Quotes and orders */
-  .adm .qedit { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: qline; }
-  .adm .qedit > li { padding: 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--ground); }
-  .adm .qedit fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-  .adm .qedit-top { display: grid; gap: 12px; }
-  .adm .qedit-nums { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 12px; }
-  .adm .qedit-nums .field:nth-child(3) { grid-column: 1 / -1; }
-  .adm .qedit-remove { justify-self: start; color: var(--bad); }
-  .adm .qedit [aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-  @media (min-width: 640px) {
-    .adm .qedit-top { grid-template-columns: minmax(0, 1fr) 11em; }
-    .adm .qedit-nums { grid-template-columns: 6em minmax(0, 12em) minmax(0, 12em); }
-    .adm .qedit-nums .field:nth-child(3) { grid-column: auto; }
+  /* The quote's lines (CON-184): one dense row each, the cells folding onto short rows on a phone */
+  .adm [data-quote-editor] { container-type: inline-size; }
+  .adm .qtable { --qcols: minmax(0, 1fr) 4.5rem 7rem 7rem 2.25rem; }
+  .adm .qtable[data-discount] { --qcols: minmax(0, 1fr) 4.5rem 7rem 6.5rem 7rem 2.25rem; }
+  .adm .qtable:not([data-discount]) .qtable-discount { display: none; }
+  .adm .qtable ol { margin: 0; padding: 0; list-style: none; }
+  .adm .qtable li { padding: 8px 0; border-top: 1px solid var(--line); }
+  .adm .qtable-head { display: none; }
+  .adm .qtable-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem; gap: 8px; align-items: end; }
+  .adm .qtable-row > input { grid-column: 1 / -2; }
+  .adm .qtable-row > label { display: grid; gap: 2px; min-width: 0; }
+  .adm .qtable-row > label > span { font-size: 0.8125rem; color: var(--ink-2); }
+  .adm .qtable-row input { width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; }
+  .adm .qtable-row label input { text-align: right; font-variant-numeric: tabular-nums; }
+  .adm .qtable-row input:focus-visible, .adm .qtable-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .adm .qtable-row input[aria-invalid="true"] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .adm .qtable-row input[readonly] { background: var(--ground); color: var(--ink-2); }
+  .adm .qtable-total { grid-column: 3 / -1; align-self: center; text-align: right; font-weight: 600; white-space: nowrap; }
+  .adm .qtable-more { grid-column: -2 / -1; grid-row: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r); background: transparent; color: var(--ink-2); cursor: pointer; }
+  .adm .qtable-more:hover { background: var(--ground); color: var(--ink); }
+  .adm .qtable-more svg { width: 18px; height: 18px; transition: transform 0.15s; }
+  .adm .qtable-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .adm .qtable-more svg { transition: none; } }
+  .adm .qtable-peek { margin: 4px 0 0; padding: 0 10px; overflow: hidden; color: var(--ink-2); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+  .adm .qtable-detail { display: grid; gap: 12px; margin-top: 8px; padding: 12px; border-radius: var(--r); background: var(--ground); }
+  .adm .qtable-detail-foot { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+  @container (min-width: 40rem) {
+    .adm .qtable-head { display: grid; grid-template-columns: var(--qcols); gap: 8px; padding: 0 0 6px; color: var(--ink-2); font-size: 0.8125rem; }
+    .adm .qtable-head > :not(:first-child) { padding-right: 10px; text-align: right; }
+    .adm .qtable-row { grid-template-columns: var(--qcols); align-items: center; }
+    .adm .qtable-row > input, .adm .qtable-total, .adm .qtable-more { grid-column: auto; grid-row: auto; }
+    .adm .qtable-row > label > span { display: none; }
+    .adm .qtable-row input { min-height: 36px; }
+    .adm .qtable-more { width: 36px; height: 36px; }
+    .adm .qtable-total { padding-right: 10px; }
   }
   .adm .qlines { display: grid; margin: 0; padding: 0; list-style: none; }
   .adm .qlines > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -534,6 +535,8 @@
   .adm [data-moves] li:first-child,
   .adm [data-held] li:first-child { border-top: 0; }
   .adm [data-materials] .link-btn { justify-self: start; min-height: 32px; padding: 0; color: var(--ink-2); text-decoration: underline; }
+  /* on a phone it is a finger's target; the desk keeps the dense 32 px row (CON-251) */
+  @media (max-width: 767px) { .adm [data-materials] .link-btn { min-height: 44px; min-width: 44px; } }
   .adm [data-suppliers] summary { cursor: pointer; list-style: none; min-height: 44px; }
   .adm [data-suppliers] summary::-webkit-details-marker { display: none; }
   .adm [data-suppliers] details[open] summary { margin-bottom: 12px; }
@@ -568,44 +571,55 @@
   @media (min-width: 900px) {
     .adm .count-bar { bottom: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--r-card); }
   }
-  .adm [data-send-panel] .reply-bar { grid-template-columns: minmax(0, 1fr); }
+  .adm [data-send-panel] .reply-bar { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
 
-  /* Dashboard */
-  .adm .period-bar { display: grid; gap: 12px; }
+  /* Dashboard (CON-187): the figures, a row of tabs and the open tab fit one screen at 1440 x 900 */
+  .adm .dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .adm .dash > .alert { max-width: none; }
+  .adm .period-bar { display: grid; gap: 12px; min-width: 0; }
   .adm .period-custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
   .adm .period-custom .field > span:first-child { font-size: 0.875rem; color: var(--ink-3); font-weight: 500; }
   .adm .period-custom input { min-width: 0; }
   .adm .period-custom button[aria-current="page"] { border-color: var(--ink); }
+  @media (max-width: 639px) { .adm .dash .page-head > * { width: 100%; } }
   @media (min-width: 900px) {
-    .adm .period-bar { grid-template-columns: auto auto; justify-content: space-between; align-items: end; }
-    .adm .period-custom { grid-template-columns: 11.5rem 11.5rem auto; }
+    .adm .period-bar { grid-template-columns: auto auto; align-items: center; }
+    .adm .period-custom { grid-template-columns: auto auto auto; }
+    .adm .period-custom .field { display: flex; align-items: center; gap: 8px; }
+    .adm .period-custom .field > input { width: 9.75rem; }
   }
-  .adm .dash { display: grid; gap: 16px; }
-  @media (min-width: 1200px) {
-    .adm .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    .adm .dash > [data-section="money"], .adm .dash > [data-section="series"] { grid-column: 1 / -1; }
-  }
-  .adm .csv-link { font-size: 0.875rem; white-space: nowrap; }
-  .adm .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 12px; }
+  .adm .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .adm .figures > li { display: grid; min-width: 0; }
+  @media (min-width: 1200px) { .adm .figures { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .adm .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
   .adm .stat { display: grid; gap: 2px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
   .adm .stat .label { font-size: 0.875rem; color: var(--ink-2); font-weight: 500; }
   .adm .stat-value { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
   .adm .stat .meta { font-size: 0.8125rem; }
-  .adm .dash h3.label { margin: 4px 0 0; font-size: 0.9375rem; display: flex; gap: 8px; align-items: center; }
-  .adm .charts { display: grid; gap: 20px; }
-  @media (min-width: 900px) { .adm .charts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  .adm .cols { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--line-2); }
-  .adm .col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
-  .adm .col .bar { display: block; width: 100%; max-width: 28px; margin: 0 auto; background: var(--brass); border-radius: 4px 4px 0 0; }
-  .adm .cols.dense .col .bar { border-radius: 2px 2px 0 0; }
-  .adm .col:hover .bar { background: var(--brass-ink); }
-  .adm .col:hover::after {
-    content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-    z-index: 2; padding: 6px 8px; border-radius: 6px; background: var(--ink); color: var(--surface);
-    font-size: 0.8125rem; font-weight: 500; white-space: nowrap; pointer-events: none;
-  }
-  .adm .col:first-child:hover::after { left: 0; transform: none; }
-  .adm .col:last-child:hover::after { left: auto; right: 0; transform: none; }
+  .adm .stat-link { position: relative; color: inherit; text-decoration: none; background: var(--surface); }
+  .adm .stat-link:hover { border-color: var(--line-2); background: var(--ground); }
+  .adm .stat-link .label { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .adm .stat-link .meta { padding-right: 14px; }
+  .adm .stat-go { position: absolute; right: 8px; bottom: 8px; width: 14px; height: 14px; color: var(--ink-3); }
+  .adm .dash-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .adm .dash-tab, .adm .dash-two, .adm .dash-three { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  @media (min-width: 900px) { .adm .dash-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .adm .dash-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .adm .dash-panel { display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .adm .dash-panel h2 { font-size: 1rem; }
+  .adm .dash-panel > h2 + * { margin-top: 0; }
+  .adm .dash-panel > summary { cursor: pointer; font-weight: 600; }
+  .adm .dash-panel .chart-table { margin-bottom: -8px; }
+  .adm .dash-more { font-size: 0.875rem; justify-self: start; }
+  .adm .dash h3.label { margin: 0 0 6px; font-size: 0.875rem; }
+  .adm .dash .today-list { margin-block: 0; }
+  .adm .dash .today-row { min-height: 48px; padding-block: 6px; }
+  .adm .dash .today-row .age { flex: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .adm .dash .dash-panel .meta { max-width: none; }
+  .adm .facts-tight > div { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; align-items: baseline; }
+  .adm .facts-tight dd { white-space: nowrap; }
+  .adm .skel-tile { height: 88px; }
+  .adm .skel-panel { height: 240px; }
   .adm .chart-table summary { cursor: pointer; font-size: 0.875rem; color: var(--ink-2); min-height: 32px; display: flex; align-items: center; }
   .adm .chart-table table, .adm .dash-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
   .adm .chart-table th, .adm .chart-table td, .adm .dash-table th, .adm .dash-table td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
@@ -613,18 +627,25 @@
   .adm .dash-table thead th { color: var(--ink-3); font-weight: 500; border-top: 0; }
   .adm .dash-table tbody th { font-weight: 500; }
   .adm .table-wrap { overflow-x: auto; }
-  .adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .adm .hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
-  .adm .hbar-label { font-size: 0.9375rem; min-width: 0; }
+  .adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .adm .hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; }
+  .adm .hbar-label { font-size: 0.875rem; min-width: 0; }
   .adm .hbars .num { grid-column: 2; grid-row: 1; }
-  .adm .hbar-track { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--a-neutral-tint); overflow: hidden; }
+  .adm .hbar-track { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: var(--a-neutral-tint); overflow: hidden; }
   .adm .hbar { display: block; height: 100%; background: var(--brass); border-radius: 4px; }
   .adm .sells { display: grid; gap: 16px; }
   @media (min-width: 640px) { .adm .sells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1200px) { .adm .sells { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; } }
   @media (max-width: 639px) {
     .adm .stats { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .adm .stat { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
-    .adm .stat:first-child { border-top: 0; }
+    .adm .stats > .stat:first-child { border-top: 0; }
+    .adm .figures { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 var(--pad); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+    .adm .figures > li:first-child > .stat { border-top: 0; }
+    .adm .stat-link, .adm .stat-link:hover { background: none; border-color: var(--line); min-height: 44px; }
+    .adm .stat-go { display: none; }
+    .adm .stat-link .label { font-size: 0.875rem; }
+    .adm .stat-link .meta { padding-right: 0; }
     .adm .stat .label { grid-column: 1; grid-row: 1; align-self: center; }
     .adm .stat-value { grid-column: 2; grid-row: 1; font-size: 1.125rem; text-align: right; }
     .adm .stat .meta { grid-column: 1 / -1; }
@@ -679,7 +700,7 @@
   .adm .dt th a:hover { color: var(--ink); text-decoration: underline; }
 
   @media (max-width: 899px) {
-    .adm a.link:not(p:not(.row) a, td a) { display: inline-flex; align-items: center; min-height: 44px; }
+    .adm a.link:not(p:not(.row) a, td a) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
     .adm details > summary, .adm .chart-table > summary { min-height: 44px; display: flex; align-items: center; }
   }
 
@@ -741,6 +762,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .adm *, .adm *::before, .adm *::after { transition: none !important; animation: none !important; }
+}
+
+/* Inside a record on a phone (CON-186, spec D13) there is one bar at the bottom, not two: the
+   record's buttons take the tab bar's place, and the way back is in the header. Here and not in
+   the shell, so a page without a record (one that was not found, say) keeps its tab bar.
+   --adm-tabbar-h is whatever bar is at the bottom: toasts and save bars stay above it. */
+@media (width < 48rem) {
+  .adm:has([data-record-layout], [data-sticky-action]) { --adm-tabbar-h: 0px; }
+  .adm:has([data-record-actions], [data-sticky-action]) { --adm-tabbar-h: 69px; }
+  .adm:has([data-record-layout], [data-sticky-action]) [data-nav="bar"] { display: none; }
 }
 
 /* Toasts sit above the phone's tab bar, and above a selection bar while one is open, so a toast

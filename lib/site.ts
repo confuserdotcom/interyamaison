@@ -189,6 +189,8 @@ const fr = {
     hint: "Faites glisser la pièce pour tourner autour. Faites glisser le miroir pour le déplacer.",
     hintWall: "Faites glisser la pièce pour tourner autour, le miroir pour le déplacer. Touchez-le : il se balance.",
     view3d: (room: string, shape: string, size: string) => `Aperçu 3D : miroir ${shape.toLowerCase()} de ${size}, dans la pièce ${room.toLowerCase()}`,
+    view3dPiece: (room: string, piece: string) => `Aperçu 3D : ${piece.toLowerCase()}, dans la pièce ${room.toLowerCase()}`,
+    refining: "Affinage de la pièce",
     noWebgl: "L’aperçu 3D ne peut pas s’afficher sur cet appareil. Vos choix restent pris en compte dans la demande de devis.",
   },
   rooms: {
@@ -382,6 +384,8 @@ const en: typeof fr = {
     hint: "Drag the room to look around. Drag the mirror to move it.",
     hintWall: "Drag the room to look around, the mirror to move it. Touch it: it swings.",
     view3d: (room: string, shape: string, size: string) => `3D preview: ${shape.toLowerCase()} mirror, ${size}, in the ${room.toLowerCase()}`,
+    view3dPiece: (room: string, piece: string) => `3D preview: ${piece.toLowerCase()}, in the ${room.toLowerCase()}`,
+    refining: "Refining the room",
     noWebgl: "The 3D preview cannot be shown on this device. Your choices are still included in the quote request.",
   },
   rooms: {

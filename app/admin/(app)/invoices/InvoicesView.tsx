@@ -4,11 +4,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { PageHeader, quietLook } from "@/components/admin/ui";
-import { ViewBar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption, type ViewSortOption } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { formatDay } from "@/lib/admin/time";
 import { type ViewQuery, writeView } from "@/lib/admin/views/query";
 import { INVOICE_STATES, type InvoiceItem, type InvoiceNote, type InvoiceSection, type InvoiceState, invoicesView } from "@/lib/invoices/view";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { formatMAD } from "@/lib/money";
 
 type Lang = "fr" | "en";
@@ -81,8 +82,10 @@ const SORTS: Record<Lang, ViewSortOption[]> = {
   en: [{ key: "issued", label: "Issue date" }, { key: "due", label: "Amount due" }],
 };
 
-export function InvoicesView({ query, items, sections, totals, clients, months, any, capped, failed, lang, children }: {
+export function InvoicesView({ query, counts, saved, items, sections, totals, clients, months, any, capped, failed, lang, children }: {
   query: ViewQuery;
+  counts: TabCounts;
+  saved: SavedTab[];
   items: InvoiceItem[];
   sections: InvoiceSection[];
   totals: { invoices: number; credits: number; unknown: number; dueC: number };
@@ -142,7 +145,7 @@ export function InvoicesView({ query, items, sections, totals, clients, months, 
       />
       {children}
       {failed && <p className="alert alert-bad" role="alert">{t.failed}</p>}
-      <ViewBar nav={nav} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
+      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
       {capped > 0 && <p className="text-sm text-[var(--color-text-secondary)]" role="status">{t.capped(capped)}</p>}
       {totals.unknown > 0 && <p className="text-sm text-[var(--color-text-secondary)]" role="status" data-invoices-unknown>{t.unknown(totals.unknown)}</p>}
 

@@ -83,15 +83,16 @@ await m.fill('input[name="code"]', await freshCode(team.manager.totpSecret));
 await m.click("[data-verify]");
 await m.wait("location.pathname === '/admin'");
 await m.go(`${base}/admin/dashboard`);
+await m.click('[data-section="site"] summary'); // folded under the tab's own cards (CON-187)
 const text = async (sel) => String(await m.ev(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`)).replace(/\s+/g, " ");
 check(await m.ev("!!document.querySelector('[data-site-funnel]') && !document.querySelector('[data-site-off]')"), `${tag} dashboard: the site's funnel is shown`);
 check((await text('[data-site-funnel] [data-bar="visits"]')).includes("230"), `${tag} dashboard: 230 visits`);
 check((await text('[data-site-funnel] [data-bar="configurator"]')).includes("65 %"), `${tag} dashboard: configurator opened, 65 % of visits`);
-check((await text("[data-site-sources]")).includes("Instagram") && (await text("[data-site-sources]")).includes("/configurateur"), `${tag} dashboard: sources and pages`);
+check((await text("[data-site-sources]")).includes("Instagram") && (await text("[data-site-pages]")).includes("/configurateur"), `${tag} dashboard: sources and pages`);
 check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} dashboard: no sideways scroll`);
 const q = await (await fetch(`${ph}/queries`)).json();
 check(q.some((x) => x.includes("Africa/Casablanca")), `${tag} dashboard: asks PostHog in Oujda's days`);
-const csv = await m.ev(`fetch("/admin/dashboard/export?part=site&p=month").then((r) => r.text())`);
+const csv = await m.ev(`fetch("/admin/dashboard/export?tab=sales&p=month").then((r) => r.text())`);
 check(csv.includes("Visites du site;230") && csv.includes("Visites : Instagram;140"), `${tag} csv: the site part`);
 await m.close();
 process.exit(done());

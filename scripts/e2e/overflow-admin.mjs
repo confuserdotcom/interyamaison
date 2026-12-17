@@ -1,5 +1,6 @@
 // Overflow check (CON-136): signs in as the seeded owner, loads demo data on the LOCAL database,
 // visits every admin page and fails when any text or box spills out of the box that holds it.
+// On a phone it also fails when something to tap is smaller than 44 px (CON-186).
 // Browser zoom shrinks the CSS viewport, so zoom is tested by width: a 1440×900 window at
 // 125% is 1152×720, at 150% is 960×600, at 200% is 720×450.
 //   npm run db:seed-users && node scripts/e2e/overflow-admin.mjs http://localhost:3112 1152 720 [fr|en]
@@ -90,7 +91,29 @@ const FIND = `(()=>{
   return out.slice(0,10);
 })()`;
 
+// CON-186: on a phone every control is a 44 px target, both ways. What counts is what the finger
+// can hit: the words of a tick box, the box drawn around a text field, the row a link is stretched
+// over (its ::after). A link inside a sentence is as tall as its line (WCAG 2.5.8 says the same).
+const SMALL = `(()=>{
+  const out=new Map();
+  for(const e of document.querySelectorAll('a[href],button,[role=button],[role=tab],[role=switch],[role=checkbox],[role=combobox],input:not([type=hidden]),select,textarea,summary')){
+    if(e.closest('[inert],[aria-hidden=true]')||!e.checkVisibility({opacityProperty:true,visibilityProperty:true})||e.disabled&&e.tabIndex<0)continue;
+    let r=e.getBoundingClientRect(); if(!r.width||!r.height)continue;
+    const s=getComputedStyle(e), tick=e.matches('[type=checkbox],[type=radio],[role=checkbox],[role=switch]');
+    if(r.width<=1||r.height<=1){ if(!tick)continue; }
+    if(e.tagName==='A'&&s.display==='inline'&&[...e.parentElement.childNodes].some(n=>n.nodeType===3&&/[\\p{L}\\d]/u.test(n.nodeValue)))continue;
+    const after=getComputedStyle(e,'::after'); if(after.content!=='none'&&after.position==='absolute'&&after.inset==='0px'&&s.position==='static')continue;
+    let w=r.width,h=r.height;
+    const around=tick?e.closest('label')??(e.labels?.[0]):e.matches('input,textarea')?e.closest('.astryx-text-input,label:has(> input[type=file])'):null;
+    if(around){const a=around.getBoundingClientRect();w=Math.max(w,a.width);h=Math.max(h,a.height);}
+    if(w<43.5||h<43.5){const k=e.tagName.toLowerCase()+' "'+((e.innerText||e.getAttribute('aria-label')||e.name||'').trim().replace(/\\s+/g,' ').slice(0,30))+'" '+Math.round(w)+'×'+Math.round(h);out.set(k,1);}
+  }
+  return [...out.keys()].slice(0,15);
+})()`;
+
 let langOk = true;
+// records whose buttons take the tab bar's place on a phone (spec D13)
+const ONE_BAR = /^\/(requests|quotes|orders|clients|commandes)\/[^/?]+$/;
 const visit = async (path) => {
   // pages are rendered on the server; half the usual wait keeps the whole sweep near a minute
   await b.go(`${base}/admin${path}`, { wait: 1500 });
@@ -101,11 +124,19 @@ const visit = async (path) => {
   const name = (path || "/today").replace(/[/?=]/g, "_").replace(/^_/, "");
   if (hits.length && shots) await b.shot(`${shots}/${name}-${lang}-${w}.png`, { full: true });
   check(hits.length === 0, `${path || "/"} at ${w}×${h} (${lang}): nothing spills out${hits.length ? "\n      " + hits.join("\n      ") : ""}`);
+  if (w < 640) {
+    const bar = await b.ev(`(()=>{const seen=(s)=>!!document.querySelector(s)?.checkVisibility();const a=document.querySelector('[data-record-actions],[data-sticky-action]');const r=a?.getBoundingClientRect();
+      return {tabs:seen('[data-nav="bar"]'),low:!!r&&r.left===0&&Math.round(r.width)===innerWidth&&Math.round(r.bottom)===innerHeight}})()`);
+    if (ONE_BAR.test(path)) check(!bar.tabs && bar.low, `${path} (${lang}): one bar at the bottom, the record's`);
+    else if (path === "") check(bar.tabs && !bar.low, `/ (${lang}): one bar at the bottom, the tabs`);
+    const small = await b.ev(SMALL);
+    check(small.length === 0, `${path || "/"} at ${w}×${h} (${lang}): every target is 44 px or more${small.length ? "\n      " + small.join("\n      ") : ""}`);
+  }
 };
 for (const p of lists) {
   await visit(p);
   if (details[p]) {
-    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!x.endsWith('/new'))`);
+    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!x.endsWith('/new')&&!${JSON.stringify(lists)}.includes(x.replace('/admin','')))`);
     if (href) await visit(href.replace("/admin", ""));
   }
 }

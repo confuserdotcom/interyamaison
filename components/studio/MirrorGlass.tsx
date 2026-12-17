@@ -5,6 +5,8 @@ import { type ThreeElement, extend, useFrame, useThree } from "@react-three/fibe
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import { type Glass, reflections } from "./lightPhoto";
+
 extend({ ReflectorImpl });
 declare module "@react-three/fiber" {
   interface ThreeElements { reflectorImpl: ThreeElement<typeof ReflectorImpl> }
@@ -61,19 +63,17 @@ function draw(gl: THREE.WebGLRenderer, scene: THREE.Scene, mesh: THREE.Object3D,
   mesh.visible = true;
 }
 
-/** after the camera's last move, how long until the held reflection is drawn again, ms */
-const SETTLE_MS = 160;
+/** how many reflections were drawn so far, for the browser test: it must grow with every frame of a move (CON-261) */
+export const drawnReflections = { n: 0 };
 
 /**
  * The mirror's glass: a sharp reflection of the room, drawn from the mirrored camera into a
  * texture. It is drei's MeshReflectorMaterial reduced to what a mirror needs (no blur, no depth,
- * no distortion), with one thing drei cannot do: `hold`. On the lowest quality step
- * (lib/quality.ts `reflectStatic`) the reflection is not redrawn while the camera moves; the last
- * one stays on the glass, and it is drawn again once the camera has stopped. Redrawing it costs a
- * second pass over the whole room, about 50 draw calls per frame of an orbit (CON-114).
+ * no distortion). It is drawn again on every frame, on every quality step: a reflection that does
+ * not follow the eye makes the mirror look broken. Holding it during a move on the lowest step was
+ * tried to save draw calls (CON-114) and taken back (CON-261); that step saves on its size instead.
  */
-export function MirrorGlass({ resolution, color, hold = false }: { resolution: number; color: string; hold?: boolean }) {
-  const invalidate = useThree((s) => s.invalidate);
+export function MirrorGlass({ resolution, color }: { resolution: number; color: string }) {
   const material = useRef<ReflectorImpl>(null);
   // the mirrored camera and its working values, made on the first frame and reused after
   const kit = useRef<ReturnType<typeof makeKit> | null>(null);
@@ -88,14 +88,6 @@ export function MirrorGlass({ resolution, color, hold = false }: { resolution: n
   useLayoutEffect(() => {
     if (material.current) material.current.textureMatrix = (kit.current ??= makeKit()).textureMatrix;
   }, []);
-  // what the camera was at the last frame, whether a reflection has been drawn yet, the pending redraw
-  const seen = useRef({ at: new THREE.Vector3(NaN, NaN, NaN), turn: new THREE.Quaternion(), drawn: false, timer: 0 });
-  useEffect(() => {
-    const s = seen.current;
-    s.drawn = false;
-    return () => window.clearTimeout(s.timer);
-  }, [fbo, hold]);
-
   /** places the mirrored camera and the texture's projection; false when the glass faces away */
   const aim = (k: ReturnType<typeof makeKit>, mesh: THREE.Object3D, camera: THREE.Camera) => {
     const { plane, normal, mirrorAt, eyeAt, rotation, lookAt, clip, view, target, q, textureMatrix, virtual } = k;
@@ -132,22 +124,28 @@ export function MirrorGlass({ resolution, color, hold = false }: { resolution: n
     const m = material.current;
     const mesh = m && (m as unknown as { __r3f?: { parent?: { object?: THREE.Object3D } } }).__r3f?.parent?.object;
     if (!mesh) return;
-    const s = seen.current;
-    const moved = !s.at.equals(camera.position) || !s.turn.equals(camera.quaternion);
-    s.at.copy(camera.position);
-    s.turn.copy(camera.quaternion);
-    if (hold && moved && s.drawn) {
-      // keep the last reflection; draw it again once the camera has been still a moment
-      window.clearTimeout(s.timer);
-      s.timer = window.setTimeout(() => invalidate(), SETTLE_MS);
-      return;
-    }
     const k = (kit.current ??= makeKit());
     if (!aim(k, mesh, camera)) return;
     m.textureMatrix = k.textureMatrix;
     draw(gl, scene, mesh, k, fbo);
-    s.drawn = true;
+    drawnReflections.n++;
   });
+
+  // the many-light photo changes the light between two drawings: it asks for the reflection itself
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    const mesh = () => (material.current as unknown as { __r3f?: { parent?: { object?: THREE.Mesh } } } | null)?.__r3f?.parent?.object ?? null;
+    const glass: Glass = {
+      mesh, color,
+      matrix: () => (kit.current ??= makeKit()).textureMatrix,
+      redraw: (into) => {
+        const { gl, scene, camera } = get(), m = mesh();
+        if (m && aim((kit.current ??= makeKit()), m, camera)) draw(gl, scene, m, kit.current, into);
+      },
+    };
+    reflections.add(glass);
+    return () => { reflections.delete(glass); };
+  }, [get, color]);
 
   return (
     <reflectorImpl

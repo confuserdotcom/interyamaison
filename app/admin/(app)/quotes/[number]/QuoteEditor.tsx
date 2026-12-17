@@ -1,30 +1,18 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
-import { Mail, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
-import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { formatMAD, parseMAD, toInput } from "@/lib/money";
-import { LINE_KIND, type LineKind } from "@/lib/quotes/labels";
-import { type Line, totals } from "@/lib/quotes/lines";
-import { Alert } from "../../../Alert";
-import { type ActState, emailQuote, markSent, saveQuote } from "../actions";
-import { PdfButtons } from "../PdfButtons";
-
-const start: ActState = { seq: 0 };
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { RecordFact, RecordLayout, toast, useDraftSave } from "@/components/admin/ui";
+import { Badge } from "@astryxdesign/core/Badge";
+import { cn } from "@/lib/admin/cn";
+import { formatMAD, toInput } from "@/lib/money";
+import { LINE_KIND, QUOTE_STATUS, type LineKind } from "@/lib/quotes/labels";
+import { type Line, type QuoteSums, isEmptyRow } from "@/lib/quotes/lines";
+import { type QuoteDraft, saveDraft } from "../actions";
+import { type SendInfo, useSendQuote } from "./send";
 
 type Row = { key: string; id?: string; kind: LineKind; label: string; detail: string; qty: string; price: string; discount: string; design?: unknown };
 export type Conditions = { valid_until: string; lead_time: string; deposit_pct: number; note: string };
-export type SendInfo = {
-  /** wa.me link with the saved quote written in, or null without a phone */
-  whatsapp: string | null;
-  email: string | null;
-  emailOn: boolean;
-  subject: string;
-  body: string;
-  /** why it can't be sent yet (empty, expired), or null */
-  blocked: string | null;
-  /** the saved quote as a PDF */
-  pdf: { href: string; name: string };
-};
 
 let n = 0;
 const key = () => `l${++n}`;
@@ -34,110 +22,171 @@ const toRow = (l: Line): Row => ({
   price: l.unit_c ? toInput(l.unit_c) : "", discount: l.discount_c ? toInput(l.discount_c) : "", design: l.design,
 });
 const blank = (kind: LineKind = "item", label = ""): Row => ({ key: key(), kind, label, detail: "", qty: "1", price: "", discount: "" });
-/** what is saved and compared: everything but the React key */
-const strip = (rows: Row[]) =>
-  rows.map((r) => ({ id: r.id, kind: r.kind, label: r.label, detail: r.detail, qty: r.qty, price: r.price, discount: r.discount, design: r.design }));
+/** what is saved and compared: everything but the React key, and no empty row */
+const toDraft = (rows: Row[], cond: Conditions): QuoteDraft => ({
+  lines: JSON.stringify(rows.filter((r) => !isEmptyRow(r)).map(({ key: _key, ...r }) => r)), ...cond,
+});
 
 /**
- * The draft: its lines and conditions, saved together; the totals follow what
- * is typed. Sending works on the saved quote only, so the client never gets
- * something the screen doesn't show.
+ * A quote being written, on the record page (spec D8, CON-184). It saves itself 800 ms after the
+ * last change; nobody has to remember a button. The amounts are the server's: while a change is on
+ * its way they are greyed, and the editor never works one out. Sending waits for the save, so the
+ * client never gets something the screen doesn't show.
  */
-export function QuoteEditor({ id, version, manager, lines, conditions, send }: {
-  id: string; version: number; manager: boolean; lines: Line[]; conditions: Conditions; send: SendInfo;
+export function QuoteDraftRecord({ id, number, version, manager, lines, conditions, sums: firstSums, send, back, title, meta, facts, notes, stock }: {
+  id: string; number: string; version: number; manager: boolean; lines: Line[]; conditions: Conditions; sums: QuoteSums; send: SendInfo;
+  back: { label: string; href: string }; title: string;
+  /** the number and the day it was made */
+  meta: ReactNode;
+  facts: ReactNode;
+  /** "Nouvelle version de…" and the like */
+  notes: ReactNode;
+  stock: ReactNode;
 }) {
   const t = useT();
-  const initial = useMemo(() => (lines.length ? lines.map(toRow) : [blank()]), [lines]);
-  const [rows, setRows] = useState<Row[]>(initial);
+  const [rows, setRows] = useState<Row[]>(() => (lines.length ? lines.map(toRow) : [blank()]));
   const [cond, setCond] = useState(conditions);
-  const [state, act, busy] = useActionState(saveQuote, start);
-  // a save (ours or someone else's) brings a new version: start again from what is stored
-  const [seen, setSeen] = useState(version);
-  if (seen !== version) {
-    setSeen(version);
-    setRows(initial);
-    setCond(conditions);
-  }
-  const dirty = JSON.stringify(strip(rows)) !== JSON.stringify(strip(initial)) || JSON.stringify(cond) !== JSON.stringify(conditions);
-  const form = useRef<HTMLFormElement>(null);
+  const [opened, setOpened] = useState<string[]>([]);
+  const list = useRef<HTMLOListElement>(null);
+  const focusNext = useRef<string | null>(null);
+  const [firstDraft] = useState(() => toDraft(rows, cond));
+  const saver = useDraftSave<QuoteDraft, QuoteSums>({ draft: firstDraft, version, save: (d, v) => saveDraft(id, v, d) });
+  const { clean, change } = saver;
+  const sums = saver.result ?? firstSums;
+  useEffect(() => { change(toDraft(rows, cond)); }, [rows, cond, change]);
 
-  // focus the line the save refused
+  // a new line takes the cursor, and a refused one shows itself
   useEffect(() => {
-    if (state.line) form.current?.querySelector<HTMLInputElement>(`[data-line="${state.line}"] input[name="label"]`)?.focus();
-  }, [state]);
+    if (!focusNext.current) return;
+    list.current?.querySelector<HTMLInputElement>(`[data-key="${focusNext.current}"] input[name="label"]`)?.focus();
+    focusNext.current = null;
+  }, [rows]);
 
   const set = (k: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === k ? { ...r, ...patch } : r)));
-  const live = totals(
-    rows.map((r) => ({ kind: r.kind, qty: Math.max(0, Math.trunc(Number(r.qty) || 0)), unit_c: parseMAD(r.price) ?? 0, discount_c: parseMAD(r.discount) ?? 0 })),
-    Math.min(100, Math.max(0, cond.deposit_pct || 0)),
-  );
+  const add = (row: Row, after?: string) => {
+    focusNext.current = row.key;
+    setRows((rs) => { const i = rs.findIndex((r) => r.key === after); return i < 0 ? [...rs, row] : [...rs.slice(0, i + 1), row, ...rs.slice(i + 1)]; });
+  };
+  const remove = (r: Row, at: number) => {
+    setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [blank()]));
+    if (!isEmptyRow(r)) toast(t("« {label} » retirée", { label: r.label || t("Ligne {n}", { n: at + 1 }) }), { action: { label: t("Annuler"), onAction: () => setRows((rs) => [...rs.slice(0, at), r, ...rs.slice(at)]) } });
+  };
+  const onEnter = (e: KeyboardEvent<HTMLInputElement>, k: string) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    add(blank(), k);
+  };
+
+  // amounts and refusals come back for the rows that were sent: the empty ones are not among them
+  const filled = rows.filter((r) => !isEmptyRow(r)).map((r) => r.key);
+  const badKey = saver.line ? filled[saver.line - 1] : null;
+  // the page catches up a moment after the save: until then its message and PDF are the previous ones
+  const ready = clean && saver.version === version;
+  const off = !ready ? t("Le devis s'enregistre : un instant.") : send.blocked;
+  const out = useSendQuote({ id, number, version, send, total: sums.total, unpriced: sums.unpriced, draft: true, off });
+  const amount = cn("tabular-nums transition-opacity", !clean && "opacity-50");
 
   return (
-    <>
-      <form ref={form} action={act} className="card stack" aria-labelledby="h-lines" data-quote-editor>
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="version" value={version} />
-        <input type="hidden" name="seq" value={state.seq} />
-        <input type="hidden" name="lines" value={JSON.stringify(strip(rows))} />
+    <RecordLayout
+      back={back} title={title}
+      status={<span data-quote-status="draft"><Badge label={t(QUOTE_STATUS.draft)} variant="neutral" /></span>}
+      primary={out.first} send={out.items} menu={out.pdf}
+      intro={
+        <>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="meta">{meta}</p>
+            <DraftStatus saver={saver} />
+          </div>
+          {clean && send.blocked && <p className="muted" data-send-blocked>{send.blocked}</p>}
+          {saver.phase === "conflict" && (
+            <div className="alert alert-bad" role="alert" data-draft-conflict>
+              <span>{saver.error}</span>
+              <button type="button" className="btn btn-quiet btn-small" onClick={() => window.location.reload()}>{t("Recharger")}</button>
+            </div>
+          )}
+          {notes}
+          {out.panel}
+        </>
+      }
+      facts={
+        <>
+          <RecordFact label={t("Total")}><strong className={amount} data-fact-total>{formatMAD(sums.total)}</strong></RecordFact>
+          {facts}
+        </>
+      }
+    >
+      <section className="card stack" aria-labelledby="h-lines" data-quote-editor>
         <h2 id="h-lines">{t("Lignes du devis")}</h2>
-        <ol className="qedit">
-          {rows.map((r, i) => (
-            <li key={r.key} data-line={i + 1}>
-              <fieldset className="stack-s">
-                <legend className="sr-only">{t("Ligne {n}", { n: i + 1 })}</legend>
-                <div className="qedit-top">
-                  <label className="field">
-                    <span>{t("Libellé")}</span>
-                    <input name="label" value={r.label} maxLength={160} onChange={(e) => set(r.key, { label: e.target.value })} aria-invalid={state.line === i + 1 || undefined} />
-                  </label>
-                  <label className="field qedit-kind">
-                    <span>{t("Type")}</span>
-                    <select value={r.kind} onChange={(e) => set(r.key, { kind: e.target.value as LineKind })}>
-                      {(Object.keys(LINE_KIND) as LineKind[]).map((k) => <option key={k} value={k}>{t(LINE_KIND[k])}</option>)}
-                    </select>
-                  </label>
-                </div>
-                <label className="field">
-                  <span>{t("Détail")} <small>{t("(facultatif, lu par le client)")}</small></span>
-                  <textarea rows={r.detail.split("\n").length > 2 ? 4 : 2} value={r.detail} maxLength={1000} onChange={(e) => set(r.key, { detail: e.target.value })} />
-                </label>
-                <div className="qedit-nums">
-                  <label className="field">
-                    <span>{t("Quantité")}</span>
-                    <input name="qty" inputMode="numeric" value={r.qty} onChange={(e) => set(r.key, { qty: e.target.value })} />
-                  </label>
-                  <label className="field">
-                    <span>{t("Prix unitaire (MAD)")}</span>
-                    <input name="price" inputMode="decimal" value={r.price} placeholder="0" onChange={(e) => set(r.key, { price: e.target.value })} />
-                  </label>
-                  {(manager || r.discount) && (
-                    <label className="field">
-                      <span>{t("Remise (MAD)")}</span>
-                      <input name="discount" inputMode="decimal" value={r.discount} readOnly={!manager}
-                        title={manager ? undefined : t("Seul le gérant change une remise")} onChange={(e) => set(r.key, { discount: e.target.value })} />
-                    </label>
+        {/* one row of cells per line; on a phone the same cells fold onto three short rows */}
+        <div className="qtable" data-discount={manager || rows.some((r) => r.discount) ? "" : undefined}>
+          <div className="qtable-head" aria-hidden="true">
+            <span>{t("Libellé")}</span><span>{t("Qté")}</span><span>{t("Prix unitaire")}</span><span className="qtable-discount">{t("Remise")}</span><span>{t("Total")}</span><span /></div>
+          <ol ref={list}>
+            {rows.map((r, i) => {
+              const wide = opened.includes(r.key);
+              const at = filled.indexOf(r.key);
+              const total = at < 0 ? undefined : sums.lines[at];
+              const of = (field: string) => `${field}, ${t("Ligne {n}", { n: i + 1 }).toLowerCase()}`;
+              const bad = badKey === r.key;
+              return (
+                <li key={r.key} data-line={i + 1} data-key={r.key} data-bad={bad ? "" : undefined}>
+                  <div className="qtable-row">
+                    <input name="label" value={r.label} maxLength={160} aria-label={of(t("Libellé"))} aria-invalid={bad || undefined} placeholder={t("Ce que vous vendez")}
+                      onChange={(e) => set(r.key, { label: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} />
+                    <label><span>{t("Qté")}</span>
+                      <input name="qty" inputMode="numeric" value={r.qty} aria-label={of(t("Quantité"))} onFocus={(e) => e.target.select()} onChange={(e) => set(r.key, { qty: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
+                    <label><span>{t("Prix unitaire")}</span>
+                      <input name="price" inputMode="decimal" value={r.price} placeholder="0" aria-label={of(t("Prix unitaire (MAD)"))} aria-invalid={bad || undefined} onChange={(e) => set(r.key, { price: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
+                    {(manager || r.discount) && (
+                      <label className="qtable-discount"><span>{t("Remise")}</span>
+                        <input name="discount" inputMode="decimal" value={r.discount} placeholder="0" readOnly={!manager} aria-label={of(t("Remise (MAD)"))}
+                          title={manager ? undefined : t("Seul le gérant change une remise")} onChange={(e) => set(r.key, { discount: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
+                    )}
+                    <output className={cn("qtable-total", amount)} aria-label={of(t("Total"))} data-line-total={total}>{total === undefined ? "–" : formatMAD(total)}</output>
+                    <button type="button" className="qtable-more" aria-expanded={wide} aria-label={of(t("Détail"))} data-line-more
+                      onClick={() => setOpened((o) => (wide ? o.filter((k) => k !== r.key) : [...o, r.key]))}><ChevronDown aria-hidden="true" strokeWidth={1.75} /></button>
+                  </div>
+                  {!wide && r.detail && <p className="qtable-peek">{r.detail.split("\n").join(" · ")}</p>}
+                  {wide && (
+                    <div className="qtable-detail">
+                      <label className="field">
+                        <span>{t("Détail")} <small>{t("(facultatif, lu par le client)")}</small></span>
+                        <textarea rows={Math.min(8, Math.max(2, r.detail.split("\n").length))} value={r.detail} maxLength={1000} onChange={(e) => set(r.key, { detail: e.target.value })} />
+                      </label>
+                      <div className="qtable-detail-foot">
+                        <label className="field">
+                          <span>{t("Type")}</span>
+                          <select value={r.kind} onChange={(e) => set(r.key, { kind: e.target.value as LineKind })}>
+                            {(Object.keys(LINE_KIND) as LineKind[]).map((k) => <option key={k} value={k}>{t(LINE_KIND[k])}</option>)}
+                          </select>
+                        </label>
+                        <button type="button" className="btn btn-quiet" data-line-remove onClick={() => remove(r, i)}><Trash2 aria-hidden="true" strokeWidth={1.75} />{t("Retirer la ligne {n}", { n: i + 1 })}</button>
+                      </div>
+                    </div>
                   )}
-                </div>
-                {rows.length > 1 && (
-                  <button type="button" className="link-btn link qedit-remove" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}>
-                    <Trash2 aria-hidden="true" className="inline-icon" />{t("Retirer la ligne {n}", { n: i + 1 })}
-                  </button>
-                )}
-              </fieldset>
-            </li>
-          ))}
-        </ol>
-        <div className="row">
-          <button type="button" className="btn btn-quiet btn-small" data-add="item" onClick={() => setRows((rs) => [...rs, blank()])}><Plus aria-hidden="true" strokeWidth={1.75} />{t("Ajouter une ligne")}</button>
-          {!rows.some((r) => r.kind === "delivery") && (
-            <button type="button" className="btn btn-quiet btn-small" data-add="delivery" onClick={() => setRows((rs) => [...rs, blank("delivery", "Livraison")])}><Plus aria-hidden="true" strokeWidth={1.75} />{t("Livraison")}</button>
-          )}
-          {!rows.some((r) => r.kind === "install") && (
-            <button type="button" className="btn btn-quiet btn-small" data-add="install" onClick={() => setRows((rs) => [...rs, blank("install", "Pose")])}><Plus aria-hidden="true" strokeWidth={1.75} />{t("Pose")}</button>
-          )}
+                </li>
+              );
+            })}
+          </ol>
         </div>
+        <div className="row">
+          <button type="button" className="btn btn-quiet btn-small" data-add="item" onClick={() => add(blank())}><Plus aria-hidden="true" strokeWidth={1.75} />{t("Ajouter une ligne")}</button>
+          {(["delivery", "install"] as const).filter((k) => !rows.some((r) => r.kind === k)).map((k) => (
+            <button key={k} type="button" className="btn btn-quiet btn-small" data-add={k} onClick={() => add(blank(k, k === "delivery" ? "Livraison" : "Pose"))}>
+              <Plus aria-hidden="true" strokeWidth={1.75} />{k === "delivery" ? t("Livraison") : t("Pose")}</button>
+          ))}
+        </div>
+        {saver.phase === "failed" && saver.line !== null && <p className="alert alert-bad" data-line-error>{saver.error}</p>}
+        <dl className={cn("qtotals", amount)} aria-live="polite">
+          {sums.fees > 0 && <div><dt>{t("Articles")}</dt><dd>{formatMAD(sums.items)}</dd></div>}
+          {sums.fees > 0 && <div><dt>{t("Livraison et pose")}</dt><dd>{formatMAD(sums.fees)}</dd></div>}
+          <div className="qtotal"><dt>{t("Total")}</dt><dd data-total={sums.total}>{formatMAD(sums.total)}</dd></div>
+          {cond.deposit_pct > 0 && <div><dt>{t("Acompte")} ({cond.deposit_pct} %)</dt><dd>{formatMAD(sums.deposit)}</dd></div>}
+        </dl>
+      </section>
 
-        <h2>{t("Conditions")}</h2>
+      <section className="card stack" aria-labelledby="h-cond" data-quote-conditions>
+        <h2 id="h-cond">{t("Conditions")}</h2>
         <div className="grid-2">
           <label className="field">
             <span>{t("Valable jusqu'au")}</span>
@@ -156,83 +205,29 @@ export function QuoteEditor({ id, version, manager, lines, conditions, send }: {
           <span>{t("Mot pour le client")} <small>{t("(facultatif)")}</small></span>
           <textarea name="note" rows={2} maxLength={2000} value={cond.note} onChange={(e) => setCond({ ...cond, note: e.target.value })} />
         </label>
-
-        <dl className="qtotals" aria-live="polite">
-          {live.fees > 0 && <div><dt>{t("Articles")}</dt><dd>{formatMAD(live.items)}</dd></div>}
-          {live.fees > 0 && <div><dt>{t("Livraison et pose")}</dt><dd>{formatMAD(live.fees)}</dd></div>}
-          <div className="qtotal"><dt>{t("Total")}</dt><dd data-total={live.total}>{formatMAD(live.total)}</dd></div>
-          {cond.deposit_pct > 0 && <div><dt>{t("Acompte")} ({cond.deposit_pct} %)</dt><dd>{formatMAD(live.deposit)}</dd></div>}
-        </dl>
-
-        {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
-        <div className="row">
-          <button className="btn" data-save disabled={busy || !dirty}>{busy ? t("Enregistrement…") : t("Enregistrer le devis")}</button>
-          {state.ok && !dirty && <span className="msg-ok" role="status">{t(state.ok)}</span>}
-          {dirty && <span className="meta" data-dirty>{t("Modifications non enregistrées")}</span>}
-        </div>
-      </form>
-      <SendCard id={id} version={version} send={send} dirty={dirty} />
-    </>
+      </section>
+      {stock}
+    </RecordLayout>
   );
 }
 
-/** the three ways out; each needs the saved quote */
-function SendCard({ id, version, send, dirty }: { id: string; version: number; send: SendInfo; dirty: boolean }) {
+/** "Brouillon enregistré · il y a 3 s", or why it is not and Réessayer. A screen reader hears the state, not the seconds */
+function DraftStatus({ saver }: { saver: Pick<ReturnType<typeof useDraftSave>, "phase" | "savedAt" | "error" | "retry"> }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string>();
-  const [pending, run] = useTransition();
-  const mark = (channel: "whatsapp" | "email" | "other") => run(async () => setError((await markSent(id, version, channel)).error));
-  const mailto = send.email ? `mailto:${send.email}?subject=${encodeURIComponent(send.subject)}&body=${encodeURIComponent(send.body)}` : null;
-  const why = dirty ? t("Enregistrez le devis avant de l'envoyer.") : send.blocked;
-
+  const { phase, savedAt, error, retry } = saver;
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (phase !== "saved" || !savedAt) return;
+    const tick = () => setNow(Date.now());
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [phase, savedAt]);
+  const s = savedAt ? Math.max(0, Math.round((Math.max(now, savedAt) - savedAt) / 1000)) : 0;
   return (
-    <section className="card stack" aria-labelledby="h-send" data-send-card>
-      <h2 id="h-send">{t("Envoyer au client")}</h2>
-      {why ? <p className="muted" data-send-blocked>{why}</p> : <p className="muted">{t("Le devis part tel qu'il est enregistré ; il ne se modifie plus ensuite.")}</p>}
-      <div className="reply-bar">
-        {send.whatsapp && (why
-          ? <button type="button" className="btn btn-wa" disabled><MessageCircle aria-hidden="true" strokeWidth={1.75} />WhatsApp</button>
-          : <a className="btn btn-wa" href={send.whatsapp} target="_blank" rel="noopener" data-send="whatsapp" onClick={() => mark("whatsapp")}><MessageCircle aria-hidden="true" strokeWidth={1.75} />WhatsApp</a>)}
-        {send.email && send.emailOn && (
-          <button type="button" className="btn btn-quiet" disabled={!!why} data-send="email" aria-expanded={open} onClick={() => setOpen(!open)}><Mail aria-hidden="true" strokeWidth={1.75} />E-mail</button>
-        )}
-        {send.email && !send.emailOn && mailto && (why
-          ? <button type="button" className="btn btn-quiet" disabled><Mail aria-hidden="true" strokeWidth={1.75} />E-mail</button>
-          : <a className="btn btn-quiet" href={mailto} data-send="email" onClick={() => mark("email")}><Mail aria-hidden="true" strokeWidth={1.75} />E-mail</a>)}
-        <button type="button" className="btn btn-quiet" disabled={!!why || pending} data-send="other" onClick={() => mark("other")}><Send aria-hidden="true" strokeWidth={1.75} />{t("Remis autrement")}</button>
-      </div>
-      <PdfButtons href={send.pdf.href} name={send.pdf.name} disabled={dirty ? why : null} onShared={why ? undefined : () => mark("other")} />
-      {error && <Alert kind="bad">{t(error)}</Alert>}
-      {open && !why && <EmailQuoteForm id={id} version={version} to={send.email!} subject={send.subject} body={send.body} onDone={() => setOpen(false)} />}
-    </section>
-  );
-}
-
-export function EmailQuoteForm({ id, version, to, subject, body, onDone }: { id: string; version: number; to: string; subject: string; body: string; onDone: () => void }) {
-  const t = useT();
-  const [state, act, busy] = useActionState(emailQuote, start);
-  useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
-  return (
-    <form action={act} className="panel stack" data-email-form>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="version" value={version} />
-      <input type="hidden" name="seq" value={state.seq} />
-      <p className="meta">{t("À : {to}", { to })}</p>
-
-      <label className="field">
-        <span>{t("Objet")}</span>
-        <input name="subject" defaultValue={subject} maxLength={200} required />
-      </label>
-      <label className="field">
-        <span>{t("Message")}</span>
-        <textarea name="body" rows={12} defaultValue={body} maxLength={8000} required />
-      </label>
-      {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
-      <div className="row">
-        <button className="btn" disabled={busy}>{busy ? t("Envoi…") : t("Envoyer l'e-mail")}</button>
-        <button type="button" className="btn btn-quiet" onClick={onDone}>{t("Annuler")}</button>
-      </div>
-    </form>
+    <p className="meta" data-draft={phase}>
+      <span role="status">{phase === "saved" ? t("Brouillon enregistré") : phase === "failed" ? `${t("Pas enregistré")} : ${error}` : phase === "conflict" ? t("Modifié ailleurs") : t("Enregistrement…")}</span>
+      {phase === "saved" && savedAt !== null && <span aria-hidden="true"> · {s < 2 ? t("à l'instant") : s < 60 ? t("il y a {n} s", { n: s }) : t("il y a {n} min", { n: Math.floor(s / 60) })}</span>}
+      {phase === "failed" && <> · <button type="button" className="link-btn link" data-draft-retry onClick={retry}>{t("Réessayer")}</button></>}
+    </p>
   );
 }

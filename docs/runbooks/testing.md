@@ -25,6 +25,15 @@ Two kinds of unit test need a word:
 
 Run one unit test file: `npx vitest run path/to/file.test.ts`. Re-run on save: `npx vitest path/to/file.test.ts`.
 
+## A new worktree
+
+Each task has its own worktree (`../site-<issue>`). Before its first build:
+
+- Run `npm ci` in it. Never symlink `node_modules` from another worktree: Turbopack does not resolve packages outside the worktree, so `next build` fails ("Filesystem root used for resolution"), and every browser test then fails for a reason that hides the real one, because no server started (CON-58).
+- If you made such a link by mistake, remove the link alone with `rm node_modules`. Never `rm -rf node_modules/`: with the slash it deletes through the link, into the other worktree.
+- Give it a `.env.local` with the local Supabase keys, as `../admin-setup.md` step 2 says. They are public demo keys; never copy a real `.env.local` from another checkout.
+- Serve the 3D rooms from the worktree, not from the live storage: add `NEXT_PUBLIC_ROOMS_BASE=/rooms/` to that `.env.local` and run `node scripts/rooms/download.mjs` once. Each file version is fetched from storage once per machine and kept next to the shared `.git` folder; every later worktree copies it from there ("75 from this machine's copy"). Test runs that pulled the 125 MB of rooms from storage each time took the live project to five times its free egress (CON-259). CI does the same from its own cache; `studio.mjs` checks the rooms come from wherever the build was told.
+
 ## Levels 3 and 4: the browser tests
 
 First, build and serve the site the way production does. Use a second terminal and leave it running:
@@ -57,6 +66,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
+| `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
 **Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:promo` and `e2e:rowclick` on every pull request against a local Supabase it starts itself; the others are still by hand:
@@ -93,6 +103,16 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:overflow`, `e2e:overflow-en` | Nothing spills out (CON-136): every admin page, in French or English, at 1440×900, at 125, 150 and 200 % browser zoom (1152×720, 960×600, 720×450) and at 390×844. Fails when a line of text, a pill or a button reaches past the card, row or button drawn around it, or when the page scrolls sideways. Loads demo data like the audit. A box that is allowed to overflow takes `data-overflow-ok` |
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
+
+**More than one session testing at once.** Every session shares the one local database. `node scripts/db/dev-root.mjs` keeps the dev root's password and two-step factor while they still work (the factor's secret is in a file every worktree shares, next to `.git`), so running it does not sign out another session testing as that root (CON-243; it used to, CON-123). For a root that is yours alone, named after your issue, use the same name for every command:
+
+```
+DEV_ROOT=con-123 node scripts/db/dev-root.mjs
+DEV_ROOT=con-123 node scripts/e2e/admin-nav.mjs http://localhost:3112 1440 900
+DEV_ROOT=con-123 npm run e2e:prices
+```
+
+That makes `root-con-123@interya.local` (secret in `scripts/db/.dev-root-con-123.json`, gitignored). Without `DEV_ROOT`, the shared `root@interya.local` is used as before.
 
 **Admin walk-through audit** (local only; it loads demo data into the local database):
 

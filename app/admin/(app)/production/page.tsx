@@ -2,7 +2,9 @@ import { adminT } from "@/lib/admin/lang-server";
 import { redirect } from "next/navigation";
 import { READ_MAX, readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
+import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
 import {
   type BoardRow, type Kind, type PieceLine, STAGES, groupWork, kindOf, legacyProductionQuery, productionView, selectWork, stageOf, toWork, workTotals,
@@ -29,7 +31,10 @@ type Sb = Awaited<ReturnType<typeof supabaseServer>>;
  * filtered in memory (`lib/production/view.ts`): a section's count is then the count of what it holds.
  */
 export default async function Production({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
-  await requireCan("production.work");
+  const me = await requireCan("production.work");
+  // an artisan sees the work but neither moves an order on nor opens its page (CON-227)
+  const move = can(me.role, "sales.write");
+  const open = can(me.role, "sales.read");
   const sp = await searchParams;
   // links from before the views (`?col=`) still open the same list
   const legacy = legacyProductionQuery(sp);
@@ -38,6 +43,8 @@ export default async function Production({ searchParams }: { searchParams: Promi
   const params = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x]) : [[k, v]])));
   const query = parseView(productionView, params);
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "production").order("position").order("created_at").limit(50);
   const [board, pieces] = await Promise.all([
     readAll((a, b) => sb.from("production_board").select(COLS).order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b), (o) => String(o.id)),
     readKinds(sb),
@@ -56,9 +63,13 @@ export default async function Production({ searchParams }: { searchParams: Promi
   return (
     <>
       <TableKeys />
-      <BoardBulk cards={movable}>
+      <BoardBulk cards={move ? movable : []}>
         <ProductionView
+          move={move}
+          open={open}
           query={query}
+          counts={countTabs(query, "stage", STAGES, (q) => selectWork(all, q).length)}
+          saved={savedTabs(views.data ?? [], productionView, "/admin/production", params, (q) => selectWork(all, q).length)}
           items={items}
           sections={sections}
           totals={workTotals(items)}

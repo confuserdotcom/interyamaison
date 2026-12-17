@@ -55,8 +55,10 @@ node scripts/db/migration-drift.mjs --remote=<ref>
 ```
 
 `--local` needs the stack running (`npm run db:start`); the script asks
-`scripts/db/local-status.mjs` for the real port, because `supabase migration list`
-ignores `[db] port` and would try 54322, which Hyper-V often reserves.
+`scripts/db/local-status.mjs` for the real port (53322 here) and passes it with
+`--db-url`, because `supabase migration list` ignores `[db] port` and would try
+54322, which Hyper-V often reserves. If the stack is down it stops with the fix
+instead of trying another port. A migrated stack prints "in line".
 `--remote` needs `supabase login` first.
 
 The tool lists and only lists: files missing on the target, versions the target has

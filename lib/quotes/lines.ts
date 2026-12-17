@@ -1,3 +1,4 @@
+import { type T, frT } from "@/lib/admin/i18n/core";
 import { parseMAD, percentOf } from "@/lib/money";
 import { type LineKind, isLineKind } from "./labels";
 
@@ -25,37 +26,53 @@ export function totals(lines: Pick<Line, "kind" | "qty" | "unit_c" | "discount_c
   return { total, items: total - fees, fees, deposit: percentOf(total, depositPct) };
 }
 
+/** every amount the quote editor shows. The server works them out; the editor only prints them */
+export type QuoteSums = ReturnType<typeof totals> & {
+  /** one per saved line, in order */
+  lines: number[];
+  /** the names of the lines still at 0 */
+  unpriced: string[];
+};
+export const quoteSums = (lines: Line[], depositPct: number): QuoteSums => ({
+  ...totals(lines, depositPct), lines: lines.map(lineTotal), unpriced: lines.filter((l) => l.unit_c === 0).map((l) => l.label),
+});
+
+/** nothing typed: the row is not saved. The editor and `parseLines` must agree, or the amounts shift by a row */
+export const isEmptyRow = (l: LineInput) => !l.label?.trim() && !l.price?.trim() && !l.detail?.trim();
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The editor's lines, checked before the database sees them, so the message
- * can say which line is wrong. Empty rows (nothing typed) are dropped.
+ * can say which line is wrong. Empty rows (nothing typed) are dropped. A price
+ * left empty counts as 0: a draft saves itself while it is being written, and
+ * sending it names the lines without a price.
  */
-export function parseLines(raw: string): { lines: Line[] } | { error: string; line?: number } {
+export function parseLines(raw: string, t: T = frT): { lines: Line[] } | { error: string; line?: number } {
   let input: unknown;
   try {
     input = JSON.parse(raw);
   } catch {
-    return { error: "Les lignes n'ont pas pu être lues. Rechargez la page." };
+    return { error: t("Les lignes n'ont pas pu être lues. Rechargez la page.") };
   }
-  if (!Array.isArray(input)) return { error: "Les lignes n'ont pas pu être lues. Rechargez la page." };
-  const rows = (input as LineInput[]).filter((l) => l && (l.label?.trim() || l.price?.trim() || l.detail?.trim()));
-  if (rows.length > 50) return { error: "50 lignes au plus par devis." };
+  if (!Array.isArray(input)) return { error: t("Les lignes n'ont pas pu être lues. Rechargez la page.") };
+  const rows = (input as LineInput[]).filter((l) => l && !isEmptyRow(l));
+  if (rows.length > 50) return { error: t("50 lignes au plus par devis.") };
   const lines: Line[] = [];
   for (const [i, l] of rows.entries()) {
     const n = i + 1;
     const label = (l.label ?? "").trim();
-    if (!label) return { error: `Ligne ${n} : écrivez ce que c'est.`, line: n };
-    if (label.length > 160) return { error: `Ligne ${n} : le libellé est trop long (160 caractères au plus).`, line: n };
+    if (!label) return { error: t("Ligne {n} : écrivez ce que c'est.", { n }), line: n };
+    if (label.length > 160) return { error: t("Ligne {n} : le libellé est trop long (160 caractères au plus).", { n }), line: n };
     const detail = (l.detail ?? "").trim();
-    if (detail.length > 1000) return { error: `Ligne ${n} : le détail est trop long.`, line: n };
+    if (detail.length > 1000) return { error: t("Ligne {n} : le détail est trop long.", { n }), line: n };
     const qty = Number((l.qty ?? "1").trim() || "1");
-    if (!Number.isInteger(qty) || qty < 1 || qty > 999) return { error: `Ligne ${n} : la quantité doit être un nombre entier de 1 à 999.`, line: n };
-    const unit = parseMAD(l.price ?? "");
-    if (unit === null) return { error: `Ligne ${n} : le prix n'est pas un montant (par exemple 2 400 ou 2 400,50).`, line: n };
+    if (!Number.isInteger(qty) || qty < 1 || qty > 999) return { error: t("Ligne {n} : la quantité doit être un nombre entier de 1 à 999.", { n }), line: n };
+    const unit = l.price?.trim() ? parseMAD(l.price) : 0;
+    if (unit === null) return { error: t("Ligne {n} : le prix n'est pas un montant (par exemple 2 400 ou 2 400,50).", { n }), line: n };
     const discount = l.discount?.trim() ? parseMAD(l.discount) : 0;
-    if (discount === null) return { error: `Ligne ${n} : la remise n'est pas un montant.`, line: n };
-    if (discount > qty * unit) return { error: `Ligne ${n} : la remise est plus grande que la ligne.`, line: n };
+    if (discount === null) return { error: t("Ligne {n} : la remise n'est pas un montant.", { n }), line: n };
+    if (discount > qty * unit) return { error: t("Ligne {n} : la remise est plus grande que la ligne.", { n }), line: n };
     lines.push({
       ...(l.id && UUID.test(l.id) ? { id: l.id } : {}),
       kind: isLineKind(l.kind) ? l.kind : "item",

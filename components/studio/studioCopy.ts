@@ -5,7 +5,7 @@ export const kindOf = (q: URLSearchParams): Kind => (KINDS.includes(q.get("type"
 /** the panel's words for the pieces other than the mirror */
 export const PL = {
   fr: {
-    neon: { text: "Votre texte", textHelp: "Un mot, un prénom, une phrase (Entrée pour une 2e ligne).", font: "Écriture", fonts: { script: "Manuscrite", sans: "Moderne", serif: "Classique", arabic: "Arabe" }, color: "Couleur", width: "Largeur", backing: "Support", backings: { clear: "Acrylique transparent", black: "Acrylique noir", cut: "Découpé à la forme" }, outdoor: "Usage extérieur (étanche)", drawing: "Votre dessin, tracé en néon" },
+    neon: { text: "Votre texte", textHelp: "Un mot, un prénom, une phrase (Entrée pour aller à la ligne).", font: "Écriture", fonts: { script: "Manuscrite", signature: "Signature", loop: "Bouclée", romance: "Romantique", retro: "Rétro", natural: "Naturelle", sans: "Moderne", serif: "Art déco", arabic: "Arabe", ruqaa: "Arabe calligraphié" }, fx: "Effet", fxs: { steady: "Fixe", pulse: "Pulsation", glitter: "Scintillant" }, color: "Couleur", width: "Largeur", backing: "Support", backings: { clear: "Acrylique transparent", black: "Acrylique noir", cut: "Découpé à la forme" }, outdoor: "Usage extérieur (étanche)", drawing: "Votre dessin, tracé en néon" },
     art: { size: "Format", frame: "Cadre", frames: { none: "Sans cadre", black: "Noir", oak: "Chêne", brass: "Doré", white: "Blanc" }, art: "Œuvre", own: "Votre image" },
     wood: { style: "Style", styles: { slats: "Tasseaux", screen: "Claustra moucharabieh", panel: "Panneau plein" }, wood: "Bois", woods: { oak: "Chêne", walnut: "Noyer", black: "Noir", white: "Blanc" }, led: "Ruban LED en haut" },
     paper: { pattern: "Motif", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Rayures", palms: "Palmes", plain: "Uni", custom: "Votre image" }, color: "Couleur", colors: { terracotta: "Terre cuite", sage: "Sauge", sand: "Sable", green: "Vert", blue: "Bleu de Fès", blush: "Rose poudré" }, area: "Surface du mur", hanging: "Pose par l’atelier" },
@@ -14,6 +14,15 @@ export const PL = {
     tabs: { label: "Étapes", piece: "Modèle", position: "Position", wall: "Mur", view: "Vue" },
     sheet: { more: "Agrandir le panneau", less: "Réduire le panneau" },
     cam: { legend: "Point de vue", views: { front: "De face", left: "Trois-quarts gauche", right: "Trois-quarts droite", fit: "Cadrer la pièce", reset: "Vue de départ" } },
+    many: {
+      title: "Sur ce mur", inHand: "en cours de réglage",
+      remove: (name: string) => `Retirer du mur : ${name}`,
+      add: "Ajouter une pièce", which: "Quelle pièce ajouter ?", cancel: "Annuler",
+      full: "Quatre pièces au plus sur un mur.",
+      noRoom: "Plus de place libre sur ce mur pour cette pièce : déplacez ou réduisez une autre pièce d’abord.",
+      hint: "Touchez une pièce dans la vue ou dans la liste pour la régler et la déplacer.",
+      total: (n: number) => `Les ${n} pièces du mur`, each: "Chaque pièce", order: "Commander ces pièces",
+    },
     pos: {
       align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
       x: "Depuis le centre", y: "Depuis le sol", snap: "Aimanter aux repères", keys: "Dans la vue 3D : flèches pour 1 cm, Maj + flèches pour 10 cm.",
@@ -29,7 +38,7 @@ export const PL = {
     },
   },
   en: {
-    neon: { text: "Your text", textHelp: "A word, a name, a phrase (Enter for a second line).", font: "Lettering", fonts: { script: "Handwritten", sans: "Modern", serif: "Classic", arabic: "Arabic" }, color: "Colour", width: "Width", backing: "Backing", backings: { clear: "Clear acrylic", black: "Black acrylic", cut: "Cut to shape" }, outdoor: "Outdoor use (waterproof)", drawing: "Your drawing, traced in neon" },
+    neon: { text: "Your text", textHelp: "A word, a name, a phrase (Enter starts a new line).", font: "Lettering", fonts: { script: "Handwritten", signature: "Signature", loop: "Loopy", romance: "Romantic", retro: "Retro", natural: "Natural", sans: "Modern", serif: "Art deco", arabic: "Arabic", ruqaa: "Arabic calligraphy" }, fx: "Effect", fxs: { steady: "Steady", pulse: "Pulse", glitter: "Glitter" }, color: "Colour", width: "Width", backing: "Backing", backings: { clear: "Clear acrylic", black: "Black acrylic", cut: "Cut to shape" }, outdoor: "Outdoor use (waterproof)", drawing: "Your drawing, traced in neon" },
     art: { size: "Size", frame: "Frame", frames: { none: "No frame", black: "Black", oak: "Oak", brass: "Gold", white: "White" }, art: "Artwork", own: "Your image" },
     wood: { style: "Style", styles: { slats: "Slats", screen: "Mashrabiya screen", panel: "Solid panel" }, wood: "Wood", woods: { oak: "Oak", walnut: "Walnut", black: "Black", white: "White" }, led: "LED strip on top" },
     paper: { pattern: "Pattern", patterns: { arches: "Arches", zellige: "Zellige", stripes: "Stripes", palms: "Palms", plain: "Plain", custom: "Your image" }, color: "Colour", colors: { terracotta: "Terracotta", sage: "Sage", sand: "Sand", green: "Green", blue: "Fez blue", blush: "Blush" }, area: "Wall area", hanging: "Hung by the atelier" },
@@ -38,6 +47,15 @@ export const PL = {
     tabs: { label: "Steps", piece: "Model", position: "Position", wall: "Wall", view: "View" },
     sheet: { more: "Open the panel further", less: "Make the panel smaller" },
     cam: { legend: "Viewpoint", views: { front: "Straight on", left: "Three-quarter left", right: "Three-quarter right", fit: "Fit the piece", reset: "Starting view" } },
+    many: {
+      title: "On this wall", inHand: "being set",
+      remove: (name: string) => `Take off the wall: ${name}`,
+      add: "Add a piece", which: "Which piece to add?", cancel: "Cancel",
+      full: "Four pieces at most on one wall.",
+      noRoom: "No free space left on this wall for that piece: move or shrink another piece first.",
+      hint: "Tap a piece in the view or in the list to set it and move it.",
+      total: (n: number) => `All ${n} pieces on the wall`, each: "Each piece", order: "Order these pieces",
+    },
     pos: {
       align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },
       x: "From the centre", y: "From the floor", snap: "Snap to guides", keys: "In the 3D view: arrows for 1 cm, Shift + arrows for 10 cm.",

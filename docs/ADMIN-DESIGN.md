@@ -146,8 +146,7 @@ reason in a tooltip/description), busy (a spinner over the label, width locked, 
 - WhatsApp is outlined like any other button; only its icon is green (`WhatsAppIcon`). A solid
   green button is louder than the next step.
 - `RecordLayout` applies it by itself: its `primary` is data, not a node, so there can only be one.
-  The request page follows it since CON-183; the order page and the quote editor change with their
-  slices (CON-183 part B, CON-184).
+  The request, order and quote pages follow it (CON-183, CON-184).
 
 **Record page (CON-182, spec D4).** `RecordLayout`, tried at `/admin/preview/record` (not served in
 production). Header: back link, name, status in a word, one primary, at most one outlined second
@@ -164,9 +163,37 @@ action, "…". Then the facts, then the work.
   nothing to send. Calls, notes and the rest stay in "…".
 - A primary that leaves the admin (wa.me, `tel:`, `mailto:`) is `{ href, external: true }`; its
   `onSelect` still runs, so the reply is logged as the app opens. Only a web address opens a new tab.
+- On a phone (below 768 px) its buttons are one bar at the bottom of the screen, in place of the tab
+  bar (CON-186, spec D13): the primary, and "…", which there also holds the second step and the
+  ways of sending. The way back is in the header. `shared.css` does the swap; `--adm-tabbar-h` is the
+  height of whichever bar is there, so toasts and save bars stay above it. What the bar opens is
+  brought into view. The client card does the same with `StickyAction`.
 - `intro` sits under the title, full width: the reply state, a form the primary opened.
 - A change that sends something to the client (an order's step e-mails it) is not a field that
   saves itself: it is the primary, or a choice in the facts that asks first (`ConfirmDialog`).
+
+**List and record side by side (CON-185, spec D5 and D9).** `SplitView`, on the Boîte and Commandes.
+- From a 1280 px window a click, or j / k, opens the record beside the list, which keeps its place.
+  Enter and Ctrl+click still open the record's own page. Escape closes, and the row has the focus
+  back; a menu, a dialog or a field answers Escape first.
+- The address holds it: `?fiche=C-2026-0301`, next to the list's own query (`lib/admin/split.ts`). The
+  record's tab there is `onglet`, because `tab` is an old address the lists still redirect.
+- Narrower than 1280 px there is no pane: rows open their page, and so does a `fiche` link.
+- The pane shows the record's own page, not a copy: the page's body is in `[number]/record.tsx`.
+  `usePane()` tells a record it is in the pane; `useNarrowList()` tells a list it is the narrow one,
+  and then it shows what a phone shows.
+- When the main action is done, the page calls `pane.advance("…")`: a toast says it, and the next row
+  opens. On the record's own page nothing moves: the person sees what they just did.
+
+**A draft that saves itself (CON-184, spec D8).** `useDraftSave`, for a whole form written over
+minutes: the quote editor. No Save button.
+- It saves 800 ms after the last change, one write at a time, and at once when the page is left.
+- The status line says "Brouillon enregistré · il y a 3 s", or "Pas enregistré : <raison> · Réessayer".
+- The save carries the version it started from. Changed elsewhere, nothing is written: the page says
+  who, and "Recharger" is the way out.
+- Amounts come back from the server with each save. While one is on its way they are greyed; the
+  page never works one out.
+- Anything that acts on the record (sending it) waits for `clean`.
 
 **A field that saves itself (CON-182, spec D7).** `InlineSelect`, `InlineInput`, or the
 `useInlineSave` hook for another control. No Save button.
@@ -216,13 +243,24 @@ Whole card is the link. No coloured fills; lateness = "En retard" pill + red dat
 (`?view=&q=&f=field:value,…&sort=-key&group=`); the last layout per page is remembered in the
 `adm-ui` cookie. A page defines its setup with `defineView` in a module of its own (e.g.
 `spec.ts`) and imports it in both its server page (`parseView`, then load rows) and its client part
-(`ViewBar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
+(`ListToolbar`, `ViewTable`, `ViewBoard`, `ViewCards`, `ViewEmpty`). The spec holds zod schemas, so it
 never crosses from server to client as a prop: the server passes only the parsed query and rows.
 Board cards move by drag (grip), by keyboard (Space, arrows, Space; Escape cancels; read out) and on
 phone by "Déplacer vers"; the move shows at once and goes back if the save fails. Every row or card
 link carries `dt-main` inside a `data-list` wrapper, so `<TableKeys />` gives `j`/`k`/`Enter`.
 
-**Groups in a list (CON-133, Orders first).** A list may group too: `ViewBar groupInList` shows the
+**One toolbar on every list (CON-185, spec D12).** `ListToolbar`, two rows.
+- Row 1: tabs with counts. First one field of the list (Commandes by stage, Devis by state), then the
+  saved views with a bookmark. They are links, so a tab can be sent or opened in a new tab.
+- A count is what the tab would show with the search and the other filters as they are. The page's
+  own `select` function works it out (`countTabs`, `savedTabs` in `lib/admin/views/tabs.ts`).
+- The open tab is not repeated as a chip. Two values of the same field are no tab: the chips say them.
+- Row 2: search, Filtrer, Trier, and Affichage, which holds the layout (Liste, Tableau, Cartes) and
+  the grouping.
+- Affichage can also hide columns (`hide=` in the address, CON-176) when the page lists them in
+  `defineView({ columns })` and passes their labels to `ListToolbar columns`. Commandes does.
+
+**Groups in a list (CON-133, Orders first).** A list may group too: `ListToolbar groupInList` shows the
 group menu with an extra "Aucun groupe", and `ViewTable sections` draws one `<tbody>` per group with a
 heading row (name, count, a money line if it matters). When the page groups by default, turning it
 off writes `group=` (empty) so the choice survives a link and a reload. A section shows 50 rows and a
@@ -246,7 +284,7 @@ import, wipe practice). Title = the action as a question, body = what happens an
 undone, buttons: danger verb + "Annuler". Focus starts on "Annuler". Typing the reference is required
 only to wipe practice data or undo an import over 500 rows.
 
-**Toast.** Bottom right on desk, above the tab bar on phone; announced politely, without taking the
+**Toast.** Bottom right on desk, above the bottom bar on phone; announced politely, without taking the
 focus; 5 s, 6 s with an "Annuler"; past-tense verb ("Facture émise"), or "Statut → En cours" for a
 field that saves itself, with "Annuler" when the change is reversible. Errors stay on the page, next
 to what caused them; a toast carries one only when that place has left the screen.
@@ -271,7 +309,7 @@ top bar with "Quitter".
 - Dialogs and sheets trap focus and return it to the opener.
 - Saves announced in a polite live region; errors in an assertive one; field errors linked by
   `aria-describedby`.
-- Targets ≥ 44 px on phone (≥ 56 px for workshop and delivery primary actions), 8 px apart.
+- Targets ≥ 44 px on phone, both ways, checked on every page by `overflow-admin.mjs` at 390 px (≥ 56 px for workshop and delivery primary actions), 8 px apart.
 - Every e2e screen check (`screenRules`) asserts no sideways scroll, target size on phone, focus ring
   and contrast of status pills.
 
