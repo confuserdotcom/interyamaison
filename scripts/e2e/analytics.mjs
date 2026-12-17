@@ -19,7 +19,11 @@ const named = async (name) => (await events()).filter((e) => e.event === name);
 await fetch(`${ph}/events`, { method: "DELETE" });
 
 // ---- a visitor from Instagram
-const v = await open(w, h);
+// No 3D: this test is about what is counted, not what is drawn. On the CI runner the 3D is drawn in
+// software, and one key press could take longer than the 1.5 s the page waits before it counts a size,
+// so the size was counted mid-move (CON-241). SLOW=6 slows the processor that much, to check it here.
+const v = await open(w, h, { noWebgl: true });
+if (process.env.SLOW) await v.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOW) });
 await v.go(`${base}/fr/configurateur?shape=arch&w=70&utm_source=instagram&utm_campaign=hiver#top`);
 await sleep(1500);
 const views = await named("$pageview");
@@ -46,7 +50,8 @@ const focused = await v.ev(`(() => { const r = [...document.querySelectorAll('in
 check(focused, `${tag} configurator: the width slider is there`);
 for (let i = 0; i < 4; i++) { await v.key("ArrowRight"); await sleep(100); }
 check((await named("configurator_size")).length === 0, `${tag} configurator: no size event while the slider moves`);
-await sleep(2200);
+await v.wait(`fetch(${JSON.stringify(ph)} + '/events').then((r) => r.json()).then((l) => l.some((e) => e.event === 'configurator_size'))`, 10000);
+await sleep(2000); // and no second one after it
 const size = await named("configurator_size");
 check(size.length === 1 && typeof size[0].properties.band === "string", `${tag} configurator: one size event once it rests (${JSON.stringify(size.map((e) => e.properties))})`);
 check(new Set((await events()).map((e) => e.distinct_id)).size === 1, `${tag} configurator: the page keeps one id for its own events`);
