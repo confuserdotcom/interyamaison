@@ -42,6 +42,10 @@ await b.init(`Object.defineProperty(Navigator.prototype,"connection",{configurab
 // a promotion running in the database puts a strip above the header: it scrolls away between two
 // pictures and the view moves with it, which reads as a camera that did not come back (CON-45)
 await b.init(`document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=".promo-banner{display:none}";document.head.append(s)})`);
+// every address the page asks for, noted when the request starts (CON-258). A resource entry only
+// appears once a download ends: from slow storage a room's set (several MB) can still be coming
+// when its check runs, while the plain room already draws, and the check read "0 file(s)".
+await b.init(`(()=>{const seen=window.__requested=[];const note=(u)=>{try{seen.push(new URL(u,location.href).href)}catch{}};const f=window.fetch;window.fetch=function(i){note(typeof i==="string"||i instanceof URL?i:i.url);return f.apply(this,arguments)};const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){note(u);return o.apply(this,arguments)}})()`);
 if (shots) mkdirSync(shots, { recursive: true });
 
 /**
@@ -91,12 +95,13 @@ for (const room of rooms) {
   const s = await shot(room);
   check(s.sd > 8, `${room}: the picture has detail (grey spread ${s.sd.toFixed(1)})`);
   check(s.mean > 40 && s.mean < 235, `${room}: neither black nor blown out (mean ${s.mean.toFixed(0)})`);
-  // the baked set came from where the manifest says, not from a stale copy elsewhere
-  // the set's request can land just after the view has settled on the code room: give it 5 s
+  // the baked set came from where the manifest says, not from a stale copy elsewhere: every request
+  // for it, finished or still downloading. It can start just after the view settles on the plain
+  // room: give it 5 s to start.
   let sets = [];
   for (let i = 0; i < 20 && !sets.length; i++) {
     if (i) await sleep(250);
-    sets = await b.ev(`performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\\.(glb|hdr)(\\?|$)/.test(n) && n.includes('/${room}'))`);
+    sets = await b.ev(`[...new Set([...(window.__requested||[]),...performance.getEntriesByType('resource').map(e=>e.name)])].filter(n=>/\\.(glb|hdr)(\\?|$)/.test(n) && n.includes('/${room}'))`);
   }
   const from = new URL(ROOMS, base).href;
   check(sets.length > 0 && sets.every((n) => n.startsWith(from)), `${room}: the set is downloaded from ${from} (${sets.length} file(s))`);
