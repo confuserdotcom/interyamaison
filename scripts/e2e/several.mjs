@@ -27,15 +27,25 @@ async function shot(name) {
 async function press(at) {
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
 }
-/** clicks, with the mouse, the element an expression finds, once scrolled into view, only if nothing covers it */
+/**
+ * clicks, with the mouse, the element an expression finds, once it is in view, stands still and nothing covers it.
+ * The site scrolls smoothly (globals.css), which takes 700 ms on a fast machine and longer in CI: jump there
+ * instead, then try for up to 5 s, so a click never goes to where the button was a moment ago (CON-268).
+ */
 async function clickEl(expr) {
-  await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'center'})})()`);
-  await sleep(500);
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return {miss:'not found'};const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:{miss:'covered by '+(hit?hit.outerHTML.slice(0,120):'nothing')}})()`);
-  if (at?.miss) { console.log(`  (${expr}: ${at.miss})`); return false; }
-  await press(at);
-  await sleep(500);
-  return true;
+  const find = `(()=>{const el=${expr};if(!el)return {miss:'not found'};el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:{miss:hit?'covered by '+hit.outerHTML.slice(0,120):'off screen'}})()`;
+  let at, before;
+  for (const end = Date.now() + 5000; Date.now() < end; await sleep(100)) {
+    before = at;
+    at = await b.ev(find);
+    if (at && !at.miss && before && at.x === before.x && at.y === before.y) {
+      await press(at);
+      await sleep(500);
+      return true;
+    }
+  }
+  console.log(`  (${expr}: ${at?.miss ?? "never stood still"})`);
+  return false;
 }
 const CODES = { ArrowLeft: 37, ArrowRight: 39, Enter: 13, z: 90 };
 async function key(k, mods = 0) {
@@ -156,7 +166,7 @@ check((await holds(3)) && (await pressed()) === 2, `three left, the art print in
 p = await prices();
 check(p.lines.length === 3 && p.all === p.lines.reduce((a, c) => a + c, 0), `three prices, and their sum (${p.lines.join(" + ")} = ${p.all})`);
 check(await clickEl(`document.querySelector('.studio-actions .btn--secondary')`), "'Add to my order' with the mouse");
-await sleep(600);
+await b.wait(`(localStorage.getItem('interya-cart-v1')||'').length > 2`, 5000);
 const cart = await b.ev(`JSON.parse(localStorage.getItem('interya-cart-v1')||'[]')`);
 const items = Array.isArray(cart) ? cart : cart.lines ?? [];
 check(items.length === 3, `three lines in the cart (${items.length})`);
