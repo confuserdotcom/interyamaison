@@ -12,13 +12,13 @@ import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { SEED_PRODUCTS, category } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { getProduct, getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
+import { getProduct, getProducts, getPromotions, getReviews, getShopSettings } from "@/lib/shop/data";
 import { galleryFor } from "@/lib/shop/images";
 import { mad } from "@/lib/shop/order";
 import { priced, studioQuery } from "@/lib/shop/pricing";
 import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";
-import { breadcrumbLd, ldJson } from "@/lib/ld";
+import { breadcrumbLd, ldJson, productOffers } from "@/lib/ld";
 import { seoMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -46,7 +46,7 @@ export default async function Page({ params }: Props) {
   if (!p) notFound();
   const t = shopCopy[lang];
   const slim = priced(p);
-  const [all, settings, b, { reviews, sample }] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews()]);
+  const [all, settings, b, { reviews, sample }, promotions] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews(), getPromotions()]);
   const cat = category(p.category);
   const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
   const mine = reviews.filter((r) => r.product === p.slug);
@@ -66,7 +66,8 @@ export default async function Page({ params }: Props) {
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: `${p.name} — ${p.kind[lang]}`, description: p.description[lang],
     image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
-    offers: p.variants.map((v) => ({ "@type": "Offer", name: v.label[lang], price: v.price, priceCurrency: "MAD", availability: "https://schema.org/InStock", url: `${SITE_URL}${home}/produit/${p.slug}` })),
+    // the price the buy box shows, promotion included, so Google sees no mismatch (CON-284)
+    offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined),
     ...(mine.length && !sample ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
   };
 
