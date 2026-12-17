@@ -6,8 +6,8 @@ import type { NeonFont } from "./fonts";
 
 const KASHIDA = "\u0640", THIN = "\u200A";
 /** letters that join the one after them */
-const JOINS = /[بتثجحخسشصضطظعغفقكلمنهيئپچڤگـ]/;
-const LETTER = /[\u0620-\u064A\u066E-\u06D3]/;
+export const JOINS = /[بتثجحخسشصضطظعغفقكلمنهيئپچڤگـ]/;
+export const LETTER = /[\u0620-\u064A\u066E-\u06D3]/;
 const MARK = /[\u064B-\u065F\u0670]/;
 /** how many kashidas a join gets: in Vibes each is about 5 % of the letters' size. One thin space matches two. */
 const STRETCH = 2;
