@@ -40,12 +40,12 @@ if (await b.ev("document.querySelector('[data-demo]')?.dataset.demo === 'empty'"
 // the same pages as the UX audit (audit-admin.mjs), plus one detail page of each kind
 const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/orders?f=source:site", "/production", "/deliveries", "/calendar",
   "/invoices", "/sav", "/reviews", "/clients", "/stock", "/stock/commandes", "/stock/suppliers", "/stock/inventaire",
-  "/produits", "/boutique", "/journal", "/dashboard", "/menu", "/search", "/notifications", "/settings", "/settings/users",
+  "/produits", "/produits/studio", "/boutique", "/journal", "/dashboard", "/menu", "/search", "/notifications", "/settings", "/settings/users",
   "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai",
   // the kit's record page (CON-182): only there when the server runs with ADMIN_PREVIEW=1
   ...(process.env.ADMIN_PREVIEW === "1" ? ["/preview/record"] : [])];
 const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/orders?f=source:site": "/admin/commandes/",
-  "/sav": "/admin/sav/", "/clients": "/admin/clients/", "/stock": "/admin/stock/", "/produits": "/admin/produits/" };
+  "/sav": "/admin/sav/", "/clients": "/admin/clients/", "/stock": "/admin/stock/", "/stock/commandes": "/admin/stock/commandes/", "/produits": "/admin/produits/" };
 
 // What the eye sees as "spilling out": a line of text, or a drawn box (a pill, a button, a
 // card), that reaches past the nearest box drawn around it (one with a border, a background
@@ -113,7 +113,7 @@ const SMALL = `(()=>{
 
 let langOk = true;
 // records whose buttons take the tab bar's place on a phone (spec D13)
-const ONE_BAR = /^\/(requests|quotes|orders|clients|commandes)\/[^/?]+$/;
+const ONE_BAR = /^\/(requests|quotes|orders|clients|commandes|sav|produits|stock|stock\/commandes)\/(?!studio$|suppliers$|inventaire$|commandes$)[^/?]+$/;
 const visit = async (path) => {
   // pages are rendered on the server; half the usual wait keeps the whole sweep near a minute
   await b.go(`${base}/admin${path}`, { wait: 1500 });
@@ -125,7 +125,7 @@ const visit = async (path) => {
   if (hits.length && shots) await b.shot(`${shots}/${name}-${lang}-${w}.png`, { full: true });
   check(hits.length === 0, `${path || "/"} at ${w}×${h} (${lang}): nothing spills out${hits.length ? "\n      " + hits.join("\n      ") : ""}`);
   if (w < 640) {
-    const bar = await b.ev(`(()=>{const seen=(s)=>!!document.querySelector(s)?.checkVisibility();const a=document.querySelector('[data-record-actions],[data-sticky-action]');const r=a?.getBoundingClientRect();
+    const bar = await b.ev(`(()=>{const seen=(s)=>!!document.querySelector(s)?.checkVisibility();const a=document.querySelector('[data-record-actions],[data-sticky-action],.savebar');const r=a?.getBoundingClientRect();
       return {tabs:seen('[data-nav="bar"]'),low:!!r&&r.left===0&&Math.round(r.width)===innerWidth&&Math.round(r.bottom)===innerHeight}})()`);
     if (ONE_BAR.test(path)) check(!bar.tabs && bar.low, `${path} (${lang}): one bar at the bottom, the record's`);
     else if (path === "") check(bar.tabs && !bar.low, `/ (${lang}): one bar at the bottom, the tabs`);
@@ -136,7 +136,7 @@ const visit = async (path) => {
 for (const p of lists) {
   await visit(p);
   if (details[p]) {
-    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!x.endsWith('/new')&&!${JSON.stringify(lists)}.includes(x.replace('/admin','')))`);
+    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!/\\/(new|nouveau)$/.test(x)&&!${JSON.stringify(lists)}.includes(x.replace('/admin','')))`);
     if (href) await visit(href.replace("/admin", ""));
   }
 }
