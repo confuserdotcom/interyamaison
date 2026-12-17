@@ -3,6 +3,7 @@
 //   npm run db:seed-users && node scripts/e2e/quotes.mjs http://localhost:3112 390 844
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
+import { formState } from "./formState.mjs";
 import { freshCode } from "./login.mjs";
 import { confirmStep, draftSaved, handOver, inMore, pickMore, pickStep, sendLink } from "./record.mjs";
 
@@ -55,9 +56,11 @@ let request;
   await b.wait(`!!document.querySelector('.studio-request input[name="name"]')`, 10000);
   await b.fill('.studio-request input[name="name"]', "Karim Alaoui");
   await b.fill('.studio-request input[name="phone"]', phone);
-  await b.click('.studio-request input[name="consent"]', { block: "end" });
+  await b.tick('.studio-request input[name="consent"]', { block: "end" });
   await b.click(".studio-request button[data-request]", { block: "end" });
-  check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the request is sent`);
+  const sent = await b.wait("!!document.querySelector('[data-request-sent]')", 15000);
+  check(sent, `${tag} studio: the request is sent`);
+  if (!sent) console.log(`  the form shows: ${await formState(b, ".studio-panel")}`);
   request = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
   b.close();
 }
