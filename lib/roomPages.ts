@@ -127,7 +127,7 @@ const fr: { index: { title: string; description: string; h1: string; lede: strin
         { t: "La place", d: "Beaucoup préfèrent qu’il ne fasse pas face au lit : sur le côté, il éclaire la pièce sans s’imposer." },
       ],
       ideas: [
-        { t: "L’ondulé sur pied", d: "60 × 170 cm, sans cadre, posé au sol.", spec: { shape: "organic", width: 60, height: 170, frame: "none", mount: "floor" } },
+        { t: "L’ondulé sur pied", d: "60 × 170 cm, sans cadre, posé au sol.", spec: { shape: "wavy", width: 60, height: 170, frame: "none", mount: "floor" } },
         { t: "La coiffeuse", d: "Ovale 50 × 70 cm, cadre laiton fin, LED chaude en façade.", spec: { shape: "oval", width: 50, height: 70, frame: "brass", thickness: "thin", led: "front", tone: "warm" } },
         { t: "L’arche chêne", d: "70 × 140 cm, cadre chêne clair, au-dessus de la commode.", spec: { shape: "arch", width: 70, height: 140, frame: "oak" } },
       ],
@@ -272,7 +272,7 @@ const en: typeof fr = {
         { t: "The spot", d: "Many people prefer it not to face the bed: on the side it brightens the room without taking it over." },
       ],
       ideas: [
-        { t: "The standing wave", d: "60 × 170 cm, frameless, standing on the floor.", spec: { shape: "organic", width: 60, height: 170, frame: "none", mount: "floor" } },
+        { t: "The standing wave", d: "60 × 170 cm, frameless, standing on the floor.", spec: { shape: "wavy", width: 60, height: 170, frame: "none", mount: "floor" } },
         { t: "The dressing table", d: "50 × 70 cm oval, thin brass frame, warm front LEDs.", spec: { shape: "oval", width: 50, height: 70, frame: "brass", thickness: "thin", led: "front", tone: "warm" } },
         { t: "The oak arch", d: "70 × 140 cm, light oak frame, above the chest of drawers.", spec: { shape: "arch", width: 70, height: 140, frame: "oak" } },
       ],

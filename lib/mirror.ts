@@ -5,7 +5,7 @@
 import { DEFAULT_WALL_SIZE, ROOMS, type DecorId, type FloorId, type StyleId, type RoomId, type WallColour, type WallSize, clampWallSize, decorIds, floorIds, styleIds, parseWall, roomBox, roomIds, wallParam } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
-import { type Pt, arch, blob, ellipse, rect, resample, sun } from "./sketch";
+import { type Pt, arch, blob, capsule, ellipse, rect, resample, sun, wavy } from "./sketch";
 import { ROW_GAP, type Arrangement, arrangements, furnitureOf, layout, setBox, wallOf } from "./placement";
 import { toCurrentLink } from "./linkVersion";
 
@@ -430,6 +430,8 @@ export function outline(shape: StudioShapeId, widthCm: number, heightCm: number,
     case "oval": pts = ellipse(0, 0, w / 2, h / 2, n); break;
     case "sun": pts = fit(sun(0, 0, 1, n), w, h); break;
     case "organic": pts = fit(blob(0, 0, 1, 1, n), w, h); break;
+    case "capsule": pts = capsule(0, 0, w, h, n); break;
+    case "wavy": pts = wavy(0, 0, w, h, n); break;
     case "custom": pts = custom ? customPoints(custom, w, h, n) : rect(0, 0, w, h, Math.min(w, h) * 0.04, n); break;
   }
   return pts.map(([x, y]) => [x, -y]);

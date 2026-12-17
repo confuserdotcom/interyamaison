@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { arch, blob, ellipse, jitter, mix, rect, resample, spline, sun, wob } from "./sketch";
+import { arch, blob, capsule, ellipse, jitter, mix, rect, resample, spline, sun, wavy, wob } from "./sketch";
 
 describe("closed shapes", () => {
-  const shapes = { arch: arch(0, 0, 270, 400), ellipse: ellipse(0, 0, 100, 150), rect: rect(0, 0, 270, 400, 20), blob: blob(0, 0, 100, 150), sun: sun(0, 0, 100) };
+  const shapes = { arch: arch(0, 0, 270, 400), ellipse: ellipse(0, 0, 100, 150), rect: rect(0, 0, 270, 400, 20), blob: blob(0, 0, 100, 150), sun: sun(0, 0, 100), capsule: capsule(0, 0, 270, 400), wavy: wavy(0, 0, 270, 400) };
 
   it("all carry the same number of points, so any one can morph into any other", () => {
     for (const pts of Object.values(shapes)) expect(pts).toHaveLength(72);

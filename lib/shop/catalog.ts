@@ -176,7 +176,7 @@ export const SEED_PRODUCTS: Product[] = [
     images: [img(PHOTOS.bathCapsule), img(PHOTOS.bathOrganicUnit)],
     description: { fr: "Une capsule allongée qui grandit la pièce, rétroéclairée en blanc chaud.", en: "A tall capsule that makes the room feel bigger, warm-white backlit." },
     materials: [{ fr: "Verre argenté 5 mm", en: "5 mm silvered glass" }, { fr: "LED IP65", en: "IP65 LED" }],
-    leadDays: [5, 8], madeToOrder: true, config: { type: "mirror", query: "r=bath&s=oval&w=60&h=120&f=none&l=back" }, rooms: ["salle-de-bain"], fragile: true,
+    leadDays: [5, 8], madeToOrder: true, config: { type: "mirror", query: "r=bath&s=capsule&w=60&h=120&f=none&l=back" }, rooms: ["salle-de-bain"], fragile: true,
   },
   {
     slug: "miroir-ondule-sur-pied", category: "miroirs", name: "Vague", kind: { fr: "Miroir ondulé sur pied", en: "Wavy floor mirror" },
@@ -185,7 +185,7 @@ export const SEED_PRODUCTS: Product[] = [
     images: [img(PHOTOS.wavyStanding), img(PHOTOS.organicBrass)],
     description: { fr: "Un grand miroir aux bords ondulés, posé contre le mur ou fixé.", en: "A tall wavy-edged mirror, leaning on the wall or fixed." },
     materials: [{ fr: "Verre 5 mm", en: "5 mm glass" }, { fr: "Dos en MDF hydrofuge", en: "Moisture-resistant MDF back" }],
-    leadDays: [6, 10], madeToOrder: true, config: { type: "mirror", query: "r=bedroom&s=organic&w=70&h=170&m=floor&f=oak" }, rooms: ["chambre", "entree"], fragile: true,
+    leadDays: [6, 10], madeToOrder: true, config: { type: "mirror", query: "r=bedroom&s=wavy&w=70&h=170&m=floor&f=oak" }, rooms: ["chambre", "entree"], fragile: true,
   },
   {
     slug: "neon-salam", category: "neons", name: "Salam", kind: { fr: "Néon LED", en: "LED neon" },

@@ -9,7 +9,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://interyamai
 
 export const CONTACT_EMAIL = "contact.interya@gmail.com";
 
-export const shapeIds = ["arch", "round", "rect", "oval", "organic", "sun"] as const;
+export const shapeIds = ["arch", "round", "rect", "oval", "capsule", "organic", "wavy", "sun"] as const;
 export type ShapeId = (typeof shapeIds)[number];
 export const frameIds = ["brass", "oak", "walnut", "black"] as const;
 export type FrameId = (typeof frameIds)[number];
@@ -57,7 +57,7 @@ const fr = {
     frame: "Cadre",
     glass: "Verre",
     options: "Options",
-    shapes: { arch: "Arche", round: "Ronde", rect: "Rectangle", oval: "Ovale", organic: "Organique", sun: "Soleil" },
+    shapes: { arch: "Arche", round: "Ronde", rect: "Rectangle", oval: "Ovale", capsule: "Capsule", organic: "Organique", wavy: "Ondulée", sun: "Soleil" },
     frames: { brass: "Laiton brossé", oak: "Chêne clair", walnut: "Noyer", black: "Noir mat" },
     glasses: { clear: "Clair", bronze: "Bronze", smoked: "Fumé" },
     led: "Éclairage LED",
@@ -254,7 +254,7 @@ const en: typeof fr = {
     frame: "Frame",
     glass: "Glass",
     options: "Options",
-    shapes: { arch: "Arch", round: "Round", rect: "Rectangle", oval: "Oval", organic: "Organic", sun: "Sun" },
+    shapes: { arch: "Arch", round: "Round", rect: "Rectangle", oval: "Oval", capsule: "Capsule", organic: "Organic", wavy: "Wavy", sun: "Sun" },
     frames: { brass: "Brushed brass", oak: "Light oak", walnut: "Walnut", black: "Matt black" },
     glasses: { clear: "Clear", bronze: "Bronze", smoked: "Smoked" },
     led: "LED lighting",
