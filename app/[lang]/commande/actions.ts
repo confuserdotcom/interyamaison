@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
-import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
+import { getCatalogue, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
   type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
 } from "@/lib/shop/order";
@@ -34,7 +34,9 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   // before any work: a script flooding the checkout is held here, not after re-pricing (CON-100)
   const h = await headers();
   if (await overLimit("order_rate", h.get("x-forwarded-for"))) return { ok: false, errors: { rate: true } };
-  const [products, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions(c.code)]);
+  const [{ products, unreadable }, settings, promotions] = await Promise.all([getCatalogue(), getShopSettings(), getPromotions(c.code)]);
+  // the catalogue did not answer: a line missing from the stand-in is not "gone", so the client is asked to try again (CON-279)
+  if (unreadable) return { ok: false, errors: { server: true } };
   // promotions are applied by priceFor, inside priceLine, at this moment (ADR 0006)
   const deal = { promotions, now: new Date(), code: c.code };
   const lines = c.lines.map((l) => priceLine(l as CartLine, products, settings, deal, c.lang)).filter((l): l is CartLine => !!l);

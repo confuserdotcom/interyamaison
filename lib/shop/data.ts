@@ -38,14 +38,24 @@ const productsFromDb = unstable_cache(
   { tags: ["shop"], revalidate: 600 },
 );
 
-/** the live catalogue, or the built-in test catalogue when the database has none */
-export async function getProducts(): Promise<Product[]> {
+/**
+ * The catalogue, and whether it could be read. `unreadable` means the database did not answer and
+ * nothing was cached: the test catalogue stands in for browsing, but a real product missing from
+ * it is not "no longer sold", so the cart and the checkout must not judge lines by it (CON-279).
+ * A database that is not set up, or holds no product, is not unreadable: then the test catalogue is the shop.
+ */
+export async function getCatalogue(): Promise<{ products: Product[]; unreadable: boolean }> {
   try {
-    return (await productsFromDb()) ?? SEED_PRODUCTS;
+    return { products: (await productsFromDb()) ?? SEED_PRODUCTS, unreadable: false };
   } catch (e) {
-    console.warn("[getProducts] using test catalogue:", e instanceof Error ? e.message : e);
-    return SEED_PRODUCTS;
+    console.warn("[getCatalogue] catalogue unreadable, using test catalogue:", e instanceof Error ? e.message : e);
+    return { products: SEED_PRODUCTS, unreadable: true };
   }
+}
+
+/** the live catalogue, or the built-in test catalogue when the database has none or does not answer */
+export async function getProducts(): Promise<Product[]> {
+  return (await getCatalogue()).products;
 }
 
 export async function getProduct(slug: string) {
