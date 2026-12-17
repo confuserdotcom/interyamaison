@@ -47,7 +47,8 @@ const ARTWORK_NAME: Record<"fr" | "en", Record<string, string>> = {
 export const artworkName = (art: string, lang: "fr" | "en") => ARTWORK_NAME[lang][art] ?? art;
 
 /** glow: how bright the sign is shown, 20-100 % (a dimmer comes with every sign) */
-export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; glow: number; fx: NeonFx; image?: string };
+/** color2: the colour of the second line and the ones after it (CON-264); absent on a one-colour sign */
+export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; color2?: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; glow: number; fx: NeonFx; image?: string };
 export type ArtSpec = { kind: "art"; art: string; image?: string; width: number; height: number; frame: ArtFrame };
 export type WoodSpec = { kind: "wood"; style: WoodStyle; wood: Wood; width: number; height: number; led: boolean };
 export type PaperSpec = { kind: "wallpaper"; pattern: Pattern; color: PaperColor; area: number; hanging: boolean; image?: string };
@@ -86,9 +87,12 @@ export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpe
     case "neon": {
       // a line break stays: it is the second line of the sign
       const text = (q.get("text") ?? d.text).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f<>]/g, "").slice(0, PIECE_LIMITS.neon.text);
+      const c2 = parseNeonColor(q.get("c2"));
       return { kind: "neon", text: text || d.text, font: pick(q.get("font"), neonFonts, d.font), color: parseNeonColor(q.get("color")) ?? d.color,
         width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.neon.width), backing: pick(q.get("backing"), neonBackings, d.backing), outdoor: q.get("out") === "1",
-        glow: clamp(num(q.get("glow"), d.glow), PIECE_LIMITS.neon.glow), fx: pick(q.get("fx"), neonFx, d.fx), image: safeImage(q.get("img")) };
+        glow: clamp(num(q.get("glow"), d.glow), PIECE_LIMITS.neon.glow), fx: pick(q.get("fx"), neonFx, d.fx), image: safeImage(q.get("img")),
+        // only set when there is one: an old link reads exactly as before
+        ...(c2 ? { color2: c2 } : {}) };
     }
     case "art":
       return { kind: "art", art: q.get("art") && ARTWORKS[q.get("art")!] ? q.get("art")! : d.art, image: safeImage(q.get("img")),
@@ -105,7 +109,7 @@ export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpe
 export function pieceToQuery(p: PieceSpec): string {
   const q = new URLSearchParams({ type: p.kind });
   switch (p.kind) {
-    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color.replace("#", "")); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.glow < 100) q.set("glow", String(p.glow)); if (p.fx !== "steady") q.set("fx", p.fx); if (p.image) q.set("img", p.image); break;
+    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color.replace("#", "")); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.glow < 100) q.set("glow", String(p.glow)); if (p.fx !== "steady") q.set("fx", p.fx); if (neonSecondColor(p)) q.set("c2", neonSecondColor(p)!.replace("#", "")); if (p.image) q.set("img", p.image); break;
     case "art": q.set("art", p.art); q.set("w", String(p.width)); q.set("h", String(p.height)); q.set("frame", p.frame); if (p.image) q.set("img", p.image); break;
     case "wood": q.set("style", p.style); q.set("wood", p.wood); q.set("w", String(p.width)); q.set("h", String(p.height)); if (p.led) q.set("led", "1"); break;
     case "wallpaper": q.set("pattern", p.pattern); q.set("color", p.color); q.set("area", String(p.area)); if (!p.hanging) q.set("pose", "0"); if (p.image) q.set("img", p.image); break;
@@ -114,6 +118,16 @@ export function pieceToQuery(p: PieceSpec): string {
 }
 
 /** neon letters are about 40 % as tall as the sign is wide for a short word; the backing adds 5 cm */
+/**
+ * The second line's colour, when the sign really has two: two lines or more, a second colour that
+ * differs from the first, letters (a drawing is one line) and not the colour-changing tube, which
+ * already runs through every colour. Undefined otherwise: then the sign is one colour everywhere.
+ */
+export function neonSecondColor(p: NeonSpec): NeonColor | undefined {
+  const c = p.color2;
+  return c && c !== p.color && p.color !== "rgb" && c !== "rgb" && !p.image && p.text.includes("\n") ? c : undefined;
+}
+
 /** how wide a joined Arabic letter is, against a Latin one, in the neon letterings */
 const ARABIC_NARROW = 0.5;
 

@@ -59,6 +59,15 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
             lang={lang} value={piece.color} presets={tubePresets([...PRESETS, "rgb"], lang)} onChange={(color) => setPiece({ color })}
             glow={piece.glow} onGlow={(glow) => setPiece({ glow })} evening={daylight(view.hour).evening} onEvening={(evening) => show({ hour: evening ? EVENING_HOUR : DAY_HOUR })}
           />
+          {/* a second colour, for the lines after the first (CON-264): only where it can be made */}
+          {!piece.image && piece.color !== "rgb" && piece.text.includes("\n") && (
+            <>
+              <div className="chips"><Toggle on={!!piece.color2} label={pl.neon.two} onChange={(on) => setPiece({ color2: on ? (piece.color === "white" ? "pink" : "white") : undefined })} /></div>
+              {piece.color2 && (
+                <NeonPicker lang={lang} name="ncolor2" title={pl.neon.color2} value={piece.color2} presets={tubePresets(PRESETS, lang)} onChange={(color2) => setPiece({ color2 })} />
+              )}
+            </>
+          )}
           <fieldset>
             <legend>{pl.neon.fx}</legend>
             <Choice name="fx" ids={neonFx} value={piece.fx} label={(id) => pl.neon.fxs[id]} onPick={(fx) => setPiece({ fx })} />

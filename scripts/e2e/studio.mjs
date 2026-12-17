@@ -412,6 +412,24 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(differ(lit, dark) > 0.5, `switched off, the sign and its glow go out (${differ(lit, dark).toFixed(2)})`);
   check((await b.ev("location.search")) === before, "the switch is a view: the link stays the same");
 }
+// a second colour for the next line (CON-264): the switch turns it on, it goes into the link, the sign changes
+{
+  await load("type=neon&color=pink&text=Bonne%0Anuit&r=living");
+  await pickMoment("night");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const one = await shot("neon-one-colour");
+  const two = `[...document.querySelectorAll('.chip')].find(c=>/Une autre couleur/.test(c.textContent))`;
+  check(await b.ev(`!!${two}`), "a two-line neon offers a second colour");
+  await clickEl(two);
+  await b.still();
+  check((await query()).c2 === "white", `the second colour goes into the link (c2 ${(await query()).c2})`);
+  check(await b.ev(`!!document.querySelector('input[name^="ncolor2"]')`), "the next line has its own colour picker");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const both = await shot("neon-two-colours");
+  check(differ(one, both) > 0.3, `the next line changes colour (${differ(one, both).toFixed(2)})`);
+}
 // any neon colour: a typed code goes into the link, the sign changes, the nearest real tube is named,
 // and "use this tube" swaps to it; a brightness under full is kept in the link
 {

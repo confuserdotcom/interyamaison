@@ -70,6 +70,26 @@ describe("priceFor (one price for product page, studio and cart)", () => {
     expect(priceFor({ from: "studio", spec, product: salam })).toMatchObject({ unit: 1790 + 250, variant: "90", finish: "rgb" });
   });
 
+  it("adds the two-colour surcharge to a sign with a second colour on its next line (CON-264)", () => {
+    const one = pieceFromQuery("neon", new URLSearchParams("text=Bonne%0Anuit&color=pink&w=100"));
+    const two = pieceFromQuery("neon", new URLSearchParams("text=Bonne%0Anuit&color=pink&c2=white&w=100"));
+    expect(pieceEstimate(two).price).toBeGreaterThan(pieceEstimate(one).price);
+    expect(pieceEstimate(two).price / pieceEstimate(one).price).toBeCloseTo(1 + DEFAULT_RATES.neon.twoColorPct, 1);
+    // no second line, the same colour twice, or the colour-changing tube: one colour, no surcharge
+    for (const q of ["text=salam&color=pink&c2=white&w=100", "text=Bonne%0Anuit&color=pink&c2=pink&w=100", "text=Bonne%0Anuit&color=rgb&c2=white&w=100"]) {
+      const p = pieceFromQuery("neon", new URLSearchParams(q));
+      const plain = pieceFromQuery("neon", new URLSearchParams(q.replace(/&c2=\w+/, "")));
+      expect(pieceEstimate(p).price).toBe(pieceEstimate(plain).price);
+    }
+  });
+
+  it("never sells a two-colour sign at a one-colour catalogue price: it is made to measure", () => {
+    const spec = pieceFromQuery("neon", new URLSearchParams("text=salam%0Ahabibi&color=pink&c2=white&w=90"));
+    const q = priceFor({ from: "studio", spec, product: salam });
+    expect(q.estimate).toBe(true);
+    expect(q.unit).toBe(pieceEstimate(spec).price);
+  });
+
   it("prices any tube or colour on a neon product like a plain tube, and keeps it as the finish", () => {
     for (const color of ["amber", "#12abef", "12abef"]) {
       const spec = pieceFromQuery("neon", new URLSearchParams(`text=salam&color=${color}&w=90`));

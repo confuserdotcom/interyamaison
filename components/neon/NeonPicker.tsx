@@ -35,12 +35,14 @@ export function tubePresets(ids: readonly NeonColor[], lang: Lang): Preset[] {
  * LED tube the sign will be made with. Brightness and day/evening show only where
  * there is a preview to change.
  */
-export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", glow, onGlow, evening, onEvening, preview, font = "script" }: {
+export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", title, glow, onGlow, evening, onEvening, preview, font = "script" }: {
   lang: Lang;
   value: NeonColor;
   onChange: (c: NeonColor) => void;
   presets: Preset[];
   name?: string;
+  /** the picker's title, when it is not the sign's one colour (a two-colour sign's second line) */
+  title?: string;
   glow?: number;
   onGlow?: (n: number) => void;
   evening?: boolean;
@@ -77,7 +79,7 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
   return (
     <div className="neon-picker" data-neon-picker>
       <fieldset className="np-presets">
-        <legend>{t.color} : <b data-neon-label>{colorLabel(value, lang)}</b></legend>
+        <legend>{title ?? t.color} : <b data-neon-label>{colorLabel(value, lang)}</b></legend>
         <div className="np-row" role="radiogroup" aria-label={t.presets}>
           {presets.map((p) => (
             <label key={p.id} className="np-swatch" title={p.label}>
