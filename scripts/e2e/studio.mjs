@@ -543,6 +543,9 @@ const lightNear = await shot("closeup-light");
 check(differ(home, lightNear) > 12, `opening lighting flies to the close-up (${differ(home, lightNear).toFixed(1)})`);
 check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse");
 await b.still();
+// compare the same part of the view: the tab click scrolled the page, and a sticky view scrolled
+// under the header shows less of its top, which reads as a camera that moved (as before "back" above)
+await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
 // another kind of piece taken from the close-up, then the mirror again: the room view is back
@@ -560,6 +563,7 @@ check(differ(home, home2) < differ(home, lightNear) / 4, `opening position bring
   await b.still();
   check(await clickEl(kindLabel("Miroir")), "and the mirror again");
   await b.still();
+  await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
   const home3 = await shot("closeup-home3");
   check(differ(home2, home3) < differ(home2, lightAgain) / 4, `leaving the close-up for another piece brings the room back (${differ(home2, home3).toFixed(1)})`);
 }
