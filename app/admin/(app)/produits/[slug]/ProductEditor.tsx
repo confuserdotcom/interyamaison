@@ -1,0 +1,343 @@
+"use client";
+import { Badge } from "@astryxdesign/core/Badge";
+import { ExternalLink, ImagePlus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useT } from "@/app/admin/Providers";
+import { ConfirmDialog, FormField, FormSection, RecordFact, RecordLayout, RowCell, RowTable, SaveBar, checkLook, fieldLook, invalidLook, linkLook, primaryLook, quietLook, toast } from "@/components/admin/ui";
+import { cn } from "@/lib/admin/cn";
+import { type ProductValues, parseProduct } from "@/lib/admin/productForm";
+import { readFinishes, readGroups, readSizes } from "@/lib/admin/productRows";
+import { slugFrom } from "@/lib/admin/slug";
+import { finishPresets, optionPresets } from "@/lib/admin/studioChoices";
+import { roomSlugs } from "@/lib/roomPages";
+import { CATEGORIES, type CategoryId, ROOM_LABELS } from "@/lib/shop/catalog";
+import { type PriceChange, priceRange } from "@/lib/shop/priceChanges";
+import { ruleKeys, textToRules } from "@/lib/shop/rules";
+import { shrinkImage } from "@/lib/shrink";
+import { Alert } from "../../../Alert";
+import { saveProduct, uploadProductPhoto } from "../actions";
+import { ChoicesTable } from "./ChoicesTable";
+import { Config3D } from "./Config3D";
+import { OptionsEditor } from "./OptionsEditor";
+import { PriceConfirm } from "./PriceConfirm";
+import { SizesTable } from "./SizesTable";
+import { type Change, type Draft, byKey, newKey, toDraft, toValues } from "./draft";
+import { useUnsaved } from "./useUnsaved";
+
+const input = cn(fieldLook, invalidLook);
+const area = cn(input, "py-2 leading-relaxed");
+const errorLook = "field-error text-sm text-[var(--color-text-error)]";
+
+const sizeOf = (file: File) => new Promise<[number, number]>((ok) => {
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => { ok([im.naturalWidth, im.naturalHeight]); URL.revokeObjectURL(url); };
+  im.onerror = () => ok([1200, 1500]);
+  im.src = url;
+});
+
+type Lists = "variants" | "finishes" | "options" | "materials";
+
+/** the product as typed so far: its price range, and the codes the rules and pictures still name */
+function readNow(d: Draft) {
+  let bad = false;
+  const fault = () => { bad = true; };
+  const v = toValues(d);
+  const p = { variants: readSizes(v.variants, fault), finishes: readFinishes(v.finishes, fault), options: readGroups(v.options, fault), rules: textToRules(v.rules).rules };
+  const range = bad ? null : priceRange({ ...p, slug: v.slug, name: v.name, kind: { fr: "", en: "" }, category: v.category as CategoryId, madeToOrder: v.made_to_order });
+  return { ...p, range };
+}
+
+/**
+ * A product's page (CON-170): what the client reads and chooses on the left, where it stands on the
+ * right. Nothing is saved until "Enregistrer"; the bar at the bottom appears with the first change.
+ */
+export function ProductEditor({ id, version: version0, initial, isNew }: { id?: string; version?: number; initial: ProductValues; isNew: boolean }) {
+  const t = useT();
+  const router = useRouter();
+  const [d, setD] = useState<Draft>(() => toDraft(initial, 0));
+  const [saved, setSaved] = useState(initial);
+  const [version, setVersion] = useState(version0);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [problem, setProblem] = useState("");
+  const [ask, setAsk] = useState<{ key: string; changes: PriceChange[] } | null>(null);
+  const [up, setUp] = useState("");
+  const [pending, start] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
+  /** counts the times the rows were replaced: after a save, or "Annuler" */
+  const seq = useRef(0);
+  const goToError = useRef(false);
+
+  const dirty = useMemo(() => JSON.stringify(toValues(d)) !== JSON.stringify(saved), [d, saved]);
+  const now = useMemo(() => readNow(d), [d]);
+  const { leave, setLeave, release } = useUnsaved(dirty);
+
+  // editing a field clears its message: that was about the value that stood there
+  const forget = (path: string) => setErrors((e) => {
+    const left = Object.entries(e).filter(([k]) => k !== path && !k.startsWith(`${path}.`));
+    return left.length === Object.keys(e).length ? e : Object.fromEntries(left);
+  });
+  const set = <F extends keyof Draft>(k: F, v: Draft[F]) => { setD((x) => ({ ...x, [k]: v })); forget(k); };
+  const list = <F extends Lists>(k: F): Change<Draft[F][number]> => (next) => {
+    setD((x) => ({ ...x, [k]: typeof next === "function" ? (next as (r: Draft[F]) => Draft[F])(x[k]) : next }));
+    forget(k);
+  };
+  const error = (path: string) => (errors[path] ? t(errors[path]) : undefined);
+
+  const refuse = (found: Record<string, string>, message: string) => { setErrors(byKey(found, d)); setProblem(message); goToError.current = true; };
+  useEffect(() => {
+    if (!goToError.current) return;
+    goToError.current = false;
+    const at = box.current?.querySelector<HTMLElement>("[aria-invalid=true], .field-error:not(:empty)");
+    if (at?.matches("input, textarea, select")) at.focus({ preventScroll: true });
+    at?.scrollIntoView({ block: "center" });
+  }, [errors]);
+
+  const save = (confirmed?: string) => {
+    if (pending) return;
+    const values = toValues(d);
+    setProblem("");
+    // the same check the server makes, so a typing mistake is answered at once
+    const local = parseProduct({ ...values, slug: values.slug.trim().toLowerCase() });
+    if (!local.ok) return refuse(local.errors, "Corrigez les champs signalés.");
+    start(async () => {
+      let r;
+      try { r = await saveProduct({ id, version, values, confirmed }); } catch { setProblem("Enregistrement impossible. Réessayez."); return; }
+      if (!r.ok) {
+        if ("confirm" in r) setAsk(r.confirm);
+        else refuse(r.errors ?? {}, r.error);
+        return;
+      }
+      if (isNew) {
+        release();
+        toast(t("Produit créé."));
+        router.replace(`/admin/produits/${r.slug}`);
+        return;
+      }
+      toast(t("Enregistré. La fiche est à jour sur le site."));
+      setSaved(r.values);
+      setD(toDraft(r.values, ++seq.current));
+      setVersion(r.version);
+      setErrors({});
+      // the bar, and the button that had the focus, go away
+      box.current?.querySelector<HTMLElement>("[data-record-title]")?.focus({ preventScroll: true });
+    });
+  };
+  const reset = () => { setD(toDraft(saved, ++seq.current)); setErrors({}); setProblem(""); };
+
+  // Ctrl/⌘ S saves, as in any other work tool
+  const latest = useRef(() => {});
+  useEffect(() => { latest.current = () => { if (dirty && !ask && !leave) save(); }; });
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") return;
+      e.preventDefault();
+      // a size being typed is tidied when its field is left
+      if (document.activeElement instanceof HTMLInputElement) { const el = document.activeElement; el.blur(); el.focus(); }
+      setTimeout(() => latest.current());
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUp(t("Envoi…"));
+    for (const raw of Array.from(files)) {
+      const f = await shrinkImage(raw, 2200);
+      const [w, h] = await sizeOf(f);
+      const fd = new FormData();
+      fd.append("file", f);
+      fd.append("slug", d.slug.trim().toLowerCase());
+      const r = await uploadProductPhoto(fd);
+      if (r.error) { setUp(t(r.error)); return; }
+      // empty view and choices; origin photo; the hash and size let check-images.mjs spot a changed file
+      const line = `${r.url} | ${w} | ${h} | ${d.name} | ${d.name} |  |  | photo | ${r.sha256} | ${r.bytes}`;
+      setD((x) => ({ ...x, images: [x.images.trim(), line].filter(Boolean).join("\n") }));
+    }
+    forget("images");
+    setUp("");
+  };
+
+  const dh = (n: number) => `${n.toLocaleString(t.lang === "fr" ? "fr-FR" : "en")} DH`;
+  const codeName = (k: string, v: string) => {
+    const from = k === "size" ? now.variants : k === "finish" ? now.finishes : now.options.find((g) => g.id === k)?.values ?? [];
+    return from.find((x) => x.id === v)?.label[t.lang] ?? "";
+  };
+  const finishes = useMemo(() => finishPresets(d.config_type), [d.config_type]);
+  const options = useMemo(() => optionPresets(d.config_type), [d.config_type]);
+  const photos = d.images.split("\n").map((l) => l.split("|")[0].trim()).filter(Boolean);
+
+  const text = (k: "kind_fr" | "kind_en" | "collection_fr" | "collection_en", label: string, hint?: string) => (
+    <FormField label={label} hint={hint} error={error(k)}>
+      <input name={k} value={d[k]} lang={k.endsWith("_en") ? "en" : undefined} className={input} onChange={(e) => { set(k, e.target.value); if (k === "kind_en") forget("kind_fr"); }} />
+    </FormField>
+  );
+  const check = (k: "active" | "featured" | "made_to_order" | "fragile", label: string) => (
+    <label className={cn(checkLook, "-mx-2")}><input type="checkbox" name={k} checked={d[k]} onChange={(e) => set(k, e.target.checked)} />{label}</label>
+  );
+
+  const facts = (
+    <>
+      <RecordFact label={t("Prix client")} className="col-span-full">
+        <p className={now.range ? "text-base font-semibold tabular-nums" : "text-[var(--color-text-secondary)]"} data-price-range>
+          {!now.range ? t("Complétez les tailles et les suppléments.") : now.range.from === now.range.to ? dh(now.range.from) : t("{from} à {to}", { from: dh(now.range.from), to: dh(now.range.to) })}
+        </p>
+        {now.range && <p className="pt-0.5 text-[var(--color-text-secondary)]">{t("Du choix le moins cher au plus cher, hors promotion.")}</p>}
+      </RecordFact>
+      <div className="col-span-full flex flex-col">
+        {check("active", t("En ligne"))}
+        {check("featured", t("Mis en avant sur l’accueil"))}
+        {check("made_to_order", t("Fabriqué sur commande (acompte demandé)"))}
+        {check("fragile", t("Verre / fragile"))}
+      </div>
+      <fieldset className="col-span-full min-w-0">
+        <legend className="pb-1.5 text-sm font-medium">{t("Délai (jours ouvrés)")}</legend>
+        <div className="flex items-center gap-2 text-sm">
+          <input aria-label={t("Délai minimum (jours ouvrés)")} name="lead_min" inputMode="numeric" value={d.lead_min} aria-invalid={errors.lead_min ? true : undefined} className={cn(input, "w-16 text-center tabular-nums")} onChange={(e) => set("lead_min", e.target.value)} />
+          <span>{t("à")}</span>
+          <input aria-label={t("Délai maximum")} name="lead_max" inputMode="numeric" value={d.lead_max} className={cn(input, "w-16 text-center tabular-nums")} onChange={(e) => { set("lead_max", e.target.value); forget("lead_min"); }} />
+          <span className="text-[var(--color-text-secondary)]">{t("jours")}</span>
+        </div>
+        {errors.lead_min && <p className={cn(errorLook, "pt-1.5")}>{error("lead_min")}</p>}
+      </fieldset>
+      <FormField label={t("Famille")} error={error("category")} className="col-span-full">
+        <select name="category" value={d.category} className={input} onChange={(e) => set("category", e.target.value)}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name[t.lang]}</option>)}</select>
+      </FormField>
+      <FormField label={t("Ordre dans la liste")} hint={t("Plus petit = plus haut.")} className="col-span-full">
+        <input name="position" inputMode="numeric" value={d.position} className={cn(input, "w-24 tabular-nums")} onChange={(e) => set("position", e.target.value)} />
+      </FormField>
+      {!isNew && <a className={cn(linkLook, "col-span-full inline-flex min-h-11 items-center gap-1.5 text-sm md:min-h-9")} href={`/${t.lang}/produit/${saved.slug}`} target="_blank" rel="noopener">{t("Voir la fiche sur le site")}<ExternalLink aria-hidden size={14} /></a>}
+    </>
+  );
+
+  return (
+    <div ref={box} data-product-editor>
+      <RecordLayout
+        back={{ label: t("Produits"), href: "/admin/produits" }}
+        title={isNew ? t("Nouveau produit") : saved.name}
+        status={isNew ? undefined : <Badge variant={saved.active ? "success" : "neutral"} label={saved.active ? t("En ligne") : t("Masqué")} />}
+        facts={facts}
+      >
+        <FormSection title={t("La pièce")}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={t("Nom")} error={error("name")}>
+              <input
+                name="name" value={d.name} className={input}
+                // a new product's address follows its name until someone writes their own
+                onChange={(e) => { const name = e.target.value; setD((x) => ({ ...x, name, slug: isNew && x.slug === slugFrom(x.name) ? slugFrom(name) : x.slug })); forget("name"); forget("slug"); }}
+              />
+            </FormField>
+            <FormField label={t("Adresse de la fiche")} hint={isNew ? t("Se remplit à partir du nom. À changer seulement pour la raccourcir.") : t("Ne change plus : le lien a pu être partagé.")} error={error("slug")}>
+              <input name="slug" value={d.slug} readOnly={!isNew} autoCapitalize="none" spellCheck={false} className={cn(input, "read-only:bg-[var(--color-background-muted)] read-only:text-[var(--color-text-secondary)]")} onChange={(e) => set("slug", e.target.value)} />
+            </FormField>
+            {text("kind_fr", t("Type (FR)"), t("ex. Miroir organique"))}
+            {text("kind_en", t("Type (EN)"))}
+            {text("collection_fr", t("Collection (FR, facultatif)"))}
+            {text("collection_en", t("Collection (EN)"))}
+            <FormField label={t("Description (FR)")} error={error("description_fr")}><textarea name="description_fr" rows={5} value={d.description_fr} className={area} onChange={(e) => set("description_fr", e.target.value)} /></FormField>
+            <FormField label={t("Description (EN)")}><textarea name="description_en" lang="en" rows={5} value={d.description_en} className={area} onChange={(e) => { set("description_en", e.target.value); forget("description_fr"); }} /></FormField>
+          </div>
+        </FormSection>
+
+        <FormSection title={t("Tailles et prix")} hint={t("Tapez 60x90 : la taille s’écrit toute seule, en français et en anglais. La première est proposée d’abord au client.")} data-section="sizes">
+          <SizesTable rows={d.variants} onChange={list("variants")} error={error} />
+          {errors.variants && <p className={errorLook} role="alert">{error("variants")}</p>}
+        </FormSection>
+
+        <FormSection title={t("Finitions")} hint={t("Le cadre, la couleur ou le bois. Le supplément s’ajoute au prix de la taille.")} data-section="finishes">
+          <ChoicesTable path="finishes" label={t("Finitions")} rows={d.finishes} onChange={list("finishes")} error={error} colours presets={finishes} addLabel={t("Ajouter une finition")} empty={t("Aucune finition. La pièce n’existe que d’une seule façon.")} />
+        </FormSection>
+
+        <FormSection title={t("Autres options")} hint={t("Anti-buée, fixation, coffret… Le premier choix de chaque option est proposé d’abord.")} data-section="options">
+          <OptionsEditor rows={d.options} onChange={list("options")} error={error} presets={options} />
+          {errors.options && <p className={errorLook} role="alert">{error("options")}</p>}
+        </FormSection>
+
+        <FormSection title={t("Ce qui ne va pas ensemble (facultatif)")} hint={t("Une règle par ligne : quand | ce qui n’est alors pas possible | raison FR | raison EN. Les choix s’écrivent code=valeur (size pour la taille, finish pour la finition). Le client voit la raison ; le prix ne change jamais.")}>
+          <FormField label={t("Règles")} error={error("rules")}>
+            <textarea name="rules" rows={3} value={d.rules} className={area} placeholder="size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm." onChange={(e) => set("rules", e.target.value)} />
+          </FormField>
+          <details className="text-sm" data-codes>
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-9">{t("Codes à utiliser dans les règles et les photos")}</summary>
+            <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 pt-1 sm:grid-cols-2">
+              {[...ruleKeys(now)].flatMap(([k, vs]) => vs.map((v) => <li key={`${k}=${v}`} className="[overflow-wrap:anywhere]"><code>{k}={v}</code> <span className="text-[var(--color-text-secondary)]">{codeName(k, v)}</span></li>))}
+            </ul>
+          </details>
+        </FormSection>
+
+        <FormSection title={t("Matières")} hint={t("Ce dont la pièce est faite, une ligne par matière.")} data-section="materials">
+          <RowTable
+            name="materials" label={t("Matières")} rows={d.materials} onChange={list("materials")}
+            columns={[{ label: t("Français"), width: "minmax(0,1fr)" }, { label: t("Anglais"), width: "minmax(0,1fr)" }]}
+            nameOf={(r, i) => r.fr.trim() || t("Matière {n}", { n: i + 1 })} addLabel={t("Ajouter une matière")}
+            add={() => { const key = newKey(); list("materials")((x) => [...x, { key, fr: "", en: "" }]); return key; }}
+          >
+            {(r) => (["fr", "en"] as const).map((l) => (
+              <RowCell key={l} label={l === "fr" ? t("Français") : t("Anglais")} full>
+                {(a) => <input {...a} lang={l} value={r[l]} placeholder={l === "en" ? r.fr : undefined} className={input} onChange={(e) => { const s = e.target.value; list("materials")((x) => x.map((m) => (m.key === r.key ? { ...m, [l]: s } : m))); }} />}
+              </RowCell>
+            ))}
+          </RowTable>
+        </FormSection>
+
+        <FormSection
+          title={t("Photos")} hint={t("La première est la photo principale.")}
+          action={
+            <label className={cn(quietLook, "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-accent)]")}>
+              <ImagePlus aria-hidden size={16} strokeWidth={1.75} />{t("Ajouter des photos")}
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={async (e) => { const el = e.currentTarget; await upload(el.files); el.value = ""; }} />
+            </label>
+          }
+        >
+          <p className="text-sm text-[var(--color-text-secondary)] empty:hidden" role="status">{up}</p>
+          {photos.length > 0 && (
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {photos.map((src, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <li key={`${src}${i}`}><img src={src} alt="" width={72} height={90} className="h-[90px] w-[72px] rounded-[var(--radius-element)] border border-[var(--color-border)] object-cover" /></li>
+              ))}
+            </ul>
+          )}
+          <FormField label={t("Photos de la fiche")} hint={t("Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN | vue | ce qu’elle montre | origine. « Ce qu’elle montre » nomme chaque choix visible, ex. finish=chene, size=80x120 : la fiche ne montre jamais une photo d’un autre choix. Laissez vide si aucun choix ne se voit. Le Studio photo peut en créer d’autres angles.")} error={error("images")}>
+            <textarea name="images" rows={5} value={d.images} className={area} onChange={(e) => set("images", e.target.value)} />
+          </FormField>
+        </FormSection>
+
+        <FormSection title={t("Où et comment")}>
+          <fieldset className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] gap-x-3" data-rooms>
+            <legend className="pb-1 text-sm font-medium">{t("Pièces de la maison")}</legend>
+            {roomSlugs.map((r) => (
+              <label key={r} className={cn(checkLook, "-ms-2")}>
+                <input type="checkbox" name="rooms" value={r} checked={d.rooms.includes(r)} onChange={(e) => set("rooms", roomSlugs.filter((x) => (x === r ? e.target.checked : d.rooms.includes(x))))} />{ROOM_LABELS[r][t.lang]}
+              </label>
+            ))}
+          </fieldset>
+          <Config3D type={d.config_type} query={d.config_query} onType={(v) => set("config_type", v)} onQuery={(v) => set("config_query", v)} />
+        </FormSection>
+      </RecordLayout>
+
+      {(dirty || isNew || problem) && (
+        <SaveBar className="mt-4">
+          <div className="min-w-0 flex-1 text-sm">
+            {problem ? <Alert kind="bad">{problem}</Alert> : <span className="text-[var(--color-text-secondary)]">{isNew ? t("Pas encore créé") : t("Modifications non enregistrées")}</span>}
+          </div>
+          <div className="flex gap-2 max-sm:[&>*]:flex-1">
+            {!isNew && <button type="button" className={quietLook} disabled={pending} onClick={reset} data-product-reset>{t("Annuler")}</button>}
+            {/* not the native attribute while it runs: that would drop the keyboard focus */}
+            <button type="button" className={primaryLook} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={() => save()} data-product-save>{pending ? t("Enregistrement…") : t("Enregistrer")}</button>
+          </div>
+        </SaveBar>
+      )}
+
+      <PriceConfirm changes={ask?.changes ?? null} live={d.active} onClose={() => setAsk(null)} onConfirm={() => { const key = ask?.key; setAsk(null); save(key); }} />
+      <ConfirmDialog
+        open={leave !== null} onOpenChange={(o) => { if (!o) setLeave(null); }} tone="danger"
+        title={t("Quitter sans enregistrer ?")} description={t("Vos modifications de ce produit seront perdues.")}
+        confirmLabel={t("Quitter sans enregistrer")} cancelLabel={t("Rester")} confirmProps={{ "data-leave-confirm": true }}
+        onConfirm={() => { if (leave) { release(); router.push(leave); } }}
+      />
+    </div>
+  );
+}
