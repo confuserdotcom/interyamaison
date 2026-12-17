@@ -34,6 +34,8 @@ jobs:
       CMI_STORE_KEY: e2e-store-key
       CMI_GATEWAY_URL: https://testpayment.cmi.co.ma/fim/est3Dgate
       NEXT_PUBLIC_SITE_URL: http://localhost:3112
+      # room sets from the cache, never the live storage (ci.yml "check" job, CON-259)
+      NEXT_PUBLIC_ROOMS_BASE: /rooms/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,6 +43,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: public/rooms
+          key: rooms-${{ hashFiles('lib/roomFiles.json') }}
+      - run: node scripts/rooms/download.mjs
       # the studio scripts compare screenshots through ffmpeg (studio, people, export, wall-size, custom)
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
