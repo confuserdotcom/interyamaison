@@ -53,7 +53,7 @@ describe("a catalogue piece in the studio", () => {
   });
 
   it("never gets cheaper by a centimetre more, nor loses much by a centimetre less", () => {
-    for (const { p, q } of asSold.filter((x) => !x.f)) for (const key of p.config!.type === "neon" ? ["w"] : ["w", "h"]) {
+    for (const { p, q } of asSold.filter((x) => !x.f && x.p.config!.type !== "art")) for (const key of p.config!.type === "neon" ? ["w"] : ["w", "h"]) {
       let last: { n: number; unit: number } | null = null;
       for (let n = 30; n <= 200; n++) {
         const z = changed(q, { [key]: String(n) });
@@ -69,6 +69,23 @@ describe("a catalogue piece in the studio", () => {
         last = { n: real, unit };
       }
     }
+  });
+
+  it("a painting at a size not sold keeps the full estimate, and is never under a size sold that fits inside it", () => {
+    let seen = 0;
+    for (const { p, v, q } of asSold.filter((x) => !x.f && x.p.config!.type === "art")) {
+      const [w, h] = variantSize(v.id)!;
+      for (const more of [1, 5, 10, 30]) {
+        const z = changed(q, { w: String(w + more), h: String(h! + more) });
+        const spec = read("art", z) as PieceSpec & { width: number; height: number };
+        if (p.variants.some((x) => x.id === `${spec.width}x${spec.height}`) || spec.width < w || spec.height < h!) continue;
+        const got = quote(p, z);
+        expect(got.unit, `${p.slug} ${spec.width}x${spec.height}`).toBeGreaterThanOrEqual(Math.max(v.price, pieceEstimate(spec).price));
+        expect([got.estimate, got.changed]).toEqual([true, true]);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(15);
   });
 
   it("costs the catalogue price plus the difference the changes make to the estimate", () => {

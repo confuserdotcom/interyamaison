@@ -264,6 +264,9 @@ const tens = (n: number) => Math.round(n / 10) * 10;
  *   take to make, and the price climbs in a straight line from one to the next; past the biggest it grows by
  *   what the rest adds, under the smallest it shrinks in proportion. So a centimetre more never makes a piece
  *   cheaper, and none makes it jump.
+ * - A painting at a size it is not sold in: the full estimate, as it always was, and never under the price of a
+ *   size sold that fits inside it. It is painted or printed for that one client, at a rate far above the
+ *   catalogue's; from the catalogue price a 70 x 90 would lose over 1000 DH.
  * Null when the product has no size to start from (a roll, a piece of another kind).
  */
 function fromProduct(p: Priced, x: MirrorSpec | PieceSpec, r: Rates): { unit: number; variable: number; variant: Variant; finish?: Finish; choices: Choices; changed: boolean } | null {
@@ -290,6 +293,11 @@ function fromProduct(p: Priced, x: MirrorSpec | PieceSpec, r: Rates): { unit: nu
 
   const same = sold.find((o) => o.vw === w && o.vh === h);
   if (same) return done(same, same.price + extras(same), madeKey(x) !== madeKey(same.as));
+  if (!isMirror(x) && x.kind === "art") {
+    const fits = sold.filter((o) => o.vw <= w && (h === null || o.vh! <= h)).sort((a, b) => b.price + extras(b) - a.price - extras(a))[0];
+    const e = pieceEstimate(x, r).price, least = fits ? fits.price + extras(fits) : 0;
+    return { ...done(fits ?? sold[0], Math.max(e, least), true), variable: Math.max(e, least) };
+  }
   // the sizes sold, made with this client's changes: what each takes to make, and what it costs
   const steps = sold.map((o) => ({ o, raw: rawOf(at(o), r), unit: o.price + extras(o) })).sort((a, b) => a.raw - b.raw || a.unit - b.unit);
   // a bigger size never costs less than a smaller one here, even if the catalogue says so
