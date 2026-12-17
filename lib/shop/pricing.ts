@@ -4,10 +4,10 @@
 // (TTC) and editable from the admin (shop_settings.rates); the defaults are
 // test values until the owner sets the real ones.
 
-import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, toQuery } from "@/lib/mirror";
-import { type CategoryId, type Product, type Variant, finishOf } from "./catalog";
+import { type MirrorSpec, area, hasPanel, isOpen, outerOutline, perimeter, shapeOutline, spacerCount, fromQuery, toQuery } from "@/lib/mirror";
+import { type CategoryId, type Finish, type Product, type Variant, finishOf } from "./catalog";
 import { type Choices, choicesDelta, defaultChoices, resolveChoices } from "./choices";
-import { type PieceSpec, neonSecondColor, neonTubeM, pieceToQuery } from "./pieces";
+import { type PieceSpec, bentLines, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
 import { type Applied, type Deal, type LineScope, bestPromotion } from "./promotions";
 
 export type Rates = {
@@ -72,11 +72,12 @@ export const roundPrice = (n: number) => {
   return r >= 300 ? r - 10 : r;
 };
 
-export type Estimate = { price: number; low: number; high: number; lines: { label: string; amount: number }[] };
+/** raw: before the minimum and the rounding, to measure what a change adds */
+export type Estimate = { price: number; low: number; high: number; raw: number; lines: { label: string; amount: number }[] };
 
 const est = (raw: number, min: number, spread: number, lines: Estimate["lines"]): Estimate => {
   const price = roundPrice(Math.max(min, raw));
-  return { price, low: roundPrice(price * (1 - spread)), high: roundPrice(price * (1 + spread)), lines };
+  return { price, low: roundPrice(price * (1 - spread)), high: roundPrice(price * (1 + spread)), raw, lines };
 };
 
 export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimate {
@@ -97,12 +98,13 @@ export function mirrorEstimate(s: MirrorSpec, r: Rates = DEFAULT_RATES): Estimat
   // a light behind runs round the outside; a light in front runs round the glass
   const led = s.led === "none" ? 0 : m.ledBase + (s.led === "back" ? outerP : p) * m.ledM;
   const fog = s.antifog ? Math.max(150, a * m.antifogM2) : 0;
-  const each = Math.max(m.min, glass + raised + panel + spacers + frame + double + led + fog);
-  return est(each * s.qty, m.min, r.spread, [
+  const sum = glass + raised + panel + spacers + frame + double + led + fog;
+  const e = est(Math.max(m.min, sum) * s.qty, m.min, r.spread, [
     { label: "glass", amount: Math.round(glass) }, { label: "raised", amount: Math.round(raised) }, { label: "panel", amount: Math.round(panel) },
     { label: "spacers", amount: Math.round(spacers) }, { label: "frame", amount: Math.round(frame) }, { label: "double", amount: Math.round(double) },
     { label: "led", amount: Math.round(led) }, { label: "antifog", amount: Math.round(fog) },
   ].filter((l) => l.amount > 0));
+  return { ...e, raw: sum * s.qty };
 }
 
 export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate {
@@ -147,9 +149,9 @@ export function pieceEstimate(p: PieceSpec, r: Rates = DEFAULT_RATES): Estimate 
 // ---------------------------------------------------------------------------
 // One price for one configuration, wherever it is shown (eng D3): the product
 // page, the studio and the cart all ask priceFor. A catalogue piece costs its
-// variant price plus its finish; a studio piece opened from a product keeps
-// that catalogue price while its size is one the product is sold in, and only
-// becomes a rate estimate once the size leaves those.
+// variant price plus its finish; a studio piece opened from a product costs
+// that price while it is what the product sells, and the changes on top once it
+// is not (fromProduct, CON-278). A piece made from nothing is a rate estimate.
 
 export type Quote = {
   unit: number;
@@ -164,6 +166,8 @@ export type Quote = {
   finish?: string;
   /** the option choices it was priced with, every group of the product (CON-156) */
   choices?: Choices;
+  /** a catalogue piece the client changed in the studio: its price starts from the product's, but it is made to measure (CON-278) */
+  changed?: true;
   /** the list price of one piece, when a promotion lowered `unit` (ADR 0006) */
   was?: number;
   /** the one promotion applied, and what it took off each piece */
@@ -193,8 +197,7 @@ const isMirror = (x: MirrorSpec | PieceSpec): x is MirrorSpec => !("kind" in x);
 /** the studio piece's size in cm: [width, height], height null when only the width counts */
 function studioSize(x: MirrorSpec | PieceSpec): [number, number | null] | null {
   if (isMirror(x)) return [x.width, x.height];
-  // a catalogue neon is one colour: a two-colour sign is made to measure and priced as one
-  if (x.kind === "neon") return neonSecondColor(x) ? null : [x.width, null];
+  if (x.kind === "neon") return [x.width, null];
   if (x.kind === "wallpaper") return null;
   return [x.width, x.height];
 }
@@ -239,6 +242,69 @@ export function matchVariant(p: Pick<Product, "variants">, x: MirrorSpec | Piece
   });
 }
 
+/** what is made, whatever room it is shown in, wherever it hangs, however many and however bright */
+function madeKey(x: MirrorSpec | PieceSpec): string {
+  const own: Record<string, unknown> = { ...x };
+  for (const k of isMirror(x) ? ["room", "wall", "floor", "decor", "style", "ww", "wh", "x", "y", "qty", "arr", "gap"] : ["glow"]) delete own[k];
+  if (!isMirror(x) && x.kind === "neon") own.text = bentLines(x).join("\n");
+  // the picture replaces the words or the artwork
+  if (!isMirror(x) && "image" in x && x.image) { delete own.text; delete own.art; }
+  return JSON.stringify(Object.entries(own).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+const rawOf = (x: MirrorSpec | PieceSpec, r: Rates) => (isMirror(x) ? mirrorEstimate({ ...x, qty: 1 }, r) : pieceEstimate(x, r)).raw;
+const tens = (n: number) => Math.round(n / 10) * 10;
+
+/**
+ * The price of a studio piece opened from a product (the owner's rule, CON-278): the catalogue price, plus
+ * what the client's changes add.
+ * - As the product sells it: its catalogue price, to the dirham.
+ * - Changed, at a size it is sold in: that price plus what the changes add, never less.
+ * - Any other size: the sizes sold, with the same changes, set the price. They are put in order of what they
+ *   take to make, and the price climbs in a straight line from one to the next; past the biggest it grows by
+ *   what the rest adds, under the smallest it shrinks in proportion. So a centimetre more never makes a piece
+ *   cheaper, and none makes it jump.
+ * Null when the product has no size to start from (a roll, a piece of another kind).
+ */
+function fromProduct(p: Priced, x: MirrorSpec | PieceSpec, r: Rates): { unit: number; variable: number; variant: Variant; finish?: Finish; choices: Choices; changed: boolean } | null {
+  const size = studioSize(x);
+  if (!size || !p.config || p.config.type !== (isMirror(x) ? "mirror" : x.kind)) return null;
+  const [w, h] = size;
+  const f = studioFinishes(x).map((id) => finishOf(p, id)).find(Boolean);
+  // option groups tied to a studio parameter follow the drawing; the others keep their first values
+  const ch = studioChoices(p, x);
+  const sold = p.variants.flatMap((v) => {
+    const s = variantSize(v.id);
+    if (!s) return [];
+    // "80" on a mirror is a round: 80 x 80
+    const [vw, vh] = [s[0], h === null ? null : s[1] ?? s[0]];
+    const ref = new URLSearchParams(studioQuery(p, v.id, f?.id, 1, ch)!);
+    return [{ v, vw, vh, price: v.price + (f?.delta ?? 0) + choicesDelta(p, ch), as: isMirror(x) ? { ...fromQuery(ref), qty: 1 } : pieceFromQuery(x.kind, ref) }];
+  });
+  type Sold = (typeof sold)[number];
+  if (!sold.length) return null;
+  const at = (o: Sold): MirrorSpec | PieceSpec => ({ ...x, width: o.vw, ...(o.vh === null ? {} : { height: o.vh }) }) as MirrorSpec | PieceSpec;
+  /** what the changes add, the size aside */
+  const extras = (o: Sold) => Math.max(0, tens(rawOf(at(o), r) - rawOf(o.as, r)));
+  const done = (o: Sold, unit: number, changed: boolean) => ({ unit, variable: Math.abs(unit - o.price), variant: o.v, finish: f, choices: ch, changed });
+
+  const same = sold.find((o) => o.vw === w && o.vh === h);
+  if (same) return done(same, same.price + extras(same), madeKey(x) !== madeKey(same.as));
+  // the sizes sold, made with this client's changes: what each takes to make, and what it costs
+  const steps = sold.map((o) => ({ o, raw: rawOf(at(o), r), unit: o.price + extras(o) })).sort((a, b) => a.raw - b.raw || a.unit - b.unit);
+  // a bigger size never costs less than a smaller one here, even if the catalogue says so
+  for (let i = 1; i < steps.length; i++) steps[i].unit = Math.max(steps[i].unit, steps[i - 1].unit);
+  const raw = rawOf(x, r);
+  const over = steps.findIndex((t) => t.raw >= raw);
+  if (over === 0) return done(steps[0].o, Math.max(r[isMirror(x) ? "mirror" : x.kind].min, tens((steps[0].unit * raw) / Math.max(1, steps[0].raw))), true);
+  const under = steps.at(over < 0 ? -1 : over - 1)!;
+  if (over < 0) return done(under.o, under.unit + tens(raw - under.raw), true);
+  const next = steps[over];
+  const along = (raw - under.raw) / Math.max(1, next.raw - under.raw);
+  // what is uncertain is counted from the nearer of the two sizes
+  return done((along < 0.5 ? under : next).o, under.unit + tens((next.unit - under.unit) * along), true);
+}
+
 const fixed = (unit: number, qty: number, variant?: string, finish?: string, choices?: Choices): Quote =>
   ({ unit, qty, total: unit * qty, estimate: false, low: unit * qty, high: unit * qty, variant, finish, ...(choices && Object.keys(choices).length ? { choices } : {}) });
 
@@ -259,13 +325,14 @@ function listQuote(c: PriceConfig, r: Rates): { q: Quote; scope: LineScope } {
   }
   const x = c.spec;
   const qty = Math.max(1, c.qty ?? (isMirror(x) ? x.qty : 1));
-  const v = c.product ? matchVariant(c.product, x) : undefined;
-  if (c.product && v) {
-    const want = studioFinishes(x);
-    const f = want.map((id) => finishOf(c.product!, id)).find(Boolean);
-    // option groups tied to a studio parameter follow the drawing; the others keep their first values
-    const ch = studioChoices(c.product, x);
-    return { q: fixed(v.price + (f?.delta ?? 0) + choicesDelta(c.product, ch), qty, v.id, f?.id, ch), scope: { category: c.product.category, slug: c.product.slug, estimate: false } };
+  const own = c.product ? fromProduct(c.product, x, r) : null;
+  if (c.product && own) {
+    const q = fixed(own.unit, qty, own.variant.id, own.finish?.id, own.choices);
+    const scope = { category: c.product.category, slug: c.product.slug, estimate: own.variable > 0 };
+    if (!own.changed) return { q, scope };
+    // only what was added is uncertain: the catalogue part of the price is not
+    const give = tens(own.variable * r.spread);
+    return { q: { ...q, changed: true, estimate: own.variable > 0, low: (own.unit - give) * qty, high: (own.unit + give) * qty }, scope };
   }
   const scope: LineScope = { category: STUDIO_FAMILY[isMirror(x) ? "mirror" : x.kind], slug: null, estimate: true };
   if (isMirror(x)) {
@@ -307,7 +374,7 @@ export function lowestPrice(p: Priced, r: Rates = DEFAULT_RATES, deal?: Deal): Q
  * with the chosen size, finish and quantity written in, and from=<slug> so the
  * studio shows the same price and a way back.
  */
-export function studioQuery(p: Product, variant: string, finish?: string, qty = 1, choices?: Choices): string | null {
+export function studioQuery(p: Pick<Product, "slug" | "config" | "options">, variant: string, finish?: string, qty = 1, choices?: Choices): string | null {
   if (!p.config) return null;
   const type = p.config.type;
   const q = new URLSearchParams(p.config.query);

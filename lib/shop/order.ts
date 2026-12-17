@@ -15,7 +15,7 @@ import { designMatches, readDesign, specInHand } from "@/lib/design/orderLine";
 export type CartLine = {
   id: string;
   kind: "product" | "custom";
-  /** catalogue piece */
+  /** catalogue piece; on a studio piece, the product it was changed from: its price starts there (CON-278) */
   slug?: string;
   variant?: string;
   finish?: string;
@@ -121,15 +121,20 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
     if (!Object.keys(ch).length) delete rest.choices;
     // a catalogue piece placed in the studio: its design is kept when it is this product, size and finish
     const drawn = design && design.items[0].piece.kind === p.config?.type ? priceFor({ from: "studio", spec: specInHand(design), product: p }, s.rates) : null;
-    const seen = design && drawn && !drawn.estimate && drawn.variant === v.id && drawn.finish === f?.id ? { design } : {};
+    const seen = design && drawn && !drawn.changed && drawn.variant === v.id && drawn.finish === f?.id ? { design } : {};
     return { ...rest, ...choices, ...seen, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const query = new URLSearchParams(line.config.query);
   const spec = line.config.type === "mirror" ? { ...fromQuery(query), qty: 1 } : pieceFromQuery(line.config.type, query);
-  const q = priceFor({ from: "studio", spec, qty: 1 }, s.rates, deal);
+  // changed from a product: priced from it. One no longer sold is refused, never priced as something else (CON-99)
+  const product = line.slug ? products.find((x) => x.slug === line.slug && x.active !== false && x.config?.type === line.config!.type) : null;
+  if (product === undefined) return null;
+  const q = priceFor({ from: "studio", spec, product, qty: 1 }, s.rates, deal);
+  // the plain product is sold as the product, with its own words; only a changed one keeps the link to it
+  if (product && !q.changed) delete rest.slug;
   const seen = design && designMatches(design, line.config.type, line.config.query) ? { design } : {};
-  return { ...rest, ...seen, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
+  return { ...rest, ...seen, ...keep(q), estimate: !product || q.estimate, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
 
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };

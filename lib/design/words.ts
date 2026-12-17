@@ -34,14 +34,20 @@ function neonExtras(p: Extract<PieceSpec, { kind: "neon" }>, lang: Locale): [str
   ];
 }
 
+/**
+ * A yes-or-no choice that costs something, said in full: an order line keeps the values only, and a word
+ * like "yes" would mean nothing there. What is charged must be written (CON-278).
+ */
+const option = (on: boolean, words: string): [string, string][] => (on ? [["Option", words]] : []);
+
 /** a piece other than a mirror, line by line */
 export function pieceRows(piece: PieceSpec, lang: Locale): [string, string][] {
   const pl = PL[lang];
   switch (piece.kind) {
-    case "neon": return [[lang === "fr" ? "Texte" : "Text", piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, isTube(piece.color) || piece.color === "rgb" ? colorLabel(piece.color, lang) : `${colorLabel(piece.color, lang)} (${nearestLed(piece.color).tube.label[lang]})`], ...neonExtras(piece, lang), [dicts[lang].studio.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]], ...(piece.fx === "steady" ? [] : [[pl.neon.fx, pl.neon.fxs[piece.fx]] as [string, string]])];
+    case "neon": return [[lang === "fr" ? "Texte" : "Text", piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, isTube(piece.color) || piece.color === "rgb" ? colorLabel(piece.color, lang) : `${colorLabel(piece.color, lang)} (${nearestLed(piece.color).tube.label[lang]})`], ...neonExtras(piece, lang), [dicts[lang].studio.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]], ...option(piece.outdoor, pl.neon.outdoor), ...(piece.fx === "steady" ? [] : [[pl.neon.fx, pl.neon.fxs[piece.fx]] as [string, string]])];
     case "art": return [[pl.art.art, piece.image ? pl.art.own : artworkName(piece.art, lang)], [pl.art.size, `${piece.width} × ${piece.height} cm`], [pl.art.frame, pl.art.frames[piece.frame]]];
-    case "wood": return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [dicts[lang].studio.dimensions, `${piece.width} × ${piece.height} cm`]];
-    case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`]];
+    case "wood": return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [dicts[lang].studio.dimensions, `${piece.width} × ${piece.height} cm`], ...option(piece.led, pl.wood.led)];
+    case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`], ...(piece.hanging ? option(true, pl.paper.hanging) : option(true, lang === "fr" ? "Sans pose" : "Not hung by the atelier"))];
   }
 }
 
