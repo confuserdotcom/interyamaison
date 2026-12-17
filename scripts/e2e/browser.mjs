@@ -121,11 +121,15 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     uninit: (identifier) => send("Page.removeScriptToEvaluateOnNewDocument", { identifier }),
     /** a real mouse click in the middle of the element (scrolled into view first; block "end" under a sticky header) */
     click: async (selector, { block = "center" } = {}) => {
-      const find = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'${block}',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+      const find = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return null;e.scrollIntoView({block:'${block}',behavior:'instant'});const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,fading:document.elementFromPoint(x,y)===document.documentElement}})()`);
       // a page that is still loading gets 5 s to show the element
       let box = await find();
       for (let t = 0; !box && t < 5000; t += 250) { await sleep(250); box = await find(); }
       if (!box) throw new Error(`no element ${selector}`);
+      // while a new page fades in (300 ms, longer on a slow runner) the transition lies over it and a click
+      // lands on <html>: wait for the fade, as a person does, and only for that. Anything else that covers
+      // the element is clicked as before, so a test still fails on it.
+      for (let t = 0; box?.fading && t < 5000; t += 50) { await sleep(50); box = (await find()) ?? box; }
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
       await sleep(600);
     },
