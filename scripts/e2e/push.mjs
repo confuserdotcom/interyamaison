@@ -100,7 +100,7 @@ check(t1.length === 1 && t1[0].ok && t1[0].bytes > 0, `${tag} test: the stand-in
 // ---- a site request alerts at once, once
 await clear();
 const c = await open(w, h);
-await c.go(`${base}/fr/contact`);
+await c.go(`${base}/fr/contact?pour=commande`);
 await c.fill('input[name="name"]', "Nadia Push");
 await c.fill('input[name="phone"]', `06${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`);
 await c.fill('input[name="city"]', "Oujda");

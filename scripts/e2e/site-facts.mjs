@@ -5,6 +5,7 @@ import { checker, open } from "./browser.mjs";
 
 const [base] = process.argv.slice(2);
 const { check, done } = checker();
+const MAPS = "https://maps.app.goo.gl/GvjZSDx8rQYPTu9d6"; // the atelier's own page, given by the owner (CON-292)
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   for (const lang of ["fr", "en"]) {
@@ -36,12 +37,12 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         check(r.text.includes("Bd Mbarek Bekkay, Oujda"), `${at}: shows the address`);
         check(lang === "fr" ? r.text.includes("Vendredi : fermé") : r.text.includes("Friday: closed"), `${at}: shows the hours with Friday closed`);
         const maps = await b.ev(`[...document.querySelectorAll('a')].find(a=>a.textContent.includes('Bd Mbarek Bekkay'))?.href`);
-        check(maps && maps.includes("8C6WM3J8%2B3CM"), `${at}: address opens the map at the plus code`);
+        check(maps === MAPS, `${at}: address opens the atelier's Google Maps page`);
       }
       if (path === "/showroom") {
         check(r.text.includes("Bd Mbarek Bekkay, Oujda") && (lang === "fr" ? r.text.includes("10h30") : r.text.includes("10:30")), `${at}: showroom shows address and hours`);
-        const dir = await b.ev(`[...document.querySelectorAll('a.btn')].find(a=>a.href.includes('google.com/maps'))?.href`);
-        check(!!dir, `${at}: directions button`);
+        const dir = await b.ev(`[...document.querySelectorAll('a.btn')].find(a=>a.href==='${MAPS}')?.href`);
+        check(!!dir, `${at}: directions button opens the same page`);
       }
     }
     // favicon file is served

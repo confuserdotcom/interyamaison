@@ -42,7 +42,8 @@ pixel sampling.
 - **Display: Bodoni Moda**, one static weight (500), latin subset, preloaded. Titles uppercase, tracked +0.02em.
   Size clamp: h1 `clamp(2.75rem, 7vw, 5.5rem)`, h2 `clamp(2rem, 4.4vw, 3.75rem)`, h3 `1.5rem`.
 - **Text: Inter Tight**, 400/500. Body 17px (never under 16px), line-height 1.55.
-- Eyebrow (`.tag`): 11px, 500, uppercase, +0.16em, muted.
+- Eyebrow (`.tag`): 12px, 500, uppercase, +0.16em, muted. Nothing on the public site is smaller than 11px, and
+  text people read (details, cart lines, notes, help) is 16px or more (CON-293).
 - Prices: tabular numbers everywhere.
 
 ## Space and grid

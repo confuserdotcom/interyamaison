@@ -74,12 +74,13 @@ check(!(await b.ev(`document.activeElement.closest("details").open`)), "Enter cl
 // ---- contact form: keyboard only, from the empty send to the request
 let mail = null;
 b.on("Page.frameRequestedNavigation", (p) => { if (p.url.startsWith("mailto:")) mail = p.url; });
-await b.go(`${root}/fr/contact`);
+await b.go(`${root}/fr/contact?pour=commande`);
 check(await tabTo('.contact-form button[type="submit"]', 140), "Tab reaches the send button");
 await b.key("Enter");
 check(await b.wait(`!!document.querySelector("#contact-error")`), "sending it empty shows the error");
 check(mail === null, "and writes no e-mail");
-check(await b.ev(`document.activeElement?.name === "name"`), "focus goes to the first field to fix");
+// the focus moves one frame after the message is drawn
+check(await b.wait(`document.activeElement?.name === "name"`, 3000), "focus goes to the first field to fix");
 
 await b.type("Salma Benali");
 await b.key("Tab");
@@ -90,6 +91,8 @@ await b.type("salma.keyboard@example.com");
 await b.key("Tab");
 await b.ev(`document.activeElement.select()`); // select the prefilled city so typing replaces it
 await b.type("Berkane");
+await b.key("Tab");
+check(await b.ev(`document.activeElement?.name === "order"`), "Tab goes on to the order number");
 await b.key("Tab");
 // topic: second option. ArrowDown changes a closed select on Windows/Linux; on
 // macOS it opens the list instead, where ArrowDown + Enter picks the next one.
@@ -104,6 +107,8 @@ if (await b.ev(`document.activeElement.selectedIndex !== 1`)) {
 }
 await b.key("Tab");
 await b.type("Un miroir arche de 80 × 180 cm pour l’entrée.");
+await b.key("Tab");
+check(await b.ev(`document.activeElement?.type === "file" && !!document.activeElement.closest(".contact-form")`), "Tab reaches the file picker");
 await b.key("Tab"); // first reply option
 await b.key("ArrowDown"); // radios move with arrows: second option
 await b.key(" ");
@@ -120,8 +125,8 @@ if (mail) {
   const body = u.searchParams.get("body") ?? "";
   const subject = u.searchParams.get("subject") ?? "";
   check(u.pathname.includes("@"), `addressed to the atelier (${u.pathname})`);
-  check(subject.includes("Un tableau"), `subject names the chosen topic (${subject})`);
-  for (const part of ["Salma Benali", "0612345678", "salma.keyboard@example.com", "Berkane", "Un tableau", "E-mail", "Un miroir arche de 80 × 180 cm"])
+  check(subject.includes("Une pièce abîmée ou un défaut"), `subject names the chosen topic (${subject})`);
+  for (const part of ["Salma Benali", "0612345678", "salma.keyboard@example.com", "Berkane", "Une pièce abîmée ou un défaut", "E-mail", "Un miroir arche de 80 × 180 cm"])
     check(body.includes(part), `the e-mail holds "${part}"`);
 } else {
   check(/^D-\d{4}-\d{4}$/.test(await b.ev(`document.querySelector("[data-request-sent]").dataset.requestSent`)), "the visitor sees the request number");

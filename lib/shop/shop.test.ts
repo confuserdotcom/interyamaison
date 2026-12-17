@@ -129,8 +129,14 @@ describe("orders", () => {
     const t = totals([line({ unit: 1000, madeToOrder: true })], "oujda", s);
     expect(t.deposit).toBe(300);
     expect(t.balance).toBe(700);
-    expect(allowedPayments(s, true)).not.toContain("cod");
-    expect(allowedPayments(s, false)).toContain("cod");
+    expect(allowedPayments(s, true, "oujda")).not.toContain("cod");
+    expect(allowedPayments(s, false, "oujda")).toContain("cod");
+  });
+  it("takes payment at the showroom for a delivery in Oujda only (CON-291)", () => {
+    for (const custom of [true, false]) {
+      expect(allowedPayments(s, custom, "oujda")).toContain("showroom");
+      for (const z of s.zones.filter((x) => x.id !== "oujda")) expect(allowedPayments(s, custom, z.id), z.id).not.toContain("showroom");
+    }
   });
   it("adds delivery and the glass surcharge outside the hanging zone", () => {
     const glass = [line({ unit: 1000, fragile: true })];

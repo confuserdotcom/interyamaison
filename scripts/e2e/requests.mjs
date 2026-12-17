@@ -48,7 +48,7 @@ let fromContact, fromStudio;
 // ---- the public contact page
 {
   const b = await open(w, h);
-  await b.go(`${base}/fr/contact`);
+  await b.go(`${base}/fr/contact?pour=commande`);
   // wait past MIN_OPEN_MS (2.5 s) before the real send: a submit inside
   // the first seconds is taken for a robot and silently "succeeds" (CON-51)
   await sleep(3000);
@@ -224,7 +224,7 @@ b.close();
 
 {
   const s = await open(w, h);
-  await s.go(`${base}/fr/contact`);
+  await s.go(`${base}/fr/contact?pour=commande`);
   await sleep(3000); // past MIN_OPEN_MS, or the spam block never fills (CON-51)
   await s.fill('input[name="name"]', "Salma Benali");
   await s.fill('input[name="phone"]', phone);

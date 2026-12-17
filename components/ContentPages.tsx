@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
@@ -6,6 +7,8 @@ import { getBusiness } from "@/lib/businessFacts";
 import { type PageId, type PagesDict, pages } from "@/lib/pages";
 import { PHOTOS, type Photo } from "@/lib/photos";
 import type { Locale } from "@/lib/site";
+import { shopCopy } from "@/lib/shop/copy";
+import { ContactChoice } from "./ContactChoice";
 import { ContactForm } from "./ContactForm";
 import { ProForm } from "./ProForm";
 import { proCopy } from "@/lib/proCopy";
@@ -282,8 +285,21 @@ async function Contact({ p, lang }: { p: PagesDict; lang: Locale }) {
       <Head h1={c.h1} lede={c.lede} lang={lang} />
       <section className="pg-block">
         <div className="wrap contact-grid">
-          <ContactForm c={c} email={b.email} lang={lang} whatsapp={b.whatsapp} />
+          <ContactChoice
+            legend={c.choose} ways={c.ways}
+            forms={{
+              pro: <><h2>{c.proH}</h2><ProForm email={b.email} lang={lang} whatsapp={b.whatsapp} /></>,
+              commande: <ContactForm c={c} email={b.email} lang={lang} whatsapp={b.whatsapp} />,
+            }}
+          />
           <aside className="contact-direct">
+            <h2>{c.oneH}</h2>
+            <p>{c.one}</p>
+            <p className="contact-one">
+              <Link className="link link--tap" href={`/${lang}/catalogue`}>{shopCopy[lang].nav.shop}</Link>
+              <Link className="link link--tap" href={`/${lang}/creer`}>{shopCopy[lang].cart.emptyCreate}</Link>
+              <Link className="link link--tap" href={`/${lang}/photo`}>{shopCopy[lang].nav.photo}</Link>
+            </p>
             <h2>{c.directH}</h2>
             <dl>
               <div>

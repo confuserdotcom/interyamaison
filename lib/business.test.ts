@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUSINESS, whatsappLink } from "./business";
+import { BUSINESS, mapsPage, whatsappLink } from "./business";
 import { businessLd } from "@/components/BusinessLd";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -27,7 +27,11 @@ describe("business facts", () => {
     expect(BUSINESS.geo.lat).toBeLessThan(34.75);
     expect(BUSINESS.geo.lng).toBeGreaterThan(-2.0);
     expect(BUSINESS.geo.lng).toBeLessThan(-1.85);
-    expect(BUSINESS.mapsUrl).toContain(encodeURIComponent(BUSINESS.plusCode));
+    // the atelier's own Google Maps page, also in place of the old stored link to a bare point (CON-292)
+    expect(BUSINESS.mapsUrl).toBe("https://maps.app.goo.gl/GvjZSDx8rQYPTu9d6");
+    expect(mapsPage("https://www.google.com/maps/search/?api=1&query=8C6WM3J8%2B3CM")).toBe(BUSINESS.mapsUrl);
+    expect(mapsPage("https://maps.app.goo.gl/other")).toBe("https://maps.app.goo.gl/other");
+    expect(mapsPage(null)).toBeNull();
   });
 });
 

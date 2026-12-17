@@ -43,7 +43,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   if (lines.length !== c.lines.length) return { ok: false, errors: { gone: true } };
   if (!settings.zones.some((z) => z.id === c.zone)) return { ok: false, errors: { zone: true } };
   const t = totals(lines, c.zone, settings);
-  if (!allowedPayments(settings, t.custom).includes(c.payment)) return { ok: false, errors: { payment: true } };
+  if (!allowedPayments(settings, t.custom, c.zone).includes(c.payment)) return { ok: false, errors: { payment: true } };
 
   let ref = orderRef();
   let stored = false;
