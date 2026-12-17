@@ -1300,7 +1300,7 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .cart-empty-ways { display: flex; flex-wrap: wrap; gap: 12px; }
 .cart-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .cart-undo:not(:empty) { margin-bottom: 24px; padding: 8px 20px; background: var(--surface); }
-.cart-undo button { min-width: 44px; min-height: 44px; padding: 0; text-align: left; }
+.cart-undo button { min-width: 44px; min-height: 44px; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
 
 .lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .line { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: start; gap: 12px 20px; padding-block: 24px; border-bottom: 1px solid var(--line); }
