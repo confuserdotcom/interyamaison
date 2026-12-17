@@ -28,6 +28,7 @@ import { PAINTED_SHADOW } from "./lightPhoto";
 import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
+import { LightCtx } from "./roomLight";
 import { type At, PieceModel } from "./PieceModel";
 import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
@@ -665,7 +666,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
         />
         </group>
-        {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
+        {piece ? <LightCtx.Provider value={light}><PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /></LightCtx.Provider> : (
           <>
             <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
             <Shots spec={spec} close={close} eye={eye} />

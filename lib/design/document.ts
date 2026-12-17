@@ -200,7 +200,7 @@ const pieceSchema = z.discriminatedUnion("kind", [
     width: n, height: n, frame: s, fo: s.optional(), pm: n.optional(), fill: s.optional(), raised: z.boolean().optional(), double: z.boolean().optional(), thickness: s, glass: s, bevel: z.boolean(), led: s, tone: s, antifog: z.boolean(),
     mount: s, qty: n, arr: s, gap: n,
   }),
-  z.object({ kind: z.literal("neon"), text: s, font: s, color: s, width: n, backing: s, outdoor: z.boolean(), glow: n, image }),
+  z.object({ kind: z.literal("neon"), text: s, font: s, color: s, width: n, backing: s, outdoor: z.boolean(), glow: n, fx: s.optional(), image }),
   z.object({ kind: z.literal("art"), art: s, image, width: n, height: n, frame: s }),
   z.object({ kind: z.literal("wood"), style: s, wood: s, width: n, height: n, led: z.boolean() }),
   z.object({ kind: z.literal("wallpaper"), pattern: s, color: s, area: n, hanging: z.boolean(), image }),

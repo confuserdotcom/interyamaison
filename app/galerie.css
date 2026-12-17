@@ -1496,7 +1496,8 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .np-tube .text-btn { min-height: 44px; margin-left: auto; font-size: 0.875rem; }
 .np-preview { display: grid; place-items: center; min-height: 112px; padding: 16px; border-radius: 10px; background: #e9e2d6; overflow: hidden; transition: background 0.4s var(--ease); }
 .np-preview[data-night] { background: #17120f; }
-.np-preview span { font: italic 600 clamp(2rem, 5vw, 2.75rem)/1 var(--font-display, Georgia, serif); color: #fff; text-shadow: 0 0 2px #fff, 0 0 8px var(--np-glow), 0 0 22px var(--np-glow), 0 0 44px var(--np-glow); transition: color 0.3s, text-shadow 0.3s; }
+/* the lettering comes from components/neon/faces.ts; the light is white at the core, its colour round it */
+.np-preview span { color: #fff; -webkit-text-stroke: 1px color-mix(in srgb, var(--np-glow) 35%, #fff); text-shadow: 0 0 3px var(--np-glow), 0 0 8px var(--np-glow), 0 0 22px var(--np-glow), 0 0 48px var(--np-glow), 0 0 90px var(--np-glow); transition: color 0.3s, text-shadow 0.3s; }
 .np-preview:not([data-night]) span { text-shadow: 0 0 1px var(--np-glow), 0 0 6px var(--np-glow); }
 .np-preview span[data-rgb] { color: #fff; animation: np-rgb 9s linear infinite; }
 @keyframes np-rgb {

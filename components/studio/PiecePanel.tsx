@@ -9,10 +9,11 @@ import {
 import { widthRange } from "@/lib/customOutline";
 import { type Locale, dicts, shapeName } from "@/lib/site";
 import {
-  PIECE_LIMITS, artFrames, neonBackings, neonFonts, paperColors, patterns, woodStyles, woods,
+  PIECE_LIMITS, artFrames, neonBackings, neonFonts, neonFx, paperColors, patterns, woodStyles, woods,
   WOOD_HEX, PAPER_HEX, ART_FRAME_HEX,
 } from "@/lib/shop/pieces";
 import { PRESETS } from "@/lib/neon/spectrum";
+import { neonCssFont } from "@/components/neon/faces";
 import { NeonPicker, tubePresets } from "@/components/neon/NeonPicker";
 import { Choice, Group, SWATCH, Slider, Toggle } from "./controls";
 import { CustomShape } from "./CustomShape";
@@ -43,7 +44,7 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
           {!piece.image && (
             <label className="text-field">
               <span>{pl.neon.text}</span>
-              <textarea rows={2} maxLength={PIECE_LIMITS.neon.text} value={piece.text} onChange={(e) => setPiece({ text: e.target.value.slice(0, PIECE_LIMITS.neon.text) || " " })} />
+              <textarea rows={3} maxLength={PIECE_LIMITS.neon.text} value={piece.text} onChange={(e) => setPiece({ text: e.target.value.slice(0, PIECE_LIMITS.neon.text) || " " })} />
               <small>{pl.neon.textHelp}</small>
             </label>
           )}
@@ -51,13 +52,17 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
           {!piece.image && (
             <fieldset>
               <legend>{pl.neon.font}</legend>
-              <Choice name="font" ids={neonFonts} value={piece.font} label={(id) => pl.neon.fonts[id]} onPick={(font) => setPiece({ font })} />
+              <Choice name="font" ids={neonFonts} value={piece.font} label={(id) => pl.neon.fonts[id]} face={(id) => ({ font: neonCssFont(id, "1.25rem/1.2") })} onPick={(font) => setPiece({ font })} />
             </fieldset>
           )}
           <NeonPicker
             lang={lang} value={piece.color} presets={tubePresets([...PRESETS, "rgb"], lang)} onChange={(color) => setPiece({ color })}
             glow={piece.glow} onGlow={(glow) => setPiece({ glow })} evening={daylight(view.hour).evening} onEvening={(evening) => show({ hour: evening ? EVENING_HOUR : DAY_HOUR })}
           />
+          <fieldset>
+            <legend>{pl.neon.fx}</legend>
+            <Choice name="fx" ids={neonFx} value={piece.fx} label={(id) => pl.neon.fxs[id]} onPick={(fx) => setPiece({ fx })} />
+          </fieldset>
         </Group>
         <Group title={pl.groups.size} open onZoom={setClose}>
           <Slider label={s.width} value={piece.width} min={PIECE_LIMITS.neon.width[0]} max={PIECE_LIMITS.neon.width[1]} step={5} onChange={(width) => setPiece({ width })} />

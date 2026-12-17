@@ -193,5 +193,71 @@ export function traceTubes(src: Uint8Array, w: number, h: number, stroke = 0): {
       }
     }
   }
-  return { paths: paths.map((p) => simplify(p, 0.75)).filter((p) => length(p) >= Math.max(2, stroke * 0.5)), stroke };
+  const tubes = paths.map((p) => simplify(smooth(p, stroke * 0.35), 0.35)).filter((p) => length(p) >= Math.max(2, stroke * 0.5));
+  return { paths: [...tubes, ...dots(src, w, h, stroke, tubes)], stroke };
+}
+
+/**
+ * Irons out the pixel steps of a traced line, so the tube bends like glass: each point moves to the
+ * mean of its neighbours within `reach` px. The ends stay where they are, and a loop stays closed.
+ */
+export function smooth(p: P2[], reach: number): P2[] {
+  const k = Math.round(reach);
+  if (k < 1 || p.length < 5) return p;
+  const closed = p.length > 8 && near(p[0], p.at(-1)!);
+  const n = closed ? p.length - 1 : p.length;
+  const out = p.slice(0, n).map((q, i): P2 => {
+    // near a free end the window shrinks, so the end itself does not move
+    const r = closed ? Math.min(k, n >> 2) : Math.min(k, i, n - 1 - i);
+    if (r < 1) return q;
+    let x = 0, y = 0;
+    for (let j = i - r; j <= i + r; j++) { const o = p[(j + n) % n]; x += o[0]; y += o[1]; }
+    return [x / (2 * r + 1), y / (2 * r + 1)];
+  });
+  if (closed) out.push(out[0]);
+  return out;
+}
+
+/**
+ * The dots: an i, a j, the points of an Arabic letter. Thinning shrinks a round blob to a pixel or
+ * two, too short to be a tube, so they were dropped, and in Arabic that makes another word
+ * (بيتي without its dots). Every lit blob no tube runs through becomes a short tube of its own.
+ */
+function dots(src: Uint8Array, w: number, h: number, stroke: number, tubes: P2[][]): P2[][] {
+  const blob = new Int32Array(w * h);
+  const found: { n: number; x: number; y: number; xx: number; yy: number; xy: number }[] = [];
+  const stack: number[] = [];
+  for (let i = 0; i < src.length; i++) {
+    if (!src[i] || blob[i]) continue;
+    const id = found.push({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0 });
+    const b = found[id - 1];
+    blob[i] = id; stack.push(i);
+    while (stack.length) {
+      const j = stack.pop()!, x = j % w, y = (j - x) / w;
+      b.n++; b.x += x; b.y += y; b.xx += x * x; b.yy += y * y; b.xy += x * y;
+      for (let k = 0; k < 8; k++) {
+        const nx = x + DX[k], ny = y + DY[k], o = ny * w + nx;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && src[o] && !blob[o]) { blob[o] = id; stack.push(o); }
+      }
+    }
+  }
+  const lit = new Set<number>();
+  for (const t of tubes) for (const [x, y] of t) {
+    // smoothing may leave a point just off its own blob: look round it
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = Math.round(x) + dx, ny = Math.round(y) + dy;
+      if (nx >= 0 && ny >= 0 && nx < w && ny < h) lit.add(blob[ny * w + nx]);
+    }
+  }
+  return found.flatMap((b, i): P2[][] => {
+    // a speck in a photographed drawing is not a dot
+    if (lit.has(i + 1) || b.n < Math.max(4, stroke * stroke * 0.3)) return [];
+    const cx = b.x / b.n, cy = b.y / b.n;
+    const xx = b.xx / b.n - cx * cx, yy = b.yy / b.n - cy * cy, xy = b.xy / b.n - cx * cy;
+    // along the blob's longer side; its length there less the round ends the tube adds
+    const a = Math.atan2(2 * xy, xx - yy) / 2;
+    const long = Math.sqrt(Math.max(0, (xx + yy) / 2 + Math.hypot((xx - yy) / 2, xy))) * 4;
+    const half = Math.max(1, (long - stroke) / 2);
+    return [[[cx - Math.cos(a) * half, cy - Math.sin(a) * half], [cx + Math.cos(a) * half, cy + Math.sin(a) * half]]];
+  });
 }

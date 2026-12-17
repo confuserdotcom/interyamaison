@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { toQuery, fromQuery } from "@/lib/mirror";
 import { pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { neonFonts } from "@/lib/neon/fonts";
 
 /** what the photo reader returns: the kind of piece and the settings to rebuild it in the studio */
 export const Reading = z.object({
@@ -17,7 +18,7 @@ export const Reading = z.object({
   }).nullable().describe("Only when type is mirror."),
   neon: z.object({
     text: z.string().describe("The words of the sign, max 24 characters; empty if it is a drawing or logo with no words."),
-    font: z.enum(["script", "sans", "serif", "arabic"]),
+    font: z.enum(neonFonts),
     color: z.enum(["warm", "white", "pink", "red", "blue", "green", "purple", "rgb"]),
     width_cm: z.number(),
     is_drawing: z.boolean().describe("True when the neon is a drawing or logo rather than lettering."),
