@@ -4,7 +4,7 @@ import { type PieceKind, pieceFromQuery } from "./pieces";
 import { type Finish, type Variant, finishOf } from "./catalog";
 import { type Choices, choiceLabels } from "./choices";
 import { resolveConfiguration } from "./rules";
-import { type Priced, type Quote, priceFor } from "./pricing";
+import { type Priced, type Quote, priceFor, roundDeposit } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 import { photoRef } from "@/lib/uploads/photo";
@@ -143,7 +143,7 @@ export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Tota
   const delivery = zone.price + (fragile ? s.fragileExtra : 0);
   const total = subtotal + delivery;
   const custom = lines.some((l) => l.madeToOrder);
-  const deposit = custom ? Math.round((total * s.depositPct) / 10) * 10 : 0;
+  const deposit = custom ? roundDeposit(total, s.depositPct) : 0;
   return { subtotal, delivery, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
 }
 
