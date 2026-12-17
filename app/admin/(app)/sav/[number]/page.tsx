@@ -10,7 +10,7 @@ import { formatPhone, waDigits } from "@/lib/admin/phone";
 import { formatDateTime, formatDay, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
-import { viewLinks } from "@/lib/production/photos";
+import { viewLinks } from "@/lib/server/privileged/workFiles";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CaseEdit, CasePhotoAdd } from "../CaseForms";
 

@@ -90,6 +90,9 @@ const rowSchema = z.object({
   active: z.boolean(),
 });
 
+/** what rowToPromotion() needs of a `promotions` row */
+export const PROMO_COLUMNS = "id, name, scope, categories, products, kind, value, starts_at, ends_at, code, active";
+
 /** a `promotions` row as priceFor uses it; null for a row that cannot be trusted (it is then ignored) */
 export function rowToPromotion(row: unknown): Promotion | null {
   const r = rowSchema.safeParse(row);

@@ -6,9 +6,8 @@ import { requireCan } from "@/lib/auth/session";
 import { getBusiness } from "@/lib/businessFacts";
 import { SLOT_LABEL, isSlot } from "@/lib/deliveries/plan";
 import { type DeliveryNoteData, deliveryNotePdf } from "@/lib/pdf/delivery";
-import { BUCKET } from "@/lib/production/photos";
+import { readWorkFile } from "@/lib/server/privileged/workFiles";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const missing = (t: T) => new Response(t("Livraison introuvable."), { status: 404 });
@@ -32,11 +31,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   ]);
   // the mirrors in this delivery; with none picked (an order typed with no mirror line), everything that isn't a fee
   const lines = (items ?? []).filter((i) => (ids.length ? ids.includes(i.id) : i.kind !== "delivery" && i.kind !== "install"));
-  let png: Buffer | null = null;
-  if (d.signature_path) {
-    const { data } = await supabaseService().storage.from(BUCKET).download(d.signature_path);
-    png = data ? Buffer.from(await data.arrayBuffer()) : null;
-  }
+  const png = d.signature_path ? await readWorkFile(d.signature_path) : null;
   const note: DeliveryNoteData = {
     number: o.number, issuedOn: todayLocal(), mode: d.mode, plannedOn: d.planned_on,
     slot: isSlot(d.slot) ? SLOT_LABEL[d.slot] : null, install: d.install, courier: d.courier, tracking: d.tracking,

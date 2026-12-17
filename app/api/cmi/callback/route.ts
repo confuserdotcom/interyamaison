@@ -1,5 +1,6 @@
 import { CMI_ANSWER, cmiConfig, readCmiCallback } from "@/lib/payments/cmi";
-import { supabaseService } from "@/lib/supabase/service";
+import { recordAtelierCardPayment } from "@/lib/server/privileged/cardPayments";
+import { logService } from "@/lib/server/privileged/serviceLog";
 
 const text = (s: string, status = 200) => new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
@@ -20,9 +21,8 @@ export async function POST(req: Request) {
     return text(CMI_ANSWER.refuse, 400);
   }
   const r = readCmiCallback(cfg, body);
-  const sb = supabaseService();
   const log = (ok: boolean, detail: Record<string, string>, externalId?: string) =>
-    sb.from("integration_events").insert({ service: "cmi", direction: "in", kind: "payment", ok, external_id: externalId ?? null, detail });
+    logService({ service: "cmi", direction: "in", kind: "payment", ok, external_id: externalId ?? null, detail });
 
   if (r.kind === "bad_signature") {
     await log(false, { reason: "bad_signature", oid: String(body.oid ?? "").slice(0, 64) });
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     await log(false, { reason: "declined", oid: r.oid, code: String(body.ProcReturnCode ?? "").slice(0, 8), message: String(body.ErrMsg ?? "").slice(0, 200) });
     return text(CMI_ANSWER.ack);
   }
-  const { data, error } = await sb.rpc("record_cmi_payment", { p_oid: r.oid, p_amount: r.amountC, p_external_id: r.transId });
+  const { data, error } = await recordAtelierCardPayment(r);
   if (error) {
     await log(false, { reason: error.message, oid: r.oid, amount_c: String(r.amountC), trans: r.transId });
     return text(CMI_ANSWER.refuse);

@@ -1,6 +1,9 @@
 import "server-only";
 import { waDigits, whatsappSender } from "@/lib/integrations/whatsapp";
-import { supabaseService } from "@/lib/supabase/service";
+import { automationEnabled } from "@/lib/server/privileged/automations";
+import { logService } from "@/lib/server/privileged/serviceLog";
+import { noteOnOrder, noteOnRequest } from "@/lib/server/privileged/timeline";
+import { noteWhatsAppSent, whatsappWindow } from "@/lib/server/privileged/whatsapp";
 import { planSend } from "./policy";
 
 /**
@@ -15,30 +18,26 @@ export async function sendWhatsApp(p: {
 }): Promise<{ sent: boolean; id?: string; mode?: "text" | "template" }> {
   const wa = whatsappSender();
   if (!wa) return { sent: false };
-  const svc = supabaseService();
   const now = p.now ?? new Date();
   try {
-    const [{ data: until }, { data: t }] = await Promise.all([
-      svc.rpc("whatsapp_window", { p_phone: p.phone, p_now: now.toISOString() }),
-      svc.from("automations").select("enabled").eq("id", "wa_templates").maybeSingle(),
-    ]);
-    const plan = planSend({ windowUntil: (until as string | null) ?? null, now, templatesOn: !!t?.enabled, template: p.template });
+    const [windowUntil, templatesOn] = await Promise.all([whatsappWindow(p.phone, now), automationEnabled("wa_templates")]);
+    const plan = planSend({ windowUntil, now, templatesOn: !!templatesOn, template: p.template });
     if (plan.mode === "none") return { sent: false };
     const to = waDigits(p.phone);
     const { id } = plan.mode === "text"
       ? await wa.text({ to, text: p.text })
       : await wa.template({ to, name: plan.name, lang: p.lang === "en" ? "en" : "fr", params: plan.params });
-    await svc.from("integration_events").insert({ service: "whatsapp", direction: "out", kind: plan.mode, ok: true, external_id: id, detail: { to: p.phone } });
-    await svc.from("whatsapp_contacts").update({ last_out_at: now.toISOString() }).eq("phone", p.phone);
+    await logService({ service: "whatsapp", direction: "out", kind: plan.mode, ok: true, external_id: id, detail: { to: p.phone } });
+    await noteWhatsAppSent(p.phone, now);
     const meta = { channel: "whatsapp", auto: !p.by, wamid: id, mode: plan.mode };
     if ("request" in p.on) {
-      await svc.from("request_events").insert({ request_id: p.on.request, actor: p.by ?? null, kind: p.by ? "whatsapp" : "auto_reply", body: p.text, meta });
+      await noteOnRequest({ request_id: p.on.request, actor: p.by ?? null, kind: p.by ? "whatsapp" : "auto_reply", body: p.text, meta });
     } else {
-      await svc.from("order_events").insert({ order_id: p.on.order, actor: p.by ?? null, kind: "whatsapp", body: p.text, meta });
+      await noteOnOrder({ order_id: p.on.order, actor: p.by ?? null, kind: "whatsapp", body: p.text, meta });
     }
     return { sent: true, id, mode: plan.mode };
   } catch (e) {
-    await svc.from("integration_events").insert({ service: "whatsapp", direction: "out", kind: "send", ok: false, detail: { to: p.phone, message: String(e).slice(0, 500) } });
+    await logService({ service: "whatsapp", direction: "out", kind: "send", ok: false, detail: { to: p.phone, message: String(e).slice(0, 500) } });
     return { sent: false };
   }
 }
