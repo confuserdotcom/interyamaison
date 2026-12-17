@@ -4,7 +4,10 @@ import { mad as madRaw } from "./shop/order";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { Promotion } from "./shop/promotions";
 import { DEFAULT_SETTINGS } from "./shop/settings";
-import { categoryFacts, categoryMeta, categorySeo, createSeo, deliverySentence, photoSeo, productDescription, productTitle } from "./seoCopy";
+import { categoryFacts, categoryMeta, categorySeo, createSeo, deliverySentence, pageSeo, photoSeo, productDescription, productTitle } from "./seoCopy";
+import { legalDocIds } from "./legal";
+import { pageIds } from "./pages";
+import { roomSlugs } from "./roomPages";
 import { locales } from "./site";
 
 const mad = (n: number, lang = "fr") => madRaw(n, lang).replace(/ DH$/, "\u00a0DH");
@@ -56,25 +59,57 @@ describe("category pages (CON-283)", () => {
   });
 });
 
-describe("product pages (CON-283)", () => {
+describe("product pages (CON-283, CON-285)", () => {
   for (const p of SEED_PRODUCTS) for (const lang of locales) {
-    it(`${p.slug} ${lang}: the title leads with the kind and ends in Oujda, the description runs 120–155`, () => {
+    it(`${p.slug} ${lang}: a 45–60 title that leads with the kind and ends in Oujda, a 120–155 description`, () => {
       const t = productTitle(p, lang);
       expect(t.startsWith(`${p.kind[lang]} ${p.name}`)).toBe(true);
-      expect(t).toMatch(/, Oujda( \| Interya)?$/);
-      expect(t.length).toBeGreaterThanOrEqual(30);
+      expect(t).toMatch(/, (fait à |made in )?Oujda( \| Interya)?$/);
+      expect(t, t).toSatisfy(titleOk);
       const d = productDescription(p, lowestPrice(priced(p)).unit, lang);
-      expect(d, d).toSatisfy((x: string) => x.length <= 155 && x.length >= Math.min(120, p.description[lang].length));
+      expect(d, d).toSatisfy(descOk);
     });
   }
 
-  it("adds the from price and lead time to a short text, and cuts a long one on a word", () => {
+  it("says made in Oujda when the title is short, and drops the brand before going past 60", () => {
+    const base = { finishes: undefined, variants: [{ label: { fr: "60 × 80 cm", en: "60 × 80 cm" } }] };
+    const short = { ...base, name: "Bab", kind: { fr: "Tableau", en: "Painting" } } as Parameters<typeof productTitle>[0];
+    expect(productTitle(short, "fr")).toBe("Tableau Bab — 60 × 80 cm, fait à Oujda | Interya");
+    expect(productTitle(short, "en")).toBe("Painting Bab — 60 × 80 cm, made in Oujda | Interya");
+    const long = { ...short, name: "Grande composition murale" };
+    expect(productTitle(long, "fr")).toBe("Tableau Grande composition murale — 60 × 80 cm, Oujda");
+  });
+
+  it("adds the from price and lead time to a short text, then where to ask, and cuts a long one on a word", () => {
     const p = { description: { fr: "Court.", en: "Short." }, leadDays: [3, 5] as [number, number] };
-    expect(productDescription(p, 1200, "fr")).toBe(`Court. Dès ${mad(1200)}, fabriqué à Oujda en 3 à 5 jours, livré dans tout le Maroc.`);
+    expect(productDescription(p, 1200, "fr")).toBe(`Court. Dès ${mad(1200)}, fabriqué à Oujda en 3 à 5 jours, livré dans tout le Maroc. Une question ? L’atelier vous répond sur WhatsApp.`);
+    const enough = { ...p, description: { fr: "x".repeat(60), en: "x".repeat(60) } };
+    expect(productDescription(enough, 1200, "fr")).not.toContain("WhatsApp");
     const long = { ...p, description: { fr: "mot ".repeat(60).trim(), en: "word ".repeat(60).trim() } };
     const cut = productDescription(long, 1200, "en");
     expect(cut.length).toBeLessThanOrEqual(155);
     expect(cut.endsWith("word…")).toBe(true);
+  });
+});
+
+describe("every other indexable page (CON-285)", () => {
+  const all = Object.entries(pageSeo).flatMap(([id, c]) => locales.map((lang) => ({ id, lang, ...c[lang] })));
+  for (const { id, lang, title, description } of all) {
+    it(`${id} ${lang}: a 45–60 title that names Interya, a 120–155 description`, () => {
+      expect(title, title).toSatisfy(titleOk);
+      expect(title).toContain("Interya");
+      expect(description, description).toSatisfy(descOk);
+    });
+  }
+
+  it("covers every content page, room page and legal page", () => {
+    for (const id of [...pageIds, ...roomSlugs, ...legalDocIds, "catalogue", "conseil", "configurateur", "pieces", "realisations", "journal"]) expect(pageSeo).toHaveProperty([id]);
+  });
+
+  it("gives every page its own title and description, across both languages", () => {
+    const titles = [...all.map((x) => x.title), ...CATEGORIES.flatMap((c) => locales.map((l) => categoryMeta(c.id, l).title)), ...locales.flatMap((l) => [createSeo[l].title, photoSeo[l].title])];
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(new Set(all.map((x) => x.description)).size).toBe(all.length);
   });
 });
 

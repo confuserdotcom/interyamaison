@@ -29,6 +29,7 @@ Each finding names the issue or PR that fixes it. Search Console and Bing Webmas
 | 5 | The sitemap lists `SEED_PRODUCTS`, the built-in test catalogue, not the live one | Once the real catalogue is in (CON-167), a product sold only in the database never reaches the sitemap, and a test product that is no longer sold stays in it | Fixed in CON-284: the live catalogue, and `productOffers` prices with `priceFor` |
 | 6 | The `Offer` price on a product page is the list price (`v.price`). The page shows the promotion price while one runs | Google flags a price that differs from the page ("price mismatch"), and the rich result shows the wrong price | Fixed in CON-284: the live catalogue, and `productOffers` prices with `priceFor` |
 | 7 | Core Web Vitals are not measured from the field yet | Speed is a ranking signal on phones | CON-62 (two-week studio baselines) covers the studio. Lighthouse runs per page are part of CON-283's check |
+| 8 | The other pages (catalogue, `/conseil`, configurator, `/pieces` and each room, the content pages, the legal pages) and a few products had titles of 16 to 44 characters and descriptions of 65 to 119 | Short titles and descriptions waste the space search results give, and the result shows less of what the page offers | Fixed in CON-285: `pageSeo` in `lib/seoCopy.ts`, unit tests on every page and product, and `npm run e2e:seo-copy` reads every page in the sitemap. The legal pages stay indexed, so they follow the same lengths |
 
 ## Search terms and the page that should answer each
 

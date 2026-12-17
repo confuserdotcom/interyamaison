@@ -180,10 +180,9 @@ export const SEED_ARTICLES: Article[] = [
   },
 ];
 
-export const journalCopy: Record<Locale, { title: string; description: string; h1: string; lede: string; read: string; back: string; roomLink: string }> = {
+export const journalCopy: Record<Locale, { title: string; h1: string; lede: string; read: string; back: string; roomLink: string }> = {
   fr: {
     title: "Le journal des idées",
-    description: "Conseils de l’atelier Interya : hauteur d’un miroir, éclairage, choix des formes et des cadres, pièce par pièce.",
     h1: "Le journal des idées",
     lede: "Des réponses courtes aux questions qu’on nous pose à l’atelier : hauteurs, lumière, formes, cadres.",
     read: "Lire",
@@ -192,7 +191,6 @@ export const journalCopy: Record<Locale, { title: string; description: string; h
   },
   en: {
     title: "The ideas journal",
-    description: "Advice from the Interya workshop: mirror heights, lighting, choosing shapes and frames, room by room.",
     h1: "The ideas journal",
     lede: "Short answers to the questions we are asked at the workshop: heights, light, shapes, frames.",
     read: "Read",

@@ -1,7 +1,9 @@
 // What buyers and answer engines read on the category, product, "create" and "photo" pages
 // (CON-283): titles of 45 to 60 characters (products: kind first, Oujda last), descriptions
 // of 120 to 155, the "essentials" text with the from price, and questions that open by keyboard
-// and are FAQPage data. Also: 44 px targets on phone and no sideways scroll.
+// and are FAQPage data. Also: 44 px targets on phone and no sideways scroll. Then every other
+// address in the sitemap in this language, read as a search engine does (CON-285): the same
+// lengths on each page that is not noindex.
 //   node scripts/e2e/seo-copy.mjs http://localhost:3112 1440 900 fr
 import { checker, open, sleep } from "./browser.mjs";
 
@@ -49,6 +51,22 @@ try {
   const m = await meta();
   check(new RegExp(`^${fr ? "Miroir organique" : "Organic mirror"} Sable — .+, Oujda( \\| Interya)?$`).test(m.title), `${tag} product: title leads with the kind and ends in Oujda (${m.title})`);
   check(m.desc.length >= 120 && m.desc.length <= 155, `${tag} product: description ${m.desc.length} characters`);
+
+  // every page in the sitemap, without a browser: once per language is enough
+  if (!phone) {
+    const decode = (x) => x.replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&nbsp;|&#160;/g, "\u00a0");
+    const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
+    const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((x) => new URL(x[1]).pathname).filter((x) => x.startsWith(`/${lang}/`));
+    const short = [];
+    for (const path of paths) {
+      const html = await (await fetch(base + path)).text();
+      if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
+      const title = decode(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "");
+      const desc = decode(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "");
+      if (title.length < 45 || title.length > 60 || desc.length < 120 || desc.length > 155) short.push(`${path} (${title.length}/${desc.length})`);
+    }
+    check(paths.length > 20 && short.length === 0, `${tag} sitemap: ${paths.length} pages, every title 45–60 and description 120–155${short.length ? `; not: ${short.join(", ")}` : ""}`);
+  }
 } finally {
   await b.close();
 }

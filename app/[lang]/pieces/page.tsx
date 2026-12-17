@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { RoomIndex } from "@/components/RoomPages";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { roomPages } from "@/lib/roomPages";
 import { seoMeta } from "@/lib/seo";
+import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -15,8 +15,7 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!locales.includes(lang as Locale)) return {};
-  const c = roomPages[lang as Locale].index;
-  return seoMeta({ lang: lang as Locale, path: "/pieces", title: `${c.title} — Interya`, description: c.description });
+  return seoMeta({ lang: lang as Locale, path: "/pieces", ...pageSeo.pieces[lang as Locale] });
 }
 
 export default async function Page({ params }: Props) {

@@ -5,6 +5,7 @@ import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { type RoomSlug, roomPages, roomSlugs } from "@/lib/roomPages";
 import { roomSharePhoto, seoMeta } from "@/lib/seo";
+import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
 import { breadcrumbLd, ldJson } from "@/lib/ld";
 
@@ -19,12 +20,10 @@ const known = (lang: string, room: string) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, room } = await params;
   if (!known(lang, room)) return {};
-  const c = roomPages[lang as Locale].rooms[room as RoomSlug];
   return seoMeta({
     lang: lang as Locale,
     path: `/pieces/${room}`,
-    title: `${c.title} — Interya`,
-    description: c.description,
+    ...pageSeo[room as RoomSlug][lang as Locale],
     photo: roomSharePhoto(room as RoomSlug),
   });
 }

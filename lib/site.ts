@@ -70,8 +70,6 @@ const fr = {
     open3d: "Voir ce miroir en 3D",
   },
   studio: {
-    title: "Configurateur 3D — Interya",
-    description: "Composez votre miroir en 3D et placez-le dans une salle de bain, un salon, un bureau ou un salon de coiffure. Forme, dimensions, cadre, verre, LED.",
     h1: "Votre miroir, à vos mesures",
     groups: { place: "Le lieu", shape: "Forme et taille", finish: "Cadre et verre", light: "Éclairage", position: "Emplacement", people: "Moi devant" },
     room: "Pièce",
@@ -267,8 +265,6 @@ const en: typeof fr = {
     open3d: "See this mirror in 3D",
   },
   studio: {
-    title: "3D configurator — Interya",
-    description: "Compose your mirror in 3D and place it in a bathroom, a living room, an office or a hair salon. Shape, size, frame, glass, LED.",
     h1: "Your mirror, to your measurements",
     groups: { place: "The place", shape: "Shape and size", finish: "Frame and glass", light: "Lighting", position: "Position", people: "Me in front of it" },
     room: "Room",

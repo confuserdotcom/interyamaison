@@ -30,7 +30,6 @@ export const galleryCopy = {
     catalogue: "Voir le catalogue",
     create: "Créer en 3D",
     alt: "Une pièce de l'atelier Interya chez un client",
-    description: "Miroirs et pièces faits main à Oujda, photographiés chez nos clients avec leur accord.",
   },
   en: {
     nav: "Our work",
@@ -40,6 +39,5 @@ export const galleryCopy = {
     catalogue: "See the catalogue",
     create: "Design in 3D",
     alt: "A piece from the Interya workshop in a client's home",
-    description: "Mirrors and pieces handmade in Oujda, photographed in our clients' homes with their agreement.",
   },
 } as const;
