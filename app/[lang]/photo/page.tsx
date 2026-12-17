@@ -6,13 +6,15 @@ import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { shopCopy } from "@/lib/shop/copy";
 import { seoMeta } from "@/lib/seo";
+import { photoSeo } from "@/lib/seoCopy";
+import { FaqBlock } from "@/components/site/FaqBlock";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   const l = isLocale(lang) ? lang : "fr";
-  return seoMeta({ lang: l, path: "/photo", title: `${shopCopy[l].photo.title} — Interya`, description: shopCopy[l].photo.lede });
+  return seoMeta({ lang: l, path: "/photo", title: photoSeo[l].title, description: photoSeo[l].description });
 }
 
 export default async function Page({ params }: Props) {
@@ -30,6 +32,8 @@ export default async function Page({ params }: Props) {
         </header>
         <PhotoTool lang={lang} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je vous envoie une photo d’une pièce que j’aimerais :" : "Hello, here is a photo of a piece I would like:")} />
       </div>
+      {/* how it works, and its questions, in words search and answer engines read (CON-283) */}
+      <FaqBlock heading={lang === "fr" ? "Comment ça marche" : "How it works"} label={lang === "fr" ? "Comment ça marche et questions" : "How it works and questions"} about={[photoSeo[lang].about]} faq={photoSeo[lang].faq} />
     </Shell>
   );
 }

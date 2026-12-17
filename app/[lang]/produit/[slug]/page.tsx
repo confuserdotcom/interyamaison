@@ -15,11 +15,12 @@ import { shopCopy } from "@/lib/shop/copy";
 import { getProduct, getProducts, getPromotions, getReviews, getShopSettings } from "@/lib/shop/data";
 import { galleryFor } from "@/lib/shop/images";
 import { mad } from "@/lib/shop/order";
-import { priced, studioQuery } from "@/lib/shop/pricing";
+import { lowestPrice, priced, studioQuery } from "@/lib/shop/pricing";
 import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbLd, ldJson, productOffers } from "@/lib/ld";
 import { seoMeta } from "@/lib/seo";
+import { productDescription, productTitle } from "@/lib/seoCopy";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -33,8 +34,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct(slug);
   if (!p) return {};
   const im = p.images[0];
+  // what buyers type leads the title; a short text gets the from price and lead time (CON-283)
+  const promotions = await getPromotions();
+  const from = lowestPrice(priced(p), undefined, promotions.length ? { promotions, now: new Date() } : undefined).unit;
   return seoMeta({
-    lang: l, path: `/produit/${p.slug}`, title: `${p.name} — ${p.kind[l]} | Interya`, description: p.description[l],
+    lang: l, path: `/produit/${p.slug}`, title: productTitle(p, l), description: productDescription(p, from, l),
     photo: { src: im.src, w: im.w, h: im.h, alt: im.alt },
   });
 }
