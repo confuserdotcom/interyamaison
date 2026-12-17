@@ -34,7 +34,7 @@ import { type Delivery, DeliveryCard } from "./DeliveryCard";
 import { MaterialsCard } from "./MaterialsCard";
 import { type OrderInvoice, type Payable, InvoiceCard } from "./InvoiceCard";
 import { MODE_LABEL } from "@/lib/deliveries/plan";
-import { viewLinks } from "@/lib/production/photos";
+import { viewLinks } from "@/lib/server/privileged/workFiles";
 import { STEPS, STEP_LABEL, type Step } from "@/lib/production/steps";
 import { ORDER_STAGES, nextStep, orderStage } from "@/lib/orders/next";
 import { StatusStepper } from "@/components/admin/ui/StatusStepper";

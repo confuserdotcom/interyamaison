@@ -1,9 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { BUCKET } from "@/lib/production/photos";
-import { supabaseService } from "@/lib/supabase/service";
-import { GALLERY_BUCKET } from "./words";
+import { putPublicPhoto } from "@/lib/server/privileged/gallery";
+import { readWorkFile } from "@/lib/server/privileged/workFiles";
 
 /**
  * The public copy of a private photo: turned upright, 1600 px on the long side at most, WebP.
@@ -20,19 +19,10 @@ export async function cleanCopy(original: Buffer): Promise<{ body: Buffer; width
 
 /** reads the private original and puts its clean copy in the public bucket; null when either step fails */
 export async function putCopy(privatePath: string): Promise<{ path: string; width: number; height: number } | null> {
-  const sb = supabaseService();
-  const { data: file, error } = await sb.storage.from(BUCKET).download(privatePath);
-  if (error || !file) return null;
-  const copy = await cleanCopy(Buffer.from(await file.arrayBuffer())).catch(() => null);
+  const original = await readWorkFile(privatePath);
+  if (!original) return null;
+  const copy = await cleanCopy(original).catch(() => null);
   if (!copy) return null;
   const path = `${randomUUID()}.webp`;
-  const up = await sb.storage.from(GALLERY_BUCKET).upload(path, copy.body, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
-  return up.error ? null : { path, width: copy.width, height: copy.height };
-}
-
-/** removes public copies; a file already gone is fine */
-export async function dropCopies(paths: string[]): Promise<void> {
-  const ok = paths.filter((p) => /^[0-9a-f-]{36}\.webp$/.test(p));
-  if (!ok.length) return;
-  await supabaseService().storage.from(GALLERY_BUCKET).remove(ok).catch(() => undefined);
+  return (await putPublicPhoto(path, copy.body)) ? { path, width: copy.width, height: copy.height } : null;
 }

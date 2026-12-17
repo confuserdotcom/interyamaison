@@ -10,7 +10,7 @@ import { emailSender } from "@/lib/integrations/email";
 import { OUTCOME, STATUS, type Outcome, type Status } from "@/lib/requests/labels";
 import { textToHtml } from "@/lib/requests/templates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { logEmail } from "@/lib/server/privileged/serviceLog";
 
 export type ActState = { seq: number; ok?: string; error?: string };
 
@@ -78,15 +78,13 @@ export async function sendEmail(_: ActState, f: FormData): Promise<ActState> {
   if (!subject || !body) return { seq, error: fr("Écrivez un objet et un message.") };
   const sender = emailSender();
   if (!sender) return { seq, error: fr("Les e-mails ne sont pas encore branchés sur ce site.") };
-  const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
-    supabaseService().from("integration_events").insert({ service: "email", direction: "out", kind: "reply", ...row });
   try {
     // the client's answer lands in the atelier's usual inbox
     const { email: replyTo } = await getBusiness();
     const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo });
-    await log({ ok: true, external_id: id, detail: { request: x.r.number, by: me.id } });
+    await logEmail({ kind: "reply", ok: true, external_id: id, detail: { request: x.r.number, by: me.id } });
   } catch (e) {
-    await log({ ok: false, detail: { request: x.r.number, message: String(e).slice(0, 500) } });
+    await logEmail({ kind: "reply", ok: false, detail: { request: x.r.number, message: String(e).slice(0, 500) } });
     return { seq, error: fr("L'e-mail n'est pas parti. Le détail est dans Réglages, Services externes.") };
   }
   const { error } = await x.sb.from("request_events").insert({ request_id: x.r.id, kind: "email", body: `${subject}\n\n${body}`.slice(0, 4000) });

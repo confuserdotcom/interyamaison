@@ -58,6 +58,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:catalogue-down` | Cart and checkout when the catalogue cannot be read (CON-279): lines kept, no price, nothing marked gone, "try again" and WhatsApp. Needs its own build against a database that does not answer: `rm -rf .next` first (a cached catalogue hides the failure), then `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build` and `npx next start -p 3112` with the same two variables |
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |

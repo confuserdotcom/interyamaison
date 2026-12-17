@@ -2,10 +2,10 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
 import { type Product, SEED_PRODUCTS } from "./catalog";
-import { supabaseService } from "@/lib/supabase/service";
+import { promotionsByCode } from "@/lib/server/privileged/promotions";
 import { withPlaceholder } from "./images";
 import { cleanOff } from "./options";
-import { type Promotion, normCode, rowToPromotion } from "./promotions";
+import { PROMO_COLUMNS, type Promotion, normCode, rowToPromotion } from "./promotions";
 import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
 
 export type Review = { author: string; city: string | null; rating: number; body: string; product: string | null; photo: string | null };
@@ -38,14 +38,24 @@ const productsFromDb = unstable_cache(
   { tags: ["shop"], revalidate: 600 },
 );
 
-/** the live catalogue, or the built-in test catalogue when the database has none */
-export async function getProducts(): Promise<Product[]> {
+/**
+ * The catalogue, and whether it could be read. `unreadable` means the database did not answer and
+ * nothing was cached: the test catalogue stands in for browsing, but a real product missing from
+ * it is not "no longer sold", so the cart and the checkout must not judge lines by it (CON-279).
+ * A database that is not set up, or holds no product, is not unreadable: then the test catalogue is the shop.
+ */
+export async function getCatalogue(): Promise<{ products: Product[]; unreadable: boolean }> {
   try {
-    return (await productsFromDb()) ?? SEED_PRODUCTS;
+    return { products: (await productsFromDb()) ?? SEED_PRODUCTS, unreadable: false };
   } catch (e) {
-    console.warn("[getProducts] using test catalogue:", e instanceof Error ? e.message : e);
-    return SEED_PRODUCTS;
+    console.warn("[getCatalogue] catalogue unreadable, using test catalogue:", e instanceof Error ? e.message : e);
+    return { products: SEED_PRODUCTS, unreadable: true };
   }
+}
+
+/** the live catalogue, or the built-in test catalogue when the database has none or does not answer */
+export async function getProducts(): Promise<Product[]> {
+  return (await getCatalogue()).products;
 }
 
 export async function getProduct(slug: string) {
@@ -74,7 +84,6 @@ export async function getShopSettings(): Promise<ShopSettings> {
   }
 }
 
-const PROMO_COLUMNS = "id, name, scope, categories, products, kind, value, starts_at, ends_at, code, active";
 const promoRows = (rows: unknown[] | null) => (rows ?? []).map(rowToPromotion).filter((p): p is Promotion => !!p);
 
 // Promotions without a code, as a visitor may see them (RLS: on, no code, not ended). Cached with
@@ -104,10 +113,7 @@ export async function getPromotions(code?: string): Promise<Promotion[]> {
       console.warn("[getPromotions] none:", e instanceof Error ? e.message : e);
       return [] as Promotion[];
     }),
-    typed && /^[A-Z0-9]{3,24}$/.test(typed) && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-      ? supabaseService().from("promotions").select(PROMO_COLUMNS).eq("code", typed).eq("active", true).abortSignal(TIMEOUT(4000))
-          .then(({ data, error }) => (error ? [] : promoRows(data)), () => [] as Promotion[])
-      : Promise.resolve([] as Promotion[]),
+    typed ? promotionsByCode(typed, TIMEOUT(4000)).then(promoRows) : [],
   ]);
   return [...open, ...coded];
 }

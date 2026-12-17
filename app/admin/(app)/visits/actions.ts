@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
-import { uploadLink } from "@/lib/production/photos";
+import { uploadLink } from "@/lib/server/privileged/workFiles";
 import { supabaseServer } from "@/lib/supabase/server";
 import { parseMeasures, parseVisit, visitRefusal } from "@/lib/visits/plan";
 import { sendVisitEmail } from "@/lib/visits/send";

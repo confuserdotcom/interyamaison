@@ -38,6 +38,7 @@ cool | Blanc froid | Cool white | 300
 
 - Group line: `# id | libellé FR | libellé EN | paramètre 3D | invisible`. The last two fields are optional.
   - `paramètre 3D`: when set, the chosen value is written into the studio link under that name, so "See it in 3D" opens with it. Write `-` for none when you need the next field.
+  - A group that shows (not `invisible`) but has no `paramètre 3D` is not drawn by the 3D view. The product still saves; the admin and `npm run catalogue:check` warn, and the product page says "Le 3D ne montre pas : …" under "Voir en 3D" (CON-169).
   - `invisible`: the choice does not show in a picture (an anti-fog film, a gift box). No picture is then asked for each of its values, and any picture serves all of them. Example: `# antifog | Anti-buée | Anti-fog | - | invisible`.
 - Value line: `id | libellé FR | libellé EN | supplément en DH | couleur | valeur 3D`.
   - The colour is optional.

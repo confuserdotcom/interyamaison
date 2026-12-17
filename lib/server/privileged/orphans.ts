@@ -4,6 +4,11 @@ import { supabaseService } from "@/lib/supabase/service";
 /** the private buckets that take uploads straight from a phone or a visitor */
 export const SWEPT = ["work", "request-files"] as const;
 
+/*
+ * The gate: only the cron calls this, after its secret was checked. It takes no path from anyone:
+ * the database names the files.
+ */
+
 /**
  * Removes uploads that no row points to, a day or more after they arrived
  * (an upload whose second step never happened: a lost connection, a closed

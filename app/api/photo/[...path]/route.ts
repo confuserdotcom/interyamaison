@@ -1,5 +1,5 @@
-import { PHOTO_BUCKET, PHOTO_PATH_RE } from "@/lib/uploads/photo";
-import { supabaseService } from "@/lib/supabase/service";
+import { signClientPhoto } from "@/lib/server/privileged/clientPhotos";
+import { PHOTO_PATH_RE } from "@/lib/uploads/photo";
 
 /**
  * A client's photo, by its site address (CON-209, ADR 0019): a redirect to a signed
@@ -12,13 +12,12 @@ const TTL = 300;
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const path = (await params).path.join("/");
   if (!PHOTO_PATH_RE.test(path)) return new Response(null, { status: 404 });
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return new Response(null, { status: 404 });
-  const { data, error } = await supabaseService().storage.from(PHOTO_BUCKET).createSignedUrl(path, TTL);
-  if (error || !data) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  const link = await signClientPhoto(path, TTL);
+  if (!link) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   return new Response(null, {
     status: 302,
     headers: {
-      Location: data.signedUrl,
+      Location: link,
       // the browser may reuse the redirect while the link it points to still works; no shared cache keeps it
       "Cache-Control": `private, max-age=${TTL - 60}`,
       "Referrer-Policy": "no-referrer",
