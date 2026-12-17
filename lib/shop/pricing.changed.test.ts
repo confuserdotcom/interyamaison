@@ -126,6 +126,17 @@ describe("the order of a changed catalogue piece", () => {
     expect(got.design).toBeUndefined();
   });
 
+  it("costs the same when it is priced again: the cart, then the checkout, then the order", () => {
+    for (const { p, q } of asSold.filter((x) => !x.f)) for (const add of [{}, ...ADDS[p.config!.type]]) {
+      const x = read(p.config!.type, changed(q, add));
+      const query = "kind" in x ? pieceToQuery(x) : toQuery(x);
+      const once = priceLine(line({ slug: p.slug, config: { type: p.config!.type, query } }), list, DEFAULT_SETTINGS)!;
+      const twice = priceLine(once, list, DEFAULT_SETTINGS)!;
+      expect([twice.unit, twice.estimate, twice.slug], `${p.slug} ${JSON.stringify(add)}`).toEqual([once.unit, once.estimate, p.slug]);
+      expect(once.unit, `${p.slug} ${JSON.stringify(add)}`).toBe(quote(p, new URLSearchParams(query)).unit);
+    }
+  });
+
   it("a mirror from nothing is priced as before", () => {
     const m = fromQuery(new URLSearchParams("s=arch&w=77&h=133&l=back"));
     expect(priceLine(line({ config: { type: "mirror", query: toQuery({ ...m, qty: 1 }) } }), list, DEFAULT_SETTINGS)!.unit).toBe(priceFor({ from: "studio", spec: { ...m, qty: 1 } }).unit);

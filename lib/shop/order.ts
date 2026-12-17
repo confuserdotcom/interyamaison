@@ -4,7 +4,7 @@ import { type PieceKind, pieceFromQuery } from "./pieces";
 import { type Finish, type Variant, finishOf } from "./catalog";
 import { type Choices, choiceLabels } from "./choices";
 import { resolveConfiguration } from "./rules";
-import { type Priced, type Quote, priceFor } from "./pricing";
+import { type Priced, type Quote, priceFor, roundDeposit } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 import { photoRef } from "@/lib/uploads/photo";
@@ -131,11 +131,19 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   const product = line.slug ? products.find((x) => x.slug === line.slug && x.active !== false && x.config?.type === line.config!.type) : null;
   if (product === undefined) return null;
   const q = priceFor({ from: "studio", spec, product, qty: 1 }, s.rates, deal);
-  // the plain product is sold as the product, with its own words; only a changed one keeps the link to it
-  if (product && !q.changed) delete rest.slug;
   const seen = design && designMatches(design, line.config.type, line.config.query) ? { design } : {};
   return { ...rest, ...seen, ...keep(q), estimate: !product || q.estimate, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
+
+/** a cart line as the cart shows it; `gone` when the catalogue no longer sells it as chosen (CON-106) */
+export type LiveLine = CartLine & { gone?: true };
+
+/**
+ * The cart's lines as priceLine sees them now. One it refuses stays in the list, marked, so the
+ * client sees which line blocks the order; its stored price must not be shown or added up.
+ */
+export const liveLines = (lines: CartLine[], products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal, lang: "fr" | "en" = "fr"): LiveLine[] =>
+  lines.map((l) => priceLine(l, products, s, deal, lang) ?? { ...l, gone: true });
 
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
 
@@ -148,7 +156,7 @@ export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Tota
   const delivery = zone.price + (fragile ? s.fragileExtra : 0);
   const total = subtotal + delivery;
   const custom = lines.some((l) => l.madeToOrder);
-  const deposit = custom ? Math.round((total * s.depositPct) / 10) * 10 : 0;
+  const deposit = custom ? roundDeposit(total, s.depositPct) : 0;
   return { subtotal, delivery, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
 }
 
