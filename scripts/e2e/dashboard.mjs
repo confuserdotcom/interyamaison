@@ -58,14 +58,16 @@ const screen = async (b, name, scope = "main") => {
 const text = async (b, sel) => String(await b.ev(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`)).replace(/[\u202f\u00a0]/g, " ");
 const login = async (b, who) => {
   await b.go(`${base}/admin/login`);
+  await b.wait(`!!document.querySelector('input[name="email"]')`, 15000);
   await b.fill('input[name="email"]', who.email);
   await b.fill('input[name="password"]', who.password);
   await b.click("[data-login]");
-  await b.wait("!location.pathname.startsWith('/admin/login')");
+  await b.wait("!location.pathname.startsWith('/admin/login')", 15000);
   if (who.totpSecret) {
+    await b.wait(`!!document.querySelector('input[name="code"]')`, 15000);
     await b.fill('input[name="code"]', await freshCode(who.totpSecret));
     await b.click("[data-verify]");
-    await b.wait("location.pathname === '/admin'");
+    await b.wait("location.pathname === '/admin'", 15000);
   }
 };
 const fetchText = (b, url) => b.ev(`fetch(${JSON.stringify(url)}, { redirect: "manual" }).then(async (r) => ({ status: r.status, type: r.headers.get("content-type") ?? "", disp: r.headers.get("content-disposition") ?? "", ...(r.type === "opaqueredirect" ? { body: "", bom: false } : await r.arrayBuffer().then((a) => { const u = new Uint8Array(a); return { bom: u[0] === 0xef && u[1] === 0xbb && u[2] === 0xbf, body: new TextDecoder().decode(u) }; })) }))`);
@@ -77,6 +79,9 @@ await login(m, team.manager);
 check(await m.wait("!!document.querySelector('[data-dashboard-link]')", 10000), `${tag} home: the manager sees "Tableau de bord"`);
 await m.click("[data-dashboard-link]");
 check(await m.wait("location.pathname === '/admin/dashboard'", 10000), `${tag} home: the link opens the dashboard`);
+// the address changes before the page has drawn (CON-256): wait for what is read below, not the address
+const drawn = "document.querySelectorAll('[data-figures] [data-stat]').length === 6 && document.querySelectorAll('[data-dash-tabs] a').length === 4 && !!document.querySelector('[data-tab-panel]')";
+check(await m.wait(drawn, 15000), `${tag} dashboard: has drawn its figures, tabs and panel`);
 check(await m.ev(`document.querySelector('.chip[aria-current="page"]')?.textContent`) === "Ce mois", `${tag} dashboard: this month by default`);
 check(await m.ev(`[...document.querySelectorAll('[data-figures] [data-stat]')].map((e) => e.dataset.stat).join()`) === "received,to-collect,confirmed,reply,late,margin", `${tag} dashboard: six figures on top`);
 check(await m.ev(`document.querySelectorAll('[data-dash-tabs] a').length`) === 4 && await m.ev(`document.querySelector('[data-dash-tabs] a[aria-current="true"]')?.getAttribute("href")`) === "/admin/dashboard?p=month&tab=sales", `${tag} dashboard: four tabs, Ventes open`);
@@ -151,21 +156,24 @@ check((await file("nope")).status === 404, `${tag} csv: an unknown tab is refuse
 
 // ---- a day with nothing on it: sentences, not empty axes
 await m.go(`${base}/admin/dashboard?p=custom&from=1990-01-01&to=1990-01-03&tab=sales`);
+await m.wait(`!!document.querySelector('[data-empty="received"]')`, 15000);
 check((await text(m, '[data-empty="received"]')).includes("Rien d'encaissé") && (await text(m, '[data-empty="requests-orders"]')).includes("Aucune demande") && await m.ev("!document.querySelector('[data-chart]')"), `${tag} empty: a sentence in place of each chart`);
 check((await text(m, '[data-stat="received"]')).includes("rien à comparer"), `${tag} empty: no made-up change`);
 await m.go(`${base}/admin/dashboard?p=custom&from=1990-01-01&to=1990-01-03&tab=sells`);
+await m.wait(`!!document.querySelector('[data-empty="sells"]')`, 15000);
 check((await text(m, '[data-empty="sells"]')).includes("Aucun miroir"), `${tag} empty: what sells says so`);
 
 // ---- each tab fits one screen on the desk (the demo note is extra, and goes with the demo data)
 if (w >= 1440) for (const name of ["sales", "sells", "speed", "stock"]) {
   await m.go(`${base}/admin/dashboard?p=year&tab=${name}`);
-  await m.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`);
+  await m.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 15000);
   const bottom = await m.ev(`(() => { const n = document.querySelector('[data-demo-note]'); const extra = n ? n.getBoundingClientRect().height + 16 : 0; return Math.round(document.querySelector('[data-tab-panel]').getBoundingClientRect().bottom + scrollY - extra); })()`);
   check(bottom <= h, `${tag} tab ${name}: fits one screen (ends at ${bottom} of ${h})`);
 }
 
 // ---- broken dates fall back to this month, saying why; chips still work
 await m.go(`${base}/admin/dashboard?p=custom&from=${D}&to=1999-01-01`);
+await m.wait("!!document.querySelector('[data-period-error]')", 15000);
 check((await text(m, "[data-period-error]")).includes("avant la date de début"), `${tag} dashboard: reversed dates are refused`);
 await m.click('.chip[href^="/admin/dashboard?p=year"]');
 check(await m.wait(`location.search === "?p=year&tab=sales" && document.querySelector('[data-period]')?.dataset.period.endsWith("-01-01/" + document.querySelector('[data-period]').dataset.period.slice(11))`, 10000), `${tag} dashboard: "Cette année" from 1 January`);
@@ -178,6 +186,8 @@ check(await m.wait(`location.search === "?p=week&tab=sales"`, 10000), `${tag} da
 // ---- staff: no dashboard, no export
 const s = await open(w, h);
 await login(s, team.staff);
+// Today streams in after the address changes (loading.tsx): the link's absence means nothing until it has
+check(await s.wait("!!document.querySelector('[data-today]')", 15000), `${tag} home: staff see Today`);
 check(!(await s.ev("!!document.querySelector('[data-dashboard-link]')")), `${tag} home: staff see no dashboard link`);
 await s.go(`${base}/admin/dashboard`);
 check(await s.wait("location.pathname === '/admin'", 10000) && (await s.ev("location.search")).includes("refuse"), `${tag} staff: the dashboard sends them home`);
