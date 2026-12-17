@@ -6,6 +6,7 @@ import { fontVars } from "@/lib/fonts";
 import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
 import { MotionLoader } from "@/components/motion/MotionLoader";
+import { PressThrough } from "@/components/motion/PressThrough";
 import { Reveal } from "@/components/motion/Reveal";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { TrackClicks } from "@/components/TrackClicks";
@@ -44,6 +45,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <ArchDefs />
         <ViewTransition default="page">{children}</ViewTransition>
         <MotionLoader />
+        <PressThrough />
         <Reveal />
         <Analytics />
         <TrackClicks />
