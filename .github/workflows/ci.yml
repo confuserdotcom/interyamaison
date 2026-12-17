@@ -74,7 +74,8 @@ jobs:
   db:
     name: database e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 28-36 min on main in December 2026; e2e:dashboard adds about 6 (CON-256), and 40 cut it off
+    timeout-minutes: 55
     env:
       # room sets from the cache, never the live storage (see the "check" job, CON-259)
       NEXT_PUBLIC_ROOMS_BASE: /rooms/
@@ -154,6 +155,9 @@ jobs:
           # Today, Orders, one order, Quotes and Settings at both sizes: an admin page broken by a pull
           # request fails here, not in the nightly run the next morning (CON-214). About a minute.
           npm run e2e:admin-smoke
+          # the manager's dashboard at both sizes: six figures, four tabs, a day of its own, the CSV, and
+          # staff kept out. It failed 23 checks with nothing to report it while it ran only by hand (CON-256).
+          npm run e2e:dashboard
       # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
       - uses: actions/upload-artifact@v4
         if: always()
