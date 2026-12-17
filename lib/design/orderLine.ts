@@ -4,6 +4,23 @@
 import { type DesignDocument, type MirrorPiece, mirrorSpecOf, parseDocument, toAddress } from "./document";
 import { fromQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
+import { type Product, finishOf } from "@/lib/shop/catalog";
+import { productLineText } from "@/lib/shop/order";
+import type { Quote } from "@/lib/shop/pricing";
+
+/**
+ * What a cart line says about a catalogue piece placed in the studio: product, size, finish and the
+ * option choices it was priced with (CON-160). Without the choices the cart would reprice it with each
+ * group's first value, and the client would see one price in the studio and another in the cart.
+ * `q` is the studio quote of the piece (priceFor with the product), never an estimate.
+ */
+export function catalogueLine(p: Product, q: Pick<Quote, "variant" | "finish" | "choices">, lang: "fr" | "en") {
+  const v = p.variants.find((x) => x.id === q.variant)!;
+  // finishOf, as the cart reads it back: a neon colour off the preset list is still this product's finish
+  const f = finishOf(p, q.finish);
+  const choices = q.choices && Object.keys(q.choices).length ? { choices: q.choices } : {};
+  return { kind: "product" as const, slug: p.slug, variant: v.id, finish: f?.id, ...choices, ...productLineText(p, v, f, lang, q.choices) };
+}
 
 /** more than four pieces with the longest outlines need; a design over it is left out, the order still goes through */
 export const MAX_DESIGN_CHARS = 20_000;
