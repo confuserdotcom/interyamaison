@@ -1,6 +1,6 @@
 "use client";
 
-import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Bloom, EffectComposer, LUT, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { LookupTexture, ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
@@ -15,10 +15,12 @@ import { gradeAt, lutData } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { type MirrorSpec, placement, spots } from "@/lib/mirror";
 import { type FlatReason } from "@/lib/analytics/studioPerf";
+import { drawnReflections } from "./MirrorGlass";
 import { fieldStats } from "./fieldStats";
-import { EXPORT_QUALITY, QUALITY, type Quality, START_TIER, reflectorSize, stepDown, stepUp } from "@/lib/quality";
+import { EXPORT_QUALITY, QUALITY, type Quality, START_TIER, reflectorSize } from "@/lib/quality";
 import { type Network, roomSetUrl } from "@/lib/roomSet";
 import { readDevice, startTier } from "@/lib/deviceTier";
+import { FrameRate } from "@/lib/frameRate";
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, type Look, POST, capture } from "./exportImage";
@@ -95,7 +97,7 @@ function useWallDrag(start: () => { x: number; y: number }, onPlace: Place, onEn
 }
 
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, resolution, hold }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number; hold: boolean }) {
+function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
   const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
   const at = spots(spec);
   const hand = useWallDrag(() => ({ x: spec.x, y: spec.y }), onPlace, (moved, dir, hx) => {
@@ -107,7 +109,7 @@ function MirrorRow({ spec, view, onPlace, resolution, hold }: { spec: MirrorSpec
   return (
     <group {...hand}>
       {at.map((p, i) => (
-        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} holdReflection={hold} />
+        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} />
       ))}
     </group>
   );
@@ -138,14 +140,14 @@ const STILL: Kick = { id: 0, push: 0 };
  * A piece on the wall that is not in hand: drawn as it is, with no hand on it. A tap (not a
  * drag, which turns the room) puts it in hand.
  */
-function OtherOnWall({ o, view, resolution, hold, onPick }: { o: OtherView; view: View; resolution: number; hold: boolean; onPick: () => void }) {
+function OtherOnWall({ o, view, resolution, onPick }: { o: OtherView; view: View; resolution: number; onPick: () => void }) {
   const pick = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(); };
   if (o.mirror) {
     const m = o.mirror, d = daylight(view.hour);
     return (
       <group onClick={pick}>
         {spots(m).map((p, i) => (
-          <MirrorModel key={i} spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} holdReflection={hold} />
+          <MirrorModel key={i} spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} />
         ))}
       </group>
     );
@@ -348,10 +350,21 @@ function Budget({ tier }: { tier: number }) {
     const w = window as unknown as { __studioCost?: () => object };
     w.__studioCost = () => {
       const { render, memory } = get().gl.info;
-      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries };
+      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, reflections: drawnReflections.n };
     };
     return () => { delete w.__studioCost; };
   }, [get, tier]);
+  return null;
+}
+
+/** Moves the quality step with the frame rate (lib/frameRate.ts). Paused while the image to download is made. */
+function StepMonitor({ tier, paused, onStep }: { tier: number; paused: boolean; onStep: (tier: number) => void }) {
+  const rate = useRef<FrameRate | null>(null);
+  useFrame(() => {
+    if (paused) return;
+    const next = (rate.current ??= new FrameRate(QUALITY.length - 1)).frame(performance.now(), tier);
+    if (next !== tier) onStep(next);
+  });
   return null;
 }
 
@@ -609,7 +622,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       >
         <RoomSize.Provider value={roomM}>
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
-        {!pinned && <PerformanceMonitor onDecline={() => { if (!high) setTier(stepDown); }} onIncline={() => setTier(stepUp)} flipflops={3} onFallback={() => setTier(0)} />}
+        {!pinned && <StepMonitor tier={tier} paused={high} onStep={setTier} />}
         <color attach="background" args={[wallHex(spec.wall)]} />
         <Lens />
         {/* a bare room, or a room without a baked set, has no set to wait for */}
@@ -654,12 +667,12 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </group>
         {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
           <>
-            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} hold={q.reflectStatic} />
+            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
             <Shots spec={spec} close={close} eye={eye} />
           </>
         )}
         {others.map((o) => (
-          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} hold={q.reflectStatic} onPick={() => onPick?.(o.index)} />
+          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} onPick={() => onPick?.(o.index)} />
         ))}
         <ViewMove aim={aim} box={focus} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />

@@ -102,8 +102,6 @@ type Props = {
   night?: number;
   kick: Kick;
   resolution: number;
-  /** keep the reflection still while the camera moves (lib/quality.ts reflectStatic) */
-  holdReflection?: boolean;
 };
 
 /** m from the wall to the panel's face: just behind the glass, which sits on it (CON-71) */
@@ -113,7 +111,7 @@ const LINE_WIDTH = 0.008, LINE_DEPTH = FRAME_DEPTH * 0.7;
 /** an open frame's spacer (CON-84): a small bar from the glass's edge to the frame, m */
 const SPACER = 0.012;
 
-export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution, holdReflection = false }: Props) {
+export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution }: Props) {
   const h = spec.height / 100;
   const pivot = useRef<THREE.Group>(null);
   const mist = useRef<THREE.MeshBasicMaterial>(null);
@@ -312,7 +310,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           )}
 
           <mesh geometry={spec.bevel ? geo.face : geo.pane} position={[0, 0, glassZ]}>
-            <MirrorGlass resolution={resolution} color={TINT[spec.glass]} hold={holdReflection} />
+            <MirrorGlass resolution={resolution} color={TINT[spec.glass]} />
           </mesh>
 
           {/* the chamfer: the glass drops towards its edge and catches the light at an angle */}
