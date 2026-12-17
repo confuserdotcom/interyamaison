@@ -74,7 +74,8 @@ jobs:
   db:
     name: database e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # 28-36 min on main in December 2026; e2e:dashboard adds about 6 (CON-256), and 40 cut it off
+    timeout-minutes: 55
     env:
       # room sets from the cache, never the live storage (see the "check" job, CON-259)
       NEXT_PUBLIC_ROOMS_BASE: /rooms/
