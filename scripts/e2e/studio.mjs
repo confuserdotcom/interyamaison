@@ -12,8 +12,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checker, open, sleep } from "./browser.mjs";
 
-// where the room sets are served from: the site, or storage (lib/roomFiles.json, ADR 0003)
-const ROOMS = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "lib", "roomFiles.json"), "utf8")).base;
+// where the room sets are served from: the site, or storage (lib/roomFiles.json, ADR 0003).
+// A build made with NEXT_PUBLIC_ROOMS_BASE (CI, and local tests: CON-259) serves them from there
+// instead, so they are not downloaded from the live storage on every run.
+function roomsOverride() {
+  if (process.env.NEXT_PUBLIC_ROOMS_BASE) return process.env.NEXT_PUBLIC_ROOMS_BASE;
+  try {
+    const env = readFileSync(join(import.meta.dirname, "..", "..", ".env.local"), "utf8");
+    return env.match(/^NEXT_PUBLIC_ROOMS_BASE=(\S+)/m)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+const ROOMS = roomsOverride() || JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "lib", "roomFiles.json"), "utf8")).base;
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = +W, h = +H;
@@ -73,7 +84,12 @@ for (const room of rooms) {
   check(s.sd > 8, `${room}: the picture has detail (grey spread ${s.sd.toFixed(1)})`);
   check(s.mean > 40 && s.mean < 235, `${room}: neither black nor blown out (mean ${s.mean.toFixed(0)})`);
   // the baked set came from where the manifest says, not from a stale copy elsewhere
-  const sets = await b.ev(`performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\\.(glb|hdr)(\\?|$)/.test(n) && n.includes('/${room}'))`);
+  // the set's request can land just after the view has settled on the code room: give it 5 s
+  let sets = [];
+  for (let i = 0; i < 20 && !sets.length; i++) {
+    if (i) await sleep(250);
+    sets = await b.ev(`performance.getEntriesByType('resource').map(e=>e.name).filter(n=>/\\.(glb|hdr)(\\?|$)/.test(n) && n.includes('/${room}'))`);
+  }
   const from = new URL(ROOMS, base).href;
   check(sets.length > 0 && sets.every((n) => n.startsWith(from)), `${room}: the set is downloaded from ${from} (${sets.length} file(s))`);
 }
@@ -311,6 +327,28 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   check(differ(back, tilted) > 1, `the tilted print looks different (${differ(back, tilted).toFixed(1)})`);
   await load("type=art&w=60&h=80&r=living&x=0&y=110&rot=-7");
   check(await b.ev(`${tiltField}?.value`) === "-7" || (await query()).rot === "-7", "a link with a tilt opens tilted");
+}
+// an art print shows its picture, not a blank or black rectangle (CON-248): close up on two
+// prints, the middle of the view is the picture, so two artworks must look different there
+{
+  const viewBtn = (v) => `document.querySelector('.studio-panel [data-view=${JSON.stringify(v)}]')`;
+  const closeUp = async (art) => {
+    await load(`type=art&art=${art}&w=60&h=80&frame=oak&r=living`);
+    await clickEl(tabBtn("Vue"));
+    await sleep(400);
+    await clickEl(viewBtn("fit"));
+    await b.still();
+    await b.ev("window.scrollTo(0,0)");
+    await sleep(700);
+    return shot(`art-${art}`, [0.42, 0.35, 0.16, 0.3]);
+  };
+  const boat = await closeUp("boat");
+  const said = await b.ev(`[...document.querySelectorAll('dt')].find(d=>d.textContent.trim()==="Œuvre")?.nextElementSibling?.textContent.trim()`);
+  check(said === "Voilier", `the order says the painting's name, not its key (Œuvre: ${said})`);
+  const peony = await closeUp("peony");
+  check(boat.sd > 6 && peony.sd > 6, `the print shows a picture, not one flat colour (grey spread ${boat.sd.toFixed(1)}, ${peony.sd.toFixed(1)})`);
+  check(boat.mean > 30 && peony.mean > 30, `the print is not black (mean ${boat.mean.toFixed(0)}, ${peony.mean.toFixed(0)})`);
+  check(differ(boat, peony) > 8, `two artworks look different on the wall (${differ(boat, peony).toFixed(1)})`);
 }
 // a set of mirrors: layout (row, column, grid, staggered) and the gap between them, both in the link
 {

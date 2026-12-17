@@ -22,7 +22,7 @@ export function ReceiveForm({ number, lines }: { number: string; lines: ReceiveL
     else setMsg(r);
   });
   return (
-    <section className="card stack" aria-labelledby="h-receive" data-receive>
+    <section className="card stack" aria-labelledby="h-receive" id="reception" data-receive>
       <h2 id="h-receive">{t("Réception")}</h2>
       <p className="meta">{t("Chaque quantité est préremplie avec ce qui reste attendu. Corrigez ce qui n'est pas arrivé, ou videz la case.")}</p>
       <form action={submit} className="stack-s" noValidate>
@@ -35,7 +35,7 @@ export function ReceiveForm({ number, lines }: { number: string; lines: ReceiveL
         ))}
         {msg.error && <Alert kind="bad">{t(msg.error)}</Alert>}
 
-        <div className="row"><button className="btn" disabled={pending} data-receive-save>{pending ? t("Enregistrement…") : t("Ajouter au stock")}</button></div>
+        <div className="row"><button className="btn btn-quiet" disabled={pending} data-receive-save>{pending ? t("Enregistrement…") : t("Ajouter au stock")}</button></div>
       </form>
     </section>
   );

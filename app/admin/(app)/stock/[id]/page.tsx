@@ -9,7 +9,10 @@ import { KIND_LABEL, type MaterialKind, type Unit, qtyLabel } from "@/lib/stock/
 import { MOVE_LABEL, variantLabel } from "@/lib/stock/form";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Alert } from "../../../Alert";
-import { BackLink } from "../BackLink";
+import { PencilLine, ShoppingCart } from "lucide-react";
+import { ActionMenu, type ActionMenuItem } from "@/components/admin/ui/ActionMenu";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import { StickyAction } from "@/components/admin/ui/StickyAction";
 import { MaterialForm } from "../MaterialForm";
 import { MoveForm } from "../MoveForm";
 
@@ -39,15 +42,25 @@ export default async function Material({ params, searchParams }: { params: Promi
   ]);
   const cost = ((costs.data ?? []) as { id: string; cost_c: number }[]).find((c) => c.id === id)?.cost_c ?? 0;
 
+  const buys = can(me.role, "purchasing.write");
+  const icon = (I: typeof PencilLine) => <I aria-hidden="true" strokeWidth={1.75} />;
+
+  // the one next step (CON-253, spec D13): say what came in or went out; nothing moves once archived
+  const primary = m.active ? <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} main /> : null;
+  const items: ActionMenuItem[] = [];
+  if (buys && m.active && m.supplier_id) items.push({ id: "buy", label: t("Commander"), icon: icon(ShoppingCart), href: `/admin/stock/commandes/new?fournisseur=${m.supplier_id}` });
+  if (buys) items.push({ id: "edit", label: t("Modifier"), icon: icon(PencilLine), href: "#modifier" });
+  const more = items.length ? <ActionMenu items={items} /> : null;
+  const bar = !!(primary || more);
+
   return (
     <>
-      <BackLink />
-      <header className="page-head">
-        <div>
-          <h1>{m.name}</h1>
-          <p className="meta">{t(KIND_LABEL[kind])}{m.variant ? `, ${variantLabel(kind, m.variant, t)}` : ""}{m.supplier_name ? `, ${m.supplier_name}` : ""}{!m.active ? t(", archivé") : ""}</p>
-        </div>
-      </header>
+      <PageHeader
+        crumbs={[{ label: t("Stock"), href: "/admin/stock" }]} title={m.name!}
+        subtitle={<>{t(KIND_LABEL[kind])}{m.variant ? `, ${variantLabel(kind, m.variant, t)}` : ""}{m.supplier_name ? `, ${m.supplier_name}` : ""}{!m.active ? t(", archivé") : ""}</>}
+        primary={primary} more={more} stickyOnPhone={bar}
+      />
+      {bar && <StickyAction>{primary}{more}</StickyAction>}
       {ok && <Alert kind="ok">{ok === "ajoute" ? t("Matériau ajouté.") : t("Matériau modifié.")}</Alert>}
 
       <section className="card stack" aria-labelledby="h-now">
@@ -60,7 +73,6 @@ export default async function Material({ params, searchParams }: { params: Promi
           {m.lead_days != null && <div><dt>{t("Délai fournisseur")}</dt><dd>{t.n(m.lead_days, "{n} jour", "{n} jours")}</dd></div>}
         </dl>
         {m.low && <p className="pill pill-bad" data-low-pill>{t("Sous le minimum : à commander")}</p>}
-        {m.active && <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} />}
       </section>
 
       {(held ?? []).length > 0 && (
@@ -91,8 +103,8 @@ export default async function Material({ params, searchParams }: { params: Promi
         )}
       </section>
 
-      {can(me.role, "purchasing.write") && (
-        <section className="stack" aria-labelledby="h-edit">
+      {buys && (
+        <section className="stack" aria-labelledby="h-edit" id="modifier">
           <h2 id="h-edit">{t("Modifier")}</h2>
           <MaterialForm suppliers={suppliers ?? []} v={{
             id: m.id!, version: m.version!, name: m.name!, kind, variant: m.variant ?? "", unit, cost: cost ? toInput(cost) : "",

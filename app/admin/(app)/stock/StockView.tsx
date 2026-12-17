@@ -13,7 +13,7 @@ import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, qtyLabel } from "@/lib/s
 import { variantLabel } from "@/lib/stock/form";
 import { LEVELS, type Level, type MaterialItem, type MaterialSection, STOCK_LABEL, stockView } from "@/lib/stock/view";
 import { MoveForm } from "./MoveForm";
-import type { TabCounts } from "@/lib/admin/views/tabs";
+import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { primary } from "./ui";
 
 /** more suppliers than this and the Filter menu would be a list of names: their sections lead to them instead */
@@ -31,10 +31,13 @@ function stockFields(t: T, suppliers: readonly { value: string; label: string }[
   ];
 }
 
-export function StockView({ query, counts, items, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
+export function StockView({ query, counts, saved, items, keep, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
   query: ViewQuery;
   counts: TabCounts;
+  saved: SavedTab[];
   items: MaterialItem[];
+  /** the material just received, corrected or counted: its row stays on screen */
+  keep?: string;
   sections: MaterialSection[];
   /** every supplier that has a material, by name */
   suppliers: { value: string; label: string }[];
@@ -97,7 +100,7 @@ export function StockView({ query, counts, items, sections, suppliers, low, arch
       {tabs}
       {failed && <p className="alert alert-bad" role="alert">{t("Le stock n'a pas pu être lu. Rechargez la page.")}</p>}
       <ListToolbar
-        nav={nav} counts={counts}
+        nav={nav} counts={counts} saved={saved}
         fields={stockFields(t, suppliers)}
         sorts={[{ key: "name", label: t("Nom") }, { key: "left", label: t("Quantité restante") }]}
         searchLabel={t("Matériau ou fournisseur")}
@@ -113,6 +116,7 @@ export function StockView({ query, counts, items, sections, suppliers, low, arch
           rows={items}
           sections={query.group ? sections.map((s) => ({ key: s.key, title: title(s), meta: String(s.rows.length), rows: s.rows })) : undefined}
           rowKey={(m) => m.id}
+          keep={keep}
           href={(m) => `/admin/stock/${m.id}`}
           lang={lang}
           columns={[

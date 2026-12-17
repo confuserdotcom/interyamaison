@@ -159,6 +159,60 @@ describe("quotes", () => {
   });
 });
 
+describe("saving a quote's lines (CON-242)", () => {
+  // what the activity log holds for this quote's lines: one row per line written
+  const logged = async (ids: string[]) =>
+    ok(await service().from("activity").select("action, row_id").eq("table_name", "quote_lines").in("row_id", ids).order("id"));
+  const lines = async (id: string) => ok(await s.from("quote_lines").select("id, position, label, qty, unit_c").eq("quote_id", id).order("position"));
+  const save = async (id: string, payload: object[]) => {
+    const { version } = ok(await s.from("quotes").select("version").eq("id", id).single());
+    ok(await s.rpc("save_quote", { p_id: id, p_version: version, p: { lines: payload } }));
+  };
+
+  test("a save that changes no line writes no line, and keeps their ids", async () => {
+    const { q } = await draft();
+    await save(q.id, [MIRROR, DELIVERY]);
+    const first = await lines(q.id);
+    const before = (await logged(first.map((l) => l.id))).length;
+    await save(q.id, first.map((l) => ({ ...l, kind: l.position === 1 ? "item" : "delivery", detail: l.position === 1 ? MIRROR.detail : null })));
+    expect(await lines(q.id)).toEqual(first);
+    expect((await logged(first.map((l) => l.id))).length).toBe(before);
+  });
+
+  test("only the line that changed is written; a new line is added, a removed one deleted", async () => {
+    const { q } = await draft();
+    await save(q.id, [MIRROR, DELIVERY]);
+    const [a, b] = await lines(q.id);
+    const start = (await logged([a.id, b.id])).length;
+    await save(q.id, [{ ...MIRROR, id: a.id, qty: 3 }, { kind: "install", label: "Pose", qty: 1, unit_c: 30000 }]);
+    const now = await lines(q.id);
+    expect(now.map((l) => [l.id === a.id, l.qty, l.label])).toEqual([[true, 3, MIRROR.label], [false, 1, "Pose"]]);
+    const log = (await logged([a.id, b.id, now[1].id])).slice(start);
+    expect(log.map((r) => `${r.action} ${r.row_id === a.id ? "a" : r.row_id === b.id ? "b" : "new"}`).sort()).toEqual(["delete b", "insert new", "update a"]);
+    expect(ok(await s.from("quotes").select("total_c").eq("id", q.id).single()).total_c).toBe(3 * MIRROR.unit_c + 30000);
+  });
+
+  test("lines that swap places keep their ids and their new order", async () => {
+    const { q } = await draft();
+    await save(q.id, [MIRROR, DELIVERY]);
+    const [a, b] = await lines(q.id);
+    await save(q.id, [{ ...DELIVERY, id: b.id }, { ...MIRROR, id: a.id }]);
+    expect((await lines(q.id)).map((l) => l.id)).toEqual([b.id, a.id]);
+  });
+
+  test("an id from another quote is never taken over: the line is added as a new one", async () => {
+    const { q: one } = await draft();
+    const { q: two } = await draft();
+    await save(one.id, [MIRROR]);
+    const [theirs] = await lines(one.id);
+    await save(two.id, [{ ...DELIVERY, id: theirs.id }]);
+    expect(await lines(one.id)).toEqual([theirs]);
+    const [mine] = await lines(two.id);
+    expect(mine.id).not.toBe(theirs.id);
+    expect(mine.label).toBe(DELIVERY.label);
+  });
+});
+
 describe("payments", () => {
   test("a deposit and the balance bring 'left to pay' to zero; more is refused", async () => {
     const { o } = await order();

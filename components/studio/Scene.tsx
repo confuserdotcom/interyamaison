@@ -30,6 +30,7 @@ import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
 import { type At, PieceModel } from "./PieceModel";
 import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
+import { type DesignItem, itemBox } from "@/lib/design/document";
 import { Person } from "./Person";
 
 /** what the view shows besides the piece; `hour` is the time of day, 7 to 23 (lib/daylight.ts) */
@@ -125,6 +126,39 @@ function PieceOnWall({ p, image, at, rot = 0, onPlace }: { p: PieceSpec; image?:
     <group {...hand}>
       <group position={[cx, cy, 0]} rotation-z={(-rot * Math.PI) / 180}>
         <group position={[-cx, -cy, 0]}><PieceModel p={p} image={image} at={at} /></group>
+      </group>
+    </group>
+  );
+}
+
+/** another piece on the wall (CON-32), as the studio state hands it to the view */
+export type OtherView = { item: DesignItem; index: number; mirror: MirrorSpec | null; image?: string };
+const STILL: Kick = { id: 0, push: 0 };
+
+/**
+ * A piece on the wall that is not in hand: drawn as it is, with no hand on it. A tap (not a
+ * drag, which turns the room) puts it in hand.
+ */
+function OtherOnWall({ o, view, resolution, hold, onPick }: { o: OtherView; view: View; resolution: number; hold: boolean; onPick: () => void }) {
+  const pick = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(); };
+  if (o.mirror) {
+    const m = o.mirror, d = daylight(view.hour);
+    return (
+      <group onClick={pick}>
+        {spots(m).map((p, i) => (
+          <MirrorModel key={i} spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} holdReflection={hold} />
+        ))}
+      </group>
+    );
+  }
+  const p = o.item.piece as PieceSpec, at = o.item.at;
+  if (!at) return <PieceModel p={p} image={o.image} at={null} />;
+  const size = pieceSize(p);
+  const cx = at.x / 100, cy = (at.y + (size?.h ?? 0) / 2) / 100;
+  return (
+    <group onClick={pick}>
+      <group position={[cx, cy, 0]} rotation-z={(-o.item.rot * Math.PI) / 180}>
+        <group position={[-cx, -cy, 0]}><PieceModel p={p} image={o.image} at={at} /></group>
       </group>
     </group>
   );
@@ -490,9 +524,19 @@ type Props = {
   label?: string;
   /** whether the room's furniture set is still on its way: loading, or fading in over the plain room */
   onRefine?: (busy: boolean) => void;
+  /** the other pieces on the wall (CON-32), each with its place in the panel's list */
+  others?: OtherView[];
+  /** a tap on another piece puts it in hand */
+  onPick?: (index: number) => void;
 };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label, onRefine }: Props) {
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label, onRefine, others = [], onPick }: Props) {
+  // the mirror on the wall, in hand or waiting beside the piece in hand: the room makes way for it
+  const mirror = piece ? others.find((o) => o.mirror)?.mirror ?? null : spec;
+  const pieceXs = [...(piece && place ? [place.x] : []), ...others.flatMap((o) => (o.mirror || !o.item.at ? [] : [o.item.at.x]))];
+  const xs = [...(mirror ? spots(mirror).map((p) => p.x) : []), ...pieceXs].map((x) => x / 100);
+  const widest = Math.max(mirror ? mirror.width : 0, ...(piece && focus ? [focus.w] : []), ...others.flatMap((o) => (o.mirror ? [] : [itemBox(o.item)?.w ?? 0])));
+  const othersKey = others.map((o) => JSON.stringify([o.item.at, o.mirror && [o.mirror.width, o.mirror.height, o.mirror.qty, o.mirror.mount]])).join("|");
   const mood = moodOf(spec.room);
   const day = useMemo(() => daylight(view.hour), [view.hour]);
   // the sun comes in through the window behind the camera; its height in the room is kept
@@ -598,12 +642,12 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={piece ? [(place?.x ?? 0) / 100] : spots(spec).map((p) => p.x / 100)} clear={!piece && spec.mount === "floor" ? spec.width / 200 : 0} half={piece ? 0.5 : spec.width / 200} setUrl={setUrl} onSet={setSetShown} />
+        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={mirror?.mount === "floor" ? mirror.width / 200 : 0} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} onSet={setSetShown} />
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <group name={PAINTED_SHADOW}>
         <ContactShadows
           // drawn again once the real set shows (its pieces carry their own baked shadow: this one goes lighter)
-          key={`${spec.room}-${setShown}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}`}
+          key={`${spec.room}-${setShown}-${spec.mount}-${spec.shape}-${spec.width}-${spec.height}-${spec.x}-${spec.qty}-${spec.arr}-${spec.gap}-${spec.ww}-${spec.wh}-${spec.custom?.mm.join(" ") ?? ""}-${othersKey}`}
           position={[0, 0.003, depth / 2]} scale={[width, depth]} resolution={512} frames={1}
           // with the set it only grounds what has no baked shadow of its own: faint, short, never a second dark layer
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
@@ -616,6 +660,9 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
             <Shots spec={spec} close={close} eye={eye} />
           </>
         )}
+        {others.map((o) => (
+          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} hold={q.reflectStatic} onPick={() => onPick?.(o.index)} />
+        ))}
         </Straight.Provider>
         <ViewMove aim={aim} box={focus} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />

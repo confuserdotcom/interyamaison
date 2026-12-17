@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { can } from "@/lib/admin/permissions/matrix";
-import { countTabs } from "@/lib/admin/views/tabs";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { LEVELS, groupMaterials, legacyStockQuery, type MaterialRow, selectMaterials, stockView, supplierOptions, toMaterial } from "@/lib/stock/view";
@@ -41,6 +41,8 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
   const lang = await adminLang(params.get("lang"));
 
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "stock").order("position").order("created_at").limit(50);
   const { rows, capped, failed } = await readAll((from, to) => sb.from("material_list").select(COLS).order("name").order("id").range(from, to), (r) => r.id!);
   const all = (rows as MaterialRow[]).map(toMaterial);
   const items = selectMaterials(all, query, vu);
@@ -51,7 +53,9 @@ export default async function Stock({ searchParams }: { searchParams: Promise<Re
       <StockView
         query={query}
         counts={countTabs(query, "level", LEVELS, (q) => selectMaterials(all, q).length)}
+        saved={savedTabs(views.data ?? [], stockView, "/admin/stock", params, (q) => selectMaterials(all, q).length)}
         items={items}
+        keep={vu}
         sections={groupMaterials(items, query.group)}
         suppliers={supplierOptions(all)}
         low={all.filter((m) => m.level === "low").length}

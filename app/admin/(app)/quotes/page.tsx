@@ -3,7 +3,7 @@ import { translator } from "@/lib/admin/i18n";
 import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { readAll } from "@/lib/admin/paging/readAll";
 import { todayLocal } from "@/lib/admin/time";
-import { countTabs } from "@/lib/admin/views/tabs";
+import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { QUOTE_STATES, type QuoteRow, groupQuotes, legacyQuotesQuery, quoteTotals, quotesView, selectQuotes, toQuoteItem } from "@/lib/quotes/view";
@@ -37,6 +37,8 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<R
   const t = translator(lang);
 
   const sb = await supabaseServer();
+  // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
+  const views = await sb.from("admin_views").select("id, name, query").eq("page", "quotes").order("position").order("created_at").limit(50);
   const all = await readAll(async (from, to) => {
     const { data, error } = await sb.from("quote_list").select(COLS).order("created_at", { ascending: false }).order("id").range(from, to);
     // a view's columns are typed as nullable; a quote always has its number, status, total and client
@@ -54,6 +56,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<R
       <QuotesView
         query={query}
         counts={countTabs(query, "state", QUOTE_STATES, (q) => selectQuotes(every, q).length)}
+        saved={savedTabs(views.data ?? [], quotesView, "/admin/quotes", params, (q) => selectQuotes(every, q).length)}
         items={items}
         sections={groupQuotes(items, query.group)}
         totals={quoteTotals(items)}
