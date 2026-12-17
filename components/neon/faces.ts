@@ -3,7 +3,7 @@ import type { NeonFont } from "@/lib/neon/fonts";
 
 // The neon letterings (lib/neon/fonts.ts). Open Font Licence, see app/fonts/README.md. Not
 // preloaded: a browser fetches one only when a page writes with it.
-const script = localFont({ src: "../../app/fonts/neon/damion-latin.woff2", preload: false, display: "swap", adjustFontFallback: false });
+const script = localFont({ src: "../../app/fonts/neon/borel-latin.woff2", preload: false, display: "swap", adjustFontFallback: false });
 const signature = localFont({ src: "../../app/fonts/neon/oooh-baby-latin.woff2", preload: false, display: "swap", adjustFontFallback: false });
 const loop = localFont({ src: "../../app/fonts/neon/sacramento-latin.woff2", preload: false, display: "swap", adjustFontFallback: false });
 const romance = localFont({ src: "../../app/fonts/neon/meow-script-latin.woff2", preload: false, display: "swap", adjustFontFallback: false });

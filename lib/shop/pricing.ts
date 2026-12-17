@@ -72,6 +72,13 @@ export const roundPrice = (n: number) => {
   return r >= 300 ? r - 10 : r;
 };
 
+/**
+ * What is paid now on an order with a made-to-measure piece, in dirhams. It is a share of the
+ * total, not a price: it goes to the nearest 10 DH and does not follow the 0-or-90 rule above
+ * (the owner's decision, CON-193). `pct` is a fraction: 0.3 is 30 %.
+ */
+export const roundDeposit = (total: number, pct: number) => Math.round((total * pct) / 10) * 10;
+
 export type Estimate = { price: number; low: number; high: number; lines: { label: string; amount: number }[] };
 
 const est = (raw: number, min: number, spread: number, lines: Estimate["lines"]): Estimate => {

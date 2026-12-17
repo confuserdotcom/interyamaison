@@ -7,9 +7,6 @@ export type NeonIcon = (typeof neonIcons)[number];
 export const neonIconAts = ["end", "start"] as const;
 export type NeonIconAt = (typeof neonIconAts)[number];
 
-/** how wide the shape is next to the words, in letters: it counts in the sign's height like this many */
-export const ICON_CHARS = 1.3;
-
 /** a point in the shape's box: 0 to 1 across, 0 to 1 down */
 type P = [number, number];
 /** one closed outline, as straight segments fine enough for a tube */

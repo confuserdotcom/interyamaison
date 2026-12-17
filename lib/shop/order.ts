@@ -4,7 +4,7 @@ import { type PieceKind, pieceFromQuery } from "./pieces";
 import { type Finish, type Variant, finishOf } from "./catalog";
 import { type Choices, choiceLabels } from "./choices";
 import { resolveConfiguration } from "./rules";
-import { type Priced, type Quote, priceFor } from "./pricing";
+import { type Priced, type Quote, priceFor, roundDeposit } from "./pricing";
 import type { Applied, Deal } from "./promotions";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 import { photoRef } from "@/lib/uploads/photo";
@@ -132,6 +132,16 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   return { ...rest, ...seen, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
 
+/** a cart line as the cart shows it; `gone` when the catalogue no longer sells it as chosen (CON-106) */
+export type LiveLine = CartLine & { gone?: true };
+
+/**
+ * The cart's lines as priceLine sees them now. One it refuses stays in the list, marked, so the
+ * client sees which line blocks the order; its stored price must not be shown or added up.
+ */
+export const liveLines = (lines: CartLine[], products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal, lang: "fr" | "en" = "fr"): LiveLine[] =>
+  lines.map((l) => priceLine(l, products, s, deal, lang) ?? { ...l, gone: true });
+
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
 
 /** Throws on a zone the settings do not have: charging it as another zone would be a wrong price (CON-99). */
@@ -143,7 +153,7 @@ export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Tota
   const delivery = zone.price + (fragile ? s.fragileExtra : 0);
   const total = subtotal + delivery;
   const custom = lines.some((l) => l.madeToOrder);
-  const deposit = custom ? Math.round((total * s.depositPct) / 10) * 10 : 0;
+  const deposit = custom ? roundDeposit(total, s.depositPct) : 0;
   return { subtotal, delivery, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
 }
 

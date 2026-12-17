@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./catalog";
-import { type CartLine, priceLine, totals } from "./order";
+import { type CartLine, liveLines, priceLine, totals } from "./order";
 import { finishOf } from "./catalog";
 import { fromAddress } from "@/lib/design/document";
 import { priced } from "./pricing";
@@ -38,6 +38,13 @@ describe("checkout stores only what it priced", () => {
 
   it("CON-99: an unknown finish is refused, not priced without its extra", () => {
     expect(priceLine(line({ finish: "not-a-finish" }), PRODUCTS, DEFAULT_SETTINGS)).toBeNull();
+  });
+
+  it("CON-106: the cart keeps a line no longer sold, in its place, marked; the others are priced as usual", () => {
+    const lines = [line({ id: "old", slug: "no-longer-sold" }), line({ id: "ok" }), line({ id: "size", variant: "999x999" })];
+    const live = liveLines(lines, PRODUCTS, DEFAULT_SETTINGS);
+    expect(live.map((l) => [l.id, !!l.gone])).toEqual([["old", true], ["ok", false], ["size", true]]);
+    expect(live[1]).toEqual(priceLine(lines[1], PRODUCTS, DEFAULT_SETTINGS));
   });
 
   it("CON-99: an unknown delivery zone is refused, not charged as Oujda", () => {
