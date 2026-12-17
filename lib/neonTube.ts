@@ -9,11 +9,11 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { P2 } from "./neonPath";
 
-/** m: real neon and LED flex tubes are 6 to 10 mm across */
-export const TUBE_RADIUS = { min: 0.003, max: 0.005 };
+/** m: LED neon flex is sold 6 to 16 mm across; the wider ones read as neon from across a room */
+export const TUBE_RADIUS = { min: 0.003, max: 0.008 };
 /** m: one ring of the tube every 6 mm, smooth enough at arm's length */
 const STEP = 0.006;
-const SIDES = 8;
+const SIDES = 10;
 
 /** the tube's radius for strokes `stroke` px wide in a picture `pw` px wide shown `w` m wide */
 export function tubeRadius(stroke: number, pw: number, w: number) {

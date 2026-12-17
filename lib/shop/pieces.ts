@@ -1,8 +1,8 @@
 // The non-mirror pieces the 3D studio can show: neon, framed art, wood walls
 // and wallpaper. Like lib/mirror.ts, each travels in a link and is checked here.
 
-export const neonFonts = ["script", "sans", "serif", "arabic"] as const;
-export type NeonFont = (typeof neonFonts)[number];
+import { type NeonFont, type NeonFx, isArabicFont, neonFonts, neonFx } from "@/lib/neon/fonts";
+export { type NeonFont, type NeonFx, neonFonts, neonFx };
 import { type NeonColor, TUBES, TUBE_IDS, neonHex, parseNeonColor } from "@/lib/neon/spectrum";
 import { toCurrentLink } from "@/lib/linkVersion";
 import { photoRef } from "@/lib/uploads/photo";
@@ -47,7 +47,7 @@ const ARTWORK_NAME: Record<"fr" | "en", Record<string, string>> = {
 export const artworkName = (art: string, lang: "fr" | "en") => ARTWORK_NAME[lang][art] ?? art;
 
 /** glow: how bright the sign is shown, 20-100 % (a dimmer comes with every sign) */
-export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; glow: number; image?: string };
+export type NeonSpec = { kind: "neon"; text: string; font: NeonFont; color: NeonColor; width: number; backing: NeonBacking; outdoor: boolean; glow: number; fx: NeonFx; image?: string };
 export type ArtSpec = { kind: "art"; art: string; image?: string; width: number; height: number; frame: ArtFrame };
 export type WoodSpec = { kind: "wood"; style: WoodStyle; wood: Wood; width: number; height: number; led: boolean };
 export type PaperSpec = { kind: "wallpaper"; pattern: Pattern; color: PaperColor; area: number; hanging: boolean; image?: string };
@@ -72,7 +72,7 @@ const safeImage = (v: string | null) => photoRef(v) ?? (v && (v === "session" ||
 
 export function defaultPiece(kind: PieceKind): PieceSpec {
   switch (kind) {
-    case "neon": return { kind, text: "salam", font: "script", color: "pink", width: 90, backing: "clear", outdoor: false, glow: 100 };
+    case "neon": return { kind, text: "salam", font: "script", color: "pink", width: 90, backing: "clear", outdoor: false, glow: 100, fx: "steady" };
     case "art": return { kind, art: "peony", width: 60, height: 80, frame: "brass" };
     case "wood": return { kind, style: "slats", wood: "oak", width: 120, height: 240, led: false };
     case "wallpaper": return { kind, pattern: "arches", color: "terracotta", area: 10, hanging: true };
@@ -84,10 +84,11 @@ export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpe
   const d = defaultPiece(kind);
   switch (d.kind) {
     case "neon": {
-      const text = (q.get("text") ?? d.text).replace(/[\u0000-\u001f<>]/g, "").slice(0, PIECE_LIMITS.neon.text);
+      // a line break stays: it is the second line of the sign
+      const text = (q.get("text") ?? d.text).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f<>]/g, "").slice(0, PIECE_LIMITS.neon.text);
       return { kind: "neon", text: text || d.text, font: pick(q.get("font"), neonFonts, d.font), color: parseNeonColor(q.get("color")) ?? d.color,
         width: clamp(num(q.get("w"), d.width), PIECE_LIMITS.neon.width), backing: pick(q.get("backing"), neonBackings, d.backing), outdoor: q.get("out") === "1",
-        glow: clamp(num(q.get("glow"), d.glow), PIECE_LIMITS.neon.glow), image: safeImage(q.get("img")) };
+        glow: clamp(num(q.get("glow"), d.glow), PIECE_LIMITS.neon.glow), fx: pick(q.get("fx"), neonFx, d.fx), image: safeImage(q.get("img")) };
     }
     case "art":
       return { kind: "art", art: q.get("art") && ARTWORKS[q.get("art")!] ? q.get("art")! : d.art, image: safeImage(q.get("img")),
@@ -104,7 +105,7 @@ export function pieceFromQuery(kind: PieceKind, link: URLSearchParams): PieceSpe
 export function pieceToQuery(p: PieceSpec): string {
   const q = new URLSearchParams({ type: p.kind });
   switch (p.kind) {
-    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color.replace("#", "")); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.glow < 100) q.set("glow", String(p.glow)); if (p.image) q.set("img", p.image); break;
+    case "neon": q.set("text", p.text); q.set("font", p.font); q.set("color", p.color.replace("#", "")); q.set("w", String(p.width)); q.set("backing", p.backing); if (p.outdoor) q.set("out", "1"); if (p.glow < 100) q.set("glow", String(p.glow)); if (p.fx !== "steady") q.set("fx", p.fx); if (p.image) q.set("img", p.image); break;
     case "art": q.set("art", p.art); q.set("w", String(p.width)); q.set("h", String(p.height)); q.set("frame", p.frame); if (p.image) q.set("img", p.image); break;
     case "wood": q.set("style", p.style); q.set("wood", p.wood); q.set("w", String(p.width)); q.set("h", String(p.height)); if (p.led) q.set("led", "1"); break;
     case "wallpaper": q.set("pattern", p.pattern); q.set("color", p.color); q.set("area", String(p.area)); if (!p.hanging) q.set("pose", "0"); if (p.image) q.set("img", p.image); break;
@@ -113,15 +114,31 @@ export function pieceToQuery(p: PieceSpec): string {
 }
 
 /** neon letters are about 40 % as tall as the sign is wide for a short word; the backing adds 5 cm */
-export function neonHeight(p: NeonSpec) {
+/** how wide a joined Arabic letter is, against a Latin one, in the neon letterings */
+const ARABIC_NARROW = 0.5;
+
+/** the sign's height in cm, for `chars` letters a line taking up `narrow` of a Latin letter's width */
+function heightFor(p: NeonSpec, narrow: number) {
   const lines = p.text.split("\n").length;
-  const chars = Math.max(3, Math.max(...p.text.split("\n").map((l) => l.length)));
+  const chars = Math.max(3, Math.max(...p.text.split("\n").map((l) => l.length))) * narrow;
   return Math.round(Math.min(p.width * 0.8, Math.max(18, (p.width / chars) * 1.6 * lines)) + 5);
 }
 
-/** total length of tube, in metres: what a neon costs is mostly its tube */
+/**
+ * The sign's height in cm. Joined Arabic letters take about half the width of Latin ones, so the
+ * same width holds a taller line: measured on Aref Ruqaa and Playpen Sans Arabic (CON-260).
+ */
+export function neonHeight(p: NeonSpec) {
+  return heightFor(p, isArabicFont(p.font) && !p.image ? ARABIC_NARROW : 1);
+}
+
+/**
+ * total length of tube, in metres: what a neon costs is mostly its tube. It is reckoned on the Latin
+ * height for every lettering: a taller Arabic line has fewer, narrower letters in it, and keeping one
+ * rule means a sign's estimate does not change with its lettering (CON-260).
+ */
 export function neonTubeM(p: NeonSpec) {
   const letters = p.text.replace(/\s/g, "").length || 4;
-  const h = neonHeight(p) - 5;
+  const h = heightFor(p, 1) - 5;
   return Math.max(1, (letters * h * 2.6) / 100);
 }

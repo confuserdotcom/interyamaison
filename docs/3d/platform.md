@@ -11,6 +11,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 | Piece specs | `lib/mirror.ts`, `lib/shop/pieces.ts` | Mirror, neon, art, wood, wallpaper. Each has a typed spec and an address format. The format's version and upgrade steps are in `lib/linkVersion.ts`. |
 | Scene | `components/studio/Scene.tsx`, `rooms.tsx` | three.js through @react-three/fiber and drei. |
 | Placement | `lib/placement.ts`, wall fill, wall sizes | One piece, one wall. |
+| Neon sign | `components/studio/NeonModel.tsx`; `lib/neonPath.ts`, `neonTube.ts`, `neonPlate.ts`, `neonGlow.ts`; letterings in `components/neon/faces.ts` and `lib/neon/fonts.ts` | The words are drawn in the chosen lettering, thinned to their centre lines and bent into one round tube. The plate is cut round the words, or is a clear or black rectangle. The glow on the wall is worked out once per sign and kept in a texture. The sign reads the room's hour (`roomLight.ts`): at night the tube is near white with colour at its edges and lights the wall; by day it reads as solid colour and the wall glow nearly vanishes. Effects: steady, pulse (`pulseLevel`, 3.2 s), glitter. A visitor who asks for less motion gets a still sign. |
 | Quality | `lib/deviceTier.ts`, `lib/quality.ts` | Tier 0–2 from the device. Steps down while running if frames drop. |
 | Failure | `components/studio/FlatView.tsx`, used by `Studio.tsx`; `Scene.tsx` listens for `webglcontextlost` | If WebGL is lost, a flat picture replaces the 3D. |
 | Export | `lib/exportSize.ts` | Saves a picture of the scene. |

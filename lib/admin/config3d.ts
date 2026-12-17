@@ -60,7 +60,7 @@ export function describeConfig(type: ConfigType, query: string, lang: "fr" | "en
   const p = pieceFromQuery(type, q);
   const parts: string[] = (() => {
     switch (p.kind) {
-      case "neon": return [p.image ? pl.neon.drawing : quote(p.text.replace(/\n/g, " / ")), pl.neon.fonts[p.font], colorLabel(p.color, lang), s.size(p.width, neonHeight(p)), pl.neon.backings[p.backing]];
+      case "neon": return [p.image ? pl.neon.drawing : quote(p.text.replace(/\n/g, " / ")), pl.neon.fonts[p.font], colorLabel(p.color, lang), s.size(p.width, neonHeight(p)), pl.neon.backings[p.backing], ...(p.fx === "steady" ? [] : [pl.neon.fxs[p.fx]])];
       case "art": return [p.image ? pl.art.own : `${lang === "fr" ? "Tableau" : "Painting"} ${quote(artworkName(p.art, lang))}`
 , s.size(p.width, p.height), pl.art.frames[p.frame]];
       case "wood": return [pl.wood.styles[p.style], pl.wood.woods[p.wood], s.size(p.width, p.height)];

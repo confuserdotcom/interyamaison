@@ -5,6 +5,9 @@ import {
   type NeonColor, RGB, TUBES, colorLabel, hueHex, hueOf, isTube, nearestLed, neonHex, parseNeonColor, tube,
 } from "@/lib/neon/spectrum";
 
+import type { NeonFont } from "@/lib/neon/fonts";
+import { neonCssFont } from "./faces";
+
 type Lang = "fr" | "en";
 export type Preset = { id: NeonColor; label: string; swatch: string; extra?: string };
 
@@ -32,7 +35,7 @@ export function tubePresets(ids: readonly NeonColor[], lang: Lang): Preset[] {
  * LED tube the sign will be made with. Brightness and day/evening show only where
  * there is a preview to change.
  */
-export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", glow, onGlow, evening, onEvening, preview }: {
+export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", glow, onGlow, evening, onEvening, preview, font = "script" }: {
   lang: Lang;
   value: NeonColor;
   onChange: (c: NeonColor) => void;
@@ -44,6 +47,8 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
   onEvening?: (on: boolean) => void;
   /** words shown lit in a small swatch of wall, when the page has no 3D view */
   preview?: string;
+  /** the lettering those words are written in */
+  font?: NeonFont;
 }) {
   const t = COPY[lang];
   const id = useId();
@@ -137,7 +142,7 @@ export function NeonPicker({ lang, value, onChange, presets, name = "ncolor", gl
         // the words lit on a swatch of wall, with the day/evening switch in its corner
         <div className="np-stage">
           <div className="np-preview" data-night={evening || undefined} aria-hidden="true">
-            <span style={{ color: value === "rgb" ? undefined : hex, ["--np-glow" as string]: hex, opacity: 0.35 + 0.65 * ((glow ?? 100) / 100) }} data-rgb={value === "rgb" || undefined}>{preview}</span>
+            <span style={{ font: neonCssFont(font, "clamp(2.5rem, 7vw, 3.75rem)/1.15"), color: value === "rgb" ? undefined : hex, ["--np-glow" as string]: hex, opacity: 0.35 + 0.65 * ((glow ?? 100) / 100) }} data-rgb={value === "rgb" || undefined}>{preview}</span>
           </div>
           {light}
         </div>

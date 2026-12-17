@@ -31,13 +31,16 @@ const w = +W, h = +H;
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
 const { check, done } = checker();
 const b = await open(w, h);
-// a promotion running in the database puts a strip above the header: it scrolls away between two
-// pictures and the view moves with it, which reads as a camera that did not come back (CON-45)
+// one quality step for the whole run: the frame-rate monitor may step up or down between two
+// page loads, and two screenshots compared here must come from the same step (CON-261)
+await b.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__studioTier = 1;" });
 // On a slow line the studio keeps the plain room and downloads no set (lib/roomSet.ts slowNetwork).
 // Chrome guesses the line from recent downloads, and after a few heavy rooms it sometimes guessed
 // "3g": the set was skipped and its check saw "0 file(s)" in 4 of 20 runs (CON-45). This test is
 // about the fast line; the slow one has its unit tests.
 await b.init(`Object.defineProperty(Navigator.prototype,"connection",{configurable:true,get:()=>({effectiveType:"4g",saveData:false,downlink:10,rtt:50})})`);
+// a promotion running in the database puts a strip above the header: it scrolls away between two
+// pictures and the view moves with it, which reads as a camera that did not come back (CON-45)
 await b.init(`document.addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent=".promo-banner{display:none}";document.head.append(s)})`);
 if (shots) mkdirSync(shots, { recursive: true });
 
