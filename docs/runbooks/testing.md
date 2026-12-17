@@ -69,7 +69,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo` and `e2e:rowclick` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|
@@ -100,11 +100,14 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
 | `npm run e2e:record-layout` | The record page of the admin kit (CON-182) at `/admin/preview/record`, both sizes, fr and en: Tab order, the facts rail staying in view, save and undo, a click right after an undo, refusal, offline. Start the server with `ADMIN_PREVIEW=1`, or the page is a 404 |
 | `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
+| `npm run e2e:dashboard` | The manager's dashboard (Phase 8a, CON-187): opened from Today, six figures, four tabs, a day of its own typed in, each figure's list, the CSV of each tab, empty days in words, and staff kept out. Both sizes. In CI since CON-256 |
 | `npm run e2e:lighthouse-admin` | Lighthouse 12 accessibility on Réglages, Journal, Notifications (signed in as the dev root) and the sign-in page, at 1440×900 and 390×844 (CON-161). Fails under 95 and lists what Lighthouse flagged. Lighthouse comes through `npx`, not a dependency. `PAGES=orders,clients` measures other admin pages |
 | `npm run e2e:admin-lang` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French |
 | `npm run e2e:overflow`, `e2e:overflow-en` | Nothing spills out (CON-136): every admin page, in French or English, at 1440×900, at 125, 150 and 200 % browser zoom (1152×720, 960×600, 720×450) and at 390×844. Fails when a line of text, a pill or a button reaches past the card, row or button drawn around it, or when the page scrolls sideways. Loads demo data like the audit. A box that is allowed to overflow takes `data-overflow-ok` |
 
 What each admin test walks through is described in `../admin-setup.md`, under "Tests".
+
+**A slow page, on a fast machine.** A test that reads a page before it has drawn passes here and fails on a slow CI runner. `E2E_SLOW=/admin/dashboard E2E_LATENCY=4000 node scripts/e2e/dashboard.mjs …` holds every request whose address contains that path (the page and its React data) for 4 s, so such a read fails on your machine first. Any test that opens Chrome through `scripts/e2e/browser.mjs` takes the two settings (CON-256).
 
 **More than one session testing at once.** Every session shares the one local database. `node scripts/db/dev-root.mjs` keeps the dev root's password and two-step factor while they still work (the factor's secret is in a file every worktree shares, next to `.git`), so running it does not sign out another session testing as that root (CON-243; it used to, CON-123). For a root that is yours alone, named after your issue, use the same name for every command:
 
