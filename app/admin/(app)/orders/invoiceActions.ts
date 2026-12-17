@@ -8,7 +8,7 @@ import { emailSender } from "@/lib/integrations/email";
 import { invoiceFile } from "@/lib/invoices/file";
 import { textToHtml } from "@/lib/requests/templates";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { logEmail } from "@/lib/server/privileged/serviceLog";
 
 export type InvState = { seq: number; ok?: string; error?: string; number?: string };
 
@@ -96,15 +96,13 @@ export async function emailInvoice(_: InvState, f: FormData): Promise<InvState> 
   if (!to) return { seq, error: fr("Ce client n'a pas d'e-mail.") };
   const sender = emailSender();
   if (!sender) return { seq, error: fr("Les e-mails ne sont pas encore branchés sur ce site.") };
-  const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
-    supabaseService().from("integration_events").insert({ service: "email", direction: "out", kind: "invoice", ...row });
   try {
     const [{ email: replyTo }, pdf] = await Promise.all([getBusiness(), invoiceFile(sb, number)]);
     if (!pdf) return { seq, error: fr("Le PDF n'a pas pu être fait. Réessayez.") };
     const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo, attachments: [{ filename: pdf.name, content: pdf.data }] });
-    await log({ ok: true, external_id: id, detail: { invoice: number, by: me.id } });
+    await logEmail({ kind: "invoice", ok: true, external_id: id, detail: { invoice: number, by: me.id } });
   } catch (e) {
-    await log({ ok: false, detail: { invoice: number, message: String(e).slice(0, 500) } });
+    await logEmail({ kind: "invoice", ok: false, detail: { invoice: number, message: String(e).slice(0, 500) } });
     return { seq, error: fr("L'e-mail n'est pas parti. Le détail est dans Réglages, Services externes.") };
   }
   await sb.from("order_events").insert({ order_id: inv.order_id, kind: "email", body: subject, meta: { invoice: number } });

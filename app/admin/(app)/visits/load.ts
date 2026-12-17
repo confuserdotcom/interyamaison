@@ -2,7 +2,7 @@ import "server-only";
 import { waDigits } from "@/lib/admin/phone";
 import { utcToLocal } from "@/lib/admin/time";
 import type { Business } from "@/lib/business";
-import { viewLinks } from "@/lib/production/photos";
+import { viewLinks } from "@/lib/server/privileged/workFiles";
 import { supabaseServer } from "@/lib/supabase/server";
 import { visitMessage, whenText } from "@/lib/visits/messages";
 import type { Kind, Measure, VisitStatus } from "@/lib/visits/plan";

@@ -20,15 +20,3 @@ export async function reserveOrder(sb: SupabaseClient<Database>, orderId: string
     return { missing: [], error: e instanceof Error ? e.message : "reserve failed" };
   }
 }
-
-/** after a quote is accepted (by the team or on the client's link): reserve the new order's materials */
-export async function reserveByNumber(number: string): Promise<void> {
-  try {
-    const { supabaseService } = await import("@/lib/supabase/service");
-    const sb = supabaseService();
-    const { data } = await sb.from("orders").select("id").eq("number", number).maybeSingle();
-    if (data) await reserveOrder(sb, data.id);
-  } catch {
-    // stock not set up or keys missing: the order stands, the team can recalculate from its page
-  }
-}

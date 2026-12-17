@@ -1,5 +1,5 @@
 import { ipHash } from "@/lib/requests/submit";
-import { supabaseService } from "@/lib/supabase/service";
+import { takeRate } from "@/lib/server/privileged/rateLimit";
 
 /**
  * A fixed-window count kept in this server's memory. Cheap, but each Vercel
@@ -35,14 +35,8 @@ export async function allowShared(kind: "assistant" | "vision", h: Headers, perV
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !secret) return true;
   try {
-    const sb = supabaseService();
-    const take = (key: string, max: number) => sb.rpc("take_rate_limit", { p_key: key, p_max: max, p_window: "1 hour" });
-    const mine = await take(`ai:${kind}:${ipHash(ip, secret)}`, perVisitor);
-    if (mine.error) throw new Error(mine.error.message);
-    if (!mine.data) return false;
-    const all = await take(`ai:${kind}:all`, siteWide);
-    if (all.error) throw new Error(all.error.message);
-    return all.data === true;
+    if (!(await takeRate(`ai:${kind}:${ipHash(ip, secret)}`, perVisitor))) return false;
+    return await takeRate(`ai:${kind}:all`, siteWide);
   } catch (e) {
     console.error(`[${kind}] rate check failed, refusing:`, e instanceof Error ? e.message : e);
     return false;

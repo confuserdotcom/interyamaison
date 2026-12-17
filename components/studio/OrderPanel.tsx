@@ -51,7 +51,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const [imageOnly, setImageOnly] = useState(false);
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
 
-  // opened from a product page: its catalogue price holds while the size is one it is sold in (eng D3)
+  // opened from a product page: its catalogue price, plus what the client's changes add (CON-278)
   const productFor = (k: string) => (fromSlug ? products.find((p) => p.slug === fromSlug && (p.config?.type ?? null) === k) ?? null : null);
   const product = productFor(kind);
   // the promotion running now, applied as the checkout will (CON-81)
@@ -126,7 +126,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const promo = q.promotion ? { was: q.was, promo: q.promotion } : {};
     // the whole wall goes with each piece, so the atelier sees it where the client put it (CON-20)
     const design = withInHand({ ...st.design, items: st.wallItems }, l.item);
-    if (prod && !q.estimate) {
+    if (prod && q.variant && !q.changed) {
       // the same piece the product page sells: a catalogue line, priced the same way in the cart
       // with the options chosen in the studio, so the cart prices what the studio showed (CON-160)
       cart.add({
@@ -140,12 +140,12 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const own = l.piece && "image" in l.piece && l.piece.image !== "session" ? l.piece.image : undefined;
     const shown = l.active ? pieceImage : own;
     cart.add({
-      kind: "custom", design, config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
+      kind: "custom", design, ...(prod && q.changed ? { slug: prod.slug } : {}), config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
       upload: l.active ? upload ?? own : own,
-      title: `${sc.types[k]} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
+      title: prod && q.changed ? `${prod.name}, ${lang === "fr" ? "modifié" : "changed"} — ${sc.types[k]}` : `${sc.types[k]} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
       detail: rowsOf(l.piece, l.mirror).map(([, v]) => v).join(", ").slice(0, 380),
       image: shown && !shown.startsWith("data:") ? shown : undefined, qty: q.qty, unit: q.unit, ...promo,
-      estimate: true, madeToOrder: true, fragile: k === "mirror",
+      estimate: q.estimate, madeToOrder: true, fragile: k === "mirror",
     });
     track("studio_add", { type: k, value: q.total });
   };

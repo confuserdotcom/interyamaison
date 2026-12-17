@@ -1,25 +1,12 @@
 import { AIError, textAI } from "@/lib/ai";
 import { allowShared } from "@/lib/ai/limit";
 import { Reading, VISION_PROMPT, studioQuery } from "@/lib/ai/vision";
-import { supabaseService } from "@/lib/supabase/service";
-import { PHOTO_BUCKET, photoUrl } from "@/lib/uploads/photo";
+import { storeClientPhoto } from "@/lib/server/privileged/clientPhotos";
+import { photoUrl } from "@/lib/uploads/photo";
 import { stripPhoto } from "@/lib/uploads/strip";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const MAX = 10 * 1024 * 1024;
-
-/**
- * Keeps the customer's picture so the atelier sees it with the order, in the private bucket;
- * answers its site address (CON-209). Null when storage is not set up.
- */
-async function keep(mime: (typeof TYPES)[number], clean: Buffer): Promise<string | null> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
-  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
-  const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabaseService().storage.from(PHOTO_BUCKET).upload(path, clean, { contentType: mime, upsert: false });
-  if (error) { console.error("[vision] upload:", error.message); return null; }
-  return photoUrl(path);
-}
 
 /**
  * "I have a photo": reads a customer's picture and answers with the piece it
@@ -42,7 +29,9 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: "file" }, { status: 400 });
   }
-  const url = await keep(mime, bytes);
+  // kept in the private bucket so the atelier sees it with the order; the client gets its site address (CON-209)
+  const stored = await storeClientPhoto(mime, bytes);
+  const url = stored && photoUrl(stored);
   const ai = textAI();
   if (!ai) return Response.json({ upload: url, reading: null, off: true });
 

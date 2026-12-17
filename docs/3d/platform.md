@@ -16,7 +16,7 @@ The studio (`/fr/creer`, `/fr/pieces/<room>`) lets a client place one piece on a
 | Failure | `components/studio/FlatView.tsx`, used by `Studio.tsx`; `Scene.tsx` listens for `webglcontextlost` | If WebGL is lost, a flat picture replaces the 3D. |
 | Export | `lib/exportSize.ts` | Saves a picture of the scene. |
 | Room sets | The `room-sets` storage bucket (`lib/roomFiles.json`), built by `scripts/rooms/`; not in git | Full and lite version per room, plus a light probe. Size budget enforced. See `../runbooks/assets.md`. |
-| Price | `lib/shop/pricing.ts` | If the piece's size matches a catalogue variant, the catalogue price applies. Otherwise the studio shows an estimate, and the atelier quotes. |
+| Price | `lib/shop/pricing.ts` | Opened from a product, a piece costs the catalogue price plus what the client's changes add (CON-278). Made from nothing, it is an estimate, and the atelier quotes. |
 
 ## Strengths
 

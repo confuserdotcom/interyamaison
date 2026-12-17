@@ -35,8 +35,11 @@ function arabic(table: string, line: string): Ink {
   }, { w: 0, up: 0, down: 0 });
 }
 
-/** the lines a sign really has: blank ones are not bent */
-export const neonLines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+/**
+ * The lines a sign really has, for its drawing, its size and its price alike (CON-277): no blank line, no
+ * space at an end, one space between words, and an accented letter as one letter however it was typed.
+ */
+export const neonLines = (text: string) => text.normalize("NFC").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
 
 /** the room the words, and the shape beside them, take: width and height in 1/100 of the letters' size */
 export function wordsBox(font: NeonFont, text: string, icon: boolean): { w: number; h: number } | null {
