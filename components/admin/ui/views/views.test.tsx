@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { defineView, parseView } from "@/lib/admin/views/query";
+import { focusInside } from "@/tests/focus";
 import type { ViewField } from "./types";
 import { ListToolbar } from "./ListToolbar";
 import { ViewBoard } from "./ViewBoard";
@@ -45,7 +46,9 @@ describe("ListToolbar", () => {
     const u = userEvent.setup();
     render(<ListToolbar nav={nav("view=board")} fields={[STAGE]} sorts={SORTS} searchLabel="Nom ou téléphone" />);
     await u.click(screen.getByRole("button", { name: "Affichage" }));
-    await checkPattern(await screen.findByRole("menu"), "menu");
+    const menu = await screen.findByRole("menu");
+    await focusInside(menu);
+    await checkPattern(menu, "menu");
     expect(screen.getByRole("menuitemradio", { name: "Tableau" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("menuitemradio", { name: "Étape" })).toHaveAttribute("aria-checked", "true");
     await u.click(screen.getByRole("menuitemradio", { name: "Cartes" }));
@@ -75,6 +78,7 @@ describe("ListToolbar", () => {
     screen.getByRole("button", { name: /Filtrer/ }).focus();
     await u.keyboard("{Enter}");
     const menu = await screen.findByRole("menu");
+    await focusInside(menu);
     await checkPattern(menu, "menu");
     await u.click(screen.getByRole("menuitemcheckbox", { name: "Devis envoyé" }));
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith("/admin/clients?f=stage%3Aquoted", { scroll: false }));
