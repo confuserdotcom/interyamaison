@@ -398,6 +398,16 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const c = await shot("neon-rgb-b");
   check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
 }
+// written on (CON-265): the words light letter by letter, so two moments of the sign differ
+{
+  await load("type=neon&color=pink&text=salam&fx=write&r=living", { moving: true });
+  await b.ev("window.scrollTo(0,0)");
+  // one writing cycle is 6.5 s and holds fully lit for 3.2 s: five moments 1.4 s apart always see it move
+  const frames = [];
+  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); }
+  const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
+  check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
+}
 // the light switch (CON-263): the sign shows switched off, and the link, so the order, does not change
 {
   await load("type=neon&color=pink&text=salam&r=living");

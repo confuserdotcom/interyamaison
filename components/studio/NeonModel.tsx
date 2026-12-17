@@ -5,7 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { neonCssFont } from "@/components/neon/faces";
-import { type NeonFont, isArabicFont, pulseLevel } from "@/lib/neon/fonts";
+import { fadeStep, neonLight } from "@/lib/neon/effects";
+import { type NeonFont, isArabicFont } from "@/lib/neon/fonts";
 import { wallGlow } from "@/lib/neonGlow";
 import { type P2, traceTubes } from "@/lib/neonPath";
 import { cutPlate } from "@/lib/neonPlate";
@@ -90,17 +91,28 @@ const MARGIN = 0.03;
 const REACH = 0.55;
 
 /** everything made from the letters: the tubes, their light on the wall, the plate, its fixings and the glints */
-function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: boolean) {
+function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: boolean, rtl: boolean) {
   const { paths, stroke } = traceTubes(px.m, px.w, px.h);
   const r = Math.max(TUBE_RADIUS.min, Math.min(tubeRadius(stroke * 1.25, px.w, w), w * 0.0105));
-  // a two-colour sign: each tube belongs to the first line or to the rest, by where its middle lies
-  const second = (p: P2[]) => two && px.split !== undefined && p.reduce((a, q) => a + q[1], 0) / p.length > px.split;
-  const groups = [paths.filter((p) => !second(p)), paths.filter(second)];
-  const parts = groups.filter((g) => g.length).map((g) => {
+  // each tube belongs to the first line or to the rest, by where its middle lies
+  const below = (p: P2[]) => px.split !== undefined && p.reduce((a, q) => a + q[1], 0) / p.length > px.split;
+  const bands = [paths.filter((p) => !below(p)), paths.filter(below)];
+  const rows = bands[1].length ? 2 : 1;
+  // a two-colour sign lights its rows in two colours; otherwise they are one group of light
+  const groups = two ? bands : [paths, []];
+  const parts = bands.filter((g) => g.length).map((g) => {
     const t = tubeGeometry(g, { pw: px.w, ph: px.h, w, h }, r);
+    const n = t.attributes.position.count, band = g === bands[1] ? 1 : 0;
     // 0 on the first line's tubes, 1 on the others': the shader takes that line's colour
-    t.setAttribute("line", new THREE.Float32BufferAttribute(new Float32Array(t.attributes.position.count).fill(g === groups[1] ? 1 : 0), 1));
-    t.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(t.attributes.position.count * 3).fill(1), 3));
+    t.setAttribute("line", new THREE.Float32BufferAttribute(new Float32Array(n).fill(two ? band : 0), 1));
+    t.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    // how far along the words in reading order, 0 to 1: the written effect lights up to here (CON-265)
+    const order = new Float32Array(n), pos = t.attributes.position;
+    for (let i = 0; i < n; i++) {
+      const x = Math.min(1, Math.max(0, pos.getX(i) / w + 0.5));
+      order[i] = (band + (rtl ? 1 - x : x)) / rows;
+    }
+    t.setAttribute("order", new THREE.Float32BufferAttribute(order, 1));
     return t;
   });
   const tubes = parts.length > 1 ? mergeGeometries(parts)! : parts[0] ?? new THREE.BufferGeometry();
@@ -170,10 +182,10 @@ function build(px: Px, w: number, h: number, backing: NeonSpec["backing"], two: 
 }
 
 const TUBE_VERT = `
-  attribute float line;
-  varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vLine;
+  attribute float line; attribute float order;
+  varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vLine; varying float vOrder;
   void main() {
-    vLine = line;
+    vLine = line; vOrder = order;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vN = normalize(normalMatrix * normal); vV = -mv.xyz; vP = position;
     gl_Position = projectionMatrix * mv;
@@ -183,8 +195,8 @@ const TUBE_VERT = `
  * colour gathers at its edges. Glitter adds a shimmer that runs along the glass.
  */
 const TUBE_FRAG = `
-  uniform vec3 uColor; uniform vec3 uColor2; uniform float uGain; uniform float uTime; uniform float uGlitter; uniform float uDay;
-  varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vLine;
+  uniform vec3 uColor; uniform vec3 uColor2; uniform float uGain; uniform float uTime; uniform float uGlitter; uniform float uDay; uniform float uProgress;
+  varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vLine; varying float vOrder;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
   void main() {
     vec3 col = mix(uColor, uColor2, vLine);
@@ -204,6 +216,9 @@ const TUBE_FRAG = `
       float t = sin(uTime * (1.6 + 3.2 * hash(g)) + 6.283 * hash(g + 7.0));
       c *= 1.0 + uGlitter * (1.6 * pow(max(t, 0.0), 12.0) - 0.28);
     }
+    // written on: lit up to where the light has reached, the rest a dark tube (1 = all lit)
+    float reach = uProgress * 1.03 - 0.015;
+    c *= mix(0.05, 1.0, 1.0 - smoothstep(reach, reach + 0.012, vOrder));
     gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -253,7 +268,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
   const second = neonSecondColor(p);
   const two = !!second;
   // made again only when the letters, the size or the plate change, not while the colour or brightness slides
-  const sign = useMemo(() => (ready ? build(image ? drawingMask(image, w / h) : wordMask(text, font, w / h), w, h, backing, two) : null), [ready, text, font, image, w, h, backing, two]);
+  const sign = useMemo(() => (ready ? build(image ? drawingMask(image, w / h) : wordMask(text, font, w / h), w, h, backing, two, !image && isArabicFont(font)) : null), [ready, text, font, image, w, h, backing, two]);
   useEffect(() => () => sign?.dispose(), [sign]);
 
   const dayLamps = useContext(LightCtx).day.lamps;
@@ -272,20 +287,22 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
   const wallU = useMemo(() => ({ map: { value: sign?.light ?? null }, uC1: { value: new THREE.Color() }, uC2: { value: new THREE.Color() } }), [sign]);
   const rim = useRef<THREE.MeshBasicMaterial>(null);
   const lamp = useRef<THREE.PointLight>(null);
-  const tubeU = useMemo(() => ({ uColor: { value: new THREE.Color() }, uGain: { value: 1 }, uTime: { value: 0 }, uGlitter: { value: 0 }, uDay: { value: 0 }, uColor2: { value: new THREE.Color() } }), []);
+  const tubeU = useMemo(() => ({ uColor: { value: new THREE.Color() }, uGain: { value: 1 }, uTime: { value: 0 }, uGlitter: { value: 0 }, uDay: { value: 0 }, uColor2: { value: new THREE.Color() }, uProgress: { value: 1 } }), []);
   const glintU = useMemo(() => ({ uColor: { value: new THREE.Color() }, uGain: { value: 1 }, uTime: { value: 0 }, uPx: { value: 1000 } }), []);
 
   /** the whole sign at one moment: tubes, wall, plate edge, lamp and glints move together */
   const mid = useMemo(() => new THREE.Color(), []);
-  const paint = (c: THREE.Color, c2: THREE.Color, level: number, time: number, px?: number) => {
+  const paint = (c: THREE.Color, c2: THREE.Color, level: number, time: number, px?: number, progress = 1) => {
     const l = off ? 0 : k * level;
+    // what is written so far lights the wall and the room in proportion
+    const lw = l * progress;
     // a sunlit room: the tubes have to outshine it, and their glow on the wall all but vanishes
     const sunny = 1 - dayLamps;
     const t = tube.current?.uniforms, g = glint.current?.uniforms;
-    if (t) { t.uColor.value.copy(c); t.uColor2.value.copy(c2); t.uGain.value = l; t.uDay.value = sunny; t.uTime.value = time; t.uGlitter.value = p.fx === "glitter" ? 1 : 0; }
+    if (t) { t.uColor.value.copy(c); t.uColor2.value.copy(c2); t.uGain.value = l; t.uDay.value = sunny; t.uTime.value = time; t.uGlitter.value = p.fx === "glitter" ? 1 : 0; t.uProgress.value = progress; }
     if (g) { g.uColor.value.copy(c); g.uGain.value = 5 * l; g.uTime.value = time; if (px) g.uPx.value = px; }
     // light on a wall looks deeper than the tube it comes from: the tube is nearly white, its glow is not
-    const wl = (0.5 - 0.38 * sunny) * l;
+    const wl = (0.5 - 0.38 * sunny) * lw;
     const u = wall.current?.uniforms;
     if (u) {
       u.uC1.value.setRGB(c.r ** 1.5, c.g ** 1.5, c.b ** 1.5).multiplyScalar(wl);
@@ -294,8 +311,8 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
     // the plate's edge and the light on the room take both colours together
     mid.copy(c).lerp(c2, 0.5);
     // switched off, the cut edge of clear acrylic only catches the room's light
-    if (off) rim.current?.color.setScalar(0.35); else rim.current?.color.copy(mid).multiplyScalar(1.3 * l);
-    if (lamp.current) { lamp.current.color.copy(mid); lamp.current.intensity = 0.7 * l; }
+    if (off) rim.current?.color.setScalar(0.35); else rim.current?.color.copy(mid).multiplyScalar(1.3 * lw);
+    if (lamp.current) { lamp.current.color.copy(mid); lamp.current.intensity = 0.7 * lw; }
   };
   const moving = !off && (rgb || p.fx !== "steady");
   // the unlit tube: milky silicone with a hint of its colour, shaded by the room like anything else
@@ -314,10 +331,14 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
     const px = size.height * viewport.dpr * camera.projectionMatrix.elements[5] / 2;
     const rest = still();
     const time = rest ? 1.3 : clock.elapsedTime;
-    // the colour-changing tube: one slow turn of the wheel every 12 s
-    const c = rgb ? turned.setHSL((time / 12) % 1, 1, 0.6) : color;
+    // the colour-changing tube: one slow turn of the wheel every 12 s; fading, it steps to the next
+    // colour while it is dark (fadeStep)
+    const hue = p.fx === "fade" ? (fadeStep(time) * 0.17) % 1 : (time / 12) % 1;
+    const c = rgb ? turned.setHSL(hue, 1, 0.6) : color;
+    // a visitor who wants less motion sees the sign fully lit and still, whatever its effect
+    const { level, progress } = rest ? { level: 1, progress: 1 } : neonLight(p.fx, time);
     // the colour-changing tube is one colour all over (neonSecondColor), so it turns both together
-    paint(c, rgb ? c : color2, p.fx === "pulse" && !rest ? pulseLevel(time) : 1, time, px);
+    paint(c, rgb ? c : color2, level, time, px, progress);
     // a moving light asks for every frame; a steady one, or a visitor who wants less motion, for none
     if (moving && !rest) invalidate();
   });

@@ -9,13 +9,6 @@ export type NeonFont = (typeof neonFonts)[number];
 export const isArabicFont = (f: NeonFont) => f === "arabic" || f === "ruqaa";
 
 /** how the light behaves; what the atelier must fit a controller for */
-export const neonFx = ["steady", "pulse", "glitter"] as const;
+// flicker, fade and write came later (CON-265): append, never reorder, the ids are in links and orders
+export const neonFx = ["steady", "pulse", "glitter", "flicker", "fade", "write"] as const;
 export type NeonFx = (typeof neonFx)[number];
-
-/** s: one breath of the pulse, slow enough to live with */
-export const PULSE_S = 3.2;
-/** how bright a pulsing sign is at `t` seconds, 1 = full. It breathes, it never goes out. */
-export function pulseLevel(t: number) {
-  const x = 0.5 + 0.5 * Math.cos((2 * Math.PI * t) / PULSE_S);
-  return 0.4 + 0.6 * x * x * (3 - 2 * x);
-}
