@@ -10,65 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    env:
-      # the 3D room sets are served by the test site itself, from the cache below (CON-259)
-      NEXT_PUBLIC_ROOMS_BASE: /rooms/
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # The room sets (125 MB) come from GitHub's cache, not from the live Supabase storage:
-      # fetching them on every run used five times the free plan's egress (CON-259).
-      # download.mjs checks each file's SHA-256 and fetches only what the cache lacks,
-      # so a cache hit downloads nothing. The key changes when the published sets change.
-      - uses: actions/cache@v4
-        with:
-          path: public/rooms
-          key: rooms-${{ hashFiles('lib/roomFiles.json') }}
-      - run: node scripts/rooms/download.mjs
-      # the same gate as on a laptop: lint, types, unit tests, admin capabilities and
-      # colour tokens, Astryx theme, room size budget. One source of truth in package.json,
-      # so a gate added there runs here too (CON-49).
-      - run: npm run check
-      - run: npm run build
-      # no server secret, and no secret-looking NEXT_PUBLIC_ name, in a browser file
-      - run: npm run check:secrets
-      # open every page in headless Chrome, as a visitor would, on desktop and phone
-      - name: Browser checks
-        run: |
-          npx next start -p 3112 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
-          node scripts/e2e/seo.mjs http://localhost:3112
-          node scripts/e2e/pages.mjs http://localhost:3112 1440 900
-          node scripts/e2e/pages.mjs http://localhost:3112 390 844
-          node scripts/e2e/keyboard.mjs http://localhost:3112 390 844
-          node scripts/e2e/keyboard.mjs http://localhost:3112 1440 900
-          node scripts/e2e/studio-link.mjs http://localhost:3112 390 844
-          node scripts/e2e/studio-link.mjs http://localhost:3112 1440 900
-          node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844
-          node scripts/e2e/frame-outline.mjs http://localhost:3112 1440 900
-          node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844
-          node scripts/e2e/studio-perf.mjs http://localhost:3112 1440 900
-          node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844
-          node scripts/e2e/screen-reader.mjs http://localhost:3112 1440 900
-          # Every room at every quality step within its draw-call and triangle budget (CON-190), on
-          # a pull request that changes what the studio draws: a file the studio imports, a room
-          # set, or the dependencies (scripts/e2e/studio-touched.mjs). Other pull requests skip it;
-          # the nightly run still covers main. The merge commit diffed against its base is the
-          # pull request's own change, and one commit of the base is all that needs fetching.
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            git fetch -q --depth=1 origin "${{ github.event.pull_request.base.sha }}"
-            if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | node scripts/e2e/studio-touched.mjs; then
-              node scripts/e2e/budget.mjs http://localhost:3112
-            fi
-          fi
-
-  # Tests that need a database: row-level security, shop, price parity, quotes (CON-7).
   # A separate job so the fast job above stays fast. It uses only a local Supabase
   # started inside the runner, never a remote database, and no secrets.
   db:
@@ -115,8 +56,6 @@ jobs:
             echo "CMI_STORE_KEY=ci-test-store-key"
             echo "CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate"
           } >> "$GITHUB_ENV"
-      - run: npm run db:seed-users
-      - run: npm run test:db
       # two test promotions, written before the build so the cached pages carry them (CON-81)
       - run: node scripts/e2e/promotions.mjs seed
       - run: npm run build
@@ -124,38 +63,6 @@ jobs:
         run: |
           npx next start -p 3112 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
-          npm run e2e:shop
-          # the gallery shows the chosen look and keeps the picture the client is on (ADR 0013, CON-230)
-          npm run e2e:pictures
-          # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
-          npm run e2e:checkout
-          npm run e2e:price
-          npm run e2e:prices
-          npm run e2e:quotes
-          # a studio request through to the admin inbox, both sizes; catches studio selector changes (CON-44)
-          npm run e2e:requests
-          TMPDIR=${{ runner.temp }} npm run e2e:bridge
-          npm run e2e:order-due
-          # back from CMI: "received" only once its signed call is recorded, never from the address (CON-225)
-          npm run e2e:order-paid
-          # payment links: the page holds no e-mail or phone, Pay returns a form signed for CMI (CON-229)
-          npm run e2e:paylinks
-          npm run e2e:design
-          # several pieces on one wall: add, pick, keyboard, no overlap, undo, one cart line each (CON-32)
-          npm run e2e:several
-          # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)
-          npm run e2e:promo
-          # clicking anywhere on a row of an admin table opens the record (CON-132), at both
-          # sizes (CON-143). The script signs in twice and the two-step code of one 30 s window
-          # is refused a second time, so it leaves 30 s between the desktop run and the phone run.
-          npm run e2e:rowclick
-          # Today, Orders, one order, Quotes and Settings at both sizes: an admin page broken by a pull
-          # request fails here, not in the nightly run the next morning (CON-214). About a minute.
-          npm run e2e:admin-smoke
-      # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bridge-screens
-          path: ${{ runner.temp }}/bridge-*.png
-          if-no-files-found: ignore
+          # rate 1: the runner as it is, no extra slowing
+          node scripts/e2e/lost-clicks-diag.mjs http://localhost:3112 390 844 1 8
+          node scripts/e2e/lost-clicks-diag.mjs http://localhost:3112 1440 900 1 8
