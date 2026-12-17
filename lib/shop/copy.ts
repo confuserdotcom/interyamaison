@@ -26,6 +26,8 @@ const fr = {
     added: "Ajouté",
     buy: "Commander maintenant",
     view3d: "Voir chez moi en 3D",
+    // options that change the look but that the 3D view does not draw (CON-169)
+    unseen3d: (what: string) => `Le 3D ne montre pas : ${what}.`,
     whatsapp: "Une question ? WhatsApp",
     madeToOrder: "Fait à la main sur commande dans notre atelier d’Oujda.",
     // a choice the page moved by itself because of a rule (ADR 0014)
@@ -335,6 +337,7 @@ const en: ShopCopy = {
     added: "Added",
     buy: "Order now",
     view3d: "See it at home in 3D",
+    unseen3d: (what: string) => `The 3D view does not show: ${what}.`,
     whatsapp: "A question? WhatsApp",
     madeToOrder: "Handmade to order in our Oujda atelier.",
     moved: (what: string, to: string) => `${what}: ${to}.`,

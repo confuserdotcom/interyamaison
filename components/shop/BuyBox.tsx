@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { type Product, finishOf } from "@/lib/shop/catalog";
-import { type Choices, choiceLabels, defaultChoices } from "@/lib/shop/choices";
+import { type Choices, choiceLabels, defaultChoices, unseenInStudio } from "@/lib/shop/choices";
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { neonFonts } from "@/lib/neon/fonts";
 import { NeonPicker } from "@/components/neon/NeonPicker";
@@ -44,6 +44,8 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   const total = usePriceCount(unit * qty);
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
   const studio = studioQuery(p, variant, finish, qty, choices);
+  // options the client chose here that the 3D view will not draw: said next to the link (CON-169)
+  const unseen = unseenInStudio(p).map((g) => g.label[lang].toLocaleLowerCase(lang)).join(", ");
   const hasChoices = Object.keys(choices).length > 0;
 
   // "Order now" right after "Add" must not put the same piece in twice
@@ -193,12 +195,13 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
 
       <div className="buy-links">
         {studio && (
-          <Link className="link" href={`/${lang}/configurateur?${studio}`}>
+          <Link className="link" href={`/${lang}/configurateur?${studio}`} aria-describedby={unseen ? "buy-unseen-3d" : undefined}>
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}
         {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
       </div>
+      {studio && unseen && <p id="buy-unseen-3d" className="buy-note buy-unseen-3d">{t.unseen3d(unseen)}</p>}
       <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
       <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />
     </div>
