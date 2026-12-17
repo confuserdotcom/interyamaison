@@ -4,8 +4,9 @@ import manifest from "./roomFiles.json";
 import { ROOM_SETS, type RoomFiles, STYLE_SETS, fileUrl, pickableStyles, roomProbeUrl, roomSetUrl, setStyle, slowNetwork } from "./roomSet";
 import { ROOMS, type RoomId, type StyleId, styleIds } from "./rooms";
 
-// the expectations below name plain files; the manifest decides the address
-const u = (file: string) => fileUrl(manifest as RoomFiles, file);
+// the expectations below name plain files; the manifest decides the address, or NEXT_PUBLIC_ROOMS_BASE
+// where it is set, as in CI (CON-259)
+const u = (file: string) => fileUrl(manifest as RoomFiles, file, process.env.NEXT_PUBLIC_ROOMS_BASE || undefined);
 
 describe("room sets", () => {
   it("the lowest step downloads the lite set, the others the full one", () => {

@@ -218,8 +218,71 @@ export function pieceHome(p: PieceSpec): { x: number; y: number } | null {
 export function placePiece(p: PieceSpec, at: { x: number; y: number }, wall: Wall = WALL): { x: number; y: number } | null {
   const size = pieceSize(p);
   if (!size) return null;
-  // a wall piece as tall as the room may stand on the floor and reach the ceiling: no margins
-  const room = size.h + wall.margin > wall.height ? { ...wall, margin: 0 } : wall;
-  const b = clampToWall({ x: at.x, y: at.y, ...size }, room);
+  const b = clampToWall({ x: at.x, y: at.y, ...size }, wallFor(size.h, wall));
   return { x: Math.round(b.x), y: Math.round(b.y) };
+}
+
+/** a wall piece as tall as the room may stand on the floor and reach the ceiling: no margins */
+const wallFor = (h: number, wall: Wall): Wall => (h + wall.margin > wall.height ? { ...wall, margin: 0 } : wall);
+
+// ── several pieces on one wall (CON-32, ADR 0024) ─────────────
+// The studio keeps one piece in hand and the others where they were left. These rules keep
+// them apart: a piece moved, resized or added never covers another one.
+
+/** the most pieces one wall holds: each adds draw calls to the 3D view (scripts/e2e/budget.mjs) */
+export const MAX_PIECES = 4;
+
+/** whether two boxes cover the same part of the wall; edges that only touch do not count */
+export function overlaps(a: Box, b: Box): boolean {
+  const e = 1e-6;
+  return a.x - a.w / 2 < b.x + b.w / 2 - e && b.x - b.w / 2 < a.x + a.w / 2 - e && a.y < b.y + b.h - e && b.y < a.y + a.h - e;
+}
+
+/** the least space kept between two pieces, in cm: frames and neon plates never touch */
+export const PIECE_GAP = 5;
+/** the space a new piece is given beside the others, in cm: they read as a hung group */
+export const ADD_GAP = 20;
+
+/**
+ * The box moved the least it can so that it stays `gap` cm clear of all the others and on the
+ * wall: beside, above or below one of them, in whole centimetres. A box already clear stays
+ * where it is. `floor`: it stands on the floor, so it only slides sideways. Null when there is
+ * no such place.
+ */
+export function avoid(b: Box, others: Box[], wall: Wall = WALL, floor = false, gap = PIECE_GAP): Box | null {
+  // each other piece grown by the gap on every side: clear of that is gap cm away from the piece
+  const grown = others.map((o) => ({ x: o.x, y: o.y - gap, w: o.w + 2 * gap, h: o.h + 2 * gap }));
+  const free = (c: Box) => grown.every((o) => !overlaps(c, o));
+  if (free(b)) return b;
+  // every edge of every other piece, rounded away from it, so a half centimetre never overlaps;
+  // right before left and above before below, so a tie goes where a new piece reads next
+  const xs = [b.x], ys = [b.y];
+  for (const o of grown) {
+    xs.push(Math.ceil(o.x + o.w / 2 + b.w / 2), Math.floor(o.x - o.w / 2 - b.w / 2));
+    if (!floor) ys.push(Math.ceil(o.y + o.h), Math.floor(o.y - b.h));
+  }
+  const room = wallFor(b.h, wall);
+  let best: Box | null = null, far = Infinity;
+  for (const x of xs) {
+    for (const y of ys) {
+      const c = clampToWall({ ...b, x, y }, room);
+      const r = { ...c, x: Math.round(c.x), y: floor ? b.y : Math.round(c.y) };
+      const d = Math.hypot(r.x - b.x, r.y - b.y);
+      if (d < far && free(r)) { best = r; far = d; }
+    }
+  }
+  return best;
+}
+
+/**
+ * Where a piece added to a wall first hangs: its usual spot, or beside the others at that same
+ * height (pieces on one wall read as a row), or else the nearest free spot. Null for wallpaper
+ * or a wall with no room left.
+ */
+export function freeSpot(p: PieceSpec, others: Box[], wall: Wall = WALL): { x: number; y: number } | null {
+  const size = pieceSize(p), home = pieceHome(p);
+  if (!size || !home) return null;
+  const at = { ...placePiece(p, home, wall)!, ...size };
+  const b = avoid(at, others, wall, true, ADD_GAP) ?? avoid(at, others, wall, false, ADD_GAP) ?? avoid(at, others, wall);
+  return b && { x: b.x, y: b.y };
 }

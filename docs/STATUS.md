@@ -10,7 +10,7 @@ Merges to `main`: the owner gave a standing yes (2026-12-06). Merge once CI is g
 
 ## Live database
 
-The live database ("Interya") has every migration in `main`, up to `20261227000001_shop_orders_drop_dirhams` (CON-228). That one was applied on 2026-12-16 with the owner's yes, after its code merged (contract step, ADR 0022), after a dry run that listed only it; a read-only check after found only the `_c` money columns left on `shop_orders` and both web orders with a total. The demo database was not changed: its migration history has diverged from `main` (6 versions from 2026-12-05/06 that `main` does not have, CON-54).
+The live database ("Interya") has every migration in `main`, up to `20261228000004_dashboard_compare` (CON-231, CON-249, CON-242, CON-240). Those four were applied on 2026-12-16 with the owner's yes, after a backup, a rehearsal on a restored copy of live and a dry run that listed only them (`docs/status/log/2026-12-16-con-249-2.md`). The demo database was not changed: its migration history has diverged from `main` (6 versions from 2026-12-05/06 that `main` does not have, CON-54).
 
 ## Next, in order
 

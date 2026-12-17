@@ -20,6 +20,7 @@ import { CameraPanel } from "./CameraPanel";
 import { WallPanel } from "./WallPanel";
 import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
+import { WallPieces } from "./WallPieces";
 import { type SheetSize, SheetHandle } from "./SheetHandle";
 import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
@@ -61,7 +62,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const snapTo = (b: Box, done?: boolean) => {
     if (!snapOn) { setShown([]); return b; }
     const wall = wallOf(spec);
-    const res = snap(b, wallGuides(furnitureOf(spec.room, wall), [], wall));
+    // the other pieces' edges and middles are lines too, so pieces line up with each other
+    const res = snap(b, wallGuides(furnitureOf(spec.room, wall), st.otherBoxes, wall));
     setShown(done ? [] : res.hit);
     return res.box;
   };
@@ -146,8 +148,9 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
       place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
       people={st.people}
       onRefine={setRefining}
+      others={st.otherViews} onPick={st.select}
       label={piece ? s.view3dPiece(s.rooms[spec.room], sc.types[kind]) : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
-      fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} note={s.noWebgl} />} retry={pl.pos.retry}
+      fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} others={st.otherBoxes} note={s.noWebgl} />} retry={pl.pos.retry}
     />
   );
   // While the photo is made (a few seconds) the 3D view stays on the design it was asked for: the same
@@ -180,6 +183,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           <legend className="tag">{sc.type}</legend>
           <Choice name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} onPick={pickKind} />
         </fieldset>
+        <WallPieces lang={lang} st={st} />
         <h1>{kind === "mirror" ? s.h1 : `${sc.types[kind]} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
 
         <Tabs

@@ -9,7 +9,13 @@ and prove each one by restoring it.
 | What | How | How often | Kept |
 | --- | --- | --- | --- |
 | The database: every table, the staff accounts (`auth`), the file records (`storage`), roles and schema | `scripts/backup/dump.sh` (`supabase db dump`: roles.sql, schema.sql, data.sql, counts.txt) | every night at 02:17 UTC | 30 days |
-| Every Storage file, all buckets (`invoices`, `work`, `request-files`, `products`, `gallery`, `room-sets`, …) | `scripts/backup/files.mjs` (files, files.txt, manifest.tsv with each file's type) | every night | 30 days |
+| Every Storage file except the 3D rooms (`invoices`, `work`, `request-files`, `products`, `gallery`, …) | `scripts/backup/files.mjs --skip=room-sets` (files, files.txt, manifest.tsv with each file's type) | every night | 30 days |
+
+**Not copied: `room-sets`** (the 3D rooms, 287 MB). They are rebuilt rather than restored: every
+published file is named by its SHA-256 in `lib/roomFiles.json`, `node scripts/rooms/download.mjs`
+keeps a copy on the developer's machine, and `node scripts/rooms/publish.mjs --yes` uploads them
+again (`assets.md`). Copying them every night would use more egress than the free plan gives in a
+month (CON-259).
 
 Both go into one file, `interya-backup-<date>.tar.gz.gpg`, encrypted with AES-256 and
 `BACKUP_PASSPHRASE`, kept as an artifact of the **backup** workflow (GitHub, Actions tab, backup,
@@ -33,12 +39,13 @@ without showing it.
    ```
    The owner puts the file's one line in the password manager as "Interya backup passphrase", then
    deletes the file. **Without it no backup can ever be opened**, and GitHub never shows it again.
-2. **The database address** (Supabase dashboard, the live project, "Connect", **Session pooler**,
-   the URI with the database password filled in; GitHub's machines have no IPv6, which the direct
-   connection needs):
-   ```bash
-   gh secret set SUPABASE_DB_URL
-   ```
+2. **The database address**: the session pooler URI (GitHub's machines have no IPv6, which the
+   direct connection needs), `postgresql://postgres.<ref>:<password>@aws-1-eu-west-1.pooler.supabase.com:5432/postgres`.
+   Done on 2026-12-16 (CON-246) without the password ever being shown: in the dashboard, the live
+   project, Project Settings, Database, "Reset password", "Generate a password", "Copy", "Reset
+   password"; then a script read the clipboard, checked the password against the pooler, ran
+   `gh secret set SUPABASE_DB_URL` with the URI on stdin and emptied the clipboard. Nobody holds the
+   password since: to use it elsewhere, reset it again and set the secret again.
 3. **The project URL and its service-role key.** With the Supabase CLI signed in (`npx supabase
    login`), a developer sets both without the key ever showing (the live ref is `bsbenywrlxxrfmuewcfw`,
    project "Interya"):
@@ -112,9 +119,17 @@ npx --prefix <repo> supabase stop --no-backup        # throws the drill database
 
 `restore-check.sh` refuses the working local database (`supabase_db_site`).
 
+**The drill runs the live sign-in service's version.** The `auth` tables in a dump follow the live
+project's version of Supabase Auth, and a blank Supabase starts the version built into our CLI. One
+release apart, the restore stops on a column the older one lacks (2026-12-16: live v2.199.0, CLI
+v2.198.0, `column "client_auth_method" of relation "custom_oauth_providers" does not exist`). So the
+workflow reads the live version from `/auth/v1/health` and writes it to `supabase/.temp/gotrue-version`
+before `supabase start`, as `supabase link` would. Do the same for a drill by hand.
+
 ## Drills
 
 | Date | Source | Restore | What was checked | Result |
 | --- | --- | --- | --- | --- |
 | 2026-12-16 | local database (94 tables: 130 `orders`, 69 `payments`, 127 `shop_orders`, 81 staff accounts; 9 files) | blank local Supabase, under 1 s for the database | every table's row count; staff accounts, profiles and file records; every file read back byte for byte with its type; a wrong count is caught | pass |
-| next | the live project, first run of the workflow | runner, nightly | the run summary | to fill in |
+| 2026-12-16 | the live project, first run of the workflow (run 49916645195) | runner | dump and files copied (room-sets 176 files, 287 MB) | **fail**: the restore stopped on the auth version gap above, and the run still showed green because the step piped into `tee` without pipefail. Both fixed in CON-259; room-sets no longer copied |
+| 2026-12-16 | the live project, the workflow with the CON-259 fixes (run 49919587179, from its branch) | blank Supabase on the runner, auth v2.199.0 as live, under 1 s | every table's row count (91 tables: 5 `orders`, 8 `payments`, 2 `shop_orders`); room-sets skipped, the other 7 buckets hold no file yet | pass |
