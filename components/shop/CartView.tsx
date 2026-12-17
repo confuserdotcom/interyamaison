@@ -1,5 +1,6 @@
 "use client";
 import { Minus, Plus, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { shopCopy } from "@/lib/shop/copy";
@@ -17,7 +18,30 @@ export const showGone = () => {
   e?.focus({ preventScroll: true });
 };
 
-export function LineList({ lines, lang, editable = true, onDrop }: { lines: LiveLine[]; lang: Locale; editable?: boolean; onDrop?: () => void }) {
+/** The error's own word "WhatsApp" becomes the link, so the sentence never says it twice; a sentence without it gets the link after. */
+export function WaLinked({ text, href }: { text: string; href?: string | null }) {
+  if (!href) return <>{text}</>;
+  const at = text.lastIndexOf("WhatsApp");
+  if (at < 0) return <>{text} <a className="link" href={href}>WhatsApp</a></>;
+  return <>{text.slice(0, at)}<a className="link" href={href}>WhatsApp</a>{text.slice(at + 8)}</>;
+}
+
+/**
+ * The catalogue could not be read (CON-279): the lines stay, without prices, and the client is
+ * told it is a passing problem, with a way to try again and WhatsApp. Nothing is marked as gone.
+ */
+export function CatalogueDown({ lang, whatsapp }: { lang: Locale; whatsapp?: string | null }) {
+  const t = shopCopy[lang].cart;
+  const router = useRouter();
+  return (
+    <>
+      <p className="form-error" role="status"><WaLinked text={t.unreadable} href={whatsapp} /></p>
+      <Btn onClick={() => router.refresh()}>{t.retry}</Btn>
+    </>
+  );
+}
+
+export function LineList({ lines, lang, editable = true, priced = true, onDrop }: { lines: LiveLine[]; lang: Locale; editable?: boolean; priced?: boolean; onDrop?: () => void }) {
   const t = shopCopy[lang].cart;
   // the button pressed goes away with its line: the focus moves to the next blocked line, or to the order button
   const drop = (id: string) => {
@@ -53,7 +77,7 @@ export function LineList({ lines, lang, editable = true, onDrop }: { lines: Live
               <button type="button" onClick={() => cart.setQty(l.id, l.qty + 1)} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
             </div>
           ) : <span className="line-q">× {l.qty}</span>}
-          <p className="line-price"><Price unit={l.unit * l.qty} was={l.was && l.was * l.qty} approx={l.estimate} lang={lang} /></p>
+          {priced && <p className="line-price"><Price unit={l.unit * l.qty} was={l.was && l.was * l.qty} approx={l.estimate} lang={lang} /></p>}
           {editable && (
             <button type="button" className="line-x" onClick={() => cart.remove(l.id)} aria-label={`${t.remove} ${l.title}`}><X aria-hidden="true" strokeWidth={1.25} /></button>
           )}
@@ -63,9 +87,9 @@ export function LineList({ lines, lang, editable = true, onDrop }: { lines: Live
   );
 }
 
-export function CartView({ lang, products, rates }: { lang: Locale; products: Priced[]; rates: Rates }) {
+export function CartView({ lang, products, rates, unreadable = false, whatsapp }: { lang: Locale; products: Priced[]; rates: Rates; unreadable?: boolean; whatsapp?: string | null }) {
   const t = shopCopy[lang].cart;
-  const lines = useLivePrices(useCart(), products, rates, lang);
+  const lines = useLivePrices(useCart(), products, rates, lang, unreadable);
   const sold = lines.filter((l) => !l.gone);
   const gone = lines.length - sold.length;
   const sub = sold.reduce((n, l) => n + l.unit * l.qty, 0);
@@ -75,6 +99,17 @@ export function CartView({ lang, products, rates }: { lang: Locale; products: Pr
       <div className="cart-empty">
         <p className="h2">{t.empty}</p>
         <Btn href={`${home}/catalogue`}>{t.emptyCta}</Btn>
+      </div>
+    );
+  }
+  if (unreadable) {
+    return (
+      <div className="grid cart-grid">
+        <LineList lines={lines} lang={lang} priced={false} />
+        <aside className="cart-sum">
+          <CatalogueDown lang={lang} whatsapp={whatsapp} />
+          <Btn variant="text" href={`${home}/catalogue`}>{t.continue}</Btn>
+        </aside>
       </div>
     );
   }
