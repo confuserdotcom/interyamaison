@@ -214,7 +214,7 @@ export function traceTubes(src: Uint8Array, w: number, h: number, stroke = 0): {
   }
   // thinning eats the tips of strokes: each free end runs on, the way its line was going and keeping to the
   // middle of the ink, until the tube's round tip reaches the end of the letter (CON-275)
-  const runOn = (p: P2[]): P2[] => {
+  const runOn = (p: P2[], self: P2[]): P2[] => {
     const out = [...p], back = Math.max(3, Math.round(stroke * 0.8));
     for (let steps = 0; steps < stroke * 4; steps++) {
       const e = out.at(-1)!, o = out[Math.max(0, out.length - 1 - back)], L = Math.hypot(e[0] - o[0], e[1] - o[1]);
@@ -228,19 +228,22 @@ export function traceTubes(src: Uint8Array, w: number, h: number, stroke = 0): {
       const off = Math.max(-0.5, Math.min(0.5, (side(1) - side(-1)) / 4));
       const q: P2 = [e[0] + ux - uy * off, e[1] + uy + ux * off];
       // run into a tube already there: the end was a join after all
-      if (paths.some((t) => t !== p && t.some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < stroke * 0.4))) break;
+      if (paths.some((t) => t !== self && t.some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < stroke * 0.4))) break;
       out.push(q);
     }
     return out;
   };
+  // before they run on: an end that reaches a separate dash must not make it look as if it had its tube
+  const tube = (p: P2[]) => length(p) >= Math.max(2, stroke * 0.5);
+  const core = paths.filter(tube);
   paths = paths.map((p) => {
     const loose = (e: P2) => degree(e) === 1 && !touches(e, p);
     const tail = loose(p.at(-1)!), head = loose(p[0]);
-    const q = tail ? runOn(p) : p;
-    return head ? runOn(q.slice().reverse()).reverse() : q;
+    const q = tail ? runOn(p, p) : p;
+    return head ? runOn(q.slice().reverse(), p).reverse() : q;
   });
-  const tubes = paths.map((p) => simplify(smooth(p, stroke * 0.35), 0.35)).filter((p) => length(p) >= Math.max(2, stroke * 0.5));
-  return { paths: [...tubes, ...dots(src, w, h, stroke, tubes)], stroke };
+  const tubes = paths.map((p) => simplify(smooth(p, stroke * 0.35), 0.35)).filter(tube);
+  return { paths: [...tubes, ...dots(src, w, h, stroke, core)], stroke };
 }
 
 /** the mask with every enclosed dark patch smaller than `area` px lit; null when there is none */

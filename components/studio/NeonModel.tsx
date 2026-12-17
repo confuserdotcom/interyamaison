@@ -9,6 +9,7 @@ import { neonCssFont } from "@/components/neon/faces";
 import { fadeStep, neonLight } from "@/lib/neon/effects";
 import { type NeonFont, isArabicFont } from "@/lib/neon/fonts";
 import { type NeonIcon, iconOutlines } from "@/lib/neon/icons";
+import { LAYOUT, neonLines } from "@/lib/neon/size";
 import { neonText } from "@/lib/neon/spacing";
 import { wallGlow } from "@/lib/neonGlow";
 import { type P2, traceTubes } from "@/lib/neonPath";
@@ -39,19 +40,19 @@ function wordMask(text: string, font: NeonFont, aspect: number, icon?: NeonIcon,
   const c = document.createElement("canvas");
   c.width = TRACE_W; c.height = Math.max(8, Math.round(TRACE_W / aspect));
   const g = c.getContext("2d", { willReadFrequently: true })!;
-  const lines = text.split("\n").map((l) => neonText(font, l.trim())).filter(Boolean);
+  const lines = neonLines(text).map((l) => neonText(font, l));
   if (!lines.length) return { m: new Uint8Array(c.width * c.height), w: c.width, h: c.height };
   const set = (px: number) => { g.font = neonCssFont(font, `${px}px`); g.direction = isArabicFont(font) ? "rtl" : "ltr"; g.textAlign = "left"; g.textBaseline = "alphabetic"; };
   set(100);
   const box = lines.map((l) => g.measureText(l));
   // each baseline, at 100 px: clear of the line above, and no closer than hand-written lines are
   const base = [box[0].actualBoundingBoxAscent];
-  for (let i = 1; i < lines.length; i++) base.push(base[i - 1] + Math.max(78, box[i - 1].actualBoundingBoxDescent + box[i].actualBoundingBoxAscent + 12));
+  for (let i = 1; i < lines.length; i++) base.push(base[i - 1] + Math.max(LAYOUT.line, box[i - 1].actualBoundingBoxDescent + box[i].actualBoundingBoxAscent + LAYOUT.between));
   const tall = base.at(-1)! + box.at(-1)!.actualBoundingBoxDescent;
   const ink = box.map((b) => b.actualBoundingBoxLeft + b.actualBoundingBoxRight);
   // the shape, at 100 px: about a line tall, never taller than the words, with a letter's gap before it
-  const side = icon ? Math.min(tall, 125) : 0, gap = icon ? 28 : 0;
-  const pad = TRACE_W * 0.03;
+  const side = icon ? Math.min(tall, LAYOUT.iconSide) : 0, gap = icon ? LAYOUT.iconGap : 0;
+  const pad = TRACE_W * LAYOUT.margin;
   const k = Math.min((c.width - 2 * pad) / Math.max(1, Math.max(...ink) + gap + side), (c.height - 2 * pad) / Math.max(1, tall));
   set(100 * k);
   g.fillStyle = "#fff";
@@ -379,7 +380,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
       )}
       <mesh geometry={sign.plate} renderOrder={2}>
         {black
-          ? <meshStandardMaterial attach="material-0" color="#141414" roughness={0.35} />
+          ? <meshStandardMaterial attach="material-0" color="#141414" roughness={0.85} />
           // satin-polished acrylic: a sharp finish showed the sign's own lamp as a hot white dot in the middle
           : <meshPhysicalMaterial attach="material-0" color="#ffffff" transparent opacity={0.07} roughness={0.35} clearcoat={1} clearcoatRoughness={0.45} depthWrite={false} />}
         {/* acrylic carries light to its cut edge, which glows faintly in the sign's colour */}
