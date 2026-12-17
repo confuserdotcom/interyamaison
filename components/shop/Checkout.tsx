@@ -9,6 +9,7 @@ import { track } from "@vercel/analytics";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { shopCopy } from "@/lib/shop/copy";
+import { deliveryFor } from "@/lib/shop/delivery";
 import { allowedPayments, mad, totals } from "@/lib/shop/order";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
@@ -66,12 +67,14 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   }
 
   // the catalogue did not answer: no form to fill in vain, the cart with a "try again" (CON-279)
-  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} zones={s.zones} unreadable whatsapp={whatsapp} />;
+  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} delivery={s} unreadable whatsapp={whatsapp} />;
 
   // nothing left to order: the cart itself, with what to remove
-  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} zones={s.zones} />;
+  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} delivery={s} />;
 
   const zoneObj = s.zones.find((z) => z.id === zone)!;
+  // each area's price for these pieces, so the one picked is the one charged (CON-299)
+  const priceAt = (z: ShopSettings["zones"][number]) => deliveryFor(sold, z, s).amount;
   const card = pay === "card";
   const nowAmount = tot.deposit > 0 ? tot.deposit : tot.total;
 
@@ -117,7 +120,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
             {s.zones.map((z) => (
               <label key={z.id} className="pay-card">
                 <input type="radio" name="zone" value={z.id} checked={zone === z.id} onChange={() => setZone(z.id)} />
-                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : z.price ? mad(z.price, lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
+                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : priceAt(z) ? mad(priceAt(z), lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
               </label>
             ))}
           </div>
@@ -175,6 +178,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
             </>
           )}
         </dl>
+        {!!tot.large && <p className="sum-note" data-large={tot.large}>{t.cart.large(s.large.over, mad(tot.large, lang))}</p>}
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
         {shownErr && (
           <p className="form-error" role="alert"><WaLinked text={serverErr.rate ? c.errors.rate : serverErr.gone ? c.errors.gone : serverErr.lines ? c.errors.lines : serverErr.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>

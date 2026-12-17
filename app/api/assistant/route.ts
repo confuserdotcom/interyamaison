@@ -79,7 +79,7 @@ export async function POST(req: Request) {
   const deal = { promotions, now: new Date() };
   const from = (p: (typeof products)[number]) => lowestPrice(p, s.rates, deal);
   const facts = [
-    `Delivery: ${s.zones.map((z) => `${z.name.en} ${z.id === "abroad" ? "quoted" : z.price ? `${z.price} DH` : "free"} (${z.days[0]}-${z.days[1]} days)`).join("; ")}. Big glass outside Oujda: +${s.fragileExtra} DH packing.`,
+    `Delivery: ${s.zones.map((z) => `${z.name.en} ${z.id === "abroad" ? "quoted" : z.price ? `${z.price} DH` : "free"} (${z.days[0]}-${z.days[1]} days)`).join("; ")}. Glass outside Oujda: +${s.fragileExtra} DH packing. A piece whose longest side is over ${s.large.over} cm adds ${s.large.pct * 100}% of its price to delivery, over ${s.large.overMore} cm ${s.large.pctMore * 100}%, in every area including Oujda (wallpaper never; large glass pays the higher of this and the packing, not both).`,
     `Payment: ${Object.entries(s.payments).filter(([, on]) => on).map(([k]) => k).join(", ")}. Made-to-measure pieces need a ${Math.round(s.depositPct * 100)}% deposit (not cash on delivery), the rest on delivery.`,
     `Guarantee: ${s.promise.guaranteeYears} years on workmanship. The team calls back within ${s.promise.callbackHours} h to confirm every order.`,
     `Showroom: ${b.street ?? ""}, ${b.city}. Hours: ${(b.hours.en ?? []).join("; ")}.`,

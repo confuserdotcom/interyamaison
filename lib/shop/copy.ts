@@ -40,6 +40,8 @@ const fr = {
     add: "Ajouter à ma commande",
     added: "Ajouté",
     buy: "Commander maintenant",
+    largeDelivery: (over: number, n: string) => `Grande pièce, plus de ${over} cm : ${n} de livraison en plus.`,
+    largeRule: (over: number, pct: number, more: number, pctMore: number) => `Pièce de plus de ${over} cm : ${pct} % de son prix en plus, ${pctMore} % au-delà de ${more} cm, à Oujda aussi.`,
     view3d: "Voir chez moi en 3D",
     // options that change the look but that the 3D view does not draw (CON-169)
     unseen3d: (what: string) => `Le 3D ne montre pas : ${what}.`,
@@ -105,6 +107,8 @@ const fr = {
     emptyPhoto: "J’ai une photo",
     free: "offerte",
     quoted: "sur devis",
+    /** the part of the delivery large pieces add (CON-299) */
+    large: (over: number, n: string) => `Dont ${n} pour une pièce de plus de ${over} cm, livrée à deux ou en caisse.`,
   },
   checkout: {
     title: "Finaliser la commande",
@@ -376,6 +380,8 @@ const en: ShopCopy = {
     add: "Add to my order",
     added: "Added",
     buy: "Order now",
+    largeDelivery: (over: number, n: string) => `Large piece, over ${over} cm: ${n} extra for delivery.`,
+    largeRule: (over: number, pct: number, more: number, pctMore: number) => `Piece over ${over} cm: ${pct}% of its price extra, ${pctMore}% above ${more} cm, in Oujda too.`,
     view3d: "See it at home in 3D",
     unseen3d: (what: string) => `The 3D view does not show: ${what}.`,
     whatsapp: "A question? WhatsApp",
@@ -438,6 +444,8 @@ const en: ShopCopy = {
     emptyCreate: "Design in 3D",
     emptyPhoto: "I have a photo",
     free: "free",
+    /** the part of the delivery large pieces add (CON-299) */
+    large: (over: number, n: string) => `Including ${n} for a piece over ${over} cm, delivered by two people or in a crate.`,
     quoted: "quoted",
   },
   checkout: {

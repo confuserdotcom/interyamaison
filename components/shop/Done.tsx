@@ -138,6 +138,7 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
             <ol className="steps">{t.done.steps(s.promise.callbackHours).map((x) => <li key={x}>{x}</li>)}</ol>
           </>)}
           {o && <LineList lines={o.lines} lang={lang} editable={false} />}
+          {o && <p className="done-note" data-delivery={o.totals.delivery}>{t.cart.delivery} : {o.totals.delivery ? mad(o.totals.delivery, lang) : t.cart.free}</p>}
           {o && <p className="done-total">{t.cart.total} : <b>{o.totals.estimate ? "≈ " : ""}{mad(o.totals.total, lang)}</b></p>}
           <Btn variant="text" href={`/${lang}/catalogue`}>{t.done.another}</Btn>
         </section>
