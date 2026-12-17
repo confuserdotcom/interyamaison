@@ -142,6 +142,21 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
       await sleep(600);
     },
+    /**
+     * tick a checkbox with a real click, and make sure it is ticked: on a phone the studio's quote form
+     * can still shift under the click (the 3D view finishing its load), and a missed tick made the form
+     * refuse the request, so "the request is sent" failed now and then (CON-286). Up to 3 clicks; a retry
+     * is logged, and a box that never ticks throws.
+     */
+    async tick(selector, opts) {
+      const ticked = () => ev(`!!document.querySelector(${JSON.stringify(selector)})?.checked`);
+      for (let n = 1; n <= 3; n++) {
+        await this.click(selector, opts);
+        if (await ticked()) return;
+        console.log(`(${selector} was not ticked after click ${n}: clicking again)`);
+      }
+      throw new Error(`${selector} is still not ticked after 3 clicks`);
+    },
     /** focus a field, clear it the way a person would, and type text into it */
     fill: async (selector, text, { clear = true } = {}) => {
       const focus = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center',behavior:'instant'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
