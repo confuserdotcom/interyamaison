@@ -126,7 +126,7 @@ function heightFor(p: NeonSpec, narrow: number) {
 
 /**
  * The sign's height in cm. Joined Arabic letters take about half the width of Latin ones, so the
- * same width holds a taller line: measured on Aref Ruqaa and Playpen Sans Arabic (CON-260).
+ * same width holds a taller line: measured on Playpen Sans Arabic (CON-260) and checked on Vibes (CON-271).
  */
 export function neonHeight(p: NeonSpec) {
   return heightFor(p, isArabicFont(p.font) && !p.image ? ARABIC_NARROW : 1);

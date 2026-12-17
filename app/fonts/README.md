@@ -23,6 +23,6 @@ The neon sign's letterings (`neon/`, CON-260). Each is loaded only when a sign u
 | neon/quicksand-300-latin.woff2 | Quicksand, weight 300 | Moderne / Modern | SIL Open Font License 1.1 |
 | neon/poiret-one-latin.woff2 | Poiret One | Art déco / Art deco | SIL Open Font License 1.1 |
 | neon/playpen-sans-arabic.woff2 | Playpen Sans Arabic | Arabe / Arabic | SIL Open Font License 1.1 |
-| neon/aref-ruqaa-arabic.woff2 | Aref Ruqaa | Arabe calligraphié / Arabic calligraphy | SIL Open Font License 1.1 |
+| neon/vibes-arabic.woff2 | Vibes | Arabe calligraphié / Arabic calligraphy | SIL Open Font License 1.1 |
 
 Licence text: https://openfontlicense.org/open-font-license-official-text/

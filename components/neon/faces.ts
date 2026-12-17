@@ -12,7 +12,7 @@ const natural = localFont({ src: "../../app/fonts/neon/nothing-you-could-do-lati
 const sans = localFont({ src: "../../app/fonts/neon/quicksand-300-latin.woff2", weight: "300", preload: false, display: "swap", adjustFontFallback: false });
 const serif = localFont({ src: "../../app/fonts/neon/poiret-one-latin.woff2", preload: false, display: "swap", adjustFontFallback: false });
 const arabic = localFont({ src: "../../app/fonts/neon/playpen-sans-arabic.woff2", preload: false, display: "swap", adjustFontFallback: false });
-const ruqaa = localFont({ src: "../../app/fonts/neon/aref-ruqaa-arabic.woff2", preload: false, display: "swap", adjustFontFallback: false });
+const ruqaa = localFont({ src: "../../app/fonts/neon/vibes-arabic.woff2", preload: false, display: "swap", adjustFontFallback: false });
 
 const plain = sans.style.fontFamily;
 /** CSS font families, the lettering first; Latin letters in an Arabic one fall back to the plain round hand */
