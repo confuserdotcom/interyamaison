@@ -3,18 +3,42 @@ import { Minus, Plus, X } from "lucide-react";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { shopCopy } from "@/lib/shop/copy";
-import { type CartLine, mad } from "@/lib/shop/order";
+import { type LiveLine, mad } from "@/lib/shop/order";
 import type { Priced, Rates } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import { Price } from "./Price";
 
-export function LineList({ lines, lang, editable = true }: { lines: CartLine[]; lang: Locale; editable?: boolean }) {
+/** Takes the client to the first line that blocks the order, on its remove button (CON-106). */
+export const showGone = () => {
+  const e = document.querySelector<HTMLElement>(".line-drop");
+  e?.scrollIntoView({ block: "center" });
+  e?.focus({ preventScroll: true });
+};
+
+export function LineList({ lines, lang, editable = true, onDrop }: { lines: LiveLine[]; lang: Locale; editable?: boolean; onDrop?: () => void }) {
   const t = shopCopy[lang].cart;
+  // the button pressed goes away with its line: the focus moves to the next blocked line, or to the order button
+  const drop = (id: string) => {
+    cart.remove(id);
+    onDrop?.();
+    setTimeout(() => document.querySelector<HTMLElement>(".line-drop, .cart-sum .btn, .co-send")?.focus({ preventScroll: true }));
+  };
   return (
     <ul className="lines">
-      {lines.map((l) => (
+      {lines.map((l) => l.gone ? (
+        // no longer sold as chosen: no price and no quantity, only which piece it is and a way to remove it
+        <li key={l.id} className="line" data-gone="">
+          {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
+          <div className="line-text">
+            <p className="line-title">{l.title}</p>
+            <p className="line-detail">{l.detail}</p>
+            <p className="line-gone">{t.gone}</p>
+          </div>
+          <button type="button" className="link line-drop" onClick={() => drop(l.id)} aria-label={`${t.remove} ${l.title}`}>{t.remove}</button>
+        </li>
+      ) : (
         <li key={l.id} className="line">
           {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
           <div className="line-text">
@@ -42,7 +66,9 @@ export function LineList({ lines, lang, editable = true }: { lines: CartLine[]; 
 export function CartView({ lang, products, rates }: { lang: Locale; products: Priced[]; rates: Rates }) {
   const t = shopCopy[lang].cart;
   const lines = useLivePrices(useCart(), products, rates, lang);
-  const sub = lines.reduce((n, l) => n + l.unit * l.qty, 0);
+  const sold = lines.filter((l) => !l.gone);
+  const gone = lines.length - sold.length;
+  const sub = sold.reduce((n, l) => n + l.unit * l.qty, 0);
   const home = `/${lang}`;
   if (!lines.length) {
     return (
@@ -60,8 +86,9 @@ export function CartView({ lang, products, rates }: { lang: Locale; products: Pr
           <div><dt>{t.subtotal}</dt><dd>{mad(sub, lang)}</dd></div>
           <div><dt>{t.delivery}</dt><dd className="muted">{t.deliveryAtCheckout}</dd></div>
         </dl>
-        {lines.some((l) => l.estimate) && <p className="sum-note">{t.estimateNote}</p>}
-        <Btn href={`${home}/commande`}>{t.checkout}</Btn>
+        {sold.some((l) => l.estimate) && <p className="sum-note">{t.estimateNote}</p>}
+        {gone > 0 && <p className="form-error" role="status">{t.goneNote(gone)}</p>}
+        {gone > 0 ? <Btn onClick={showGone}>{t.goneShow}</Btn> : <Btn href={`${home}/commande`}>{t.checkout}</Btn>}
         <Btn variant="text" href={`${home}/catalogue`}>{t.continue}</Btn>
       </aside>
     </div>

@@ -132,6 +132,16 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   return { ...rest, ...seen, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
 
+/** a cart line as the cart shows it; `gone` when the catalogue no longer sells it as chosen (CON-106) */
+export type LiveLine = CartLine & { gone?: true };
+
+/**
+ * The cart's lines as priceLine sees them now. One it refuses stays in the list, marked, so the
+ * client sees which line blocks the order; its stored price must not be shown or added up.
+ */
+export const liveLines = (lines: CartLine[], products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal, lang: "fr" | "en" = "fr"): LiveLine[] =>
+  lines.map((l) => priceLine(l, products, s, deal, lang) ?? { ...l, gone: true });
+
 export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
 
 /** Throws on a zone the settings do not have: charging it as another zone would be a wrong price (CON-99). */
