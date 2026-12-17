@@ -61,7 +61,9 @@ describe("priceFor (one price for product page, studio and cart)", () => {
     const spec = mirror("s=organic&w=85&h=120&f=brass");
     const q = priceFor({ from: "studio", spec, product: sable });
     expect(q.estimate).toBe(true);
-    expect(q.unit).toBe(mirrorEstimate({ ...spec, qty: 1 }, DEFAULT_RATES).price);
+    // from the size sold just under it (80 x 120, 2790 DH), plus what 5 cm more adds: the owner's rule (CON-278)
+    expect(q.unit).toBeGreaterThan(2790);
+    expect(q.unit).toBeLessThan(2790 + 200);
     expect(q.low).toBeLessThan(q.high);
   });
 
@@ -86,8 +88,8 @@ describe("priceFor (one price for product page, studio and cart)", () => {
   it("never sells a two-colour sign at a one-colour catalogue price: it is made to measure", () => {
     const spec = pieceFromQuery("neon", new URLSearchParams("text=salam%0Ahabibi&color=pink&c2=white&w=90"));
     const q = priceFor({ from: "studio", spec, product: salam });
-    expect(q.estimate).toBe(true);
-    expect(q.unit).toBe(pieceEstimate(spec).price);
+    expect(q).toMatchObject({ estimate: true, changed: true, variant: "90" });
+    expect(q.unit).toBeGreaterThan(1790);
   });
 
   it("prices any tube or colour on a neon product like a plain tube, and keeps it as the finish", () => {

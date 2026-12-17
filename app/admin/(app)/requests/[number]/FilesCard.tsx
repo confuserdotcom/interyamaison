@@ -1,23 +1,20 @@
 import { adminT } from "@/lib/admin/lang-server";
 import "server-only";
 import { Download, ExternalLink, TriangleAlert } from "lucide-react";
-import { supabaseService } from "@/lib/supabase/service";
 import { type Checks, WARNING_FR, dxfPreview } from "@/lib/requests/cutfile";
-import { BUCKET } from "@/lib/requests/files";
+import { readRequestDrawing, requestFileLinks } from "@/lib/server/privileged/requestFiles";
 
 export type RequestFile = { id: string; path: string; name: string; kind: string; size: number; checks: unknown };
 
-/** links last an hour: long enough to look, short enough not to travel */
-const TTL = 3600;
 const KIND = { image: "Photo", pdf: "PDF", svg: "SVG", dxf: "DXF" } as Record<string, string>;
 const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} Mo`);
 const mm = (x: number) => (x >= 1000 ? `${(x / 10).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} cm` : `${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mm`);
 
 /** the DXF drawn as our own SVG path (numbers only): the client's file itself is never put in the page */
 async function preview(path: string) {
-  const { data } = await supabaseService().storage.from(BUCKET).download(path);
-  if (!data) return null;
-  try { return dxfPreview(await data.text(), 20000); } catch { return null; }
+  const drawing = await readRequestDrawing(path);
+  if (drawing === null) return null;
+  try { return dxfPreview(drawing, 20000); } catch { return null; }
 }
 
 /**
@@ -28,13 +25,10 @@ async function preview(path: string) {
 export async function FilesCard({ files }: { files: RequestFile[] }) {
   const t = await adminT();
   if (!files.length) return null;
-  const store = supabaseService().storage.from(BUCKET);
-  const [views, downloads, previews] = await Promise.all([
-    store.createSignedUrls(files.filter((f) => f.kind !== "dxf").map((f) => f.path), TTL).then((r) => r.data ?? [], () => []),
-    Promise.all(files.map((f) => store.createSignedUrl(f.path, TTL, { download: f.name }).then((r) => r.data?.signedUrl ?? null, () => null))),
+  const [{ view, downloads }, previews] = await Promise.all([
+    requestFileLinks(files),
     Promise.all(files.map((f) => (f.kind === "dxf" ? preview(f.path) : Promise.resolve(null)))),
   ]);
-  const view = new Map(views.filter((v) => v.path && v.signedUrl).map((v) => [v.path!, v.signedUrl]));
 
   return (
     <section className="card stack" aria-labelledby="h-files" data-files={files.length}>

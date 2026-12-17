@@ -1,8 +1,8 @@
 import "server-only";
 import { invoicePdfName } from "@/lib/pdf/names";
 import { type InvoiceBuyer, type InvoiceLine, type InvoicePdfData, type InvoiceSeller, invoicePdf } from "@/lib/pdf/invoice";
+import { keepInvoicePdf, readInvoicePdf } from "@/lib/server/privileged/invoiceFiles";
 import type { supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 export const INVOICE_NUMBER = /^(F|AV)-\d{4}-\d{4,}$/;
@@ -40,16 +40,12 @@ export async function invoiceFile(sb: Sb, number: string): Promise<{ name: strin
   const x = await invoiceData(sb, number);
   if (!x) return null;
   const name = invoicePdfName(number);
-  const store = supabaseService();
   if (x.pdf_path) {
-    const { data } = await store.storage.from("invoices").download(x.pdf_path);
-    if (data) return { name, data: Buffer.from(await data.arrayBuffer()), number };
+    const kept = await readInvoicePdf(x.pdf_path);
+    if (kept) return { name, data: kept, number };
     // the stored file went missing: make it again rather than fail
   }
   const data = await invoicePdf(x.d);
-  const path = `${x.d.issuedOn.slice(0, 4)}/${name}`;
-  // two first readers at once: the second upload is refused and its copy is served as is
-  const { error } = await store.storage.from("invoices").upload(path, data, { contentType: "application/pdf", upsert: !!x.pdf_path });
-  if (!error && !x.pdf_path) await store.from("invoices").update({ pdf_path: path }).eq("id", x.id).is("pdf_path", null);
+  await keepInvoicePdf(x.id, `${x.d.issuedOn.slice(0, 4)}/${name}`, data, !!x.pdf_path);
   return { name, data, number };
 }

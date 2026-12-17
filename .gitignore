@@ -37,3 +37,6 @@ scripts/rooms/__pycache__/
 # scratch: throwaway probes an agent leaves behind while reading the repo
 tmp*
 nul
+
+# npm run test:coverage
+/coverage/

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
-import { supabaseService } from "@/lib/supabase/service";
+import { saveLead } from "@/lib/server/privileged/shopOrders";
 import { headers } from "next/headers";
 import { SITE_URL } from "@/lib/site";
 import { photoRef } from "@/lib/uploads/photo";
@@ -31,14 +31,9 @@ export async function sendLead(input: unknown): Promise<LeadResult> {
   // CON-211: a failed check refuses too, so the limit holds when the database struggles
   if (await overLimit("lead_rate", (await headers()).get("x-forwarded-for"))) return { ok: false, rate: true };
   const l = r.data;
-  let stored = false;
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const { error } = await supabaseService().from("leads").insert({
-      kind: l.kind, name: l.name, phone: l.phone, message: l.message || null, upload: photoRef(l.upload), analysis: (l.analysis ?? null) as never,
-    });
-    stored = !error;
-    if (error) console.error("[sendLead]", error.message);
-  }
+  const stored = await saveLead({
+    kind: l.kind, name: l.name, phone: l.phone, message: l.message || null, upload: photoRef(l.upload), analysis: (l.analysis ?? null) as never,
+  });
   const mail = emailSender();
   if (mail) {
     const b = await getBusiness();

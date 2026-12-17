@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { optionsToText, parseProduct, textToOptions, toValues } from "@/lib/admin/productForm";
 import { type Product, SEED_PRODUCTS } from "./catalog";
-import { checkOptions, choiceLabels, choicesDelta, defaultChoices, resolveChoices, sameChoices } from "./choices";
+import { checkOptions, choiceLabels, choicesDelta, defaultChoices, resolveChoices, sameChoices, unseenInStudio } from "./choices";
 import { type CartLine, priceLine } from "./order";
 import { priceFor, priced, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -130,5 +130,32 @@ describe("options in the admin form (CON-156)", () => {
   it("a product without options keeps none", () => {
     const parsed = parseProduct(toValues(base));
     expect(parsed.ok && "options" in parsed.product).toBe(false);
+  });
+});
+
+describe("unseenInStudio: the looking options the 3D view does not draw (CON-169)", () => {
+  const g = (id: string, over: Partial<NonNullable<Product["options"]>[number]> = {}) =>
+    ({ id, label: { fr: id, en: id }, values: [{ id: "a", label: { fr: "a", en: "a" } }, { id: "b", label: { fr: "b", en: "b" } }], ...over });
+  const mirror = { config: { type: "mirror" as const, query: "s=round" } };
+
+  it("none: no option, or every looking option has a studio parameter", () => {
+    expect(unseenInStudio(mirror)).toEqual([]);
+    expect(unseenInStudio({ ...mirror, options: [g("led", { studio: "l" })] })).toEqual([]);
+  });
+
+  it("one: a looking option with no studio parameter", () => {
+    expect(unseenInStudio({ ...mirror, options: [g("led", { studio: "l" }), g("edge")] }).map((x) => x.id)).toEqual(["edge"]);
+  });
+
+  it("never an option that does not show (looks: false)", () => {
+    expect(unseenInStudio({ ...mirror, options: [g("edge", { looks: false })] })).toEqual([]);
+  });
+
+  it("nothing for a product the studio does not open", () => {
+    expect(unseenInStudio({ options: [g("edge")] })).toEqual([]);
+  });
+
+  it("no seed product hides an option from its 3D view", () => {
+    for (const p of SEED_PRODUCTS) expect(unseenInStudio(p), p.slug).toEqual([]);
   });
 });

@@ -64,9 +64,6 @@ A test is only worth its run time if it fails when the code is wrong. For money 
 
 ## Metrics
 
-Baselines first, targets after. Numbers measured today are in `TESTING_AUDIT.md` and `METRICS.md`. Not measured yet, and needed before any target is set (CON-103):
-- line coverage of `lib/` (needs `@vitest/coverage-v8`, light, dev only);
-- CI duration per job and flake rate, from the last 50 runs;
-- Web Vitals in the field.
+Baselines first, targets after. Numbers measured so far are in `TESTING_AUDIT.md` and `METRICS.md`, with coverage of `lib/`, CI time per job and the flake rate since CON-103 (`npm run test:coverage`, `node scripts/ci-times.mjs`). Not measured yet, and needed before any target is set: Web Vitals in the field.
 
 Coverage is a map of what is untested, not a goal: a coverage number never replaces a rule-level test for money or access.
