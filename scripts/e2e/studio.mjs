@@ -31,6 +31,9 @@ const w = +W, h = +H;
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
 const { check, done } = checker();
 const b = await open(w, h);
+// one quality step for the whole run: the frame-rate monitor may step up or down between two
+// page loads, and two screenshots compared here must come from the same step (CON-261)
+await b.send("Page.addScriptToEvaluateOnNewDocument", { source: "window.__studioTier = 1;" });
 if (shots) mkdirSync(shots, { recursive: true });
 
 /**
