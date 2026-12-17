@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ROW_GAP, centres } from "./mirror";
 import {
   EYE_LEVEL, HAND, WALL, type Box, align, arrangements, clampToWall, distances, distribute, guides, layout, nudge, setBox, snap,
-  furnitureOf, pieceHome, pieceSize, placePiece,
+  furnitureOf, pieceHome, pieceSize, placePiece, overlaps, avoid, freeSpot, PIECE_GAP, ADD_GAP,
 } from "./placement";
 import { defaultPiece, neonHeight } from "./shop/pieces";
 
@@ -151,5 +151,52 @@ describe("pieces on the wall", () => {
     expect(placePiece(art, { x: 9999, y: -40 })).toEqual({ x: 300 - 10 - 30, y: 0 });
     expect(placePiece(wood, { x: 0, y: 0 })).toEqual({ x: 0, y: 0 });
     expect(placePiece(paper, { x: 0, y: 0 })).toBeNull();
+  });
+});
+
+describe("several pieces on one wall (CON-32)", () => {
+  const b = (x: number, y: number, w = 60, h = 80): Box => ({ x, y, w, h });
+  it("tells boxes that cover the same spot from boxes that only touch", () => {
+    expect(overlaps(b(0, 100), b(30, 120))).toBe(true);
+    expect(overlaps(b(0, 100), b(60, 100))).toBe(false);
+    expect(overlaps(b(0, 100), b(0, 180))).toBe(false);
+  });
+  it("leaves a box that covers nothing where it is", () => {
+    expect(avoid(b(-100, 100), [b(100, 100)])).toEqual(b(-100, 100));
+  });
+  it("moves a box the least it can, out of the way, the gap from the other piece", () => {
+    // 20 cm into the right of the other piece: back out past its right edge, 5 cm clear
+    expect(avoid(b(40, 100), [b(0, 100)])).toEqual(b(60 + PIECE_GAP, 100));
+    // a little over its top: up above it
+    expect(avoid(b(0, 170), [b(0, 100)])).toEqual(b(0, 180 + PIECE_GAP));
+    // touching is too close; the gap asked for is kept
+    expect(avoid(b(60, 100), [b(0, 100)])).toEqual(b(60 + PIECE_GAP, 100));
+    expect(avoid(b(60, 100), [b(0, 100)], WALL, false, 0)).toEqual(b(60, 100));
+  });
+  it("slides a piece standing on the floor sideways only", () => {
+    expect(avoid(b(10, 0), [b(0, 0, 60, 300)], WALL, true)).toEqual(b(60 + PIECE_GAP, 0));
+  });
+  it("rounds outward, so an odd-sized piece never pokes into the next by half a centimetre", () => {
+    const got = avoid(b(10, 100, 61), [b(0, 100, 61)])!;
+    expect(overlaps(got, b(0, 100, 61))).toBe(false);
+    expect(Number.isInteger(got.x)).toBe(true);
+  });
+  it("keeps the box on the wall, and says so when there is no room left", () => {
+    const got = avoid(b(255, 100), [b(230, 100)])!;
+    expect(got.x + got.w / 2).toBeLessThanOrEqual(WALL.width / 2 - WALL.margin);
+    expect(overlaps(got, b(230, 100))).toBe(false);
+    const narrow = { ...WALL, width: 100 };
+    expect(avoid(b(0, 100, 60, 260), [b(0, 100, 60, 260)], narrow)).toBeNull();
+  });
+  it("finds a free spot for a new piece, starting from its usual one", () => {
+    const art = defaultPiece("art");
+    const home = pieceHome(art)!, size = pieceSize(art)!;
+    expect(freeSpot(art, [])).toEqual(home);
+    const spot = freeSpot(art, [{ x: 0, y: home.y, ...size }])!;
+    expect(overlaps({ ...spot, ...size }, { x: 0, y: home.y, ...size })).toBe(false);
+    // beside a tall mirror, 20 cm from it, at its usual height, even when just under it would be nearer
+    const mirror = { x: 0, y: 100, w: 80, h: 160 };
+    expect(freeSpot(art, [mirror])).toEqual({ x: 40 + ADD_GAP + 30, y: home.y });
+    expect(freeSpot(defaultPiece("wallpaper"), [])).toBeNull();
   });
 });

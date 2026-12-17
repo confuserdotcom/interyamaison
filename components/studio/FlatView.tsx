@@ -4,12 +4,13 @@ import { type MirrorSpec, hasPanel, insetOutline, isOpen, outerOutline, shapeOut
 import { roomBox, wallHex } from "@/lib/rooms";
 import { type Box, furnitureOf, wallOf } from "@/lib/placement";
 import { type PieceSpec, neonHex } from "@/lib/shop/pieces";
+import { NEON_FAMILY } from "@/components/neon/faces";
 
 /**
  * The wall seen straight on, drawn flat: used when the device cannot show the 3D view
  * (no WebGL, or the graphics context was lost). Same sizes and places, so the choices stay honest.
  */
-export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec; piece: PieceSpec | null; box: Box | null; rot?: number; note: string }) {
+export function FlatView({ spec, piece, box, rot = 0, others = [], note }: { spec: MirrorSpec; piece: PieceSpec | null; box: Box | null; rot?: number; others?: Box[]; note: string }) {
   const { width: W, height: H } = roomBox(spec);
   // cm on the wall to SVG units: x from the middle, y up from the floor
   const sx = (x: number) => x + W / 2, sy = (y: number) => H - y;
@@ -23,6 +24,10 @@ export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec
         {furniture && (
           <rect x={sx(furniture.x - furniture.w / 2)} y={sy(furniture.top)} width={furniture.w} height={furniture.top} fill="#7b5a3c" opacity={0.85} />
         )}
+        {/* the other pieces on the wall (CON-32): their place and size, quieter than the one in hand */}
+        {others.map((o, i) => (
+          <rect key={`o${i}`} x={sx(o.x - o.w / 2)} y={sy(o.y + o.h)} width={o.w} height={o.h} fill="#efe7da" stroke={frame} strokeWidth={2} opacity={0.75} />
+        ))}
         {!piece && spots(spec).map((p, i) => {
           const base = spec.mount === "wall" ? spec.y + p.dy : 0;
           // outline is in metres, centred, y up: move it to the mirror's centre on the wall
@@ -55,7 +60,7 @@ export function FlatView({ spec, piece, box, rot = 0, note }: { spec: MirrorSpec
               stroke={piece.kind === "neon" ? neonHex(piece.color) : frame} strokeWidth={piece.kind === "neon" ? 2 : 3}
             />
             {piece.kind === "neon" && (
-              <text x={sx(box.x)} y={sy(box.y + box.h / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(box.h * 0.6, 40)} fill={neonHex(piece.color)}>
+              <text x={sx(box.x)} y={sy(box.y + box.h / 2)} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(box.h * 0.6, 40)} style={{ fontFamily: NEON_FAMILY[piece.font] }} fill={neonHex(piece.color)}>
                 {piece.text.split("\n")[0]}
               </text>
             )}

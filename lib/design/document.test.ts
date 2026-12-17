@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DOC_VERSION, ROT_MAX, fromAddress, parseDocument, toAddress, type DesignDocument } from "./document";
+import { DOC_VERSION, ROT_MAX, canHold, fromAddress, parseDocument, toAddress, type DesignDocument } from "./document";
+import { MAX_PIECES } from "@/lib/placement";
 import { MIRROR_LINKS, PIECE_LINKS } from "@/lib/linkFormat.fixtures";
 import { fromQuery, toQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
@@ -96,6 +97,68 @@ describe("design document from today's addresses", () => {
     const back = new URLSearchParams(toAddress(doc));
     expect([back.get("st"), back.get("dc"), back.get("fl")]).toEqual(["riad", "bare", "oak"]);
     expect(fromAddress(back)).toEqual(doc);
+  });
+});
+
+describe("several pieces in one address (CON-32)", () => {
+  const read = (link: string) => fromAddress(new URLSearchParams(link));
+  // a mirror in hand, a neon and an art print beside it, in a riad bedroom
+  const doc = read("r=bedroom&st=riad&s=round&w=70&h=70&x=-60&y=120");
+  const neon = read("type=neon&text=salam&w=90&x=90&y=150&rot=4").items[0];
+  const art = read("type=art&art=boat&w=60&h=80&frame=oak&x=-200&y=110").items[0];
+  const three = { ...doc, items: [doc.items[0], neon, art] };
+
+  it("writes each other piece as one more= field, without the room it shares", () => {
+    const q = new URLSearchParams(toAddress(three));
+    expect(q.getAll("more")).toHaveLength(2);
+    for (const m of q.getAll("more")) {
+      const sub = new URLSearchParams(m);
+      for (const room of ["r", "c", "st", "fl", "dc", "ww", "wh"]) expect(sub.has(room), `${room} in ${m}`).toBe(false);
+    }
+  });
+
+  it("reads them back, in order, in the same room", () => {
+    const back = read(toAddress(three));
+    expect(back).toEqual(three);
+    expect(back.items.map((i) => i.piece.kind)).toEqual(["mirror", "neon", "art"]);
+  });
+
+  it("a piece in hand other than a mirror can have a mirror beside it", () => {
+    const mirror = { ...doc.items[0] };
+    const d = { ...read("type=neon&text=hi&w=90&r=living&x=100&y=150"), items: [neon, mirror] };
+    const back = read(toAddress(d));
+    expect(back.items.map((i) => i.piece.kind)).toEqual(["neon", "mirror"]);
+    expect(back.items[1]).toEqual(read(toAddress({ ...d, items: [mirror] })).items[0]);
+  });
+
+  it("keeps the context last, and an address with one piece exactly as before", () => {
+    const withCtx = toAddress({ ...three, context: { from: "tableau-pivoine" } });
+    expect(withCtx.endsWith("&from=tableau-pivoine")).toBe(true);
+    expect(toAddress({ ...three, items: [three.items[0]] })).not.toContain("more=");
+  });
+
+  it("holds at most four pieces, one mirror and one wallpaper", () => {
+    const paper = read("type=wallpaper&pattern=palms").items[0];
+    const many = { ...doc, items: [doc.items[0], neon, art, neon, art, paper] };
+    expect(read(toAddress(many)).items).toHaveLength(MAX_PIECES);
+    const twoMirrors = read(toAddress({ ...doc, items: [doc.items[0], doc.items[0], paper, paper] }));
+    expect(twoMirrors.items.map((i) => i.piece.kind)).toEqual(["mirror", "wallpaper"]);
+    expect(canHold(three.items, "mirror")).toBe(false);
+    expect(canHold(three.items, "wallpaper")).toBe(true);
+    expect(canHold([...three.items, neon], "neon")).toBe(false);
+  });
+
+  it("ignores a broken more= field, and never lets it change the room", () => {
+    const back = read("r=bedroom&s=round&w=70&h=70&more=&more=type%3Dsofa&more=" + encodeURIComponent("type=neon&text=x&r=shop&st=minimal"));
+    expect(back.room).toBe("bedroom");
+    expect(back.items.map((i) => i.piece.kind)).toEqual(["mirror", "neon"]);
+  });
+
+  it("a saved document with several pieces opens with all of them", () => {
+    const json = JSON.parse(JSON.stringify(three));
+    expect(parseDocument(json)).toEqual(three);
+    json.items.push(json.items[0]);
+    expect(parseDocument(json)!.items).toHaveLength(3);
   });
 });
 

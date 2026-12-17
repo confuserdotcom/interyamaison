@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 export const SWATCH: Record<string, string> = {
   brass: "var(--brass)", oak: "#C9A77C", walnut: "#7A5238", black: "var(--ink)", none: "transparent",
@@ -8,10 +8,12 @@ export const SWATCH: Record<string, string> = {
   warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff",
 };
 
-export function Choice<T extends string>({ name, ids, value, label, swatch, icon, onPick }: {
+export function Choice<T extends string>({ name, ids, value, label, swatch, icon, face, onPick }: {
   name: string; ids: readonly T[]; value: T; label: (id: T) => string; swatch?: (id: T) => string;
   /** a small picture before the label, e.g. a frame's outline (decorative: the label names it) */
   icon?: (id: T) => ReactNode;
+  /** writes the label in the look it names, e.g. a lettering in its own hand */
+  face?: (id: T) => CSSProperties;
   onPick: (id: T) => void;
 }) {
   return (
@@ -19,7 +21,7 @@ export function Choice<T extends string>({ name, ids, value, label, swatch, icon
       {ids.map((id) => (
         <label key={id} className="chip">
           <input type="radio" name={name} checked={value === id} onChange={() => onPick(id)} />
-          <span>{swatch && <b style={{ background: swatch(id) }} />}{icon?.(id)}{label(id)}</span>
+          <span>{swatch && <b style={{ background: swatch(id) }} />}{icon?.(id)}{face ? <i className="chip-face" style={face(id)}>{label(id)}</i> : label(id)}</span>
         </label>
       ))}
     </div>
