@@ -130,6 +130,15 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       // lands on <html>: wait for the fade, as a person does, and only for that. Anything else that covers
       // the element is clicked as before, so a test still fails on it.
       for (let t = 0; box?.fading && t < 5000; t += 50) { await sleep(50); box = (await find()) ?? box; }
+      // the page may still be in a scroll of its own (the studio's quote form scrolls itself into view when it
+      // opens): the element moves between measuring and clicking, and the click lands beside it. So it must be
+      // in the same place twice, 50 ms apart. One that never stops (a moving strip) is clicked after 3 s.
+      for (let t = 0; t < 3000; t += 50) {
+        await sleep(50);
+        const now = (await find()) ?? box, still = Math.abs(now.x - box.x) < 1 && Math.abs(now.y - box.y) < 1;
+        box = now;
+        if (still) break;
+      }
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
       await sleep(600);
     },
