@@ -37,6 +37,7 @@ describe("zip", () => {
     expect(crc32(Buffer.from("123456789"))).toBe(0xcbf43926);
   });
 
+  // starts up to six programs (Python, unzip): about 1 s alone on Windows, over 5 s on a busy machine
   test("unzip reads back every file, names with accents included", () => {
     const files = [
       { name: "F-2027-0001.pdf", data: Buffer.from("%PDF-1.4 un") },
@@ -65,5 +66,5 @@ describe("zip", () => {
     const read = JSON.parse(execFileSync(python!, ["-I", "-c",
       "import json,sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps({n:z.read(n).hex() for n in z.namelist()}))", file]).toString());
     expect(read).toEqual(Object.fromEntries(files.map((f) => [f.name, Buffer.from(f.data).toString("hex")])));
-  });
+  }, 30_000);
 });
