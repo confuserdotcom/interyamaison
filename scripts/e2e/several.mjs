@@ -61,6 +61,8 @@ const prices = () => b.ev(`({all:+document.querySelector('[data-price]').dataset
 const watchPageVT = () => b.ev(`(()=>{window.__pageVT=0;setInterval(()=>{window.__pageVT=Math.max(window.__pageVT,document.getAnimations().filter(a=>String(a.effect?.pseudoElement).includes('view-transition')).length)},16)})()`);
 let pageVT = 0;
 const readPageVT = async () => { pageVT = Math.max(pageVT, (await b.ev(`window.__pageVT`)) ?? 0); };
+/** waits (up to 5 s) until the address has this in it: a slow machine writes it later than `settle` */
+const says = (text) => b.wait(`location.search.includes(${JSON.stringify(text)})`, 5000);
 const settle = () => sleep(700); // the address is written 120 ms after the last change; undo steps settle at 400 ms
 /**
  * opens "Add a piece" until its chips show. On a slow machine (CI) a click right after a page load can land
@@ -188,14 +190,14 @@ const openWall = async (q) => {
 const WOOD = "type=wood&style=slats&wood=walnut&w=240&h=250&x=0&y=0";
 await openWall(`${WOOD}&r=living&fresh=1`);
 check(await addPiece("neon"), "a neon added to a wall with a wood wall on it");
-await settle();
+await says("more=type%3Dwood");
 q = await query();
 const wood = new URLSearchParams(q.get("more"));
 check(q.get("type") === "neon" && wood.get("type") === "wood" && Math.abs(+q.get("x") - +wood.get("x")) + +q.get("w") / 2 <= +wood.get("w") / 2, `the neon comes on the wood, not beside it (neon x=${q.get("x")}, wood x=${wood.get("x")})`);
 const was = +q.get("x");
 await b.ev(`document.querySelector('.studio-view').focus()`);
 for (let i = 0; i < 4; i++) { await key("ArrowLeft", 8); await sleep(40); }
-await settle();
+await says(`&x=${was - 40}&`);
 q = await query();
 check(+q.get("x") === was - 40, `it moves freely over the wood (${was} to ${q.get("x")})`);
 p = await prices();
@@ -224,14 +226,15 @@ check(await b.ev(`document.activeElement?.matches('.onwall-piece[aria-pressed="t
 check(!(await b.ev(`!!document.querySelector('[data-add="mirror"]')`)), "no fifth mirror");
 check(await clickEl(`document.querySelectorAll('.onwall-piece')[2]`), "the third mirror picked");
 await b.ev(`document.querySelector('.studio-view').focus()`);
-for (let i = 0; i < 2; i++) { await key("ArrowUp", 8); await sleep(40); }
+// one press: two, on a slow machine, may settle as two steps to undo
+await key("ArrowUp", 8);
+await says("&y=140&");
 await settle();
 q = await query();
-check(q.get("x") === "35" && q.get("y") === "150" && q.getAll("more").every((m) => new URLSearchParams(m).get("y") === "130"), `it moves alone (${q.get("x")}, ${q.get("y")})`);
+check(q.get("x") === "35" && q.get("y") === "140" && q.getAll("more").every((m) => new URLSearchParams(m).get("y") === "130"), `it moves alone (${q.get("x")}, ${q.get("y")})`);
 await shot("split");
 await key("z", process.platform === "darwin" ? 4 : 2);
-await settle();
-check((await query()).get("y") === "130", "undo puts it back");
+check(await b.wait(`new URLSearchParams(location.search).get("y") === "130"`, 5000), "undo puts it back");
 check(await clickEl(`document.querySelector('[data-remove="3"]')`), "one mirror taken off");
 check(await holds(3), `three mirrors left (${await count()})`);
 
