@@ -149,9 +149,12 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
         <Config3D type={v.config_type} query={v.config_query} />
       </section>
 
-      {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
-      {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
-      <div className="savebar"><button className="btn" disabled={pending}>{pending ? t("Enregistrement…") : t("Enregistrer")}</button></div>
+      {/* the answer is in the bar: at the end of this long form nobody who saves halfway would see it */}
+      <div className="savebar">
+        {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
+        {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
+        <button className="btn" disabled={pending}>{pending ? t("Enregistrement…") : t("Enregistrer")}</button>
+      </div>
     </form>
   );
 }
