@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMine, parseOpen, remember, resumeToken } from "./mine";
+import { parseMine, parseOpen, remember, resumeToken, openToken } from "./mine";
 
 const a = "a".repeat(64);
 const b = "b".repeat(64);
@@ -39,4 +39,11 @@ describe("the link opened in this tab", () => {
     expect(resumeToken(open, [a], "w=90")).toBeNull();
     expect(resumeToken(null, [a], "w=80")).toBeNull();
   });
+});
+
+it("openToken: the link that still shows this design, even one somebody else saved (CON-21)", () => {
+  const token = "c".repeat(64);
+  expect(openToken({ token, address: "w=80" }, "w=80")).toBe(token);
+  expect(openToken({ token, address: "w=80" }, "w=90")).toBeNull();
+  expect(openToken(null, "w=80")).toBeNull();
 });

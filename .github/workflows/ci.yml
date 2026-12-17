@@ -143,6 +143,8 @@ jobs:
           npm run e2e:design
           # an order made in the studio opens in the admin as the client made it (CON-20)
           npm run e2e:design-order
+          # a price asked for a studio design: the request, its versions and a quote made from it (CON-21, CON-215)
+          npm run e2e:design-quote
           # several pieces on one wall: add, pick, keyboard, no overlap, undo, one cart line each (CON-32)
           npm run e2e:several
           # struck price, badge and banner everywhere, and gone once the promotions end (CON-81)

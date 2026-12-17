@@ -96,3 +96,55 @@ describe("designs", () => {
     expect((await service().from("designs").select("id").limit(1)).error).toBeNull();
   });
 });
+
+describe("design versions (CON-215)", () => {
+  const versions = async (token: string) => {
+    const { data: d } = await service().from("designs").select("id").eq("token", token).single();
+    const { data } = await service().from("design_versions").select("version, document").eq("design_id", d!.id).order("version");
+    return { id: d!.id as string, rows: data! };
+  };
+  const again = (token: string, d: unknown) => anon().rpc("update_design", { p_token: token, p_doc: d, p_ip_hash: ip() });
+
+  it("every save is kept; saving the same thing again adds nothing; the link opens the latest", async () => {
+    const { token } = await save(doc({ style: "modern" }));
+    await again(token!, doc({ style: "riad" }));
+    await again(token!, doc({ style: "riad" }));
+    await again(token!, doc({ style: "modern" }));
+    const { rows } = await versions(token!);
+    expect(rows.map((r) => [r.version, r.document.style])).toEqual([[1, "modern"], [2, "riad"], [3, "modern"]]);
+    expect((await anon().rpc("open_design", { p_token: token })).data.document.style).toBe("modern");
+  });
+
+  it("two saves at once take two numbers", async () => {
+    const { token } = await save();
+    const r = await Promise.all(["a", "b", "c", "d"].map((style) => again(token!, doc({ style }))));
+    expect(r.every((x) => !x.error && x.data === true)).toBe(true);
+    expect((await versions(token!)).rows.map((x) => x.version)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("visitors and the workshop cannot read them, the team can", async () => {
+    const { token } = await save();
+    const { id } = await versions(token!);
+    const of = async (c: ReturnType<typeof anon>) => c.from("design_versions").select("version").eq("design_id", id);
+    for (const c of [anon(), await signedIn(await makeUser("artisan"))]) {
+      const r = await of(c);
+      expect(r.error ?? r.data?.length === 0).toBeTruthy();
+    }
+    expect((await of(await signedIn(await makeUser("staff")))).data).toEqual([{ version: 1 }]);
+  });
+
+  it("nobody writes, changes or removes one, not even the server; a design's removal takes them along", async () => {
+    const { token } = await save();
+    const { id } = await versions(token!);
+    const staff = await signedIn(await makeUser("manager"));
+    const row = { design_id: id, version: 9, document: doc() };
+    for (const c of [anon(), staff]) {
+      expect((await c.from("design_versions").insert(row)).error).not.toBeNull();
+      expect((await c.from("design_versions").update({ document: doc() }).eq("design_id", id)).error).not.toBeNull();
+      expect((await c.from("design_versions").delete().eq("design_id", id)).error).not.toBeNull();
+    }
+    expect((await service().from("design_versions").update({ document: doc({ style: "x" }) }).eq("design_id", id)).error?.message).toMatch(/never changed/);
+    expect((await service().from("designs").delete().eq("id", id)).error).toBeNull();
+    expect((await service().from("design_versions").select("version").eq("design_id", id)).data).toEqual([]);
+  });
+});

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_SPEC, toQuery } from "@/lib/mirror";
+import { fromAddress } from "@/lib/design/document";
 import { designFromQuery, parseRequest } from "./parse";
 
 const base = { name: "Salma Benali", phone: "06 12 34 56 78", message: "Un miroir arche", consent: true, openMs: 9000 };
@@ -10,7 +11,7 @@ describe("parseRequest", () => {
       ok: true,
       value: {
         source: "contact", lang: "en", name: "Salma Benali", phone: "+212612345678", email: "salma@example.com",
-        city: "Berkane", topic: null, message: "Un miroir arche", reply_by: "email", design: null, brief: null, files: [],
+        city: "Berkane", topic: null, message: "Un miroir arche", reply_by: "email", design: null, design_doc: null, design_token: null, brief: null, files: [],
       },
     });
   });
@@ -52,6 +53,30 @@ describe("parseRequest", () => {
     const query = toQuery({ ...DEFAULT_SPEC, shape: "round", width: 70, height: 70 });
     const r = parseRequest({ ...base, message: "", source: "configurator", design: query });
     expect(r.ok && "value" in r && r.value.design).toEqual(designFromQuery(query));
+  });
+});
+
+describe("a request from the studio carries the whole design (CON-21)", () => {
+  const wall = fromAddress(new URLSearchParams(`type=neon&text=salam&w=90&r=salon&x=100&y=160&more=${encodeURIComponent("s=round&w=70&f=oak&x=-40")}`));
+  const token = "a".repeat(64);
+  const read = (over: object) => { const r = parseRequest({ ...base, message: "", source: "configurator", ...over }); return r.ok && "value" in r ? r.value : null; };
+
+  test("the design, the saved link it came from, and the first mirror as the admin reads it", () => {
+    const v = read({ document: JSON.parse(JSON.stringify(wall)), token })!;
+    expect(v.design_doc).toEqual(wall);
+    expect(v.design_token).toBe(token);
+    expect(v.design).toMatchObject({ v: 1, spec: { shape: "round", width: 70, frame: "oak", room: "salon" } });
+  });
+  test("a wall without a mirror has no mirror", () => {
+    expect(read({ document: { ...wall, items: wall.items.slice(0, 1) } })).toMatchObject({ design: null, design_token: null });
+  });
+  test("a broken design or token never refuses the request", () => {
+    expect(read({ document: { v: 9 }, token })).toMatchObject({ design: null, design_doc: null, design_token: null });
+    expect(read({ document: wall, token: "x" })).toMatchObject({ design_token: null });
+  });
+  test("other forms cannot send one", () => {
+    const r = parseRequest({ ...base, document: wall, token });
+    expect(r.ok && "value" in r && r.value).toMatchObject({ design: null, design_doc: null, design_token: null });
   });
 });
 
