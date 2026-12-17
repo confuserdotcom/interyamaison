@@ -160,20 +160,39 @@ export function tubePaths(src: Uint8Array, w: number, h: number, stroke = 0): P2
 
 /** `tubePaths`, with the stroke width it used (measured when not given), so the caller need not thin twice */
 export function traceTubes(src: Uint8Array, w: number, h: number, stroke = 0): { paths: P2[][]; stroke: number } {
-  const sk = thin(src, w, h);
+  let sk = thin(src, w, h);
   if (stroke <= 0) stroke = strokeWidth(src, sk);
+  // a loop narrower than the tube cannot be bent: closed, it is one stroke, not a knot (CON-275)
+  const closed = closePinholes(src, w, h, stroke * stroke * 0.6);
+  if (closed) { src = closed; sk = thin(src, w, h); }
   let paths = trace(sk, w, h);
   const degree = (q: P2) => {
     let n = 0;
     for (let k = 0; k < 8; k++) { const x = q[0] + DX[k], y = q[1] + DY[k]; if (x >= 0 && y >= 0 && x < w && y < h && sk[y * w + x]) n++; }
     return n;
   };
-  // a stub: one free end, its other end on another line, shorter than the stroke is wide
+  // a stub: one free end, its other end on another line. Where strokes join, the ink is wider than one
+  // stroke and thinning runs a short line out towards each of its corners: that line ends inside the
+  // round of ink at the join, give or take. A real stroke reaches well out of it (CON-275).
   const ends = (p: P2[]) => [p[0], p.at(-1)!];
   const touches = (q: P2, self: P2[]) => paths.some((o) => o !== self && ends(o).some((e) => near(e, q)));
+  const depth = Math.max(stroke * 3, 4);
+  /** px: the ink's half width at a point, looking no further than `depth` */
+  const half = ([cx, cy]: P2) => {
+    let best = depth * depth;
+    const R = Math.ceil(depth);
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const d = x * x + y * y, px = cx + x, py = cy + y;
+      if (d < best && (px < 0 || py < 0 || px >= w || py >= h || !src[py * w + px])) best = d;
+    }
+    return Math.sqrt(best);
+  };
   paths = paths.filter((p) => {
-    const free = ends(p).filter((e) => degree(e) === 1).length;
-    return !(free === 1 && ends(p).some((e) => touches(e, p)) && length(p) < stroke * 1.2);
+    const [a, b] = ends(p), fa = degree(a) === 1, fb = degree(b) === 1;
+    if (fa === fb) return true;
+    const tip = fa ? a : b, root = fa ? b : a;
+    if (length(p) >= stroke * 2.2 || !touches(root, p)) return true;
+    return Math.hypot(tip[0] - root[0], tip[1] - root[1]) + half(tip) > half(root) + stroke * 0.55;
   });
   // join two stretches that meet with nothing else there: one smooth tube round the corner
   for (let joined = true; joined; ) {
@@ -193,8 +212,59 @@ export function traceTubes(src: Uint8Array, w: number, h: number, stroke = 0): {
       }
     }
   }
-  const tubes = paths.map((p) => simplify(smooth(p, stroke * 0.35), 0.35)).filter((p) => length(p) >= Math.max(2, stroke * 0.5));
-  return { paths: [...tubes, ...dots(src, w, h, stroke, tubes)], stroke };
+  // thinning eats the tips of strokes: each free end runs on, the way its line was going and keeping to the
+  // middle of the ink, until the tube's round tip reaches the end of the letter (CON-275)
+  const runOn = (p: P2[], self: P2[]): P2[] => {
+    const out = [...p], back = Math.max(3, Math.round(stroke * 0.8));
+    for (let steps = 0; steps < stroke * 4; steps++) {
+      const e = out.at(-1)!, o = out[Math.max(0, out.length - 1 - back)], L = Math.hypot(e[0] - o[0], e[1] - o[1]);
+      if (L < 1) break;
+      const ux = (e[0] - o[0]) / L, uy = (e[1] - o[1]) / L;
+      const lit = (x: number, y: number) => { const X = Math.round(x), Y = Math.round(y); return X >= 0 && Y >= 0 && X < w && Y < h && !!src[Y * w + X]; };
+      // the round tip is a little over half a stroke long: stop when it would leave the ink
+      if (!lit(e[0] + ux * (stroke * 0.5 + 1), e[1] + uy * (stroke * 0.5 + 1))) break;
+      // how far the ink reaches on either side, to drift back to its middle
+      const side = (k: number) => { let n = 0; while (n < stroke && lit(e[0] + ux - uy * k * (n + 1), e[1] + uy + ux * k * (n + 1))) n++; return n; };
+      const off = Math.max(-0.5, Math.min(0.5, (side(1) - side(-1)) / 4));
+      const q: P2 = [e[0] + ux - uy * off, e[1] + uy + ux * off];
+      // run into a tube already there: the end was a join after all
+      if (paths.some((t) => t !== self && t.some((r) => Math.hypot(r[0] - q[0], r[1] - q[1]) < stroke * 0.4))) break;
+      out.push(q);
+    }
+    return out;
+  };
+  // before they run on: an end that reaches a separate dash must not make it look as if it had its tube
+  const tube = (p: P2[]) => length(p) >= Math.max(2, stroke * 0.5);
+  const core = paths.filter(tube);
+  paths = paths.map((p) => {
+    const loose = (e: P2) => degree(e) === 1 && !touches(e, p);
+    const tail = loose(p.at(-1)!), head = loose(p[0]);
+    const q = tail ? runOn(p, p) : p;
+    return head ? runOn(q.slice().reverse(), p).reverse() : q;
+  });
+  const tubes = paths.map((p) => simplify(smooth(p, stroke * 0.35), 0.35)).filter(tube);
+  return { paths: [...tubes, ...dots(src, w, h, stroke, core)], stroke };
+}
+
+/** the mask with every enclosed dark patch smaller than `area` px lit; null when there is none */
+function closePinholes(src: Uint8Array, w: number, h: number, area: number): Uint8Array | null {
+  const seen = new Uint8Array(w * h);
+  let out: Uint8Array | null = null;
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] || seen[i]) continue;
+    const patch = [i];
+    let edge = false;
+    seen[i] = 1;
+    for (let k = 0; k < patch.length; k++) {
+      const j = patch[k], x = j % w, y = (j - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+      for (const n of [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) {
+        if (n >= 0 && n < src.length && !src[n] && !seen[n]) { seen[n] = 1; patch.push(n); }
+      }
+    }
+    if (!edge && patch.length < area) { out ??= src.slice(); for (const j of patch) out[j] = 1; }
+  }
+  return out;
 }
 
 /**

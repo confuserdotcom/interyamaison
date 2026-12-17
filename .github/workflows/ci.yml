@@ -48,6 +48,9 @@ jobs:
           node scripts/e2e/pages.mjs http://localhost:3112 390 844
           node scripts/e2e/keyboard.mjs http://localhost:3112 390 844
           node scripts/e2e/keyboard.mjs http://localhost:3112 1440 900
+          # every letter of every neon lettering keeps all its parts as a tube; the size table fits the fonts (CON-275)
+          node scripts/e2e/neon-letters.mjs
+          node scripts/neon-metrics.mjs --check
           node scripts/e2e/studio-link.mjs http://localhost:3112 390 844
           node scripts/e2e/studio-link.mjs http://localhost:3112 1440 900
           node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844
