@@ -29,6 +29,7 @@ import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
 import { LightCtx, SignsOff } from "./roomLight";
+import { Facade, facadeSky } from "./facade";
 import { type At, PieceModel } from "./PieceModel";
 import { type Box as WallBox, type Guide, pieceSize } from "@/lib/placement";
 import type { PieceSpec } from "@/lib/shop/pieces";
@@ -36,8 +37,11 @@ import { type DesignItem, itemBox } from "@/lib/design/document";
 import { Person } from "./Person";
 
 /** what the view shows besides the piece; `hour` is the time of day, 7 to 23 (lib/daylight.ts) */
-/** what the view shows, never part of the order: off is the neon signs switched off (CON-263) */
-export type View = { steam: boolean; hour: number; figure: boolean; dims: boolean; off: boolean };
+/**
+ * what the view shows, never part of the order: off is the neon signs switched off (CON-263);
+ * facade shows a sign for outdoor use on an outside wall instead of the room (CON-267)
+ */
+export type View = { steam: boolean; hour: number; figure: boolean; dims: boolean; off: boolean; facade: boolean };
 /** a move asked for by the hand, in cm; `done` once it lets go (one step for undo) */
 export type Place = (x: number, y: number, done?: boolean) => void;
 /** The people in front of the mirror: their heights in cm, who stands in front, and whether we look through their eyes. */
@@ -552,6 +556,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const widest = Math.max(mirror ? mirror.width : 0, ...(piece && focus ? [focus.w] : []), ...others.flatMap((o) => (o.mirror ? [] : [itemBox(o.item)?.w ?? 0])));
   const othersKey = others.map((o) => JSON.stringify([o.item.at, o.mirror && [o.mirror.width, o.mirror.height, o.mirror.qty, o.mirror.mount]])).join("|");
   const mood = moodOf(spec.room);
+  // a sign made for outdoor use, seen on a façade: only while it is the piece in hand and still outdoor
+  const outside = view.facade && piece?.kind === "neon" && piece.outdoor;
   const day = useMemo(() => daylight(view.hour), [view.hour]);
   // the sun comes in through the window behind the camera; its height in the room is kept
   // gentler than in the sky, so the wall in front never goes to a grazing light at midday
@@ -575,7 +581,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const setUrl = setLod && roomSetUrl(spec.room, { setLod }, (navigator as Navigator & { connection?: Network }).connection, false, spec.style);
   const [setShown, setSetShown] = useState(false);
   // an empty room draws no set, and a room with no set file (or a slow line) stays on the plain room
-  const refining = !!setUrl && !setShown && spec.decor !== "bare";
+  const refining = !outside && !!setUrl && !setShown && spec.decor !== "bare";
   useEffect(() => { onRefine?.(refining); }, [refining, onRefine]);
   useEffect(() => () => onRefine?.(false), [onRefine]);
   const xsCount = spec.qty;
@@ -625,10 +631,10 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         <RoomSize.Provider value={roomM}>
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
         {!pinned && <StepMonitor tier={tier} paused={high} onStep={setTier} />}
-        <color attach="background" args={[wallHex(spec.wall)]} />
+        <color attach="background" args={[outside ? facadeSky(day) : wallHex(spec.wall)]} />
         <Lens />
         {/* a bare room, or a room without a baked set, has no set to wait for */}
-        <DrawnMark set={setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
+        <DrawnMark set={outside || setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
         <ambientLight intensity={mood.ambient * day.ambient} color={day.lamps > 0.5 ? day.ambientColor : mood.tint} />
         {/* the sun through the window: one soft shadow that follows the hour (its direction, how
             dark, how soft). Its blur is set in cm on the floor and turned into texels for the map
@@ -656,7 +662,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={mirror?.mount === "floor" ? mirror.width / 200 : 0} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} onSet={setSetShown} />
+        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={mirror?.mount === "floor" ? mirror.width / 200 : 0} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} onSet={setSetShown} />}
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <group name={PAINTED_SHADOW}>
         <ContactShadows

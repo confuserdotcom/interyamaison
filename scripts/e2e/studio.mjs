@@ -425,6 +425,23 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const withHeart = await shot("neon-heart");
   check(differ(plain, withHeart) > 0.3, `the heart is drawn beside the words (${differ(plain, withHeart).toFixed(2)})`);
 }
+// a sign for outdoor use, seen on a façade at dusk (CON-267): a view, the link stays the same
+{
+  await load("type=neon&color=pink&text=Open&out=1&r=living");
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const room = await shot("neon-outdoor-room");
+  const before = await b.ev("location.search");
+  const sw = `[...document.querySelectorAll('.chip')].find(c=>/Voir sur une façade/.test(c.textContent))`;
+  check(await b.ev(`!!${sw}`), "an outdoor neon can be seen on a façade");
+  await clickEl(sw);
+  await b.ev("window.scrollTo(0,0)");
+  await b.still();
+  const street = await shot("neon-facade");
+  check(differ(room, street) > 1, `the room gives way to a façade (${differ(room, street).toFixed(2)})`);
+  check((await b.ev("location.search")) === before, "the façade is a view: the link stays the same");
+  check(!(await b.ev(`!!document.querySelector('.studio-refine')`)), "no 'refining the room' on the façade");
+}
 // the light switch (CON-263): the sign shows switched off, and the link, so the order, does not change
 {
   await load("type=neon&color=pink&text=salam&r=living");

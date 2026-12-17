@@ -96,7 +96,11 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
           <fieldset>
             <legend>{pl.neon.backing}</legend>
             <Choice name="backing" ids={neonBackings} value={piece.backing} label={(id) => pl.neon.backings[id]} onPick={(backing) => setPiece({ backing })} />
-            <div className="chips gap-top"><Toggle on={piece.outdoor} label={pl.neon.outdoor} onChange={(outdoor) => setPiece({ outdoor })} /></div>
+            <div className="chips gap-top">
+              <Toggle on={piece.outdoor} label={pl.neon.outdoor} onChange={(outdoor) => { setPiece({ outdoor }); if (!outdoor) show({ facade: false }); }} />
+              {/* a view, not an option (CON-267): the façade comes up at dusk, when a shop's sign is on */}
+              {piece.outdoor && <Toggle on={view.facade} label={pl.neon.facade} onChange={(facade) => show(facade ? { facade, hour: EVENING_HOUR } : { facade })} />}
+            </div>
           </fieldset>
         </Group>
       </>
