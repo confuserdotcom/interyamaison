@@ -82,10 +82,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         lines:getComputedStyle(bq(lis[3])).whiteSpace,
         ig:ig?.href, igTarget:ig?.target, igRel:ig?.rel}})()`);
     check(m.n === 5 && m.after, `${at}: five client messages, after the Google review (${m.n})`);
-    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
+    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha\n🙏🏻" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
     check(lang === "fr" ? m.firstTr.includes("« Oui, bien reçu") && m.firstTr.includes("Traduit de la darija") : m.firstTr.includes("“Yes, received") && m.firstTr.includes("Translated from Darija"), `${at}: Darija is translated and says so`);
     check(lang === "fr" ? m.frTr === null : m.frTr.includes("Translated from French"), `${at}: the French message is translated only on the English page`);
     check(m.by === (lang === "fr" ? "Une cliente, message partagé sur Instagram" : "A client, message shared on Instagram"), `${at}: no name, says where it was shared (${m.by})`);
+    const chat = await b.ev(`(()=>{const s=document.querySelector('.home-reviews'),i=s.querySelector('.chat-photo img');return {ours:s.querySelectorAll('.chat-ours').length,alt:i?.alt,text:s.innerText}})()`);
+    check(chat.ours === 6 && !!chat.alt, `${at}: Interya's own words and the client's picture are in the conversations (${chat.ours})`);
+    check(!/\+?212|\d{3}[ -]?\d{3}/.test(chat.text), `${at}: no phone number from the captures`);
     check(m.lines === "pre-line", `${at}: two messages sent one after the other stay on two lines`);
     check(m.ig === "https://www.instagram.com/stories/highlights/18486345814057826/" && m.igTarget === "_blank" && m.igRel.includes("noopener"), `${at}: links to the Instagram highlight in a new tab`);
 
