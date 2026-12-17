@@ -5,7 +5,7 @@ import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
 import { SEED_PRODUCTS, categoryIds } from "./catalog";
 import { type CartLine, ORDER_REF, allowedPayments, orderRef, priceLine, totals } from "./order";
 import { defaultPiece, pieceFromQuery, pieceToQuery } from "./pieces";
-import { DEFAULT_RATES, mirrorEstimate, pieceEstimate, roundPrice } from "./pricing";
+import { DEFAULT_RATES, mirrorEstimate, pieceEstimate, roundDeposit, roundPrice } from "./pricing";
 import { DEFAULT_SETTINGS, mergeDeep } from "./settings";
 
 const line = (p: Partial<CartLine>): CartLine => ({
@@ -32,6 +32,13 @@ describe("pricing", () => {
   it("rounds like a shop", () => {
     expect(roundPrice(1234)).toBe(1220);
     expect(roundPrice(150)).toBe(150);
+  });
+  it("rounds a deposit to the nearest 10 DH, not to the shop's 0 or 90 (CON-193)", () => {
+    expect(roundDeposit(1560, 0.3)).toBe(470); // a price would be 460
+    expect(roundDeposit(1234, 0.3)).toBe(370);
+    expect(roundDeposit(1250, 0.5)).toBe(630); // a half goes up
+    expect(roundDeposit(1200, 0)).toBe(0);
+    expect(roundDeposit(1200, 1)).toBe(1200);
   });
   it("prices a bigger mirror higher, and LED and frames add to it", () => {
     const small = mirrorEstimate({ ...DEFAULT_SPEC, width: 50, height: 70 });
