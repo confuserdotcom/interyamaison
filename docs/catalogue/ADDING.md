@@ -10,14 +10,14 @@ A product, a size, a finish or an option is data. No code changes, no deploy.
 
 1. **Admin › Produits › Nouveau.**
 2. Fill in the name, the family, the type and the description, in French and in English.
-3. **Tailles**: one line per size. `id | libellé FR | libellé EN | prix en DH | dimensions FR | dimensions EN`.
-   - For mirrors, write the id as `60x90`, or `80` for a round. The 3D studio then opens on that size, and a piece drawn at that size keeps the catalogue price.
-4. **Finitions** (optional): one line per finish. `id | libellé FR | libellé EN | couleur #hex | supplément en DH`.
-   - For mirrors, the ids the studio knows are `brass`, `oak`, `walnut`, `black` (frame), `warm`, `neutral`, `cool` (light) and `antifog`.
+3. **Tailles et prix**: one row per size. Type the measure once (`60x90`, `ø80`) and the page writes it out (`60 × 90 cm`) in French and in English, with its code. The first size is the one the client sees first.
+   - A measure is what the 3D studio and the price match on: a piece drawn at that size keeps the catalogue price. Changing 60 × 90 to 70 × 100 makes it another size, so its code follows.
+   - Drag a row by its handle, or focus the handle and press the up and down arrows; on a phone, the arrow buttons. Enter goes to the next row and adds one after the last.
+4. **Finitions** (optional): one row per finish, with its colour, its names and its supplement. **Ajouter une finition ▾** lists what the 3D studio can draw for this kind of piece (frames, LED tones, neon colours, woods), filled in.
 5. **Autres options** (optional): see the next section.
 6. **Photos**: upload them. The first picture is the main one. Pictures made in the photo studio arrive through **Studio photo** and are approved there.
-7. **3D**: choose a studio type and paste a studio link query (open the configurator, set the piece, copy what follows `?`). Leave it empty for a piece that has no 3D.
-8. Tick **En ligne** and save. The catalogue, the product page, the cart, the order and the assistant all pick it up.
+7. **3D**: choose a studio type, then **Régler en 3D** and keep the setting. Choose the type before adding finishes and options: the ready-made ones follow it.
+8. Tick **En ligne** and save (**Enregistrer**, or Ctrl/⌘ S). A change that moves a price first shows each price before and after, and is saved only on **Enregistrer ces prix**. The catalogue, the product page, the cart, the order and the assistant all pick it up.
 
 ## An option group
 
@@ -27,26 +27,16 @@ Use an option for any choice on top of size and finish: LED tone, anti-fog, a fi
 - The choice is written on the cart line and the order, in fr and en.
 - The order refuses a value the product does not offer.
 
-In the **Autres options** field, start each group with a `#` line, then write one value per line:
+In **Autres options**, **Ajouter une option ▾** lists the options the 3D studio can show for this kind of piece (anti-fog, light, bevel, fixing for a mirror; lettering, backing, outdoor for a neon...), with both languages and the studio setting filled in. **Autre option, à remplir** starts a blank one. Each option is a block:
 
-```
-# led | Éclairage | Lighting | k
-none | Sans | None | 0 | | -
-warm | Blanc chaud | Warm white | 300
-cool | Blanc froid | Cool white | 300
-```
+- Its name in French and English, then one row per choice: name, supplement, and a colour when **Montrer une couleur** is ticked.
+- **Dans le studio 3D**: the studio setting the option drives, so "See it in 3D" opens with the client's choice. Each choice then says what the studio shows for it. **Ne s’y voit pas** leaves the studio alone.
+- **Se voit sur les photos**: untick it for a choice a picture cannot show (an anti-fog film, a gift box). No picture is then asked for each of its values.
+- **The first choice is the one the page opens on**, and the one the "from" price uses. Put the choice with no supplement first.
+- Codes are made from the names and kept once saved: orders, pictures and rules name them. **Codes à utiliser dans les règles et les photos**, under the rules, lists them.
+- Every option needs at least two choices and names in both languages. A supplement is a whole number of dirhams, 0 or more. The page refuses anything else on the row that is wrong, and says why.
 
-- Group line: `# id | libellé FR | libellé EN | paramètre 3D | invisible`. The last two fields are optional.
-  - `paramètre 3D`: when set, the chosen value is written into the studio link under that name, so "See it in 3D" opens with it. Write `-` for none when you need the next field.
-  - `invisible`: the choice does not show in a picture (an anti-fog film, a gift box). No picture is then asked for each of its values, and any picture serves all of them. Example: `# antifog | Anti-buée | Anti-fog | - | invisible`.
-- Value line: `id | libellé FR | libellé EN | supplément en DH | couleur | valeur 3D`.
-  - The colour is optional.
-  - The 3D value is optional and defaults to the id. `-` leaves the parameter out of the link.
-- **The first value is the one the page opens on**, and the one the "from" price uses. Put the choice with no supplement first.
-- Ids use lower case, digits and dashes. `size`, `finish`, `variant` and `qty` are reserved.
-- Every group needs at least two values, and labels in both languages. A supplement is a whole number of dirhams, 0 or more. The form refuses anything else and says why.
-
-The numbers above are an example of the format, not prices. Prices are the owner's to set.
+Prices are the owner's to set.
 
 ## Options that do not go together
 

@@ -181,10 +181,10 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
   const facts = (
     <>
       <RecordFact label={t("Prix client")} className="col-span-full">
-        <p className={now.range ? "text-base font-semibold tabular-nums" : "text-[var(--color-text-secondary)]"} data-price-range>
+        <p className={now.range ? "text-base font-semibold tabular-nums" : "text-sm text-[var(--color-text-secondary)]"} data-price-range>
           {!now.range ? t("Complétez les tailles et les suppléments.") : now.range.from === now.range.to ? dh(now.range.from) : t("{from} à {to}", { from: dh(now.range.from), to: dh(now.range.to) })}
         </p>
-        {now.range && <p className="pt-0.5 text-[var(--color-text-secondary)]">{t("Du choix le moins cher au plus cher, hors promotion.")}</p>}
+        {now.range && <p className="pt-0.5 text-sm text-[var(--color-text-secondary)]">{t("Du choix le moins cher au plus cher, hors promotion.")}</p>}
       </RecordFact>
       <div className="col-span-full flex flex-col">
         {check("active", t("En ligne"))}

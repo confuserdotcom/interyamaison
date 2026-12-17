@@ -71,7 +71,9 @@ export function RowTable<R extends Row>({ label, rows, onChange, columns, childr
     if (!w || !box.current) return;
     const row = [...box.current.querySelectorAll<HTMLElement>("[data-row]")].find((e) => e.dataset.row === w.key);
     const at = w.key === "" ? box.current.querySelector<HTMLElement>("[data-row-add] button, button[data-row-add]")
-      : row?.querySelector<HTMLElement>({ field: "input:not([type=color]), button", handle: "[data-row-handle]", remove: "[data-row-remove]" }[w.part]);
+      // a row's first field; one with only a menu or a colour takes its first button that shows
+      : w.part === "field" ? row?.querySelector<HTMLElement>("input:not([type=color]), select") ?? [...(row?.querySelectorAll<HTMLElement>("button") ?? [])].find((b) => b.checkVisibility())
+      : row?.querySelector<HTMLElement>(w.part === "handle" ? "[data-row-handle]" : "[data-row-remove]");
     if (!at) return;
     want.current = null;
     at.focus();
