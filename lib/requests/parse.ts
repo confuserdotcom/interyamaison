@@ -1,4 +1,8 @@
 import { toE164 } from "@/lib/admin/phone";
+import { type DesignDocument } from "@/lib/design/document";
+import { readDesign } from "@/lib/design/orderLine";
+import { TOKEN_RE } from "@/lib/design/share";
+import { mirrorOf } from "@/lib/design/words";
 import { fromQuery, toQuery, type MirrorSpec } from "@/lib/mirror";
 import { BUDGETS, BUSINESSES, DEADLINES } from "./brief";
 import { MAX_FILES, PATH_RE, cleanName } from "./files";
@@ -6,7 +10,9 @@ import { MAX_FILES, PATH_RE, cleanName } from "./files";
 /** what a public form sends; nothing in it is trusted */
 export type RequestInput = {
   source?: unknown; lang?: unknown; name?: unknown; phone?: unknown; email?: unknown; city?: unknown;
-  topic?: unknown; message?: unknown; replyBy?: unknown; consent?: unknown; design?: unknown;
+  topic?: unknown; message?: unknown; replyBy?: unknown; consent?: unknown;
+  /** the studio: the whole wall as a design document, and the saved link that shows it, if any. Before CON-21, a mirror's address in `design` */
+  design?: unknown; document?: unknown; token?: unknown;
   /** the pro form: what the project is, and the files already uploaded for it */
   brief?: unknown; files?: unknown;
   /** honeypot: a field people never see, so only robots fill it */
@@ -30,6 +36,8 @@ export type UploadedFile = { path: string; name: string };
 export type CleanRequest = {
   source: "contact" | "configurator" | "pro"; lang: "fr" | "en"; name: string; phone: string | null; email: string | null;
   city: string | null; topic: string | null; message: string | null; reply_by: "phone" | "email" | null; design: Design | null;
+  /** the whole design, kept as a saved design the request points at (CON-21) */
+  design_doc: DesignDocument | null; design_token: string | null;
   brief: Brief | null; files: UploadedFile[];
 };
 
@@ -108,6 +116,10 @@ export function parseRequest(input: RequestInput): Parsed {
   if (input.consent !== true) errors.consent = true;
   if (Object.keys(errors).length) return { ok: false, errors };
 
+  // the first mirror on the wall is also kept the way the admin has always read it (stock, steps, dashboard)
+  const doc = source === "configurator" ? readDesign(input.document) : null;
+  const mirror = doc?.items.map((i) => mirrorOf(doc, i)).find((m) => m) ?? null;
+
   return {
     ok: true,
     value: {
@@ -116,7 +128,8 @@ export function parseRequest(input: RequestInput): Parsed {
       topic: str(input.topic, 120) || null,
       message: message || null,
       reply_by: replyBy,
-      design: source === "configurator" && typeof input.design === "string" ? designFromQuery(input.design) : null,
+      design: mirror ? { v: 1, query: toQuery(mirror), spec: mirror } : !doc && source === "configurator" && typeof input.design === "string" ? designFromQuery(input.design) : null,
+      design_doc: doc, design_token: doc && typeof input.token === "string" && TOKEN_RE.test(input.token) ? input.token : null,
       brief,
       files: source === "configurator" ? [] : parseFiles(input.files),
     },

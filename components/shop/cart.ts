@@ -46,7 +46,8 @@ export const cart = {
   add(line: Omit<CartLine, "id">) {
     const cur = read();
     const hit = cur.find((l) => same(l, line as CartLine));
-    if (hit) write(cur.map((l) => (l === hit ? { ...l, qty: Math.min(20, l.qty + line.qty) } : l)));
+    // the same piece again: one line, with the wall it was last seen on
+    if (hit) write(cur.map((l) => (l === hit ? { ...l, ...(line.design && { design: line.design }), qty: Math.min(20, l.qty + line.qty) } : l)));
     else write([...cur, { ...line, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }]);
   },
   setQty(id: string, qty: number) {

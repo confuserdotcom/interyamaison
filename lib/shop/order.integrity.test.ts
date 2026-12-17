@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "./catalog";
 import { type CartLine, priceLine, totals } from "./order";
 import { finishOf } from "./catalog";
+import { fromAddress } from "@/lib/design/document";
 import { priced } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -84,5 +85,45 @@ describe("CON-99 changes no price", () => {
       }
     }
     expect(n).toBeGreaterThan(50);
+  });
+});
+
+describe("the design on an order line never changes its price (CON-20)", () => {
+  const at = (q: string) => fromAddress(new URLSearchParams(q));
+  const query = "type=neon&text=salam&w=90";
+  const neon = (over: Partial<CartLine> = {}) => line({ kind: "custom", slug: undefined, variant: undefined, config: { type: "neon", query }, ...over });
+  const alone = priceLine(neon(), PRODUCTS, DEFAULT_SETTINGS)!;
+
+  it("keeps the design of the piece it priced", () => {
+    const design = at(`${query}&r=salon&x=40&y=170`);
+    const out = priceLine(neon({ design }), PRODUCTS, DEFAULT_SETTINGS)!;
+    expect(out.design).toEqual(design);
+    expect({ ...out, design: undefined }).toEqual({ ...alone, design: undefined });
+  });
+
+  it("drops a design of another piece, or one that is not a design, and still takes the order", () => {
+    for (const design of [at("type=neon&text=salam&w=200"), at("s=arch"), { v: 1 }, "x"]) {
+      const out = priceLine(neon({ design: design as never }), PRODUCTS, DEFAULT_SETTINGS)!;
+      expect(out.design).toBeUndefined();
+      expect(out.unit).toBe(alone.unit);
+    }
+  });
+
+  it("keeps a catalogue piece's design only when it is that product in that size", () => {
+    let kept = 0;
+    for (const p of SEED_PRODUCTS.filter((x) => x.config)) {
+      const design = at(p.config!.query);
+      for (const v of p.variants) {
+        const l = line({ slug: p.slug, variant: v.id, finish: p.finishes?.[0]?.id });
+        const out = priceLine({ ...l, design }, PRODUCTS, DEFAULT_SETTINGS);
+        expect(out?.unit).toBe(priceLine(l, PRODUCTS, DEFAULT_SETTINGS)?.unit);
+        if (out?.design) kept++;
+      }
+      const other = at(p.config!.type === "neon" ? "s=arch" : query);
+      expect(priceLine(line({ slug: p.slug, variant: p.variants[0].id, finish: p.finishes?.[0]?.id, design: other }), PRODUCTS, DEFAULT_SETTINGS)?.design).toBeUndefined();
+    }
+    // some products open in the studio exactly as they are sold: theirs stays, on one size only
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThanOrEqual(SEED_PRODUCTS.filter((x) => x.config).length);
   });
 });

@@ -74,6 +74,44 @@ describe("a request from the site", () => {
     await expect(submit({ phone: phone(), ip_hash })).rejects.toMatchObject({ message: "rate_limited" });
   });
 
+  describe("with a studio design (CON-21)", () => {
+    const doc = (style = "modern") => ({ v: 1, room: "living", style, items: [{ piece: { kind: "neon", text: "salam" }, at: { x: 0, y: 150 }, rot: 0 }] });
+    const of = async (id: string) => (await service().from("requests").select("design_id, design_version").eq("id", id).single()).data!;
+
+    test("a design not saved before is saved, and the request points at its first version", async () => {
+      const r = await of((await submit({ phone: phone(), source: "configurator", design_doc: doc() })).id);
+      expect(r.design_version).toBe(1);
+      const { data } = await service().from("design_versions").select("document").eq("design_id", r.design_id).single();
+      expect(data!.document).toEqual(doc());
+    });
+
+    test("a saved design is linked, and stays at that version when the client saves again", async () => {
+      const token = (await anon().rpc("save_design", { p_doc: doc(), p_ip_hash: phone() })).data as string;
+      await anon().rpc("update_design", { p_token: token, p_doc: doc("riad"), p_ip_hash: phone() });
+      const { data: d } = await service().from("designs").select("id").eq("token", token).single();
+      const { id } = await submit({ phone: phone(), source: "configurator", design_doc: doc("riad"), design_token: token });
+      expect(await of(id)).toEqual({ design_id: d!.id, design_version: 2 });
+      await anon().rpc("update_design", { p_token: token, p_doc: doc("other"), p_ip_hash: phone() });
+      expect(await of(id)).toEqual({ design_id: d!.id, design_version: 2 });
+      // the link now shows something else: what was sent is saved on its own, never mixed up
+      const late = await of((await submit({ phone: phone(), source: "configurator", design_doc: doc("riad"), design_token: token })).id);
+      expect(late.design_id).not.toBe(d!.id);
+    });
+
+    test("without a design, or with something that is not one, the request still arrives and saves none", async () => {
+      for (const design_doc of [undefined, null, "x", { v: 1, items: [] }]) {
+        expect(await of((await submit({ phone: phone(), source: "configurator", design_doc })).id)).toEqual({ design_id: null, design_version: null });
+      }
+    });
+
+    test("erasing the design leaves the request", async () => {
+      const { id } = await submit({ phone: phone(), source: "configurator", design_doc: doc() });
+      const { design_id } = await of(id);
+      expect((await service().from("designs").delete().eq("id", design_id)).error).toBeNull();
+      expect(await of(id)).toEqual({ design_id: null, design_version: null });
+    });
+  });
+
   test("visitors and the team cannot call it or write requests directly", async () => {
     const p = { p: { source: "contact", name: "X", phone: phone() } };
     expect((await anon().rpc("submit_request", p)).error?.code).toBe("42501");

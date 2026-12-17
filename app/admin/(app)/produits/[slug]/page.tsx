@@ -37,7 +37,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <div>
           <p className="meta row"><Link className="link" href="/admin/produits">{t("Produits")}</Link></p>
           <h1>{id ? initial.name : t("Nouveau produit")}</h1>
-          {id && <p className="meta"><a className="link" href={`/fr/produit/${slug}`} target="_blank" rel="noopener">{t("Voir la fiche sur le site")}</a></p>}
+          {id && <p className="meta"><a className="link inline-flex min-h-11 items-center" href={`/fr/produit/${slug}`} target="_blank" rel="noopener">{t("Voir la fiche sur le site")}</a></p>}
         </div>
       </header>
       <ProductForm id={id} version={version} initial={initial} ok={ok === "1"} />

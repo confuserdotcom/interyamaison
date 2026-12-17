@@ -1,6 +1,5 @@
 "use client";
 
-import { colorLabel, isTube, nearestLed } from "@/lib/neon/spectrum";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { capture } from "@/lib/analytics/send";
@@ -11,7 +10,7 @@ import { WaFollow } from "@/components/ContactForm";
 import { track } from "@vercel/analytics";
 import { exportName } from "@/lib/exportSize";
 import { type MirrorSpec, measure, toQuery } from "@/lib/mirror";
-import { type DesignItem, type MirrorPiece, mirrorSpecOf } from "@/lib/design/document";
+import { type DesignItem, type MirrorPiece, mirrorSpecOf, toAddress, withInHand } from "@/lib/design/document";
 import { mountKey } from "@/lib/rooms";
 import { sizeRows } from "@/lib/requests/design";
 import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
@@ -20,7 +19,7 @@ import { useDeal } from "@/components/shop/Deal";
 import { Price } from "@/components/shop/Price";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad, productLineText } from "@/lib/shop/order";
-import { type PieceSpec, artworkName, neonHeight, neonIcon, neonSecondColor, pieceToQuery } from "@/lib/shop/pieces";
+import { type PieceSpec, pieceToQuery } from "@/lib/shop/pieces";
 import { type Quote, type Rates, priceFor } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
 import { usePriceCount } from "@/components/motion/usePriceCount";
@@ -30,7 +29,8 @@ import { PL } from "./studioCopy";
 import { SaveDesign } from "./SaveDesign";
 import type { Capture } from "./exportImage";
 import type { StudioState } from "./useStudioState";
-import { itemName } from "./WallPieces";
+import { itemName, pieceRows } from "@/lib/design/words";
+import { OPEN_KEY, openToken, parseOpen } from "@/lib/design/mine";
 
 /** one piece of the wall as the order sees it: its spec (a piece, or a mirror), its product and its price */
 type Line = { item: DesignItem; active: boolean; piece: PieceSpec | null; mirror: MirrorSpec; product: Product | null; quote: Quote };
@@ -92,15 +92,10 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   /** the summary rows of a piece, or of the mirror m when there is no piece */
   const rowsOf = (piece: PieceSpec | null, m: MirrorSpec): [string, string][] => {
     if (!piece) return mirrorRows(m).filter(([k]) => k !== s.room && k !== s.mount);
-    switch (piece.kind) {
-      case "neon": return [[pl.neon.text, piece.image ? pl.neon.drawing : `« ${piece.text.replace(/\n/g, " / ")} »`], [pl.neon.font, pl.neon.fonts[piece.font]], [pl.neon.color, isTube(piece.color) || piece.color === "rgb" ? colorLabel(piece.color, lang) : `${colorLabel(piece.color, lang)} (${nearestLed(piece.color).tube.label[lang]})`], ...(neonSecondColor(piece) ? [[pl.neon.color2, colorLabel(neonSecondColor(piece)!, lang)] as [string, string]] : []), ...(neonIcon(piece) ? [[pl.neon.icon, `${pl.neon.icons[neonIcon(piece)!]} (${pl.neon.iconAts[piece.iconAt ?? "end"].toLowerCase()})`] as [string, string]] : []), [s.dimensions, `${piece.width} × ${neonHeight(piece)} cm`], [pl.neon.backing, pl.neon.backings[piece.backing]], ...(piece.fx === "steady" ? [] : [[pl.neon.fx, pl.neon.fxs[piece.fx]] as [string, string]])];
-      case "art": return [[pl.art.art, piece.image ? pl.art.own : artworkName(piece.art, lang)], [pl.art.size, `${piece.width} × ${piece.height} cm`], [pl.art.frame, pl.art.frames[piece.frame]]];
-      case "wood": return [[pl.wood.style, pl.wood.styles[piece.style]], [pl.wood.wood, pl.wood.woods[piece.wood]], [s.dimensions, `${piece.width} × ${piece.height} cm`]];
-      case "wallpaper": return [[pl.paper.pattern, pl.paper.patterns[piece.pattern]], [pl.paper.color, pl.paper.colors[piece.color]], [pl.paper.area, `${piece.area} m²`]];
-    }
+    return pieceRows(piece, lang);
   };
 
-  const pieceRows = () => rowsOf(piece, spec);
+  const handRows = () => rowsOf(piece, spec);
 
   const download = async () => {
     if (!shoot || exporting === "busy") return;
@@ -129,12 +124,14 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const { quote: q, product: prod } = l;
     const k = l.item.piece.kind;
     const promo = q.promotion ? { was: q.was, promo: q.promotion } : {};
+    // the whole wall goes with each piece, so the atelier sees it where the client put it (CON-20)
+    const design = withInHand({ ...st.design, items: st.wallItems }, l.item);
     if (prod && !q.estimate) {
       // the same piece the product page sells: a catalogue line, priced the same way in the cart
       const v = prod.variants.find((x) => x.id === q.variant)!;
       const f = prod.finishes?.find((x) => x.id === q.finish);
       cart.add({
-        kind: "product", slug: prod.slug, variant: v.id, finish: f?.id, ...productLineText(prod, v, f, lang), image: prod.images[0]?.src,
+        kind: "product", design, slug: prod.slug, variant: v.id, finish: f?.id, ...productLineText(prod, v, f, lang), image: prod.images[0]?.src,
         qty: q.qty, unit: q.unit, ...promo, estimate: false, madeToOrder: prod.madeToOrder, fragile: !!prod.fragile,
       });
       track("studio_add", { type: k, value: q.total });
@@ -144,7 +141,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const own = l.piece && "image" in l.piece && l.piece.image !== "session" ? l.piece.image : undefined;
     const shown = l.active ? pieceImage : own;
     cart.add({
-      kind: "custom", config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
+      kind: "custom", design, config: { type: k, query: l.piece ? pieceToQuery(l.piece) : toQuery({ ...l.mirror, qty: 1 }) },
       upload: l.active ? upload ?? own : own,
       title: `${sc.types[k]} ${lang === "fr" ? "sur mesure" : "made to measure"}`,
       detail: rowsOf(l.piece, l.mirror).map(([, v]) => v).join(", ").slice(0, 380),
@@ -159,7 +156,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     if (go) router.push(`/${lang}/commande`);
   };
 
-  // a price asked for this mirror: the request goes to the atelier's inbox, the design with it.
+  // a price asked for what is on the wall: the request goes to the atelier's inbox, the design with it (CON-21).
   // The first tap opens the fields under the actions; the order button keeps ordering.
   const r = requestCopy[lang];
   const formRef = useRef<HTMLFormElement>(null);
@@ -168,7 +165,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!asking) return;
-    capture({ name: "configurator_quote_open", props: { shape: spec.shape } });
+    capture({ name: "configurator_quote_open", props: { shape: piece ? kind : spec.shape } });
     sheetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     sheetRef.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
     // only when the fields open, not on every change of the mirror
@@ -185,10 +182,14 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     // no database on this site yet, or sending failed: write the e-mail as before
     const mail = () => {
       const contact = [`${r.name} : ${who.name}`, who.phone && `${r.phone} : ${who.phone}`, who.email && `${r.email} : ${who.email}`, who.city && `${r.city} : ${who.city}`].filter(Boolean);
-      const body = `${rows.map(([k, v]) => `${k} : ${v}`).join("\n")}\n\n${window.location.href}\n\n${contact.join("\n")}${message ? `\n\n${message}` : ""}`;
-      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.config.subject)}&body=${encodeURIComponent(body)}`;
+      const said = lines.map((l) => [itemName(l.item, lang), ...(l.piece ? pieceRows(l.piece, lang) : mirrorRows(l.mirror)).map(([k, v]) => `${k} : ${v}`)].join("\n")).join("\n\n");
+      const body = `${said}\n\n${window.location.href}\n\n${contact.join("\n")}${message ? `\n\n${message}` : ""}`;
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(r.studioSubject)}&body=${encodeURIComponent(body)}`;
     };
-    req.send({ source: "configurator", lang, ...who, message, design: toQuery(spec) }, mail);
+    // saved and unchanged since: the request points at that same saved design
+    let saved: string | null = null;
+    try { saved = openToken(parseOpen(sessionStorage.getItem(OPEN_KEY)), toAddress(st.design)); } catch { /* storage off: the design itself still goes */ }
+    req.send({ source: "configurator", lang, ...who, message, document: st.design, token: saved }, mail);
   };
 
   const openWhatsApp = () => {
@@ -196,7 +197,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const text = many
       // several pieces: each one named with its price, then the sum, as the summary shows them
       ? `${lang === "fr" ? `Bonjour, j’ai composé ce mur de ${lines.length} pièces :` : `Hello, I designed this wall of ${lines.length} pieces:`}\n${lines.map((l) => `- ${itemName(l.item, lang)} — ${l.quote.estimate ? "≈ " : ""}${mad(l.quote.total, lang)}`).join("\n")}\n${lang === "fr" ? "Total :" : "Total:"} ${approx}${mad(shown.price, lang)}\n${window.location.href}`
-      : `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${pieceRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(shown.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
+      : `${lang === "fr" ? "Bonjour, j’ai composé cette pièce :" : "Hello, I designed this piece:"} ${pieceTitle} — ${handRows().map(([k, v]) => `${k}: ${v}`).join(", ")} — ${approx}${mad(shown.price, lang)}${quote.was ? (lang === "fr" ? ` (promotion, au lieu de ${mad(quote.was * quote.qty, lang)})` : ` (on promotion, instead of ${mad(quote.was * quote.qty, lang)})`) : ""}\n${window.location.href}`;
     track("whatsapp_click", { from: "/configurateur" });
     window.location.assign(`https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`);
   };
@@ -206,7 +207,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
       {children}
         <div className="studio-sheet">
           <dl className="sheet-rows">
-            {pieceRows().map(([k, v]) => (
+            {handRows().map(([k, v]) => (
               <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
             ))}
           </dl>
@@ -250,10 +251,10 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <div className="studio-actions">
           <Btn variant="secondary" onClick={() => addToOrder(false)}>{sc.add}</Btn>
           {whatsapp && <Btn variant="text" onClick={openWhatsApp}>{sc.whatsapp}</Btn>}
-          {!piece && !asking && req.state.phase !== "sent" && <Btn variant="text" onClick={() => setAsking(true)}>{t.config.cta}</Btn>}
+          {!asking && req.state.phase !== "sent" && <Btn variant="text" onClick={() => setAsking(true)}>{many ? pl.many.quote : t.config.cta}</Btn>}
         </div>
 
-        {!piece && (req.state.phase === "sent" ? (
+        {req.state.phase === "sent" ? (
           <div className="studio-request request-sent" role="status" data-request-sent={req.state.number ?? ""}>
             <SentHeading>{r.sentH}</SentHeading>
             <p>{r.sent(req.state.number)}</p>
@@ -264,6 +265,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
           <div className="studio-request" ref={sheetRef}>
             <h2>{r.studioH}</h2>
             <p className="studio-note">{r.studioLede}</p>
+            {st.wallItems.some((i) => "image" in i.piece && i.piece.image === "session") && <p className="studio-note">{r.studioOwnImage}</p>}
             <ContactFields c={r} bad={req.bad} />
             <label>
               <span>{r.studioMessage} <em className="field-optional">({r.optional})</em></span>
@@ -276,7 +278,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
             </button>
             <p className="studio-note">{r.note}</p>
           </div>
-        ))}
+        )}
 
         <SaveDesign lang={lang} design={st.design} title={`${pieceTitle} ${lang === "fr" ? "sur mesure" : "made to measure"}`} />
 

@@ -28,11 +28,13 @@ const fr = {
   },
   rate: "Plusieurs demandes viennent d’être envoyées d’ici. Réessayez dans une heure, ou appelez l’atelier.",
   failed: "L’envoi n’a pas marché. Votre messagerie s’ouvre avec la demande déjà écrite : il ne reste qu’à l’envoyer.",
-  studioH: "Recevoir un prix pour ce miroir",
+  studioH: "Recevoir un prix pour cette composition",
   studioLede: "On vous répond avec un prix et un délai de fabrication.",
   studioMessage: "Un mot pour l’atelier",
   studioMessageHint: "Le mur, la pièce, une question…",
-  back: "Revenir au miroir",
+  back: "Revenir à la composition",
+  studioSubject: "Devis sur mesure",
+  studioOwnImage: "Votre image reste sur cet appareil : envoyez-la à l’atelier par WhatsApp après la demande.",
 };
 
 export type RequestCopy = typeof fr;
@@ -64,11 +66,13 @@ const en: RequestCopy = {
   },
   rate: "Several requests were just sent from here. Try again in an hour, or call the workshop.",
   failed: "Sending did not work. Your email app opens with the request already written: all that is left is to send it.",
-  studioH: "Get a price for this mirror",
+  studioH: "Get a price for this design",
   studioLede: "We reply with a price and a making time.",
   studioMessage: "A word for the workshop",
   studioMessageHint: "The wall, the room, a question…",
-  back: "Back to the mirror",
+  back: "Back to the design",
+  studioSubject: "Made-to-measure quote",
+  studioOwnImage: "Your picture stays on this device: send it to the workshop on WhatsApp after the request.",
 };
 
 export const requestCopy: Record<Locale, RequestCopy> = { fr, en };

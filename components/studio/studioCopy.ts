@@ -21,7 +21,7 @@ export const PL = {
       full: "Quatre pièces au plus sur un mur.",
       noRoom: "Plus de place libre sur ce mur pour cette pièce : déplacez ou réduisez une autre pièce d’abord.",
       hint: "Touchez une pièce dans la vue ou dans la liste pour la régler et la déplacer.",
-      total: (n: number) => `Les ${n} pièces du mur`, each: "Chaque pièce", order: "Commander ces pièces",
+      total: (n: number) => `Les ${n} pièces du mur`, each: "Chaque pièce", order: "Commander ces pièces", quote: "Demander un devis pour ces pièces",
     },
     pos: {
       align: "Aligner", modes: { left: "À gauche", centre: "Au centre", right: "À droite", top: "En haut", middle: "À mi-hauteur", bottom: "En bas", furniture: "Sur le meuble", eye: "À hauteur des yeux" },
@@ -54,7 +54,7 @@ export const PL = {
       full: "Four pieces at most on one wall.",
       noRoom: "No free space left on this wall for that piece: move or shrink another piece first.",
       hint: "Tap a piece in the view or in the list to set it and move it.",
-      total: (n: number) => `All ${n} pieces on the wall`, each: "Each piece", order: "Order these pieces",
+      total: (n: number) => `All ${n} pieces on the wall`, each: "Each piece", order: "Order these pieces", quote: "Request a quote for these pieces",
     },
     pos: {
       align: "Align", modes: { left: "Left", centre: "Centre", right: "Right", top: "Top", middle: "Half height", bottom: "Bottom", furniture: "Over the furniture", eye: "At eye level" },

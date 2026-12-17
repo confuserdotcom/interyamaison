@@ -69,7 +69,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|
@@ -80,6 +80,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:inbox-view` | The Inbox as a view: filter, group, counts, old links |
 | `npm run e2e:quotes` | Request to quote to order, deposit, versions |
 | `npm run e2e:bridge` | A web order becomes an atelier order: same client, lines, total, deposit; money taken online is flagged; converting again (a second tab) opens the same atelier order |
+| `npm run e2e:design-order` | A wall ordered from the studio opens in the admin as the client made it, from the web order and from the atelier order; an older order still opens its piece |
+| `npm run e2e:design-quote` | A price asked for a wall made in the studio: the request shows it as it was sent, lists the design's versions, and a quote starts with one line per piece |
 | `npm run e2e:design` | "Save and share" in the studio: the private link opens, in a new browser, the same address, summary and price; a change offers "Save again"; an unknown link is a 404 |
 | `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
 | `npm run e2e:clientlink` | The client's follow-up page |
