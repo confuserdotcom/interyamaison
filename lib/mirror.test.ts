@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SPACERS, isOpen, spacerCount, spacerPoints,
   DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, floorStand, fromQuery, heightRange, measure, placement,
-  normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
+  normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, splitSet, spots, toQuery,
   frameFit, frameOutlineIds, glassSize, hasPanel, outerOutline, withOutline,
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
@@ -634,5 +634,38 @@ describe("spacer places (CON-84)", () => {
       expect(side).toBeLessThanOrEqual(0.4501);
     }
     expect(spacerPoints(normalize(spec({ shape: "round", frame: "oak", fo: "square" })))).toEqual([]);
+  });
+});
+
+describe("splitSet: a set taken apart (CON-301)", () => {
+  const base = fromQuery(new URLSearchParams("r=living&s=round&w=50&h=50&x=10&y=120"));
+  it("leaves every mirror where it hung, alone, and each opens there again from its address", () => {
+    let done = 0;
+    for (const room of roomIds) for (const mount of ["wall", "floor"] as const) for (const arr of ["row", "column", "grid", "gallery"] as const)
+      for (const qty of [2, 3, 4]) for (const [width, height, gap] of [[35, 60, 5], [60, 120, 25], [45, 45, 40]]) {
+        const set = normalize({ ...base, shape: "rect", room, mount, arr, qty, width, height, gap, y: 130 });
+        const each = splitSet(set);
+        if (!each) continue;
+        done++;
+        const name = `${room} ${mount} ${arr} ${qty} ${width}x${height}`;
+        expect(each, name).toHaveLength(set.qty);
+        spots(set).forEach((p, i) => {
+          expect(Math.abs(each[i].x - p.x), name).toBeLessThanOrEqual(0.5);
+          expect(each[i].y, name).toBe((mount === "wall" ? set.y : 0) + p.dy);
+          expect(placement(each[i]).base, name).toBeCloseTo(placement(set).base + p.dy / 100);
+          expect(fromQuery(new URLSearchParams(toQuery(each[i]))), name).toEqual(each[i]);
+        });
+      }
+    expect(done).toBeGreaterThan(200);
+  });
+  it("a row on the wall always comes apart", () => {
+    for (const room of roomIds) for (const qty of [2, 3, 4]) {
+      const set = normalize({ ...base, room, qty, gap: 20 });
+      expect(splitSet(set), `${room} ${qty}`).toHaveLength(set.qty);
+    }
+  });
+  it("is null for one mirror, and for a column that hangs behind the furniture", () => {
+    expect(splitSet(base)).toBeNull();
+    expect(splitSet(normalize({ ...base, shape: "rect", width: 60, height: 120, qty: 2, arr: "column", gap: 20, y: 20 }))).toBeNull();
   });
 });

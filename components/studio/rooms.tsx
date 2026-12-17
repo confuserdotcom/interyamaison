@@ -481,11 +481,21 @@ function Sofa({ at, color = C.blush }: { at: V3; color?: string }) {
   );
 }
 
-function Rug({ at, r, color }: { at: V3; r: number; color: string }) {
+/** the rugs' wool: quieter than the room's accents, as a rug covers a lot of floor */
+const WOOL = { sage: "#a3a78d", clay: "#bf957f", ochre: "#c2a36c", stone: "#d3cabb" };
+/** m: the side of one square of the woven pattern */
+const WEAVE = 0.4;
+
+/** A woven wool rug lying on the floor, its centre at `at`: round (`size` is its radius) or rectangular ([width, depth]). */
+function Rug({ at, size, wool }: { at: [number, number]; size: number | [number, number]; wool: keyof typeof WOOL }) {
+  const round = typeof size === "number";
+  const w = round ? size * 2 : size[0], d = round ? size * 2 : size[1];
+  const maps = useMemo(() => repeated("weave", w / WEAVE, d / WEAVE), [w, d]);
+  useEffect(() => () => { for (const t of Object.values(maps)) t.dispose(); }, [maps]);
   return (
-    <mesh position={at} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <circleGeometry args={[r, 48]} />
-      <meshStandardMaterial color={color} roughness={1} />
+    <mesh position={[at[0], 0.007, at[1]]} receiveShadow>
+      {round ? <cylinderGeometry args={[size, size, 0.014, 64]} /> : <boxGeometry args={[w, 0.014, d]} />}
+      <meshStandardMaterial {...maps} color={WOOL[wool]} roughness={1} />
     </mesh>
   );
 }
@@ -530,7 +540,7 @@ function Living(props: SetProps) {
       }
     >
       {/* not in the set yet: the rug, and the lamp that lights the evening */}
-      <Rug at={[0.4, 0.006, 3]} r={1.25} color={C.sage} />
+      <Rug at={[0.4, 3]} size={1.25} wool="sage" />
       <Lamp at={[2.35, 0, 4.4]} />
     </WithSet>
   );
@@ -579,7 +589,7 @@ function Hall({ dress = null, ...props }: SetProps & { dress?: Dress }) {
       <Box at={[1.4, 1.05, D - 0.04]} size={[0.95, 2.1, 0.06]} color={C.walnut} rough={0.6} />
       <Ball at={[1.05, 1.02, D - 0.1]} r={0.035} color={C.brass} />
       {/* the runner: baked with the set in a style */}
-      {!dress && <Box at={[0.3, 0.008, 2.9]} size={[1.1, 0.012, 3.2]} color={C.blush} />}
+      {!dress && <Rug at={[0.3, 2.9]} size={[1.1, 3.2]} wool="clay" />}
       <Cyl at={[2.5, 0.3, 4.9]} r={0.14} h={0.6} color={C.sky} />
     </WithSet>
   );
@@ -651,7 +661,7 @@ function Bath({ dress = null, ...props }: SetProps & { dress?: Dress }) {
         <meshStandardMaterial color="#dfeaf0" transparent opacity={0.35} roughness={0.1} />
       </mesh>
       {/* the mat: baked with the set in a style */}
-      {!dress && <Box at={[0.2, 0.008, 3.4]} size={[0.9, 0.014, 0.6]} color={C.sage} />}
+      {!dress && <Rug at={[0.2, 3.4]} size={[0.9, 0.6]} wool="sage" />}
     </WithSet>
   );
 }
@@ -705,7 +715,7 @@ function Bedroom({ dress = null, ...props }: SetProps & { dress?: Dress }) {
       {/* curtains */}
       <Box at={[-2.15, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
       <Box at={[-0.05, 1.55, D - 0.07]} size={[0.5, 2.5, 0.08]} color={C.sky} />
-      <Rug at={[-1.2, 0.006, 2.55]} r={1.1} color={C.butter} />
+      <Rug at={[-1.2, 2.55]} size={1.1} wool="ochre" />
     </WithSet>
   );
 }
@@ -746,7 +756,7 @@ function Office({ dress = null, ...props }: SetProps & { dress?: Dress }) {
     >
       <Lamp at={[-2.6, 0, 3.7]} />
       {/* the rug: baked with the set in a style */}
-      {!dress && <Rug at={[-1.4, 0.006, 4.2]} r={1.1} color={C.stone} />}
+      {!dress && <Rug at={[-1.4, 4.2]} size={1.1} wool="stone" />}
     </WithSet>
   );
 }
@@ -855,7 +865,7 @@ function Shop({ xs, half, ...props }: SetProps & { xs: number[]; half: number })
       {/* on the mirror wall, wherever the mirrors leave room */}
       {rail !== null && <ClothesRail x={rail} />}
       {shelf !== null && <FoldedShelf x={shelf} />}
-      <Rug at={[0, 0.006, 1.6]} r={1.3} color={C.stone} />
+      <Rug at={[0, 1.6]} size={1.3} wool="stone" />
       {/* fitting room curtain at the back */}
       <Box at={[-2.2, 1.1, 4.9]} size={[1.1, 2.2, 0.06]} color={C.sage} />
       <Box at={[-2.2, 2.24, 4.9]} size={[1.3, 0.04, 0.08]} color={C.brass} rough={0.4} />

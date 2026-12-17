@@ -83,12 +83,13 @@ function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
     <group position={[at.x / 100, base + h / 2, 0.005]}>
       {p.style === "slats" && (
         <>
-          <mesh><boxGeometry args={[w, h, 0.009]} /><meshStandardMaterial color="#1c1a19" roughness={1} /></mesh>
+          {/* the backing comes in front of the skirting (16 mm), which would show white between the slats */}
+          <mesh position={[0, 0, 0.004]}><boxGeometry args={[w, h, 0.018]} /><meshStandardMaterial color="#1c1a19" roughness={1} /></mesh>
           <primitive object={ref} />
         </>
       )}
       {p.style === "panel" && (
-        <mesh castShadow><boxGeometry args={[w, h, 0.018]} /><meshStandardMaterial color={color} roughness={0.6} /></mesh>
+        <mesh position={[0, 0, 0.005]} castShadow><boxGeometry args={[w, h, 0.02]} /><meshStandardMaterial color={color} roughness={0.6} /></mesh>
       )}
       {p.style === "screen" && screen && (
         <mesh position={[0, 0, 0.04]} castShadow>

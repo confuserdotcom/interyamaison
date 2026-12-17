@@ -20,7 +20,7 @@ same piece (`lib/linkVersion.ts`).
    the room keys (`r c fl dc st ww wh`) it shares with the first. `more=` is optional and its
    absence means one piece, so the format version stays 1 (the rule in `lib/linkVersion.ts`). A
    `more=` that names no known piece is dropped; it can never change the room.
-2. **What a wall holds.** Four pieces at most (each adds draw calls; `scripts/e2e/budget.mjs`),
+2. **What a wall holds** (amended below). Four pieces at most (each adds draw calls; `scripts/e2e/budget.mjs`),
    one mirror (or set of mirrors) and one wallpaper. `canHold` applies it to an address, a saved
    design and the studio alike; the first pieces win.
 3. **No overlap.** `lib/placement.ts` `avoid` keeps a piece 5 cm (`PIECE_GAP`) clear of the
@@ -33,6 +33,17 @@ same piece (`lib/linkVersion.ts`).
 5. **Price and cart.** Every piece is priced on its own by `priceFor`, as the cart prices it.
    The panel shows each piece's price and their sum; ordering puts one cart line per piece.
    No pricing rule changes; the sum is the same addition the cart already makes.
+
+## Amended 2026-12-17 (the owner's notes; CON-300, CON-301)
+
+- **A neon may hang on a wood wall** (`mayStack`, `lib/placement.ts`). It sits on the face of the
+  wood (`WOOD_FACE`) and comes there by itself when both are added. Every other pair is still kept
+  apart: a mirror or a print on wood was not asked for, and a mirror needs its own fixing.
+- **A set can be taken apart** (`splitSet`, `lib/mirror.ts`): each mirror becomes a piece of its own,
+  where it hung, at the same price. So a wall may hold several mirrors, `MAX_MIRRORS` (four) in all,
+  sets included, and together they count as one of the four pieces. The 3D view never draws more than
+  a set of four with three other pieces, which the old rule allowed already.
+- An address that names two mirrors used to lose the second one; it now keeps both.
 
 ## Consequences
 

@@ -111,7 +111,7 @@ export type Aim = { view: CameraView; n: number };
  * each time a view button is pressed (`aim.n` counts the presses, so the same button works
  * twice). The orbit is held off on the way and takes over from exactly where it lands.
  */
-export function ViewMove({ aim, box, home }: { aim: Aim | null; box: Box | null; home: ViewPose }) {
+export function ViewMove({ aim, box, home, side }: { aim: Aim | null; box: Box | null; home: ViewPose; side: number }) {
   const get = useThree((s) => s.get);
   const room = useRoomSize();
   const flight = useRef<{ from: Pose; to: Pose; t: number } | null>(null);
@@ -126,7 +126,7 @@ export function ViewMove({ aim, box, home }: { aim: Aim | null; box: Box | null;
     const { camera, controls: c, size } = get();
     const controls = c as unknown as Controls | null;
     if (!controls || camera.userData.held) return;
-    const to = cameraPose(aim.view, boxRef.current, size.width / Math.max(1, size.height), { ww: room.W * 100, wh: room.H * 100 }, homeRef.current);
+    const to = cameraPose(aim.view, boxRef.current, size.width / Math.max(1, size.height), { ww: room.W * 100, wh: room.H * 100 }, homeRef.current, side);
     flight.current = {
       from: { position: camera.position.clone(), target: controls.target.clone() },
       to: { position: new THREE.Vector3(...to.position), target: new THREE.Vector3(...to.target) },
@@ -136,7 +136,7 @@ export function ViewMove({ aim, box, home }: { aim: Aim | null; box: Box | null;
     controls.enabled = false;
     get().invalidate();
     // (the room's size only matters for the next press: the same press never flies twice)
-  }, [aim, get, room.W, room.H]);
+  }, [aim, get, room.W, room.H, side]);
 
   useFrame((state, dt) => {
     const f = flight.current;

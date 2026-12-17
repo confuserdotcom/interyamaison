@@ -21,6 +21,12 @@ export function FlatView({ spec, piece, box, rot = 0, others = [], note }: { spe
   const sx = (x: number) => x + W / 2, sy = (y: number) => H - y;
   const furniture = furnitureOf(spec.room, wallOf(spec));
   const frame = "#8a6a3f";
+  // the other pieces on the wall (CON-32): their place and size, quieter than the one in hand
+  const rest = others.map((o, i) => (
+    <rect key={`o${i}`} x={sx(o.x - o.w / 2)} y={sy(o.y + o.h)} width={o.w} height={o.h} fill="#efe7da" stroke={frame} strokeWidth={2} opacity={0.75} />
+  ));
+  // a wood wall goes under them: a neon may hang on it (CON-300)
+  const under = piece?.kind === "wood";
   return (
     <figure className="studio-flat" data-flat>
       <svg viewBox={`0 0 ${W} ${H + 20}`} role="img" aria-label={note}>
@@ -29,10 +35,7 @@ export function FlatView({ spec, piece, box, rot = 0, others = [], note }: { spe
         {furniture && (
           <rect x={sx(furniture.x - furniture.w / 2)} y={sy(furniture.top)} width={furniture.w} height={furniture.top} fill="#7b5a3c" opacity={0.85} />
         )}
-        {/* the other pieces on the wall (CON-32): their place and size, quieter than the one in hand */}
-        {others.map((o, i) => (
-          <rect key={`o${i}`} x={sx(o.x - o.w / 2)} y={sy(o.y + o.h)} width={o.w} height={o.h} fill="#efe7da" stroke={frame} strokeWidth={2} opacity={0.75} />
-        ))}
+        {!under && rest}
         {!piece && spots(spec).map((p, i) => {
           const base = spec.mount === "wall" ? spec.y + p.dy : 0;
           // outline is in metres, centred, y up: move it to the mirror's centre on the wall
@@ -71,6 +74,7 @@ export function FlatView({ spec, piece, box, rot = 0, others = [], note }: { spe
             )}
           </g>
         )}
+        {under && rest}
       </svg>
       <figcaption className="studio-note">{note}</figcaption>
     </figure>
