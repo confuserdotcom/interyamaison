@@ -73,13 +73,15 @@ if (missing.length) {
 }
 const sheets = Object.fromEntries(FILES.filter((f) => existsSync(join(dir, `${f}.csv`))).map((f) => [f, readCsv(readFileSync(join(dir, `${f}.csv`), "utf8"))]));
 const now = await current();
-const { products, problems } = sheetsToProducts(sheets, now.map((x) => x.p));
+const { products, problems, warnings } = sheetsToProducts(sheets, now.map((x) => x.p));
 
 if (problems.length) {
   console.error(`${problems.length} problem${problems.length > 1 ? "s" : ""} to fix in the sheets (nothing was saved):`);
   for (const m of problems) console.error(`  ✗ ${m}`);
   process.exit(1);
 }
+// worth knowing, but they stop nothing: the sheets are read and can be saved as they are
+for (const m of warnings) console.log(`  ! ${m}`);
 
 const plan = [];
 for (const x of products) {

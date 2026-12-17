@@ -16,7 +16,7 @@ import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import type { Priced } from "@/lib/shop/pricing";
-import { CartView, LineList, showGone } from "./CartView";
+import { CartView, LineList, WaLinked, showGone } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
@@ -41,7 +41,7 @@ const readKept = () => { try { return localStorage.getItem(RETURNING); } catch {
  * filled in (this device only); the card choice says plainly what happens at the CMI. Prices come
  * from useLivePrices and totals(), never computed here.
  */
-export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null; phone: string | null }) {
+export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null }) {
   const t = shopCopy[lang];
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
@@ -70,6 +70,9 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
       </div>
     );
   }
+
+  // the catalogue did not answer: no form to fill in vain, the cart with a "try again" (CON-279)
+  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} unreadable whatsapp={whatsapp} />;
 
   // nothing left to order: the cart itself, with what to remove
   if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} />;
@@ -331,12 +334,4 @@ function Help({ lang, whatsapp, phone }: { lang: Locale; whatsapp: string | null
       </p>
     </div>
   );
-}
-
-/** The error's own word "WhatsApp" becomes the link, so the sentence never says it twice; a sentence without it gets the link after. */
-function WaLinked({ text, href }: { text: string; href?: string | null }) {
-  if (!href) return <>{text}</>;
-  const at = text.lastIndexOf("WhatsApp");
-  if (at < 0) return <>{text} <a className="link" href={href}>WhatsApp</a></>;
-  return <>{text.slice(0, at)}<a className="link" href={href}>WhatsApp</a>{text.slice(at + 8)}</>;
 }
