@@ -4,6 +4,7 @@ import { CATALOGUE } from "./en/catalogue";
 import { CLIENTS } from "./en/clients";
 import { DASHBOARD } from "./en/dashboard";
 import { DELIVERIES } from "./en/deliveries";
+import { HELP } from "./en/help";
 import { INBOX } from "./en/inbox";
 import { INVOICES } from "./en/invoices";
 import { JOURNAL } from "./en/journal";
@@ -28,6 +29,7 @@ export const EN: Record<string, string> = {
   ...CLIENTS,
   ...DASHBOARD,
   ...DELIVERIES,
+  ...HELP,
   ...INBOX,
   ...INVOICES,
   ...JOURNAL,

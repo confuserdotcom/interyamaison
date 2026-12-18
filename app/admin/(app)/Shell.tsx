@@ -1,5 +1,5 @@
 "use client";
-import { Bell, ChevronRight, LogOut, PanelLeft, Search } from "lucide-react";
+import { Bell, ChevronRight, CircleHelp, LogOut, PanelLeft, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -46,6 +46,7 @@ import { ICONS, MOTION } from "./icons";
 import { NavEditor } from "./NavEditor";
 import { NotificationsSheet } from "./notifications/NotificationsView";
 import { openPalette } from "./CommandK";
+import { openHelp } from "./aide/Help";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
 import { LANG_CHOICES, ROLE_TEXT, SHELL_TEXT } from "./shellText";
@@ -447,6 +448,13 @@ export function Shell({
               data-search-open
             />
           </span>
+          <IconButton
+            variant="ghost"
+            label={t.help}
+            onClick={() => openHelp()}
+            icon={<CircleHelp aria-hidden="true" strokeWidth={1.75} size={18} />}
+            data-help-button
+          />
           <IconButton
             variant="ghost"
             label={t.notifications}
