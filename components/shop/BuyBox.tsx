@@ -12,6 +12,8 @@ import { NeonPicker } from "@/components/neon/NeonPicker";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad, productLineText } from "@/lib/shop/order";
 import { type Rates, priceFor, studioQuery } from "@/lib/shop/pricing";
+import { largeFee, productSide } from "@/lib/shop/delivery";
+import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { flyToCart } from "@/components/motion/flyToCart";
@@ -27,7 +29,7 @@ import { OwnSize } from "./OwnSize";
 import { Qty } from "./Qty";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
-export function BuyBox({ p, lang, whatsapp, rates }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates }) {
+export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"] }) {
   const t = shopCopy[lang].product;
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
@@ -44,6 +46,8 @@ export function BuyBox({ p, lang, whatsapp, rates }: { p: Product; lang: Locale;
   // the promotion running now, if any, is applied here as at the checkout (CON-81)
   const { unit, was, promotion } = priceFor({ from: "product", product: p, variant, finish, choices }, undefined, useDeal());
   const total = usePriceCount(unit * qty);
+  // what this size adds to the delivery, said before the cart (CON-299)
+  const largeExtra = largeFee({ unit, side: productSide(p, variant) }, large) * qty;
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
   const studio = studioQuery(p, variant, finish, qty, choices);
   // options the client chose here that the 3D view will not draw: said next to the link (CON-169)
@@ -177,6 +181,8 @@ export function BuyBox({ p, lang, whatsapp, rates }: { p: Product; lang: Locale;
           </div>
         </fieldset>
       )}
+
+      {largeExtra > 0 && <p className="buy-note" data-large={largeExtra}>{t.largeDelivery(large.over, mad(largeExtra, lang))}</p>}
 
       <OwnSize p={p} lang={lang} rates={rates} chosen={{ variant, finish, choices, qty }} />
 

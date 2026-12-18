@@ -14,7 +14,12 @@ import { TRACK_WORDS } from "@/lib/track/words";
 import { CardPay } from "./CardPay";
 import { SNAPSHOT } from "./Checkout";
 import { LineList } from "./CartView";
+import { payDetailsReady, takesReceipt } from "@/lib/shop/payGuide";
+import type { PageReceipt } from "@/lib/shop/receipts";
+import { KeepLink } from "./KeepLink";
 import { PayBack } from "./PayBack";
+import { PayGuide } from "./PayGuide";
+import { Receipt } from "./Receipt";
 
 /** `paid`: what the shop has recorded so far, whole dirhams (0 for the snapshot shown right after ordering) */
 export type OrderView = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; stored: boolean; paid: number };
@@ -31,9 +36,11 @@ const readSnap = () => { try { return sessionStorage.getItem(SNAPSHOT); } catch 
  * `cardPay`: the server can take this order's card payment now; the CMI form itself is only built on Pay (CON-213).
  * `back`: what the page says on the client's return from CMI, worked out on the server (CON-225).
  */
-export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp, back = { kind: "none" } }: {
+export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp, back = { kind: "none" }, receipt = null, mailed = false }: {
   lang: Locale; s: ShopSettings; refId: string; order: OrderView | null; progress?: Progress | null;
   cardPay: boolean; whatsapp: string | null; back?: PayReturn;
+  /** the last receipt the client sent (CON-298); `mailed`: this link also went to their e-mail (CON-297) */
+  receipt?: PageReceipt | null; mailed?: boolean;
 }) {
   const t = shopCopy[lang];
   const raw = useSyncExternalStore(noSub, readSnap, () => null);
@@ -51,6 +58,8 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
   const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}` : null;
   const pi = t.payInfo;
   const w = TRACK_WORDS[lang];
+  // the owner's bank details are still stand-ins: the client is told to wait for them, never shown them
+  const ready = !o || payDetailsReady(o.payment, s);
   const canPay = o?.payment === "card" && cardPay && due > 0;
   // after a failed payment the Pay button sits with the message; while the bank's confirmation is
   // on its way there is none at all, so nobody pays twice
@@ -81,6 +90,8 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
         </div>
       )}
 
+      {o?.stored && <KeepLink lang={lang} refId={refId} mailed={mailed} />}
+
       <div className="done-grid">
         <section>
           <h2 className="done-h">{t.done.payTitle}</h2>
@@ -94,20 +105,23 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
               <dl>
                 <div><dt>{pi.amount}</dt><dd>{mad(due, lang)}{owed.stage !== "full" ? ` (${pi.stage[owed.stage]})` : ""}</dd></div>
                 <div><dt>{pi.ref}</dt><dd>{refId}</dd></div>
-                {o.payment === "transfer" && (<>
+                {o.payment === "transfer" && ready && (<>
                   <div><dt>{pi.holder}</dt><dd>{s.bank.holder}</dd></div>
                   <div><dt>{pi.bank}</dt><dd>{s.bank.bank}</dd></div>
                   <div><dt>{pi.rib}</dt><dd className="mono">{s.bank.rib}</dd></div>
                   <div><dt>{pi.iban}</dt><dd className="mono">{s.bank.iban}</dd></div>
                   <div><dt>{pi.swift}</dt><dd className="mono">{s.bank.swift}</dd></div>
                 </>)}
-                {(o.payment === "cashplus" || o.payment === "wafacash") && (<>
+                {(o.payment === "cashplus" || o.payment === "wafacash") && ready && (<>
                   <div><dt>{pi.receiver}</dt><dd>{s.transfer.name}</dd></div>
                   <div><dt>{pi.city}</dt><dd>{s.transfer.city}</dd></div>
                 </>)}
                 {o.payment === "paypal" && <div><dt>EUR</dt><dd>≈ {Math.ceil(due / s.paypal.eurRate)} €</dd></div>}
               </dl>
-              {["transfer", "cashplus", "wafacash"].includes(o.payment) && <p className="done-note">{pi.sendProof}</p>}
+              {!ready ? <p className="done-note" data-details-soon>{pi.detailsSoon}</p> : (o.payment !== "card" || canPay) && (o.payment !== "paypal" || s.paypal.link) && (
+                <PayGuide id={o.payment} lang={lang} facts={{ amount: mad(due, lang), ref: refId, to: [s.transfer.name, s.transfer.city].filter(Boolean).join(", "), callbackHours: s.promise.callbackHours }} />
+              )}
+              {ready && o.stored && takesReceipt(o.payment) && <Receipt lang={lang} refId={refId} last={receipt} />}
               {o.payment === "card" && (!cardPay
                 ? <p className="done-note">{pi.cardSoon}</p>
                 : payHere ? <CardPay lang={lang} refId={refId} label={`${t.done.payNow} — ${mad(due, lang)}`} />
@@ -137,7 +151,8 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
             <h2 className="done-h">{t.done.next}</h2>
             <ol className="steps">{t.done.steps(s.promise.callbackHours).map((x) => <li key={x}>{x}</li>)}</ol>
           </>)}
-          {o && <LineList lines={o.lines} lang={lang} editable={false} />}
+          {o && <LineList lines={o.lines} lang={lang} editable={false} link3d />}
+          {o && <p className="done-note" data-delivery={o.totals.delivery}>{t.cart.delivery} : {o.totals.delivery ? mad(o.totals.delivery, lang) : t.cart.free}</p>}
           {o && <p className="done-total">{t.cart.total} : <b>{o.totals.estimate ? "≈ " : ""}{mad(o.totals.total, lang)}</b></p>}
           <Btn variant="text" href={`/${lang}/catalogue`}>{t.done.another}</Btn>
         </section>

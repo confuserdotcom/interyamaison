@@ -19,6 +19,8 @@ export type ShopSettings = {
   zones: Zone[];
   /** surcharge for big glass by carrier outside Oujda */
   fragileExtra: number;
+  /** large pieces (CON-299): above `over` cm on the longest side delivery adds `pct` of the piece's price, above `overMore` cm `pctMore` */
+  large: { over: number; pct: number; overMore: number; pctMore: number };
   payments: Record<PaymentId, boolean>;
   bank: { holder: string; bank: string; rib: string; iban: string; swift: string };
   transfer: { name: string; cin: string; city: string };
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
     { id: "abroad", name: { fr: "Hors du Maroc (sur devis)", en: "Outside Morocco (quoted)" }, price: 0, days: [7, 15], hanging: false },
   ],
   fragileExtra: 120,
+  large: { over: 100, pct: 0.05, overMore: 150, pctMore: 0.1 },
   payments: { cod: true, card: true, transfer: true, cashplus: true, wafacash: true, paypal: true, showroom: true },
   bank: { holder: "INTERYA SARL (test)", bank: "Banque (à renseigner)", rib: "000 000 0000000000000000 00", iban: "MA64 0000 0000 0000 0000 0000 000", swift: "XXXXMAMC" },
   transfer: { name: "Nom du gérant (à renseigner)", cin: "", city: "Oujda" },

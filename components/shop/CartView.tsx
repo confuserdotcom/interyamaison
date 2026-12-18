@@ -6,7 +6,9 @@ import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { shopCopy } from "@/lib/shop/copy";
 import { type LiveLine, SHOWROOM_ZONE, mad } from "@/lib/shop/order";
-import type { Zone } from "@/lib/shop/settings";
+import { studioQuery } from "@/lib/design/orderLine";
+import { deliveryFor } from "@/lib/shop/delivery";
+import type { ShopSettings } from "@/lib/shop/settings";
 import type { Priced, Rates } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
@@ -63,7 +65,7 @@ export function EmptyOrder({ lang }: { lang: Locale }) {
 /** how long "Undo" stays after a line is taken out */
 const UNDO_MS = 8000;
 
-export function LineList({ lines, lang, editable = true, priced = true, onDrop, onRemove }: { lines: LiveLine[]; lang: Locale; editable?: boolean; priced?: boolean; onDrop?: () => void; onRemove?: (l: LiveLine) => void }) {
+export function LineList({ lines, lang, editable = true, priced = true, link3d = false, onDrop, onRemove }: { lines: LiveLine[]; lang: Locale; editable?: boolean; link3d?: boolean; priced?: boolean; onDrop?: () => void; onRemove?: (l: LiveLine) => void }) {
   const t = shopCopy[lang].cart;
   // the button pressed goes away with its line: the focus moves to the next blocked line, or to the order button
   const drop = (id: string) => {
@@ -92,6 +94,8 @@ export function LineList({ lines, lang, editable = true, priced = true, onDrop, 
             <p className="line-title">{l.title}</p>
             <p className="line-detail">{l.detail}</p>
             {l.estimate && <p className="line-est">{t.estimate}</p>}
+            {/* the piece as it was designed, from the order page (CON-297) */}
+            {link3d && studioQuery(l) && <a className="link" href={`/${lang}/configurateur?${studioQuery(l)}`} data-open-3d>{shopCopy[lang].done.open3d}</a>}
           </div>
           {editable ? (
             <Qty value={l.qty} onChange={(n) => cart.setQty(l.id, n)} onRemove={() => remove(l)} name={`${shopCopy[lang].product.qty}, ${l.title}`} lang={lang} />
@@ -106,7 +110,7 @@ export function LineList({ lines, lang, editable = true, priced = true, onDrop, 
   );
 }
 
-export function CartView({ lang, products, rates, zones, unreadable = false, whatsapp }: { lang: Locale; products: Priced[]; rates: Rates; zones: Zone[]; unreadable?: boolean; whatsapp?: string | null }) {
+export function CartView({ lang, products, rates, delivery, unreadable = false, whatsapp }: { lang: Locale; products: Priced[]; rates: Rates; delivery: Pick<ShopSettings, "zones" | "fragileExtra" | "large">; unreadable?: boolean; whatsapp?: string | null }) {
   const t = shopCopy[lang].cart;
   const kept = useCart();
   const lines = useLivePrices(kept, products, rates, lang, unreadable);
@@ -148,8 +152,11 @@ export function CartView({ lang, products, rates, zones, unreadable = false, wha
       </div>
     );
   }
-  const near = zones.find((z) => z.id === SHOWROOM_ZONE);
-  const beyond = zones.filter((z) => z.id !== SHOWROOM_ZONE && z.id !== "abroad").map((z) => z.price);
+  // worked out on these pieces, as the checkout will: a large one is not free in Oujda (CON-299)
+  const at = (z: ShopSettings["zones"][number]) => deliveryFor(sold, z, delivery);
+  const oujda = delivery.zones.find((z) => z.id === SHOWROOM_ZONE);
+  const near = oujda && at(oujda);
+  const beyond = delivery.zones.filter((z) => z.id !== SHOWROOM_ZONE && z.id !== "abroad").map((z) => at(z).amount);
   const price = (n: number) => (n ? mad(n, lang) : t.free);
   return (
     <>
@@ -159,8 +166,9 @@ export function CartView({ lang, products, rates, zones, unreadable = false, wha
       <aside className="cart-sum">
         <dl>
           <div><dt>{t.subtotal}</dt><dd>{mad(sub, lang)}</dd></div>
-          <div><dt>{t.delivery}</dt><dd className="muted">{near && beyond.length ? t.deliveryFrom(price(near.price), price(Math.min(...beyond))) : t.quoted}</dd></div>
+          <div><dt>{t.delivery}</dt><dd className="muted">{near && beyond.length ? t.deliveryFrom(price(near.amount), price(Math.min(...beyond))) : t.quoted}</dd></div>
         </dl>
+        {!!near?.large && <p className="sum-note" data-large={near.large}>{t.large(delivery.large.over, mad(near.large, lang))}</p>}
         {sold.some((l) => l.estimate) && <p className="sum-note">{t.estimateNote}</p>}
         {gone > 0 && <p className="form-error" role="status">{t.goneNote(gone)}</p>}
         {gone > 0 ? <Btn onClick={showGone}>{t.goneShow}</Btn> : <Btn href={`${home}/commande`}>{t.checkout}</Btn>}

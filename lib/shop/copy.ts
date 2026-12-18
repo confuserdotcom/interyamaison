@@ -40,6 +40,8 @@ const fr = {
     add: "Ajouter à ma commande",
     added: "Ajouté",
     buy: "Commander maintenant",
+    largeDelivery: (over: number, n: string) => `Grande pièce, plus de ${over} cm : ${n} de livraison en plus.`,
+    largeRule: (over: number, pct: number, more: number, pctMore: number) => `Pièce de plus de ${over} cm : ${pct} % de son prix en plus, ${pctMore} % au-delà de ${more} cm, à Oujda aussi.`,
     view3d: "Voir chez moi en 3D",
     // options that change the look but that the 3D view does not draw (CON-169)
     unseen3d: (what: string) => `Le 3D ne montre pas : ${what}.`,
@@ -105,6 +107,8 @@ const fr = {
     emptyPhoto: "J’ai une photo",
     free: "offerte",
     quoted: "sur devis",
+    /** the part of the delivery large pieces add (CON-299) */
+    large: (over: number, n: string) => `Dont ${n} pour une pièce de plus de ${over} cm, livrée à deux ou en caisse.`,
   },
   checkout: {
     title: "Finaliser la commande",
@@ -179,6 +183,7 @@ const fr = {
     payTitle: "Comment payer",
     another: "Ajouter une autre pièce",
     printable: "Gardez ce numéro : il suffit de le donner au téléphone.",
+    open3d: "Voir en 3D",
   },
   pay: {
     cod: { t: "Paiement à la livraison", d: "En espèces (ou par carte si le livreur a un terminal), à la réception." },
@@ -189,6 +194,47 @@ const fr = {
     paypal: { t: "PayPal", d: "Pour les clients à l’étranger, montant converti en euros." },
     showroom: { t: "Au showroom", d: "Espèces ou carte, en passant à l’atelier." },
   } as Record<PaymentId, { t: string; d: string }>,
+  // the order's own link (CON-297)
+  keep: {
+    title: "Le lien de votre commande",
+    why: "Gardez-le : il montre où en est votre commande, sans compte ni mot de passe.",
+    mailed: "Il est aussi dans l’e-mail qu’on vient de vous envoyer.",
+    copy: "Copier le lien",
+    whatsapp: "Me l’envoyer sur WhatsApp",
+    copied: "Lien copié.",
+    byHand: "La copie n’a pas marché : appuyez sur le lien ci-dessus pour le sélectionner.",
+    message: (ref: string) => `Ma commande Interya ${ref} :`,
+  },
+  // the proof of a transfer, CashPlus or Wafacash (CON-298)
+  receipt: {
+    add: "Ajouter le reçu",
+    sending: "Envoi…",
+    hint: "Photo, capture d’écran ou PDF, 10 Mo au plus.",
+    waiting: "Reçu bien arrivé, on le vérifie.",
+    waitingWhy: "Dès que l’argent est sur notre compte, cette page l’indique. Vous n’avez rien d’autre à faire.",
+    confirmed: "Votre dernier paiement est confirmé. Merci !",
+    refused: "Ce reçu n’a pas pu être accepté :",
+    again: "Vous pouvez en envoyer un autre, ou nous écrire sur WhatsApp.",
+    errors: {
+      invalid: "Ce fichier ne convient pas. Envoyez une photo, une capture d’écran ou un PDF de 10 Mo au plus.",
+      rate: "Trop d’essais depuis cette connexion. Réessayez dans une heure, ou envoyez-nous le reçu sur WhatsApp.",
+      waiting: "Un reçu est déjà en cours de vérification.",
+      closed: "Cette commande n’attend plus de reçu. Rechargez la page.",
+      failed: "L’envoi n’a pas abouti. Réessayez, ou envoyez-nous le reçu sur WhatsApp.",
+    },
+  },
+  // a client who lost the link (CON-297)
+  find: {
+    title: "Retrouver ma commande",
+    lede: "Entrez le numéro de la commande et le téléphone donné en commandant.",
+    ref: "Numéro de commande",
+    phone: "Téléphone",
+    go: "Voir ma commande",
+    going: "Recherche…",
+    link: "Retrouver ma commande",
+    none: "Aucune commande ne correspond à ce numéro et à ce téléphone. Vérifiez-les, ou écrivez-nous sur WhatsApp : on la retrouve avec votre nom.",
+    rate: "Trop d’essais depuis cette connexion. Réessayez dans une heure, ou écrivez-nous sur WhatsApp.",
+  },
   payInfo: {
     amount: "Montant à envoyer",
     ref: "Référence à indiquer",
@@ -199,7 +245,8 @@ const fr = {
     swift: "SWIFT",
     receiver: "Bénéficiaire",
     city: "Ville",
-    sendProof: "Envoyez la photo du reçu sur WhatsApp : la fabrication commence dès réception.",
+    guide: (way: string) => `Comment faire, étape par étape : ${way}`,
+    detailsSoon: "On vous envoie les coordonnées de paiement par WhatsApp, avec votre numéro de commande. N’envoyez rien avant.",
     cardSoon: "Le paiement par carte en ligne sera activé dès que le compte CMI de l’atelier est ouvert. En attendant, on vous envoie un lien de paiement par WhatsApp.",
     paypalSoon: "On vous envoie le lien PayPal par WhatsApp.",
     showroom: "Passez au showroom avec votre numéro de commande.",
@@ -376,6 +423,8 @@ const en: ShopCopy = {
     add: "Add to my order",
     added: "Added",
     buy: "Order now",
+    largeDelivery: (over: number, n: string) => `Large piece, over ${over} cm: ${n} extra for delivery.`,
+    largeRule: (over: number, pct: number, more: number, pctMore: number) => `Piece over ${over} cm: ${pct}% of its price extra, ${pctMore}% above ${more} cm, in Oujda too.`,
     view3d: "See it at home in 3D",
     unseen3d: (what: string) => `The 3D view does not show: ${what}.`,
     whatsapp: "A question? WhatsApp",
@@ -438,6 +487,8 @@ const en: ShopCopy = {
     emptyCreate: "Design in 3D",
     emptyPhoto: "I have a photo",
     free: "free",
+    /** the part of the delivery large pieces add (CON-299) */
+    large: (over: number, n: string) => `Including ${n} for a piece over ${over} cm, delivered by two people or in a crate.`,
     quoted: "quoted",
   },
   checkout: {
@@ -513,6 +564,7 @@ const en: ShopCopy = {
     payTitle: "How to pay",
     another: "Add another piece",
     printable: "Keep this number: just give it on the phone.",
+    open3d: "See it in 3D",
   },
   pay: {
     cod: { t: "Pay on delivery", d: "Cash (or card if the courier has a terminal) when it arrives." },
@@ -522,6 +574,47 @@ const en: ShopCopy = {
     wafacash: { t: "Wafacash", d: "Send the amount from a Wafacash agency." },
     paypal: { t: "PayPal", d: "For customers abroad, amount converted to euros." },
     showroom: { t: "At the showroom", d: "Cash or card, at the atelier." },
+  },
+  // the order's own link (CON-297)
+  keep: {
+    title: "Your order’s link",
+    why: "Keep it: it shows where your order stands, with no account or password.",
+    mailed: "It is also in the email we just sent you.",
+    copy: "Copy the link",
+    whatsapp: "Send it to me on WhatsApp",
+    copied: "Link copied.",
+    byHand: "Copying did not work: press the link above to select it.",
+    message: (ref: string) => `My Interya order ${ref}:`,
+  },
+  // the proof of a transfer, CashPlus or Wafacash (CON-298)
+  receipt: {
+    add: "Add the receipt",
+    sending: "Sending…",
+    hint: "Photo, screenshot or PDF, 10 MB at most.",
+    waiting: "Receipt received, we are checking it.",
+    waitingWhy: "As soon as the money reaches us, this page says so. There is nothing else to do.",
+    confirmed: "Your last payment is confirmed. Thank you!",
+    refused: "We could not accept this receipt:",
+    again: "You can send another one, or write to us on WhatsApp.",
+    errors: {
+      invalid: "This file will not do. Send a photo, a screenshot or a PDF of 10 MB at most.",
+      rate: "Too many tries from this connection. Try again in an hour, or send us the receipt on WhatsApp.",
+      waiting: "A receipt is already being checked.",
+      closed: "This order no longer needs a receipt. Reload the page.",
+      failed: "It did not go through. Try again, or send us the receipt on WhatsApp.",
+    },
+  },
+  // a client who lost the link (CON-297)
+  find: {
+    title: "Find my order",
+    lede: "Enter the order number and the phone you gave when ordering.",
+    ref: "Order number",
+    phone: "Phone",
+    go: "See my order",
+    going: "Looking…",
+    link: "Find my order",
+    none: "No order matches this number and phone. Check them, or write to us on WhatsApp: we can find it with your name.",
+    rate: "Too many tries from this connection. Try again in an hour, or write to us on WhatsApp.",
   },
   payInfo: {
     amount: "Amount to send",
@@ -533,7 +626,8 @@ const en: ShopCopy = {
     swift: "SWIFT",
     receiver: "Receiver",
     city: "City",
-    sendProof: "Send a photo of the receipt on WhatsApp: we start as soon as we get it.",
+    guide: (way: string) => `How to do it, step by step: ${way}`,
+    detailsSoon: "We send you the payment details on WhatsApp, with your order number. Please do not send anything before that.",
     cardSoon: "Online card payment goes live once the atelier’s CMI account is open. Until then we send you a payment link on WhatsApp.",
     paypalSoon: "We send you the PayPal link on WhatsApp.",
     showroom: "Come to the showroom with your order number.",
