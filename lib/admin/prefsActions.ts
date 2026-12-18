@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { parseOnboarding } from "./guide";
 import { LANG_COOKIE, parseLang } from "./lang";
 import { type NavPrefs, parsePrefs } from "./prefs";
 
@@ -42,5 +43,19 @@ export async function saveLang(lang: unknown): Promise<{ ok: boolean }> {
   const { error } = await sb.from("admin_prefs").upsert({ lang: l });
   // the cookie is this device's copy: set even if the row failed, so the choice holds here
   (await cookies()).set(LANG_COOKIE, l, { path: "/admin", maxAge: 31536000, sameSite: "lax" });
+  return { ok: !error };
+}
+
+/**
+ * Hides the set-up guide on Aujourd'hui, or brings it back (CON-310). Saved on the person's own row,
+ * merged with what else they chose there. Before the `onboarding` column reaches a database, the
+ * save fails and says so; the guide then simply stays.
+ */
+export async function saveGuideHidden(hidden: boolean): Promise<{ ok: boolean }> {
+  const me = await requireCan("team");
+  const sb = await supabaseServer();
+  const { data } = await sb.from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle();
+  const onboarding = { ...parseOnboarding((data as { onboarding?: unknown } | null)?.onboarding), guideHidden: hidden === true };
+  const { error } = await sb.from("admin_prefs").upsert({ onboarding });
   return { ok: !error };
 }
