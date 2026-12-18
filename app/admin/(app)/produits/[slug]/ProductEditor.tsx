@@ -7,19 +7,22 @@ import { useT } from "@/app/admin/Providers";
 import { ConfirmDialog, FormField, FormSection, RecordFact, RecordLayout, RowCell, RowTable, SaveBar, checkLook, fieldLook, invalidLook, linkLook, primaryLook, quietLook, toast } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
 import { type ProductValues, parseProduct, unseenOptions } from "@/lib/admin/productForm";
-import { readFinishes, readGroups, readRules, readSizes } from "@/lib/admin/productRows";
+import { missingSheet, photoCoverage } from "@/lib/admin/photoCoverage";
+import { readFinishes, readGroups, readImages, readRules, readSizes } from "@/lib/admin/productRows";
 import { slugFrom } from "@/lib/admin/slug";
 import { finishPresets, optionPresets } from "@/lib/admin/studioChoices";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS } from "@/lib/shop/catalog";
+import { showsLabel } from "@/lib/shop/images";
 import { type PriceChange, priceRange } from "@/lib/shop/priceChanges";
-import { type RuleFault, ruleFaults, ruleKeys, ruleReach } from "@/lib/shop/rules";
+import { type RuleFault, ruleFaults, ruleReach } from "@/lib/shop/rules";
 import { shrinkImage } from "@/lib/shrink";
 import { Alert } from "../../../Alert";
 import { saveProduct, uploadProductPhoto } from "../actions";
 import { ChoicesTable } from "./ChoicesTable";
 import { Config3D } from "./Config3D";
 import { OptionsEditor } from "./OptionsEditor";
+import { PhotoCoverage, PhotosEditor, blankImage } from "./PhotosEditor";
 import { type RuleNote, RulesEditor } from "./RulesEditor";
 import { PriceConfirm } from "./PriceConfirm";
 import { SizesTable } from "./SizesTable";
@@ -38,11 +41,11 @@ const sizeOf = (file: File) => new Promise<[number, number]>((ok) => {
   im.src = url;
 });
 
-type Lists = "variants" | "finishes" | "options" | "materials" | "rules";
+type Lists = "variants" | "finishes" | "options" | "materials" | "rules" | "images";
 
 /**
  * The product as typed so far: its price range, what is wrong with its rules (the server's own check,
- * run as the person types), and the codes the pictures still name.
+ * run as the person types), and which of its looks have their own picture.
  */
 function readNow(d: Draft) {
   let bad = false, badRules = false;
@@ -56,7 +59,9 @@ function readNow(d: Draft) {
   // a rule still without its reason is judged on its choices alone: the reason is asked for on save
   const judged = p.rules.map((r) => (r.why.fr ? r : { ...r, why: { fr: "…", en: "…" } }));
   const faults: RuleFault[] = bad || badRules ? [] : ruleFaults({ ...p, rules: judged });
-  return { ...p, range, faults, at, reach: (i: number) => (bad ? null : ruleReach(rows, rules[i])) };
+  // a picture's choice not picked yet only leaves that picture out of the count
+  const coverage = bad ? null : photoCoverage({ ...p, images: readImages(v.images, v.name, () => {}) });
+  return { ...p, range, faults, at, coverage, reach: (i: number) => (bad ? null : ruleReach(rows, rules[i])) };
 }
 
 /**
@@ -161,10 +166,10 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
       fd.append("file", f);
       fd.append("slug", d.slug.trim().toLowerCase());
       const r = await uploadProductPhoto(fd);
-      if (r.error) { setUp(t(r.error)); return; }
-      // empty view and choices; origin photo; the hash and size let check-images.mjs spot a changed file
-      const line = `${r.url} | ${w} | ${h} | ${d.name} | ${d.name} |  |  | photo | ${r.sha256} | ${r.bytes}`;
-      setD((x) => ({ ...x, images: [x.images.trim(), line].filter(Boolean).join("\n") }));
+      if (r.error || !r.url) { setUp(t(r.error ?? "Envoi impossible. Réessayez.")); return; }
+      // no view and no choice yet; origin photo; the hash and size let check-images.mjs spot a changed file
+      const row = blankImage(r.url, w, h, { source: "photo", sha256: r.sha256 ?? "", bytes: r.bytes ?? 0 });
+      setD((x) => ({ ...x, images: [...x.images, row] }));
     }
     forget("images");
     setUp("");
@@ -206,7 +211,7 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
   const options = useMemo(() => optionPresets(d.config_type), [d.config_type]);
   // said as you type, never a refusal: the options the 3D view will not draw (CON-169)
   const unseen = useMemo(() => unseenOptions({ options: d.options, config_type: d.config_type }), [d.options, d.config_type]);
-  const photos = d.images.split("\n").map((l) => l.split("|")[0].trim()).filter(Boolean);
+  const lookName = (shows: Record<string, string>) => Object.keys(shows).map((k) => showsLabel(now, { [k]: shows[k] }, t.lang)).join(" · ");
 
   const text = (k: "kind_fr" | "kind_en" | "collection_fr" | "collection_en", label: string, hint?: string) => (
     <FormField label={label} hint={hint} error={error(k)}>
@@ -324,7 +329,7 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
         </FormSection>
 
         <FormSection
-          title={t("Photos")} hint={t("La première est la photo principale.")}
+          data-section="photos" title={t("Photos")} hint={t("La première est la photo principale. Dites ce que chaque photo montre : la fiche ne montre jamais une photo d’un autre choix que celui du client.")}
           action={
             <label className={cn(quietLook, "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-accent)]")}>
               <ImagePlus aria-hidden size={16} strokeWidth={1.75} />{t("Ajouter des photos")}
@@ -333,23 +338,15 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
           }
         >
           <p className="text-sm text-[var(--color-text-secondary)] empty:hidden" role="status">{up}</p>
-          {photos.length > 0 && (
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {photos.map((src, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <li key={`${src}${i}`}><img src={src} alt="" width={72} height={90} className="h-[90px] w-[72px] rounded-[var(--radius-element)] border border-[var(--color-border)] object-cover" /></li>
-              ))}
-            </ul>
+          <PhotosEditor rows={d.images} onChange={list("images")} error={error} targets={targets} name={d.name} />
+          {errors.images && <p className={errorLook} role="alert">{error("images")}</p>}
+          {now.coverage && d.images.length > 0 && (
+            <PhotoCoverage
+              coverage={now.coverage} images={d.images} keys={d.images.map((r) => r.key)} slug={d.slug}
+              choiceName={keyName} lookName={lookName}
+              sheet={() => missingSheet(now, now.coverage!, t.lang, { choice: keyName, codes: t("Codes") })}
+            />
           )}
-          <FormField label={t("Photos de la fiche")} hint={t("Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN | vue | ce qu’elle montre | origine. « Ce qu’elle montre » nomme chaque choix visible, ex. finish=chene, size=80x120 : la fiche ne montre jamais une photo d’un autre choix. Laissez vide si aucun choix ne se voit. Le Studio photo peut en créer d’autres angles.")} error={error("images")}>
-            <textarea name="images" rows={5} value={d.images} className={area} onChange={(e) => set("images", e.target.value)} />
-          </FormField>
-          <details className="text-sm" data-codes>
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-9">{t("Codes à utiliser dans les photos")}</summary>
-            <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 pt-1 sm:grid-cols-2">
-              {[...ruleKeys(now)].flatMap(([k, vs]) => vs.map((v) => <li key={`${k}=${v}`} className="[overflow-wrap:anywhere]"><code>{k}={v}</code> <span className="text-[var(--color-text-secondary)]">{codeName(k, v)}</span></li>))}
-            </ul>
-          </details>
         </FormSection>
 
         <FormSection title={t("Où et comment")}>

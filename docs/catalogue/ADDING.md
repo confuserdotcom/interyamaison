@@ -15,7 +15,7 @@ A product, a size, a finish or an option is data. No code changes, no deploy.
    - Drag a row by its handle, or focus the handle and press the up and down arrows; on a phone, the arrow buttons. Enter goes to the next row and adds one after the last.
 4. **Finitions** (optional): one row per finish, with its colour, its names and its supplement. **Ajouter une finition ▾** lists what the 3D studio can draw for this kind of piece (frames, LED tones, neon colours, woods), filled in.
 5. **Autres options** (optional): see the next section.
-6. **Photos**: upload them. The first picture is the main one. Pictures made in the photo studio arrive through **Studio photo** and are approved there.
+6. **Photos**: upload them, or paste the address of one already online. Each picture is a card: move it with its arrows (the first is the main one), and under **Elle montre** pick the choices it shows, for example *Finition : Laiton*. A picture that shows no particular choice is shown whatever the client picks. Pictures made in the photo studio arrive through **Studio photo** and are approved there.
 7. **3D**: choose a studio type, then **Régler en 3D** and keep the setting. Choose the type before adding finishes and options: the ready-made ones follow it.
 8. Tick **En ligne** and save (**Enregistrer**, or Ctrl/⌘ S). A change that moves a price first shows each price before and after, and is saved only on **Enregistrer ces prix**. The catalogue, the product page, the cart, the order and the assistant all pick it up.
 
@@ -34,7 +34,7 @@ In **Autres options**, **Ajouter une option ▾** lists the options the 3D studi
 - An option that shows but has no studio setting is not drawn by the 3D view. The product still saves; the page warns **Le 3D ne montre pas : …** above the options as you type, `npm run catalogue:check` warns too, and the product page says it under "Voir en 3D" (CON-169).
 - **Se voit sur les photos**: untick it for a choice a picture cannot show (an anti-fog film, a gift box). No picture is then asked for each of its values.
 - **The first choice is the one the page opens on**, and the one the "from" price uses. Put the choice with no supplement first.
-- Codes are made from the names and kept once saved: orders, pictures and rules name them. **Codes à utiliser dans les photos**, under the photos, lists them.
+- Codes are made from the names and kept once saved: orders, pictures and rules name them. Nobody types them: rules and pictures pick from the product's own choices.
 - Every option needs at least two choices and names in both languages. A supplement is a whole number of dirhams, 0 or more. The page refuses anything else on the row that is wrong, and says why.
 
 Prices are the owner's to set.
@@ -60,8 +60,9 @@ The test product *Lune* carries one such rule as an example. Design: ADR 0014; c
 
 ADR 0013 sets how a picture says which options it shows (`shows`), so the page never shows a picture of another configuration.
 
-- **By hand:** in the product form, each line of "Photos" is `src | w | h | alt FR | alt EN | shot | shows | source | sha256 | bytes`. Write `shows` as `finish=oak, size=80x120`. An upload fills the line for you. On save the form refuses a picture that shows a choice the product does not offer, or two pictures of the same shot showing the same choices.
-- **Which pictures are missing:** `npm run catalogue:worklist [slug]` (add `-- --test` for the test catalogue) writes them as a worklist for a renderer or a photographer.
+- **By hand:** on the product page each picture is a card (CON-170). **Elle montre** picks what it shows from the product's sizes, finishes and options; **Vue** says which shot it is (front on a plain background, angle, detail, in a room…). The file's own facts (size, source, hash) come from the upload and are kept. On save the page refuses, on that card, a choice with no value, a picture that shows a choice the product no longer offers, or two pictures of the same shot showing the same choices.
+- **Which looks have their photo:** under the cards, **Une photo pour chaque aspect** lists every look of the product (finish × the options that show; the rules' impossible ones left out) and whether it has its own picture, as the client's gallery sees it. **Exporter la liste** downloads the looks still to photograph as a spreadsheet (CSV) for the photo shoot. Sizes are left out: they change the scale, rarely the look.
+- **Which pictures are missing, shot by shot:** `npm run catalogue:worklist [slug]` (add `-- --test` for the test catalogue) writes them as a worklist for a renderer or a photographer.
 - **From a render pipeline:** deliver a folder with a `batch.json`, import it, then approve each picture in the contact sheet. Format, the Blender renderer and the commands: `RENDERS.md`.
 - **Check everything:** `node scripts/catalogue/check-images.mjs`. It also says how many pictures each product still lacks.
 
@@ -76,9 +77,10 @@ On the product page the gallery shows the pictures of the chosen configuration a
 | Which options go together: checks, checkout refusal, buy-box moves | `lib/shop/rules.ts` (ADR 0014) |
 | The one price function | `lib/shop/pricing.ts` `priceFor` |
 | The order re-prices every line on the server | `lib/shop/order.ts` `priceLine` |
-| The admin text format | `lib/admin/productForm.ts` |
+| The product page's fields, and what it checks on save | `lib/admin/productForm.ts`, `lib/admin/productRows.ts` |
 | Picture rules: what a picture shows, checks, file names | `lib/shop/images.ts` |
-| Which pictures are missing | `lib/shop/coverage.ts` |
+| Which pictures are missing, shot by shot (worklist) | `lib/shop/coverage.ts` |
+| Which looks have their own picture (the admin's list) | `lib/admin/photoCoverage.ts` |
 | Which picture the page shows | `lib/shop/images.ts` `galleryFor`, `components/shop/Gallery.tsx` |
 | Render batches | `scripts/catalogue/batch.mjs`, `RENDERS.md` |
 | The Blender renderer | `scripts/renders/render.py` |

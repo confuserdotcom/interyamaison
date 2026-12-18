@@ -4,7 +4,8 @@
 // On Lune (sizes, finishes, an option and a rule): no pipe text is left; a new price is not saved until
 // the dialog showing it before and after is confirmed; a price that is not a number is refused on its
 // own row; "70x100" is written out in both languages; a ready-made studio option is added and stored
-// with its studio setting; leaving with unsaved changes asks first. Every control is big enough to tap,
+// with its studio setting; rules are built from pickers; a picture is added, told what it shows, moved
+// and removed; leaving with unsaved changes asks first. Every control is big enough to tap,
 // nothing scrolls sideways, and the page reads in English too. The product is put back as it was.
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
@@ -175,6 +176,54 @@ try {
   check(await m.wait("!document.querySelector('[data-product-save]')", 10000), `${tag} the removal saves`);
   check(same((await stored()).rules ?? [], before.rules ?? []), `${tag} the rules are back as they were`);
 
+  // CON-170 part 3: each picture a card; what it shows picked from the product's own choices
+  // as the page saved them above: an older picture's single finish is already written as what it shows
+  const pics = (await stored()).images;
+  const last = "[data-photo]:last-of-type";
+  check(await m.ev("!document.querySelector('textarea[name=images], [data-codes]')"), `${tag} no photo text and no code list left`);
+  check(await m.ev("document.querySelectorAll('[data-photo]').length") === pics.length, `${tag} one card per stored picture`);
+  check(/Photo principale/.test(await m.ev("document.querySelector('[data-photo]').textContent")), `${tag} the first card says it is the main photo`);
+  const covers = (before.finishes?.length ?? 0) > 1 || before.options.some((g) => g.looks !== false && g.values.length > 1);
+  if (covers) check(/^\d+ sur \d+ ont leur propre photo/.test(await m.ev("document.querySelector('[data-coverage-count]')?.textContent ?? ''")), `${tag} the page says how many looks have their own photo`);
+  // a picture added by its address, then told what it shows
+  const fin = before.finishes.at(-1);
+  await m.fill("[data-photo-url]", "nope.jpg");
+  await m.click("[data-photo-url-add]");
+  check(await m.wait("!!document.querySelector('[data-photo-url][aria-invalid=true]')", 3000), `${tag} an address that is not one is refused where it was typed`);
+  await m.fill("[data-photo-url]", `${pics[0].src}${pics[0].src.includes("?") ? "&" : "?"}e2e=1`);
+  await m.click("[data-photo-url-add]");
+  check(await m.wait(`document.querySelectorAll('[data-photo]').length === ${pics.length + 1}`, 5000), `${tag} a pasted address adds a card`);
+  check(await m.wait("document.activeElement?.matches('[data-photo]:last-of-type [data-photo-shot]')", 3000), `${tag} and the cursor goes to it`);
+  await m.click(`${last} [data-add-show]`);
+  check(await m.wait(`document.activeElement?.matches('${last} [data-pair-v]')`, 3000), `${tag} "a particular choice" starts on the finish and takes the cursor at its value`);
+  check(await m.ev(`document.querySelector('${last} [data-pair-on]').selectedOptions[0].text`) === "Finition", `${tag} the finish comes first`);
+  // a choice left without its value is refused on that card
+  await m.click("[data-product-save]");
+  check(await m.wait(`/Choisissez une valeur/.test(document.querySelector('${last} .field-error')?.textContent ?? '')`, 5000), `${tag} a choice with no value is refused on its card`);
+  await choose(`${last} [data-pair-v]`, fin.label.fr);
+  await m.ev("document.querySelector('[data-section=photos], [data-photos]').scrollIntoView({ block: 'start' })");
+  await screen("photos");
+  await m.shot(`${shots}/con-170-photos-${w}.png`);
+  if (covers) {
+    await m.ev("document.querySelector('[data-coverage]').scrollIntoView({ block: 'start' })");
+    await m.shot(`${shots}/con-170-coverage-${w}.png`);
+  }
+  await m.click("[data-product-save]");
+  check(await m.wait("!document.querySelector('[data-product-save]')", 10000), `${tag} the picture saves`);
+  const pasted = (await stored()).images.at(-1);
+  check(same(pasted.shows, { finish: fin.id }) && pasted.alt.fr === before.name && pasted.w > 0, `${tag} it is stored with what it shows, by its code (${JSON.stringify(pasted)})`);
+  // moved up: the cursor stays on the arrow; then put back with "Annuler"
+  await m.click(`${last} [data-photo-up]`);
+  check(await m.wait(`document.querySelector('[data-photo]:nth-last-of-type(2) img')?.src.includes('e2e=1')`, 3000), `${tag} a picture moves up`);
+  check(await m.ev("document.activeElement?.matches('[data-photo-up], [data-photo-down]')"), `${tag} the cursor stays on the arrows`);
+  await m.click("[data-product-reset]");
+  // removed, saved back as it was
+  await m.click(`${last} [data-photo-remove]`);
+  check(await m.wait(`document.querySelectorAll('[data-photo]').length === ${pics.length}`, 3000), `${tag} a picture is removed`);
+  await m.click("[data-product-save]");
+  check(await m.wait("!document.querySelector('[data-product-save]')", 10000), `${tag} the removal saves`);
+  check(same((await stored()).images, pics), `${tag} the pictures are back as they were`);
+
   // leaving with unsaved changes asks first
   await m.fill("input[name=name]", "Lune test");
   await m.click("[data-record-back]");
@@ -189,7 +238,7 @@ try {
   await m.go(`${base}/admin/produits/${lune.slug}`);
   await m.wait("!!document.querySelector('[data-row-table=sizes]')", 15000);
   const words = await m.ev("document.querySelector('[data-product-editor]').innerText");
-  check(/Sizes and prices/.test(words) && /Add a size/.test(words) && /Add a rule/.test(words) && !/Tailles et prix|Ajouter une taille|Ajouter une règle/.test(words), `${tag} the page reads in English`);
+  check(/Sizes and prices/.test(words) && /Add a size/.test(words) && /Add a rule/.test(words) && /Main photo/.test(words) && !/Tailles et prix|Ajouter une taille|Ajouter une règle|Photo principale/.test(words), `${tag} the page reads in English`);
   await screen("english");
   await m.shot(`${shots}/con-170-en-${w}.png`);
 } finally {

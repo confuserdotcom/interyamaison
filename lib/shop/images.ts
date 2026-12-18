@@ -60,31 +60,36 @@ const key = (shot: string | undefined, shows: Record<string, string>) =>
   `${shot}|${Object.keys(shows).sort().map((k) => `${k}=${shows[k]}`).join(",")}`;
 
 /**
- * The checks of ADR 0013 on a product's pictures, in French for the admin (empty when all is well):
- * a `shows` group or value the product does not offer; two pictures of the same shot showing the
- * same choices; an illustration whose alt text does not say so; a malformed hash or size.
+ * The checks of ADR 0013 on a product's pictures, each with the place of its picture (`at`), so the
+ * admin shows it on that picture's card (CON-170): a `shows` group or value the product does not
+ * offer; two pictures of the same shot showing the same choices; an illustration whose alt text
+ * does not say so; a malformed hash or size. In French; empty when all is well.
  */
-export function checkImages(p: Offer & Pick<Product, "images">): string[] {
-  const out: string[] = [];
+export function imageProblems(p: Offer & Pick<Product, "images">): { at: number; text: string }[] {
+  const out: { at: number; text: string }[] = [];
   const seen = new Set<string>();
   p.images.forEach((img, i) => {
     const where = `Photo ${i + 1}`;
+    const say = (text: string) => out.push({ at: i, text });
     const shows = imgShows(img);
-    out.push(...showsErrors(p, shows, where));
-    if (img.source && !IMG_SOURCES.includes(img.source)) out.push(`${where} : origine « ${img.source} » inconnue (photo, standin, ai, render).`);
+    showsErrors(p, shows, where).forEach(say);
+    if (img.source && !IMG_SOURCES.includes(img.source)) say(`${where} : origine « ${img.source} » inconnue (photo, standin, ai, render).`);
     if (isIllustration(img) && img.source && !(/illustration/i.test(img.alt.fr) && /illustration/i.test(img.alt.en)))
-      out.push(`${where} : une image ${img.source} doit dire « illustration » dans son texte, en français et en anglais.`);
-    if (img.sha256 !== undefined && !SHA256.test(img.sha256)) out.push(`${where} : empreinte sha256 mal formée.`);
-    if (img.bytes !== undefined && !(Number.isInteger(img.bytes) && img.bytes > 0)) out.push(`${where} : taille en octets mal formée.`);
-    if (img.bg !== undefined && !BG.test(img.bg)) out.push(`${where} : couleur de fond « ${img.bg} » mal formée (#rrggbb).`);
+      say(`${where} : une image ${img.source} doit dire « illustration » dans son texte, en français et en anglais.`);
+    if (img.sha256 !== undefined && !SHA256.test(img.sha256)) say(`${where} : empreinte sha256 mal formée.`);
+    if (img.bytes !== undefined && !(Number.isInteger(img.bytes) && img.bytes > 0)) say(`${where} : taille en octets mal formée.`);
+    if (img.bg !== undefined && !BG.test(img.bg)) say(`${where} : couleur de fond « ${img.bg} » mal formée (#rrggbb).`);
     if (img.shot) {
       const k = key(img.shot, shows);
-      if (seen.has(k)) out.push(`${where} : une autre photo « ${img.shot} » montre déjà exactement les mêmes choix.`);
+      if (seen.has(k)) say(`${where} : une autre photo « ${img.shot} » montre déjà exactement les mêmes choix.`);
       seen.add(k);
     }
   });
   return out;
 }
+
+/** the same checks as plain sentences, for the scripts and the photo studio */
+export const checkImages = (p: Offer & Pick<Product, "images">): string[] => imageProblems(p).map((x) => x.text);
 
 /** the Storage name of a picture: `<shot>-<first 12 hex of its sha256>.<ext>` (ADR 0013); a new file never overwrites an old one */
 export function hashedName(shot: string, sha256: string, ext: string): string {
@@ -127,18 +132,6 @@ export function showsLabel(p: Offer, shows: Record<string, string>, lang: "fr" |
     if (g === "finish") return p.finishes?.find((x) => x.id === v)?.label[lang] ?? v;
     return p.options?.find((x) => x.id === g)?.values.find((x) => x.id === v)?.label[lang] ?? v;
   }).join(", ");
-}
-
-/** `finish=oak, size=80x120` in the admin text field, both ways */
-export const showsToText = (shows: Record<string, string>) => Object.entries(shows).map(([k, v]) => `${k}=${v}`).join(", ");
-export function textToShows(text: string): Record<string, string> | null {
-  const out: Record<string, string> = {};
-  for (const part of text.split(",").map((s) => s.trim()).filter(Boolean)) {
-    const [k, v, ...rest] = part.split("=").map((s) => s.trim());
-    if (!k || !v || rest.length) return null;
-    out[k] = v;
-  }
-  return out;
 }
 
 /** the value a configuration has for a key a picture can show: size, finish or an option group */
