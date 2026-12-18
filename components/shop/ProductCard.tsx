@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type CSSProperties, ViewTransition } from "react";
+import type { CSSProperties } from "react";
 import { Pic } from "@/components/site/Pic";
 import { type Product, productUrl } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
@@ -18,9 +18,8 @@ export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Produ
   return (
     <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view" style={{ "--i": index % 4 } as CSSProperties}>
       <span className="pcard-img" data-ripple data-reveal="clip">
-        <ViewTransition name={`product-${p.slug}`} share="morph" default="none">
-          <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} />
-        </ViewTransition>
+        {/* no picture flies to the product page: shop pages cross-fade like every other page */}
+        <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} />
         {b && <Pic className="pcard-b" src={b.src} alt="" w={b.w} h={b.h} sizes={sizes} />}
         {p.madeToOrder && <span className="pcard-tag">{lang === "fr" ? "Sur commande" : "Made to order"}</span>}
       </span>
