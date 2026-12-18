@@ -36,8 +36,10 @@ const button = `[...document.querySelectorAll('.studio-export button')].find(e=>
 const only = `[...document.querySelectorAll('.studio-export .chip')].find(e=>e.textContent.includes('Image seule'))`;
 
 /** waits for a new finished .jpg in the download folder */
+// up to 3 min: where 3D is drawn in software (a CI runner) the plain export alone takes 40 s or more
+// at 1440 px; with a graphics card the file lands in about 4 s (CON-281)
 async function landed(before) {
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 720; i++) {
     const f = readdirSync(dir).filter((n) => n.endsWith(".jpg") && !before.includes(n));
     if (f.length) { await sleep(300); return f[0]; }
     await sleep(250);
