@@ -1,8 +1,9 @@
 "use client";
 
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { CheckCheck, Image as ImageIcon, Inbox, LifeBuoy, type LucideIcon, MessageCircle, Phone, ShoppingBag, Sparkles, Star, Undo2 } from "lucide-react";
-import { PageHeader, useNarrowList } from "@/components/admin/ui";
+import { CheckCheck, Image as ImageIcon, Inbox, LifeBuoy, type LucideIcon, MessageCircle, Phone, Plus, ShoppingBag, Sparkles, Star, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { PageHeader, primaryLook, useNarrowList } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import type { InboxKind } from "@/lib/admin/inbox";
 import { type T, translator } from "@/lib/admin/i18n";
@@ -37,7 +38,7 @@ function inboxFields(t: T): ViewField[] {
   ];
 }
 
-export function InboxView({ query, counts, saved, items, sections, totals, any, capped, failed, now, lang }: {
+export function InboxView({ query, counts, saved, items, sections, totals, any, capped, failed, now, lang, canWrite }: {
   query: ViewQuery;
   counts: TabCounts;
   saved: SavedTab[];
@@ -50,6 +51,8 @@ export function InboxView({ query, counts, saved, items, sections, totals, any, 
   failed: boolean;
   now: string;
   lang: AdminLang;
+  /** may write a request down by hand (CON-313) */
+  canWrite: boolean;
 }) {
   const t = translator(lang);
   const nav: ViewNav = { spec: inboxView, query, path: "/admin/requests", page: "requests" };
@@ -69,6 +72,11 @@ export function InboxView({ query, counts, saved, items, sections, totals, any, 
             {todo === 0 ? (failed ? null : t("Tout est traité.")) : unanswered ? t.n(unanswered, "{n} demande sans réponse, {todo} à traiter", "{n} demandes sans réponse, {todo} à traiter", { todo }) : t("{todo} à traiter", { todo })}
           </span>
         }
+        primary={canWrite ? (
+          <Link className={primaryLook} href="/admin/requests/nouvelle" data-enter-new>
+            <Plus aria-hidden="true" size={16} strokeWidth={1.75} />{t("Nouvelle demande")}
+          </Link>
+        ) : undefined}
         lang={lang}
       />
       {failed && <p className="alert alert-bad" role="alert">{t("Une partie de la boîte n'a pas pu être lue. Rechargez la page.")}</p>}

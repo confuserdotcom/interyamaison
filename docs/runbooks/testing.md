@@ -69,6 +69,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:receipts` | After ordering: the order's link, steps to pay, a receipt refused then confirmed, finding the order again, delivery of large pieces (CON-297 to CON-299, needs the database) |
 | `npm run e2e:export` | Saving a studio picture |
 | `npm run e2e:wall`, `e2e:wall-size`, `e2e:lights` | Wall fill, wall sizes, lights in the rooms |
+| `npm run e2e:enter-request` | A request written down for a client who phones or walks in (CON-313): from the Inbox's "Nouvelle demande", empty fields refused, a new card, the request opened with its channel and sizes, the same number on the same card (needs the database) |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
 | `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |

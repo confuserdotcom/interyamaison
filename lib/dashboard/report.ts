@@ -44,7 +44,7 @@ export function valueLabel(dim: Dim, key: string, t: T = frT): string {
   return site[dim]?.[key] ?? key;
 }
 
-export const SOURCE_LABEL: Record<string, string> = { configurator: fr("Configurateur"), contact: fr("Formulaire de contact"), pro: fr("Formulaire pro") };
+export const SOURCE_LABEL: Record<string, string> = { configurator: fr("Configurateur"), contact: fr("Formulaire de contact"), pro: fr("Formulaire pro"), whatsapp: fr("WhatsApp"), phone: fr("Téléphone"), showroom: fr("Showroom"), other: fr("Autre") };
 export const CLIENT_LABEL: Record<string, string> = { private: fr("Particuliers"), pro: fr("Professionnels") };
 export const CITY_LABEL: Record<string, string> = { oujda: "Oujda", other: fr("Autres villes"), unknown: fr("Ville inconnue") };
 /** a label from one of the maps above, in the reader's language; an unknown key shows as is */
