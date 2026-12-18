@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type OptionGroup, SEED_PRODUCTS } from "@/lib/shop/catalog";
 import { parseProduct, toValues, unseenOptions } from "./productForm";
-import { groupRow } from "./productRows";
+import { type RuleRow, groupRow } from "./productRows";
 
 describe("product form", () => {
   it("round-trips a seed product", () => {
@@ -20,15 +20,45 @@ describe("product form", () => {
     const r = parseProduct(toValues(p));
     expect(!r.ok && r.errors.images).toMatch(/finish = teak/);
   });
-  it("reads and checks the rules field (ADR 0014)", () => {
+  // CON-170: the rules were one line of text each; they are now sentences of picked choices
+  describe("rules as rows (ADR 0014)", () => {
     const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
     const v = toValues(lune);
-    expect(v.rules).toBe("size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm.");
-    const err = (rules: string) => { const r = parseProduct({ ...v, rules }); return r.ok ? "" : r.errors.rules; };
-    expect(err("size=60 -> antifog=maybe | a | b")).toMatch(/antifog=maybe/);
-    expect(err("size=60 antifog=yes")).toMatch(/^Ligne 1/);
-    const none = parseProduct({ ...v, rules: "" });
-    expect(none.ok && none.product.rules).toBeUndefined();
+    const rule = (more: Partial<RuleRow> = {}): RuleRow => ({ ...v.rules[0], ...more });
+    const errors = (...rules: RuleRow[]) => { const r = parseProduct({ ...v, rules }); return r.ok ? {} : r.errors; };
+    it("reads the stored rule back as it was", () => {
+      expect(v.rules).toEqual([{ when: [{ k: "size", v: "60" }], not: [{ k: "antifog", v: "yes" }], fr: "L’anti-buée commence à Ø 80 cm.", en: "Anti-fog starts at Ø 80 cm." }]);
+      const r = parseProduct(v);
+      expect(r.ok && r.product.rules).toEqual(lune.rules);
+    });
+    it("refuses a value the product does not have, on that rule's card", () => {
+      expect(errors(rule({ not: [{ k: "antifog", v: "maybe" }] }))["rules.0"]).toMatch(/antifog=maybe/);
+    });
+    it("asks for what is missing, on the line that misses it", () => {
+      expect(errors(rule({ when: [{ k: "size", v: "" }] }))["rules.0.when"]).toBe("Choisissez une valeur.");
+      expect(errors(rule({ not: [] }))["rules.0.not"]).toMatch(/pas possible/);
+      expect(errors(rule({ not: [{ k: "size", v: "80" }] }))["rules.0.not"]).toMatch(/déjà dans « Si »/);
+      expect(errors(rule({ when: [{ k: "size", v: "60" }, { k: "size", v: "80" }] }))["rules.0.when"]).toMatch(/une fois/);
+      expect(errors(rule({ fr: " ", en: "" }))["rules.0.fr"]).toMatch(/raison/);
+    });
+    it("takes the French reason for English when English is left empty", () => {
+      const r = parseProduct({ ...v, rules: [rule({ en: "" })] });
+      expect(r.ok && r.product.rules?.[0].why.en).toBe("L’anti-buée commence à Ø 80 cm.");
+    });
+    it("says a fault of the whole set under the list: the opening choice forbidden", () => {
+      const first = lune.options![0];
+      expect(errors(rule({ when: [{ k: "size", v: lune.variants[0].id }], not: [{ k: first.id, v: first.values[0].id }] })).rules).toMatch(/ouverture/);
+    });
+    it("leaves out a card left blank, a pair half removed, and a value named twice", () => {
+      const blank: RuleRow = { when: [{ k: "", v: "" }], not: [], fr: "", en: "" };
+      const r = parseProduct({ ...v, rules: [blank, rule({ not: [{ k: "antifog", v: "yes" }, { k: "", v: "" }, { k: "antifog", v: "yes" }] })] });
+      expect(r.ok && r.product.rules).toEqual(lune.rules);
+      expect(errors(blank, rule({ when: [{ k: "size", v: "" }] }))).toHaveProperty(["rules.1.when"]);
+    });
+    it("no rules at all", () => {
+      const none = parseProduct({ ...v, rules: [] });
+      expect(none.ok && none.product.rules).toBeUndefined();
+    });
   });
 });
 

@@ -34,24 +34,25 @@ In **Autres options**, **Ajouter une option ▾** lists the options the 3D studi
 - An option that shows but has no studio setting is not drawn by the 3D view. The product still saves; the page warns **Le 3D ne montre pas : …** above the options as you type, `npm run catalogue:check` warns too, and the product page says it under "Voir en 3D" (CON-169).
 - **Se voit sur les photos**: untick it for a choice a picture cannot show (an anti-fog film, a gift box). No picture is then asked for each of its values.
 - **The first choice is the one the page opens on**, and the one the "from" price uses. Put the choice with no supplement first.
-- Codes are made from the names and kept once saved: orders, pictures and rules name them. **Codes à utiliser dans les règles et les photos**, under the rules, lists them.
+- Codes are made from the names and kept once saved: orders, pictures and rules name them. **Codes à utiliser dans les photos**, under the photos, lists them.
 - Every option needs at least two choices and names in both languages. A supplement is a whole number of dirhams, 0 or more. The page refuses anything else on the row that is wrong, and says why.
 
 Prices are the owner's to set.
 
 ## Options that do not go together
 
-When the atelier does not make a pair ("no anti-fog on the 60 cm"), write a rule. In the product form, the field **Ce qui ne va pas ensemble** takes one rule per line; in the sheets, `rules.csv` takes the same rule in columns (see `catalogue/README.md`).
+When the atelier does not make a pair ("no anti-fog on the 60 cm"), write a rule. On the product page, **Ce qui ne va pas ensemble** › **Ajouter une règle** adds a card that reads as a sentence (CON-170):
 
-```
-size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm.
-```
+> **Si** [Taille] est [60 cm] **Alors pas** [Anti-buée] : [Oui], then the reason the client reads, in French and English.
 
-- Left of `->`: when the rule applies, as `code=value`, all of them true (`size=60, finish=oak`). Right: what is then refused (`antifog=yes`, or `led=warm, led=cool` for two values). Then the reason in French and English.
-- `size` names a size id, `finish` a finish id, any other code an option group id with one of its value ids.
+- The pickers offer only this product's sizes, finishes and options, by name. Codes are never typed, and a rule follows its rows: rename or move a size and the rule still names it.
+- **et…** adds a condition: the rule applies when all of them are chosen (60 cm *and* oak). **ni…** refuses one more value (no warm *or* cool light).
+- English left empty takes the French reason.
+- Each card says how many of the product's combinations it takes away, and the page checks the whole set as you type (see below).
+- In the sheets, `rules.csv` takes the same rule in columns, with codes (see `catalogue/README.md`), for example `size=60` and `antifog=yes`.
 - On the product page every value stays clickable: the value picked stays, a clashing one moves to the first value that works, and the reason shows under the choices (and is read out by screen readers).
 - Checkout refuses a configuration that breaks a rule, like an unknown value (CON-99). A rule never changes a price.
-- On save, the form refuses a rule naming something the product does not have, a reason missing in one language, a rule that forbids the opening configuration (first size, first finish, first value of each group), or one that leaves a value nobody can buy.
+- The page, as you type, and the server, on save, refuse a rule naming something the product no longer has, a rule with no reason, a rule that forbids the opening configuration (first size, first finish, first value of each group), or one that leaves a value nobody can buy. The sheets ask for the reason in both languages.
 
 The test product *Lune* carries one such rule as an example. Design: ADR 0014; code: `lib/shop/rules.ts`.
 

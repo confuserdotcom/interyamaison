@@ -6,7 +6,7 @@ import { priced, studioChoices, studioQuery } from "@/lib/shop/pricing";
 import { fromQuery } from "@/lib/mirror";
 import { parseProduct, toValues } from "./productForm";
 import { productInput } from "./productInput";
-import { type ChoiceRow, type GroupRow, type SizeRow, readFinishes, readGroups, readSizes, retitleSize, tidySize } from "./productRows";
+import { type ChoiceRow, type GroupRow, type SizeRow, codesOf, readFinishes, readGroups, readSizes, retitleSize, tidySize } from "./productRows";
 import { finishPresets, optionPresets } from "./studioChoices";
 
 const faults = () => { const list: Record<string, string> = {}; return { list, fault: (p: string, m: string) => { list[p] = m; } }; };
@@ -119,5 +119,30 @@ describe("ready-made finishes and options from the studio", () => {
         expect(studioChoices(p, spec)[g.id], `${type} ${g.id}=${v.id}`).toBe(v.id);
       }
     }
+  });
+});
+
+describe("codesOf: the codes a save will give (CON-170, the rules editor)", () => {
+  const ids = (v: ReturnType<typeof toValues>) => {
+    const no = () => {};
+    return { sizes: readSizes(v.variants, no).map((x) => x.id), finishes: readFinishes(v.finishes, no).map((x) => x.id), options: readGroups(v.options, no).map((g) => ({ id: g.id, values: g.values.map((x) => x.id) })) };
+  };
+  const filled = <T,>(xs: T[], blank: (x: T) => boolean) => xs.filter((x) => !blank(x));
+  it("are the readers' codes, row for row, on every seed product", () => {
+    for (const p of SEED_PRODUCTS) expect(codesOf(toValues(p)), p.slug).toEqual(ids(toValues(p)));
+  });
+  it("give new rows the code the save gives them, and a blank row none", () => {
+    const v = toValues(SEED_PRODUCTS.find((p) => p.options?.length && p.finishes?.length)!);
+    const blankSize = { id: "", fr: "", en: "", price: "", dimsFr: "", dimsEn: "" };
+    const choice = (fr: string) => ({ id: "", fr, en: "", swatch: "", delta: "" });
+    v.variants = [v.variants[0], blankSize, { ...blankSize, fr: "Sur mesure", price: "900" }, ...v.variants.slice(1)];
+    v.finishes = [...v.finishes, choice(v.finishes[0].fr), choice("")];
+    v.options = [...v.options, { id: "", fr: "Size", en: "", studio: "", looks: true, values: [choice("Oui"), choice(""), choice("Non")] }];
+    const c = codesOf(v), r = ids(v);
+    expect(c.sizes[1]).toBe("");
+    expect(filled(c.sizes, (x) => !x)).toEqual(r.sizes);
+    expect(filled(c.finishes, (x) => !x)).toEqual(r.finishes);
+    expect(c.options.at(-1)!.id).toBe("size-2");
+    expect(c.options.map((g) => ({ id: g.id, values: filled(g.values, (x) => !x) }))).toEqual(r.options);
   });
 });

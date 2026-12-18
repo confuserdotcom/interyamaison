@@ -7,22 +7,23 @@ import { useT } from "@/app/admin/Providers";
 import { ConfirmDialog, FormField, FormSection, RecordFact, RecordLayout, RowCell, RowTable, SaveBar, checkLook, fieldLook, invalidLook, linkLook, primaryLook, quietLook, toast } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
 import { type ProductValues, parseProduct, unseenOptions } from "@/lib/admin/productForm";
-import { readFinishes, readGroups, readSizes } from "@/lib/admin/productRows";
+import { readFinishes, readGroups, readRules, readSizes } from "@/lib/admin/productRows";
 import { slugFrom } from "@/lib/admin/slug";
 import { finishPresets, optionPresets } from "@/lib/admin/studioChoices";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS } from "@/lib/shop/catalog";
 import { type PriceChange, priceRange } from "@/lib/shop/priceChanges";
-import { ruleKeys, textToRules } from "@/lib/shop/rules";
+import { type RuleFault, ruleFaults, ruleKeys, ruleReach } from "@/lib/shop/rules";
 import { shrinkImage } from "@/lib/shrink";
 import { Alert } from "../../../Alert";
 import { saveProduct, uploadProductPhoto } from "../actions";
 import { ChoicesTable } from "./ChoicesTable";
 import { Config3D } from "./Config3D";
 import { OptionsEditor } from "./OptionsEditor";
+import { type RuleNote, RulesEditor } from "./RulesEditor";
 import { PriceConfirm } from "./PriceConfirm";
 import { SizesTable } from "./SizesTable";
-import { type Change, type Draft, byKey, newKey, toDraft, toValues } from "./draft";
+import { type Change, type Draft, byKey, newKey, ruleTargets, toDraft, toValues } from "./draft";
 import { useUnsaved } from "./useUnsaved";
 
 const input = cn(fieldLook, invalidLook);
@@ -37,16 +38,25 @@ const sizeOf = (file: File) => new Promise<[number, number]>((ok) => {
   im.src = url;
 });
 
-type Lists = "variants" | "finishes" | "options" | "materials";
+type Lists = "variants" | "finishes" | "options" | "materials" | "rules";
 
-/** the product as typed so far: its price range, and the codes the rules and pictures still name */
+/**
+ * The product as typed so far: its price range, what is wrong with its rules (the server's own check,
+ * run as the person types), and the codes the pictures still name.
+ */
 function readNow(d: Draft) {
-  let bad = false;
-  const fault = () => { bad = true; };
+  let bad = false, badRules = false;
   const v = toValues(d);
-  const p = { variants: readSizes(v.variants, fault), finishes: readFinishes(v.finishes, fault), options: readGroups(v.options, fault), rules: textToRules(v.rules).rules };
+  const rows = { variants: readSizes(v.variants, () => { bad = true; }), finishes: readFinishes(v.finishes, () => { bad = true; }), options: readGroups(v.options, () => { bad = true; }) };
+  // a reason not written yet does not stop the check: it is asked for on save, the choices are judged now
+  const { rules, at } = readRules(v.rules, (path) => { if (!path.endsWith(".fr")) badRules = true; });
+  const p = { ...rows, rules: badRules ? [] : rules };
   const range = bad ? null : priceRange({ ...p, slug: v.slug, name: v.name, kind: { fr: "", en: "" }, category: v.category as CategoryId, madeToOrder: v.made_to_order });
-  return { ...p, range };
+  // a rule can only be judged once the rows it names, and every rule, can be read
+  // a rule still without its reason is judged on its choices alone: the reason is asked for on save
+  const judged = p.rules.map((r) => (r.why.fr ? r : { ...r, why: { fr: "…", en: "…" } }));
+  const faults: RuleFault[] = bad || badRules ? [] : ruleFaults({ ...p, rules: judged });
+  return { ...p, range, faults, at, reach: (i: number) => (bad ? null : ruleReach(rows, rules[i])) };
 }
 
 /**
@@ -165,6 +175,33 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
     const from = k === "size" ? now.variants : k === "finish" ? now.finishes : now.options.find((g) => g.id === k)?.values ?? [];
     return from.find((x) => x.id === v)?.label[t.lang] ?? "";
   };
+  const targets = useMemo(() => ruleTargets(d), [d]);
+  // a fault in the product's own words: "Taille : 60 × 90", never "size=60"
+  const keyName = (k: string) => (k === "size" ? t("Taille") : k === "finish" ? t("Finition") : now.options.find((g) => g.id === k)?.label[t.lang] ?? k);
+  const sayFault = (f: RuleFault): string => {
+    switch (f.kind) {
+      case "unknown-key": return t("« {code} » n’est plus un choix de ce produit : choisissez-en un autre.", { code: f.key });
+      case "unknown-value": return t("{name} : « {code} » n’existe plus. Choisissez une autre valeur.", { name: keyName(f.key), code: f.value });
+      case "never": return t("{name} : « {value} » ne peut jamais être choisi : les règles l’interdisent avec tout le reste.", { name: keyName(f.key), value: codeName(f.key, f.value) || f.value });
+      case "opening": return t("Ce que la fiche propose à l’ouverture (première taille, première finition, premier choix de chaque option) est interdit. Changez l’ordre des choix ou la règle.");
+      case "too-many": return t("Trop de combinaisons pour vérifier les règles (plus de 5 000) : séparez ce produit en plusieurs.");
+      // the readers ask for these on the line itself; the shop's words are the fallback
+      default: return t("Cette règle est incomplète.");
+    }
+  };
+  const notes = useMemo(() => {
+    const m = new Map<string, RuleNote>();
+    now.at.forEach((row, i) => {
+      const key = d.rules[row]?.key;
+      if (!key) return;
+      const reach = now.faults.length ? null : now.reach(i);
+      m.set(key, { faults: now.faults.filter((f) => f.rule === i).map(sayFault), ...(reach ? { reach } : {}) });
+    });
+    return m;
+    // sayFault reads `now` and the language, both covered
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, d.rules, t]);
+  const setFaults = now.faults.filter((f) => f.rule === undefined).map(sayFault);
   const finishes = useMemo(() => finishPresets(d.config_type), [d.config_type]);
   const options = useMemo(() => optionPresets(d.config_type), [d.config_type]);
   // said as you type, never a refusal: the options the 3D view will not draw (CON-169)
@@ -262,16 +299,13 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
           {errors.options && <p className={errorLook} role="alert">{error("options")}</p>}
         </FormSection>
 
-        <FormSection title={t("Ce qui ne va pas ensemble (facultatif)")} hint={t("Une règle par ligne : quand | ce qui n’est alors pas possible | raison FR | raison EN. Les choix s’écrivent code=valeur (size pour la taille, finish pour la finition). Le client voit la raison ; le prix ne change jamais.")}>
-          <FormField label={t("Règles")} error={error("rules")}>
-            <textarea name="rules" rows={3} value={d.rules} className={area} placeholder="size=60 -> antifog=yes | L’anti-buée commence à Ø 80 cm. | Anti-fog starts at Ø 80 cm." onChange={(e) => set("rules", e.target.value)} />
-          </FormField>
-          <details className="text-sm" data-codes>
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-9">{t("Codes à utiliser dans les règles et les photos")}</summary>
-            <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 pt-1 sm:grid-cols-2">
-              {[...ruleKeys(now)].flatMap(([k, vs]) => vs.map((v) => <li key={`${k}=${v}`} className="[overflow-wrap:anywhere]"><code>{k}={v}</code> <span className="text-[var(--color-text-secondary)]">{codeName(k, v)}</span></li>))}
-            </ul>
-          </details>
+        <FormSection title={t("Ce qui ne va pas ensemble (facultatif)")} hint={t("Quand un choix en exclut un autre. Sur la fiche, le choix qui ne va plus change tout seul et le client lit la raison. Le prix ne change jamais.")} data-section="rules">
+          <RulesEditor rows={d.rules} onChange={list("rules")} error={error} targets={targets} notes={notes} />
+          {(setFaults.length > 0 || (errors.rules && !now.faults.length)) && (
+            <div className="flex flex-col gap-1" data-rules-faults>
+              {(setFaults.length ? setFaults : [error("rules")!]).map((m) => <p key={m} className={errorLook} role="alert">{m}</p>)}
+            </div>
+          )}
         </FormSection>
 
         <FormSection title={t("Matières")} hint={t("Ce dont la pièce est faite, une ligne par matière.")} data-section="materials">
@@ -310,6 +344,12 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
           <FormField label={t("Photos de la fiche")} hint={t("Une ligne par photo : adresse | largeur | hauteur | texte FR | texte EN | vue | ce qu’elle montre | origine. « Ce qu’elle montre » nomme chaque choix visible, ex. finish=chene, size=80x120 : la fiche ne montre jamais une photo d’un autre choix. Laissez vide si aucun choix ne se voit. Le Studio photo peut en créer d’autres angles.")} error={error("images")}>
             <textarea name="images" rows={5} value={d.images} className={area} onChange={(e) => set("images", e.target.value)} />
           </FormField>
+          <details className="text-sm" data-codes>
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-9">{t("Codes à utiliser dans les photos")}</summary>
+            <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 pt-1 sm:grid-cols-2">
+              {[...ruleKeys(now)].flatMap(([k, vs]) => vs.map((v) => <li key={`${k}=${v}`} className="[overflow-wrap:anywhere]"><code>{k}={v}</code> <span className="text-[var(--color-text-secondary)]">{codeName(k, v)}</span></li>))}
+            </ul>
+          </details>
         </FormSection>
 
         <FormSection title={t("Où et comment")}>
