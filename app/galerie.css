@@ -507,6 +507,14 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .card-row-nav button:hover:not(:disabled) { border-color: var(--ink); }
 .card-row-nav button:disabled { opacity: 0.35; cursor: default; }
 .card-row-nav button svg { width: 20px; height: 20px; }
+/* each card as tall as its own words: a short review next to a chat with a photo no longer shows a block of empty space */
+.home-reviews .card-row { align-items: flex-start; }
+/* the endless row (CON-296): the script moves it, so cards do not snap back; the edges fade so the
+   loop has no hard start or end. The copy's wrapper only carries the card. */
+.card-row[data-loop] { scroll-snap-type: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(6vw, 80px), #000 calc(100% - min(6vw, 80px)), transparent); mask-image: linear-gradient(90deg, transparent, #000 min(6vw, 80px), #000 calc(100% - min(6vw, 80px)), transparent); }
+.card-row-copy { display: flex; }
+.card-row-copy > * { flex: 1 1 auto; min-width: 0; }
+.card-row-pause { margin-inline-end: auto; }
 .home-quote { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; margin: 0; padding: 28px; border: 1px solid var(--line); background: var(--bg); transition: border-color 0.2s var(--ease), transform 0.3s var(--ease); }
 @media (hover: hover) { .home-quote:hover { border-color: var(--ink); transform: translateY(-3px); } }
 .home-quote blockquote { margin: 0; font: 400 clamp(1.375rem, 1.8vw, 1.75rem)/1.25 var(--font-display), Georgia, serif; quotes: "«\00a0" "\00a0»"; }

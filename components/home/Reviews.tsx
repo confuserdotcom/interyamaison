@@ -74,7 +74,7 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
           {own.count > 0 && <span data-own-reviews={own.count}> · {h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</span>}
         </p>
       </div>
-      <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext}>
+      <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext} pause={h.reviewsPause} play={h.reviewsPlay} endless={items.length > 2}>
         {items.map((r) => (
           <figure key={r.key} className="home-quote" data-quote={r.from}>
             <div>
