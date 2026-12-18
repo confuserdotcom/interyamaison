@@ -6,7 +6,7 @@
  */
 
 import { type V3, CLEAR, inRoom, lensFov } from "./closeup";
-import type { WallSize } from "./rooms";
+import { type RoomId, type WallSize, roomBox } from "./rooms";
 import type { Box } from "./placement";
 
 export const cameraViews = ["front", "left", "right", "fit", "reset"] as const;
@@ -17,9 +17,63 @@ export type Pose = { position: V3; target: V3 };
  * the orbit's limits, as set on the room's controls: someone standing in the room, from the
  * doorway to an arm's length off the wall, never looking down on it from above
  */
-export const ORBIT = { minDistance: 1.6, maxDistance: 4.6, minAzimuth: -0.95, maxAzimuth: 0.95, minPolar: 1.32, maxPolar: 1.62 } as const;
+export const ORBIT = { minDistance: 1.6, maxDistance: 5.2, minAzimuth: -0.95, maxAzimuth: 0.95, minPolar: 1.32, maxPolar: 1.62 } as const;
+/** m: the furthest a ready-made view stands; past it, only the visitor's own zoom goes, and the lens widens */
+export const STAND_MAX = 4.6;
+/**
+ * The room ends 5.4 m from the wall, so stepping back alone never shows all of it (CON-302). Past
+ * STAND_MAX the lens opens up as well, little by little, up to this much wider at the far end: the
+ * whole wall with its floor and ceiling, as a photographer changes to a wide lens in a small room.
+ */
+export const WIDEST = 1.6;
+
+/** how much wider than usual the lens is for a view this far (m) from what it looks at: 1 up to STAND_MAX, WIDEST at the end */
+export function widen(distance: number): number {
+  const k = Math.min(1, Math.max(0, (distance - STAND_MAX) / (ORBIT.maxDistance - STAND_MAX)));
+  return 1 + (WIDEST - 1) * k;
+}
+
 /** where the studio opens: standing at the back of the room, eyes at 1.6 m, a little to the right */
 export const HOME: Pose = { position: [0.94, 1.6, 4.19], target: [0, 1.35, 0] };
+
+/**
+ * Where the studio opens on a piece. On the wall, or on a piece of furniture: HOME. A piece that
+ * stands on the floor (`floor`, its box in cm) is low, and often to one side of the furniture: the
+ * same view slides halfway towards it and looks a little lower, so it shows whole, foot included,
+ * above the controls (CON-287). It slides less where a wall is in the way.
+ */
+export function openingPose(floor: Box | null, wall?: Partial<WallSize>): Pose {
+  if (!floor) return HOME;
+  for (let k = 0.5; k > 0; k -= 0.05) {
+    const dx = (floor.x / 100) * k;
+    const position: V3 = [HOME.position[0] + dx, HOME.position[1], HOME.position[2]];
+    if (inRoom(position, CLEAR, wall)) return { position, target: [HOME.target[0] + dx, FLOOR_LOOK, 0] };
+  }
+  return { position: HOME.position, target: [HOME.target[0], FLOOR_LOOK, 0] };
+}
+/** m: how high the opening view looks for a piece on the floor, against 1.35 for one on the wall */
+const FLOOR_LOOK = 1;
+
+/** m: how far the camera keeps from the side walls of a room: in the office a tall bookcase stands against one and a floor lamp by the other */
+export const sideClear = (room?: RoomId) => (room === "office" ? 0.75 : CLEAR);
+
+/**
+ * Where the camera may stand, given where the orbit put it. Too far to one side it slides round
+ * along the wall, as far from what it looks at as before: stopped dead there, it would step
+ * closer, and the visitor would lose the zoom by turning (CON-302). Then, whatever the room's
+ * size, it is held inside the walls.
+ */
+export function keepInside([x, y, z]: V3, target: V3, wall: Partial<WallSize>, side = CLEAR): V3 {
+  const r = roomBox(wall), W = r.width / 100, H = r.height / 100, D = r.depth / 100;
+  const reach = Math.max(0, W / 2 - side);
+  const cx = Math.max(-reach, Math.min(reach, x));
+  let cz = z;
+  if (cx !== x) {
+    const round = Math.hypot(x - target[0], z - target[2]), dx = cx - target[0];
+    cz = target[2] + Math.sqrt(Math.max(0, round * round - dx * dx));
+  }
+  return [cx, Math.max(0.3, Math.min(H - 0.1, y)), Math.max(0.3, Math.min(D - CLEAR, cz))];
+}
 
 /**
  * Framing for a view whose bottom `covered` px sit under controls (the phone studio's light,
@@ -39,7 +93,7 @@ export function frameAbove(height: number, covered: number): { zoom: number; shi
 
 /** a pose from where it looks, how far, how far round (azimuth) and how high (polar), in radians */
 function around(target: V3, distance: number, azimuth: number, polar: number): Pose {
-  const d = Math.min(ORBIT.maxDistance, Math.max(ORBIT.minDistance, distance));
+  const d = Math.min(STAND_MAX, Math.max(ORBIT.minDistance, distance));
   const az = Math.min(ORBIT.maxAzimuth, Math.max(ORBIT.minAzimuth, azimuth));
   const po = Math.min(ORBIT.maxPolar, Math.max(ORBIT.minPolar, polar));
   const s = Math.sin(po);
@@ -49,9 +103,10 @@ function around(target: V3, distance: number, azimuth: number, polar: number): P
 /**
  * The pose for a view. `box` is what is on the wall (cm: x centre, y bottom), `aspect` the
  * view's width over its height. A pose that would leave the room steps closer until it fits.
+ * `home` is where this studio opened (openingPose); `side`: m kept from the side walls (sideClear).
  */
-export function cameraPose(view: CameraView, box: Box | null, aspect: number, wall?: Partial<WallSize>): Pose {
-  if (view === "reset") return HOME;
+export function cameraPose(view: CameraView, box: Box | null, aspect: number, wall?: Partial<WallSize>, home: Pose = HOME, side = CLEAR): Pose {
+  if (view === "reset") return home;
   const at: V3 = box ? [box.x / 100, (box.y + box.h / 2) / 100, 0] : HOME.target;
   // far enough back that the piece (or a 2.4 m stretch of wall) fills about two thirds of the view
   const half = Math.tan((lensFov(aspect) * Math.PI) / 360);
@@ -62,7 +117,8 @@ export function cameraPose(view: CameraView, box: Box | null, aspect: number, wa
   const azimuth = view === "left" ? -0.6 : view === "right" ? 0.6 : 0;
   const target: V3 = view === "fit" ? at : [at[0] * 0.5, Math.min(1.6, Math.max(1.1, at[1])), 0];
   let pose = around(target, distance, azimuth, Math.PI / 2 - 0.04);
-  for (let i = 0; i < 20 && !inRoom(pose.position, CLEAR, wall); i++) {
+  const reach = roomBox(wall).width / 200 - side;
+  for (let i = 0; i < 20 && !(inRoom(pose.position, CLEAR, wall) && Math.abs(pose.position[0]) <= reach); i++) {
     distance *= 0.92;
     pose = around(target, distance, azimuth, Math.PI / 2 - 0.04);
   }

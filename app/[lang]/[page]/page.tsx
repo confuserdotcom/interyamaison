@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { ContentPage } from "@/components/ContentPages";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { type PageId, pageIds, pages } from "@/lib/pages";
+import { type PageId, pageIds } from "@/lib/pages";
 import { seoMeta } from "@/lib/seo";
+import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; page: string }> };
@@ -18,8 +19,7 @@ const known = (lang: string, page: string) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, page } = await params;
   if (!known(lang, page)) return {};
-  const c = pages[lang as Locale].pages[page as PageId];
-  return seoMeta({ lang: lang as Locale, path: `/${page}`, title: c.seo, description: c.description });
+  return seoMeta({ lang: lang as Locale, path: `/${page}`, ...pageSeo[page as PageId][lang as Locale] });
 }
 
 export default async function Page({ params }: Props) {

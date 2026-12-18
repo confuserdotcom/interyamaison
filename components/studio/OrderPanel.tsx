@@ -18,7 +18,7 @@ import { cart } from "@/components/shop/cart";
 import { useDeal } from "@/components/shop/Deal";
 import { Price } from "@/components/shop/Price";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad, productLineText } from "@/lib/shop/order";
+import { catalogueLine, mad } from "@/lib/shop/order";
 import { type PieceSpec, pieceToQuery } from "@/lib/shop/pieces";
 import { type Quote, type Rates, priceFor } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
@@ -128,10 +128,9 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
     const design = withInHand({ ...st.design, items: st.wallItems }, l.item);
     if (prod && q.variant && !q.changed) {
       // the same piece the product page sells: a catalogue line, priced the same way in the cart
-      const v = prod.variants.find((x) => x.id === q.variant)!;
-      const f = prod.finishes?.find((x) => x.id === q.finish);
+      // with the options chosen in the studio, so the cart prices what the studio showed (CON-160)
       cart.add({
-        kind: "product", design, slug: prod.slug, variant: v.id, finish: f?.id, ...productLineText(prod, v, f, lang), image: prod.images[0]?.src,
+        ...catalogueLine(prod, q, lang), design, image: prod.images[0]?.src,
         qty: q.qty, unit: q.unit, ...promo, estimate: false, madeToOrder: prod.madeToOrder, fragile: !!prod.fragile,
       });
       track("studio_add", { type: k, value: q.total });

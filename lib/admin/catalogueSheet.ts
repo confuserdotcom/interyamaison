@@ -1,6 +1,7 @@
 import { type CategoryId, CATEGORIES, type Finish, type OptionGroup, type Product, type Variant, categoryIds } from "@/lib/shop/catalog";
 import { roomSlugs } from "@/lib/roomPages";
 import { readRule } from "@/lib/shop/rules";
+import { unseenInStudio } from "@/lib/shop/choices";
 import { codeFrom, readDirhams } from "./codes";
 import { parseProduct, toValues } from "./productForm";
 
@@ -120,15 +121,17 @@ function rowsOf(sheet: Sheet, file: keyof typeof HEADERS, problems: string[]): {
 
 const FAMILIES = new Map<string, CategoryId>(CATEGORIES.flatMap((c) => [[c.id, c.id], [c.name.fr.toLowerCase(), c.id], [c.name.en.toLowerCase(), c.id]]));
 
-export type SheetResult = { products: { product: Product; position: number; isNew: boolean; hidden: boolean }[]; problems: string[] };
+export type SheetResult = { products: { product: Product; position: number; isNew: boolean; hidden: boolean }[]; problems: string[]; warnings: string[] };
 
 /**
  * The products the sheets describe, each merged over the product as it is now (`current`,
  * by id), and every problem found, in plain words with the file and line. A product the
- * sheets do not name is not touched; nothing is ever deleted.
+ * sheets do not name is not touched; nothing is ever deleted. `warnings` are said but stop
+ * nothing: an option the 3D view does not draw (CON-169).
  */
 export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResult {
   const problems: string[] = [];
+  const warnings: string[] = [];
   const at = (file: string, line: number, msg: string) => problems.push(`${file}.csv line ${line}: ${msg}`);
   const now = new Map(current.map((p) => [p.slug, p]));
 
@@ -288,9 +291,12 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
     }
     if (!p.variants.length) problems.push(`sizes.csv, ${p.name}: no size; every product needs at least one size with its price.`);
     if (hidden) p.active = false;
+    // said, never refused: a product may sell an option its 3D view does not draw (CON-169)
+    const unseen = unseenInStudio(p);
+    if (unseen.length) warnings.push(`choices.csv, ${p.name}: the 3D view does not show ${unseen.map((g) => `"${g.id}"`).join(", ")}; the product page says so next to "See it in 3D". If the studio can draw it, give it a studio parameter in Admin › Produits.`);
     products.push({ product: p, position, isNew, hidden });
   });
-  return { products, problems };
+  return { products, problems, warnings };
 }
 
 // ---------------------------------------------------------------- what would change

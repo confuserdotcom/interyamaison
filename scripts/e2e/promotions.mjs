@@ -90,6 +90,12 @@ const was = Number(await b.ev("document.querySelector('.buy-price-wrap .price--d
 const now = num(pdp.split("maintenant")[1]);
 check(now === was - Math.round(was * 0.15), `${tag}: the new price is 15 % off, to the dirham (${was} → ${now})`);
 check(/−15 %/.test(await b.ev("document.querySelector('.buy-price-wrap .price-badge')?.textContent ?? ''")), `${tag}: the badge reads −15 %`);
+// what search engines read: the Offer of the size the page opens on is the price shown, with the end day (CON-284)
+const offer = await b.ev(`(() => {
+  const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)).find((x) => x["@type"] === "Product");
+  return ld?.offers?.[0] ?? null;
+})()`);
+check(offer?.price === now && offer?.priceValidUntil === "2040-01-01", `${tag}: the product's Offer says the price shown, until the promotion ends (${JSON.stringify(offer && { price: offer.price, until: offer.priceValidUntil })})`);
 await b.shot(`${process.env.TMPDIR ?? "/tmp"}/promo-product-${w}.png`);
 
 // the 3D studio the product page opens keeps the catalogue price, so the promotion too

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
-import { parseProduct, toValues } from "./productForm";
+import { type OptionGroup, SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { parseProduct, toValues, unseenOptions } from "./productForm";
+import { groupRow } from "./productRows";
 
 describe("product form", () => {
   it("round-trips a seed product", () => {
@@ -28,5 +29,27 @@ describe("product form", () => {
     expect(err("size=60 antifog=yes")).toMatch(/^Ligne 1/);
     const none = parseProduct({ ...v, rules: "" });
     expect(none.ok && none.product.rules).toBeUndefined();
+  });
+});
+
+describe("the warning: options the 3D view does not draw (CON-169)", () => {
+  // the same cases as with the old text form, now as the editor's rows (CON-170)
+  const edge = (more: Partial<OptionGroup> = {}) => [groupRow({
+    id: "edge", label: { fr: "Bordure", en: "Edge" }, ...more,
+    values: [{ id: "polished", label: { fr: "Polie", en: "Polished" } }, { id: "raw", label: { fr: "Brute", en: "Raw" } }],
+  })];
+  it("lists a looking option with no studio parameter", () => {
+    expect(unseenOptions({ config_type: "mirror", options: edge() }).map((g) => g.label.fr)).toEqual(["Bordure"]);
+  });
+  it("is empty when the 3D view draws it, when it does not show, or with no 3D type", () => {
+    expect(unseenOptions({ config_type: "mirror", options: edge({ studio: "e" }) })).toEqual([]);
+    expect(unseenOptions({ config_type: "mirror", options: edge({ looks: false }) })).toEqual([]);
+    expect(unseenOptions({ config_type: "", options: edge() })).toEqual([]);
+  });
+  it("says nothing of an option not yet named, while it is being typed", () => {
+    expect(unseenOptions({ config_type: "mirror", options: edge().map((g) => ({ ...g, fr: "", en: "" })) })).toEqual([]);
+  });
+  it("is empty for every seed product", () => {
+    for (const p of SEED_PRODUCTS) expect(unseenOptions(toValues(p)), p.slug).toEqual([]);
   });
 });

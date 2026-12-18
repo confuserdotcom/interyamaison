@@ -5,7 +5,7 @@ import { pageIds } from "./pages";
 import { type Photo, PHOTOS, roomPhotos } from "./photos";
 import { type RoomSlug, roomSlugs } from "./roomPages";
 import { type Locale, SITE_URL, locales } from "./site";
-import { CATEGORIES, SEED_PRODUCTS } from "./shop/catalog";
+import { CATEGORIES, type Product } from "./shop/catalog";
 
 /**
  * Search and sharing data for every page: the canonical address, the other
@@ -68,14 +68,19 @@ export function seoMeta({ lang, path, title, description, photo = DEFAULT_SHARE_
 }
 
 type Listed = Pick<Article, "slug" | "reviewed" | "date">;
+type Sold = Pick<Product, "slug" | "active">;
 
-/** every page search engines should know about; drafts and the maintenance page stay out */
-export function indexablePaths(articles: Listed[]): string[] {
+/**
+ * Every page search engines should know about; drafts, products switched off and the
+ * maintenance page stay out. `products` is the live catalogue (getCatalogue), so a piece
+ * sold only in the database is listed and a test piece no longer sold is not (CON-284).
+ */
+export function indexablePaths(articles: Listed[], products: Sold[]): string[] {
   return [
     "",
     "/catalogue",
     ...CATEGORIES.map((c) => `/catalogue/${c.id}`),
-    ...SEED_PRODUCTS.map((p) => `/produit/${p.slug}`),
+    ...products.filter((p) => p.active !== false).map((p) => `/produit/${p.slug}`),
     "/creer",
     "/photo",
     "/conseil",
@@ -110,9 +115,21 @@ export type SitemapEntry = {
   alternates: { languages: Record<string, string> };
 };
 
-export function sitemapEntries(articles: Listed[], base: string = SITE_URL): SitemapEntry[] {
+/**
+ * The products the sitemap lists. When the catalogue could not be read, the test catalogue standing
+ * in for it would drop every real product from the sitemap, and search engines would take them as
+ * gone: refuse instead, so the last good sitemap stays served (a failed revalidation keeps it).
+ * Only a build has no earlier sitemap to keep; it lists the stand-in, replaced at the next
+ * revalidation, rather than failing the whole deploy.
+ */
+export function sitemapProducts(c: { products: Sold[]; unreadable: boolean }, building: boolean): Sold[] {
+  if (c.unreadable && !building) throw new Error("sitemap: the catalogue cannot be read; keeping the last sitemap");
+  return c.products;
+}
+
+export function sitemapEntries(articles: Listed[], products: Sold[], base: string = SITE_URL): SitemapEntry[] {
   const dated = new Map(articles.map((a) => [`/journal/${a.slug}`, a.date]));
-  return indexablePaths(articles).flatMap((path) =>
+  return indexablePaths(articles, products).flatMap((path) =>
     locales.map((lang) => ({
       url: `${base}${localePath(lang, path)}`,
       ...(dated.has(path) ? { lastModified: dated.get(path) } : {}),

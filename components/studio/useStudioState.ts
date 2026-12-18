@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DAY_HOUR } from "@/lib/daylight";
-import { type MirrorSpec, fromQuery, normalize } from "@/lib/mirror";
-import { type DesignItem, type MirrorPiece, ROT_MAX, canHold, clampRot, fromAddress, itemBox, mirrorDocument, mirrorSpecOf, pieceDocument, toAddress, withContext } from "@/lib/design/document";
+import { type MirrorSpec, fromQuery, normalize, splitSet } from "@/lib/mirror";
+import { type DesignItem, type MirrorPiece, ROT_MAX, canHold, clampRot, fromAddress, itemBox, mirrorDocument, mirrorSpecOf, mirrorsOn, pieceDocument, toAddress, withContext } from "@/lib/design/document";
 import { UPLOAD_KEY } from "@/components/shop/PhotoTool";
 import { type PieceKind, type PieceSpec, defaultPiece } from "@/lib/shop/pieces";
-import { type Box, avoid, freeSpot, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
+import { ADD_GAP, type Box, MAX_MIRRORS, avoid, freeSpot, mayStack, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
 import { type Kind, kindOf } from "./studioCopy";
 import type { People, View } from "./Scene";
 import { MAX_PEOPLE, PERSON, PRESETS } from "@/lib/visibility";
@@ -55,6 +55,9 @@ export function useStudioState() {
   const [ownActiveAt, setActiveAt] = useState(0);
   const activeAt = Math.min(ownActiveAt, others.length);
   const otherBoxes = others.flatMap((i) => itemBox(i) ?? []);
+  // the ones a piece of this kind may not cover: a neon may hang on a wood wall (CON-300)
+  const inTheWay = (k: Kind, items: DesignItem[]) => items.flatMap((i) => (mayStack(k, i.piece.kind) ? [] : itemBox(i) ?? []));
+  const blocked = inTheWay(kind, others);
   // where the piece hangs, in cm (centre x, bottom y): the link's, until it is moved; always kept on the wall
   const [ownPlace, setOwnPlace] = useState<{ kind: Kind; x: number; y: number } | null>(null);
   const linkPlace = inLink(kind) ? linkItem.at : null;
@@ -64,9 +67,9 @@ export function useStudioState() {
   // the wall's size lives on the spec, whatever is shown on it
   const wallSize = { ww: ownSpec.ww, wh: ownSpec.wh };
   // never over another piece: the piece in hand gives way, to the nearest free spot (a resize, a link written by hand)
-  const clear = (b: Box, floor = false) => avoid(b, otherBoxes, wallOf(wallSize), floor) ?? b;
+  const clear = (b: Box, floor = false) => avoid(b, blocked, wallOf(wallSize), floor) ?? b;
   const spec = (() => {
-    if (kind !== "mirror" || !otherBoxes.length) return ownSpec;
+    if (kind !== "mirror" || !blocked.length) return ownSpec;
     const onWall = ownSpec.mount === "wall";
     const b = setBox({ x: ownSpec.x, y: onWall ? ownSpec.y : 0 }, ownSpec.arr, ownSpec.qty, ownSpec.width, ownSpec.height, ownSpec.gap);
     const c = clear(b, !onWall);
@@ -75,7 +78,7 @@ export function useStudioState() {
   const place = (() => {
     const at = piece ? placePiece(piece, ownPlace?.kind === kind ? ownPlace : linkPlace ?? pieceHome(piece) ?? { x: 0, y: 0 }, wallOf(wallSize)) : null;
     const size = piece && pieceSize(piece);
-    if (!at || !size || !otherBoxes.length) return at;
+    if (!at || !size || !blocked.length) return at;
     const c = clear({ ...at, ...size });
     return { x: c.x, y: c.y };
   })();
@@ -158,7 +161,11 @@ export function useStudioState() {
     }
     set({ x: 0, y: ROOMS[spec.room].y });
   };
-  const atHome = piece ? (() => { const h = pieceHome(piece); return !h || (px === h.x && py === h.y && rot === 0); })() : spec.x === 0 && (spec.mount !== "wall" || spec.y === normalize({ ...spec, y: ROOMS[spec.room].y }).y);
+  const atHome = piece ? (() => { const h = pieceHome(piece); return !h || (px === h.x && py === h.y && rot === 0); })() : (() => {
+    // the furniture may keep a floor mirror from the middle of the wall: home is where it lands (CON-287)
+    const h = normalize({ ...spec, x: 0, y: ROOMS[spec.room].y });
+    return spec.x === h.x && (spec.mount !== "wall" || spec.y === h.y);
+  })();
   const moveTo = (b: Box) => {
     if (!box) return;
     if (piece) { setPlace(Math.round(b.x), Math.round(b.y)); return; }
@@ -190,13 +197,16 @@ export function useStudioState() {
     if (item.at) setOwnPlace({ kind: p.kind, ...item.at });
     setOwnRot({ kind: p.kind, rot: item.rot });
   };
-  /** a new piece of this kind in hand, in the first free spot beside these boxes; false when the wall has no room for it */
-  const fresh = (k: Kind, boxes: Box[]): boolean => {
+  /** a new piece of this kind in hand, in the first free spot beside these items; false when the wall has no room for it */
+  const fresh = (k: Kind, items: DesignItem[]): boolean => {
+    const boxes = inTheWay(k, items);
     if (k === "mirror") {
-      const m = normalize({ ...ownSpec, x: 0, y: ROOMS[ownSpec.room].y });
+      // beside other mirrors it comes alone, at the height of the one in hand: the same mirror once more (CON-301)
+      const beside = mirrorsOn(items) > 0;
+      const m = normalize({ ...ownSpec, x: 0, y: beside && kind === "mirror" ? spec.y : ROOMS[ownSpec.room].y, ...(beside && { qty: 1 }) });
       const onWall = m.mount === "wall";
       const b = setBox({ x: 0, y: onWall ? m.y : 0 }, m.arr, m.qty, m.width, m.height, m.gap);
-      const c = avoid(b, boxes, wall, !onWall);
+      const c = avoid(b, boxes, wall, true, ADD_GAP) ?? (onWall ? avoid(b, boxes, wall, false, ADD_GAP) : null) ?? avoid(b, boxes, wall, !onWall);
       if (!c) return false;
       setOwn({ ...m, x: c.x - b.x, y: onWall ? m.y + c.y - b.y : m.y });
     } else {
@@ -218,11 +228,11 @@ export function useStudioState() {
     setActiveAt(j);
     load(wallItems[j]);
   };
-  /** whether one more piece of this kind fits the wall's rules (four at most, one mirror, one wallpaper) */
+  /** whether one more piece of this kind fits the wall's rules (canHold) */
   const canAdd = (k: Kind) => canHold(wallItems, k);
   /** adds a piece of this kind and puts it in hand; false when it does not fit */
   const add = (k: Kind): boolean => {
-    if (!canAdd(k) || !fresh(k, wallItems.flatMap((i) => itemBox(i) ?? []))) return false;
+    if (!canAdd(k) || !fresh(k, wallItems)) return false;
     setOwnOthers(wallItems);
     setActiveAt(wallItems.length);
     return true;
@@ -252,7 +262,19 @@ export function useStudioState() {
     if (k === kind) return;
     const there = wallItems.findIndex((i, j) => j !== activeAt && i.piece.kind === k);
     if ((k === "mirror" || k === "wallpaper") && there >= 0) { select(there); return; }
-    if (!fresh(k, otherBoxes)) { setOwnKind(k); setOwnPiece(null); }
+    if (!fresh(k, others)) { setOwnKind(k); setOwnPiece(null); }
+  };
+  /** how many mirrors the one in hand can become: the others on the wall count too */
+  const maxQty = MAX_MIRRORS - mirrorsOn(others);
+  /** the set in hand taken apart, each mirror where it hung, the first one in hand; null when it cannot be (splitSet) */
+  const apart = piece ? null : splitSet(spec);
+  const split = () => {
+    if (!apart) return;
+    const rest = apart.slice(1).map((m) => mirrorDocument(m).items[0]);
+    setOwnOthers([...others.slice(0, activeAt), ...rest, ...others.slice(activeAt)]);
+    setActiveAt(activeAt);
+    setOwn(apart[0]);
+    setClose(false);
   };
   // what the 3D view draws besides the piece in hand, each with its place in the list
   const otherViews = others.map((item, k) => ({
@@ -326,7 +348,7 @@ export function useStudioState() {
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { linkRead, design, wallItems, activeAt, otherViews, otherBoxes, select, add, canAdd, remove, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
+  return { linkRead, design, wallItems, activeAt, otherViews, otherBoxes, select, add, canAdd, remove, maxQty, canSplit: !!apart, split, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;

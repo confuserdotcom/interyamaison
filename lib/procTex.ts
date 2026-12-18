@@ -173,6 +173,19 @@ export function concrete(base: Rgb, size = 512, seed = 6): Surface {
   });
 }
 
+/** A flat-woven wool rug: rows of stitches, each row half a stitch along, the wool a little uneven. */
+export function weave(wool: Rgb, rows = 32, size = 512, seed = 7): Surface {
+  const uneven = fbm(4, 4, seed), thread = periodicNoise(128, seed + 2);
+  return build(size, (u, v) => {
+    const row = Math.floor(v * rows), across = v * rows - row;
+    const along = mod(u * (rows / 2) + (row % 2) / 2, 1);
+    // a stitch: a small loaf, lower where it meets the next one and the next row
+    const loaf = Math.sqrt(Math.sin(across * Math.PI) * Math.sin(along * Math.PI));
+    const k = uneven(u, v), t = thread(u * 128, v * 128);
+    return { c: shade(wool, 0.68 + loaf * 0.24 + k * 0.14 + t * 0.06), r: 0.95, h: loaf };
+  });
+}
+
 /**
  * A tangent-space normal map (OpenGL convention, row 0 at the bottom, as a
  * DataTexture is read) from a height field, wrapping at the edges so it

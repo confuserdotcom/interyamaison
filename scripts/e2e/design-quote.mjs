@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
 import { checker, open, sleep } from "./browser.mjs";
+import { formState } from "./formState.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = +W, h = +H, tag = `${w}px`, en = w < 700, lang = en ? "en" : "fr";
@@ -48,14 +49,16 @@ check(await b.wait("document.activeElement?.name === 'name'", 5000), `${tag} stu
 check((await b.ev("document.querySelector('.studio-request h2').textContent")) === (en ? "Get a price for this design" : "Recevoir un prix pour cette composition"), `${tag} studio: the form speaks of the design, not of a mirror`);
 await b.fill('.studio-request input[name="name"]', `Devis ${w}`);
 await b.fill('.studio-request input[name="phone"]', phone);
-await b.click('.studio-request input[name="consent"]', { block: "end" });
+await b.tick('.studio-request input[name="consent"]', { block: "end" });
 if (en) {
   const small = await b.ev("[...document.querySelectorAll('.studio-request button, .studio-request input:not([type=checkbox]), .studio-request textarea')].filter((e) => e.getBoundingClientRect().height < 44).length");
   check(small === 0, `${tag} studio: the form's controls are 44 px or more`);
 }
 check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} studio: no sideways scroll`);
 await b.click("[data-request]", { block: "end" });
-check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the request is sent`);
+const sent = await b.wait("!!document.querySelector('[data-request-sent]')", 15000);
+check(sent, `${tag} studio: the request is sent`);
+if (!sent) console.log(`  the form shows: ${await formState(b, ".studio-panel")}`);
 check(await b.ev("document.querySelector('[data-request-sent]').getAttribute('role') === 'status'"), `${tag} studio: and announced`);
 const number = await b.ev("document.querySelector('[data-request-sent]').dataset.requestSent");
 // the client goes on: another lettering, saved over the same link

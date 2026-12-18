@@ -3,7 +3,9 @@
  * Colours, type, buttons and layout live in galerie.css; the admin has its own sheet.
  */
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* no scroll-behavior: smooth here. It makes every jump glide, the browser's and Next's too: a new page
+   stayed on its footer and Back did not return to the visitor's place (CON-289) */
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, h3, p, ol, ul, fieldset { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
@@ -19,7 +21,3 @@ h3 { font-size: 1.75rem; line-height: 1.15; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}

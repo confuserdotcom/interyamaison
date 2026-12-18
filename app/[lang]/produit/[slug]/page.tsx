@@ -12,14 +12,15 @@ import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { SEED_PRODUCTS, category } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { getProduct, getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
+import { getProduct, getProducts, getPromotions, getReviews, getShopSettings } from "@/lib/shop/data";
 import { galleryFor } from "@/lib/shop/images";
 import { mad } from "@/lib/shop/order";
-import { priced, studioQuery } from "@/lib/shop/pricing";
+import { lowestPrice, priced, studioQuery } from "@/lib/shop/pricing";
 import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";
-import { breadcrumbLd, ldJson } from "@/lib/ld";
+import { breadcrumbLd, ldJson, productOffers } from "@/lib/ld";
 import { seoMeta } from "@/lib/seo";
+import { productDescription, productTitle } from "@/lib/seoCopy";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -33,8 +34,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct(slug);
   if (!p) return {};
   const im = p.images[0];
+  // what buyers type leads the title; a short text gets the from price and lead time (CON-283)
+  const promotions = await getPromotions();
+  const from = lowestPrice(priced(p), undefined, promotions.length ? { promotions, now: new Date() } : undefined).unit;
   return seoMeta({
-    lang: l, path: `/produit/${p.slug}`, title: `${p.name} — ${p.kind[l]} | Interya`, description: p.description[l],
+    lang: l, path: `/produit/${p.slug}`, title: productTitle(p, l), description: productDescription(p, from, l),
     photo: { src: im.src, w: im.w, h: im.h, alt: im.alt },
   });
 }
@@ -46,7 +50,7 @@ export default async function Page({ params }: Props) {
   if (!p) notFound();
   const t = shopCopy[lang];
   const slim = priced(p);
-  const [all, settings, b, { reviews, sample }] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews()]);
+  const [all, settings, b, { reviews, sample }, promotions] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews(), getPromotions()]);
   const cat = category(p.category);
   const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
   const mine = reviews.filter((r) => r.product === p.slug);
@@ -66,7 +70,8 @@ export default async function Page({ params }: Props) {
   const ld = {
     "@context": "https://schema.org", "@type": "Product", name: `${p.name} — ${p.kind[lang]}`, description: p.description[lang],
     image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
-    offers: p.variants.map((v) => ({ "@type": "Offer", name: v.label[lang], price: v.price, priceCurrency: "MAD", availability: "https://schema.org/InStock", url: `${SITE_URL}${home}/produit/${p.slug}` })),
+    // the price the buy box shows, promotion included, so Google sees no mismatch (CON-284)
+    offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined),
     ...(mine.length && !sample ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
   };
 
@@ -88,7 +93,7 @@ export default async function Page({ params }: Props) {
       </nav>
 
       <div className="wrap grid product">
-        <Gallery images={p.images} lang={lang} slug={p.slug} opening={opening} studio={studioQuery(p, opening.size, opening.finish, 1, opening.choices)} />
+        <Gallery images={p.images} lang={lang} opening={opening} studio={studioQuery(p, opening.size, opening.finish, 1, opening.choices)} />
         <div className="product-info">
           <header className="product-head">
             <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />

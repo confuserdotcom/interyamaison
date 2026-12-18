@@ -31,6 +31,7 @@ In **Autres options**, **Ajouter une option ▾** lists the options the 3D studi
 
 - Its name in French and English, then one row per choice: name, supplement, and a colour when **Montrer une couleur** is ticked.
 - **Dans le studio 3D**: the studio setting the option drives, so "See it in 3D" opens with the client's choice. Each choice then says what the studio shows for it. **Ne s’y voit pas** leaves the studio alone.
+- An option that shows but has no studio setting is not drawn by the 3D view. The product still saves; the page warns **Le 3D ne montre pas : …** above the options as you type, `npm run catalogue:check` warns too, and the product page says it under "Voir en 3D" (CON-169).
 - **Se voit sur les photos**: untick it for a choice a picture cannot show (an anti-fog film, a gift box). No picture is then asked for each of its values.
 - **The first choice is the one the page opens on**, and the one the "from" price uses. Put the choice with no supplement first.
 - Codes are made from the names and kept once saved: orders, pictures and rules name them. **Codes à utiliser dans les règles et les photos**, under the rules, lists them.

@@ -1,7 +1,7 @@
 "use client";
 
 import * as THREE from "three";
-import { type Surface, checker, concrete, hex, normalMap, plaster, tiles, woodFloor, woodGrain } from "@/lib/procTex";
+import { type Surface, checker, concrete, hex, normalMap, plaster, tiles, weave, woodFloor, woodGrain } from "@/lib/procTex";
 
 /**
  * The room's surfaces as three.js textures. Each kind is generated once,
@@ -9,7 +9,7 @@ import { type Surface, checker, concrete, hex, normalMap, plaster, tiles, woodFl
  * reuses them, so they are never disposed.
  */
 
-export type SurfaceId = "plaster" | "wood" | "tile" | "zellige" | "checker" | "concrete" | "oak" | "walnut";
+export type SurfaceId = "plaster" | "wood" | "tile" | "zellige" | "checker" | "concrete" | "oak" | "walnut" | "weave";
 
 const MAKE: Record<SurfaceId, () => { s: Surface; bump: number }> = {
   // near white, so the material colour (the wall paint) shows through
@@ -21,6 +21,8 @@ const MAKE: Record<SurfaceId, () => { s: Surface; bump: number }> = {
   concrete: () => ({ s: concrete(hex("#cfcbc4"), 512, 16), bump: 1.5 }),
   oak: () => ({ s: woodGrain(hex("#d2b189"), hex("#a8835a"), 256, 17), bump: 1 }),
   walnut: () => ({ s: woodGrain(hex("#7a5238"), hex("#4f3221"), 256, 18), bump: 1 }),
+  // near white too: the rug's wool gives the colour
+  weave: () => ({ s: weave(hex("#f4f1ec"), 32, 512, 19), bump: 2 }),
 };
 
 export type SurfaceMaps = { map: THREE.DataTexture; roughnessMap: THREE.DataTexture; normalMap: THREE.DataTexture };

@@ -1,4 +1,7 @@
-import { SITE_URL } from "./site";
+import { type Priced, priceFor } from "./shop/pricing";
+import type { Deal } from "./shop/promotions";
+import { openingConfiguration } from "./shop/rules";
+import { type Locale, SITE_URL } from "./site";
 
 /**
  * schema.org data that search engines read to show a page's place in the site
@@ -23,6 +26,25 @@ export function itemListLd(name: string, items: Crumb[]) {
     numberOfItems: items.length,
     itemListElement: items.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, url: `${SITE_URL}${c.path}` })),
   };
+}
+
+/**
+ * One schema.org Offer per size, at the price the buy box shows for it: priceFor with the
+ * finish the page opens on and the promotion running at `deal.now` (CON-284). Google compares
+ * this price with the page, so it must never be the list price while a promotion lowers it.
+ * When a promotion with an end applies, priceValidUntil says the day it stops.
+ */
+export function productOffers(p: Priced, url: string, lang: Locale, deal?: Deal) {
+  const { finish } = openingConfiguration(p);
+  return p.variants.map((v) => {
+    const q = priceFor({ from: "product", product: p, variant: v.id, finish }, undefined, deal);
+    const ends = q.promotion && deal?.promotions.find((x) => x.id === q.promotion!.id)?.endsAt;
+    return {
+      "@type": "Offer", name: v.label[lang], price: q.unit, priceCurrency: "MAD",
+      ...(ends ? { priceValidUntil: new Date(ends).toISOString().slice(0, 10) } : {}),
+      availability: "https://schema.org/InStock", url: `${SITE_URL}${url}`,
+    };
+  });
 }
 
 /** JSON for a <script type="application/ld+json">: "<" escaped so no text can close the tag */

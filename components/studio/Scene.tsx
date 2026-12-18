@@ -9,11 +9,12 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { posed } from "@/lib/scenePose";
 import { type V3, closeup, lensFov } from "@/lib/closeup";
-import { HOME, ORBIT } from "@/lib/camera";
+import { ORBIT, STAND_MAX, keepInside, openingPose, sideClear, widen } from "@/lib/camera";
 import { daylight } from "@/lib/daylight";
 import { gradeAt, lutData } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
-import { type MirrorSpec, placement, spots } from "@/lib/mirror";
+import { WOOD_FACE, type WoodOnWall, woodUnder } from "@/lib/placement";
+import { type MirrorSpec, floorStand, placement, spots } from "@/lib/mirror";
 import { type FlatReason } from "@/lib/analytics/studioPerf";
 import { drawnReflections } from "./MirrorGlass";
 import { fieldStats } from "./fieldStats";
@@ -21,11 +22,11 @@ import { EXPORT_QUALITY, QUALITY, type Quality, START_TIER, reflectorSize } from
 import { type Network, roomSetUrl } from "@/lib/roomSet";
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { FrameRate } from "@/lib/frameRate";
-import { roomBox, wallHex } from "@/lib/rooms";
+import { type RoomId, roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
 import { type Capture, type Look, POST, capture } from "./exportImage";
 import { PAINTED_SHADOW } from "./lightPhoto";
-import { Straight } from "./addedLight";
+import { OnWood, Straight } from "./addedLight";
 import { applyFrame } from "./frameView";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
@@ -103,8 +104,17 @@ function useWallDrag(start: () => { x: number; y: number }, onPlace: Place, onEn
   return { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
 }
 
+/**
+ * What hangs at `box`, brought out to the face of the wood wall under it (CON-300, CON-305), where
+ * its light knows what it lands on (addedLight.ts).
+ */
+function Hung({ box, woods, children }: { box: WallBox | null; woods: WoodOnWall[]; children: ReactNode }) {
+  const wood = box && woodUnder(box, woods);
+  return <OnWood.Provider value={wood}><group position={[0, 0, wood ? WOOD_FACE[wood.style] : 0]}>{children}</group></OnWood.Provider>;
+}
+
 /** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number }) {
+function MirrorRow({ spec, view, onPlace, resolution, woods }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number; woods: WoodOnWall[] }) {
   const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
   const at = spots(spec);
   const hand = useWallDrag(() => ({ x: spec.x, y: spec.y }), onPlace, (moved, dir, hx) => {
@@ -116,7 +126,9 @@ function MirrorRow({ spec, view, onPlace, resolution }: { spec: MirrorSpec; view
   return (
     <group {...hand}>
       {at.map((p, i) => (
-        <MirrorModel key={i} spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} />
+        <Hung key={i} box={mirrorBox(spec, p)} woods={woods}>
+          <MirrorModel spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} />
+        </Hung>
       ))}
     </group>
   );
@@ -147,14 +159,16 @@ const STILL: Kick = { id: 0, push: 0 };
  * A piece on the wall that is not in hand: drawn as it is, with no hand on it. A tap (not a
  * drag, which turns the room) puts it in hand.
  */
-function OtherOnWall({ o, view, resolution, onPick }: { o: OtherView; view: View; resolution: number; onPick: () => void }) {
+function OtherOnWall({ o, view, resolution, woods, onPick }: { o: OtherView; view: View; resolution: number; woods: WoodOnWall[]; onPick: () => void }) {
   const pick = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(); };
   if (o.mirror) {
     const m = o.mirror, d = daylight(view.hour);
     return (
       <group onClick={pick}>
         {spots(m).map((p, i) => (
-          <MirrorModel key={i} spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} />
+          <Hung key={i} box={mirrorBox(m, p)} woods={woods}>
+            <MirrorModel spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} />
+          </Hung>
         ))}
       </group>
     );
@@ -165,23 +179,35 @@ function OtherOnWall({ o, view, resolution, onPick }: { o: OtherView; view: View
   const cx = at.x / 100, cy = (at.y + (size?.h ?? 0) / 2) / 100;
   return (
     <group onClick={pick}>
-      <group position={[cx, cy, 0]} rotation-z={(-o.item.rot * Math.PI) / 180}>
-        <group position={[-cx, -cy, 0]}><PieceModel p={p} image={o.image} at={at} /></group>
-      </group>
+      <Hung box={itemBox(o.item)} woods={p.kind === "neon" ? woods : []}>
+        <group position={[cx, cy, 0]} rotation-z={(-o.item.rot * Math.PI) / 180}>
+          <group position={[-cx, -cy, 0]}><PieceModel p={p} image={o.image} at={at} /></group>
+        </group>
+      </Hung>
     </group>
   );
 }
 
-/** The camera never leaves the room, whatever its size: after the orbit and the camera moves, it is kept inside the walls. */
-function KeepInside() {
-  const { W, H, D } = useRoomSize();
-  useFrame(({ camera }) => {
+/**
+ * The camera never leaves the room, whatever its size: after the orbit and the camera moves, it is
+ * kept inside the walls. Then the lens is set for how far it stands (CON-302). Both come after the
+ * orbit (-1) and before the mirrors draw their reflection (0), which is made with this same lens.
+ */
+function KeepInside({ room }: { room: RoomId }) {
+  const { W, H } = useRoomSize();
+  useFrame(({ camera, controls, size }) => {
     const p = camera.position;
-    const x = Math.max(-W / 2 + 0.15, Math.min(W / 2 - 0.15, p.x));
-    const y = Math.max(0.3, Math.min(H - 0.1, p.y));
-    const z = Math.max(0.3, Math.min(D - 0.15, p.z));
-    if (x !== p.x || y !== p.y || z !== p.z) p.set(x, y, z);
-  });
+    const target = (controls as { target?: THREE.Vector3 } | null)?.target;
+    if (!target) return;
+    // a close-up or a flight goes where it was sent: the walls only
+    const [x, y, z] = keepInside(p.toArray(), target.toArray(), { ww: W * 100, wh: H * 100 }, camera.userData.held ? undefined : sideClear(room));
+    if (Math.abs(x - p.x) + Math.abs(y - p.y) + Math.abs(z - p.z) > 1e-6) {
+      p.set(x, y, z);
+      // moved round: it still looks at the same place
+      camera.lookAt(target);
+    }
+    applyFrame(camera, size.width, size.height, undefined, widen(p.distanceTo(target)));
+  }, -0.5);
   return null;
 }
 
@@ -221,13 +247,14 @@ function Label({ at, text, soft = false }: { at: [number, number, number]; text:
     // drawn over the furniture, like a note on a plan: a console under the mirror must not hide its width
     <mesh position={at} renderOrder={10}>
       <planeGeometry args={[0.44, 0.11]} />
-      <meshBasicMaterial map={map} transparent toneMapped={false} depthTest={false} />
+      {/* always on top, and its depth is written: the contact shading would else draw what lies under it, a wood wall's slats, across the text */}
+      <meshBasicMaterial map={map} transparent toneMapped={false} depthFunc={THREE.AlwaysDepth} alphaTest={0.5} />
     </mesh>
   );
 }
 
-/** Width, height and distance from the floor, drawn on the wall like on a plan. */
-function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
+/** Width, height and distance from the floor, drawn on the wall like on a plan, or `lift` m in front of it, on a wood wall. */
+function Dimensions({ b, onWall, lift = 0 }: { b: WallBox; onWall: boolean; lift?: number }) {
   const { W, H } = useRoomSize();
   const w = b.w / 100, h = b.h / 100, base = b.y / 100, x = b.x / 100;
   // the height is marked left of the piece, else right of it; on a wall too narrow for
@@ -251,7 +278,7 @@ function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
   }, [left, base, h, onWall, x, under, w]);
   useEffect(() => () => lines.dispose(), [lines]);
   return (
-    <group position={[0, 0, 0.012]}>
+    <group position={[0, 0, 0.012 + lift]}>
       <mesh geometry={lines} castShadow receiveShadow>
         <meshStandardMaterial color="#7a5c33" roughness={0.85} />
       </mesh>
@@ -266,10 +293,9 @@ function Dimensions({ b, onWall }: { b: WallBox; onWall: boolean }) {
   );
 }
 
-/** The first mirror of a set, as a box on the wall, in cm. */
-function firstMirror(spec: MirrorSpec): WallBox {
-  const first = spots(spec)[0];
-  return { x: first.x, y: placement(spec).base * 100 + first.dy, w: spec.width, h: spec.height };
+/** One mirror of a set (the first, unless told which), as a box on the wall, in cm. */
+function mirrorBox(spec: MirrorSpec, at = spots(spec)[0]): WallBox {
+  return { x: at.x, y: placement(spec).base * 100 + at.dy, w: spec.width, h: spec.height };
 }
 
 /** A glazed vase on a stand, placed where the close-up's glass reflects it: clear, bronze and smoked show against the same thing. */
@@ -297,12 +323,17 @@ function Vase({ at }: { at: V3 }) {
 }
 
 /** Where the camera is held: the finish close-up (with the vase it brings into the reflection), or a person's own eyes. */
-function Shots({ spec, close, eye }: { spec: MirrorSpec; close: boolean; eye: Eye | null }) {
+function Shots({ spec, close, eye, lift }: { spec: MirrorSpec; close: boolean; eye: Eye | null; lift: number }) {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   const { shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh, custom } = spec;
   const near = useMemo(
-    () => closeup({ shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh, custom }, aspect),
-    [shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh, custom, aspect],
+    () => {
+      const s = closeup({ shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh, custom }, aspect);
+      // on a wood wall the mirror stands out from the wall, and the whole shot with it
+      const out = ([a, b, c]: V3): V3 => [a, b, c + lift];
+      return { ...s, position: out(s.position), target: out(s.target), vase: out(s.vase) };
+    },
+    [lift, shape, width, height, x, qty, mount, y, frame, arr, gap, ww, wh, custom, aspect],
   );
   const ex = eye?.x, ez = eye?.z, eh = eye?.height;
   const eyes = useMemo(
@@ -356,8 +387,8 @@ function Budget({ tier }: { tier: number }) {
   useEffect(() => {
     const w = window as unknown as { __studioCost?: () => object };
     w.__studioCost = () => {
-      const { render, memory } = get().gl.info;
-      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, reflections: drawnReflections.n };
+      const { gl, camera } = get(), { render, memory } = gl.info;
+      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, reflections: drawnReflections.n, fov: (camera as THREE.PerspectiveCamera).fov };
     };
     return () => { delete w.__studioCost; };
   }, [get, tier]);
@@ -550,11 +581,20 @@ type Props = {
 };
 
 export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label, onRefine, others = [], onPick }: Props) {
-  // the mirror on the wall, in hand or waiting beside the piece in hand: the room makes way for it
-  const mirror = piece ? others.find((o) => o.mirror)?.mirror ?? null : spec;
+  // the mirrors on the wall, in hand or waiting beside the piece in hand: the room makes way for them
+  const mirrors = [...(piece ? [] : [spec]), ...others.flatMap((o) => o.mirror ?? [])];
+  // the wood walls: a neon or a mirror over one hangs on its face (CON-300, CON-305)
+  const woods: WoodOnWall[] = [
+    ...(piece?.kind === "wood" && focus ? [{ box: focus, rot, style: piece.style, wood: piece.wood }] : []),
+    ...others.flatMap(({ item }) => { const box = itemBox(item); return item.piece.kind === "wood" && box ? [{ box, rot: item.rot, style: item.piece.style, wood: item.piece.wood }] : []; }),
+  ];
+  // how far the piece in hand stands from the wall: its measures and its close-up go with it
+  const held = !piece ? mirrorBox(spec) : piece.kind === "neon" ? focus : null;
+  const under = held && woodUnder(held, woods);
+  const lift = under ? WOOD_FACE[under.style] : 0;
   const pieceXs = [...(piece && place ? [place.x] : []), ...others.flatMap((o) => (o.mirror || !o.item.at ? [] : [o.item.at.x]))];
-  const xs = [...(mirror ? spots(mirror).map((p) => p.x) : []), ...pieceXs].map((x) => x / 100);
-  const widest = Math.max(mirror ? mirror.width : 0, ...(piece && focus ? [focus.w] : []), ...others.flatMap((o) => (o.mirror ? [] : [itemBox(o.item)?.w ?? 0])));
+  const xs = [...mirrors.flatMap((m) => spots(m).map((p) => p.x)), ...pieceXs].map((x) => x / 100);
+  const widest = Math.max(0, ...mirrors.map((m) => m.width), ...(piece && focus ? [focus.w] : []), ...others.flatMap((o) => (o.mirror ? [] : [itemBox(o.item)?.w ?? 0])));
   const othersKey = others.map((o) => JSON.stringify([o.item.at, o.mirror && [o.mirror.width, o.mirror.height, o.mirror.qty, o.mirror.mount]])).join("|");
   const mood = moodOf(spec.room);
   // a sign made for outdoor use, seen on a façade: only while it is the piece in hand and still outdoor
@@ -585,15 +625,20 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const refining = !outside && !!setUrl && !setShown && spec.decor !== "bare";
   useEffect(() => { onRefine?.(refining); }, [refining, onRefine]);
   useEffect(() => () => onRefine?.(false), [onRefine]);
-  const xsCount = spec.qty;
+  const xsCount = mirrors.reduce((n, m) => n + m.qty, 0);
   // up close, or through someone's eyes, the glass fills the view: it gets the sharp reflection
   const resolution = high ? q.reflector : close || eye ? Math.min(2048, 2 * reflectorSize(q, 1)) : reflectorSize(q, xsCount);
   const rb = roomBox(spec);
   const depth = rb.depth / 100, width = rb.width / 100;
-  // the orbit turns only as far as keeps the camera inside the side walls, at its furthest
-  const turn = Math.min(ORBIT.maxAzimuth, Math.asin(Math.min(1, Math.max(0, width / 2 - 0.15) / ORBIT.maxDistance)));
+  // the orbit turns only as far as keeps the camera inside the side walls where a ready-made view stands;
+  // further back KeepInside holds it off them
+  const turn = Math.min(ORBIT.maxAzimuth, Math.asin(Math.min(1, Math.max(0, width / 2 - 0.15) / STAND_MAX)));
   const half = Math.max(3.2, width / 2 + 0.2);
   const roomM = useMemo(() => ({ W: rb.width / 100, H: rb.height / 100, D: rb.depth / 100 }), [rb.width, rb.height, rb.depth]);
+  // where the view opens, and where "back to the start" goes: on a mirror standing on the floor it
+  // makes room for the foot (CON-287). The opening one is kept, so the view never moves with the piece.
+  const home = openingPose(!piece && spec.mount === "floor" && floorStand(spec).at !== "on" ? focus : null, spec);
+  const [opening] = useState(home);
   // the graphics context can be taken away (memory pressure, a GPU reset, a tab long in the background):
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
@@ -627,7 +672,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         }}
         shadows="soft" dpr={[1, q.dpr]} fallback={fallback}
         gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
-        camera={{ position: [Math.min(HOME.position[0], width / 2 - 0.3), HOME.position[1], Math.min(HOME.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
+        camera={{ position: [Math.min(opening.position[0], width / 2 - 0.3), opening.position[1], Math.min(opening.position[2], depth - 0.3)], fov: lensFov(1.6), near: 0.05, far: 30 }}
       >
         <RoomSize.Provider value={roomM}>
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
@@ -663,7 +708,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={mirror?.mount === "floor" ? mirror.width / 200 : 0} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} onSet={setSetShown} />}
+        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={Math.max(0, ...mirrors.map((m) => (m.mount === "floor" ? m.width / 200 : 0)))} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} onSet={setSetShown} />}
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <group name={PAINTED_SHADOW}>
         <ContactShadows
@@ -678,32 +723,32 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {/* every sign on the wall, the one in hand and the others, knows the hour and the switch */}
         <LightCtx.Provider value={light}>
         <SignsOff.Provider value={view.off}>
-        {piece ? <PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /> : (
+        {piece ? <Hung box={held} woods={woods}><PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /></Hung> : (
           <>
-            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} />
-            <Shots spec={spec} close={close} eye={eye} />
+            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} woods={woods} />
+            <Shots spec={spec} close={close} eye={eye} lift={lift} />
           </>
         )}
         {others.map((o) => (
-          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} onPick={() => onPick?.(o.index)} />
+          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} woods={woods} onPick={() => onPick?.(o.index)} />
         ))}
         </SignsOff.Provider>
         </LightCtx.Provider>
         </Straight.Provider>
-        <ViewMove aim={aim} box={focus} />
+        <ViewMove aim={aim} box={focus} home={home} side={sideClear(spec.room)} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
         <Budget tier={tier} />
         <FieldProbe high={high} />
         {label && <Described label={label} />}
         {/* the close-up is about the finish: the plan marks would only cut across it */}
-        {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall /> : <Dimensions b={firstMirror(spec)} onWall={spec.mount === "wall"} />)}
+        {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall lift={lift} /> : <Dimensions b={mirrorBox(spec)} onWall={spec.mount === "wall"} lift={lift} />)}
         {guides.length > 0 && <Guides lines={guides} />}
         {showPeople && stand.map((at, i) => <Person key={i} height={people.heights[i]} x={at.x} z={at.z} />)}
-        <KeepInside />
+        <KeepInside room={spec.room} />
 
         <OrbitControls
           makeDefault enablePan={false} enableDamping dampingFactor={0.08}
-          target={HOME.target}
+          target={opening.target}
           minDistance={ORBIT.minDistance} maxDistance={ORBIT.maxDistance}
           minAzimuthAngle={-turn} maxAzimuthAngle={turn}
           minPolarAngle={ORBIT.minPolar} maxPolarAngle={ORBIT.maxPolar}

@@ -8,13 +8,14 @@ import { shopCopy } from "@/lib/shop/copy";
 import { getProducts } from "@/lib/shop/data";
 import { priced } from "@/lib/shop/pricing";
 import { seoMeta } from "@/lib/seo";
+import { pageSeo } from "@/lib/seoCopy";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   const l = isLocale(lang) ? lang : "fr";
-  return seoMeta({ lang: l, path: "/conseil", title: `${shopCopy[l].guide.title} — Interya`, description: shopCopy[l].guide.lede });
+  return seoMeta({ lang: l, path: "/conseil", ...pageSeo.conseil[l] });
 }
 
 export default async function Page({ params }: Props) {

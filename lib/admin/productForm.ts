@@ -1,5 +1,6 @@
 import { fr } from "@/lib/admin/i18n/core";
-import { type CategoryId, type ConfigType, type Img, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
+import { type CategoryId, type ConfigType, type Img, type OptionGroup, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
+import { unseenInStudio } from "@/lib/shop/choices";
 import { checkRules, rulesToText, textToRules } from "@/lib/shop/rules";
 import { IMG_SOURCES, checkImages, imgShows, showsToText, textToShows } from "@/lib/shop/images";
 import { roomSlugs } from "@/lib/roomPages";
@@ -15,6 +16,17 @@ export type ProductValues = {
   lead_min: string; lead_max: string; made_to_order: boolean; fragile: boolean; featured: boolean; active: boolean;
   rooms: string[]; position: string; config_type: string; config_query: string;
 };
+
+/**
+ * The options of the product as edited that change the look but that its 3D view does not draw
+ * (CON-169): a warning, never a refusal. Named options only, so a half-typed one says nothing yet;
+ * empty with no 3D type.
+ */
+export function unseenOptions(v: Pick<ProductValues, "options" | "config_type">): OptionGroup[] {
+  if (!configTypes.includes(v.config_type as ConfigType)) return [];
+  const groups = readGroups(v.options, () => {}).filter((g) => g.label.fr.trim());
+  return unseenInStudio({ config: { type: v.config_type as ConfigType, query: "" }, options: groups });
+}
 
 const split = (line: string) => line.split("|").map((x) => x.trim());
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);

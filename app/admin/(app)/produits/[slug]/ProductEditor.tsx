@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useT } from "@/app/admin/Providers";
 import { ConfirmDialog, FormField, FormSection, RecordFact, RecordLayout, RowCell, RowTable, SaveBar, checkLook, fieldLook, invalidLook, linkLook, primaryLook, quietLook, toast } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
-import { type ProductValues, parseProduct } from "@/lib/admin/productForm";
+import { type ProductValues, parseProduct, unseenOptions } from "@/lib/admin/productForm";
 import { readFinishes, readGroups, readSizes } from "@/lib/admin/productRows";
 import { slugFrom } from "@/lib/admin/slug";
 import { finishPresets, optionPresets } from "@/lib/admin/studioChoices";
@@ -167,6 +167,8 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
   };
   const finishes = useMemo(() => finishPresets(d.config_type), [d.config_type]);
   const options = useMemo(() => optionPresets(d.config_type), [d.config_type]);
+  // said as you type, never a refusal: the options the 3D view will not draw (CON-169)
+  const unseen = useMemo(() => unseenOptions({ options: d.options, config_type: d.config_type }), [d.options, d.config_type]);
   const photos = d.images.split("\n").map((l) => l.split("|")[0].trim()).filter(Boolean);
 
   const text = (k: "kind_fr" | "kind_en" | "collection_fr" | "collection_en", label: string, hint?: string) => (
@@ -251,6 +253,11 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
         </FormSection>
 
         <FormSection title={t("Autres options")} hint={t("Anti-buée, fixation, coffret… Le premier choix de chaque option est proposé d’abord.")} data-section="options">
+          {unseen.length > 0 && (
+            <div data-unseen-3d>
+              <Alert kind="warn">{t("Le 3D ne montre pas : {options}. La fiche le dit au client à côté de « Voir en 3D ».", { options: unseen.map((g) => g.label[t.lang] || g.label.fr).join(", ") })}</Alert>
+            </div>
+          )}
           <OptionsEditor rows={d.options} onChange={list("options")} error={error} presets={options} />
           {errors.options && <p className={errorLook} role="alert">{error("options")}</p>}
         </FormSection>

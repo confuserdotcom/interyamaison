@@ -49,6 +49,16 @@ describe("pricing", () => {
     expect(small.low).toBeLessThan(small.price);
     expect(small.high).toBeGreaterThan(small.price);
   });
+  it("cuts a capsule at the oval's rate and a wavy outline at the organic one (owner, 2026-12-17, CON-158)", () => {
+    const at = (r: Partial<typeof DEFAULT_RATES.mirror.shapeExtra>) =>
+      ({ ...DEFAULT_RATES, mirror: { ...DEFAULT_RATES.mirror, shapeExtra: { ...DEFAULT_RATES.mirror.shapeExtra, ...r } } });
+    const big = (shape: "capsule" | "wavy") => ({ ...DEFAULT_SPEC, shape, width: 100, height: 200, frame: "none" as const });
+    // a dearer oval cut makes the capsule dearer; the organic rate does not touch it, and the other way round
+    expect(mirrorEstimate(big("capsule"), at({ oval: 0.5 })).price).toBeGreaterThan(mirrorEstimate(big("capsule")).price);
+    expect(mirrorEstimate(big("capsule"), at({ organic: 0.9 })).price).toBe(mirrorEstimate(big("capsule")).price);
+    expect(mirrorEstimate(big("wavy"), at({ organic: 0.9 })).price).toBeGreaterThan(mirrorEstimate(big("wavy")).price);
+    expect(mirrorEstimate(big("wavy"), at({ oval: 0.5 })).price).toBe(mirrorEstimate(big("wavy")).price);
+  });
   it("never goes under the minimum", () => {
     expect(mirrorEstimate({ ...DEFAULT_SPEC, width: 30, height: 30, frame: "none" }).price).toBeGreaterThanOrEqual(roundPrice(DEFAULT_RATES.mirror.min));
   });

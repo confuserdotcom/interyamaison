@@ -48,6 +48,17 @@ export const choicesDelta = (p: Pick<Product, "options">, c: Choices) =>
 export const choiceLabels = (p: Pick<Product, "options">, c: Choices, lang: "fr" | "en") =>
   chosenValues(p, c).map((x) => x.value.label[lang]);
 
+/**
+ * The option groups that change how the piece looks but that the 3D studio does not draw: no
+ * `studio` parameter carries their value into the studio link (CON-169). The product page says so
+ * next to "See it in 3D"; the admin and `catalogue:check` warn. A warning only: a product may still
+ * sell an option the 3D view does not show. Empty for a product the studio does not open.
+ */
+export function unseenInStudio(p: Pick<Product, "config" | "options">): OptionGroup[] {
+  if (!p.config) return [];
+  return groupsOf(p).filter((g) => g.looks !== false && !g.studio);
+}
+
 /** two choice maps say the same thing, whatever the key order */
 export function sameChoices(a: Choices | undefined, b: Choices | undefined) {
   const ka = Object.keys(a ?? {}), kb = Object.keys(b ?? {});

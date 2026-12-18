@@ -4,6 +4,7 @@ import { Catalogue } from "@/components/shop/Catalogue";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { CATEGORIES, type CategoryId, category } from "@/lib/shop/catalog";
 import { seoMeta } from "@/lib/seo";
+import { categoryMeta } from "@/lib/seoCopy";
 
 type Props = { params: Promise<{ lang: string; cat: string }>; searchParams: Promise<{ room?: string; budget?: string }> };
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const l = isLocale(lang) ? lang : "fr";
   const c = category(cat);
   if (!c) return {};
-  return seoMeta({ lang: l, path: `/catalogue/${c.id}`, title: `${c.name[l]} — Interya, Oujda`, description: c.line[l] });
+  return seoMeta({ lang: l, path: `/catalogue/${c.id}`, ...categoryMeta(c.id, l) });
 }
 
 export default async function Page({ params, searchParams }: Props) {
