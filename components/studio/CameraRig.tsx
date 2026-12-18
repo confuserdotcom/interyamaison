@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { FLY, type Shot, ease } from "@/lib/closeup";
+import { FLY, type Shot, ease, flyStep } from "@/lib/closeup";
 import { type CameraView, type Pose as ViewPose, cameraPose } from "@/lib/camera";
 import type { Box } from "@/lib/placement";
 import { useRoomSize } from "./rooms";
@@ -76,7 +76,7 @@ export function CameraRig({ on, shot }: { on: boolean; shot: Pick<Shot, "positio
     const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     let pos: THREE.Vector3, tgt: THREE.Vector3;
     if (f) {
-      f.t = reduce ? FLY : f.t + Math.min(dt, 0.05);
+      f.t = reduce ? FLY : flyStep(f.t, dt);
       const k = ease(f.t / FLY);
       const to = f.to === "shot" ? live : f.to;
       pos = f.from.position.clone().lerp(to.position, k);
@@ -143,7 +143,7 @@ export function ViewMove({ aim, box, home, side }: { aim: Aim | null; box: Box |
     const controls = state.controls as unknown as Controls | null;
     if (!f || !controls) return;
     const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    f.t = reduce ? FLY : f.t + Math.min(dt, 0.05);
+    f.t = reduce ? FLY : flyStep(f.t, dt);
     const k = ease(f.t / FLY);
     const tgt = f.from.target.clone().lerp(f.to.target, k);
     state.camera.position.copy(f.from.position.clone().lerp(f.to.position, k));
