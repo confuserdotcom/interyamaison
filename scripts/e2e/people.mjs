@@ -45,7 +45,12 @@ async function clickEl(expr, scroll = true) {
     await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'end'})})()`);
     await sleep(900);
   }
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:null})()`);
+  // the scroll is smooth: on the CI runner, busy drawing the 3D in software, it was still under way after
+  // 0.9 s, the button was not under the pointer yet and every check after "a person can be added" failed
+  // (CON-281). Look again for up to 10 s, as several.mjs does.
+  const look = `(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:null})()`;
+  let at = await b.ev(look);
+  for (let t = 0; !at && t < 20; t++) { await sleep(500); at = await b.ev(look); }
   if (!at) return false;
   await press(at);
   return true;

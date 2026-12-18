@@ -25,9 +25,22 @@ concurrency:
 
 jobs:
   e2e:
-    name: every browser script
+    # The studio script alone takes about an hour on a runner, which draws the 3D in software (it got
+    # through four fifths of one size in 25 min on 2026-12-17): it runs on a runner of its own, in
+    # parallel, so the night stays near three hours (CON-281)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: every browser script but the studio
+            args: --skip studio
+            minutes: 25
+          - name: the studio script
+            args: studio
+            minutes: 90
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    # 59 scripts took 135 min on 2026-12-17, three of them cut off at 10 min (CON-281)
+    # 58 scripts took 177 min on 2026-12-17 (CON-281)
     timeout-minutes: 240
     env:
       # test values only, never real keys: the CMI gateway is never called (scripts/e2e/paylinks.mjs)
@@ -80,11 +93,11 @@ jobs:
         run: |
           npx next start -p 3112 > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
-          node scripts/e2e/nightly.mjs
+          NIGHTLY_SCRIPT_MIN=${{ matrix.minutes }} node scripts/e2e/nightly.mjs ${{ matrix.args }}
       - name: Keep the logs of failed scripts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-logs
+          name: nightly-logs-${{ strategy.job-index }}
           path: ${{ runner.temp }}/nightly
           retention-days: 14

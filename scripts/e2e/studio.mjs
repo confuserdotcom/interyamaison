@@ -236,7 +236,10 @@ async function clickEl(expr, scroll = true) {
     await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:${JSON.stringify(w < 900 ? "center" : "end")}});${w < 900 ? "window.scrollTo(0,0);" : ""}})()`);
     await sleep(900);
   }
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
+  // a smooth scroll can take longer than 0.9 s on a busy runner: look again for up to 10 s (CON-281)
+  const look = `(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`;
+  let at = await b.ev(look);
+  for (let t = 0; !at && scroll && t < 20; t++) { await sleep(500); at = await b.ev(look); }
   if (!at) return false;
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
   return true;
