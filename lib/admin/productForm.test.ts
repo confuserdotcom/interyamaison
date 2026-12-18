@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEED_PRODUCTS } from "@/lib/shop/catalog";
-import { parseProduct, toValues } from "./productForm";
+import { parseProduct, toValues, unseenOptions } from "./productForm";
 
 describe("product form", () => {
   it("round-trips a seed product", () => {
@@ -28,5 +28,20 @@ describe("product form", () => {
     expect(err("size=60 antifog=yes")).toMatch(/^Ligne 1/);
     const none = parseProduct({ ...v, rules: "" });
     expect(none.ok && none.product.rules).toBeUndefined();
+  });
+});
+
+describe("the warning on save: options the 3D view does not draw (CON-169)", () => {
+  const edge = "# edge | Bordure | Edge\npolished | Polie | Polished\nraw | Brute | Raw";
+  it("lists a looking option with no studio parameter", () => {
+    expect(unseenOptions({ config_type: "mirror", options: edge }).map((g) => g.label.fr)).toEqual(["Bordure"]);
+  });
+  it("is empty when the 3D view draws it, when it does not show, or with no 3D type", () => {
+    expect(unseenOptions({ config_type: "mirror", options: edge.replace("Edge", "Edge | e") })).toEqual([]);
+    expect(unseenOptions({ config_type: "mirror", options: edge.replace("Edge", "Edge | - | invisible") })).toEqual([]);
+    expect(unseenOptions({ config_type: "", options: edge })).toEqual([]);
+  });
+  it("is empty for every seed product", () => {
+    for (const p of SEED_PRODUCTS) expect(unseenOptions(toValues(p)), p.slug).toEqual([]);
   });
 });

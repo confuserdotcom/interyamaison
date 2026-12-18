@@ -5,7 +5,7 @@ import { getBusiness } from "@/lib/businessFacts";
 import type { MirrorSpec } from "@/lib/mirror";
 import { formatMAD } from "@/lib/money";
 import { cmiConfig } from "@/lib/payments/cmi";
-import { viewLinks } from "@/lib/production/photos";
+import { viewLinks } from "@/lib/server/privileged/workFiles";
 import { type Line, lineTotal, totals } from "@/lib/quotes/lines";
 import { designPicture, designRows } from "@/lib/requests/design";
 import { supabasePublic } from "@/lib/supabase/public";

@@ -3,8 +3,9 @@ import { runNow } from "@/lib/automations/db";
 import { authorized } from "@/lib/automations/run";
 import { revalidateTag } from "next/cache";
 import { TURN_WINDOW_MS, turnedSince } from "@/lib/shop/promoAdmin";
-import { sweepOrphans } from "@/lib/storage/orphans";
-import { supabaseService } from "@/lib/supabase/service";
+import { shopCardShort } from "@/lib/server/privileged/cardPayments";
+import { sweepOrphans } from "@/lib/server/privileged/orphans";
+import { promotionDatesBetween } from "@/lib/server/privileged/promotions";
 
 /**
  * A promotion planned in advance (CON-80, ADR 0006): the shop caches the public promotions, so a
@@ -14,11 +15,7 @@ import { supabaseService } from "@/lib/supabase/service";
 async function refreshShopIfPromotionsTurned(): Promise<boolean> {
   const now = new Date();
   const since = new Date(now.getTime() - TURN_WINDOW_MS);
-  const [a, b] = [since.toISOString(), now.toISOString()];
-  const { data, error } = await supabaseService().from("promotions").select("starts_at, ends_at")
-    .or(`and(starts_at.gt.${a},starts_at.lte.${b}),and(ends_at.gt.${a},ends_at.lte.${b})`).limit(5);
-  if (error) throw new Error(error.message);
-  if (!turnedSince(data ?? [], since, now)) return false;
+  if (!turnedSince(await promotionDatesBetween(since, now), since, now)) return false;
   revalidateTag("shop", { expire: 0 });
   return true;
 }
@@ -29,9 +26,7 @@ async function refreshShopIfPromotionsTurned(): Promise<boolean> {
  * Cheap (one grouped query), so it runs every hour rather than once a day.
  */
 async function shopCardShortfalls(): Promise<number> {
-  const { data, error } = await supabaseService().rpc("shop_cmi_short");
-  if (error) throw new Error(error.message);
-  const rows = (data ?? []) as { ref: string; paid_c: number; card_c: number }[];
+  const rows = await shopCardShort();
   if (rows.length) console.error("[cron] web orders paid by card but not shown as paid:", rows.map((r) => `${r.ref} paid_c=${r.paid_c} card_c=${r.card_c}`).join(", "));
   return rows.length;
 }

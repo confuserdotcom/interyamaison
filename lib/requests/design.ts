@@ -1,5 +1,5 @@
-import { type MirrorSpec, glassSize, hasPanel, insetOutline, isOpen, isRound, measure, outerOutline, shapeOutline, spacerCount } from "@/lib/mirror";
-import { type Pt, arch, blob, ellipse, rect, spline, sun } from "@/lib/sketch";
+import { type MirrorSpec, glassSize, hasPanel, insetOutline, isOpen, isRound, measure, outline as studioOutline, outerOutline, shapeOutline, spacerCount } from "@/lib/mirror";
+import { type Pt, arch, blob, capsule, ellipse, rect, spline, sun } from "@/lib/sketch";
 import { customPoints } from "@/lib/customOutline";
 import { mountKey } from "@/lib/rooms";
 import { SITE_URL, dicts, shapeName } from "@/lib/site";
@@ -63,6 +63,9 @@ export function designPicture(spec: MirrorSpec, box = { w: 220, h: 280 }) {
       case "round": return ellipse(cx, cy, W / 2, W / 2);
       case "oval": return ellipse(cx, cy, W / 2, H / 2);
       case "organic": return blob(cx, cy, W / 2, H / 2);
+      case "capsule": return capsule(cx, cy, W, H);
+      // the studio's own outline, in metres, scaled: its waves are sized for real centimetres
+      case "wavy": return studioOutline("wavy", spec.width * sx, spec.height * sx, 96).map(([x, y]) => [cx + x * 100 * k, cy - y * 100 * k] as Pt);
       case "sun": return sun(cx, cy, Math.min(W, H) / 2);
       case "custom": return spec.custom ? customPoints(spec.custom, W, H, 96).map(([x, y]) => [cx + x, cy + y] as Pt) : rect(cx, cy, W, H, 10);
       default: return rect(cx, cy, W, H, 10);

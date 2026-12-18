@@ -105,7 +105,7 @@ const PROCESSORS = processorsFor(ENV);
 const FORM = formFor(ENV);
 
 export type LegalSection = { h: string; p: string[] };
-export type LegalDoc = { title: string; description: string; h1: string; lede: string; sections: LegalSection[] };
+export type LegalDoc = { title: string; h1: string; lede: string; sections: LegalSection[] };
 
 const phones = BUSINESS.phones.join(", ");
 const address = [BUSINESS.street, BUSINESS.city, "Maroc"].filter(Boolean).join(", ");
@@ -121,7 +121,6 @@ function idLines(labels: Record<keyof typeof LEGAL_ID, string>): string[] {
 const fr: Record<LegalDocId, LegalDoc> = {
   "mentions-legales": {
     title: "Mentions légales",
-    description: "Qui édite le site Interya, qui l’héberge, et comment nous joindre.",
     h1: "Mentions légales",
     lede: "Qui publie ce site, qui l’héberge, et comment nous joindre.",
     sections: [
@@ -166,7 +165,6 @@ const fr: Record<LegalDocId, LegalDoc> = {
   },
   confidentialite: {
     title: "Politique de confidentialité",
-    description: "Les données que nous recevons quand vous nous écrivez, ce que nous en faisons, et vos droits selon la loi 09-08.",
     h1: "Vos données",
     lede: "Ce que nous recevons quand vous nous contactez, ce que nous en faisons, et comment exercer vos droits. Pas de publicité, pas de revente, pas de cookies de suivi.",
     sections: [
@@ -220,7 +218,6 @@ const fr: Record<LegalDocId, LegalDoc> = {
   },
   "conditions-de-vente": {
     title: "Conditions de vente",
-    description: "Devis, commande, paiement, délais, livraison, pose, retours et garantie chez Interya.",
     h1: "Conditions de vente",
     lede: "Comment se passe une commande chez Interya, du devis à la pose. Votre devis précise toujours les montants et les délais de votre propre commande.",
     sections: [
@@ -292,7 +289,6 @@ const fr: Record<LegalDocId, LegalDoc> = {
 const en: Record<LegalDocId, LegalDoc> = {
   "mentions-legales": {
     title: "Legal notice",
-    description: "Who publishes the Interya site, who hosts it, and how to reach us.",
     h1: "Legal notice",
     lede: "Who publishes this site, who hosts it, and how to reach us.",
     sections: [
@@ -337,7 +333,6 @@ const en: Record<LegalDocId, LegalDoc> = {
   },
   confidentialite: {
     title: "Privacy policy",
-    description: "The data we receive when you write to us, what we do with it, and your rights under Moroccan law 09-08.",
     h1: "Your data",
     lede: "What we receive when you contact us, what we do with it, and how to exercise your rights. No advertising, no reselling, no tracking cookies.",
     sections: [
@@ -389,7 +384,6 @@ const en: Record<LegalDocId, LegalDoc> = {
   },
   "conditions-de-vente": {
     title: "Terms of sale",
-    description: "Quotes, orders, payment, lead times, delivery, fitting, returns and warranty at Interya.",
     h1: "Terms of sale",
     lede: "How an order with Interya works, from the quote to the fitting. Your quote always gives the amounts and lead times for your own order.",
     sections: [

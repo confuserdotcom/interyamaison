@@ -3,9 +3,9 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { updateTag } from "next/cache";
-import { dropCopies } from "@/lib/gallery/publish";
+import { removePublicPhotos } from "@/lib/server/privileged/gallery";
 import { supabasePublic } from "@/lib/supabase/public";
-import { reserveByNumber } from "@/lib/stock/reserve";
+import { reserveByNumber } from "@/lib/server/privileged/stock";
 import { sendAcceptedNotice, sendReviewNotice, sendStageUpdate } from "@/lib/track/send";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
 import { reviewPush } from "@/lib/push/messages";
@@ -84,7 +84,7 @@ export async function galleryOnLink(prev: TrackState, f: FormData): Promise<Trac
   if (!sb) return { seq, error: say(f, "other") };
   const { data: gone, error } = await sb.rpc("client_gallery", { p_token: token, p_ok: answer === "yes" });
   if (error) return { seq, error: say(f, error.message) };
-  await dropCopies(gone ?? []);
+  await removePublicPhotos(gone ?? []);
   updateTag("gallery");
   redirect(`/suivi/${token}?ok=photos#photos-site`);
 }

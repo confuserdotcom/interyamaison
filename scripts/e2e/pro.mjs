@@ -112,7 +112,7 @@ await b.fill('[data-pro-form] input[name="pieces"]', "24");
 await b.ev(`document.querySelector('[data-pro-form] select[name=deadline]').value = "quarter"`);
 await b.ev(`document.querySelector('[data-pro-form] select[name=budget]').value = "50to150"`);
 await b.fill('[data-pro-form] textarea[name="message"]', "24 miroirs pour les chambres, cadre laiton, et un panneau découpé pour le hall.");
-await b.click('[data-pro-form] input[name="consent"]');
+await b.tick('[data-pro-form] input[name="consent"]');
 await b.click("[data-pro-form] button[type=submit]");
 check(await b.wait("!!document.querySelector('[data-request-sent]')", 30000), `${tag} pros: the request is sent with its files`);
 const number = await b.ev("document.querySelector('[data-request-sent]')?.dataset.requestSent");

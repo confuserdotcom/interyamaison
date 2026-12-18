@@ -3,7 +3,8 @@
 // On a mirror's page the setting reads in plain words; "Régler en 3D" opens the studio in a sheet
 // (no shop menu or footer inside), on the saved piece; a change there and "Garder ce réglage"
 // update the line and the stored address (without the visit's context); saving keeps it. The kinds
-// read as words, the room boxes are big enough to tap, and nothing scrolls sideways.
+// read as words, the room boxes are big enough to tap, and nothing scrolls sideways. CON-169: an option
+// the 3D view does not draw is warned about on save and said under "See it in 3D", in fr and en.
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
@@ -90,6 +91,37 @@ try {
   check(await m.wait("/Enregistré/.test(document.body.innerText)", 15000), `${tag} the product saves`);
   const stored = ok(await svc.from("products").select("data").eq("id", mirror.id).single()).data.config;
   check(stored?.type === "mirror" && stored?.query === NEW, `${tag} the database holds the new setting (${JSON.stringify(stored)})`);
+
+  // CON-169: an option that changes the look but has no studio parameter. Saving warns, the product page
+  // says it next to "See it in 3D"; both are saved through the form, so the shop's cache follows each step.
+  const before = await m.ev("document.querySelector('textarea[name=options]').value");
+  const edge = "# edge | Bordure | Edge\npolished | Polie | Polished\nraw | Brute | Raw";
+  await m.fill("textarea[name=options]", before ? `${before}\n\n${edge}` : edge);
+  await m.click(".savebar .btn");
+  check(await m.wait("!!document.querySelector('.savebar .alert-warn')", 15000), `${tag} saving warns about the option the 3D view does not draw`);
+  const warn = await m.ev("document.querySelector('.savebar .alert-warn')?.textContent ?? ''");
+  check(/Le 3D ne montre pas : Bordure\./.test(warn), `${tag} the warning names it ("${warn}")`);
+  const pageLine = async (lang) => {
+    await m.go(`${base}/${lang}/produit/${mirror.slug}`);
+    await m.wait("!!document.querySelector('.buy-links')", 15000);
+    return m.ev("document.querySelector('.buy-unseen-3d')?.textContent ?? ''");
+  };
+  check((await pageLine("fr")) === "Le 3D ne montre pas : bordure.", `${tag} fr product page: the line under "Voir en 3D"`);
+  check(await m.ev("document.querySelector('a[aria-describedby=buy-unseen-3d]')?.href.includes('/configurateur?')"), `${tag} the 3D link is described by the line`);
+  check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} no sideways scroll on the product page`);
+  await m.ev("document.querySelector('.buy-links').scrollIntoView({ block: 'center', behavior: 'instant' })");
+  await m.shot(`${process.env.SHOTS ?? "/tmp"}/con-169-product-${w}.png`);
+  check((await pageLine("en")) === "The 3D view does not show: edge.", `${tag} en product page: the line under "See it in 3D"`);
+
+  // back as it was, through the form: no warning, no line
+  await m.go(`${base}/admin/produits/${mirror.slug}`);
+  await m.wait("!!document.querySelector('textarea[name=options]')", 15000);
+  await m.fill("textarea[name=options]", before);
+  await m.click(".savebar .btn");
+  check(await m.wait("!!document.querySelector('.savebar .alert-ok')", 15000) && !(await m.ev("!!document.querySelector('.savebar .alert-warn')")), `${tag} with every option drawn, saving does not warn`);
+  check((await pageLine("fr")) === "", `${tag} with every option drawn, the product page says nothing more`);
+  await m.go(`${base}/admin/produits/${mirror.slug}`);
+  await m.wait("!!document.querySelector('[data-config3d-line]')", 15000);
 
   // "Pas en 3D" hides the line and the fold
   await m.ev("(() => { const s = document.querySelector('#config_type'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, ''); s.dispatchEvent(new Event('change', { bubbles: true })); })()");

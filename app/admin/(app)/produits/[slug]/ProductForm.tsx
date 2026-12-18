@@ -3,7 +3,7 @@ import { useT } from "@/app/admin/Providers";
 import { fr } from "@/lib/admin/i18n/core";
 import { ImagePlus } from "lucide-react";
 import { useActionState, useRef, useState } from "react";
-import type { ProductValues } from "@/lib/admin/productForm";
+import { type ProductValues, unseenOptions } from "@/lib/admin/productForm";
 import { followTitle, slugProps } from "../../../followTitle";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, ROOM_LABELS } from "@/lib/shop/catalog";
@@ -31,6 +31,8 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
   const t = useT();
   // field messages are marked fr(); free text from the options and rules checkers falls back to French
   const e = Object.fromEntries(Object.entries(state.errors ?? {}).map(([k, m]) => [k, t(m)]));
+  // once saved: the options that change the look but that the 3D view does not draw (CON-169), a warning only
+  const unseen = state.ok ? unseenOptions(v) : [];
   const [images, setImages] = useState(v.images);
   const [up, setUp] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -153,6 +155,9 @@ function Fields({ id, version, v, state, action, pending }: { id?: string; versi
       <div className="savebar">
         {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
         {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
+        {state.ok && unseen.length > 0 && (
+          <Alert kind="warn">{t("Le 3D ne montre pas : {options}. La fiche le dit au client à côté de « Voir en 3D ».", { options: unseen.map((g) => g.label[t.lang]).join(", ") })}</Alert>
+        )}
         <button className="btn" disabled={pending}>{pending ? t("Enregistrement…") : t("Enregistrer")}</button>
       </div>
     </form>

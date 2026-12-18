@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checker, concrete, fbm, hex, normalMap, periodicNoise, plaster, rng, tiles, woodFloor, woodGrain } from "./procTex";
+import { checker, concrete, fbm, hex, normalMap, periodicNoise, plaster, rng, tiles, weave, woodFloor, woodGrain } from "./procTex";
 
 describe("noise", () => {
   it("is deterministic for a seed and differs between seeds", () => {
@@ -36,6 +36,7 @@ const all = {
   zellige: () => tiles(hex("#2f6f73"), hex("#d8d2c6"), 6, 0.12, 64),
   checker: () => checker(hex("#3a3532"), hex("#efe9df"), 4, 64),
   concrete: () => concrete(hex("#cfcbc4"), 64),
+  weave: () => weave(hex("#f4f1ec"), 8, 64),
 };
 
 describe("surfaces", () => {

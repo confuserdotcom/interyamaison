@@ -7,15 +7,14 @@ import { Studio } from "@/components/studio/Studio";
 import { getBusiness } from "@/lib/businessFacts";
 import { getProducts, getShopSettings } from "@/lib/shop/data";
 import { seoMeta } from "@/lib/seo";
-import { dicts } from "@/lib/site";
+import { pageSeo } from "@/lib/seoCopy";
 
 type Props = { params: Promise<{ lang: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   const l = isLocale(lang) ? lang : "fr";
-  const t = dicts[l];
-  return seoMeta({ lang: l, path: "/configurateur", title: t.studio.title, description: t.studio.description });
+  return seoMeta({ lang: l, path: "/configurateur", ...pageSeo.configurateur[l] });
 }
 
 export default async function Page({ params }: Props) {

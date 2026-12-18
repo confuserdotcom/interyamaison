@@ -14,7 +14,7 @@ import { z } from "zod";
 import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
 import { type PieceKind, type PieceSpec, STORED_IMAGE_RE, pieceFromQuery, pieceToQuery } from "@/lib/shop/pieces";
 import { photoRef } from "@/lib/uploads/photo";
-import { type Box, MAX_PIECES, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
+import { type Box, MAX_MIRRORS, MAX_PIECES, pieceHome, pieceSize, placePiece, setBox, wallOf } from "@/lib/placement";
 import { DEFAULT_STYLE, DEFAULT_WALL_SIZE, ROOMS, decorIds, floorIds, parseWall, roomIds, styleIds, wallParam } from "@/lib/rooms";
 
 /** The document format's version. Raise it, with an upgrade step in parseDocument, when the shape changes. */
@@ -130,15 +130,21 @@ const ROOM_KEYS = new Set(["r", "c", "fl", "dc", "st", "ww", "wh"]);
 
 /**
  * Whether a wall holding these items can take one more of this kind (ADR 0024): MAX_PIECES at
- * most, and one mirror (or set of mirrors) and one wallpaper, which covers the whole wall.
+ * most, the mirrors counting as one however many they are, up to MAX_MIRRORS of them (`qty`: how
+ * many more), and one wallpaper, which covers the whole wall.
  */
-export function canHold(items: DesignItem[], kind: DesignItem["piece"]["kind"]): boolean {
-  if (items.length >= MAX_PIECES) return false;
-  return kind !== "mirror" && kind !== "wallpaper" ? true : !items.some((i) => i.piece.kind === kind);
+export function canHold(items: DesignItem[], kind: DesignItem["piece"]["kind"], qty = 1): boolean {
+  const mirrors = mirrorsOn(items);
+  if (kind === "mirror" && mirrors > 0) return mirrors + qty <= MAX_MIRRORS;
+  if (items.filter((i) => i.piece.kind !== "mirror").length + (mirrors ? 1 : 0) >= MAX_PIECES) return false;
+  return kind !== "wallpaper" || !items.some((i) => i.piece.kind === "wallpaper");
 }
 
+/** how many mirrors these items hold, each one of a set counted */
+export const mirrorsOn = (items: DesignItem[]) => items.reduce((n, i) => n + (i.piece.kind === "mirror" ? i.piece.qty : 0), 0);
+
 /** the items a wall can hold, in order: the first ones win */
-const held = (items: DesignItem[]) => items.reduce<DesignItem[]>((kept, i) => (canHold(kept, i.piece.kind) ? [...kept, i] : kept), []);
+const held = (items: DesignItem[]) => items.reduce<DesignItem[]>((kept, i) => (canHold(kept, i.piece.kind, i.piece.kind === "mirror" ? i.piece.qty : 1) ? [...kept, i] : kept), []);
 
 function itemFromAddress(query: URLSearchParams): DesignDocument {
   // the room, and the mirror if the address holds one, through the mirror codec

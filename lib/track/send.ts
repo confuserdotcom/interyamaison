@@ -3,7 +3,9 @@ import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { textToHtml } from "@/lib/requests/templates";
 import { SITE_URL } from "@/lib/site";
-import { supabaseService } from "@/lib/supabase/service";
+import { orderToTell } from "@/lib/server/privileged/clientMessages";
+import { logEmail } from "@/lib/server/privileged/serviceLog";
+import { noteOnOrder } from "@/lib/server/privileged/timeline";
 import { whatsappSender } from "@/lib/integrations/whatsapp";
 import { TEMPLATES } from "@/lib/whatsapp/messages";
 import { sendWhatsApp } from "@/lib/whatsapp/send";
@@ -17,18 +19,12 @@ import { SUBJECT_EN, SUBJECT_FR, acceptedNotice, isMailed, stageMessage, trackUr
 export async function sendStageUpdate(orderNumber: string, stage: string): Promise<void> {
   const sender = emailSender();
   if (!isMailed(stage) || (!sender && !whatsappSender())) return;
-  const svc = supabaseService();
-  const log = (row: { ok: boolean; external_id?: string; detail?: Record<string, string> }) =>
-    svc.from("integration_events").insert({ service: "email", direction: "out", kind: "stage", ...row });
   try {
-    const { data: o } = await svc.from("orders").select("id, number, quote_id, clients(name, email, phone, lang)").eq("number", orderNumber).maybeSingle();
-    const c = o?.clients;
-    if (!o?.quote_id || !c || (!c.email && !c.phone)) return;
-    const { data: l } = await svc.rpc("link_of_quote", { p_quote: o.quote_id });
-    const token = (l as { token?: string } | null)?.token;
-    if (!token) return;
+    const o = await orderToTell(orderNumber);
+    if (!o) return;
+    const c = o.client;
     const b = await getBusiness();
-    const msg = stageMessage({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, stage, url: trackUrl(token) });
+    const msg = stageMessage({ lang: c.lang, client: c.name, atelier: b.name, number: o.number, stage, url: trackUrl(o.token) });
     if (c.phone) {
       const wa = await sendWhatsApp({
         phone: c.phone, lang: c.lang, text: msg.text, on: { order: o.id },
@@ -38,10 +34,10 @@ export async function sendStageUpdate(orderNumber: string, stage: string): Promi
     }
     if (!sender || !c.email) return;
     const { id } = await sender.send({ to: c.email, subject: msg.subject, text: msg.text, html: textToHtml(msg.text), replyTo: b.email });
-    await log({ ok: true, external_id: id, detail: { order: o.number, stage } });
-    await svc.from("order_events").insert({ order_id: o.id, kind: "email", body: msg.text, meta: { auto: true, stage } });
+    await logEmail({ kind: "stage", ok: true, external_id: id, detail: { order: o.number, stage } });
+    await noteOnOrder({ order_id: o.id, kind: "email", body: msg.text, meta: { auto: true, stage } });
   } catch (e) {
-    await log({ ok: false, detail: { order: orderNumber, stage, message: String(e).slice(0, 500) } });
+    await logEmail({ kind: "stage", ok: false, detail: { order: orderNumber, stage, message: String(e).slice(0, 500) } });
   }
 }
 
@@ -49,14 +45,13 @@ export async function sendStageUpdate(orderNumber: string, stage: string): Promi
 export async function sendAcceptedNotice(p: { quote: string; order: string; client: string }): Promise<void> {
   const sender = emailSender();
   if (!sender) return;
-  const svc = supabaseService();
   try {
     const b = await getBusiness();
     const msg = acceptedNotice({ ...p, adminUrl: `${SITE_URL}/admin/orders/${p.order}` });
     const { id } = await sender.send({ to: b.email, subject: msg.subject, text: msg.text, html: textToHtml(msg.text) });
-    await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "accepted", ok: true, external_id: id, detail: { order: p.order } });
+    await logEmail({ kind: "accepted", ok: true, external_id: id, detail: { order: p.order } });
   } catch (e) {
-    await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "accepted", ok: false, detail: { order: p.order, message: String(e).slice(0, 500) } });
+    await logEmail({ kind: "accepted", ok: false, detail: { order: p.order, message: String(e).slice(0, 500) } });
   }
 }
 
@@ -64,13 +59,12 @@ export async function sendAcceptedNotice(p: { quote: string; order: string; clie
 export async function sendReviewNotice(p: { order: string; stars: number; text: string }): Promise<void> {
   const sender = emailSender();
   if (!sender) return;
-  const svc = supabaseService();
   try {
     const b = await getBusiness();
     const text = `${"★".repeat(p.stars)}${"☆".repeat(5 - p.stars)} sur la commande ${p.order}.\n\n${p.text ? `« ${p.text} »\n\n` : ""}Il attend votre accord avant d'aller sur le site :\n${SITE_URL}/admin/reviews`;
     const { id } = await sender.send({ to: b.email, subject: `Nouvel avis, ${p.stars}/5 : ${p.order}`, text, html: textToHtml(text) });
-    await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "review", ok: true, external_id: id, detail: { order: p.order } });
+    await logEmail({ kind: "review", ok: true, external_id: id, detail: { order: p.order } });
   } catch (e) {
-    await svc.from("integration_events").insert({ service: "email", direction: "out", kind: "review", ok: false, detail: { order: p.order, message: String(e).slice(0, 500) } });
+    await logEmail({ kind: "review", ok: false, detail: { order: p.order, message: String(e).slice(0, 500) } });
   }
 }

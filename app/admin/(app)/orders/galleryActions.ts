@@ -3,7 +3,8 @@ import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath, updateTag } from "next/cache";
 import { requireCan } from "@/lib/auth/session";
 import { caption } from "@/lib/gallery/words";
-import { dropCopies, putCopy } from "@/lib/gallery/publish";
+import { putCopy } from "@/lib/gallery/publish";
+import { removePublicPhotos } from "@/lib/server/privileged/gallery";
 import { formatMAD } from "@/lib/money";
 import { refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export async function setGalleryOk(orderId: string, ok: boolean, number: string)
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("set_gallery_ok", { p_order: orderId, p_ok: ok });
   if (error) return { error: say(error) };
-  await dropCopies(data ?? []);
+  await removePublicPhotos(data ?? []);
   after(number);
   return {};
 }
@@ -59,7 +60,7 @@ export async function publishPhoto(photoId: string, captionFr: string, captionEn
 
   });
   if (error) {
-    await dropCopies([copy.path]);
+    await removePublicPhotos([copy.path]);
     return { error: say(error) };
   }
   after(number);
@@ -73,7 +74,7 @@ export async function unpublishPhoto(photoId: string, number: string): Promise<{
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("unpublish_gallery_photo", { p_photo: photoId });
   if (error) return { error: say(error) };
-  if (data) await dropCopies([data]);
+  if (data) await removePublicPhotos([data]);
   after(number);
   return {};
 }

@@ -15,7 +15,7 @@ import { designMatches, readDesign, specInHand } from "@/lib/design/orderLine";
 export type CartLine = {
   id: string;
   kind: "product" | "custom";
-  /** catalogue piece */
+  /** catalogue piece; on a studio piece, the product it was changed from: its price starts there (CON-278) */
   slug?: string;
   variant?: string;
   finish?: string;
@@ -87,6 +87,20 @@ export function productLineText(p: Pick<Priced, "name" | "kind" | "options">, v:
 }
 
 /**
+ * A catalogue piece placed in the studio, as its cart line: product, size, finish and the option
+ * choices it was priced with (CON-160). Without the choices, priceLine would reprice it with each
+ * group's first value and the cart would show another price than the studio. `q` is the studio
+ * quote of the piece (priceFor with the product), never an estimate.
+ */
+export function catalogueLine(p: Priced, q: Pick<Quote, "variant" | "finish" | "choices">, lang: "fr" | "en") {
+  const v = p.variants.find((x) => x.id === q.variant)!;
+  // finishOf, as priceLine reads it back: a neon colour off the preset list is still this product's finish
+  const f = finishOf(p, q.finish);
+  const choices = q.choices && Object.keys(q.choices).length ? { choices: q.choices } : {};
+  return { kind: "product" as const, slug: p.slug, variant: v.id, finish: f?.id, ...choices, ...productLineText(p, v, f, lang, q.choices) };
+}
+
+/**
  * The real price of a line, never the one the browser sent: catalogue pieces
  * from the catalogue, studio pieces from the rates. Null when the line names
  * something that does not exist. A catalogue line's title and detail are written
@@ -119,17 +133,22 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
     // the words on the order come from what was priced, not from the browser; every group is written down
     const choices = Object.keys(ch).length ? { choices: ch } : {};
     if (!Object.keys(ch).length) delete rest.choices;
-    // a catalogue piece placed in the studio: its design is kept when it is this product, size and finish
+    // a catalogue piece placed in the studio: its design is kept when it is this product, size and finish,
+    // with every option the studio draws as ordered (CON-160), so the atelier never sees another piece
     const drawn = design && design.items[0].piece.kind === p.config?.type ? priceFor({ from: "studio", spec: specInHand(design), product: p }, s.rates) : null;
-    const seen = design && drawn && !drawn.estimate && drawn.variant === v.id && drawn.finish === f?.id ? { design } : {};
+    const drawsAsOrdered = (p.options ?? []).every((g) => !g.studio || drawn?.choices?.[g.id] === ch[g.id]);
+    const seen = design && drawn && !drawn.changed && drawn.variant === v.id && drawn.finish === f?.id && drawsAsOrdered ? { design } : {};
     return { ...rest, ...choices, ...seen, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
   }
   if (!line.config) return null;
   const query = new URLSearchParams(line.config.query);
   const spec = line.config.type === "mirror" ? { ...fromQuery(query), qty: 1 } : pieceFromQuery(line.config.type, query);
-  const q = priceFor({ from: "studio", spec, qty: 1 }, s.rates, deal);
+  // changed from a product: priced from it. One no longer sold is refused, never priced as something else (CON-99)
+  const product = line.slug ? products.find((x) => x.slug === line.slug && x.active !== false && x.config?.type === line.config!.type) : null;
+  if (product === undefined) return null;
+  const q = priceFor({ from: "studio", spec, product, qty: 1 }, s.rates, deal);
   const seen = design && designMatches(design, line.config.type, line.config.query) ? { design } : {};
-  return { ...rest, ...seen, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
+  return { ...rest, ...seen, ...keep(q), estimate: !product || q.estimate, madeToOrder: true, fragile: line.config.type === "mirror" };
 }
 
 /** a cart line as the cart shows it; `gone` when the catalogue no longer sells it as chosen (CON-106) */

@@ -117,19 +117,72 @@ export function ellipse(cx: number, cy: number, rx: number, ry: number, n = 72):
   });
 }
 
-export function rect(cx: number, cy: number, w: number, h: number, r = 0, n = 72): Pt[] {
+/** `steps`: segments per rounded corner; a small corner needs few, a capsule's whole round end needs many */
+export function rect(cx: number, cy: number, w: number, h: number, r = 0, n = 72, steps = 8): Pt[] {
   const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
   return resample(
     [
       [cx, y0],
-      ...arc(x1 - r, y0 + r, r, -90, 0),
-      ...arc(x1 - r, y1 - r, r, 0, 90),
-      ...arc(x0 + r, y1 - r, r, 90, 180),
-      ...arc(x0 + r, y0 + r, r, 180, 270),
+      ...arc(x1 - r, y0 + r, r, -90, 0, steps),
+      ...arc(x1 - r, y1 - r, r, 0, 90, steps),
+      ...arc(x0 + r, y1 - r, r, 90, 180, steps),
+      ...arc(x0 + r, y0 + r, r, 180, 270, steps),
     ],
     n,
     true
   );
+}
+
+/** a pill: straight sides and two half circles across the narrow side, upright or lying */
+export const capsule = (cx: number, cy: number, w: number, h: number, n = 72): Pt[] => rect(cx, cy, w, h, Math.min(w, h) / 2, n, 48);
+
+/** a wavy mirror's proportions, as parts of its narrow side (the atelier's Vague, 70 × 170 cm) */
+export const WAVY = { depth: 0.115, wave: 0.34, corner: 0.14, sag: 0.025 } as const;
+
+/**
+ * A wavy mirror, drawn after the atelier's Vague: deep round waves along the two long sides,
+ * crest to trough about a ninth of the width, each wave about a third of the width long; the
+ * short sides softly curved, not wavy; rounded corners. The same on the left and the right,
+ * deterministic, and it fills the w × h box exactly, upright or lying. Units do not matter: every
+ * size is a part of the narrow side. The light and the frame smooth it where they cannot follow
+ * a wave that tight (lib/glow.ts `fair`), the way an LED strip or a moulding would.
+ */
+export function wavy(cx: number, cy: number, w: number, h: number, n = 72): Pt[] {
+  const lying = w > h;
+  const a = lying ? h : w, b = lying ? w : h;
+  const rc = a * WAVY.corner, sag = a * WAVY.sag, depth = a * WAVY.depth, xr = a / 2 - rc;
+  const yTop = -b / 2 + sag + rc, yEnd = b / 2 - sag - rc;
+  const waves = Math.max(2, Math.round((yEnd - yTop) / (a * WAVY.wave)));
+  // the long side: a crest where it meets each corner, `waves` troughs between
+  const side = (t: number) => a / 2 - (depth / 2) * (1 - Math.cos(2 * Math.PI * waves * t));
+  // the short side: up and down by `sag` with no slope at its middle nor at the corners
+  const top = (x: number) => -b / 2 + (sag * (1 - Math.cos((Math.PI * Math.abs(x)) / xr))) / 2;
+  const arc = (ox: number, oy: number, a0: number, a1: number): Pt[] =>
+    Array.from({ length: 25 }, (_, i) => { const t = ((a0 + ((a1 - a0) * i) / 24) * Math.PI) / 180; return [ox + rc * Math.cos(t), oy + rc * Math.sin(t)]; });
+  const along = (k: number, f: (t: number) => Pt): Pt[] => Array.from({ length: k + 1 }, (_, i) => f(i / k));
+  // clockwise on screen (y down) from the top centre, as every closed shape here
+  let raw: Pt[] = [
+    ...along(40, (t) => [t * xr, top(t * xr)]),
+    ...arc(xr, yTop, -90, 0),
+    ...along(400, (t) => [side(t), yTop + t * (yEnd - yTop)]),
+    ...arc(xr, yEnd, 0, 90),
+    ...along(80, (t) => [xr - 2 * t * xr, -top(xr - 2 * t * xr)]),
+    ...arc(-xr, yEnd, 90, 180),
+    ...along(400, (t) => [-side(t), yEnd - t * (yEnd - yTop)]),
+    ...arc(-xr, yTop, 180, 270),
+    ...along(40, (t) => [-xr + t * xr, top(-xr + t * xr)]),
+  ];
+  if (lying) {
+    // turned a quarter round, clockwise, then started again from the top centre
+    raw = raw.map(([x, y]): Pt => [-y, x]);
+    const start = raw.reduce((best, p, i) => (p[1] < 0 && Math.abs(p[0]) < Math.abs(raw[best][0]) ? i : best), raw.findIndex((p) => p[1] < 0));
+    raw = [...raw.slice(start), ...raw.slice(0, start)];
+  }
+  // fitted after resampling, so the n points themselves touch every side of the box
+  const pts = resample(raw, n, true);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return pts.map(([x, y]): Pt => [cx + ((x - x0) / (x1 - x0) - 0.5) * w, cy + ((y - y0) / (y1 - y0) - 0.5) * h]);
 }
 
 export function arch(cx: number, cy: number, w: number, h: number, n = 72): Pt[] {

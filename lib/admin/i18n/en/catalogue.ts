@@ -142,6 +142,7 @@ export const CATALOGUE: Record<string, string> = {
   "Cette adresse (slug) existe déjà.": "This address (slug) already exists.",
   "Modifié entre-temps par quelqu'un d'autre. Rechargez la page.": "Someone else changed it in the meantime. Reload the page.",
   "Enregistré. La fiche est à jour sur le site.": "Saved. The page is up to date on the website.",
+  "Le 3D ne montre pas : {options}. La fiche le dit au client à côté de « Voir en 3D ».": "The 3D view does not show: {options}. The product page tells the client next to “See it in 3D”.",
   "Produit inconnu.": "Unknown product.",
   "Modification impossible. Réessayez.": "Could not change it. Try again.",
   "Produit introuvable. Rechargez la page.": "Product not found. Reload the page.",

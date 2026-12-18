@@ -1,6 +1,6 @@
 import { fr } from "@/lib/admin/i18n/core";
 import { type CategoryId, type ConfigType, type Img, type OptionGroup, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
-import { checkOptions } from "@/lib/shop/choices";
+import { checkOptions, unseenInStudio } from "@/lib/shop/choices";
 import { checkRules, rulesToText, textToRules } from "@/lib/shop/rules";
 import { IMG_SOURCES, checkImages, imgShows, showsToText, textToShows } from "@/lib/shop/images";
 import { roomSlugs } from "@/lib/roomPages";
@@ -40,6 +40,16 @@ export function textToOptions(text: string): { groups: OptionGroup[]; error?: st
   }
   const errors = checkOptions({ options: groups });
   return errors.length ? { groups, error: errors.join(" ") } : { groups };
+}
+
+/**
+ * The looking options of the form's product that its 3D view does not draw (CON-169): shown as a
+ * warning once the product is saved, never a refusal. Empty with no 3D type or unreadable options.
+ */
+export function unseenOptions(v: Pick<ProductValues, "options" | "config_type">): OptionGroup[] {
+  if (!configTypes.includes(v.config_type as ConfigType)) return [];
+  const { groups, error } = textToOptions(v.options);
+  return error ? [] : unseenInStudio({ config: { type: v.config_type as ConfigType, query: "" }, options: groups });
 }
 
 /**

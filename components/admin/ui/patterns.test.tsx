@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { kitText } from "@/lib/admin/ui/strings";
+import { focusInside } from "@/tests/focus";
 import { ActionMenu } from "./ActionMenu";
 import { Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "./menu";
 import { Segmented } from "./segmented";
@@ -62,9 +63,6 @@ function nativePopovers() {
     document.removeEventListener("keydown", esc);
   };
 }
-
-/** a menu moves focus to its first item a frame after it opens, as in a browser */
-const focusInside = (el: Element) => waitFor(() => expect(el.contains(document.activeElement)).toBe(true), { timeout: 2000 });
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }) }));
 

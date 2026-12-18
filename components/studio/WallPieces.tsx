@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_PIECES } from "@/lib/placement";
 import { itemName } from "@/lib/design/words";
 import type { Locale } from "@/lib/site";
 import { shopCopy } from "@/lib/shop/copy";
@@ -20,7 +19,7 @@ export function WallPieces({ lang, st }: { lang: Locale; st: StudioState }) {
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const addable = KINDS.filter((k) => canAdd(k));
-  const full = wallItems.length >= MAX_PIECES;
+  const full = addable.length === 0;
   const many = wallItems.length > 1;
 
   const addKind = (k: Kind) => {
@@ -36,13 +35,15 @@ export function WallPieces({ lang, st }: { lang: Locale; st: StudioState }) {
           {wallItems.map((item, j) => {
             const name = itemName(item, lang);
             const on = j === activeAt;
+            // the number the list shows: two mirrors of a set have the same name
+            const off = c.remove(`${j + 1}, ${name}`);
             return (
               <li key={`${j}-${item.piece.kind}`} className={on ? "is-on" : undefined}>
                 <button type="button" className="onwall-piece" aria-pressed={on} onClick={() => { select(j); setNote(null); }} data-piece={j}>
                   <span>{name}</span>
                   {on && <em>{c.inHand}</em>}
                 </button>
-                <button type="button" className="onwall-remove" aria-label={c.remove(name)} title={c.remove(name)} onClick={() => { remove(j); setNote(null); }} data-remove={j}>
+                <button type="button" className="onwall-remove" aria-label={off} title={off} onClick={() => { remove(j); setNote(null); }} data-remove={j}>
                   <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.4" fill="none" /></svg>
                 </button>
               </li>

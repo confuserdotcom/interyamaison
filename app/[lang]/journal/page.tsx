@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { JournalIndex } from "@/components/Journal";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { journalCopy } from "@/lib/journal";
 import { getArticles } from "@/lib/journalData";
 import { seoMeta } from "@/lib/seo";
+import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -17,12 +17,10 @@ export const generateStaticParams = () => locales.map((lang) => ({ lang }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!locales.includes(lang as Locale)) return {};
-  const c = journalCopy[lang as Locale];
   return seoMeta({
     lang: lang as Locale,
     path: "/journal",
-    title: `${c.title} — Interya`,
-    description: c.description,
+    ...pageSeo.journal[lang as Locale],
     // an index of drafts only stays out of search engines too
     noindex: !(await getArticles()).some((a) => a.reviewed),
   });

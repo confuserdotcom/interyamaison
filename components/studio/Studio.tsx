@@ -69,7 +69,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   };
   const placeMirror = (x: number, y: number, done?: boolean) => {
     setClose(false);
-    const b = setBox({ x, y }, "row", spec.qty, spec.width, spec.height);
+    const b = setBox({ x, y }, spec.arr, spec.qty, spec.width, spec.height, spec.gap);
     const s2 = snapTo(spec.mount === "wall" ? b : { ...b, y: 0 }, done);
     set({ x: Math.round(x + s2.x - b.x), y: spec.mount === "wall" ? Math.round(y + s2.y - b.y) : spec.y });
   };

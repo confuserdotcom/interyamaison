@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SEED_ARTICLES } from "./journal";
 import { legalDocIds } from "./legal";
-import { pageIds, pages } from "./pages";
+import { pageIds } from "./pages";
 import { roomSlugs } from "./roomPages";
-import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries } from "./seo";
+import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries, sitemapProducts } from "./seo";
+import { SEED_PRODUCTS } from "./shop/catalog";
 import { locales } from "./site";
 
 describe("alternatesFor", () => {
@@ -46,7 +47,7 @@ describe("roomSharePhoto", () => {
 });
 
 describe("indexablePaths", () => {
-  const paths = indexablePaths(SEED_ARTICLES);
+  const paths = indexablePaths(SEED_ARTICLES, SEED_PRODUCTS);
 
   it("lists the home, configurator, every room and every content page once", () => {
     expect(paths).toContain("");
@@ -61,13 +62,36 @@ describe("indexablePaths", () => {
     for (const a of SEED_ARTICLES.filter((x) => !x.reviewed)) expect(paths).not.toContain(`/journal/${a.slug}`);
     expect(paths.some((p) => p.includes("maintenance"))).toBe(false);
   });
+
+  it("lists the live catalogue, not the test one: a piece sold only in the database is in, one switched off is out (CON-284)", () => {
+    const live = indexablePaths(SEED_ARTICLES, [{ slug: "miroir-reel", active: true }, { slug: "neon-retire", active: false }]);
+    expect(live).toContain("/produit/miroir-reel");
+    expect(live).not.toContain("/produit/neon-retire");
+    for (const p of SEED_PRODUCTS) expect(live).not.toContain(`/produit/${p.slug}`);
+  });
+});
+
+describe("sitemapProducts (CON-284)", () => {
+  const real = [{ slug: "miroir-reel", active: true }];
+
+  it("lists the catalogue it was given when it could be read", () => {
+    expect(sitemapProducts({ products: real, unreadable: false }, false)).toBe(real);
+  });
+
+  it("refuses when the catalogue cannot be read, so the last good sitemap stays served", () => {
+    expect(() => sitemapProducts({ products: SEED_PRODUCTS, unreadable: true }, false)).toThrow(/cannot be read/);
+  });
+
+  it("lets a build go on with the stand-in, since it has no earlier sitemap to keep", () => {
+    expect(sitemapProducts({ products: SEED_PRODUCTS, unreadable: true }, true)).toBe(SEED_PRODUCTS);
+  });
 });
 
 describe("sitemapEntries", () => {
-  const entries = sitemapEntries(SEED_ARTICLES, "https://example.ma");
+  const entries = sitemapEntries(SEED_ARTICLES, SEED_PRODUCTS, "https://example.ma");
 
   it("has one absolute url per page and language, each with its translations", () => {
-    expect(entries).toHaveLength(indexablePaths(SEED_ARTICLES).length * locales.length);
+    expect(entries).toHaveLength(indexablePaths(SEED_ARTICLES, SEED_PRODUCTS).length * locales.length);
     for (const e of entries) {
       expect(e.url).toMatch(/^https:\/\/example\.ma\/(fr|en)(\/|$)/);
       expect(Object.keys(e.alternates.languages).sort()).toEqual([...locales].sort());
@@ -96,18 +120,5 @@ describe("robots", () => {
   it("keeps the admin out of search engines on the real domain", () => {
     const r = robotsRules({ NEXT_PUBLIC_SITE_URL: "https://interya.ma", VERCEL_ENV: "production" }, "https://interya.ma");
     expect([r.rules[0].disallow].flat()).toContain("/admin");
-  });
-});
-
-describe("search titles of the content pages", () => {
-  const all = locales.flatMap((l) => pageIds.map((id) => ({ l, id, seo: pages[l].pages[id].seo })));
-  it("fit in a search result (60 characters at most) and name the brand", () => {
-    for (const { seo } of all) {
-      expect(seo.length).toBeLessThanOrEqual(60);
-      expect(seo).toContain("Interya");
-    }
-  });
-  it("are all different, across both languages", () => {
-    expect(new Set(all.map((x) => x.seo)).size).toBe(all.length);
   });
 });

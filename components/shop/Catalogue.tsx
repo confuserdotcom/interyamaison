@@ -5,7 +5,9 @@ import { PHOTOS } from "@/lib/photos";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { getProducts } from "@/lib/shop/data";
+import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
+import { categoryFacts, categorySeo } from "@/lib/seoCopy";
+import { FaqBlock } from "@/components/site/FaqBlock";
 import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
 import { FilterSheet } from "./FilterSheet";
@@ -21,7 +23,9 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
   const t = shopCopy[lang];
   const x = extra[lang];
   const home = `/${lang}`;
-  const all = await getProducts();
+  const [all, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions()]);
+  // the category in words, with its from price, lead time and delivery, and its questions (CON-283)
+  const seo = cat ? categorySeo(cat, categoryFacts(cat, all, promotions.length ? { promotions, now: new Date() } : undefined), settings, lang) : null;
   const [lo, hi] = (budget ?? "").split("-").map((n) => (n ? Number(n) : null));
   const list = all.filter((p) =>
     (!cat || p.category === cat) &&
@@ -117,6 +121,15 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
           </div>
         )}
       </section>
+
+      {seo && here && (
+        <FaqBlock
+          heading={lang === "fr" ? `${here.name[lang]} : l’essentiel` : `${here.name[lang]}: the essentials`}
+          label={lang === "fr" ? "À propos et questions" : "About and questions"}
+          about={seo.intro}
+          faq={seo.faq}
+        />
+      )}
 
       <aside className="wrap shop-custom">
         <p className="caps-s">{t.shop.custom}</p>
