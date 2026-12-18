@@ -1,4 +1,5 @@
 "use client";
+import { Paperclip } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { prepareUploads } from "@/app/actions/request";
 import { proCopy } from "@/lib/proCopy";
@@ -72,6 +73,7 @@ export function FilesField({ att, lang, busy }: { att: ReturnType<typeof useFile
       )}
       {att.files.length < MAX_FILES && (
         <label className="btn btn--secondary file-add">
+          <Paperclip aria-hidden="true" strokeWidth={1.5} size={18} />
           {c.addFiles}
           <input
             type="file" name="files" multiple accept={ACCEPT} className="file-add__input" disabled={busy}

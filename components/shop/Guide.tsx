@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Bath, BedDouble, Briefcase, Coffee, DoorOpen, Expand, Flame, type LucideIcon, Scissors, Sofa, Sparkles, Sun } from "lucide-react";
 import { useState } from "react";
 import { track } from "@vercel/analytics";
 import type { CategoryId } from "@/lib/shop/catalog";
@@ -11,6 +12,12 @@ import type { Priced } from "@/lib/shop/pricing";
 import { CardPrice } from "./CardPrice";
 
 export type GuideItem = { slug: string; name: string; kind: string; priced: Priced; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
+
+/** a picture for each room and wish, so a choice reads at a glance; budgets stay words */
+const ICON: Record<string, LucideIcon> = {
+  "salle-de-bain": Bath, entree: DoorOpen, salon: Sofa, chambre: BedDouble, bureau: Briefcase, "salon-de-coiffure": Scissors, commerces: Coffee,
+  light: Sun, space: Expand, warm: Flame, statement: Sparkles,
+};
 
 /** what each wish leans towards */
 const MOOD: Record<string, CategoryId[]> = {
@@ -51,9 +58,15 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
             </span>
             <span className="tag">{`0${step + 1} / 03`}</span><span className="guide-title">{t.q[step]}</span></legend>
           <div className="guide-opts">
-            {options[step].map(([v, l]) => (
-              <button key={v} type="button" className="guide-opt" onClick={() => pick(() => (step === 0 ? setRoom(v) : step === 1 ? setMood(v) : setBudget(Number(v))))}>{l}</button>
-            ))}
+            {options[step].map(([v, l]) => {
+              const I = step < 2 ? ICON[v] : undefined;
+              return (
+                <button key={v} type="button" className="guide-opt" onClick={() => pick(() => (step === 0 ? setRoom(v) : step === 1 ? setMood(v) : setBudget(Number(v))))}>
+                  {I && <I className="guide-opt-icon" aria-hidden="true" strokeWidth={1.25} />}
+                  <span>{l}</span>
+                </button>
+              );
+            })}
           </div>
           {step > 0 && <Btn variant="text" className="guide-back" onClick={() => setStep((s) => s - 1)}>← {t.back}</Btn>}
         </fieldset>
