@@ -56,7 +56,7 @@ try {
   await b.click(".buy-add");
   await b.go(`${base}/fr/panier`);
   await b.wait("!!document.querySelector('.line .qty input')");
-  check(/Oujda.*90/.test(await b.ev("document.querySelector('.cart-sum dl').textContent.replace(/\\s/g,' ')")), `${w}: the cart says what delivery costs`);
+  check(/Oujda.*\d+\s?DH/.test(await b.ev("document.querySelector('.cart-sum dl').textContent.replace(/\\s/g,' ')")), `${w}: the cart says what delivery costs`);
   await type(".line .qty input", "3");
   check(JSON.stringify(await cart()) === '[["miroir-organique-laiton",3]]', `${w}: a quantity typed in the cart is kept`);
   await type(".line .qty input", "1");

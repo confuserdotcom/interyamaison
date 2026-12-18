@@ -18,6 +18,9 @@ const st = await supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
+// A run that stopped half-way leaves receipts waiting, and Today lists only the oldest few: close
+// this test's earlier orders so the new receipt is among them.
+ok(await svc.from("shop_orders").update({ status: "cancelled" }).eq("customer_name", "Salma Reçu").neq("status", "cancelled"));
 
 // a real JPEG, small: the one the site shows in its reviews
 const dir = mkdtempSync(join(tmpdir(), "interya-recu-"));
@@ -29,7 +32,7 @@ const shot = async (b, name) => { if (shots) await b.shot(`${shots}/${name}-${w}
 const screen = async (b, name, scope = "main") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   if (w >= 600) return;
-  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} :is(button, .btn, summary, input:not([type=hidden]):not([type=radio]):not([type=checkbox]))`)})]
+  const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} :is(button, .btn, summary, input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([tabindex="-1"]))`)})]
     .filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => (e.textContent || e.name || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
 };

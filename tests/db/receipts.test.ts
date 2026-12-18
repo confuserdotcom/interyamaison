@@ -2,7 +2,7 @@
 // by itself, read by who may see sales, decided once by who may record payments.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { anon, makeUser, service, signedIn } from "./clients";
 
 let staff: SupabaseClient;
@@ -10,20 +10,29 @@ let artisan: SupabaseClient;
 let accountant: SupabaseClient;
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Casablanca" });
 const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => { if (r.error) throw r.error; return r.data as NonNullable<T>; };
+// Orders this file makes. Closed at the end, so their receipts do not fill the admin's Today for the
+// browser tests that run on the same database afterwards.
+const made: string[] = [];
 const path = () => `rcp/${randomUUID()}.jpg`;
 
 async function shopOrder(over: Record<string, unknown> = {}) {
   const ref = `INT-R${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
-  return ok(await service().from("shop_orders").insert({
+  const o = ok(await service().from("shop_orders").insert({
     ref, payment_method: "transfer", customer_name: "Client Reçu", phone: `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`, city: "Oujda", zone: "oujda",
     lines: [{ id: "l1", kind: "product", slug: "miroir-arche", title: "Miroir Arche", qty: 1, unit: 4200, estimate: false }],
     subtotal_c: 420000, delivery_c: 5000, total_c: 425000, deposit_c: 90000, ...over,
   }).select("id, ref").single()) as { id: string; ref: string };
+  made.push(o.id);
+  return o;
 }
 const add = (ref: string, p = path()) => service().rpc("add_shop_receipt", { p_ref: ref, p_path: p, p_mime: "image/jpeg", p_size: 1200 });
 const confirm = (c: SupabaseClient, id: string, amountC = 90000, on = today()) => c.rpc("confirm_shop_receipt", { p_id: id, p_amount_c: amountC, p_on: on });
 const shop = async (id: string) => ok(await service().from("shop_orders").select("paid_c, payment_status, status, version").eq("id", id).single()) as { paid_c: number; payment_status: string; status: string; version: number };
 const row = async (id: string) => ok(await service().from("shop_receipts").select("*").eq("id", id).single()) as Record<string, unknown>;
+
+afterAll(async () => {
+  if (made.length) ok(await service().from("shop_orders").update({ status: "cancelled" }).in("id", made).select("id"));
+});
 
 beforeAll(async () => {
   staff = await signedIn(await makeUser("staff", "Staff Reçus"));
