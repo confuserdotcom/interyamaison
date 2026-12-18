@@ -1,14 +1,18 @@
 "use client";
 
 import { type FormEvent, useRef } from "react";
+import Link from "next/link";
+import { proCopy } from "@/lib/proCopy";
+import { shopCopy } from "@/lib/shop/copy";
 import { requestCopy } from "@/lib/requestCopy";
 import { siteMessage } from "@/lib/whatsapp/messages";
 import type { Locale } from "@/lib/site";
 import { Consent, ContactFields, SentHeading, readContact } from "./request/RequestFields";
+import { FilesField, useFiles } from "./request/Files";
 import { useRequest } from "./request/useRequest";
 
 type Copy = {
-  formH: string; topic: string; topics: string[];
+  formH: string; order: string; orderHint: string; topic: string; topics: string[];
   message: string; messageHint: string; reply: string; replies: string[]; subject: string;
 };
 
@@ -16,6 +20,7 @@ type Copy = {
 const REPLY_BY = ["phone", "email"] as const;
 
 /**
+ * A problem with an order, or a question about one (CON-294): its number, what it is about, photos.
  * Sends the request straight to the atelier's inbox. On a site without the
  * database yet, or if sending fails, it writes the e-mail for the visitor.
  */
@@ -23,6 +28,7 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
   const r = requestCopy[lang];
   const form = useRef<HTMLFormElement>(null);
   const { state, send, reset, bad } = useRequest(form);
+  const att = useFiles(lang);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -30,14 +36,18 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
     const who = readContact(f);
     const v = (k: string) => String(f.get(k) ?? "").trim();
     const replyBy = REPLY_BY[c.replies.indexOf(v("reply"))] ?? "phone";
+    // the order number leads the message, so the team sees it first wherever the request is read
+    const message = v("message") && v("order") ? `${c.order} : ${v("order")}\n\n${v("message")}` : v("message");
     const mail = () => {
       const head = [
         `${r.name} : ${who.name}`, who.phone && `${r.phone} : ${who.phone}`, who.email && `${r.email} : ${who.email}`,
         who.city && `${r.city} : ${who.city}`, `${c.topic} : ${v("topic")}`, `${c.reply} : ${v("reply")}`,
       ].filter(Boolean);
-      window.location.href = `mailto:${email}?subject=${encodeURIComponent(`${c.subject} : ${v("topic")}`)}&body=${encodeURIComponent(`${head.join("\n")}\n\n${v("message")}`)}`;
+      window.location.href = `mailto:${email}?subject=${encodeURIComponent(`${c.subject} : ${v("topic")}`)}&body=${encodeURIComponent(`${head.join("\n")}\n\n${message}`)}`;
     };
-    send({ source: "contact", lang, ...who, topic: v("topic"), message: v("message"), replyBy }, mail);
+    send({ source: "contact", lang, ...who, topic: v("topic"), message, replyBy }, mail,
+      // files are sent only when the form looks complete, so a missing field does not leave them behind
+      att.files.length && who.name && (who.phone || who.email) && message && who.consent ? att.upload : undefined);
   };
 
   if (state.phase === "sent") {
@@ -46,15 +56,21 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
         <SentHeading>{r.sentH}</SentHeading>
         <p className="lede">{r.sent(state.number)}</p>
         <WaFollow whatsapp={whatsapp} number={state.number} lang={lang} />
-        <button type="button" className="btn btn--secondary" onClick={reset}>{r.again}</button>
+        <button type="button" className="btn btn--secondary" onClick={() => { att.clear(); reset(); }}>{r.again}</button>
       </div>
     );
   }
 
+  const busy = state.phase === "sending" || state.phase === "uploading";
   return (
     <form ref={form} className="contact-form" onSubmit={submit} noValidate>
       <h2>{c.formH}</h2>
+      <p><Link className="link link--tap" href={`/${lang}/commande/retrouver`}>{shopCopy[lang].find.link}</Link></p>
       <ContactFields c={r} bad={bad} city="Oujda" />
+      <label>
+        <span>{c.order}<em className="field-optional"> ({r.optional})</em></span>
+        <input name="order" maxLength={40} autoComplete="off" placeholder={c.orderHint} />
+      </label>
       <label>
         <span>{c.topic}</span>
         <select name="topic" defaultValue={c.topics[0]}>
@@ -69,6 +85,7 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
         />
         {bad("message") && <small id="contact-message-error" className="form-error">{r.errors.message}</small>}
       </label>
+      <FilesField att={att} lang={lang} busy={busy} />
       <fieldset className="field-choice">
         <legend>{c.reply}</legend>
         {c.replies.map((x, i) => (
@@ -77,9 +94,9 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
       </fieldset>
       <Consent c={r} lang={lang} bad={bad} />
       {state.phase === "invalid" && <p id="contact-error" className="form-error" role="alert">{r.errors[state.fields[0] as keyof typeof r.errors] ?? r.errors.name}</p>}
-      {state.phase === "error" && <p className="form-error" role="alert">{state.kind === "rate" ? r.rate : r.failed}</p>}
-      <button className="btn btn--primary" type="submit" disabled={state.phase === "sending"}>
-        {state.phase === "sending" ? r.sending : r.send}
+      {state.phase === "error" && <p className="form-error" role="alert">{state.kind === "upload" ? proCopy[lang].uploadFailed : state.kind === "rate" ? r.rate : r.failed}</p>}
+      <button className="btn btn--primary" type="submit" disabled={busy}>
+        {state.phase === "uploading" ? proCopy[lang].uploading : busy ? r.sending : r.send}
       </button>
       <p className="form-note">{r.note}</p>
     </form>

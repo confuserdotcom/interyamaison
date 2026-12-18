@@ -1561,6 +1561,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shop_receipts": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"expected_c": number,"id": string,"mime": string,"path": string,"payment_id": string | null,"reason": string | null,"shop_order_id": string,"size": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"expected_c": number,"id"?: string,"mime": string,"path": string,"payment_id"?: string | null,"reason"?: string | null,"shop_order_id": string,"size": number,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"expected_c"?: number,"id"?: string,"mime"?: string,"path"?: string,"payment_id"?: string | null,"reason"?: string | null,"shop_order_id"?: string,"size"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_receipts_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_receipts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_receipts_shop_order_id_fkey"
+      columns: ["shop_order_id"]
+isOneToOne: false
+      referencedRelation: "shop_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shop_settings": {
                   Row: {
                     "data": NonNullable<Json>,"id": number,"updated_at": string,"updated_by": string | null,"version": number
@@ -1939,7 +1971,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_quote":
+            "add_shop_receipt":
+{ Args: { "p_mime": string,"p_path": string,"p_ref": string,"p_size": number }; Returns: string
+                           },
+"confirm_shop_receipt":
+{ Args: { "p_amount_c": number,"p_id": string,"p_on": string }; Returns: string
+                           },
+"refuse_shop_receipt":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"accept_quote":
 { Args: { "p_id": string,"p_version": number }; Returns: string
                            },
 "accept_quote_core":

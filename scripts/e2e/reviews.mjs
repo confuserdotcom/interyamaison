@@ -35,7 +35,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         n:g.length, own:bq?.textContent, ownLang:bq?.lang, ownDir:bq?.dir, ownDirection:bq&&getComputedStyle(bq).direction,
         tr:f?.querySelector('.home-quote-tr')?.textContent, by:[...f.querySelectorAll('figcaption > span')].map(e=>e.textContent),
         href:link?.href, target:link?.target, rel:link?.rel,
-        inside:all.every(e=>{const r=e.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1&&r.height>0}),
+        inside:(()=>{const row=s.querySelector('.card-row'),r=row.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1&&row.scrollWidth>row.clientWidth&&all.every(e=>e.parentElement===row&&e.offsetHeight>0)})(),
         cols:new Set(all.map(e=>Math.round(e.getBoundingClientRect().left))).size,
         hidden:all.filter(e=>+getComputedStyle(e).opacity<0.9).length,
         overflow:document.documentElement.scrollWidth>innerWidth}})()`);
@@ -47,8 +47,22 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(lang === "fr" ? r.tr.includes("« Franchement, de beaux miroirs") : r.tr.includes("“Honestly, lovely mirrors"), `${at}: translated in the page's language with its own quote marks`);
     check(r.href === "https://www.google.com/maps?cid=14109861533453234380" && r.target === "_blank" && r.rel.includes("noopener"), `${at}: links to the Google listing in a new tab`);
     check(r.by[0] === "إيمان" && r.by[1] === (lang === "fr" ? "sur Google" : "on Google") && r.by[2] === "5 / 5", `${at}: the author line reads cleanly (${r.by.join(" | ")})`);
-    check(r.inside && !r.overflow, `${at}: every card stays inside the section, no sideways scroll`);
-    check(w < 600 ? r.cols === 1 : r.cols >= 2, `${at}: ${r.cols} column(s)`);
+    check(r.inside && !r.overflow, `${at}: the cards are one row that scrolls sideways, the page itself does not`);
+    // the buttons move the row and stop at its ends (CON-296)
+    const left = () => b.ev("Math.round(document.querySelector('.card-row').scrollLeft)");
+    check((await left()) === 0 && (await b.ev("document.querySelector('.card-row-nav button').disabled")), `${at}: the row starts at its first card`);
+    // the wheel above leaves the page gliding: click once it has stopped, or the click lands beside the button
+    await b.ev(`new Promise((ok)=>{let y=scrollY,n=0;const t=setInterval(()=>{n=scrollY===y?n+1:0;y=scrollY;if(n>=10){clearInterval(t);ok(true)}},50)})`);
+    await b.click(".card-row-nav button:last-child");
+    await sleep(900);
+    const one = await left();
+    check(one > 100, `${at}: "next" moves the row (${one} px)`);
+    await b.ev("document.querySelector('.card-row').focus()");
+    await b.key("ArrowRight");
+    await sleep(600);
+    check((await left()) > one || (await b.ev("document.querySelector('.card-row-nav button:last-child').disabled")), `${at}: the arrow key moves it too`);
+    await b.ev("document.querySelector('.card-row').scrollTo({left:0,behavior:'instant'})");
+    await sleep(400);
     check(r.hidden === 0, `${at}: every review is visible once scrolled to (${r.hidden} faded)`);
 
     // the clients' messages shared on Instagram, after the Google review
@@ -68,10 +82,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         lines:getComputedStyle(bq(lis[3])).whiteSpace,
         ig:ig?.href, igTarget:ig?.target, igRel:ig?.rel}})()`);
     check(m.n === 5 && m.after, `${at}: five client messages, after the Google review (${m.n})`);
-    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
+    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha\n🙏🏻" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
     check(lang === "fr" ? m.firstTr.includes("« Oui, bien reçu") && m.firstTr.includes("Traduit de la darija") : m.firstTr.includes("“Yes, received") && m.firstTr.includes("Translated from Darija"), `${at}: Darija is translated and says so`);
     check(lang === "fr" ? m.frTr === null : m.frTr.includes("Translated from French"), `${at}: the French message is translated only on the English page`);
     check(m.by === (lang === "fr" ? "Une cliente, message partagé sur Instagram" : "A client, message shared on Instagram"), `${at}: no name, says where it was shared (${m.by})`);
+    const chat = await b.ev(`(()=>{const s=document.querySelector('.home-reviews'),i=s.querySelector('.chat-photo img');return {ours:s.querySelectorAll('.chat-ours').length,alt:i?.alt,text:s.innerText}})()`);
+    check(chat.ours === 6 && !!chat.alt, `${at}: Interya's own words and the client's picture are in the conversations (${chat.ours})`);
+    check(!/\+?212|\d{3}[ -]?\d{3}/.test(chat.text), `${at}: no phone number from the captures`);
     check(m.lines === "pre-line", `${at}: two messages sent one after the other stay on two lines`);
     check(m.ig === "https://www.instagram.com/stories/highlights/18486345814057826/" && m.igTarget === "_blank" && m.igRel.includes("noopener"), `${at}: links to the Instagram highlight in a new tab`);
 

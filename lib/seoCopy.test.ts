@@ -53,7 +53,7 @@ describe("category pages (CON-283)", () => {
   });
 
   it("takes delivery prices and days from the shop settings, not typed in", () => {
-    expect(deliverySentence(DEFAULT_SETTINGS, "fr")).toBe(`Livré et posé gratuitement à Oujda ; ailleurs au Maroc, livraison de ${mad(90)} à ${mad(150)} en 1 à 5 jours.`);
+    expect(deliverySentence(DEFAULT_SETTINGS, "fr")).toBe(`Livré et posé gratuitement jusqu’à 100 cm à Oujda ; ailleurs au Maroc, livraison de ${mad(90)} à ${mad(150)} en 1 à 5 jours.`);
     const dearer = { ...DEFAULT_SETTINGS, zones: DEFAULT_SETTINGS.zones.map((z) => (z.id === "maroc" ? { ...z, price: 200 } : z)) };
     expect(deliverySentence(dearer, "en")).toContain(`${mad(90, "en")} to ${mad(200, "en")}`);
   });

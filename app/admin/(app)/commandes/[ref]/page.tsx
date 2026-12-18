@@ -17,6 +17,7 @@ import { PAY_KIND, PAY_METHOD, type PayKind, type PayMethod } from "@/lib/quotes
 import { supabaseServer } from "@/lib/supabase/server";
 import { ConvertForm } from "./ConvertForm";
 import { OrderForm } from "./OrderForm";
+import { ReceiptsCard } from "./ReceiptsCard";
 import { photoRef } from "@/lib/uploads/photo";
 import { ShopPaymentBar } from "./ShopPayments";
 import { VoidPayment } from "../../orders/[number]/OrderActions";
@@ -37,10 +38,11 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
   // column is not migrated yet), offer nothing rather than a button that cannot work.
   // the money, from the one payments ledger (CON-52, ADR 0020); `paid` beyond the rows was typed
   // by hand before the ledger, with no method or date
-  const [{ data: atelier, error: linkError }, { data: pays }, { data: unrecordedC }] = await Promise.all([
+  const [{ data: atelier, error: linkError }, { data: pays }, { data: unrecordedC }, { data: receipts }] = await Promise.all([
     sb.from("orders").select("number").eq("shop_order_id", o.id).maybeSingle(),
     sb.from("payments").select("id, kind, method, amount_c, received_on, note, voided_at, void_reason").eq("shop_order_id", o.id).order("created_at"),
     sb.rpc("shop_unrecorded_c", { p_shop: o.id }),
+    sb.from("shop_receipts").select("id, path, mime, expected_c, status, reason, created_at, decided_at").eq("shop_order_id", o.id).order("created_at", { ascending: false }),
   ]);
   const unrecorded = Number(unrecordedC ?? 0);
   const leftC = Math.max(o.total_c - o.paid_c, 0);
@@ -105,6 +107,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
         <p>{t("Sous-total {amount}", { amount: formatMAD(o.subtotal_c) })} · {t("Livraison {amount}", { amount: formatMAD(o.delivery_c) })} · <strong>{t("Total {amount}", { amount: formatMAD(o.total_c) })}</strong>{o.deposit_c ? ` · ${t("Acompte {amount}", { amount: formatMAD(o.deposit_c) })}` : ""}</p>
         <p className="meta">{t("Paiement choisi : {method}", { method: PAYMENT_LABEL[o.payment_method] ? t(PAYMENT_LABEL[o.payment_method]) : o.payment_method })}{o.has_estimate ? t(" · Prix estimé : confirmez le prix final au client avant fabrication.") : ""}</p>
       </section>
+      <ReceiptsCard rows={receipts ?? []} leftC={leftC} canDecide={can(me.role, "payments.write") && o.status !== "cancelled" && leftC > 0} today={todayLocal()} />
       <section className="card stack" aria-labelledby="pay-title" id="paiements" data-shop-payments>
         <h2 id="pay-title">{t("Paiements")}</h2>
         <p>

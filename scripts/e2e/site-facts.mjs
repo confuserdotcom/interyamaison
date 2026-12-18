@@ -5,6 +5,7 @@ import { checker, open } from "./browser.mjs";
 
 const [base] = process.argv.slice(2);
 const { check, done } = checker();
+const MAPS = "https://maps.app.goo.gl/GvjZSDx8rQYPTu9d6"; // the atelier's own page, given by the owner (CON-292)
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   for (const lang of ["fr", "en"]) {
@@ -25,6 +26,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const at = `${tag} ${path || "/"}`;
       check(r.logoOk && r.logoH >= 20 && r.logoH <= 42, `${at}: header wordmark shows (${r.logoH}px tall)`);
       check(r.footOk, `${at}: footer shows`);
+      const extra = await b.ev(`[...document.querySelectorAll('.site-footer a')].map(a=>a.href).filter(h=>/^tel:|instagram|facebook|tiktok/.test(h))`);
+      check(extra.length === 0, `${at}: no phone number or social link in the footer (${extra})`);
       check(r.navH < 90, `${at}: header stays on one line (${Math.round(r.navH)}px)`);
       check(!r.overflow, `${at}: no sideways scroll`);
       check(/Interya/.test(r.title) && !/Maison/.test(r.title) && !r.maison, `${at}: says Interya, never Interya Maison`);
@@ -32,16 +35,18 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       check(!r.ld.includes("BAD") && shop && shop.telephone === "+212713520615" && shop.address.streetAddress === "Bd Mbarek Bekkay", `${at}: valid shop structured data`);
       check(!!r.icon, `${at}: favicon declared (${r.icon})`);
       if (path === "/contact") {
+        const own = await b.ev(`[...document.querySelectorAll('main a')].map(a=>a.href)`);
+        check(own.some((h) => h.startsWith("tel:")) && ["instagram", "facebook", "tiktok"].every((s) => own.some((h) => h.includes(s))), `${at}: phone numbers and social pages are here`);
         check(r.wa.length > 0 && r.wa.every((x) => x.startsWith("https://wa.me/212713520615")), `${at}: WhatsApp link to 212713520615`);
         check(r.text.includes("Bd Mbarek Bekkay, Oujda"), `${at}: shows the address`);
         check(lang === "fr" ? r.text.includes("Vendredi : fermé") : r.text.includes("Friday: closed"), `${at}: shows the hours with Friday closed`);
         const maps = await b.ev(`[...document.querySelectorAll('a')].find(a=>a.textContent.includes('Bd Mbarek Bekkay'))?.href`);
-        check(maps && maps.includes("8C6WM3J8%2B3CM"), `${at}: address opens the map at the plus code`);
+        check(maps === MAPS, `${at}: address opens the atelier's Google Maps page`);
       }
       if (path === "/showroom") {
         check(r.text.includes("Bd Mbarek Bekkay, Oujda") && (lang === "fr" ? r.text.includes("10h30") : r.text.includes("10:30")), `${at}: showroom shows address and hours`);
-        const dir = await b.ev(`[...document.querySelectorAll('a.btn')].find(a=>a.href.includes('google.com/maps'))?.href`);
-        check(!!dir, `${at}: directions button`);
+        const dir = await b.ev(`[...document.querySelectorAll('a.btn')].find(a=>a.href==='${MAPS}')?.href`);
+        check(!!dir, `${at}: directions button opens the same page`);
       }
     }
     // favicon file is served

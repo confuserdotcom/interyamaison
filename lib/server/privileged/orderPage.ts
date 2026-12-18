@@ -4,7 +4,9 @@ import { ipHash } from "@/lib/requests/submit";
 import { type AtelierFacts, atelierProgress, orderPageOpen } from "@/lib/shop/atelierProgress";
 import type { CartLine, Totals } from "@/lib/shop/order";
 import { cToDh, orderTotals } from "@/lib/shop/orderMoney";
+import type { PageReceipt } from "@/lib/shop/receipts";
 import type { PaymentId } from "@/lib/shop/settings";
+import { toE164 } from "@/lib/admin/phone";
 import { supabaseService } from "@/lib/supabase/service";
 import { serviceConfigured } from "./configured";
 import { takeRate } from "./rateLimit";
@@ -63,17 +65,20 @@ async function atelierOf(shopId: string): Promise<AtelierFacts | null> {
 }
 
 /** what the order page shows: the order without the client's address, e-mail or phone; amounts in dirhams, as the shop shows them */
-export type PageOrder = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; paid: number; atelier: AtelierFacts | null };
+export type PageOrder = { ref: string; lines: CartLine[]; totals: Totals; payment: PaymentId; name: string; city: string; paid: number; atelier: AtelierFacts | null; /** the last payment receipt the client sent, never its file (CON-298) */ receipt: PageReceipt | null; mailed: boolean };
 
 export async function readOrderForPage(ref: string): Promise<PageOrder | null> {
   if (!serviceConfigured()) return null;
   const { data } = await supabaseService().from("shop_orders")
-    .select("id, ref, lines, subtotal_c, delivery_c, total_c, deposit_c, paid_c, has_estimate, payment_method, customer_name, city, created_at")
+    .select("id, ref, lines, subtotal_c, delivery_c, total_c, deposit_c, paid_c, has_estimate, payment_method, customer_name, city, created_at, email")
     .eq("ref", ref).maybeSingle();
   if (!data) return null;
-  const atelier = await atelierOf(data.id);
+  const [atelier, { data: last }] = await Promise.all([
+    atelierOf(data.id),
+    supabaseService().from("shop_receipts").select("status, reason, created_at").eq("shop_order_id", data.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
   if (!orderPageOpen(data.created_at, atelier)) return null;
-  return { ref: data.ref, lines: data.lines as unknown as CartLine[], totals: orderTotals(data), payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], city: data.city, paid: cToDh(data.paid_c), atelier };
+  return { receipt: last ? { status: last.status as PageReceipt["status"], reason: last.reason, at: last.created_at } : null, mailed: !!data.email, ref: data.ref, lines: data.lines as unknown as CartLine[], totals: orderTotals(data), payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], city: data.city, paid: cToDh(data.paid_c), atelier };
 }
 
 /**
@@ -92,4 +97,17 @@ export async function readCardPayment(ref: string): Promise<CardPayment | null> 
   const atelier = await atelierOf(data.id);
   if (!orderPageOpen(data.created_at, atelier) || (atelier && atelierProgress(atelier).cancelled)) return null;
   return { totalC: data.total_c, depositC: data.deposit_c, paidC: data.paid_c, payment: data.payment_method as PaymentId, name: data.customer_name.split(" ")[0], email: data.email, phone: data.phone };
+}
+
+/**
+ * True when this order exists, can still be shown, and was placed with this phone (CON-297). The
+ * caller counts the try first (orderPageAllowed), and says the same words for a wrong number and a
+ * wrong phone, so neither can be guessed from the answer.
+ */
+export async function orderHasPhone(ref: string, phone: string): Promise<boolean> {
+  if (!serviceConfigured()) return false;
+  const { data } = await supabaseService().from("shop_orders").select("id, phone, created_at").eq("ref", ref).maybeSingle();
+  const asked = toE164(phone);
+  if (!data || !asked || toE164(data.phone) !== asked) return false;
+  return orderPageOpen(data.created_at, await atelierOf(data.id));
 }

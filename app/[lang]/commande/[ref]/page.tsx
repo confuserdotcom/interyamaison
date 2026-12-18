@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Done } from "@/components/shop/Done";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { getBusiness } from "@/lib/businessFacts";
+import { emailSender } from "@/lib/integrations/email";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { shopCopy } from "@/lib/shop/copy";
 import { atelierProgress } from "@/lib/shop/atelierProgress";
@@ -49,7 +50,7 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <Shell lang={lang} path={`/commande/${ref}`} advisor={false}>
       <div className="wrap buy-page">
-        <Done lang={lang} s={s} refId={ref} order={view} progress={progress} cardPay={cardPay} whatsapp={b.whatsapp} back={back} />
+        <Done lang={lang} s={s} refId={ref} order={view} progress={progress} cardPay={cardPay} whatsapp={b.whatsapp} back={back} receipt={o?.receipt ?? null} mailed={!!o?.mailed && !!emailSender()} />
       </div>
     </Shell>
   );

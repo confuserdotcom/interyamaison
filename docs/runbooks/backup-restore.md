@@ -9,7 +9,7 @@ and prove each one by restoring it.
 | What | How | How often | Kept |
 | --- | --- | --- | --- |
 | The database: every table, the staff accounts (`auth`), the file records (`storage`), roles and schema | `scripts/backup/dump.sh` (`supabase db dump`: roles.sql, schema.sql, data.sql, counts.txt) | every night at 02:17 UTC | 30 days |
-| Every Storage file except the 3D rooms (`invoices`, `work`, `request-files`, `products`, `gallery`, …) | `scripts/backup/files.mjs --skip=room-sets` (files, files.txt, manifest.tsv with each file's type) | every night | 30 days |
+| Every Storage file except the 3D rooms (`invoices`, `work`, `request-files`, `receipts`, `products`, `gallery`, …) | `scripts/backup/files.mjs --skip=room-sets` (files, files.txt, manifest.tsv with each file's type) | every night | 30 days |
 
 **Not copied: `room-sets`** (the 3D rooms, 287 MB). They are rebuilt rather than restored: every
 published file is named by its SHA-256 in `lib/roomFiles.json`, `node scripts/rooms/download.mjs`

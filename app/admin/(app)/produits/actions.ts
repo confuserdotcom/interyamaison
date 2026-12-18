@@ -1,43 +1,60 @@
 "use server";
 import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath, updateTag } from "next/cache";
-import { redirect } from "next/navigation";
-import { type ProductValues, formToValues, parseProduct } from "@/lib/admin/productForm";
+import { type ProductValues, parseProduct, toValues } from "@/lib/admin/productForm";
+import { productInput } from "@/lib/admin/productInput";
 import { requireCan } from "@/lib/auth/session";
 import { type Product, SEED_PRODUCTS } from "@/lib/shop/catalog";
 import { hashedName } from "@/lib/shop/images";
+import { type PriceChange, changesKey, priceChanges } from "@/lib/shop/priceChanges";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export type ProductState = { seq: number; values?: ProductValues; errors?: Record<string, string>; error?: string; ok?: string };
+export type ProductReply =
+  | { ok: true; slug: string; version: number; values: ProductValues }
+  /** nothing was saved: these prices would change, and `key` names exactly this list */
+  | { ok: false; confirm: { key: string; changes: PriceChange[] } }
+  | { ok: false; error: string; errors?: Record<string, string> };
 
-export async function saveProduct(prev: ProductState, form: FormData): Promise<ProductState> {
+const STALE = fr("Quelqu’un d’autre a modifié ce produit entre-temps. Rien n’a été enregistré : rechargez la page pour repartir de sa version.");
+
+/**
+ * Saves the product page. A change that moves a price is not saved until the person has seen that
+ * exact list, before and after: the browser sends back the list's key, and the server makes the list
+ * again from what is stored now (CON-170).
+ */
+export async function saveProduct(sent: { id?: string; version?: number; values: ProductValues; confirmed?: string }): Promise<ProductReply> {
   await requireCan("catalogue.write");
-  const seq = prev.seq + 1;
-  const values = formToValues(form);
-  const id = String(form.get("id") ?? "");
-  const version = Number(form.get("version") ?? 0);
-  const r = parseProduct(values);
-  if (!r.ok) return { seq, values, errors: r.errors, error: fr("Corrigez les champs signalés.") };
+  const input = productInput.safeParse(sent);
+  if (!input.success) return { ok: false, error: fr("Page périmée. Rechargez-la.") };
+  const { id, version, values, confirmed } = input.data;
+  const r = parseProduct({ ...values, slug: values.slug.trim().toLowerCase() });
+  if (!r.ok) return { ok: false, errors: r.errors, error: fr("Corrigez les champs signalés.") };
   const sb = await supabaseServer();
-  // pictures waiting in the contact sheet are not in the form: keep them (ADR 0013)
   let product: Product = r.product;
   if (id) {
-    const { data: cur } = await sb.from("products").select("data").eq("id", id).eq("version", version).maybeSingle();
-    const proposed = (cur?.data as unknown as Product | undefined)?.proposed;
-    if (proposed?.length) product = { ...product, proposed };
+    const { data: cur, error } = await sb.from("products").select("data").eq("id", id).eq("version", version ?? 0).maybeSingle();
+    if (error) { console.error("saveProduct read", error.message); return { ok: false, error: fr("Enregistrement impossible. Réessayez.") }; }
+    if (!cur) return { ok: false, error: STALE };
+    const stored = cur.data as unknown as Product;
+    const changes = priceChanges(stored, product);
+    const key = changesKey(changes);
+    if (changes.length && confirmed !== key) return { ok: false, confirm: { key, changes } };
+    // pictures waiting in the contact sheet are not on the page: keep them (ADR 0013)
+    if (stored.proposed?.length) product = { ...product, proposed: stored.proposed };
   }
   const row = { slug: product.slug, category: product.category, position: r.position, active: product.active !== false, featured: !!product.featured, data: product as never };
+  // the version again: someone may have saved since the read above
   const q = id
-    ? sb.from("products").update(row).eq("id", id).eq("version", version).select("id").maybeSingle()
-    : sb.from("products").insert(row).select("id").maybeSingle();
+    ? sb.from("products").update(row).eq("id", id).eq("version", version ?? 0).select("version").maybeSingle()
+    : sb.from("products").insert(row).select("version").maybeSingle();
   const { data, error } = await q;
   if (error) console.error("saveProduct", error.message);
-  if (error) return { seq, values, error: error.code === "23505" ? fr("Cette adresse (slug) existe déjà.") : fr("Enregistrement impossible. Réessayez.") };
-  if (!data) return { seq, values, error: fr("Modifié entre-temps par quelqu'un d'autre. Rechargez la page.") };
+  if (error?.code === "23505") return { ok: false, errors: { slug: fr("Cette adresse existe déjà.") }, error: fr("Corrigez les champs signalés.") };
+  if (error) return { ok: false, error: fr("Enregistrement impossible. Réessayez.") };
+  if (!data) return { ok: false, error: STALE };
   updateTag("shop");
   revalidatePath("/admin/produits");
-  if (!id) redirect(`/admin/produits/${r.product.slug}?ok=1`);
-  return { seq, values, ok: fr("Enregistré. La fiche est à jour sur le site.") };
+  return { ok: true, slug: product.slug, version: data.version, values: toValues(product, r.position) };
 }
 
 /** copies the built-in test catalogue into the database, so the team can edit it */

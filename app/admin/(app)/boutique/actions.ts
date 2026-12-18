@@ -22,6 +22,10 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   const { zones } = read;
   const fragileExtra = num(f.get("fragileExtra"), DEFAULT_SETTINGS.fragileExtra);
   if (!(fragileExtra >= 0)) return { seq, error: fr("Le supplément fragile est un nombre positif ou zéro.") };
+  const D = DEFAULT_SETTINGS.large;
+  const large = { over: num(f.get("largeOver"), D.over), pct: num(f.get("largePct"), D.pct * 100) / 100, overMore: num(f.get("largeOverMore"), D.overMore), pctMore: num(f.get("largePctMore"), D.pctMore * 100) / 100 };
+  if (!(large.over > 0 && large.overMore > large.over)) return { seq, error: fr("Grandes pièces : la deuxième taille doit être plus grande que la première.") };
+  if (![large.pct, large.pctMore].every((x) => x >= 0 && x <= 1)) return { seq, error: fr("Grandes pièces : le supplément est un pourcentage entre 0 et 100.") };
   const depositPct = num(f.get("deposit"), 30) / 100;
   if (!(depositPct >= 0 && depositPct <= 1)) return { seq, error: fr("L’acompte est un pourcentage entre 0 et 100.") };
   // the form sends the choices that are ON; what is stored is what is OFF
@@ -36,7 +40,7 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
   const storedRates = (current?.data as { rates?: unknown } | null)?.rates;
   const data: Omit<ShopSettings, "rates"> & { rates?: ShopSettings["rates"] } = {
     // no stored rates yet: leave the key out, so the site keeps using the defaults and no history row is made for them
-    ...(storedRates !== undefined ? { rates: storedRates as ShopSettings["rates"] } : {}), depositPct, zones, fragileExtra,
+    ...(storedRates !== undefined ? { rates: storedRates as ShopSettings["rates"] } : {}), depositPct, zones, fragileExtra, large,
     payments: Object.fromEntries(paymentIds.map((id) => [id, f.get(`pay_${id}`) === "on"])) as Record<PaymentId, boolean>,
     bank: { holder: str(f.get("holder")), bank: str(f.get("bank")), rib: str(f.get("rib")), iban: str(f.get("iban")), swift: str(f.get("swift")) },
     transfer: { name: str(f.get("tname")), cin: str(f.get("tcin")), city: str(f.get("tcity")) },

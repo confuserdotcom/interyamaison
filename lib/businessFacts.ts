@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { formatPhoneIntl } from "@/lib/admin/phone";
 import { describeWeek, openingHours, validWeek } from "@/lib/admin/week";
-import { BUSINESS, type Business } from "@/lib/business";
+import { BUSINESS, type Business, mapsPage } from "@/lib/business";
 import type { Database } from "@/lib/db/types";
 import { supabasePublic } from "@/lib/supabase/public";
 
@@ -23,7 +23,7 @@ export function rowToBusiness(r: FactsRow): Business {
     geo: r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : BUSINESS.geo,
     hours: week ? { fr: describeWeek(week, "fr"), en: describeWeek(week, "en") } : BUSINESS.hours,
     openingHours: week ? openingHours(week) : BUSINESS.openingHours,
-    mapsUrl: r.maps_url,
+    mapsUrl: mapsPage(r.maps_url),
     facebook: r.facebook ?? BUSINESS.facebook,
     instagram: r.instagram ?? BUSINESS.instagram,
     tiktok: r.tiktok ?? BUSINESS.tiktok,

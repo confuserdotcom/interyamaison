@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
-import { formToValues, parseProduct, toValues } from "@/lib/admin/productForm";
+import { parseProduct, toValues } from "@/lib/admin/productForm";
 import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
 import { SEED_PRODUCTS, categoryIds } from "./catalog";
 import { type CartLine, ORDER_REF, allowedPayments, orderRef, priceLine, totals } from "./order";
@@ -129,8 +129,14 @@ describe("orders", () => {
     const t = totals([line({ unit: 1000, madeToOrder: true })], "oujda", s);
     expect(t.deposit).toBe(300);
     expect(t.balance).toBe(700);
-    expect(allowedPayments(s, true)).not.toContain("cod");
-    expect(allowedPayments(s, false)).toContain("cod");
+    expect(allowedPayments(s, true, "oujda")).not.toContain("cod");
+    expect(allowedPayments(s, false, "oujda")).toContain("cod");
+  });
+  it("takes payment at the showroom for a delivery in Oujda only (CON-291)", () => {
+    for (const custom of [true, false]) {
+      expect(allowedPayments(s, custom, "oujda")).toContain("showroom");
+      for (const z of s.zones.filter((x) => x.id !== "oujda")) expect(allowedPayments(s, custom, z.id), z.id).not.toContain("showroom");
+    }
   });
   it("adds delivery and the glass surcharge outside the hanging zone", () => {
     const glass = [line({ unit: 1000, fragile: true })];
@@ -175,9 +181,7 @@ describe("product form", () => {
     }
   });
   it("reports missing fields", () => {
-    const f = new FormData();
-    f.set("slug", "Bad Slug");
-    const r = parseProduct(formToValues(f));
+    const r = parseProduct({ ...toValues(SEED_PRODUCTS[0]), slug: "Bad Slug", name: "", variants: [], images: "" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(["slug", "name", "variants", "images"]));
   });

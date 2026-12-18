@@ -24,6 +24,7 @@ export { StickyAction } from "./StickyAction";
 export { cardLook, checkLook, chipLook, chipRowLook, dangerLook, fieldLook, legendLook, linkLook, metaLook, primaryLook, quietLook } from "./looks";
 export { ChoiceCards, choiceCardLook, choiceCardWithHintLook, choiceGridLook, type CardChoice } from "./choice-cards";
 export { FormSection, SaveBar } from "./FormSection";
+export { MoneyInput, RowCell, RowTable, SwatchInput, invalidLook, type RowColumn } from "./RowTable";
 export { SubNav, type SubNavItem } from "./SubNav";
 export { openKeys, useListKeys } from "./useListKeys";
 export { OfflineBanner, RecordFact, RecordLayout, WhatsAppIcon, type RecordAction } from "./RecordLayout";

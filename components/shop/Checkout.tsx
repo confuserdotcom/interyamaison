@@ -6,17 +6,18 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
-import { Btn } from "@/components/site/Btn";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { shopCopy } from "@/lib/shop/copy";
+import { PayGuide } from "./PayGuide";
+import { deliveryFor } from "@/lib/shop/delivery";
 import { allowedPayments, mad, totals } from "@/lib/shop/order";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import type { Priced } from "@/lib/shop/pricing";
-import { CartView, LineList, WaLinked, showGone } from "./CartView";
+import { CartView, EmptyOrder, LineList, WaLinked, showGone } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
@@ -51,7 +52,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const sold = useMemo(() => lines.filter((l) => !l.gone), [lines]);
   const gone = lines.length - sold.length;
   const tot = useMemo(() => totals(sold, zone, s), [sold, zone, s]);
-  const allowed = allowedPayments(s, tot.custom);
+  const allowed = allowedPayments(s, tot.custom, zone);
   const [payment, setPayment] = useState<PaymentId>("cod");
   const pay = allowed.includes(payment) ? payment : allowed[0];
   const [busy, setBusy] = useState(false);
@@ -63,21 +64,18 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const router = useRouter();
 
   if (!lines.length) {
-    return (
-      <div className="cart-empty">
-        <p className="h2">{t.cart.empty}</p>
-        <Btn href={`/${lang}/catalogue`}>{t.cart.emptyCta}</Btn>
-      </div>
-    );
+    return <EmptyOrder lang={lang} />;
   }
 
   // the catalogue did not answer: no form to fill in vain, the cart with a "try again" (CON-279)
-  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} unreadable whatsapp={whatsapp} />;
+  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} delivery={s} unreadable whatsapp={whatsapp} />;
 
   // nothing left to order: the cart itself, with what to remove
-  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} />;
+  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} delivery={s} />;
 
   const zoneObj = s.zones.find((z) => z.id === zone)!;
+  // each area's price for these pieces, so the one picked is the one charged (CON-299)
+  const priceAt = (z: ShopSettings["zones"][number]) => deliveryFor(sold, z, s).amount;
   const card = pay === "card";
   const nowAmount = tot.deposit > 0 ? tot.deposit : tot.total;
 
@@ -123,7 +121,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
             {s.zones.map((z) => (
               <label key={z.id} className="pay-card">
                 <input type="radio" name="zone" value={z.id} checked={zone === z.id} onChange={() => setZone(z.id)} />
-                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : z.price ? mad(z.price, lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
+                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : priceAt(z) ? mad(priceAt(z), lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
               </label>
             ))}
           </div>
@@ -133,6 +131,8 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
         <fieldset className="co-block">
           <legend className="co-title"><Wallet {...ic} className="co-title-ic" />{c.pay}</legend>
           {tot.custom && <p className="co-note">{c.codDisabled}</p>}
+          {/* the way chosen went away with the delivery area: said, never swapped in silence (CON-291) */}
+          <p className="co-note" role="status" data-pay-moved={payment === "showroom" && pay !== payment ? pay : undefined}>{payment === "showroom" && pay !== payment ? c.payMoved(t.pay[pay].t) : ""}</p>
           <div className="pay-cards pay-cards--side">
             {paymentIds.filter((id) => s.payments[id]).map((id) => {
               const ok = allowed.includes(id);
@@ -140,11 +140,12 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
               return (
                 <label key={id} className="pay-card" data-off={!ok || undefined} data-pay={id}>
                   <input type="radio" name="payment" value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
-                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{t.pay[id].d}</i></span>
+                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{id === "showroom" && !ok ? c.showroomOff : t.pay[id].d}</i></span>
                 </label>
               );
             })}
           </div>
+          <PayGuide id={pay} lang={lang} open={false} facts={{ amount: mad(nowAmount, lang), callbackHours: s.promise.callbackHours }} />
           {card && (
             <section className="co-card" aria-labelledby="co-card-h" data-card-step>
               <h3 id="co-card-h" className="co-card-title"><Lock {...ic} className="inline-ic" /> {c.card.title}</h3>
@@ -179,6 +180,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
             </>
           )}
         </dl>
+        {!!tot.large && <p className="sum-note" data-large={tot.large}>{t.cart.large(s.large.over, mad(tot.large, lang))}</p>}
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
         {shownErr && (
           <p className="form-error" role="alert"><WaLinked text={serverErr.rate ? c.errors.rate : serverErr.gone ? c.errors.gone : serverErr.lines ? c.errors.lines : serverErr.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>

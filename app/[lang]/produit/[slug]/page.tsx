@@ -83,6 +83,7 @@ export default async function Page({ params }: Props) {
     { name: p.name, path: `${home}/produit/${p.slug}` },
   ]);
 
+  const pct = (n: number) => Math.round(n * 1000) / 10;
   return (
     <Shell lang={lang} path={`/produit/${p.slug}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(ld) }} />
@@ -99,7 +100,7 @@ export default async function Page({ params }: Props) {
             <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />
             <p className="product-kind">{p.kind[lang]}{p.collection ? `, ${p.collection[lang]}` : ""}</p>
           </header>
-          <BuyBox p={p} lang={lang} whatsapp={wa} />
+          <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} />
         </div>
       </div>
 
@@ -145,6 +146,7 @@ export default async function Page({ params }: Props) {
               <summary>{t.product.tabs.delivery}</summary>
               <p>{t.product.lead(p.leadDays[0], p.leadDays[1])}.</p>
               <ul>{settings.zones.map((z) => <li key={z.id}>{z.name[lang]} — {z.id === "abroad" ? t.cart.quoted : z.price ? mad(z.price, lang) : t.cart.free}</li>)}</ul>
+              {settings.large.pct > 0 && p.category !== "papier-peint" && <p className="note">{t.product.largeRule(settings.large.over, pct(settings.large.pct), settings.large.overMore, pct(settings.large.pctMore))}</p>}
               {p.fragile && <p className="note">{lang === "fr" ? `Verre : emballage renforcé, +${mad(settings.fragileExtra)} hors Oujda.` : `Glass: reinforced packing, +${mad(settings.fragileExtra, lang)} outside Oujda.`}</p>}
             </details>
             <details>

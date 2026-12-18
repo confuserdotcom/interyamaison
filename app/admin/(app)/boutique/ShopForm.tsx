@@ -97,6 +97,16 @@ export function ShopForm({ s }: { s: ShopSettings }) {
         <FormField label={t("Supplément verre hors zone de pose (DH)")} hint={t("Ajouté à la livraison d'une pièce en verre hors des villes où l'atelier pose : emballage renforcé.")} className="sm:max-w-60">
           <input name="fragileExtra" type="number" inputMode="numeric" defaultValue={s.fragileExtra} className={fieldLook} />
         </FormField>
+        <fieldset className="flex flex-col gap-3" data-large-rule>
+          <legend className={legend}>{t("Grandes pièces")}</legend>
+          <p className="text-sm text-[var(--color-text-secondary)]">{t("Ajouté à la livraison selon le plus grand côté, dans toutes les zones, Oujda compris. Le papier peint n’est jamais concerné. Une grande pièce en verre paie le plus élevé de ce supplément et du supplément verre, jamais les deux. 0 % : pas de supplément.")}</p>
+          <div className={pair}>
+            <FormField label={t("Au-dessus de (cm)")}><input name="largeOver" type="number" inputMode="numeric" min={1} defaultValue={s.large.over} className={fieldLook} /></FormField>
+            <FormField label={t("En plus (% du prix)")}><input name="largePct" type="number" inputMode="decimal" min={0} max={100} step="0.5" defaultValue={Math.round(s.large.pct * 1000) / 10} className={fieldLook} /></FormField>
+            <FormField label={t("Très grande, au-dessus de (cm)")}><input name="largeOverMore" type="number" inputMode="numeric" min={1} defaultValue={s.large.overMore} className={fieldLook} /></FormField>
+            <FormField label={t("En plus, très grande (% du prix)")}><input name="largePctMore" type="number" inputMode="decimal" min={0} max={100} step="0.5" defaultValue={Math.round(s.large.pctMore * 1000) / 10} className={fieldLook} /></FormField>
+          </div>
+        </fieldset>
       </Section>
 
       <Section title={t("Promesses affichées")} hint={t("Écrites sur le site, à côté du bouton de commande.")}>

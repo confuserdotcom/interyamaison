@@ -21,7 +21,7 @@ export type QA = { q: string; a: string };
 /** a price that never breaks between the number and "DH" at the end of a line */
 const mad = (n: number, lang = "fr") => madRaw(n, lang).replace(/ DH$/, "\u00a0DH");
 type L<T> = Record<Locale, T>;
-type Settings = Pick<ShopSettings, "zones" | "depositPct">;
+type Settings = Pick<ShopSettings, "large" | "zones" | "depositPct">;
 
 /** the facts a category page states: how many pieces, the cheapest, how long they take */
 export type CategoryFacts = { count: number; from: number | null; lead: [number, number] | null };
@@ -42,10 +42,12 @@ const span = ([a, b]: [number, number], lang: Locale) => (a === b ? `${a}` : lan
 export function deliverySentence(s: Settings, lang: Locale): string {
   const home = s.zones.find((z) => z.id === "oujda");
   const rest = s.zones.filter((z) => z.id !== "oujda" && z.id !== "abroad" && z.price > 0);
+  // a large piece pays for its delivery everywhere, so "free" says up to which size (CON-299)
+  const upTo = s.large.pct > 0 ? (lang === "fr" ? ` jusqu’à ${s.large.over} cm` : ` up to ${s.large.over} cm`) : "";
   const homeText = home
     ? lang === "fr"
-      ? `${home.hanging ? "Livré et posé" : "Livré"} ${home.price ? `pour ${mad(home.price)}` : "gratuitement"} à Oujda`
-      : `${home.hanging ? "Delivered and hung" : "Delivered"} ${home.price ? `for ${mad(home.price, "en")}` : "free"} in Oujda`
+      ? `${home.hanging ? "Livré et posé" : "Livré"} ${home.price ? `pour ${mad(home.price)}` : `gratuitement${upTo}`} à Oujda`
+      : `${home.hanging ? "Delivered and hung" : "Delivered"} ${home.price ? `for ${mad(home.price, "en")}` : `free${upTo}`} in Oujda`
     : "";
   if (!rest.length) return `${homeText}.`;
   const prices = rest.map((z) => z.price);
@@ -79,7 +81,7 @@ const CAT: Record<CategoryId, L<CatCopy>> = {
     },
     en: {
       title: "Made-to-measure mirrors in Oujda, Morocco | Interya",
-      description: "Mirrors cut, framed and hung by our Oujda atelier: organic, round, LED backlit, made to your size. Delivered across Morocco, hung free in Oujda.",
+      description: "Mirrors cut, framed and hung by our Oujda atelier: organic, round, LED backlit, made to your size. Delivered across Morocco and hung in Oujda.",
       what: "Our mirrors are cut, bevelled and framed in the Oujda atelier: organic shapes, rounds, LED backlit or full length.",
       piece: "a made-to-measure mirror",
       qa: { q: "Can you make a mirror to my exact size?", a: "Yes. Enter the width and height to the centimetre in the 3D configurator, or send a photo of the wall: the atelier cuts the glass to your size and gives you the price before you order." },
@@ -111,7 +113,7 @@ const CAT: Record<CategoryId, L<CatCopy>> = {
     },
     en: {
       title: "Wood slat walls and screens, made in Oujda | Interya",
-      description: "Wood slat walls, screens and cut panels to dress a wall, made to measure in our Oujda atelier. Delivered across Morocco, fitted free in Oujda.",
+      description: "Wood slat walls, screens and cut panels to dress a wall, made to measure in our Oujda atelier. Delivered across Morocco, fitted in Oujda.",
       what: "Our wood walls are made in the Oujda atelier: slats, screens and cut panels, to the size of your wall.",
       piece: "a wood slat wall",
       qa: { q: "Can you fit the slats to my wall?", a: "Yes. Enter the wall’s width and height in the configurator: the atelier cuts each slat to length and gives you the price of the whole wall." },

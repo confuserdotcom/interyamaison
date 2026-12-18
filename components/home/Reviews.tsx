@@ -1,7 +1,9 @@
+import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
+import { CardRow } from "./CardRow";
 import { pages } from "@/lib/pages";
 import type { OwnReviews } from "@/lib/publicReviews";
-import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, REVIEWS } from "@/lib/reviews";
+import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, type Message, REVIEWS, type Said } from "@/lib/reviews";
 import type { Review as ShopReview } from "@/lib/shop/data";
 import { shopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
@@ -18,6 +20,8 @@ type Quote = {
   by: string[];
   stars?: number;
   reply?: string | null;
+  /** the conversation around a message: what Interya asked and answered, the picture the client sent */
+  chat?: Pick<Message, "asked" | "reply" | "photo">;
 };
 
 const ONE = (lang: Locale) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -45,13 +49,20 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
       tr: r.lang !== lang ? { text: lang === "fr" ? r.fr : r.en, note: h.reviewsTranslated } : undefined,
     })),
     ...MESSAGES.map((m) => ({
-      from: "message" as const, key: `m-${m.text}`, text: m.text, lang: m.lang, by: [h.messagesBy],
+      from: "message" as const, key: `m-${m.text}`, text: m.text, lang: m.lang, by: [h.messagesBy], chat: { asked: m.asked, reply: m.reply, photo: m.photo },
       tr: m.lang !== lang ? { text: lang === "fr" ? m.fr : m.en, note: h.reviewsFrom[m.lang] } : undefined,
     })),
   ];
   const items: Quote[] = real.length
     ? real
     : reviews.map((r) => ({ from: "sample" as const, key: `s-${r.author}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating }));
+  // what Interya wrote: its own bubble, on the other side, said in the page's language under it
+  const ours = (s: Said | undefined) => s && (
+    <p className="chat-ours">
+      <span className="sr-only">Interya : </span><span className="chat-bubble" lang={s.lang}>{s.text}</span>
+      {s.lang !== lang && <small>{lang === "fr" ? s.fr : s.en}</small>}
+    </p>
+  );
   const score = ONE(lang).format(GOOGLE.rating);
   return (
     <section className="home-reviews" aria-labelledby="reviews-h">
@@ -63,12 +74,15 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
           {own.count > 0 && <span data-own-reviews={own.count}> · {h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</span>}
         </p>
       </div>
-      <div className="wrap home-reviews-grid">
+      <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext}>
         {items.map((r) => (
           <figure key={r.key} className="home-quote" data-quote={r.from}>
             <div>
+              {ours(r.chat?.asked)}
+              {r.chat?.photo && <Pic className="chat-photo" src={r.chat.photo.src} alt={r.chat.photo[lang]} w={r.chat.photo.w} h={r.chat.photo.h} sizes="260px" bg={r.chat.photo.bg} />}
               <blockquote lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined}>{r.text}</blockquote>
               {r.tr && <p className="home-quote-tr">{quote(r.tr.text)}<span>{r.tr.note}</span></p>}
+              {ours(r.chat?.reply)}
               {r.reply && <p className="home-quote-reply" data-quote-reply><span>{h.ownReply}</span>{r.reply}</p>}
             </div>
             <figcaption>
@@ -77,7 +91,7 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
             </figcaption>
           </figure>
         ))}
-      </div>
+      </CardRow>
       <p className="wrap home-reviews-links">
         <a className="link link--tap" href={GOOGLE.url} target="_blank" rel="noopener noreferrer">{h.reviewsAll}</a>
         <a className="link link--tap" href={INSTAGRAM_HIGHLIGHT.url} target="_blank" rel="noopener noreferrer">{h.messagesAll}</a>
