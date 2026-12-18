@@ -14,6 +14,9 @@ import { type Configuration, allConfigurations, ruleErrors } from "./rules";
  * - A configuration no allowed way of buying reaches (ADR 0014) is not asked for.
  * - A picture covers a configuration when every value it shows is the one chosen (ADR 0013's
  *   matching rule), so a packshot showing only the finish covers every size.
+ *
+ * The admin's product page asks a simpler question, in lib/admin/photoCoverage.ts: which looks
+ * have a picture of their own, whatever its shot, as the client's gallery sees it.
  */
 
 /** past this many missing pictures, the list stops and says how many more there are */

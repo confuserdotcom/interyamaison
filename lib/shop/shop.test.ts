@@ -181,7 +181,7 @@ describe("product form", () => {
     }
   });
   it("reports missing fields", () => {
-    const r = parseProduct({ ...toValues(SEED_PRODUCTS[0]), slug: "Bad Slug", name: "", variants: [], images: "" });
+    const r = parseProduct({ ...toValues(SEED_PRODUCTS[0]), slug: "Bad Slug", name: "", variants: [], images: [] });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(["slug", "name", "variants", "images"]));
   });

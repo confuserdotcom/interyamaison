@@ -30,7 +30,10 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 ## Photos
 
 **I want to add or replace a product's photos.**
-- *Admin › Produits*, open the product, upload. The first picture is the main one. [ADDING.md](catalogue/ADDING.md)
+- *Admin › Produits*, open the product, upload. The first picture is the main one; on each picture, pick what it shows. [ADDING.md](catalogue/ADDING.md)
+
+**I want to know which looks still need a photo.**
+- *Admin › Produits*, open the product: **Une photo pour chaque aspect**, under the photos. **Exporter la liste** gives the ones to photograph. [ADDING.md](catalogue/ADDING.md), "Pictures for a configuration"
 
 **I want AI pictures of a product in the house style.**
 - *Admin › Produits › Studio photo*: plan, generate, keep or set aside, approve onto the product. Needs an image key (next part). [ai.md](ai.md), [shop-setup.md](shop-setup.md), "Photo studio prompts"

@@ -13,7 +13,7 @@ export async function generateMetadata() {
 
 const EMPTY: ProductValues = {
   slug: "", name: "", category: "miroirs", kind_fr: "", kind_en: "", collection_fr: "", collection_en: "", description_fr: "", description_en: "",
-  materials: [], variants: [{ id: "", fr: "", en: "", price: "", dimsFr: "", dimsEn: "" }], finishes: [], options: [], rules: [], images: "", lead_min: "5", lead_max: "8",
+  materials: [], variants: [{ id: "", fr: "", en: "", price: "", dimsFr: "", dimsEn: "" }], finishes: [], options: [], rules: [], images: [], lead_min: "5", lead_max: "8",
   made_to_order: true, fragile: false, featured: false, active: true, rooms: [], position: "100", config_type: "", config_query: "",
 };
 
