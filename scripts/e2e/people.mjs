@@ -114,18 +114,19 @@ check(await b.ev(`${second}.querySelector('input[name=front]').checked`), "the s
 // through their eyes: the camera leaves the room view, and comes back
 const before = await shot("two-people");
 check(await clickEl(chipIn("fieldset.people", "Voir avec ses yeux")), "the eye view toggle can be clicked");
-await sleep(reduce ? 400 : 1600);
+// until the camera has arrived, however slowly this machine draws (a fixed 1.6 s was too short on CI, CON-281)
+await b.still({ max: 60000 });
 const eyes = await shot("eye-view");
 check(differ(before, eyes) > 12, `the view moves to the person's eyes (picture changes by ${differ(before, eyes).toFixed(1)})`);
 check(await b.ev(`!!${backBtn}`), "the back button shows in the eye view");
 // the sentence for whoever is in front matches what they see: change their height and the view follows
 await b.ev(`${second}.querySelector('input[type=range]').focus()`);
 for (let i = 0; i < 20; i++) await key("ArrowLeft", "ArrowLeft");
-await sleep(reduce ? 400 : 1200);
+await b.still({ max: 60000 });
 const lower = await shot("eye-view-lower");
 check(differ(eyes, lower) > 2, `a shorter person sees from lower down (${differ(eyes, lower).toFixed(1)})`);
 check(await clickEl(backBtn, false), "the back button can be clicked");
-await sleep(reduce ? 400 : 1600);
+await b.still({ max: 60000 });
 const home = await shot("eye-home");
 check(differ(before, home) < differ(before, eyes) / 3, `back to the room view (${differ(before, home).toFixed(1)} from before)`);
 check(!(await checked(chipIn("fieldset.people", "Voir avec ses yeux"))), "the eye view toggle is off again");

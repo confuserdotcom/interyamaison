@@ -95,7 +95,8 @@ if (name) {
   if (!keep) rmSync(file); else execFileSync("mv", [file, join(dir, "with-strip.jpg")]);
 }
 
-await sleep(800);
+// until the view has drawn itself again after the export (a fixed 0.8 s was too short on CI, CON-281)
+await b.still({ max: 60000 });
 const after = await screen();
 check(after.size === before.size, `the view keeps its size on the page (${before.size} to ${after.size})`);
 check(differ(before, after) < 2, `the view on screen is the same before and after (${differ(before, after).toFixed(2)})`);
