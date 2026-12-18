@@ -3,9 +3,11 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/ui";
 import { metaLook } from "@/components/admin/ui/looks";
 import { ARTICLES, TOPICS } from "@/lib/admin/help/articles";
+import { parseOnboarding } from "@/lib/admin/guide";
 import { articlesFor } from "@/lib/admin/help/find";
 import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
+import { supabaseServer } from "@/lib/supabase/server";
 import { HelpTools } from "./HelpTools";
 
 export async function generateMetadata() {
@@ -19,10 +21,12 @@ export default async function HelpPage() {
   const me = await requireCan("team");
   const lang = t.lang;
   const mine = new Set(articlesFor(me.role).map((a) => a.id));
+  const { data: prefRow } = await (await supabaseServer()).from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle();
+  const guideHidden = parseOnboarding((prefRow as { onboarding?: unknown } | null)?.onboarding).guideHidden;
   return (
     <>
       <PageHeader title={t("Aide")} subtitle={t("Des fiches courtes, étape par étape, avec un lien vers la page où chaque étape se fait.")} lang={lang} />
-      <HelpTools />
+      <HelpTools guideHidden={guideHidden} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2" data-help-topics>
         {TOPICS.map((topic) => {
           const items = ARTICLES.filter((a) => a.topic === topic.id && mine.has(a.id));
