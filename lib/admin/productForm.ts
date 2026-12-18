@@ -1,18 +1,18 @@
 import { fr } from "@/lib/admin/i18n/core";
 import { type CategoryId, type ConfigType, type Img, type OptionGroup, type Product, categoryIds, configTypes } from "@/lib/shop/catalog";
 import { unseenInStudio } from "@/lib/shop/choices";
-import { checkRules, rulesToText, textToRules } from "@/lib/shop/rules";
+import { faultText, ruleFaults } from "@/lib/shop/rules";
 import { IMG_SOURCES, checkImages, imgShows, showsToText, textToShows } from "@/lib/shop/images";
 import { roomSlugs } from "@/lib/roomPages";
-import { type ChoiceRow, type Fault, type GroupRow, type PairRow, type SizeRow, finishRow, groupRow, readFinishes, readGroups, readMaterials, readSizes, sizeRows } from "./productRows";
+import { type ChoiceRow, type Fault, type GroupRow, type PairRow, type RuleRow, type SizeRow, finishRow, groupRow, readFinishes, readGroups, readMaterials, readRules, readSizes, ruleRow, sizeRows } from "./productRows";
 
 /**
  * What the product page edits. Sizes, finishes, options and materials are rows of fields (CON-170).
- * Rules and pictures are still one line per item, fields split by " | ", until their own editors land.
+ * Rules are sentences of picked choices. Pictures are still one line each, fields split by " | ", until their editor lands.
  */
 export type ProductValues = {
   slug: string; name: string; category: string; kind_fr: string; kind_en: string; collection_fr: string; collection_en: string;
-  description_fr: string; description_en: string; materials: PairRow[]; variants: SizeRow[]; finishes: ChoiceRow[]; options: GroupRow[]; rules: string; images: string;
+  description_fr: string; description_en: string; materials: PairRow[]; variants: SizeRow[]; finishes: ChoiceRow[]; options: GroupRow[]; rules: RuleRow[]; images: string;
   lead_min: string; lead_max: string; made_to_order: boolean; fragile: boolean; featured: boolean; active: boolean;
   rooms: string[]; position: string; config_type: string; config_query: string;
 };
@@ -64,7 +64,7 @@ export function toValues(p: Product, position = 100): ProductValues {
     variants: sizeRows(p),
     finishes: (p.finishes ?? []).map(finishRow),
     options: (p.options ?? []).map(groupRow),
-    rules: rulesToText(p.rules),
+    rules: (p.rules ?? []).map(ruleRow),
     images: p.images.map(imageToLine).join("\n"),
     lead_min: String(p.leadDays[0]), lead_max: String(p.leadDays[1]),
     made_to_order: p.madeToOrder, fragile: !!p.fragile, featured: !!p.featured, active: p.active !== false,
@@ -91,11 +91,15 @@ export function parseProduct(v: ProductValues): Parsed {
   const rowsOk = !Object.keys(e).some((k) => /^(variants|finishes|options)/.test(k));
 
   // ADR 0014: which options go together, checked against this product's own sizes, finishes and options
-  const rules = textToRules(v.rules ?? "");
-  if (rules.error) e.rules = rules.error;
-  else if (rowsOk) {
-    const problems = checkRules({ variants, finishes, options, rules: rules.rules });
-    if (problems.length) e.rules = problems.join(" ");
+  const ruleFault: Fault = (path, message) => { fault(path, message); rulesOk = false; };
+  let rulesOk = true;
+  const { rules, at } = readRules(v.rules ?? [], ruleFault);
+  if (rowsOk && rulesOk) {
+    // a fault of one rule goes on its card, one of the whole set under the list
+    for (const f of ruleFaults({ variants, finishes, options, rules })) {
+      const path = f.rule === undefined ? "rules" : `rules.${at[f.rule]}`;
+      e[path] = e[path] ? `${e[path]} ${faultText(f)}` : faultText(f);
+    }
   }
 
   const read = lines(v.images).map((l) => lineToImage(l, v.name));
@@ -122,7 +126,7 @@ export function parseProduct(v: ProductValues): Parsed {
     product: {
       slug: v.slug, category: v.category as CategoryId, name: v.name.trim(), kind: { fr: v.kind_fr.trim(), en: v.kind_en.trim() },
       ...(v.collection_fr.trim() ? { collection: { fr: v.collection_fr.trim(), en: v.collection_en.trim() || v.collection_fr.trim() } } : {}),
-      variants, ...(finishes.length ? { finishes } : {}), ...(options.length ? { options } : {}), ...(rules.rules.length ? { rules: rules.rules } : {}), images, description: { fr: v.description_fr.trim(), en: v.description_en.trim() },
+      variants, ...(finishes.length ? { finishes } : {}), ...(options.length ? { options } : {}), ...(rules.length ? { rules } : {}), images, description: { fr: v.description_fr.trim(), en: v.description_en.trim() },
       materials, leadDays: lead, madeToOrder: v.made_to_order, ...(config ? { config } : {}), rooms,
       featured: v.featured, fragile: v.fragile, active: v.active,
     },

@@ -112,40 +112,77 @@ export function allConfigurations(p: Pick<Product, "variants" | "finishes" | "op
 }
 
 /**
+ * What is wrong with a product's rules, as facts: `rule` is the rule's place in `p.rules`, absent
+ * when the fault is the whole set's. The admin page words them with the product's own names
+ * (CON-170); `checkRules` words them in French with the codes, for the sheets.
+ */
+export type RuleFault =
+  | { rule: number; kind: "unknown-key"; key: string; keys: string[] }
+  | { rule: number; kind: "unknown-value"; key: string; value: string; side: "if" | "not"; values: string[] }
+  | { rule: number; kind: "no-if" | "no-not" | "no-why" }
+  | { rule: number; kind: "both-sides"; key: string }
+  | { rule?: undefined; kind: "opening" | "too-many" }
+  | { rule?: undefined; kind: "never"; key: string; value: string };
+
+export function ruleFaults(p: Ruled): RuleFault[] {
+  const rules = p.rules ?? [];
+  if (!rules.length) return [];
+  const faults: RuleFault[] = [];
+  const keys = ruleKeys(p);
+  rules.forEach((r, rule) => {
+    const names = (side: Record<string, string | string[]>, which: "if" | "not") => {
+      for (const [key, vs] of Object.entries(side)) {
+        const known = keys.get(key);
+        if (!known) { faults.push({ rule, kind: "unknown-key", key, keys: [...keys.keys()] }); continue; }
+        for (const value of [vs].flat()) if (!known.includes(value)) faults.push({ rule, kind: "unknown-value", key, value, side: which, values: known });
+      }
+    };
+    if (!Object.keys(r.if).length) faults.push({ rule, kind: "no-if" });
+    if (!Object.values(r.not).flat().length) faults.push({ rule, kind: "no-not" });
+    names(r.if, "if");
+    names(r.not, "not");
+    for (const key of Object.keys(r.not)) if (key in r.if) faults.push({ rule, kind: "both-sides", key });
+    if (!r.why.fr.trim() || !r.why.en.trim()) faults.push({ rule, kind: "no-why" });
+  });
+  if (faults.length) return faults;
+  if (ruleErrors(p, openingConfiguration(p)).length) faults.push({ kind: "opening" });
+  const all = allConfigurations(p);
+  if (!all) return [...faults, { kind: "too-many" }];
+  const allowed = all.filter((c) => !ruleErrors(p, c).length);
+  for (const [key, vs] of keys)
+    for (const value of vs)
+      if (!allowed.some((c) => valueAt(c, key) === value)) faults.push({ kind: "never", key, value });
+  return faults;
+}
+
+/** one fault in French with the codes, as the sheets and `npm run catalogue:check` say it */
+export function faultText(f: RuleFault): string {
+  const n = f.rule === undefined ? "" : `Règle ${f.rule + 1} : `;
+  switch (f.kind) {
+    case "unknown-key": return `${n}« ${f.key} » n’est pas un choix de ce produit (${f.keys.join(", ")}).`;
+    case "unknown-value": return `${n}« ${f.key}=${f.value} » ${f.side === "if" ? "dans « si »" : "dans « alors pas »"}, ce produit n’a pas cette valeur (${f.values.join(", ")}).`;
+    case "no-if": return `${n}dites quand elle s’applique (« si … »).`;
+    case "no-not": return `${n}dites ce qui n’est pas possible (« alors pas … »).`;
+    case "both-sides": return `${n}« ${f.key} » est à la fois dans « si » et dans « alors pas ».`;
+    case "no-why": return `${n}la raison, en français et en anglais (le client la lit).`;
+    case "opening": return "Le choix proposé à l’ouverture (première taille, première finition, premier choix de chaque option) est interdit par une règle : changez l’ordre ou la règle.";
+    case "too-many": return `Trop de combinaisons pour vérifier les règles (plus de ${CHECK_CAP}) : séparez ce produit en plusieurs.`;
+    case "never": return `« ${f.key}=${f.value} » ne peut jamais être choisi : les règles l’interdisent avec tout le reste.`;
+  }
+}
+
+/**
  * What is wrong with a product's rules, in French for the admin and the sheets. Empty when
  * nothing is. Run on save, by `npm run catalogue:check`, and on every seed product in CI.
  */
 export function checkRules(p: Ruled): string[] {
-  const rules = p.rules ?? [];
-  if (!rules.length) return [];
-  const errors: string[] = [];
-  const keys = ruleKeys(p);
-  rules.forEach((r, i) => {
-    const n = `Règle ${i + 1}`;
-    const names = (side: Record<string, string | string[]>, what: string) => {
-      for (const [k, vs] of Object.entries(side)) {
-        const known = keys.get(k);
-        if (!known) { errors.push(`${n} : « ${k} » n’est pas un choix de ce produit (${[...keys.keys()].join(", ")}).`); continue; }
-        for (const v of [vs].flat()) if (!known.includes(v)) errors.push(`${n} : « ${k}=${v} » ${what}, ce produit n’a pas cette valeur (${known.join(", ")}).`);
-      }
-    };
-    if (!Object.keys(r.if).length) errors.push(`${n} : dites quand elle s’applique (« si … »).`);
-    if (!Object.values(r.not).flat().length) errors.push(`${n} : dites ce qui n’est pas possible (« alors pas … »).`);
-    names(r.if, "dans « si »");
-    names(r.not, "dans « alors pas »");
-    for (const k of Object.keys(r.not)) if (k in r.if) errors.push(`${n} : « ${k} » est à la fois dans « si » et dans « alors pas ».`);
-    if (!r.why.fr.trim() || !r.why.en.trim()) errors.push(`${n} : la raison, en français et en anglais (le client la lit).`);
-  });
-  if (errors.length) return errors;
-  const open = openingConfiguration(p);
-  if (ruleErrors(p, open).length) errors.push("Le choix proposé à l’ouverture (première taille, première finition, premier choix de chaque option) est interdit par une règle : changez l’ordre ou la règle.");
+  return ruleFaults(p).map(faultText);
+}
+
+/** how many of the product's configurations one rule takes away, out of how many; null past the cap */
+export function ruleReach(p: Pick<Product, "variants" | "finishes" | "options">, r: OptionRule): { removed: number; of: number } | null {
   const all = allConfigurations(p);
-  if (!all) return [...errors, `Trop de combinaisons pour vérifier les règles (plus de ${CHECK_CAP}) : séparez ce produit en plusieurs.`];
-  const allowed = all.filter((c) => !ruleErrors(p, c).length);
-  for (const [k, vs] of keys)
-    for (const v of vs)
-      if (!allowed.some((c) => valueAt(c, k) === v)) errors.push(`« ${k}=${v} » ne peut jamais être choisi : les règles l’interdisent avec tout le reste.`);
-  return errors;
+  return all && { removed: all.filter((c) => ruleErrors({ rules: [r] }, c).length).length, of: all.length };
 }
 
 /**

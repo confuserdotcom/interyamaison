@@ -1,11 +1,11 @@
 import { fr } from "@/lib/admin/i18n/core";
-import type { Finish, OptionGroup, OptionValue, Product, Variant } from "@/lib/shop/catalog";
+import type { Finish, OptionGroup, OptionRule, OptionValue, Product, Variant } from "@/lib/shop/catalog";
 import { checkOptions } from "@/lib/shop/choices";
 import { variantSize } from "@/lib/shop/pricing";
 import { codeFrom, readDirhams } from "./codes";
 
 /**
- * A product's sizes, finishes, options and materials as rows of fields (CON-170). They replace the
+ * A product's sizes, finishes, options, rules and materials as rows of fields (CON-170). They replace the
  * "id | libellé FR | libellé EN | prix" lines of text. A row's code (`id`) is never typed: a stored row
  * keeps the one it has, since orders, pictures and rules name it, and a new row gets one from its name.
  * Amounts stay text until they are read, so a half-typed price is never turned into another number.
@@ -18,6 +18,10 @@ export type SizeRow = Keyed & { id: string; fr: string; en: string; price: strin
 export type ChoiceRow = Keyed & { id: string; fr: string; en: string; swatch: string; delta: string; studio?: string | null };
 export type GroupRow = Keyed & { id: string; fr: string; en: string; studio: string; looks: boolean; values: ChoiceRow[] };
 export type PairRow = Keyed & { fr: string; en: string };
+/** one choice a rule names: `k` is "size", "finish" or an option's code, `v` a value's code; "" not picked yet */
+export type RulePair = { k: string; v: string };
+/** ADR 0014 as a sentence: when every `when` is chosen, none of the `not` may be; the reason is what the client reads */
+export type RuleRow = Keyed & { when: RulePair[]; not: RulePair[]; fr: string; en: string };
 
 /** where a problem is: "variants.2.price", "options.0.values.1.fr", or a whole list: "variants" */
 export type Fault = (path: string, message: string) => void;
@@ -36,6 +40,9 @@ export const groupRow = (g: OptionGroup): GroupRow => ({
   id: g.id, fr: g.label.fr, en: g.label.en, studio: g.studio ?? "", looks: g.looks !== false,
   values: g.values.map((v) => ({ id: v.id, fr: v.label.fr, en: v.label.en, swatch: v.swatch ?? "", delta: text(v.delta), ...(v.studio !== undefined ? { studio: v.studio } : {}) })),
 });
+
+const pairsOf = (m: Record<string, string | string[]>): RulePair[] => Object.entries(m).flatMap(([k, vs]) => [vs].flat().map((v) => ({ k, v })));
+export const ruleRow = (r: OptionRule): RuleRow => ({ when: pairsOf(r.if), not: pairsOf(r.not), fr: r.why.fr, en: r.why.en });
 
 // ---------------------------------------------------------------- typing a size
 
@@ -93,6 +100,7 @@ const EXTRA = fr("Un montant en dirhams entiers, 0 ou plus.");
 /** a row nobody filled in: left out, not refused */
 const blankSize = (r: SizeRow) => !r.id && !r.fr.trim() && !r.price.trim();
 const blankChoice = (r: ChoiceRow) => !r.id && !r.fr.trim() && !r.en.trim() && !r.delta.trim();
+const blankGroup = (g: GroupRow) => !g.id && !g.fr.trim() && !g.en.trim() && g.values.every(blankChoice);
 
 /** rows kept, each with the place it had on the page, so a message lands on the right line */
 const kept = <R,>(rows: R[], blank: (r: R) => boolean) => rows.map((row, at) => ({ row, at })).filter((x) => !blank(x.row));
@@ -135,7 +143,7 @@ export function readFinishes(rows: ChoiceRow[], fault: Fault): Finish[] {
 }
 
 export function readGroups(rows: GroupRow[], fault: Fault): OptionGroup[] {
-  const list = kept(rows, (g) => !g.id && !g.fr.trim() && !g.en.trim() && g.values.every(blankChoice));
+  const list = kept(rows, blankGroup);
   const faults: string[] = [];
   const note: Fault = (path, message) => { faults.push(path); fault(path, message); };
   // "size" and "finish" are the product's own: an option called "Size" gets size-2
@@ -160,3 +168,59 @@ export function readGroups(rows: GroupRow[], fault: Fault): OptionGroup[] {
 
 export const readMaterials = (rows: PairRow[]): Product["materials"] =>
   rows.filter((m) => m.fr.trim() || m.en.trim()).map((m) => ({ fr: m.fr.trim() || m.en.trim(), en: m.en.trim() || m.fr.trim() }));
+
+/** each row's code as the save will give it, in the rows' order; "" for a row left blank, which is not saved */
+function codeList<R extends { id: string; fr: string }>(rows: R[], blank: (r: R) => boolean, spare: string, reserved: string[] = []): string[] {
+  const list = kept(rows, blank);
+  const coded = withCodes(list.map((x) => x.row), spare, reserved);
+  const out = rows.map(() => "");
+  list.forEach((x, i) => { out[x.at] = coded[i].id; });
+  return out;
+}
+
+/**
+ * The codes the readers above will give each row, for the rules editor: a rule points at rows on the
+ * page and is sent with their codes, so a new row's rule is right before the row has ever been saved.
+ */
+export function codesOf(v: { variants: SizeRow[]; finishes: ChoiceRow[]; options: GroupRow[] }) {
+  return {
+    sizes: codeList(v.variants, blankSize, "taille"),
+    finishes: codeList(v.finishes, blankChoice, "finition"),
+    options: codeList(v.options, blankGroup, "option", ["size", "finish", "variant", "qty"]).map((id, i) => ({ id, values: codeList(v.options[i].values, blankChoice, "choix") })),
+  };
+}
+
+const blankRule = (r: RuleRow) => !r.fr.trim() && !r.en.trim() && [...r.when, ...r.not].every((p) => !p.k && !p.v);
+const PICK = fr("Choisissez une valeur.");
+
+/**
+ * The rules as the shop keeps them, and for each one the row it came from (`at`), so a fault the
+ * shop's own check finds later lands on its card. A card left blank is left out. What the pickers
+ * cannot get wrong (a code this product does not have) is still the shop's `checkRules` to refuse.
+ */
+export function readRules(rows: RuleRow[], fault: Fault): { rules: OptionRule[]; at: number[] } {
+  const list = kept(rows, blankRule);
+  const rules = list.map(({ row: r, at }): OptionRule => {
+    const path = `rules.${at}`;
+    const ifs: Record<string, string> = {};
+    const nots: Record<string, string[]> = {};
+    for (const p of r.when) {
+      if (!p.k && !p.v) continue;
+      if (!p.k || !p.v) { fault(`${path}.when`, PICK); continue; }
+      if (p.k in ifs) fault(`${path}.when`, fr("Un même choix ne peut être nommé qu’une fois dans « Si » : une règle s’applique à une seule valeur par choix."));
+      else ifs[p.k] = p.v;
+    }
+    for (const p of r.not) {
+      if (!p.k && !p.v) continue;
+      if (!p.k || !p.v) { fault(`${path}.not`, PICK); continue; }
+      if (p.k in ifs) fault(`${path}.not`, fr("Ce choix est déjà dans « Si » : il ne peut pas être aussi de l’autre côté."));
+      else if (!(nots[p.k] ??= []).includes(p.v)) nots[p.k].push(p.v);
+    }
+    if (!Object.keys(ifs).length) fault(`${path}.when`, fr("Dites quand la règle s’applique."));
+    if (!Object.keys(nots).length) fault(`${path}.not`, fr("Dites ce qui n’est alors pas possible."));
+    const why = r.fr.trim();
+    if (!why) fault(`${path}.fr`, fr("Écrivez la raison : le client la lit quand un choix est retiré."));
+    return { if: ifs, not: nots, why: { fr: why, en: r.en.trim() || why } };
+  });
+  return { rules, at: list.map((x) => x.at) };
+}
