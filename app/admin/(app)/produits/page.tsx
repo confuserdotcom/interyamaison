@@ -1,7 +1,7 @@
 import { adminT } from "@/lib/admin/lang-server";
-import { Package, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { DataList, type ListTab, cardLook, chipLook, chipRowLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { DataList, FirstRun, type ListTab, chipLook, chipRowLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { can } from "@/lib/admin/permissions/matrix";
 import { type T } from "@/lib/admin/i18n";
 import { listHref } from "@/lib/admin/ui/listQuery";
@@ -65,14 +65,13 @@ export default async function Products({ searchParams }: { searchParams: Promise
       <>
         {header}
         <ShopNav here="/admin/produits" />
-        <section className={`${cardLook} mt-4 items-start`} data-catalogue-empty>
-          <Package aria-hidden="true" size={24} strokeWidth={1.75} className="text-[var(--color-icon-secondary)]" />
-          <div className="flex flex-col gap-1">
-            <h2 className="text-base font-semibold">{t("Le site montre le catalogue de test")}</h2>
-            <p className="text-sm text-[var(--color-text-secondary)]">{t("Importez-le pour le modifier, puis remplacez les prix, photos et textes par les vrais, ou masquez les produits qui n’existent pas.")}</p>
-          </div>
-          {writer && <form action={importSeed}><button className={primaryLook}>{t("Importer le catalogue de test")}</button></form>}
-        </section>
+        <div data-catalogue-empty>
+          <FirstRun
+            icon="tag" help="nouveau-produit" title={t("Le site montre le catalogue de test")}
+            line={t("Importez-le pour le modifier, puis remplacez les prix, photos et textes par les vrais, ou masquez les produits qui n’existent pas.")}
+            action={writer ? <form action={importSeed} className="max-sm:w-full"><button className={`${primaryLook} max-sm:w-full`}>{t("Importer le catalogue de test")}</button></form> : undefined}
+          />
+        </div>
       </>
     );
   }

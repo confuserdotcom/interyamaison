@@ -6,6 +6,7 @@ import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
 import { PURCHASE_STATUS, type PurchaseStatus, isPurchaseStatus, purchasePill } from "@/lib/stock/purchase";
 import { supabaseServer } from "@/lib/supabase/server";
+import { FirstRun, primaryLook } from "@/components/admin/ui";
 import { StockNav } from "../StockNav";
 
 export async function generateMetadata() {
@@ -25,6 +26,10 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
   q = isPurchaseStatus(statut) ? q.eq("status", statut) : statut === "tous" ? q : q.in("status", OPEN);
   const { data, error } = await q;
   const rows = data ?? [];
+  // no purchase order at all yet, in any status: the page says what it is for (CON-314)
+  const fresh = !error && rows.length === 0
+    && (statut === "tous" || (await sb.from("purchase_list").select("id", { count: "exact", head: true })).count === 0);
+  const writer = can(me.role, "purchasing.write");
   const chip = (v: string, label: string) => (
     <li><Link className="chip" href={v ? `/admin/stock/commandes?statut=${v}` : "/admin/stock/commandes"} aria-current={statut === v ? "page" : undefined}>{label}</Link></li>
   );
@@ -35,23 +40,31 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
           <h1>{t("Bons de commande")}</h1>
           <p className="meta" data-purchase-summary>{rows.length ? t.n(rows.length, "{n} bon", "{n} bons") : t("Aucun bon")}</p>
         </div>
-        {can(me.role, "purchasing.write") && <Link className="btn btn-small" href="/admin/stock/commandes/new" data-purchase-new><Plus aria-hidden="true" strokeWidth={1.75} />{t("Nouveau bon")}</Link>}
+        {writer && !fresh && <Link className="btn btn-small" href="/admin/stock/commandes/new" data-purchase-new><Plus aria-hidden="true" strokeWidth={1.75} />{t("Nouveau bon")}</Link>}
       </header>
       <StockNav here="purchases" />
-      <nav aria-label={t("Statut")}>
-        <ul className="row chips">
-          {chip("", t("En cours"))}
-          {chip("received", t("Reçus"))}
-          {chip("cancelled", t("Annulés"))}
-          {chip("tous", t("Tous"))}
-        </ul>
-      </nav>
-      {error ? (
+      {fresh || (
+        <nav aria-label={t("Statut")}>
+          <ul className="row chips">
+            {chip("", t("En cours"))}
+            {chip("received", t("Reçus"))}
+            {chip("cancelled", t("Annulés"))}
+            {chip("tous", t("Tous"))}
+          </ul>
+        </nav>
+      )}
+      {fresh ? (
+        <FirstRun
+          icon="clipboard-list" help="stock" title={t("Aucun bon de commande.")}
+          line={t("Un bon dit à un fournisseur ce qu'il faut livrer. Préparez-le quand un matériau passe sous son minimum, puis notez ce qui arrive : le stock se met à jour.")}
+          action={writer ? <Link className={primaryLook} href="/admin/stock/commandes/new" data-first-action>{t("Nouveau bon")}</Link> : undefined}
+        />
+      ) : error ? (
         <p className="alert alert-bad" role="alert">{t("Les bons n'ont pas pu être lus. Rechargez la page.")}</p>
       ) : rows.length === 0 ? (
         <p className="card empty">
           <FileText aria-hidden="true" strokeWidth={1.75} />
-          <span>{statut ? t("Aucun bon ici.") : can(me.role, "purchasing.write") ? t("Aucun bon en cours. Quand un matériau passe sous son minimum, préparez un bon depuis le stock.") : t("Aucune livraison fournisseur attendue.")}</span>
+          <span>{statut ? t("Aucun bon ici.") : writer ? t("Aucun bon en cours. Quand un matériau passe sous son minimum, préparez un bon depuis le stock.") : t("Aucune livraison fournisseur attendue.")}</span>
         </p>
       ) : (
         <ul className="list" data-purchases>

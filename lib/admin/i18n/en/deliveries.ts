@@ -8,7 +8,7 @@ export const DELIVERIES: Record<string, string> = {
   "Prêtes, à livrer": "Ready to deliver",
   "Aucune livraison en cours": "No open deliveries",
   "Qui livre": "Who delivers",
-  "Une commande prête apparaît ici : prévoyez sa livraison depuis sa page.": "A ready order shows up here: plan its delivery from its page.",
+  "Une commande prête apparaît ici : prévoyez sa livraison depuis sa page, puis suivez-la jusqu'à la remise et l'encaissement.": "A ready order shows up here: plan its delivery from its page, then follow it until it is handed over and paid.",
   "Livrées ces 7 jours": "Delivered in the last 7 days",
   "Demain": "Tomorrow",
   "Plus tard": "Later",

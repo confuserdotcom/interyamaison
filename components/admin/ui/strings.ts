@@ -34,6 +34,7 @@ export const KIT_TEXT = {
     see: "Voir",
     endOfList: "fin de la liste",
     loading: "Chargement…",
+    howTo: "Comment faire",
   },
   en: {
     decrease: "Decrease",
@@ -63,6 +64,7 @@ export const KIT_TEXT = {
     see: "See it",
     endOfList: "end of the list",
     loading: "Loading…",
+    howTo: "How to do it",
   },
 } as const satisfies Record<KitLang, Record<string, string>>;
 

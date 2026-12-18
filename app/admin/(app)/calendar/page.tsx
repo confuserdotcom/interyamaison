@@ -2,7 +2,7 @@ import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
-import { PageHeader, chipLook, chipRowLook, fieldLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { FirstRun, PageHeader, chipLook, chipRowLook, fieldLook, primaryLook, quietLook } from "@/components/admin/ui";
 import { can } from "@/lib/admin/permissions/matrix";
 import { TZ, localToUtc, todayLocal } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
@@ -84,6 +84,12 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       };
     }),
   ];
+  // nothing booked or planned ever, not only this week: the page says what it is for (CON-314)
+  const fresh = !e1 && !e2 && items.length === 0 && (await Promise.all([
+    sb.from("delivery_list").select("id", { count: "exact", head: true }).in("status", ["planned", "out", "delivered"]),
+    sb.from("appointment_list").select("id", { count: "exact", head: true }).neq("status", "cancelled"),
+  ])).every((r) => !r.error && r.count === 0);
+  const booker = can(me.role, "sales.write");
   const people = [...new Set(items.flatMap((i) => (i.person ? [i.person] : [])))]
     .map((id) => ({ id, name: names.get(id) ?? t("Ancien membre") })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const shown = UUID.test(qui) ? items.filter((i) => i.person === qui) : items;
@@ -95,7 +101,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       <PageHeader
         title={t("Agenda")}
         subtitle={<span data-week={monday}>{t("Semaine du {week}", { week: weekLabel(monday, t.lang) })}{shown.length ? t.n(shown.length, ", {n} rendez-vous ou livraison", ", {n} rendez-vous et livraisons") : ""}</span>}
-        primary={can(me.role, "sales.write") ? (
+        primary={booker && !fresh ? (
           <Link className={primaryLook} href={`/admin/calendar/nouveau?semaine=${monday}`} data-visit-add>
             <Plus aria-hidden="true" size={16} strokeWidth={1.75} />{t("Ajouter un rendez-vous")}
           </Link>
@@ -130,7 +136,13 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         </nav>
       )}
 
-      {e1 || e2 ? (
+      {fresh ? (
+        <FirstRun
+          icon="calendar" help="demande-du-site" title={t("Rien de prévu pour l'instant.")}
+          line={t("L'agenda montre la semaine de l'atelier : prises de mesures, visites au showroom, livraisons et poses, jour par jour et pour chacun.")}
+          action={booker ? <Link className={primaryLook} href={`/admin/calendar/nouveau?semaine=${monday}`} data-first-action>{t("Ajouter un rendez-vous")}</Link> : undefined}
+        />
+      ) : e1 || e2 ? (
         <p className="alert alert-bad" role="alert">{t("L'agenda n'a pas pu être lu. Rechargez la page.")}</p>
       ) : (
         <ol className="grid list-none gap-3 p-0 min-[1100px]:grid-cols-7 min-[1100px]:gap-2" data-calendar>
