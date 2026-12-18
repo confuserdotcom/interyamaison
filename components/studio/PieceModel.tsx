@@ -7,6 +7,7 @@ import { Neon } from "./NeonModel";
 import {
   ART_FRAME_HEX, ARTWORKS, PAPER_HEX, type PieceSpec, WOOD_HEX, neonHeight,
 } from "@/lib/shop/pieces";
+import { SLAT, SLAT_GAP as GAP } from "@/lib/placement";
 
 
 /** an image (site path, stored upload or a data URL) as a texture; null until it has loaded */
@@ -61,8 +62,6 @@ function Art({ p, image, at }: { p: Extract<PieceSpec, { kind: "art" }>; image: 
     </group>
   );
 }
-
-const SLAT = 0.027, GAP = 0.013;
 
 function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
   const w = p.width / 100, h = p.height / 100;

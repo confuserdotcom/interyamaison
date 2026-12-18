@@ -238,18 +238,24 @@ export const MAX_PIECES = 4;
 export const MAX_MIRRORS = 4;
 
 /**
- * Whether two kinds of piece may cover the same part of the wall: only a neon and a wood wall,
- * the neon mounted on the wood (CON-300). Every other pair is kept apart.
+ * Whether two kinds of piece may cover the same part of the wall: only a wood wall and what the
+ * atelier mounts on it, a neon (CON-300) or a mirror (CON-305). Every other pair is kept apart.
  */
-export const mayStack = (a: string, b: string) => (a === "neon" && b === "wood") || (a === "wood" && b === "neon");
+export const mayStack = (a: string, b: string) => (a === "wood" && ON_WOOD.has(b)) || (b === "wood" && ON_WOOD.has(a));
+const ON_WOOD = new Set(["neon", "mirror"]);
 
 /** how far the front of a wood wall stands from the wall, in m, as the 3D view draws it (PieceModel.tsx) */
 export const WOOD_FACE: Record<Extract<PieceSpec, { kind: "wood" }>["style"], number> = { slats: 0.034, panel: 0.02, screen: 0.045 };
 
-/** how far from the wall a neon hangs, in m: on the face of the wood under any part of it, else on the wall itself */
-export function neonLift(neon: Box, woods: { box: Box; style: keyof typeof WOOD_FACE }[]): number {
-  return Math.max(0, ...woods.filter((w) => overlaps(neon, w.box)).map((w) => WOOD_FACE[w.style]));
-}
+/** the slats of a wood wall, in m: how wide one is, and the dark gap after it */
+export const SLAT = 0.027, SLAT_GAP = 0.013;
+
+/** a wood wall on the wall: its place in cm, its tilt in degrees, its style and its wood */
+export type WoodOnWall = Pick<Extract<PieceSpec, { kind: "wood" }>, "style" | "wood"> & { box: Box; rot: number };
+
+/** the wood wall a piece hangs on: the one under any part of it (the one standing out most), null on the bare wall */
+export const woodUnder = <T extends Pick<WoodOnWall, "box" | "style">>(piece: Box, woods: T[]): T | null =>
+  woods.filter((w) => overlaps(piece, w.box)).reduce<T | null>((best, w) => (best && WOOD_FACE[best.style] >= WOOD_FACE[w.style] ? best : w), null);
 
 /** whether two boxes cover the same part of the wall; edges that only touch do not count */
 export function overlaps(a: Box, b: Box): boolean {
