@@ -783,7 +783,10 @@
    the utility classes on the region. --adm-tabbar-h is 0 from md up. */
 .adm-toasts { bottom: var(--adm-tabbar-h, 0px); }
 .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 8.5rem); }
+/* a long form's save bar (CON-170): a notice over "Enregistrer" took the next press */
+.adm:has([data-savebar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 7.5rem); }
 @media (width >= 40rem) {
   .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 1rem); }
   .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
+  .adm:has([data-savebar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
 }

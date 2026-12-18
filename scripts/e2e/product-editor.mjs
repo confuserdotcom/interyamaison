@@ -1,0 +1,139 @@
+// CON-170: a product's sizes, finishes and options are edited as tables, and a price never changes unseen.
+// Against a local build with a local database:
+//   npm run e2e:product-editor   (or: npm run db:seed-users && node scripts/e2e/product-editor.mjs http://localhost:3112 1440 900)
+// On Lune (sizes, finishes, an option and a rule): no pipe text is left; a new price is not saved until
+// the dialog showing it before and after is confirmed; a price that is not a number is refused on its
+// own row; "70x100" is written out in both languages; a ready-made studio option is added and stored
+// with its studio setting; leaving with unsaved changes asks first. Every control is big enough to tap,
+// nothing scrolls sideways, and the page reads in English too. The product is put back as it was.
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { supabaseStatus } from "../db/local-status.mjs";
+import { checker, open } from "./browser.mjs";
+import { freshCode } from "./login.mjs";
+
+const [base, W = "1440", H = "900"] = process.argv.slice(2);
+const w = Number(W), h = Number(H);
+const tag = `${w}px`;
+const shots = process.env.SHOTS ?? "/tmp";
+const team = JSON.parse(readFileSync(new URL("../db/.seed-state.json", import.meta.url), "utf8"));
+const { check, done } = checker();
+
+const st = await supabaseStatus();
+if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
+const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+
+const m = await open(w, h);
+await m.go(`${base}/admin/login`);
+await m.fill('input[name="email"]', team.manager.email);
+await m.fill('input[name="password"]', team.manager.password);
+await m.click("[data-login]");
+await m.wait("!location.pathname.startsWith('/admin/login')");
+if (team.manager.totpSecret) {
+  await m.fill('input[name="code"]', await freshCode(team.manager.totpSecret));
+  await m.click("[data-verify]");
+  await m.wait("location.pathname === '/admin'");
+}
+
+let rows = ok(await svc.from("products").select("id, slug, data"));
+if (!rows.length) {
+  await m.go(`${base}/admin/produits`);
+  await m.wait("!!document.querySelector('[data-catalogue-empty]')", 15000);
+  await m.click("[data-catalogue-empty] button");
+  await m.wait("!!document.querySelector('[data-product]')", 15000);
+  rows = ok(await svc.from("products").select("id, slug, data"));
+}
+const lune = rows.find((r) => r.data.options?.length && r.data.finishes?.length && r.data.config?.type === "mirror");
+if (!lune) throw new Error("no mirror with finishes and options in the catalogue");
+const stored = async () => ok(await svc.from("products").select("data").eq("id", lune.id).single()).data;
+
+const bar = "!!document.querySelector('[data-product-save]')";
+const firstSize = "[data-row-table=sizes] [data-row]:first-of-type";
+const screen = async (name) => {
+  check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
+  const small = await m.ev(`[...document.querySelectorAll("[data-product-editor] :is(button, input:not([type=hidden]):not([type=checkbox]):not([type=file]), select, summary, label:has(> input[type=checkbox]))")]
+    .filter((e) => e.checkVisibility()).filter((e) => e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32))
+    .map((e) => (e.getAttribute("aria-label") || e.textContent || e.name || e.tagName).trim().slice(0, 30) + " " + Math.round(e.getBoundingClientRect().height) + "px")`);
+  check(small.length === 0, `${tag} ${name}: every control is big enough to tap (${small.join(", ")})`);
+};
+
+try {
+  await m.go(`${base}/admin/produits/${lune.slug}`);
+  check(await m.wait("!!document.querySelector('[data-product-editor] [data-row-table=sizes]')", 15000), `${tag} the product page opens`);
+  check(await m.ev("!document.querySelector('textarea[name=variants], textarea[name=finishes], textarea[name=options], textarea[name=materials]')"), `${tag} no pipe text left for sizes, finishes, options and materials`);
+  check(await m.ev(`document.querySelectorAll('[data-row-table=sizes] [data-row]').length`) === lune.data.variants.length, `${tag} one row per size`);
+  check(await m.ev(`document.querySelectorAll('[data-row-table=finishes] [data-row]').length`) === lune.data.finishes.length, `${tag} one row per finish`);
+  check(await m.ev(`document.querySelectorAll('[data-option]').length`) === lune.data.options.length, `${tag} one block per option`);
+  check(await m.ev(bar) === false, `${tag} nothing changed: no save bar`);
+  const range = await m.ev("document.querySelector('[data-price-range]').textContent");
+  check(/\d.*DH/.test(range), `${tag} the side panel says the client's price range ("${range}")`);
+  await screen("page");
+  await m.shot(`${shots}/con-170-page-${w}.png`);
+  await m.ev("document.querySelector('[data-section=sizes]').scrollIntoView({ block: 'start' })");
+  await m.shot(`${shots}/con-170-sizes-${w}.png`);
+
+  // a new price waits for the dialog
+  const was = lune.data.variants[0].price;
+  await m.fill(`${firstSize} [data-size-price]`, String(was + 100));
+  check(await m.wait(bar, 3000), `${tag} a change brings the save bar`);
+  await m.click("[data-product-save]");
+  check(await m.wait("!!document.querySelector('[data-price-changes]')", 10000), `${tag} a new price opens the before and after`);
+  const table = await m.ev("document.querySelector('[data-price-changes] tbody').innerText");
+  check(table.includes(was.toLocaleString("fr-FR")) && table.includes((was + 100).toLocaleString("fr-FR")), `${tag} the dialog shows the price before and after (${table.replace(/\s+/g, " ")})`);
+  check((await stored()).variants[0].price === was, `${tag} nothing is stored before the yes`);
+  await m.shot(`${shots}/con-170-confirm-${w}.png`);
+  await m.click("[data-price-confirm]");
+  check(await m.wait("!document.querySelector('[data-product-save]')", 10000), `${tag} saved: the bar goes`);
+  check((await stored()).variants[0].price === was + 100, `${tag} the new price is stored`);
+
+  // a price that is not a number is refused on its row
+  await m.fill(`${firstSize} [data-size-price]`, "18,90");
+  await m.click("[data-product-save]");
+  check(await m.wait(`!!document.querySelector('${firstSize} [data-size-price][aria-invalid=true]')`, 5000), `${tag} a price like 18,90 is refused on its own row`);
+  check(await m.ev("document.activeElement?.matches('[data-size-price]')"), `${tag} the cursor goes to the field to fix`);
+  await m.click("[data-product-reset]");
+  check(await m.wait(`document.querySelector('${firstSize} [data-size-price]').value === '${was + 100}' && !document.querySelector('[data-product-save]')`, 3000), `${tag} "Annuler" brings back what is saved`);
+
+  // a size typed once is written out
+  await m.click("[data-row-table=sizes] [data-row-add] button");
+  check(await m.wait("document.activeElement?.matches('[data-size-fr]')", 3000), `${tag} a new size row takes the cursor`);
+  await m.fill("[data-row-table=sizes] [data-row]:last-of-type [data-size-fr]", "70x100");
+  await m.ev("document.activeElement.blur()");
+  const added = await m.ev("[...document.querySelectorAll('[data-row-table=sizes] [data-row]:last-of-type input')].map((e) => e.value)");
+  check(added[0] === "70 × 100 cm" && added[1] === "70 × 100 cm", `${tag} "70x100" is written "70 × 100 cm", in English too (${added.join(" | ")})`);
+  await m.click("[data-row-table=sizes] [data-row]:last-of-type [data-row-remove]");
+  check(await m.wait(`document.querySelectorAll('[data-row-table=sizes] [data-row]').length === ${lune.data.variants.length} && !document.querySelector('[data-product-save]')`, 3000), `${tag} removing it leaves nothing to save`);
+
+  // a ready-made option from the studio
+  await m.click("[data-add=option]");
+  await m.click("[data-preset=bevel]");
+  check(await m.wait("document.querySelectorAll('[data-option]').length === " + (lune.data.options.length + 1), 3000), `${tag} "Biseau" is added from the menu`);
+  await m.click("[data-product-save]");
+  const bevel = (await m.wait("!document.querySelector('[data-product-save]')", 10000)) && (await stored()).options?.find((g) => g.id === "bevel");
+  check(bevel?.studio === "b" && bevel.values.map((v) => `${v.id}:${v.studio}`).join() === "no:null,yes:1", `${tag} it is stored with its studio setting, no price to confirm (${JSON.stringify(bevel)})`);
+
+  // leaving with unsaved changes asks first
+  await m.fill("input[name=name]", "Lune test");
+  await m.click("[data-record-back]");
+  check(await m.wait("!!document.querySelector('[data-leave-confirm]')", 3000), `${tag} leaving with unsaved changes asks first`);
+  check(await m.ev("location.pathname").then((p) => p.endsWith(lune.slug)), `${tag} and stays on the page meanwhile`);
+  await m.ev("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Rester').click()");
+  await m.ev("document.querySelector('[data-product-reset]').click()");
+  await screen("after edits");
+
+  // in English
+  await m.ev("document.cookie = 'adm-lang=en; path=/'");
+  await m.go(`${base}/admin/produits/${lune.slug}`);
+  await m.wait("!!document.querySelector('[data-row-table=sizes]')", 15000);
+  const words = await m.ev("document.querySelector('[data-product-editor]').innerText");
+  check(/Sizes and prices/.test(words) && /Add a size/.test(words) && !/Tailles et prix|Ajouter une taille/.test(words), `${tag} the page reads in English`);
+  await screen("english");
+  await m.shot(`${shots}/con-170-en-${w}.png`);
+} finally {
+  await m.ev("document.cookie = 'adm-lang=; path=/; max-age=0'").catch(() => {});
+  ok(await svc.from("products").update({ data: lune.data }).eq("id", lune.id).select("id"));
+  m.close();
+}
+
+process.exit(done() ? 1 : 0);

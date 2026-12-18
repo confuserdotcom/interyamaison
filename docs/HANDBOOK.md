@@ -16,7 +16,7 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 - *Admin › Produits › Nouveau*, or a new line in `catalogue/products.csv` plus its sizes in `sizes.csv`. It stays hidden until it has a photo. [ADDING.md](catalogue/ADDING.md)
 
 **I want to add a choice to a product (frame, LED tone, anti-fog…) with its extra price.**
-- A line per option in `catalogue/choices.csv`, or the **Autres options** field of the product in *Admin › Produits*. [ADDING.md](catalogue/ADDING.md), "An option group"
+- A line per option in `catalogue/choices.csv`, or **Autres options › Ajouter une option** on the product in *Admin › Produits*. [ADDING.md](catalogue/ADDING.md), "An option group"
 
 **I want to take a product off the shop without deleting it.**
 - *Admin › Produits*, switch it offline; or write `no` under **on sale** in `products.csv`.
@@ -64,7 +64,7 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 - *Admin › Boutique › Réglages boutique*, **Configurateur**: untick it. Shared links that use it move to the first choice still on.
 
 **I want a product to open in 3D on the right preset.**
-- In the product form, **3D**: pick the studio type and paste the link query (open the configurator, set the piece, copy what follows `?`). [ADDING.md](catalogue/ADDING.md)
+- In the product page, **3D**: pick the studio type, then **Régler en 3D** and keep the setting. [ADDING.md](catalogue/ADDING.md)
 
 **I want to understand or change the rooms in the studio.**
 - Built in Blender, checked for size. [runbooks/assets.md](runbooks/assets.md), [3d/platform.md](3d/platform.md)

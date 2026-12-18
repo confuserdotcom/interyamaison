@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
-import { formToValues, parseProduct, toValues } from "@/lib/admin/productForm";
+import { parseProduct, toValues } from "@/lib/admin/productForm";
 import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
 import { SEED_PRODUCTS, categoryIds } from "./catalog";
 import { type CartLine, ORDER_REF, allowedPayments, orderRef, priceLine, totals } from "./order";
@@ -175,9 +175,7 @@ describe("product form", () => {
     }
   });
   it("reports missing fields", () => {
-    const f = new FormData();
-    f.set("slug", "Bad Slug");
-    const r = parseProduct(formToValues(f));
+    const r = parseProduct({ ...toValues(SEED_PRODUCTS[0]), slug: "Bad Slug", name: "", variants: [], images: "" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(["slug", "name", "variants", "images"]));
   });
