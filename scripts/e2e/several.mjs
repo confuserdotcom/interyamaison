@@ -6,7 +6,7 @@
 // into the mirror with the arrow keys (it stops at the edge), picks the mirror back from the
 // list with the keyboard, reloads the link, fills the wall to its limit, undoes, removes, and
 // puts the whole wall in the cart: one line per piece, each priced as the summary showed it.
-// Then a neon on a wood wall (CON-300), a set of mirrors taken apart (CON-301) and the far end of
+// Then a neon (CON-300) and a mirror (CON-305) on a wood wall, a set of mirrors taken apart (CON-301) and the far end of
 // the zoom (CON-302).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -211,6 +211,24 @@ await clickEl(`document.querySelectorAll('.onwall-piece')[1]`);
 await settle();
 check((await kindOn()) === 3, "the wood wall can be taken in hand from the list");
 check((await query()).get("type") === "wood" && new URLSearchParams((await query()).get("more")).get("x") === q.get("x"), "the neon stays on it");
+
+// ── a mirror on a wood wall (CON-305) ──
+await openWall(`${WOOD}&r=living&fresh=1`);
+check(await addPiece("mirror"), "a mirror added to a wall with a wood wall on it");
+await says("more=type%3Dwood");
+q = await query();
+check(q.get("s") !== null && Math.abs(+q.get("x")) + +q.get("w") / 2 <= 120, `the mirror comes on the wood, not beside it (x=${q.get("x")}, w=${q.get("w")})`);
+const onWood = await address();
+await openWall(onWood.slice(1));
+check((await address()) === onWood, "the link opens the mirror on the wood again, where it was");
+check(await addPiece("neon"), "a neon added as well");
+await says("type=neon");
+q = await query();
+const glass = q.getAll("more").map((m) => new URLSearchParams(m)).find((m) => m.has("s"));
+check(Math.abs(+q.get("x") - +glass.get("x")) >= (+q.get("w") + +glass.get("w")) / 2 || +q.get("y") >= +glass.get("y") + +glass.get("h") || +q.get("y") + 30 <= +glass.get("y"), `the neon keeps clear of the mirror (neon ${q.get("x")}, ${q.get("y")}; mirror ${glass.get("x")}, ${glass.get("y")})`);
+p = await prices();
+check(p.lines.length === 3 && p.all === p.lines.reduce((x, y) => x + y, 0), `all three are priced (${p.lines.join(" + ")} = ${p.all})`);
+await shot("mirror-on-wood");
 
 // ── a set taken apart (CON-301) ──
 await openWall("r=living&s=round&w=50&h=50&f=brass&x=0&y=130&q=4&gap=20&fresh=1");
