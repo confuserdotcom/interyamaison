@@ -12,17 +12,3 @@ export const ICONS: Record<Icon, LucideIcon> = {
   percent: Percent, "ticket-percent": TicketPercent, "circle-help": CircleHelp,
   wrench: Wrench, warehouse: Warehouse, library: Library, wallet: Wallet,
 };
-
-/**
- * How each icon moves on hover, focus and when its page opens (CON-86). The keyframes live in
- * shared.css (.nav-ic) and switch off under prefers-reduced-motion. Tools tap, boxes lift, cogs
- * turn, the rest pop.
- */
-export type IconMotion = "tap" | "lift" | "turn" | "pop";
-export const MOTION: Record<Icon, IconMotion> = {
-  house: "lift", inbox: "pop", "file-text": "lift", package: "lift", hammer: "tap", truck: "lift", calendar: "pop",
-  boxes: "lift", "clipboard-list": "lift", factory: "pop", users: "pop", tag: "tap", store: "lift", chart: "pop",
-  settings: "turn", search: "pop", menu: "pop", receipt: "lift", "life-buoy": "turn", newspaper: "lift",
-  percent: "turn", "ticket-percent": "tap", "circle-help": "pop",
-  wrench: "turn", warehouse: "lift", library: "lift", wallet: "lift",
-};
