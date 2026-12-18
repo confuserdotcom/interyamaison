@@ -27,11 +27,17 @@ export const BUSINESS = {
     { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "10:30", closes: "13:00" },
     { days: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], opens: "16:00", closes: "20:00" },
   ],
-  mapsUrl: "https://www.google.com/maps/search/?api=1&query=8C6WM3J8%2B3CM" as string | null,
+  /** the atelier's own page on Google Maps, given by the owner (CON-292) */
+  mapsUrl: "https://maps.app.goo.gl/GvjZSDx8rQYPTu9d6" as string | null,
   facebook: "https://www.facebook.com/profile.php?id=100079946632211",
   instagram: "https://www.instagram.com/interya.ma/",
   tiktok: "https://www.tiktok.com/@interya.ma",
 };
+
+/** the link stored before the owner gave the page's: it opens a bare point on the map */
+const POINT_ONLY = "https://www.google.com/maps/search/?api=1&query=8C6WM3J8%2B3CM";
+/** the stored map link, except the old one to a bare point, which now means the atelier's page */
+export const mapsPage = (stored: string | null) => (stored === POINT_ONLY ? BUSINESS.mapsUrl : stored);
 
 export type Business = typeof BUSINESS;
 

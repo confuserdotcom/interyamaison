@@ -99,7 +99,7 @@ export default async function Page({ params }: Props) {
             <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />
             <p className="product-kind">{p.kind[lang]}{p.collection ? `, ${p.collection[lang]}` : ""}</p>
           </header>
-          <BuyBox p={p} lang={lang} whatsapp={wa} />
+          <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} />
         </div>
       </div>
 

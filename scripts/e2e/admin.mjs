@@ -95,7 +95,7 @@ check(await b.wait("document.querySelector('[data-page] [role=status]')?.textCon
 check((await b.ev(`document.querySelector('textarea[name="phones"]').value`)).includes("06 11 22 33 44"), `${tag}: the form shows what was saved`);
 {
   const site = await open(w, h);
-  await site.go(`${base}/fr/contact`);
+  await site.go(`${base}/fr/contact?pour=commande`);
   check(await site.wait("document.body.innerText.includes('+212 611-223344')", 15000), `${tag}: the public contact page shows the new phone without a redeploy`);
   site.close();
 }

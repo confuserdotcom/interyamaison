@@ -6,7 +6,6 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
-import { Btn } from "@/components/site/Btn";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { shopCopy } from "@/lib/shop/copy";
@@ -16,7 +15,7 @@ import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import type { Priced } from "@/lib/shop/pricing";
-import { CartView, LineList, WaLinked, showGone } from "./CartView";
+import { CartView, EmptyOrder, LineList, WaLinked, showGone } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
@@ -51,7 +50,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const sold = useMemo(() => lines.filter((l) => !l.gone), [lines]);
   const gone = lines.length - sold.length;
   const tot = useMemo(() => totals(sold, zone, s), [sold, zone, s]);
-  const allowed = allowedPayments(s, tot.custom);
+  const allowed = allowedPayments(s, tot.custom, zone);
   const [payment, setPayment] = useState<PaymentId>("cod");
   const pay = allowed.includes(payment) ? payment : allowed[0];
   const [busy, setBusy] = useState(false);
@@ -63,19 +62,14 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const router = useRouter();
 
   if (!lines.length) {
-    return (
-      <div className="cart-empty">
-        <p className="h2">{t.cart.empty}</p>
-        <Btn href={`/${lang}/catalogue`}>{t.cart.emptyCta}</Btn>
-      </div>
-    );
+    return <EmptyOrder lang={lang} />;
   }
 
   // the catalogue did not answer: no form to fill in vain, the cart with a "try again" (CON-279)
-  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} unreadable whatsapp={whatsapp} />;
+  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} zones={s.zones} unreadable whatsapp={whatsapp} />;
 
   // nothing left to order: the cart itself, with what to remove
-  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} />;
+  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} zones={s.zones} />;
 
   const zoneObj = s.zones.find((z) => z.id === zone)!;
   const card = pay === "card";
@@ -133,6 +127,8 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
         <fieldset className="co-block">
           <legend className="co-title"><Wallet {...ic} className="co-title-ic" />{c.pay}</legend>
           {tot.custom && <p className="co-note">{c.codDisabled}</p>}
+          {/* the way chosen went away with the delivery area: said, never swapped in silence (CON-291) */}
+          <p className="co-note" role="status" data-pay-moved={payment === "showroom" && pay !== payment ? pay : undefined}>{payment === "showroom" && pay !== payment ? c.payMoved(t.pay[pay].t) : ""}</p>
           <div className="pay-cards pay-cards--side">
             {paymentIds.filter((id) => s.payments[id]).map((id) => {
               const ok = allowed.includes(id);
@@ -140,7 +136,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
               return (
                 <label key={id} className="pay-card" data-off={!ok || undefined} data-pay={id}>
                   <input type="radio" name="payment" value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
-                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{t.pay[id].d}</i></span>
+                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{id === "showroom" && !ok ? c.showroomOff : t.pay[id].d}</i></span>
                 </label>
               );
             })}

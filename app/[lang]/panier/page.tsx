@@ -24,7 +24,7 @@ export default async function Page({ params }: Props) {
       <div className="wrap buy-page">
         <h1>{shopCopy[lang].cart.title}</h1>
         <CartView
-          lang={lang} products={products.map(priced)} rates={s.rates} unreadable={unreadable}
+          lang={lang} products={products.map(priced)} rates={s.rates} zones={s.zones} unreadable={unreadable}
           whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")}
         />
       </div>

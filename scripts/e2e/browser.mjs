@@ -161,7 +161,8 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
     fill: async (selector, text, { clear = true } = {}) => {
       const focus = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center',behavior:'instant'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
       let found = await focus();
-      for (let t = 0; !found && t < 5000; t += 250) { await sleep(250); found = await focus(); }
+      // 15 s: the sign-in page took more than 5 on a busy runner
+      for (let t = 0; !found && t < 15000; t += 250) { await sleep(250); found = await focus(); }
       if (!found) throw new Error(`no field ${selector}`);
       if (clear) for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
       await send("Input.insertText", { text });

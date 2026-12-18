@@ -176,9 +176,15 @@ export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Tota
   return { subtotal, delivery, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
 }
 
-/** cash on delivery cannot hold a made-to-measure piece: those need a deposit first */
-export function allowedPayments(s: ShopSettings, custom: boolean): PaymentId[] {
-  return paymentIds.filter((id) => s.payments[id] && !(custom && id === "cod"));
+/** the area the showroom is in: the only one whose clients can pay there (CON-291) */
+export const SHOWROOM_ZONE = "oujda";
+
+/**
+ * Cash on delivery cannot hold a made-to-measure piece: those need a deposit first. Paying at the
+ * showroom is for a delivery in Oujda: someone further away cannot drop in.
+ */
+export function allowedPayments(s: ShopSettings, custom: boolean, zoneId: string): PaymentId[] {
+  return paymentIds.filter((id) => s.payments[id] && !(custom && id === "cod") && !(id === "showroom" && zoneId !== SHOWROOM_ZONE));
 }
 
 const REF_ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

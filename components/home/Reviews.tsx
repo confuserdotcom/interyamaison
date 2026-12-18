@@ -1,4 +1,5 @@
 import { Title } from "@/components/site/Title";
+import { CardRow } from "./CardRow";
 import { pages } from "@/lib/pages";
 import type { OwnReviews } from "@/lib/publicReviews";
 import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, REVIEWS } from "@/lib/reviews";
@@ -63,7 +64,7 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
           {own.count > 0 && <span data-own-reviews={own.count}> · {h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</span>}
         </p>
       </div>
-      <div className="wrap home-reviews-grid">
+      <CardRow label={h.reviewsList} prev={h.reviewsPrev} next={h.reviewsNext}>
         {items.map((r) => (
           <figure key={r.key} className="home-quote" data-quote={r.from}>
             <div>
@@ -77,7 +78,7 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
             </figcaption>
           </figure>
         ))}
-      </div>
+      </CardRow>
       <p className="wrap home-reviews-links">
         <a className="link link--tap" href={GOOGLE.url} target="_blank" rel="noopener noreferrer">{h.reviewsAll}</a>
         <a className="link link--tap" href={INSTAGRAM_HIGHLIGHT.url} target="_blank" rel="noopener noreferrer">{h.messagesAll}</a>
