@@ -401,7 +401,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const reset = `document.querySelector('.studio-tools .tool[data-tool=reset]')`;
   check(await b.ev(`!!${reset} && !${reset}.disabled`), "a moved print has a 'put it back' button");
   await clickEl(reset, false);
-  await sleep(800);
+  // waits for the link to change: a fixed 800 ms was too short where the page is slow (CON-281)
+  await b.wait("new URLSearchParams(location.search).get('x') === '0'", 10000);
   const q = await query();
   check(q.x === "0" && q.y === "110" && !q.rot, `put it back: centred, eye level, upright (x ${q.x}, y ${q.y}, rot ${q.rot ?? 0})`);
   check(await b.ev(`${reset}.disabled`), "the button rests once the print is back");
