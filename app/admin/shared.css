@@ -749,19 +749,13 @@
   .adm .studio-frame[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--a-sheen) 50%, transparent 70%); background-size: 200% 100%; animation: studio-sheen 1.4s linear infinite; }
   @keyframes studio-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
-  /* Sidebar icon motion (CON-86) */
-  .nav-ic { display: inline-flex; transform-origin: 50% 60%; }
-  @media (prefers-reduced-motion: no-preference) {
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="tap"] { animation: nav-tap .32s cubic-bezier(.2, 0, 0, 1); }
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="lift"] { animation: nav-lift .28s cubic-bezier(.2, 0, 0, 1); }
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="turn"] { animation: nav-turn .4s cubic-bezier(.2, 0, 0, 1); }
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="pop"],
-    [data-nav="side"] [aria-current="page"] .nav-ic { animation: nav-pop .26s cubic-bezier(.2, 0, 0, 1); }
-  }
-  @keyframes nav-tap { 40% { transform: rotate(-18deg); } 70% { transform: rotate(6deg); } }
-  @keyframes nav-lift { 45% { transform: translateY(-2px); } }
-  @keyframes nav-turn { to { transform: rotate(90deg); } }
-  @keyframes nav-pop { 45% { transform: scale(1.14); } }
+  /* Sidebar icons (CON-86): they never move, they light up. At rest a little dimmed; full on hover,
+     on keyboard focus and on the open page; a short press when clicked. The owner found the old
+     taps, lifts and spins busy: a work tool's menu should feel calm and precise. */
+  .nav-ic { display: inline-flex; opacity: .7; transition: opacity .18s cubic-bezier(.2, 0, 0, 1), transform .12s cubic-bezier(.2, 0, 0, 1); }
+  [data-nav="side"] :is(a, button):is(:hover, :focus-visible) .nav-ic,
+  [data-nav="side"] [aria-current="page"] .nav-ic { opacity: 1; }
+  [data-nav="side"] :is(a, button):active .nav-ic { transform: scale(.92); }
 }
 
 @media (prefers-reduced-motion: reduce) {
