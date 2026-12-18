@@ -25,8 +25,11 @@ export function forPage(path: string, role: Role): HelpArticle[] {
     .map((x) => x.a);
 }
 
+/** French guillemets take a narrow no-break space inside: « Livrée », never «Livrée» nor a « alone at a line's end */
+export const said = (s: string, lang: "fr" | "en") => (lang === "fr" ? s.replace(/«\s*/g, "«\u202f").replace(/\s*»/g, "\u202f»") : s);
+
 /** lower case, no accents, apostrophes as spaces: "Réglages" and "reglages" are the same word */
-export const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’'«»“”]/g, " ");
+export const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’'«»“”]/g, " ");
 
 /**
  * The articles a search finds, best first. Every word typed must be somewhere in the article

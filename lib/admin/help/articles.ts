@@ -123,6 +123,25 @@ export const ARTICLES: HelpArticle[] = [
     words: "téléphone phone appel call showroom passage walk-in nouveau client new client whatsapp",
   },
 
+  {
+    id: "rendez-vous",
+    topic: "sales",
+    title: { fr: "Prendre rendez-vous chez le client ou au showroom", en: "Book a visit at the client's or the showroom" },
+    summary: { fr: "Prendre les mesures avant le devis, ou recevoir un client au showroom.", en: "Measure before the quote, or welcome a client at the showroom." },
+    steps: [
+      { fr: "Dans l'«Agenda», «Nouveau rendez-vous». Cherchez le client par son nom ou son téléphone.", en: "In the “Calendar”, “New appointment”. Find the client by name or phone.", href: "/admin/calendar" },
+      { fr: "Pour une demande, choisissez une prise de mesures chez le client ou une visite au showroom ; sans demande, une visite au showroom. Puis le jour et l'heure.", en: "For a request, choose a measuring visit at the client's or a showroom visit; with no request, a showroom visit. Then the day and time." },
+      { fr: "«Confirmer sur WhatsApp» envoie le rendez-vous au client.", en: "“Confirm on WhatsApp” sends the appointment to the client." },
+      { fr: "Après la visite, «Compléter les mesures», puis «Faire un devis» depuis la demande : le devis part de ces mesures.", en: "After the visit, “Complete the measurements”, then “Make a quote” from the request: the quote starts from those measurements." },
+    ],
+    tips: [
+      { fr: "Le client n'est pas venu ? «Client absent» le note, sans effacer le rendez-vous.", en: "The client did not come? “Client not there” records it, without deleting the appointment." },
+    ],
+    pages: ["/admin/calendar"],
+    cap: "sales.read",
+    words: "rendez-vous appointment visite visit mesures measure showroom agenda calendar",
+  },
+
   // ------------------------------------------------------------------ workshop
   {
     id: "fabriquer",

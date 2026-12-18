@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EN } from "@/lib/admin/i18n/en";
 import { CAPS } from "@/lib/admin/permissions/matrix";
+import { DAY_TOUR, HINTS } from "@/lib/admin/tour";
 import { ARTICLES, TOPICS } from "./articles";
 import { articleById, articlesFor, forPage, searchHelp } from "./find";
 
@@ -66,8 +67,14 @@ describe("the help articles (CON-310)", () => {
     const quoted = (s: string, open: string, close: string) => [...s.matchAll(new RegExp(`${open}\\s*([^${close}]+?)\\s*${close}`, "g"))].map((m) => m[1]);
     const missing: string[] = [];
     let checked = 0;
-    for (const a of ARTICLES) {
-      for (const x of texts(a)) {
+    // the tour and the first-visit tips (CON-310 step 3) name buttons too
+    const all = [
+      ...ARTICLES.map((a) => ({ id: a.id, xs: texts(a) })),
+      ...DAY_TOUR.map((s) => ({ id: `tour ${s.id}`, xs: [s.title, s.body] })),
+      ...HINTS.map((h) => ({ id: `hint ${h.id}`, xs: [h.text] })),
+    ];
+    for (const a of all) {
+      for (const x of a.xs) {
         for (const l of quoted(x.fr, "«", "»")) { checked++; if (!source.includes(l)) missing.push(`${a.id} fr «${l}»`); }
         for (const l of quoted(x.en, "“", "”")) { checked++; if (!english.has(l) && !source.includes(l)) missing.push(`${a.id} en “${l}”`); }
       }
@@ -111,5 +118,13 @@ describe("finding an article", () => {
   it("finds an article by its id", () => {
     expect(articleById("sav")?.topic).toBe("after");
     expect(articleById("nope")).toBeUndefined();
+  });
+});
+
+describe("French quotation marks", () => {
+  it("take a narrow no-break space inside, in French only", async () => {
+    const { said } = await import("./find");
+    expect(said("Puis «Livrée» et « Compris ».", "fr")).toBe("Puis «\u202fLivrée\u202f» et «\u202fCompris\u202f».");
+    expect(said("Then “Delivered”.", "en")).toBe("Then “Delivered”.");
   });
 });

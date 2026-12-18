@@ -46,6 +46,7 @@ import { ICONS, MOTION } from "./icons";
 import { NavEditor } from "./NavEditor";
 import { NotificationsSheet } from "./notifications/NotificationsView";
 import { openPalette } from "./CommandK";
+import { FirstHint } from "./aide/FirstHint";
 import { openHelp } from "./aide/Help";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
@@ -318,6 +319,7 @@ export function Shell({
   children,
   nav,
   adoptLang = null,
+  seen: marks = [],
 }: {
   name: string;
   role: Role;
@@ -333,6 +335,8 @@ export function Shell({
   nav?: ReactNode;
   /** a language this person chose on another device (CON-97): this device takes it on */
   adoptLang?: AdminLang | null;
+  /** the tours and first-visit tips this person has seen (CON-310), from admin_prefs */
+  seen?: readonly string[];
 }) {
   const { lang, adopt } = useAdminLang();
   const t = SHELL_TEXT[lang];
@@ -487,6 +491,7 @@ export function Shell({
             table) widens the one column past the screen, and the shell clips it out of sight */}
         <div key={path} className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
           {tabs && <SubNav className="pb-0 sm:pb-0" label={lang === "en" ? tabs.en : tabs.label} items={tabs.items.map((i) => ({ href: i.href, label: lang === "en" ? i.en : i.label }))} here={path} />}
+          <FirstHint path={path} role={role} seen={marks} />
           {children}
         </div>
       </AppShell>

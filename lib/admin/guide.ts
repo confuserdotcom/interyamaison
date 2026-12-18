@@ -162,11 +162,25 @@ export function guideFor(role: Role, f: GuideFacts): Guide | null {
   };
 }
 
-/** what a person chose about the onboarding, kept on their own row (admin_prefs.onboarding) */
-export type Onboarding = { guideHidden: boolean };
+/**
+ * What a person chose about the onboarding, kept on their own row (admin_prefs.onboarding):
+ * whether they hid the guide, and what they have already seen ("tour:journee", "hint:devis").
+ */
+export type Onboarding = { guideHidden: boolean; seen: string[] };
+
+/** how many seen marks are kept: far more than there are tips, so the row stays small */
+export const SEEN_MAX = 60;
+const MARK = /^(tour|hint):[a-z0-9-]{1,40}$/;
 
 /** reads the stored value; anything unexpected counts as "nothing chosen yet" */
 export function parseOnboarding(x: unknown): Onboarding {
   const o = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
-  return { guideHidden: o.guideHidden === true };
+  const seen = Array.isArray(o.seen) ? [...new Set(o.seen.filter((s): s is string => typeof s === "string" && MARK.test(s)))].slice(0, SEEN_MAX) : [];
+  return { guideHidden: o.guideHidden === true, seen };
+}
+
+/** a choice applied: the guide hidden or shown, a mark added once; what was stored and is unknown is dropped */
+export function withOnboarding(now: Onboarding, change: { guideHidden?: boolean; seen?: string }): Onboarding {
+  const seen = change.seen && MARK.test(change.seen) && !now.seen.includes(change.seen) ? [...now.seen, change.seen].slice(-SEEN_MAX) : now.seen;
+  return { guideHidden: change.guideHidden ?? now.guideHidden, seen };
 }

@@ -93,6 +93,7 @@ How each area was set up and what it needs: [admin-setup.md](admin-setup.md). Sh
 **I want help inside the admin, or to change a help article.**
 - The **?** button in the top bar opens the help beside the page, on the articles for that page; Ctrl K finds them too. Every article: *Aide*, in the account menu (`/admin/aide`).
 - A new person's first steps: the set-up guide at the top of *Aujourd'hui*. It ticks itself as the work is really done; hidden, *Aide* › **Afficher le guide de démarrage** brings it back. Its tasks: `lib/admin/guide.ts`.
+- A one-minute tour of the day's flow: **Visite guidée** in the help panel or on *Aide*. A tip shows once on each list page's first visit. Both: `lib/admin/tour.ts`.
 - The articles live in `lib/admin/help/articles.ts`, in French and English. Write a button's name «as on screen» and “as on screen”: `lib/admin/help/help.test.ts` fails if that button no longer exists, so the help never sends someone after a button that is gone.
 
 ## The atelier's details and the team

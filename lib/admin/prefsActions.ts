@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { parseOnboarding } from "./guide";
+import { parseOnboarding, withOnboarding } from "./guide";
 import { LANG_COOKIE, parseLang } from "./lang";
 import { type NavPrefs, parsePrefs } from "./prefs";
 
@@ -52,10 +52,19 @@ export async function saveLang(lang: unknown): Promise<{ ok: boolean }> {
  * save fails and says so; the guide then simply stays.
  */
 export async function saveGuideHidden(hidden: boolean): Promise<{ ok: boolean }> {
+  return changeOnboarding({ guideHidden: hidden === true });
+}
+
+/** marks a tour or a tip as seen (CON-310 step 3), so it does not come back on any device */
+export async function markSeen(mark: string): Promise<{ ok: boolean }> {
+  return changeOnboarding({ seen: String(mark) });
+}
+
+async function changeOnboarding(change: { guideHidden?: boolean; seen?: string }): Promise<{ ok: boolean }> {
   const me = await requireCan("team");
   const sb = await supabaseServer();
   const { data } = await sb.from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle();
-  const onboarding = { ...parseOnboarding((data as { onboarding?: unknown } | null)?.onboarding), guideHidden: hidden === true };
+  const onboarding = withOnboarding(parseOnboarding((data as { onboarding?: unknown } | null)?.onboarding), change);
   const { error } = await sb.from("admin_prefs").upsert({ onboarding });
   return { ok: !error };
 }
