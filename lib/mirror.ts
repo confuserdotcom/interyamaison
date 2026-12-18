@@ -139,6 +139,22 @@ export function spots(spec: SetOf & Pick<MirrorSpec, "x">): { x: number; dy: num
   return layout(arrOf(spec), spec.qty, spec.width, spec.height, spec.gap ?? ROW_GAP).map((p) => ({ x: spec.x + p.dx, dy: p.dy }));
 }
 
+/**
+ * A set taken apart: each mirror alone, where it hung in the set, the first one first (CON-301).
+ * Null for a single mirror, and for a set whose mirrors cannot each keep their place: the lowest
+ * one of a tall column, or one of a long row on the floor, may be where the furniture stands, and
+ * a mirror alone never goes there.
+ */
+export function splitSet(spec: MirrorSpec): MirrorSpec[] | null {
+  if (spec.qty < 2) return null;
+  const y = spec.mount === "wall" ? spec.y : 0;
+  const at = spots(spec).map((p) => ({ x: Math.round(p.x), y: y + p.dy }));
+  const each = at.map((p) => normalize({ ...spec, qty: 1, arr: "row", gap: ROW_GAP, ...p }));
+  // the same place, and the same support: alone on the floor, one could step up onto the furniture
+  const support = (s: MirrorSpec) => floorStand(s).at === "on";
+  return each.every((m, i) => m.x === at[i].x && m.y === at[i].y && support(m) === support(spec)) ? each : null;
+}
+
 /** How far the bottom edge of a hung mirror (or set) can go, in cm from the floor. */
 export function heightRange(spec: Pick<MirrorSpec, "room" | "height"> & Partial<SetOf> & Partial<WallSize>): [number, number] {
   const tall = spec.qty && spec.width ? setSize(spec as SetOf).h : spec.height;

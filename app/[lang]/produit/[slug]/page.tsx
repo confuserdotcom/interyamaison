@@ -93,7 +93,7 @@ export default async function Page({ params }: Props) {
       </nav>
 
       <div className="wrap grid product">
-        <Gallery images={p.images} lang={lang} slug={p.slug} opening={opening} studio={studioQuery(p, opening.size, opening.finish, 1, opening.choices)} />
+        <Gallery images={p.images} lang={lang} opening={opening} studio={studioQuery(p, opening.size, opening.finish, 1, opening.choices)} />
         <div className="product-info">
           <header className="product-head">
             <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />

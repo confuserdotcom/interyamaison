@@ -290,7 +290,7 @@ export function Neon({ p, image, at }: { p: NeonSpec; image: HTMLImageElement | 
 
   const dayLamps = useContext(LightCtx).day.lamps;
   const off = useContext(SignsOff);
-  const added = useAddedLight();
+  const added = useAddedLight(backing !== "black");
   const rgb = p.color === "rgb";
   const hex = neonHex(p.color);
   // the dimmer: 100 % is full light

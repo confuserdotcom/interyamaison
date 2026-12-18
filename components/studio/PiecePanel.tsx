@@ -206,7 +206,17 @@ export function PiecePanel({ lang, st, off = NO_OPTIONS_OFF }: { lang: Locale; s
         </fieldset>
         <fieldset>
           <legend>{s.qty}</legend>
-          <Slider label={s.qtyLabel} value={spec.qty} min={LIMITS.qty[0]} max={LIMITS.qty[1]} unit="" onChange={(qty) => set({ qty })} />
+          <Slider label={s.qtyLabel} value={spec.qty} min={LIMITS.qty[0]} max={Math.max(spec.qty, st.maxQty)} unit="" onChange={(qty) => set({ qty })} />
+          {spec.qty > 1 && (
+            <>
+              {/* the set becomes as many pieces in the list above: the focus goes there, to the one now in hand */}
+              <button
+                type="button" className="btn btn--secondary" data-split aria-describedby="split-note" disabled={!st.canSplit}
+                onClick={() => { st.split(); requestAnimationFrame(() => document.querySelector<HTMLElement>('.onwall-piece[aria-pressed="true"]')?.focus()); }}
+              >{pl.many.split}</button>
+              <p id="split-note" className="studio-note">{st.canSplit ? pl.many.splitNote : pl.many.splitNot}</p>
+            </>
+          )}
         </fieldset>
       </Group>
 

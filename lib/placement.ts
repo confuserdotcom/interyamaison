@@ -229,8 +229,33 @@ const wallFor = (h: number, wall: Wall): Wall => (h + wall.margin > wall.height 
 // The studio keeps one piece in hand and the others where they were left. These rules keep
 // them apart: a piece moved, resized or added never covers another one.
 
-/** the most pieces one wall holds: each adds draw calls to the 3D view (scripts/e2e/budget.mjs) */
+/**
+ * The most pieces one wall holds: each adds draw calls to the 3D view (scripts/e2e/budget.mjs).
+ * The mirrors count as one, as a set always did, whether they hang as a set or one by one (CON-301).
+ */
 export const MAX_PIECES = 4;
+/** the most mirrors one wall holds, sets and single ones together: each draws the room again in its glass */
+export const MAX_MIRRORS = 4;
+
+/**
+ * Whether two kinds of piece may cover the same part of the wall: only a wood wall and what the
+ * atelier mounts on it, a neon (CON-300) or a mirror (CON-305). Every other pair is kept apart.
+ */
+export const mayStack = (a: string, b: string) => (a === "wood" && ON_WOOD.has(b)) || (b === "wood" && ON_WOOD.has(a));
+const ON_WOOD = new Set(["neon", "mirror"]);
+
+/** how far the front of a wood wall stands from the wall, in m, as the 3D view draws it (PieceModel.tsx) */
+export const WOOD_FACE: Record<Extract<PieceSpec, { kind: "wood" }>["style"], number> = { slats: 0.034, panel: 0.02, screen: 0.045 };
+
+/** the slats of a wood wall, in m: how wide one is, and the dark gap after it */
+export const SLAT = 0.027, SLAT_GAP = 0.013;
+
+/** a wood wall on the wall: its place in cm, its tilt in degrees, its style and its wood */
+export type WoodOnWall = Pick<Extract<PieceSpec, { kind: "wood" }>, "style" | "wood"> & { box: Box; rot: number };
+
+/** the wood wall a piece hangs on: the one under any part of it (the one standing out most), null on the bare wall */
+export const woodUnder = <T extends Pick<WoodOnWall, "box" | "style">>(piece: Box, woods: T[]): T | null =>
+  woods.filter((w) => overlaps(piece, w.box)).reduce<T | null>((best, w) => (best && WOOD_FACE[best.style] >= WOOD_FACE[w.style] ? best : w), null);
 
 /** whether two boxes cover the same part of the wall; edges that only touch do not count */
 export function overlaps(a: Box, b: Box): boolean {
