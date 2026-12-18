@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import Link from "next/link";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
@@ -9,7 +10,7 @@ import { FirstRun } from "./FirstRun";
 
 describe("FirstRun (CON-314)", () => {
   test("says what the page is for, offers the first thing to do and the help article", () => {
-    render(<FirstRun icon="file-text" help="demande-du-site" title="Pas encore de devis." line="Un devis se fait depuis une demande." action={<a href="/admin/requests">Ouvrir la boîte</a>} lang="fr" />);
+    render(<FirstRun icon="file-text" help="demande-du-site" title="Pas encore de devis." line="Un devis se fait depuis une demande." action={<Link href="/admin/requests">Ouvrir la boîte</Link>} lang="fr" />);
     expect(screen.getByRole("heading", { level: 2, name: "Pas encore de devis." })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Pas encore de devis." })).toHaveTextContent("Un devis se fait depuis une demande.");
     expect(screen.getByRole("link", { name: "Ouvrir la boîte" })).toHaveAttribute("href", "/admin/requests");
