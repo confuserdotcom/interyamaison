@@ -131,7 +131,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
   // the set-up guide (CON-310), until the person hides it; "*" so a database without the column yet still answers
   const { data: prefRow } = await sb.from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle();
-  const guideHidden = parseOnboarding((prefRow as { onboarding?: unknown } | null)?.onboarding).guideHidden;
+  const onboarding = parseOnboarding((prefRow as { onboarding?: unknown } | null)?.onboarding);
+  const guideHidden = onboarding.guideHidden;
   const guide = guideHidden ? null : guideFor(me.role, await readGuideFacts(sb, factsFor(me.role)));
 
   // ---- the to-do list: every source becomes a task, then one ranking decides the order
@@ -253,7 +254,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         )}
       </header>
 
-      {guide && <GuideCard guide={guide} />}
+      {guide && <GuideCard guide={guide} toured={onboarding.seen.includes("tour:journee")} />}
 
       {pushOn && !hasDevice && (
         <p className="card hint" data-push-hint>

@@ -2,11 +2,10 @@ import { ArrowRight, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import type { AdminLang } from "@/lib/admin/lang";
 import type { HelpArticle } from "@/lib/admin/help/articles";
+import { said } from "@/lib/admin/help/find";
 import { linkLook } from "@/components/admin/ui/looks";
 import { cn } from "@/lib/admin/cn";
 
-/** French guillemets take a narrow no-break space inside: « Livrée », never «Livrée» nor a « alone at a line's end */
-const said = (s: string, lang: AdminLang) => (lang === "fr" ? s.replace(/«\s*/g, "«\u202f").replace(/\s*»/g, "\u202f»") : s);
 
 /**
  * One help article (CON-310): what it is for, its numbered steps, each with a link to the page where

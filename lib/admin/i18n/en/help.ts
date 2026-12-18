@@ -27,4 +27,12 @@ export const HELP: Record<string, string> = {
   "fait": "done",
   "{done} sur {total} faits": "{done} of {total} done",
   "à faire": "to do",
+  // the tour and the first-visit tips (CON-310, step 3)
+  "Astuce": "Tip",
+  "Compris": "Got it",
+  "Faire le tour (1 min)": "Take the tour (1 min)",
+  "Passer": "Skip",
+  "Terminer": "Finish",
+  "Visite guidée": "Guided tour",
+  "{n} sur {total}": "{n} of {total}",
 };

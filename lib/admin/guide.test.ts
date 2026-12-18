@@ -64,7 +64,8 @@ describe("what the page asks the database", () => {
 
 describe("what a person chose about the guide", () => {
   it("reads a stored choice, and anything else as none yet", () => {
-    expect(parseOnboarding({ guideHidden: true })).toEqual({ guideHidden: true });
-    for (const x of [null, undefined, "x", [], { guideHidden: "yes" }, {}]) expect(parseOnboarding(x)).toEqual({ guideHidden: false });
+    // step 3 adds what the person has seen beside it
+    expect(parseOnboarding({ guideHidden: true })).toEqual({ guideHidden: true, seen: [] });
+    for (const x of [null, undefined, "x", [], { guideHidden: "yes" }, {}]) expect(parseOnboarding(x)).toEqual({ guideHidden: false, seen: [] });
   });
 });

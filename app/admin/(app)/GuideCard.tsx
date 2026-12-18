@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CircleCheck, Circle, CircleHelp, PartyPopper, X } from "lucide-react";
+import { ArrowRight, CircleCheck, Circle, CircleHelp, Compass, PartyPopper, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -9,7 +9,7 @@ import { metaLook, primaryLook, quietLook } from "@/components/admin/ui/looks";
 import { cn } from "@/lib/admin/cn";
 import type { Guide } from "@/lib/admin/guide";
 import { saveGuideHidden } from "@/lib/admin/prefsActions";
-import { openHelp } from "./aide/Help";
+import { openHelp, openTour } from "./aide/Help";
 
 const icon = cn(quietLook, "min-w-11 px-0 md:min-w-9");
 
@@ -19,7 +19,7 @@ const icon = cn(quietLook, "min-w-11 px-0 md:min-w-9");
  * stay in the list, ticked, so the progress reads as progress. It can be hidden, with Undo, and brought
  * back from the Aide page.
  */
-export function GuideCard({ guide }: { guide: Guide }) {
+export function GuideCard({ guide, toured }: { guide: Guide; toured: boolean }) {
   const t = useT();
   const lang = t.lang;
   const router = useRouter();
@@ -45,6 +45,11 @@ export function GuideCard({ guide }: { guide: Guide }) {
             {all ? t("Tout est fait. Le guide peut partir : il reste dans l'aide.") : t("{done} sur {total} faits", { done: guide.done, total: guide.total })}
           </p>
         </div>
+        {!toured && (
+          <button type="button" className={cn(quietLook, "gap-1.5 max-sm:hidden")} onClick={() => openTour()} data-guide-tour>
+            <Compass aria-hidden="true" size={16} strokeWidth={1.75} />{t("Faire le tour (1 min)")}
+          </button>
+        )}
         <button type="button" className={icon} aria-label={t("Masquer le guide")} onClick={hide} disabled={pending} data-guide-hide>
           <X aria-hidden="true" size={16} strokeWidth={1.75} />
         </button>
