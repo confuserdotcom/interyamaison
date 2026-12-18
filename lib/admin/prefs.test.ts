@@ -36,7 +36,7 @@ describe("applyPrefs (the sidebar after a person's choices)", () => {
     const s = applyPrefs(owner(), { hidden: ["invoices", "clients", "sav"], order: [] }, null);
     expect(keys(pagesOf(s))).not.toEqual(expect.arrayContaining(["invoices"]));
     expect(rows(s.top)).toEqual(["today", "inbox", "quotes", "orders", "atelier"]);
-    expect(rows(s.account)).toEqual(["journal", "settings"]);
+    expect(rows(s.account)).toEqual(["journal", "settings", "help"]);
   });
 
   it("ignores keys it does not know, so a renamed entry is never hidden by mistake", () => {
@@ -58,7 +58,7 @@ describe("applyPrefs (the sidebar after a person's choices)", () => {
     const s = applyPrefs(owner(), { hidden: [], order: ["settings", "sav", "promotions", "dashboard", "orders", "clients"] }, null);
     expect(keys(group(s, "finances")!.items)).toEqual(["dashboard", "invoices"]);
     expect(keys(group(s, "catalogue")!.items)).toEqual(["promotions", "products", "shop", "prices"]);
-    expect(rows(s.account)).toEqual(["settings", "sav", "journal"]);
+    expect(rows(s.account)).toEqual(["settings", "sav", "journal", "help"]);
     // pages change places among themselves; Atelier keeps its row
     expect(rows(s.top)).toEqual(["orders", "clients", "today", "inbox", "atelier", "quotes"]);
   });

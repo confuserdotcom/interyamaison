@@ -11,7 +11,7 @@ import { type Cap, type Role, can } from "@/lib/admin/permissions/matrix";
 export type Icon =
   | "house" | "inbox" | "file-text" | "package" | "hammer" | "truck" | "calendar" | "boxes" | "clipboard-list"
   | "factory" | "users" | "tag" | "store" | "chart" | "settings" | "search" | "menu" | "receipt" | "life-buoy" | "newspaper"
-  | "percent" | "ticket-percent"
+  | "percent" | "ticket-percent" | "circle-help"
   // group icons, shown alone on the folded rail (CON-94)
   | "wrench" | "warehouse" | "library" | "wallet";
 /** soon: the page is not built yet; the entry stays out of every list until it is */
@@ -50,6 +50,8 @@ const P = {
   prices: { href: "/admin/boutique/prix", label: "Tarifs", en: "Prices", icon: "percent", cap: "catalogue.write" },
   promotions: { href: "/admin/boutique/promotions", label: "Promos", en: "Promotions", icon: "ticket-percent", cap: ["catalogue.write", "reports.read"] },
   dashboard: { href: "/admin/dashboard", label: "Tableau de bord", en: "Dashboard", icon: "chart", cap: "reports.read" },
+  // every role: the help is for everyone (CON-310)
+  help: { href: "/admin/aide", label: "Aide", en: "Help", icon: "circle-help" },
   settings: { href: "/admin/settings", label: "Réglages", en: "Settings", icon: "settings", cap: ["automations", "users.manage", "company.manage", "invoices.write"] },
 } satisfies Record<string, Omit<NavItem, "key">>;
 
@@ -78,7 +80,7 @@ const REST: (Key | Group)[] = [
   { key: "catalogue", label: "Catalogue", en: "Catalogue", icon: "library", keys: ["products", "shop", "prices", "promotions"] },
   { key: "finances", label: "Finances", en: "Finances", icon: "wallet", keys: ["invoices", "dashboard"], tabs: true },
 ];
-const ACCOUNT: Key[] = ["sav", "journal", "settings"];
+const ACCOUNT: Key[] = ["sav", "journal", "settings", "help"];
 
 const allowed = (i: NavItem, role: Role) => !i.soon && (!i.cap || [i.cap].flat().some((c) => can(role, c)));
 

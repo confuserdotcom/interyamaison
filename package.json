@@ -85,6 +85,7 @@
     "e2e:rowclick": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/table-row-click.mjs http://localhost:3112 1440 900 && node -e \"setTimeout(()=>{},30000)\" && node scripts/db/dev-root.mjs && node scripts/e2e/table-row-click.mjs http://localhost:3112 390 844",
     "e2e:pro": "npm run db:seed-users && node scripts/e2e/pro.mjs http://localhost:3112 1440 900 && node scripts/e2e/pro.mjs http://localhost:3112 390 844",
     "e2e:catalogue": "npm run db:seed-users && node scripts/e2e/catalogue.mjs http://localhost:3112 1440 900 && node scripts/e2e/catalogue.mjs http://localhost:3112 390 844",
+    "e2e:help": "npm run db:seed-users && node scripts/e2e/help.mjs http://localhost:3112 1440 900 && node scripts/e2e/help.mjs http://localhost:3112 390 844",
     "e2e:product-editor": "npm run db:seed-users && node scripts/e2e/product-editor.mjs http://localhost:3112 1440 900 && node scripts/e2e/product-editor.mjs http://localhost:3112 390 844",
     "e2e:product-3d": "npm run db:seed-users && node scripts/e2e/product-3d.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/product-3d.mjs http://localhost:3112 390 844",
     "e2e:dashboard": "npm run db:seed-users && node scripts/e2e/dashboard.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/dashboard.mjs http://localhost:3112 390 844",

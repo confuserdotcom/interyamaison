@@ -5,6 +5,7 @@ import { parsePrefs } from "@/lib/admin/prefs";
 import { UI_COOKIE, parseUi } from "@/lib/admin/ui-cookie";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import { Help } from "./aide/Help";
 import { AgentBridge } from "./AgentBridge";
 import { CommandK } from "./CommandK";
 import { Keys } from "./Keys";
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)}>{children}</Shell>
       <CommandK role={me.role} />
       <Keys role={me.role} />
+      <Help role={me.role} />
       <AgentBridge />
     </>
   );

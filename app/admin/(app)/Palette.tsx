@@ -10,6 +10,8 @@ import { placesFor } from "@/lib/admin/nav";
 import { groupHits } from "@/lib/admin/search/kinds";
 import { openKeys } from "@/components/admin/ui";
 import { KEYS_TEXT } from "@/lib/admin/keys";
+import { searchHelp } from "@/lib/admin/help/find";
+import { openHelp } from "./aide/Help";
 import { searchAction } from "./search/actions";
 
 /** a row: its id is the page it opens, so selecting it is just going there */
@@ -19,6 +21,9 @@ const row = (href: string, group: string, title: string, meta = ""): Row => ({ i
 
 /** not a page: the row that opens the shortcut sheet (CON-93) */
 const KEYS = "#keys";
+/** not a page either: a help article, opened in the help panel beside the page (CON-310) */
+const HELP = "#help:";
+const isHelp = (href: string) => href.startsWith(HELP);
 
 /**
  * The command palette (docs/ADMIN-DESIGN.md §4), on Astryx: places to go and search hits.
@@ -45,15 +50,17 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         const term = q.trim();
         const go = places(term.toLowerCase());
         if (term.length < 2) return go;
+        // the help answers "how do I…": its best three articles, after the records found
+        const help = searchHelp(term, t.lang, role).slice(0, 3).map((a) => row(`${HELP}${a.id}`, t("Aide"), a.title[t.lang], a.summary[t.lang]));
         const all = row(`/admin/search?q=${encodeURIComponent(term)}`, t("Recherche"), t("Tous les résultats pour « {q} »", { q: term }));
         try {
           const r = await searchAction(term);
           const found = groupHits(r.hits).flatMap((g) =>
             g.hits.map((h) => row(h.href, g.label, h.title, [h.ref, h.subtitle].filter(Boolean).join(", "))));
-          return [...found, ...go, all];
+          return [...found, ...go, ...help, all];
         } catch {
           // the search page says what went wrong and lets them retry
-          return [...go, all];
+          return [...go, ...help, all];
         }
       },
     };
@@ -67,6 +74,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
       value=""
       onValueChange={(href) => {
         if (href === KEYS) { onClose(); openKeys(); }
+        else if (isHelp(href)) { onClose(); openHelp(href.slice(HELP.length)); }
         else if (href) router.push(href);
       }}
       label={t("Rechercher et aller à")}
@@ -85,6 +93,7 @@ export default function Palette({ open, role, onClose }: { open: boolean; role: 
         e.preventDefault();
         e.stopPropagation();
         if (href === KEYS) { onClose(); openKeys(); }
+        else if (isHelp(href)) { onClose(); openHelp(href.slice(HELP.length)); }
         else if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
         else { onClose(); router.push(href); }
       }}

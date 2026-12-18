@@ -90,6 +90,10 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 
 How each area was set up and what it needs: [admin-setup.md](admin-setup.md). Showing it to someone: [owner-demo.md](owner-demo.md).
 
+**I want help inside the admin, or to change a help article.**
+- The **?** button in the top bar opens the help beside the page, on the articles for that page; Ctrl K finds them too. Every article: *Aide*, in the account menu (`/admin/aide`).
+- The articles live in `lib/admin/help/articles.ts`, in French and English. Write a button's name «as on screen» and “as on screen”: `lib/admin/help/help.test.ts` fails if that button no longer exists, so the help never sends someone after a button that is gone.
+
 ## The atelier's details and the team
 
 **I want to change the phone, WhatsApp, e-mail, address or opening hours shown on the site.**
