@@ -137,13 +137,18 @@ describe("several pieces in one address (CON-32)", () => {
     expect(toAddress({ ...three, items: [three.items[0]] })).not.toContain("more=");
   });
 
-  it("holds at most four pieces, one mirror and one wallpaper", () => {
+  it("holds at most four pieces, the mirrors counting as one, and one wallpaper", () => {
     const paper = read("type=wallpaper&pattern=palms").items[0];
     const many = { ...doc, items: [doc.items[0], neon, art, neon, art, paper] };
     expect(read(toAddress(many)).items).toHaveLength(MAX_PIECES);
     const twoMirrors = read(toAddress({ ...doc, items: [doc.items[0], doc.items[0], paper, paper] }));
-    expect(twoMirrors.items.map((i) => i.piece.kind)).toEqual(["mirror", "wallpaper"]);
-    expect(canHold(three.items, "mirror")).toBe(false);
+    expect(twoMirrors.items.map((i) => i.piece.kind)).toEqual(["mirror", "mirror", "wallpaper"]);
+    expect(canHold(three.items, "mirror")).toBe(true);
+    expect(canHold(three.items, "mirror", 4)).toBe(false);
+    // four mirrors, one by one or as a set, leave room for three more pieces; a fifth mirror does not fit (CON-301)
+    const four = Array(4).fill(doc.items[0]);
+    expect(canHold(four, "mirror")).toBe(false);
+    expect(read(toAddress({ ...doc, items: [...four, doc.items[0], neon, art, paper, neon] })).items.map((i) => i.piece.kind)).toEqual(["mirror", "mirror", "mirror", "mirror", "neon", "art", "wallpaper"]);
     expect(canHold(three.items, "wallpaper")).toBe(true);
     expect(canHold([...three.items, neon], "neon")).toBe(false);
   });
@@ -157,8 +162,9 @@ describe("several pieces in one address (CON-32)", () => {
   it("a saved document with several pieces opens with all of them", () => {
     const json = JSON.parse(JSON.stringify(three));
     expect(parseDocument(json)).toEqual(three);
-    json.items.push(json.items[0]);
-    expect(parseDocument(json)!.items).toHaveLength(3);
+    const paper = JSON.parse(JSON.stringify(read("type=wallpaper&pattern=palms").items[0]));
+    json.items.push(paper, paper);
+    expect(parseDocument(json)!.items).toHaveLength(4);
   });
 });
 

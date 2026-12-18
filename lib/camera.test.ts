@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOME, ORBIT, cameraPose, cameraViews, frameAbove, openingPose } from "./camera";
+import { HOME, ORBIT, STAND_MAX, WIDEST, keepInside, sideClear, widen, cameraPose, cameraViews, frameAbove, openingPose } from "./camera";
 import { inRoom } from "./closeup";
 
 const dist = (p: { position: number[]; target: number[] }) => Math.hypot(...p.position.map((v, i) => v - p.target[i]));
@@ -20,7 +20,7 @@ describe("openingPose", () => {
       const polar = Math.acos((p.position[1] - p.target[1]) / dist(p));
       expect(polar).toBeGreaterThan(ORBIT.minPolar);
       expect(polar).toBeLessThan(ORBIT.maxPolar);
-      expect(dist(p)).toBeLessThanOrEqual(ORBIT.maxDistance);
+      expect(dist(p)).toBeLessThanOrEqual(STAND_MAX);
       expect(inRoom(p.position)).toBe(true);
     }
   });
@@ -28,6 +28,41 @@ describe("openingPose", () => {
     const p = openingPose({ ...vague, x: 90 }, { ww: 240 });
     expect(inRoom(p.position, 0.1, { ww: 240 })).toBe(true);
     expect(cameraPose("reset", vague, 1.6, undefined, p)).toBe(p);
+  });
+});
+
+describe("widen: the lens at the far end of the zoom (CON-302)", () => {
+  it("is the usual lens wherever a ready-made view stands, and opens steadily past it", () => {
+    expect(widen(dist(HOME))).toBe(1);
+    expect(widen(STAND_MAX)).toBe(1);
+    expect(widen(ORBIT.maxDistance)).toBeCloseTo(WIDEST);
+    let last = 1;
+    for (let d = STAND_MAX; d <= ORBIT.maxDistance; d += 0.05) { expect(widen(d)).toBeGreaterThanOrEqual(last); last = widen(d); }
+  });
+});
+
+describe("keepInside", () => {
+  const far = ORBIT.maxDistance, target: [number, number, number] = [0, 1.35, 0];
+  const at = (az: number): [number, number, number] => [far * Math.sin(az), 1.6, far * Math.cos(az)];
+  it("leaves the camera alone where there is room", () => {
+    expect(keepInside(at(0.3), target, {})).toEqual(at(0.3));
+  });
+  it("slides along a side wall without coming closer, so turning keeps the zoom (CON-302)", () => {
+    for (const az of [0.6, -0.6, 0.66, -0.66]) {
+      const p = keepInside(at(az), target, {});
+      expect(inRoom(p, 0.15 - 1e-9)).toBe(true);
+      expect(Math.hypot(p[0], p[2])).toBeCloseTo(far);
+      expect(Math.sign(p[0])).toBe(Math.sign(az));
+    }
+  });
+  it("stays clear of the office bookcase and lamp, from the orbit and from the ready-made views", () => {
+    const side = sideClear("office");
+    expect(keepInside(at(0.6), target, {}, side)[0]).toBeCloseTo(3 - side);
+    expect(keepInside(at(-0.6), target, {}, side)[0]).toBeCloseTo(side - 3);
+    for (const x of [0, 120, 220]) expect(cameraPose("right", { ...print, x, w: 140, h: 170 }, 0.8, undefined, HOME, side).position[0]).toBeLessThanOrEqual(3 - side);
+  });
+  it("stays inside a small room", () => {
+    expect(inRoom(keepInside([4, 3, 9], target, { ww: 240, wh: 240 }), 0.09, { ww: 240, wh: 240 })).toBe(true);
   });
 });
 
@@ -42,7 +77,7 @@ describe("cameraPose", () => {
           const p = cameraPose(v, box, aspect);
           expect(inRoom(p.position, 0.1)).toBe(true);
           expect(dist(p)).toBeGreaterThanOrEqual(ORBIT.minDistance - 1e-9);
-          expect(dist(p)).toBeLessThanOrEqual(ORBIT.maxDistance + 1e-9);
+          expect(dist(p)).toBeLessThanOrEqual(STAND_MAX + 1e-9);
         }
   });
   it("front looks straight at the wall; left and right come round from either side", () => {

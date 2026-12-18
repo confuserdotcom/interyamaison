@@ -229,8 +229,27 @@ const wallFor = (h: number, wall: Wall): Wall => (h + wall.margin > wall.height 
 // The studio keeps one piece in hand and the others where they were left. These rules keep
 // them apart: a piece moved, resized or added never covers another one.
 
-/** the most pieces one wall holds: each adds draw calls to the 3D view (scripts/e2e/budget.mjs) */
+/**
+ * The most pieces one wall holds: each adds draw calls to the 3D view (scripts/e2e/budget.mjs).
+ * The mirrors count as one, as a set always did, whether they hang as a set or one by one (CON-301).
+ */
 export const MAX_PIECES = 4;
+/** the most mirrors one wall holds, sets and single ones together: each draws the room again in its glass */
+export const MAX_MIRRORS = 4;
+
+/**
+ * Whether two kinds of piece may cover the same part of the wall: only a neon and a wood wall,
+ * the neon mounted on the wood (CON-300). Every other pair is kept apart.
+ */
+export const mayStack = (a: string, b: string) => (a === "neon" && b === "wood") || (a === "wood" && b === "neon");
+
+/** how far the front of a wood wall stands from the wall, in m, as the 3D view draws it (PieceModel.tsx) */
+export const WOOD_FACE: Record<Extract<PieceSpec, { kind: "wood" }>["style"], number> = { slats: 0.034, panel: 0.02, screen: 0.045 };
+
+/** how far from the wall a neon hangs, in m: on the face of the wood under any part of it, else on the wall itself */
+export function neonLift(neon: Box, woods: { box: Box; style: keyof typeof WOOD_FACE }[]): number {
+  return Math.max(0, ...woods.filter((w) => overlaps(neon, w.box)).map((w) => WOOD_FACE[w.style]));
+}
 
 /** whether two boxes cover the same part of the wall; edges that only touch do not count */
 export function overlaps(a: Box, b: Box): boolean {
