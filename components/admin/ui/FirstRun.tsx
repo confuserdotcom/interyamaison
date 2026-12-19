@@ -33,13 +33,20 @@ export function FirstRun({ icon, title, line, action, help, lang: forced }: {
   const t = kitText(useKitLang(forced));
   const I = ICONS[icon];
   return (
-    <section className="mx-auto flex max-w-xl flex-col items-center gap-3 px-4 py-12 text-center" data-first-run={help} aria-labelledby={`first-${help}`}>
-      <span className="flex size-12 items-center justify-center rounded-full bg-[var(--color-background-muted)] text-[var(--color-icon-secondary)]">
-        <I aria-hidden="true" size={24} strokeWidth={1.75} />
-      </span>
-      <h2 id={`first-${help}`} className="text-base font-semibold">{title}</h2>
-      <p className="text-sm text-[var(--color-text-secondary)] text-pretty">{line}</p>
-      <div className="mt-1 flex flex-wrap items-center justify-center gap-2 max-sm:w-full max-sm:flex-col max-sm:[&>*]:w-full">
+    // the page's icon on a raised tile, two faint rings around it like ripples, a soft wash behind:
+    // quiet, and clearly the start of something rather than an error (shared.css, .first-run)
+    <section className="first-run mx-auto flex max-w-md flex-col items-center px-4 py-14 text-center sm:py-20" data-first-run={help} aria-labelledby={`first-${help}`}>
+      <div aria-hidden="true" className="relative mb-7 flex size-40 items-center justify-center">
+        <span className="absolute inset-0 rounded-full border border-[var(--color-border)] opacity-40" />
+        <span className="absolute inset-[22px] rounded-full border border-[var(--color-border)] opacity-80" />
+        <span className="absolute inset-11 rounded-full bg-[var(--color-background-muted)] blur-2xl" />
+        <span className="relative flex size-16 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-background-card)] text-[var(--color-text-primary)] shadow-[var(--shadow-med)]">
+          <I size={28} strokeWidth={1.5} />
+        </span>
+      </div>
+      <h2 id={`first-${help}`} className="text-lg font-semibold tracking-tight text-balance">{title}</h2>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--color-text-secondary)] text-pretty">{line}</p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-2 max-sm:w-full max-sm:flex-col max-sm:[&>*]:w-full">
         {action}
         <a
           className={quietLook}

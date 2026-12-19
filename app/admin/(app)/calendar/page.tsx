@@ -138,7 +138,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
 
       {fresh ? (
         <FirstRun
-          icon="calendar" help="demande-du-site" title={t("Rien de prévu pour l'instant.")}
+          icon="calendar" help="rendez-vous" title={t("Rien de prévu pour l'instant.")}
           line={t("L'agenda montre la semaine de l'atelier : prises de mesures, visites au showroom, livraisons et poses, jour par jour et pour chacun.")}
           action={booker ? <Link className={primaryLook} href={`/admin/calendar/nouveau?semaine=${monday}`} data-first-action>{t("Ajouter un rendez-vous")}</Link> : undefined}
         />
