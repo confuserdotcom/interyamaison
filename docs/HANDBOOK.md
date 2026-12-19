@@ -104,6 +104,9 @@ How each area was set up and what it needs: [admin-setup.md](admin-setup.md). Sh
 **I want to add or remove someone from the team.**
 - *Admin › Réglages › Équipe*. The very first manager is created by a script: [admin-setup.md](admin-setup.md), "First manager".
 
+**Someone lost or changed their phone and cannot enter their 6-digit code.**
+- The owner: *Admin › Réglages › Équipe › Réinitialiser le code* next to the person. At their next sign-in they set up a new code. Nobody resets their own: another owner does it for the owner, so keep two owners if you can. If the phone was stolen, also **Couper l'accès** until they change their password.
+
 **I want to change invoice details, automations, outside services or AI settings.**
 - *Admin › Réglages*: **Facturation**, **Automatisations**, **Services externes**, **IA**.
 

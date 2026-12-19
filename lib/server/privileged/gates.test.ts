@@ -10,7 +10,7 @@ import { loadDemoWeek, removeDemoFiles } from "./demo";
 import { putPublicPhoto, removePublicPhotos } from "./gallery";
 import { quotePdfForLink } from "./linkedQuote";
 import { promotionsByCode } from "./promotions";
-import { createInvite, createProfile, setLoginBlocked, teamLogins } from "./team";
+import { codesSetUp, createInvite, createProfile, resetCode, setLoginBlocked, teamLogins } from "./team";
 
 // CON-223: the gates that live inside a privileged function, not at its caller. A refused call
 // must stop before the service-role client is even made.
@@ -29,6 +29,8 @@ describe("privileged functions that hold their own gate", () => {
     ["createProfile", () => createProfile("id", "A", "staff" as never), "users.manage"],
     ["setLoginBlocked", () => setLoginBlocked("id", true), "users.manage"],
     ["teamLogins", () => teamLogins(), "users.manage"],
+    ["codesSetUp", () => codesSetUp(["id"]), "users.manage"],
+    ["resetCode", () => resetCode("id"), "users.manage"],
     ["loadDemoWeek", () => loadDemoWeek(), "practice.wipe"],
     ["removeDemoFiles", () => removeDemoFiles({ order_ids: ["x"], visit_ids: [] }), "practice.wipe"],
   ])("%s refuses a caller without the right", async (_name, call, cap) => {
@@ -46,3 +48,44 @@ describe("privileged functions that hold their own gate", () => {
     expect(service).not.toHaveBeenCalled();
   });
 });
+
+// CON-312: a lost phone. Every authenticator goes, and the history says who removed which.
+describe("resetCode", () => {
+  beforeEach(() => {
+    service.mockReset();
+    requireCan.mockReset().mockResolvedValue({ id: "owner-1", role: "owner" });
+  });
+
+  it("removes every factor of the login and writes who did it to the history", async () => {
+    const deleteFactor = vi.fn().mockResolvedValue({ error: null });
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const factors = [
+      { id: "f1", factor_type: "totp", status: "verified", created_at: "2026-12-01T10:00:00Z" },
+      { id: "f2", factor_type: "totp", status: "unverified", created_at: "2026-12-02T10:00:00Z" },
+    ];
+    service.mockReturnValue({
+      auth: { admin: { mfa: { listFactors: vi.fn().mockResolvedValue({ data: { factors }, error: null }), deleteFactor } } },
+      from: vi.fn(() => ({ insert })),
+    });
+    expect(await resetCode("person-1")).toBe(2);
+    expect(deleteFactor.mock.calls.map(([a]) => a)).toEqual([{ userId: "person-1", id: "f1" }, { userId: "person-1", id: "f2" }]);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      actor: "owner-1", table_name: "auth.mfa_factors", row_id: "person-1", action: "delete",
+      before: { factors: [expect.objectContaining({ id: "f1", status: "verified" }), expect.objectContaining({ id: "f2", status: "unverified" })] },
+    }));
+  });
+
+  it("stops and says so when a factor cannot be removed, and writes nothing", async () => {
+    const insert = vi.fn();
+    service.mockReturnValue({
+      auth: { admin: { mfa: {
+        listFactors: vi.fn().mockResolvedValue({ data: { factors: [{ id: "f1", factor_type: "totp", status: "verified", created_at: "x" }] }, error: null }),
+        deleteFactor: vi.fn().mockResolvedValue({ error: { message: "down" } }),
+      } } },
+      from: vi.fn(() => ({ insert })),
+    });
+    expect(await resetCode("person-1")).toBeNull();
+    expect(insert).not.toHaveBeenCalled();
+  });
+});
+
