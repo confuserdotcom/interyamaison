@@ -438,10 +438,18 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 {
   await load("type=neon&color=pink&text=salam&fx=write&r=living", { moving: true });
   await b.ev("window.scrollTo(0,0)");
-  // one writing cycle is 6.5 s and holds fully lit for 3.2 s: five moments 1.4 s apart always see it move
-  const frames = [];
-  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); await newFrame(frames[i].drawn); }
-  const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
+  // one writing cycle is 6.5 s and holds fully lit for 3.2 s. Drawn in software a frame can take
+  // seconds, and shots at a fixed step can all land on the same moment of the cycle: so the shots
+  // come at uneven steps, each after a new frame, until two of them differ (CON-281)
+  const frames = [await shot("neon-write-0")];
+  let most = 0;
+  for (let i = 1; i < 12 && most <= 0.3; i++) {
+    await sleep(700 + (i * 1100) % 2300);
+    await newFrame(frames[frames.length - 1].drawn);
+    const f = await shot(`neon-write-${i}`);
+    most = Math.max(most, ...frames.map((g) => differ(g, f)));
+    frames.push(f);
+  }
   check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
 }
 // a shape beside the words (CON-266): picking one goes into the link and draws it
