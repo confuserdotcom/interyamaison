@@ -43,3 +43,40 @@ export async function teamLogins(): Promise<Map<string, { email: string; used: b
   const { data } = await supabaseService().auth.admin.listUsers({ perPage: 1000 });
   return new Map(data.users.map((u) => [u.id, { email: u.email ?? "", used: !!u.last_sign_in_at }]));
 }
+
+/** whether each of these logins has a 6-digit code set up (a verified authenticator), by user id */
+export async function codesSetUp(userIds: string[]): Promise<Map<string, boolean>> {
+  await gate();
+  const auth = supabaseService().auth.admin.mfa;
+  // the login list does not carry the factors, so each person is asked; a page holds 50 at most
+  const rows = await Promise.all(userIds.map(async (userId) => {
+    const { data, error } = await auth.listFactors({ userId });
+    return [userId, !error && (data?.factors ?? []).some((f) => f.status === "verified")] as const;
+  }));
+  return new Map(rows);
+}
+
+/**
+ * Removes every authenticator of this login (CON-312): at the next sign-in the admin asks for a new
+ * one (/admin/mfa/setup). Written to the history (`activity`) as who removed which factors, since
+ * nothing in the tables changes by itself. The password and any open session are left as they are:
+ * cutting access is a separate step. Returns how many were removed, or null when it failed.
+ */
+export async function resetCode(userId: string): Promise<number | null> {
+  const me = await gate();
+  const db = supabaseService();
+  const { data, error } = await db.auth.admin.mfa.listFactors({ userId });
+  if (error) return null;
+  const factors = data?.factors ?? [];
+  for (const f of factors) {
+    const { error: e } = await db.auth.admin.mfa.deleteFactor({ userId, id: f.id });
+    if (e) return null;
+  }
+  await db.from("activity").insert({
+    actor: me.id, table_name: "auth.mfa_factors", row_id: userId, action: "delete",
+    before: { factors: factors.map((f) => ({ id: f.id, type: f.factor_type, status: f.status, created_at: f.created_at })) },
+    after: null,
+  });
+  return factors.length;
+}
+

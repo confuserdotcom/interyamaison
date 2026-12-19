@@ -130,6 +130,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           # first, while the database is still nearly empty: each empty admin page says what it is for (CON-314)
           npm run e2e:first-run
+          # the owner resets a lost phone's 6-digit code, on a throwaway login of its own (CON-312)
+          npm run e2e:code-reset
           npm run e2e:shop
           # the gallery shows the chosen look and keeps the picture the client is on (ADR 0013, CON-230)
           npm run e2e:pictures
