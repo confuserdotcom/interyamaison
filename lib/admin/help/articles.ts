@@ -66,6 +66,26 @@ export const ARTICLES: HelpArticle[] = [
     words: "menu recherche search ctrl k raccourcis shortcuts navigation début start",
   },
 
+  {
+    id: "demo",
+    topic: "start",
+    title: { fr: "S'entraîner avec la démo", en: "Practise with the demo" },
+    summary: { fr: "Une semaine de travail inventée pour essayer l'admin sans toucher aux vrais clients, qui s'efface toute seule.", en: "A made-up week of work to try the admin without touching real clients, which deletes itself." },
+    steps: [
+      { fr: "«Réglages», «Démo». Choisissez quand elle s'efface (ce soir, demain soir, dans 3 ou 7 jours), puis «Charger la démo».", en: "“Settings”, “Demo”. Choose when it deletes itself (tonight, tomorrow evening, in 3 or 7 days), then “Load the demo”.", href: "/admin/settings/demo" },
+      { fr: "Neuf demandes, des devis, quatre commandes à différentes étapes, une livraison, une visite et du stock apparaissent partout. Répondez, faites un devis, cochez une étape, planifiez une livraison : comme pour de vrai.", en: "Nine requests, quotes, four orders at different steps, a delivery, a visit and stock appear everywhere. Reply, quote, tick a step, plan a delivery: as for real." },
+      { fr: "Un bandeau sur chaque page rappelle que la démo est en cours, et quand elle s'efface.", en: "A banner on every page reminds everyone the demo is running, and when it deletes itself." },
+      { fr: "À l'heure choisie, tout ce qu'elle a créé s'efface tout seul, photos comprises ; la numérotation reprend après le dernier document réel. Pour la terminer avant, «Terminer la démo maintenant».", en: "At the chosen time, everything it created deletes itself, photos included; numbering carries on after the last real document. To end it sooner, “End the demo now”." },
+    ],
+    tips: [
+      { fr: "Une commande de démo ne se facture pas et n'a pas de lien de paiement par carte : un vrai numéro de facture ou de l'argent réel ne se perdent jamais dans un essai.", en: "A demo order gets no invoice and no card payment link: a real invoice number or real money is never lost in a trial." },
+      { fr: "Les clients de démo ont des adresses e-mail qui ne peuvent pas recevoir de message, et les automatisations les ignorent.", en: "Demo clients have e-mail addresses that cannot receive anything, and the automations skip them." },
+    ],
+    pages: ["/admin/settings/demo"],
+    cap: "practice.wipe",
+    words: "demo démo démonstration essai practice entraînement test exemple sample former training",
+  },
+
   // ------------------------------------------------------------------ sales
   {
     id: "demande-du-site",
@@ -370,7 +390,11 @@ export const ARTICLES: HelpArticle[] = [
     steps: [
       { fr: "Mot de passe oublié : sur la page de connexion, «Mot de passe oublié». Vous recevez un lien par e-mail pour en choisir un nouveau.", en: "Forgot the password: on the sign-in page, “Forgot password”. You get a link by e-mail to choose a new one." },
       { fr: "Le propriétaire, le gérant et le comptable entrent aussi un «Code de sécurité» à 6 chiffres, affiché par une application comme Google Authenticator sur leur téléphone.", en: "The owner, the manager and the accountant also enter a 6-digit “Security code”, shown by an app such as Google Authenticator on their phone." },
-      { fr: "Téléphone perdu ou changé : l'admin ne peut pas encore remettre ce code à zéro. Demandez à la personne qui s'occupe du site de le faire.", en: "Phone lost or changed: the admin cannot reset that code yet. Ask the person who looks after the website to do it." },
+      { fr: "Téléphone perdu ou changé : le propriétaire ouvre «Réglages», «Équipe», puis «Réinitialiser le code» à côté de la personne. À sa prochaine connexion, avec son mot de passe, elle crée un nouveau code sur son téléphone.", en: "Phone lost or changed: the owner opens “Settings”, “Team”, then “Reset the code” next to the person. At their next sign-in, with their password, they set up a new code on their phone.", href: "/admin/settings/users" },
+    ],
+    tips: [
+      { fr: "Personne ne réinitialise son propre code : pour le propriétaire, c'est un autre propriétaire qui le fait. Gardez donc deux propriétaires si vous le pouvez.", en: "Nobody resets their own code: for the owner, another owner does it. So keep two owners if you can." },
+      { fr: "Téléphone volé : réinitialisez le code et coupez aussi l'accès de la personne, le temps qu'elle change son mot de passe.", en: "Phone stolen: reset the code and also cut the person's access while they change their password." },
     ],
     pages: ["/admin/settings/users"],
     words: "mot de passe password oublié forgot code 2fa authenticator téléphone phone perdu lost connexion sign in login",

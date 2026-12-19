@@ -22,13 +22,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const ui = parseUi(jar.get(UI_COOKIE)?.value);
   // requests nobody has answered yet: the badge on the Inbox
   const sb = await supabaseServer();
-  const [{ count }, views, prefsRow] = await Promise.all([
+  const [{ count }, views, prefsRow, demo] = await Promise.all([
     sb.from("requests").select("id", { count: "exact", head: true }).eq("status", "new").is("first_reply_at", null),
     // saved views (CON-90): RLS returns this person's own plus the team's shared ones they may open
     sb.from("admin_views").select("id, page, name, query, shared, owner_id").order("position").order("created_at").limit(200),
     // this person's own sidebar (CON-91) and language (CON-97); RLS returns only their row.
     // "*" rather than "nav, lang": a database without the lang column yet still returns nav
     sb.from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle(),
+    // a practice demo with an end (CON-310 step 5): every page says so; no row, or no table yet, no banner
+    sb.from("demo_run").select("ends_at").maybeSingle(),
   ]);
   const saved: SavedView[] = (views.data ?? []).map((v) => ({ id: v.id, page: v.page, name: v.name, query: v.query, shared: v.shared, mine: v.owner_id === me.id }));
   // a language chosen on another device: this one adopts it (cookie, then a redraw)
@@ -36,7 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const adoptLang = savedLang && savedLang !== pickLang(null, parseLang(jar.get(LANG_COOKIE)?.value)) ? savedLang : null;
   return (
     <>
-      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)} seen={parseOnboarding((prefsRow.data as { onboarding?: unknown } | null)?.onboarding).seen}>{children}</Shell>
+      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)} demoEnds={demo.data?.ends_at ?? null} seen={parseOnboarding((prefsRow.data as { onboarding?: unknown } | null)?.onboarding).seen}>{children}</Shell>
       <CommandK role={me.role} />
       <Keys role={me.role} />
       <Help role={me.role} />

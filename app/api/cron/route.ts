@@ -1,5 +1,6 @@
 import { drainJobs } from "@/lib/ai/jobs";
 import { runNow } from "@/lib/automations/db";
+import { endExpiredDemo } from "@/lib/server/privileged/demo";
 import { authorized } from "@/lib/automations/run";
 import { revalidateTag } from "next/cache";
 import { TURN_WINDOW_MS, turnedSince } from "@/lib/shop/promoAdmin";
@@ -50,9 +51,14 @@ export async function GET(req: Request) {
     console.error("[cron] promotions:", e instanceof Error ? e.message : e);
     return false;
   });
+  // a practice demo whose end has passed goes, with its photos (CON-310 step 5)
+  const demoEnded = await endExpiredDemo().catch((e: unknown) => {
+    console.error("[cron] demo end:", e instanceof Error ? e.message : e);
+    return -1;
+  });
   const cardShort = await shopCardShortfalls().catch((e: unknown) => {
     console.error("[cron] card check:", e instanceof Error ? e.message : e);
     return -1;
   });
-  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort, demoEnded }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
 }
