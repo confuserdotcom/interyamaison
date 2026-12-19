@@ -25,15 +25,32 @@ concurrency:
 
 jobs:
   e2e:
-    name: every browser script
+    # The studio script alone takes about an hour on a runner, which draws the 3D in software (it got
+    # through four fifths of one size in 25 min on 2026-12-17): it runs on a runner of its own, in
+    # parallel, so the night stays near three hours (CON-281)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # catalogue-down needs a build of its own: see the step after "Run every e2e script"
+          - name: every browser script but the studio
+            args: --skip studio catalogue-down
+            minutes: 25
+          - name: the studio script
+            args: studio
+            minutes: 90
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # 58 scripts took 177 min on 2026-12-17 (CON-281)
+    timeout-minutes: 240
     env:
       # test values only, never real keys: the CMI gateway is never called (scripts/e2e/paylinks.mjs)
       CMI_CLIENT_ID: "600000001"
       CMI_STORE_KEY: e2e-store-key
       CMI_GATEWAY_URL: https://testpayment.cmi.co.ma/fim/est3Dgate
       NEXT_PUBLIC_SITE_URL: http://localhost:3112
+      # the admin kit's preview pages, a 404 otherwise (record-layout.mjs, overflow-admin.mjs)
+      ADMIN_PREVIEW: "1"
       # room sets from the cache, never the live storage (ci.yml "check" job, CON-259)
       NEXT_PUBLIC_ROOMS_BASE: /rooms/
     steps:
@@ -77,11 +94,27 @@ jobs:
         run: |
           npx next start -p 3112 > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
-          node scripts/e2e/nightly.mjs
+          NIGHTLY_SCRIPT_MIN=${{ matrix.minutes }} node scripts/e2e/nightly.mjs ${{ matrix.args }}
+      # the cart when the catalogue cannot be read (CON-279): a build whose database does not answer,
+      # from scratch (a cached catalogue would hide the failure), so it runs last
+      - name: The cart and checkout when the catalogue is down, on a build of their own
+        if: ${{ !cancelled() && matrix.args != 'studio' }}
+        run: |
+          set -o pipefail
+          # its own port: the first server still holds 3112 (Next renames its process, so
+          # `pkill -f "next start"` misses it), and a test there would read the live catalogue
+          rm -rf .next
+          export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x
+          npm run build > "$RUNNER_TEMP/build-down.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build-down.log"; exit 1; }
+          npx next start -p 3113 > "$RUNNER_TEMP/server-down.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
+          mkdir -p "$RUNNER_TEMP/nightly"
+          down=http://localhost:3113
+          { node scripts/e2e/catalogue-down.mjs $down 1440 900 fr && node scripts/e2e/catalogue-down.mjs $down 390 844 fr && node scripts/e2e/catalogue-down.mjs $down 390 844 en; } 2>&1 | tee "$RUNNER_TEMP/nightly/catalogue-down.log"
       - name: Keep the logs of failed scripts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-logs
+          name: nightly-logs-${{ strategy.job-index }}
           path: ${{ runner.temp }}/nightly
           retention-days: 14

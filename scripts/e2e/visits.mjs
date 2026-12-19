@@ -60,6 +60,9 @@ check(await b.ev(`document.querySelector('[data-visit-day]').value`) === tomorro
 await screen(b, "visit form", "[data-visit-form]");
 await b.fill("[data-visit-address]", "Rue des Orangers, quartier Lazaret");
 await setValue(b, "[data-visit-staff]", staffId);
+// 18:00 tomorrow is more than 12 hours away at any hour the test runs: a visit is "due" 12 hours
+// ahead, and the default 10:00 already was when the test ran in the evening (CON-316)
+await setValue(b, "[data-visit-time]", "18:00");
 await b.click("[data-visit-save]");
 check(await b.wait(`document.querySelector('[data-visits]')?.dataset.visits === "1"`, 10000), `${tag} request: the visit is booked`);
 check(!(await b.ev(`!!document.querySelector('[data-visit-done]')`)), `${tag} request: tomorrow's visit can't be marked done yet`);
@@ -73,10 +76,10 @@ await b.click("[data-visit-new]");
 await b.wait(`!!document.querySelector('[data-visit-form="new"]')`);
 await b.click('[data-visit-pick="showroom"]');
 check(await b.wait(`!document.querySelector('[data-visit-form] [data-visit-address]')`), `${tag} request: a showroom appointment has no address`);
-await setValue(b, "[data-visit-time]", "10:15");
+await setValue(b, "[data-visit-time]", "18:15");
 await setValue(b, "[data-visit-staff]", staffId);
 await b.click("[data-visit-save]");
-check(await b.wait(`(document.querySelector('[data-visit-form] .alert')?.innerText ?? '').includes('déjà un rendez-vous à 10 h 00')`, 10000), `${tag} request: a clash names the other appointment's time`);
+check(await b.wait(`(document.querySelector('[data-visit-form] .alert')?.innerText ?? '').includes('déjà un rendez-vous à 18 h 00')`, 10000), `${tag} request: a clash names the other appointment's time`);
 await b.click('[data-visit-form] button.btn-quiet');
 
 // ---- moved to today, early: it's due now

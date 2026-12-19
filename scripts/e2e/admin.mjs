@@ -154,7 +154,8 @@ const link = await b.ev("document.querySelector('[data-invite-link]').value");
   check(await n.wait("location.pathname === '/admin'"), `${tag}: the newcomer is in after choosing a password`);
   const used = await open(w, h);
   await used.go(link);
-  check((await used.url()).startsWith("/admin/login?link=expired"), `${tag}: an invite link works once`);
+  // the used link is checked by the server, then redirected: slower on a busy runner (CON-281)
+  check(await used.wait("(location.pathname + location.search).startsWith('/admin/login?link=expired')", 15000), `${tag}: an invite link works once (${await used.url()})`);
   used.close();
 
   await b.go(`${base}/admin/settings/users`);

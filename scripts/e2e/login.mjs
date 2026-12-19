@@ -19,6 +19,7 @@ export async function freshCode(secret) {
 
 export async function loginAs(b, base, who = devRoot()) {
   await b.go(`${base}/admin/login`);
+  await b.wait("!!document.querySelector('input[name=email]')", 20000); // a busy runner can be slow to send the page
   await b.fill('input[name="email"]', who.email);
   await b.fill('input[name="password"]', who.password);
   await b.click("[data-login]");

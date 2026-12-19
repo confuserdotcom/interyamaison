@@ -197,8 +197,8 @@ export async function lightPhoto(state: RootState, width: number, height: number
     const sun = st.sunUp ? st.sunDir.toArray() : null, fill = st.fillDir.toArray();
     const size = state.size, things = count(scene);
     let slowest = 0;
-    /** one drawing, added to the total `k` times over; waits until the graphics card is done with it */
-    const pass = async (light: Sample, as: "lit" | "gloss" | "matt", nudge: number, k: number) => {
+    /** one drawing, added to the total `k` times over; waits until the graphics card is done with it. Into `glance`: drawn small, added to nothing */
+    const pass = async (light: Sample, as: "lit" | "gloss" | "matt", nudge: number, k: number, into = shot) => {
       const t = performance.now();
       st.look(as);
       st.light(light, nudge);
@@ -208,10 +208,12 @@ export async function lightPhoto(state: RootState, width: number, height: number
       gl.setRenderTarget(none); gl.render(scene, away);
       for (const redraw of st.redraws) redraw();
       gl.shadowMap.autoUpdate = false;
-      gl.setRenderTarget(shot); gl.render(scene, camera);
-      gl.autoClear = false;
-      mat.uniforms.k.value = k;
-      gl.setRenderTarget(total); gl.render(sheet, flat);
+      gl.setRenderTarget(into); gl.render(scene, camera);
+      if (into === shot) {
+        gl.autoClear = false;
+        mat.uniforms.k.value = k;
+        gl.setRenderTarget(total); gl.render(sheet, flat);
+      }
       gl.setRenderTarget(null);
       await finished(ctx);
       if (ctx.isContextLost()) throw new Error("context lost");
@@ -224,6 +226,18 @@ export async function lightPhoto(state: RootState, width: number, height: number
     // the first drawing also pays for what the card has to prepare: it does not count
     // (unless it took so long that no later one could be quick enough: do not keep anyone waiting to find out)
     const slow = (ms: number) => { throw new Error(`too slow for the photo: ${Math.round(ms)} ms a drawing`); };
+    // a glance first, at a sixteenth of the pixels: where the card is drawn in software, one full-size
+    // drawing holds the page for a minute before anything could be measured (CON-281). Too slow for a
+    // whole drawing at this size is too slow at any size. The first glance pays for the preparation.
+    const glance = new THREE.WebGLRenderTarget(Math.max(1, Math.round(width / 4)), Math.max(1, Math.round(height / 4)), { type: THREE.HalfFloatType });
+    try {
+      const warm = await pass(trial[0], "lit", 0, 0, glance);
+      if (warm > 20 * TOO_SLOW) slow(warm);
+      const quick = await pass(trial[1], "lit", 0, 0, glance);
+      if (quick > TOO_SLOW) slow(quick);
+    } finally {
+      glance.dispose();
+    }
     const first = await pass(trial[0], "lit", 0, 0);
     if (first > 20 * TOO_SLOW) slow(first);
     let passMs = 0;

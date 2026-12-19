@@ -36,8 +36,10 @@ const button = `[...document.querySelectorAll('.studio-export button')].find(e=>
 const only = `[...document.querySelectorAll('.studio-export .chip')].find(e=>e.textContent.includes('Image seule'))`;
 
 /** waits for a new finished .jpg in the download folder */
+// up to 3 min: where 3D is drawn in software (a CI runner) the plain export alone takes 40 s or more
+// at 1440 px; with a graphics card the file lands in about 4 s (CON-281)
 async function landed(before) {
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 720; i++) {
     const f = readdirSync(dir).filter((n) => n.endsWith(".jpg") && !before.includes(n));
     if (f.length) { await sleep(300); return f[0]; }
     await sleep(250);
@@ -71,7 +73,8 @@ const expectH = Math.round(Math.min(3000, Math.max(view.w, view.h) * 2.5) * view
 
 // with the details strip
 await b.ev(`(()=>{const el=${button};if(el)el.scrollIntoView({block:'end'})})()`);
-await sleep(900);
+// the view settled, its room set shown, before the picture the export must not change (CON-281)
+await b.still({ set: true, max: 60000 });
 const before = await screen();
 const t0 = Date.now();
 check(await click(button), "the download button is there and clickable");
@@ -93,7 +96,8 @@ if (name) {
   if (!keep) rmSync(file); else execFileSync("mv", [file, join(dir, "with-strip.jpg")]);
 }
 
-await sleep(800);
+// until the view has drawn itself again after the export (a fixed 0.8 s was too short on CI, CON-281)
+await b.still({ max: 60000 });
 const after = await screen();
 check(after.size === before.size, `the view keeps its size on the page (${before.size} to ${after.size})`);
 check(differ(before, after) < 2, `the view on screen is the same before and after (${differ(before, after).toFixed(2)})`);

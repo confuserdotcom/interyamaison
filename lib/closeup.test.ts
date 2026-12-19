@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { FLY, type V3, closeup, ease, inRoom, lensFov } from "./closeup";
+import { FLY, type V3, closeup, ease, flyStep, inRoom, lensFov } from "./closeup";
 import { DEFAULT_SPEC, type MirrorSpec, normalize, slideRange } from "./mirror";
 import { makeShape, parseSvg } from "./customOutline";
 import { shapeIds } from "./site";
@@ -83,6 +83,17 @@ describe("closeup", () => {
       const seen = Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1;
       expect(seen, name).toBe(false);
     }
+  });
+
+  it("flies on real time, so a slow computer lands on time too (CON-281)", () => {
+    // one frame a second: down in five frames, not eighteen
+    let t = 0, frames = 0;
+    while (t < FLY) { t = flyStep(t, 1); frames++; }
+    expect(frames).toBeLessThanOrEqual(5);
+    // the first frame after a pause barely moves, whatever its dt
+    expect(flyStep(0, 30)).toBeCloseTo(1 / 60);
+    // at 60 frames a second, every step is the frame's own time
+    expect(flyStep(0.1, 1 / 60)).toBeCloseTo(0.1 + 1 / 60);
   });
 
   it("eases from rest to rest", () => {

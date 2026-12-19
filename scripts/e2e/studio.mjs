@@ -69,6 +69,8 @@ const box = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canva
 const onScreen = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 async function shot(name, crop) {
   await sleep(300);
+  // when the view last drew, before the capture: newFrame() waits for a later one
+  const drawn = (await b.ev("window.__studioDrawn?.last ?? 0")) || 0;
   let res;
   // headless Chrome sometimes refuses a capture while the GPU is busy: try again
   for (let i = 0; i < 4 && !res?.data; i++) {
@@ -79,8 +81,14 @@ async function shot(name, crop) {
   if (!res?.data || !at || at.h < 100) throw new Error(`could not capture ${name}: ${JSON.stringify(at)}`);
   const png = Buffer.from(res.data, "base64");
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), png);
-  return { ...spread(png, at, crop), png, at };
+  return { ...spread(png, at, crop), png, at, drawn };
 }
+/**
+ * Waits until the view has drawn again since `since` (a shot's `drawn`). An animation runs on the
+ * clock, but a computer drawing in software may take seconds a frame: without a new frame, two
+ * shots seconds apart are the same picture (CON-281).
+ */
+const newFrame = (since) => b.wait(`(window.__studioDrawn?.last ?? 0) > ${since}`, 30000);
 /** the same screenshot, measured on another part of the view */
 const part = (s, crop) => spread(s.png, s.at, crop);
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
@@ -241,7 +249,10 @@ async function clickEl(expr, scroll = true) {
     await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:${JSON.stringify(w < 900 ? "center" : "end")}});${w < 900 ? "window.scrollTo(0,0);" : ""}})()`);
     await sleep(900);
   }
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
+  // a smooth scroll can take longer than 0.9 s on a busy runner: look again for up to 10 s (CON-281)
+  const look = `(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`;
+  let at = await b.ev(look);
+  for (let t = 0; !at && scroll && t < 20; t++) { await sleep(500); at = await b.ev(look); }
   if (!at) return false;
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
   return true;
@@ -398,7 +409,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const reset = `document.querySelector('.studio-tools .tool[data-tool=reset]')`;
   check(await b.ev(`!!${reset} && !${reset}.disabled`), "a moved print has a 'put it back' button");
   await clickEl(reset, false);
-  await sleep(800);
+  // waits for the link to change: a fixed 800 ms was too short where the page is slow (CON-281)
+  await b.wait("new URLSearchParams(location.search).get('x') === '0'", 10000);
   const q = await query();
   check(q.x === "0" && q.y === "110" && !q.rot, `put it back: centred, eye level, upright (x ${q.x}, y ${q.y}, rot ${q.rot ?? 0})`);
   check(await b.ev(`${reset}.disabled`), "the button rests once the print is back");
@@ -418,6 +430,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(1500);
   const a = await shot("neon-rgb-a");
   await sleep(4000);
+  await newFrame(a.drawn);
   const c = await shot("neon-rgb-b");
   check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
 }
@@ -427,7 +440,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.ev("window.scrollTo(0,0)");
   // one writing cycle is 6.5 s and holds fully lit for 3.2 s: five moments 1.4 s apart always see it move
   const frames = [];
-  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); }
+  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); await newFrame(frames[i].drawn); }
   const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
   check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
 }
@@ -695,7 +708,9 @@ if (w < 900) {
   const s2 = await size();
   check(s2.s === "half", `dragging the bar down brings the sheet back to half (${s2.s})`);
   await b.ev(`document.querySelector('[data-sheet-handle]').focus()`);
-  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 }); await sleep(700);
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  // the 3D view takes the room the sheet gives back once it has resized, later on a busy runner (CON-281)
+  await b.wait(`document.querySelector('.studio')?.dataset.sheet === 'peek' && (document.querySelector('.studio-view canvas')?.getBoundingClientRect().height || 0) > ${s2.v + 100}`, 10000);
   const s3 = await size();
   check(s3.s === "peek" && s3.v > s2.v + 100, `with the sheet low the 3D view grows (${s2.v} to ${s3.v} px)`);
   await b.ev(`document.querySelectorAll('.tab')[2]?.click()`); await sleep(500);
@@ -717,9 +732,9 @@ if (w < 900) {
     if (shots && flat?.data) writeFileSync(join(shots, `flat-${w}.png`), Buffer.from(flat.data, "base64"));
     const retry = `document.querySelector('.studio-retry')`;
     check(await clickEl(retry, false), "a button offers to start the 3D view again");
-    await sleep(2500);
+    // the 3D view starts again from nothing: wait for it, a fixed 2.5 s was too short 1 time in 10 (CON-140)
     // (R3F keeps the fallback inside <canvas> as hidden content, so only a drawing outside it counts)
-    check(await b.ev(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`), "the 3D view comes back");
+    check(await b.wait(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`, 20000), "the 3D view comes back");
   } else check(false, "the test browser can lose the graphics context");
   // three.js reports the lost context in the console: that one is expected
   b.errors.splice(before);
