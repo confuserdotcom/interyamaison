@@ -73,7 +73,8 @@ const expectH = Math.round(Math.min(3000, Math.max(view.w, view.h) * 2.5) * view
 
 // with the details strip
 await b.ev(`(()=>{const el=${button};if(el)el.scrollIntoView({block:'end'})})()`);
-await sleep(900);
+// the view settled, its room set shown, before the picture the export must not change (CON-281)
+await b.still({ set: true, max: 60000 });
 const before = await screen();
 const t0 = Date.now();
 check(await click(button), "the download button is there and clickable");

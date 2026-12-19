@@ -699,7 +699,9 @@ if (w < 900) {
   const s2 = await size();
   check(s2.s === "half", `dragging the bar down brings the sheet back to half (${s2.s})`);
   await b.ev(`document.querySelector('[data-sheet-handle]').focus()`);
-  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 }); await sleep(700);
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  // the 3D view takes the room the sheet gives back once it has resized, later on a busy runner (CON-281)
+  await b.wait(`document.querySelector('.studio')?.dataset.sheet === 'peek' && (document.querySelector('.studio-view canvas')?.getBoundingClientRect().height || 0) > ${s2.v + 100}`, 10000);
   const s3 = await size();
   check(s3.s === "peek" && s3.v > s2.v + 100, `with the sheet low the 3D view grows (${s2.v} to ${s3.v} px)`);
   await b.ev(`document.querySelectorAll('.tab')[2]?.click()`); await sleep(500);
