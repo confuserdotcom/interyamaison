@@ -140,8 +140,11 @@ jobs:
             echo "CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate"
           } >> "$GITHUB_ENV"
       - run: npm run db:seed-users
-      # the database's own tests need no browser: once is enough, in the shortest part
-      - if: matrix.part == 'shop'
+      # The database's own tests need no browser, so "quotes" skips them. "studio-admin" keeps them:
+      # the dashboard check (e2e:dashboard) measured its sales tab one screen tall only with the rows
+      # they leave behind (915 px of 900 without them, CON-321); until that check sets up its own
+      # data, they run first there too.
+      - if: matrix.part != 'quotes'
         run: npm run test:db
       # two test promotions, written before the build so the cached pages carry them (CON-81)
       - run: node scripts/e2e/promotions.mjs seed
