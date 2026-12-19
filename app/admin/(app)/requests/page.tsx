@@ -3,6 +3,7 @@ import { adminLang, adminT } from "@/lib/admin/lang-server";
 import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { supabaseServer } from "@/lib/supabase/server";
 import { VIEW_STATES, groupInbox, inboxTotals, inboxView, legacyInboxQuery, selectInbox } from "@/lib/requests/view";
 import { SplitView } from "@/components/admin/ui";
@@ -66,6 +67,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             failed={failed}
             now={now.toISOString()}
             lang={lang}
+            canWrite={can(me.role, "sales.write")}
           />
         }
       />
