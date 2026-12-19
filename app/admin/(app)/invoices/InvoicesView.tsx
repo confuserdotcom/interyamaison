@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { PageHeader, quietLook } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook, quietLook } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { formatDay } from "@/lib/admin/time";
@@ -20,7 +20,11 @@ const T = {
     summary: (n: number, credits: number, due: string) =>
       [n <= 1 ? `${n} facture` : `${n} factures`, credits && (credits === 1 ? "1 avoir" : `${credits} avoirs`), due && `${due} à encaisser`].filter(Boolean).join(" · "),
     search: "Nom, ICE, F-2026-… ou C-2026-…",
-    none: "Aucune facture pour l'instant. Une facture se fait depuis la fiche d'une commande, onglet Documents.",
+    first: {
+      title: "Pas encore de facture.",
+      line: "Une facture se fait depuis la fiche d'une commande, onglet Documents. Toutes arrivent ici, mois par mois, avec ce que chacune doit encore.",
+      action: "Voir les commandes",
+    },
     empty: "Aucune facture ne correspond.",
     emptyMonth: (m: string) => `Aucune facture en ${m}.`,
     failed: "Une partie des factures n'a pas pu être lue : les totaux sont incomplets. Rechargez la page.",
@@ -49,7 +53,11 @@ const T = {
     summary: (n: number, credits: number, due: string) =>
       [n === 1 ? "1 invoice" : `${n} invoices`, credits && (credits === 1 ? "1 credit note" : `${credits} credit notes`), due && `${due} to collect`].filter(Boolean).join(" · "),
     search: "Name, ICE, F-2026-… or C-2026-…",
-    none: "No invoices yet. An invoice is made from an order's page, Documents tab.",
+    first: {
+      title: "No invoices yet.",
+      line: "An invoice is made from an order's page, Documents tab. They all land here, month by month, with what each one still owes.",
+      action: "See the orders",
+    },
     empty: "No invoice matches.",
     emptyMonth: (m: string) => `No invoices in ${m}.`,
     failed: "Part of the invoices could not be read: the totals are incomplete. Reload the page.",
@@ -82,7 +90,7 @@ const SORTS: Record<Lang, ViewSortOption[]> = {
   en: [{ key: "issued", label: "Issue date" }, { key: "due", label: "Amount due" }],
 };
 
-export function InvoicesView({ query, counts, saved, items, sections, totals, clients, months, any, capped, failed, lang, children }: {
+export function InvoicesView({ query, counts, saved, items, sections, totals, clients, months, any, orders, capped, failed, lang, children }: {
   query: ViewQuery;
   counts: TabCounts;
   saved: SavedTab[];
@@ -94,6 +102,8 @@ export function InvoicesView({ query, counts, saved, items, sections, totals, cl
   months: ViewOption[];
   /** whether there is any invoice at all, filters aside */
   any: boolean;
+  /** may open the orders (sales.read), where an invoice is made */
+  orders: boolean;
   /** how many rows were read when there were more; 0 when all were */
   capped: number;
   failed: boolean;
@@ -136,6 +146,9 @@ export function InvoicesView({ query, counts, saved, items, sections, totals, cl
   const asked = query.f.month;
   const onlyMonth = asked?.length === 1 && Object.keys(query.f).length === 1 && !query.q;
 
+  // nothing at all yet, filters aside: the page says what it is for instead of an empty table (CON-314)
+  const fresh = !any && !failed;
+
   return (
     <div className="flex flex-col gap-4" data-invoices-page>
       <PageHeader
@@ -145,13 +158,18 @@ export function InvoicesView({ query, counts, saved, items, sections, totals, cl
       />
       {children}
       {failed && <p className="alert alert-bad" role="alert">{t.failed}</p>}
-      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
+      {fresh || <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />}
       {capped > 0 && <p className="text-sm text-[var(--color-text-secondary)]" role="status">{t.capped(capped)}</p>}
       {totals.unknown > 0 && <p className="text-sm text-[var(--color-text-secondary)]" role="status" data-invoices-unknown>{t.unknown(totals.unknown)}</p>}
 
-      {items.length === 0 ? (
+      {fresh ? (
+        <FirstRun
+          icon="receipt" help="facturer" lang={lang} title={t.first.title} line={t.first.line}
+          action={orders ? <Link className={primaryLook} href="/admin/orders" data-first-action>{t.first.action}</Link> : undefined}
+        />
+      ) : items.length === 0 ? (
         <div data-invoices-empty>
-          <ViewEmpty nav={nav} title={!any ? t.none : onlyMonth ? t.emptyMonth(monthName(asked[0])) : t.empty} lang={lang} />
+          <ViewEmpty nav={nav} title={onlyMonth ? t.emptyMonth(monthName(asked[0])) : t.empty} lang={lang} />
         </div>
       ) : (
         <div data-invoices-table>

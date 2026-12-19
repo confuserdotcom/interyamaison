@@ -1,15 +1,14 @@
 "use client";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useT } from "@/app/admin/Providers";
 import { FormField, fieldLook, invalidLook, quietLook, toast } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
+import { ChoicePick, wordLook as word } from "./ChoicePick";
 import { type Change, type ErrorAt, type RefPair, type RuleDraft, type RuleTarget, newKey } from "./draft";
 
 const input = cn(fieldLook, invalidLook);
 const icon = cn(quietLook, "min-w-11 px-0 md:min-w-9");
-const pick = cn(fieldLook, invalidLook, "w-auto min-w-0 max-w-full");
-const word = "text-sm font-medium text-[var(--color-text-secondary)]";
 const errorLook = "field-error text-sm text-[var(--color-text-error)]";
 
 /** what the page knows of one card as it stands: its own problems, and how many combinations it takes away */
@@ -33,8 +32,6 @@ export function RulesEditor({ rows, onChange, error, targets, notes }: {
     if (at) { want.current = null; at.focus(); }
   });
 
-  const lang = (x: { fr: string; en: string }) => (t.lang === "en" ? x.en.trim() || x.fr.trim() : x.fr.trim());
-  const dimName = (x: RuleTarget) => (x.on === "size" ? t("Taille") : x.on === "finish" ? t("Finition") : lang(x.group!) || t("Option sans nom"));
   const edit = (key: string, f: (r: RuleDraft) => RuleDraft) => onChange((now) => now.map((r) => (r.key === key ? f(r) : r)));
   const setPair = (r: RuleDraft, side: Side, k: string, x: Partial<RefPair>) => edit(r.key, (y) => ({ ...y, [side]: y[side].map((p) => (p.key === k ? { ...p, ...x } : p)) }));
   const addPair = (r: RuleDraft, side: Side) => {
@@ -60,38 +57,15 @@ export function RulesEditor({ rows, onChange, error, targets, notes }: {
     onChange((now) => [...now, r]);
   };
 
-  /** one "choice is value" pair: two pickers; a removed row or an unknown code stays visible until changed */
-  const pair = (r: RuleDraft, side: Side, p: RefPair, i: number, all: RefPair[]) => {
-    const target = targets.find((x) => x.on === p.on);
-    const gone = p.on.startsWith("=") || (!!p.on && !target);
-    const staleValue = p.v && !target?.values.some((x) => x.row.key === p.v);
-    const which = side === "when" ? t("Si") : t("Alors pas");
-    return (
-      <span key={p.key} className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-2" data-pair={p.key}>
-        {i > 0 && <span className={word}>{side === "when" ? t("et") : t("ni")}</span>}
-        <select
-          value={p.on} className={pick} aria-label={t("{side} : le choix", { side: which })} data-pair-on
-          onChange={(e) => setPair(r, side, p.key, { on: e.target.value, v: "" })}
-        >
-          {!p.on && <option value="">{t("Choisir…")}</option>}
-          {gone && <option value={p.on}>{t("{code} (n’existe plus)", { code: p.on.replace(/^=/, "") })}</option>}
-          {targets.map((x) => <option key={x.on} value={x.on} disabled={x.on !== p.on && (side === "when" ? all.some((y) => y.on === x.on) : r.when.some((y) => y.on === x.on))}>{dimName(x)}</option>)}
-        </select>
-        <span className={word}>{side === "when" ? t("est") : ":"}</span>
-        <select
-          value={p.v} className={pick} aria-label={t("{side} : la valeur", { side: which })} disabled={!target} data-pair-v
-          onChange={(e) => setPair(r, side, p.key, { v: e.target.value })}
-        >
-          {!p.v && <option value="">{t("Choisir…")}</option>}
-          {staleValue && <option value={p.v}>{t("{code} (n’existe plus)", { code: p.v.replace(/^=/, "") })}</option>}
-          {target?.values.map((x) => <option key={x.row.key} value={x.row.key}>{lang(x.row) || x.code}</option>)}
-        </select>
-        {all.length > 1 && (
-          <button type="button" className={icon} aria-label={t("Retirer ce choix")} onClick={() => dropPair(r, side, p.key)} data-drop-pair><X aria-hidden size={16} strokeWidth={1.75} /></button>
-        )}
-      </span>
-    );
-  };
+  /** one "choice is value" pair; on the "when" side a choice is named once, and never on both sides */
+  const pair = (r: RuleDraft, side: Side, p: RefPair, i: number, all: RefPair[]) => (
+    <ChoicePick
+      key={p.key} p={p} targets={targets} which={side === "when" ? t("Si") : t("Alors pas")}
+      taken={(on) => (side === "when" ? all : r.when).some((y) => y.on === on)}
+      joiner={i > 0 ? (side === "when" ? t("et") : t("ni")) : undefined} verb={side === "when" ? t("est") : ":"}
+      onSet={(x) => setPair(r, side, p.key, x)} onDrop={all.length > 1 ? () => dropPair(r, side, p.key) : undefined}
+    />
+  );
 
   const line = (r: RuleDraft, side: Side) => {
     const message = error(`rules.${r.key}.${side}`);

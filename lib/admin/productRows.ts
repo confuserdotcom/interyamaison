@@ -1,5 +1,6 @@
 import { fr } from "@/lib/admin/i18n/core";
-import type { Finish, OptionGroup, OptionRule, OptionValue, Product, Variant } from "@/lib/shop/catalog";
+import type { Finish, Img, ImgSource, OptionGroup, OptionRule, OptionValue, Product, Variant } from "@/lib/shop/catalog";
+import { IMG_SOURCES, imgShows } from "@/lib/shop/images";
 import { checkOptions } from "@/lib/shop/choices";
 import { variantSize } from "@/lib/shop/pricing";
 import { codeFrom, readDirhams } from "./codes";
@@ -22,6 +23,15 @@ export type PairRow = Keyed & { fr: string; en: string };
 export type RulePair = { k: string; v: string };
 /** ADR 0014 as a sentence: when every `when` is chosen, none of the `not` may be; the reason is what the client reads */
 export type RuleRow = Keyed & { when: RulePair[]; not: RulePair[]; fr: string; en: string };
+/**
+ * One picture (ADR 0013): `shows` is the choices it shows, picked like a rule's; none means it is
+ * shown whatever the client chooses. The file's own facts (size, source, hash, bytes, colour) come
+ * from the upload or the photo studio and travel untouched; "" or 0 is "not known".
+ */
+export type ImageRow = Keyed & {
+  src: string; w: number; h: number; fr: string; en: string; shot: string; shows: RulePair[];
+  source: string; sha256: string; bytes: number; bg: string;
+};
 
 /** where a problem is: "variants.2.price", "options.0.values.1.fr", or a whole list: "variants" */
 export type Fault = (path: string, message: string) => void;
@@ -43,6 +53,12 @@ export const groupRow = (g: OptionGroup): GroupRow => ({
 
 const pairsOf = (m: Record<string, string | string[]>): RulePair[] => Object.entries(m).flatMap(([k, vs]) => [vs].flat().map((v) => ({ k, v })));
 export const ruleRow = (r: OptionRule): RuleRow => ({ when: pairsOf(r.if), not: pairsOf(r.not), fr: r.why.fr, en: r.why.en });
+
+/** an older picture's single `finish` is read as what it shows, and saved that way */
+export const imageRow = (i: Img): ImageRow => ({
+  src: i.src, w: i.w, h: i.h, fr: i.alt.fr, en: i.alt.en, shot: i.shot ?? "", shows: pairsOf(imgShows(i)),
+  source: i.source ?? "", sha256: i.sha256 ?? "", bytes: i.bytes ?? 0, bg: i.bg ?? "",
+});
 
 // ---------------------------------------------------------------- typing a size
 
@@ -223,4 +239,32 @@ export function readRules(rows: RuleRow[], fault: Fault): { rules: OptionRule[];
     return { if: ifs, not: nots, why: { fr: why, en: r.en.trim() || why } };
   });
   return { rules, at: list.map((x) => x.at) };
+}
+
+/**
+ * The pictures as the shop keeps them, in the page's order: the first is the main one. Each fault
+ * lands on its card ("images.2", "images.2.shows"). What a picture shows is judged against the
+ * product's offer by `imageProblems`, once the rows can be read.
+ */
+export function readImages(rows: ImageRow[], name: string, fault: Fault): Img[] {
+  return rows.map((r, i): Img => {
+    const path = `images.${i}`;
+    const src = r.src.trim();
+    if (!/^(\/|https:\/\/)\S+$/.test(src)) fault(path, fr("L’adresse de la photo doit commencer par https:// ou /."));
+    const shows: Record<string, string> = {};
+    for (const p of r.shows) {
+      if (!p.k && !p.v) continue;
+      if (!p.k || !p.v) { fault(`${path}.shows`, PICK); continue; }
+      if (p.k in shows) fault(`${path}.shows`, fr("Un même choix ne peut être nommé qu’une fois : une photo montre une seule valeur par choix."));
+      else shows[p.k] = p.v;
+    }
+    if (r.source && !IMG_SOURCES.includes(r.source as ImgSource)) fault(path, fr("Origine inconnue (photo, standin, ai, render)."));
+    const alt = r.fr.trim() || name.trim();
+    return {
+      src, w: r.w > 0 ? r.w : 1200, h: r.h > 0 ? r.h : 1500, alt: { fr: alt, en: r.en.trim() || alt },
+      ...(r.shot ? { shot: r.shot } : {}), ...(Object.keys(shows).length ? { shows } : {}),
+      ...(r.source ? { source: r.source as ImgSource } : {}), ...(r.sha256 ? { sha256: r.sha256 } : {}),
+      ...(r.bytes ? { bytes: r.bytes } : {}), ...(r.bg ? { bg: r.bg } : {}),
+    };
+  });
 }

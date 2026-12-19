@@ -43,4 +43,6 @@ export const SAV: Record<string, string> = {
   "Aucun dossier réglé pour l'instant.": "No settled case yet.",
   "Voir la commande {number}": "See order {number}",
   "Fiche du client": "Client card",
+  "Aucun dossier SAV.": "No after-sales cases yet.",
+  "Quand un client signale un problème sur une pièce livrée, ouvrez un dossier depuis la page de sa commande. Il se suit ici jusqu'à ce qu'il soit réglé.": "When a client reports a problem with a delivered piece, open a case from their order's page. It is followed here until it is settled.",
 };

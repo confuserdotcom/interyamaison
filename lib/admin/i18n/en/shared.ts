@@ -220,4 +220,5 @@ export const SHARED: Record<string, string> = {
   "Se déconnecter": "Sign out",
   "Thème": "Theme",
   "Fiche {n} introuvable.": "Record {n} not found.",
+  "Voir les commandes": "See the orders",
 };

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useMemo } from "react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Info, Star } from "lucide-react";
-import { PageHeader, useSelection } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook, useSelection } from "@/components/admin/ui";
 import { ListToolbar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
 import { formatPhone } from "@/lib/admin/phone";
 import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
@@ -48,7 +48,11 @@ const T = {
     reviews: "Avis",
     search: "Nom, téléphone, e-mail ou ville",
     empty: "Aucun client ne correspond.",
-    none: "Aucun client pour l'instant. Chaque demande du site crée ou complète une fiche.",
+    first: {
+      title: "Pas encore de client.",
+      line: "Chaque demande crée ou complète une fiche, une par numéro de téléphone, avec ses devis, commandes et rendez-vous. Pour un client au téléphone, faites sa demande avec lui sur le site.",
+      action: "Ouvrir le formulaire du site",
+    },
     failed: "Une partie des données n'a pas pu être lue. Rechargez la page.",
     capped: (n: number) => `Les ${n} fiches les plus récentes sont affichées.`,
     boardNote: "L'étape se calcule à partir des demandes, devis et commandes : elle ne se déplace pas à la main.",
@@ -65,7 +69,11 @@ const T = {
     reviews: "Reviews",
     search: "Name, phone, e-mail or city",
     empty: "No client matches.",
-    none: "No clients yet. Every request from the site creates or completes a file.",
+    first: {
+      title: "No clients yet.",
+      line: "Every request creates or completes a file, one per phone number, with its quotes, orders and appointments. For a client on the phone, make their request with them on the site.",
+      action: "Open the site's form",
+    },
     failed: "Part of the data could not be read. Reload the page.",
     capped: (n: number) => `The ${n} newest files are shown.`,
     boardNote: "The stage is worked out from requests, quotes and orders, so it cannot be moved by hand.",
@@ -132,6 +140,9 @@ export function ClientsView({
   const { select, ids, clear } = useSelection(order, name, lang);
   const chosen = ids.map((id) => byId.get(id)!).filter(Boolean);
 
+  // nothing at all yet, filters aside: the page says what it is for instead of an empty table (CON-314)
+  const fresh = total === 0 && !failed;
+
   return (
     <div className="flex flex-col gap-4" data-clients>
       <PageHeader
@@ -150,11 +161,16 @@ export function ClientsView({
           {t.failed}
         </p>
       )}
-      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={CLIENT_SORTS[lang]} searchLabel={t.search} lang={lang} />
+      {fresh || <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={CLIENT_SORTS[lang]} searchLabel={t.search} lang={lang} />}
       {capped && <p className="text-sm text-[var(--color-text-secondary)]">{t.capped(total)}</p>}
 
-      {items.length === 0 ? (
-        <ViewEmpty nav={nav} title={total === 0 ? t.none : t.empty} lang={lang} />
+      {fresh ? (
+        <FirstRun
+          icon="users" help="client-au-telephone" lang={lang} title={t.first.title} line={t.first.line}
+          action={<a className={primaryLook} href={`/${lang}/contact`} target="_blank" rel="noopener" data-first-action>{t.first.action}</a>}
+        />
+      ) : items.length === 0 ? (
+        <ViewEmpty nav={nav} title={t.empty} lang={lang} />
       ) : query.view === "board" ? (
         <>
           <p className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]" data-board-note>

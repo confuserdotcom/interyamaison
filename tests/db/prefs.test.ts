@@ -66,6 +66,16 @@ describe("admin_prefs", () => {
     expect((await ar.from("admin_prefs").update({ lang: "fr" }).eq("user_id", staff.id).select("user_id")).data).toHaveLength(0);
   });
 
+  test("hiding the set-up guide is saved on one's own row, a small object, and nobody else's (CON-310)", async () => {
+    await st.from("admin_prefs").upsert({ nav });
+    expect((await st.from("admin_prefs").select("onboarding").single()).data?.onboarding).toEqual({});
+    expect((await st.from("admin_prefs").update({ onboarding: { guideHidden: true } }).eq("user_id", staff.id)).error).toBeNull();
+    expect((await st.from("admin_prefs").select("nav, onboarding").single()).data).toEqual({ nav, onboarding: { guideHidden: true } });
+    expect((await st.from("admin_prefs").update({ onboarding: [] }).eq("user_id", staff.id)).error).not.toBeNull();
+    expect((await st.from("admin_prefs").update({ onboarding: { x: "y".repeat(3000) } }).eq("user_id", staff.id)).error).not.toBeNull();
+    expect((await ar.from("admin_prefs").update({ onboarding: {} }).eq("user_id", staff.id).select("user_id")).data).toHaveLength(0);
+  });
+
   test("a shop client with no staff profile, and visitors, write nothing", async () => {
     expect((await shopper.from("admin_prefs").insert({ nav }).select("user_id")).error).not.toBeNull();
     expect((await anon().from("admin_prefs").insert({ nav }).select("user_id")).error).not.toBeNull();

@@ -18,7 +18,8 @@ describe("product form", () => {
   it("refuses a picture showing a choice the product does not offer", () => {
     const p = { ...SEED_PRODUCTS[0], images: [{ src: "/a.jpg", w: 1, h: 1, alt: { fr: "a", en: "b" }, shows: { finish: "teak" } }] };
     const r = parseProduct(toValues(p));
-    expect(!r.ok && r.errors.images).toMatch(/finish = teak/);
+    // CON-170: said on that picture's card, no longer under the whole section
+    expect(!r.ok && r.errors["images.0"]).toMatch(/finish = teak/);
   });
   // CON-170: the rules were one line of text each; they are now sentences of picked choices
   describe("rules as rows (ADR 0014)", () => {

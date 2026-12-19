@@ -23,6 +23,9 @@ import { KIND_LABEL, type Kind, addDays, visitLabel, type VisitStatus } from "@/
 import { getBusiness } from "@/lib/businessFacts";
 import { Alert } from "../Alert";
 import { RemindersCard, type Todo } from "./reminders/RemindersCard";
+import { GuideCard } from "./GuideCard";
+import { factsFor, guideFor, parseOnboarding } from "@/lib/admin/guide";
+import { readGuideFacts } from "@/lib/admin/guideFacts";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
 
 export async function generateMetadata() {
@@ -125,6 +128,12 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   // until this person has a device for alerts, a hint to turn them on
   const pushOn = !!pushSender();
   const hasDevice = pushOn && ((await (await supabaseServer()).from("push_subscriptions").select("id", { count: "exact", head: true })).count ?? 0) > 0;
+
+  // the set-up guide (CON-310), until the person hides it; "*" so a database without the column yet still answers
+  const { data: prefRow } = await sb.from("admin_prefs").select("*").eq("user_id", me.id).maybeSingle();
+  const onboarding = parseOnboarding((prefRow as { onboarding?: unknown } | null)?.onboarding);
+  const guideHidden = onboarding.guideHidden;
+  const guide = guideHidden ? null : guideFor(me.role, await readGuideFacts(sb, factsFor(me.role)));
 
   // ---- the to-do list: every source becomes a task, then one ranking decides the order
   const day1 = (d: string) => `${formatDay(d)}`;
@@ -244,6 +253,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           </Link>
         )}
       </header>
+
+      {guide && <GuideCard guide={guide} toured={onboarding.seen.includes("tour:journee")} />}
 
       {pushOn && !hasDevice && (
         <p className="card hint" data-push-hint>

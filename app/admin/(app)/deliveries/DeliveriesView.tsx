@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { useT } from "@/app/admin/Providers";
-import { PageHeader, quietLook } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook, quietLook } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption } from "@/components/admin/ui/views";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
@@ -120,8 +119,11 @@ export function DeliveriesView({ write, open, query, counts, saved, items, secti
       />
       {failed && <p className="alert alert-bad" role="alert">{t("Une partie des livraisons n'a pas pu être lue. Rechargez la page.")}</p>}
       {!any && !failed && Object.keys(query.f).length === 0 && !query.q ? (
-        <EmptyState headingLevel={2} title={t("Aucune livraison.")}
-          description={t("Une commande prête apparaît ici : prévoyez sa livraison depuis sa page.")} />
+        <FirstRun
+          icon="truck" help="livrer" title={t("Aucune livraison.")}
+          line={t("Une commande prête apparaît ici : prévoyez sa livraison depuis sa page, puis suivez-la jusqu'à la remise et l'encaissement.")}
+          action={open ? <Link className={primaryLook} href="/admin/orders" data-first-action>{t("Voir les commandes")}</Link> : undefined}
+        />
       ) : (
         <>
           <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={[{ key: "day", label: t("Jour") }, { key: "collect", label: t("Montant à encaisser") }]}
