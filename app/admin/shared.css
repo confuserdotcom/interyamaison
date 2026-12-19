@@ -756,6 +756,16 @@
   [data-nav="side"] :is(a, button):is(:hover, :focus-visible) .nav-ic,
   [data-nav="side"] [aria-current="page"] .nav-ic { opacity: 1; }
   [data-nav="side"] :is(a, button):active .nav-ic { transform: scale(.92); }
+
+  /* An empty page's first-run panel (CON-314): it settles in, the icon first, then the words and the
+     buttons, a beat apart. Once, on arrival; nothing loops. */
+  @media (prefers-reduced-motion: no-preference) {
+    .first-run > * { animation: first-run-in .5s cubic-bezier(.2, 0, 0, 1) both; }
+    .first-run > :nth-child(2) { animation-delay: 70ms; }
+    .first-run > :nth-child(3) { animation-delay: 120ms; }
+    .first-run > :nth-child(4) { animation-delay: 170ms; }
+  }
+  @keyframes first-run-in { from { opacity: 0; transform: translateY(6px); } }
 }
 
 @media (prefers-reduced-motion: reduce) {
