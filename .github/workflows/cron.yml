@@ -5,8 +5,12 @@
 #
 # Four times an hour, at quiet minutes: GitHub runs scheduled jobs on a best-effort basis and
 # skipped most hourly slots (one run every 4 to 6 hours in December 2026), so "an hour after"
-# meant "a few hours after". With four chances an hour it runs at least about hourly. The repo is
-# public, so the runs cost nothing; each is a few seconds of curl.
+# meant "a few hours after". With four chances an hour it runs at least about hourly.
+#
+# Only while the repository is public, where Actions cost nothing. A private repository pays
+# every run as at least a minute (four an hour is ~2,900 minutes a month, past the free 2,000),
+# so there the scheduled runs skip themselves, which costs nothing, and the site is woken from
+# outside instead (cron-job.org, docs/admin-setup.md). A run started by hand always goes.
 name: cron
 
 on:
@@ -18,6 +22,7 @@ permissions: {}
 
 jobs:
   wake:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
