@@ -25,9 +25,11 @@ const screen = async (b, name) => {
   // so scrollWidth and innerWidth grow together: compare with the screen instead
   const vw = await b.ev("innerWidth");
   check(vw <= w, `${tag} ${name}: page as wide as the screen (${vw}px)`);
-  // a tick box or a radio is tapped through its label (checkLook), so the label is what is measured
+  // a tick box or a radio is tapped through its label (checkLook), so the label is what is measured;
+  // a text field through its whole box (.astryx-text-input: a tap on its edge focuses it), as
+  // admin-nav.mjs, saved-views.mjs and overflow-admin.mjs measure it
   const small = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) :is(button, a.btn, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), label:has(> input:is([type=checkbox], [type=radio])))')]
-    .filter((e) => e.offsetParent && e.getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30))`);
+    .filter((e) => e.offsetParent && (e.closest('.astryx-text-input') ?? e).getBoundingClientRect().height < (innerWidth < 768 ? 44 : 32)).map((e) => (e.textContent || e.id || e.tagName).trim().slice(0, 30))`);
   check(small.length === 0, `${tag} ${name}: every control is big enough (${small.join(", ")})`);
 };
 // the admin's page area is the frame's [role=main], not a <main> element (since CON-76)
