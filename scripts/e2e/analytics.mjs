@@ -1,8 +1,6 @@
 // Phase 8b: site analytics, switched on against a stand-in PostHog on this machine.
-//   node scripts/e2e/posthog-fake.mjs 3199 &
-//   NEXT_PUBLIC_POSTHOG_KEY=phc_e2e NEXT_PUBLIC_POSTHOG_HOST=http://localhost:3199 \
-//   POSTHOG_API_HOST=http://localhost:3199 POSTHOG_PERSONAL_KEY=phx_e2e POSTHOG_PROJECT_ID=1 (build and start)
-//   node scripts/e2e/analytics.mjs http://localhost:3187 390 844 http://localhost:3199
+//   npm run test:analytics    builds with the test keys, starts everything, runs both sizes (analytics-run.mjs)
+// Not an e2e:* script: it needs a build of its own, with the statistics switched on.
 // A visitor arrives from Instagram, opens the configurator, changes the glass and the size,
 // opens the request form: each step reaches PostHog with no cookie, no stored id, no design
 // in the address, and a private link sends nothing. The manager's dashboard then shows the
@@ -21,7 +19,11 @@ const named = async (name) => (await events()).filter((e) => e.event === name);
 await fetch(`${ph}/events`, { method: "DELETE" });
 
 // ---- a visitor from Instagram
-const v = await open(w, h);
+// No 3D: this test is about what is counted, not what is drawn. On the CI runner the 3D is drawn in
+// software, and one key press could take longer than the 1.5 s the page waits before it counts a size,
+// so the size was counted mid-move (CON-241). SLOW=6 slows the processor that much, to check it here.
+const v = await open(w, h, { noWebgl: true });
+if (process.env.SLOW) await v.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOW) });
 await v.go(`${base}/fr/configurateur?shape=arch&w=70&utm_source=instagram&utm_campaign=hiver#top`);
 await sleep(1500);
 const views = await named("$pageview");
@@ -48,14 +50,17 @@ const focused = await v.ev(`(() => { const r = [...document.querySelectorAll('in
 check(focused, `${tag} configurator: the width slider is there`);
 for (let i = 0; i < 4; i++) { await v.key("ArrowRight"); await sleep(100); }
 check((await named("configurator_size")).length === 0, `${tag} configurator: no size event while the slider moves`);
-await sleep(2200);
+await v.wait(`fetch(${JSON.stringify(ph)} + '/events').then((r) => r.json()).then((l) => l.some((e) => e.event === 'configurator_size'))`, 10000);
+await sleep(2000); // and no second one after it
 const size = await named("configurator_size");
 check(size.length === 1 && typeof size[0].properties.band === "string", `${tag} configurator: one size event once it rests (${JSON.stringify(size.map((e) => e.properties))})`);
 check(new Set((await events()).map((e) => e.distinct_id)).size === 1, `${tag} configurator: the page keeps one id for its own events`);
 
-const cta = await v.ev(`(() => { const b = [...document.querySelectorAll('button.btn-big[type=submit]')].find((e) => e.offsetParent); if (!b) return null; b.setAttribute('data-e2e-cta', ''); return b.textContent; })()`);
+// the quote is asked for under the order button; the fields open in the page (CON-21)
+const cta = await v.ev(`(() => { const b = [...document.querySelectorAll('.studio-actions button')].find((e) => /devis/i.test(e.textContent)); if (!b) return null; b.setAttribute('data-e2e-cta', ''); return b.textContent; })()`);
 check(!!cta, `${tag} configurator: the request button is there (${cta})`);
 await v.click("[data-e2e-cta]", { block: "end" });
+check(await v.wait("!!document.querySelector('.studio-request input[name=name]')"), `${tag} configurator: it opens the request form`);
 await sleep(800);
 check((await named("configurator_quote_open")).length === 1, `${tag} configurator: opening the request form is counted`);
 

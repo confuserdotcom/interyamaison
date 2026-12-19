@@ -78,6 +78,15 @@ jobs:
           npx next start -p 3112 > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           node scripts/e2e/nightly.mjs
+      # needs a build of its own, with the statistics switched on (CON-241); runs after a red script too
+      - name: Website statistics, on a build with test keys
+        if: ${{ !cancelled() }}
+        run: |
+          pkill -f "next start" || true
+          pkill -f next-server || true
+          mkdir -p "$RUNNER_TEMP/nightly"
+          set -o pipefail
+          npm run test:analytics 2>&1 | tee "$RUNNER_TEMP/nightly/analytics.log"
       - name: Keep the logs of failed scripts
         if: failure()
         uses: actions/upload-artifact@v4

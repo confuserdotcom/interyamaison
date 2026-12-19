@@ -74,6 +74,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
+| `npm run test:analytics` | The site's own statistics: each step of a visit reaches a stand-in PostHog, with no cookie and nothing from the private pages, and the dashboard shows them. Makes its own build with test keys (replaces `.next`, so stop the local server first) and runs both sizes; the nightly runs it last (CON-241) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
 **Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:

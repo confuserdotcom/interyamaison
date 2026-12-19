@@ -29,7 +29,7 @@ Checks that must be green. "Automatic" means CI runs it on every pull request (`
 
 | Gate | Command | How |
 |---|---|---|
-| Every browser script, both sizes, including the admin and studio ones the pull request job skips | `node scripts/e2e/nightly.mjs` (all `e2e:*`) | automatic: `.github/workflows/nightly.yml` at 02:17 UTC, local Supabase, no secrets (CON-102). A red night is fixed before new admin work merges. |
+| Every browser script, both sizes, including the admin and studio ones the pull request job skips | `node scripts/e2e/nightly.mjs` (all `e2e:*`), then `npm run test:analytics` | automatic: `.github/workflows/nightly.yml` at 02:17 UTC, local Supabase, no secrets (CON-102). A red night is fixed before new admin work merges. |
 
 ## Before a production deploy
 
