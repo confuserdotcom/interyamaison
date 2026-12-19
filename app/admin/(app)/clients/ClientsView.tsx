@@ -50,8 +50,8 @@ const T = {
     empty: "Aucun client ne correspond.",
     first: {
       title: "Pas encore de client.",
-      line: "Chaque demande crée ou complète une fiche, une par numéro de téléphone, avec ses devis, commandes et rendez-vous. Pour un client au téléphone, faites sa demande avec lui sur le site.",
-      action: "Ouvrir le formulaire du site",
+      line: "Chaque demande crée ou complète une fiche, une par numéro de téléphone, avec ses devis, commandes et rendez-vous. Pour un client au téléphone ou au showroom, notez sa demande ici.",
+      action: "Noter une demande",
     },
     failed: "Une partie des données n'a pas pu être lue. Rechargez la page.",
     capped: (n: number) => `Les ${n} fiches les plus récentes sont affichées.`,
@@ -71,8 +71,8 @@ const T = {
     empty: "No client matches.",
     first: {
       title: "No clients yet.",
-      line: "Every request creates or completes a file, one per phone number, with its quotes, orders and appointments. For a client on the phone, make their request with them on the site.",
-      action: "Open the site's form",
+      line: "Every request creates or completes a file, one per phone number, with its quotes, orders and appointments. For a client on the phone or at the showroom, write their request down here.",
+      action: "Write down a request",
     },
     failed: "Part of the data could not be read. Reload the page.",
     capped: (n: number) => `The ${n} newest files are shown.`,
@@ -107,6 +107,7 @@ export function ClientsView({
   cities,
   now,
   lang,
+  canWrite,
 }: {
   query: ViewQuery;
   counts: TabCounts;
@@ -118,6 +119,8 @@ export function ClientsView({
   cities: { value: string; label: string }[];
   now: string;
   lang: Lang;
+  /** may write a request down by hand (CON-313): the empty page offers it */
+  canWrite: boolean;
 }) {
   const t = T[lang];
   const nav: ViewNav = { spec: clientsView, query, path: "/admin/clients", page: "clients" };
@@ -167,7 +170,7 @@ export function ClientsView({
       {fresh ? (
         <FirstRun
           icon="users" help="client-au-telephone" lang={lang} title={t.first.title} line={t.first.line}
-          action={<a className={primaryLook} href={`/${lang}/contact`} target="_blank" rel="noopener" data-first-action>{t.first.action}</a>}
+          action={canWrite ? <Link className={primaryLook} href="/admin/requests/nouvelle" data-first-action>{t.first.action}</Link> : undefined}
         />
       ) : items.length === 0 ? (
         <ViewEmpty nav={nav} title={t.empty} lang={lang} />

@@ -13,8 +13,8 @@ import { SOURCE, STATUS, type Source } from "./labels";
 export const VIEW_STATES = ["todo", "doing", "done", "spam"] as const satisfies readonly (InboxState | "spam")[];
 export type ViewState = (typeof VIEW_STATES)[number];
 
-const SOURCES = ["configurator", "contact", "pro", "whatsapp"] as const satisfies readonly Source[];
-/** where it came from: the four ways to send a request, then the website's other sources */
+const SOURCES = ["configurator", "contact", "pro", "whatsapp", "phone", "showroom", "other"] as const satisfies readonly Source[];
+/** where it came from: the ways a request arrives (the last three written down by the team), then the website's other sources */
 export const CHANNELS = [...SOURCES, "lead", "shop", "review", "sav"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -114,7 +114,7 @@ export function legacyInboxQuery(sp: Record<string, string | string[] | undefine
     const who = one("who");
     if (has(SOURCES, source)) f.channel = [source];
     if (has(FOLLOWERS, who)) f.who = [who];
-    // "requests" alone is their four channels; a status, spam or who already means requests
+    // "requests" alone is every request channel; a status, spam or who already means requests
     if (kind === "request" && !requestTab && !f.channel && !f.who) f.channel = [...SOURCES];
   }
   const { defaults, defaultSort } = inboxView;

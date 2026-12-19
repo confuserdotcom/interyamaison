@@ -11,7 +11,8 @@ export const STATUS = {
 export type Status = keyof typeof STATUS;
 export const STATUSES = Object.keys(STATUS) as Status[];
 
-export const SOURCE = { configurator: "Configurateur", contact: "Contact", pro: "Pro", whatsapp: "WhatsApp" } as const;
+/** where a request came from: the website's three forms, WhatsApp, or the team writing it down (CON-313) */
+export const SOURCE = { configurator: "Configurateur", contact: "Contact", pro: "Pro", whatsapp: "WhatsApp", phone: "Téléphone", showroom: "Showroom", other: "Autre" } as const;
 export type Source = keyof typeof SOURCE;
 
 export const OUTCOME = {

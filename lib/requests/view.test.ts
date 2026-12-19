@@ -81,7 +81,8 @@ describe("old inbox links", () => {
     expect(f({ tab: "new" })).toEqual({ status: ["new"] });
     expect(f({ tab: "spam" })).toEqual({ state: ["spam"] });
     expect(f({ tab: "waiting", who: "me", source: "pro" })).toEqual({ status: ["waiting"], who: ["me"], channel: ["pro"] });
-    expect(f({ kind: "request" })).toEqual({ state: ["todo"], channel: ["configurator", "contact", "pro", "whatsapp"] });
+    // every way a request arrives, the three the team writes down included (CON-313)
+    expect(f({ kind: "request" })).toEqual({ state: ["todo"], channel: ["configurator", "contact", "other", "phone", "pro", "showroom", "whatsapp"] });
     expect(f({ who: "none" })).toEqual({ state: ["todo"], who: ["none"] });
   });
   it("ignore a request filter on another kind, as the old page did", () => {
