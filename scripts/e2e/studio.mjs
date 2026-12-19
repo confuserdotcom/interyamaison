@@ -69,6 +69,8 @@ const box = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canva
 const onScreen = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 async function shot(name, crop) {
   await sleep(300);
+  // when the view last drew, before the capture: newFrame() waits for a later one
+  const drawn = (await b.ev("window.__studioDrawn?.last ?? 0")) || 0;
   let res;
   // headless Chrome sometimes refuses a capture while the GPU is busy: try again
   for (let i = 0; i < 4 && !res?.data; i++) {
@@ -79,8 +81,14 @@ async function shot(name, crop) {
   if (!res?.data || !at || at.h < 100) throw new Error(`could not capture ${name}: ${JSON.stringify(at)}`);
   const png = Buffer.from(res.data, "base64");
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), png);
-  return { ...spread(png, at, crop), png, at };
+  return { ...spread(png, at, crop), png, at, drawn };
 }
+/**
+ * Waits until the view has drawn again since `since` (a shot's `drawn`). An animation runs on the
+ * clock, but a computer drawing in software may take seconds a frame: without a new frame, two
+ * shots seconds apart are the same picture (CON-281).
+ */
+const newFrame = (since) => b.wait(`(window.__studioDrawn?.last ?? 0) > ${since}`, 30000);
 /** the same screenshot, measured on another part of the view */
 const part = (s, crop) => spread(s.png, s.at, crop);
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
@@ -422,6 +430,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await sleep(1500);
   const a = await shot("neon-rgb-a");
   await sleep(4000);
+  await newFrame(a.drawn);
   const c = await shot("neon-rgb-b");
   check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
 }
@@ -431,7 +440,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.ev("window.scrollTo(0,0)");
   // one writing cycle is 6.5 s and holds fully lit for 3.2 s: five moments 1.4 s apart always see it move
   const frames = [];
-  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); }
+  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); await newFrame(frames[i].drawn); }
   const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
   check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
 }
