@@ -61,6 +61,8 @@ jobs:
              node scripts/neon-metrics.mjs --check
              node scripts/e2e/studio-link.mjs $U 390 844
              node scripts/e2e/studio-link.mjs $U 1440 900
+             node scripts/e2e/studio-comeback.mjs $U 390 844
+             node scripts/e2e/studio-comeback.mjs $U 1440 900
              node scripts/e2e/frame-outline.mjs $U 390 844
              node scripts/e2e/frame-outline.mjs $U 1440 900"
           # every letter of every neon lettering keeps all its parts as a tube; the size table fits

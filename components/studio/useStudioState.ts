@@ -13,11 +13,41 @@ import { MAX_PEOPLE, PERSON, PRESETS } from "@/lib/visibility";
 import type { Aim } from "./CameraRig";
 import type { CameraView } from "@/lib/camera";
 import { ROOMS } from "@/lib/rooms";
+import { LAST_KEY, bareAddress, keep, readKept } from "@/lib/design/last";
 
 // the link's query: nothing on the server (the page is built once for everyone), the real one in the browser
 const noSubscribe = () => () => {};
-const readSearch = () => window.location.search;
 const serverSearch = () => null;
+
+// CON-125: the last design made in this browser, given back when the studio opens with no design
+// in its address (from the menu, after browsing the shop). `resumed` is the address given back in
+// this visit, for the note that says so; `written` is the last address the studio wrote itself, so
+// a link the visitor arrives with (not one the studio wrote) clears the note.
+let resumed: string | null = null;
+let written: string | null = null;
+const kept = () => {
+  try { return readKept(localStorage.getItem(LAST_KEY), Date.now()); } catch { return null; }
+};
+const readSearch = () => {
+  const s = window.location.search;
+  if (bareAddress(s)) {
+    const q = kept();
+    if (q) { resumed = q; return `?${q}`; }
+    resumed = null;
+    return s;
+  }
+  if (s !== written) resumed = null;
+  return s;
+};
+const readResumed = () => resumed !== null;
+const serverResumed = () => false;
+
+/** the studio from scratch: the kept design is forgotten, then the bare studio opens */
+export function startFresh() {
+  try { localStorage.removeItem(LAST_KEY); } catch { /* storage off: nothing was kept */ }
+  resumed = null;
+  window.location.assign(window.location.pathname);
+}
 
 /** the picture the photo page kept in this browser */
 const sessionImage = () => {
@@ -33,6 +63,10 @@ export { ROT_MAX };
 
 export function useStudioState() {
   const search = useSyncExternalStore(noSubscribe, readSearch, serverSearch);
+  const wasResumed = useSyncExternalStore(noSubscribe, readResumed, serverResumed);
+  const [resumedSeen, setResumedSeen] = useState(false);
+  const resumedNote = wasResumed && !resumedSeen;
+  const dismissResumed = () => { resumed = null; setResumedSeen(true); };
   const linkRead = search !== null;
   const query = useMemo(() => new URLSearchParams(search ?? ""), [search]);
   // the mirror the link describes (also the room, and the mirror a visitor gets on switching to one)
@@ -344,11 +378,16 @@ export function useStudioState() {
     if (!linkRead) return;
     // trailing write, keyed on the text of the link: a drag or a colour picker fires dozens of
     // changes a second and Safari limits replaceState; renders that change nothing keep the timer
-    const t = window.setTimeout(() => window.history.replaceState(null, "", href), 120);
+    const t = window.setTimeout(() => {
+      written = href;
+      window.history.replaceState(null, "", href);
+      // kept in this browser too, so coming back to the studio finds it (CON-125)
+      try { localStorage.setItem(LAST_KEY, keep(href, Date.now())); } catch { /* private mode: the link still holds it */ }
+    }, 120);
     return () => window.clearTimeout(t);
   }, [href, linkRead]);
 
-  return { linkRead, design, wallItems, activeAt, otherViews, otherBoxes, select, add, canAdd, remove, maxQty, canSplit: !!apart, split, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
+  return { linkRead, resumedNote, dismissResumed, design, wallItems, activeAt, otherViews, otherBoxes, select, add, canAdd, remove, maxQty, canSplit: !!apart, split, kind, pickKind, piece, setPiece, place, setPlace, box, moveTo, resetPlace, atHome, rot, setRot, snapOn, setSnapOn, undo, redo, canUndo, canRedo, aim, look, pieceImage, spec, set, setSpec, view, show, close, setClose, awake, upload, fromSlug, people, lookThrough, setHeight, addPerson, removePerson, setFront };
 }
 
 export type StudioState = ReturnType<typeof useStudioState>;
