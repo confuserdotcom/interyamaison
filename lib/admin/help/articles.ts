@@ -370,7 +370,11 @@ export const ARTICLES: HelpArticle[] = [
     steps: [
       { fr: "Mot de passe oublié : sur la page de connexion, «Mot de passe oublié». Vous recevez un lien par e-mail pour en choisir un nouveau.", en: "Forgot the password: on the sign-in page, “Forgot password”. You get a link by e-mail to choose a new one." },
       { fr: "Le propriétaire, le gérant et le comptable entrent aussi un «Code de sécurité» à 6 chiffres, affiché par une application comme Google Authenticator sur leur téléphone.", en: "The owner, the manager and the accountant also enter a 6-digit “Security code”, shown by an app such as Google Authenticator on their phone." },
-      { fr: "Téléphone perdu ou changé : l'admin ne peut pas encore remettre ce code à zéro. Demandez à la personne qui s'occupe du site de le faire.", en: "Phone lost or changed: the admin cannot reset that code yet. Ask the person who looks after the website to do it." },
+      { fr: "Téléphone perdu ou changé : le propriétaire ouvre «Réglages», «Équipe», puis «Réinitialiser le code» à côté de la personne. À sa prochaine connexion, avec son mot de passe, elle crée un nouveau code sur son téléphone.", en: "Phone lost or changed: the owner opens “Settings”, “Team”, then “Reset the code” next to the person. At their next sign-in, with their password, they set up a new code on their phone.", href: "/admin/settings/users" },
+    ],
+    tips: [
+      { fr: "Personne ne réinitialise son propre code : pour le propriétaire, c'est un autre propriétaire qui le fait. Gardez donc deux propriétaires si vous le pouvez.", en: "Nobody resets their own code: for the owner, another owner does it. So keep two owners if you can." },
+      { fr: "Téléphone volé : réinitialisez le code et coupez aussi l'accès de la personne, le temps qu'elle change son mot de passe.", en: "Phone stolen: reset the code and also cut the person's access while they change their password." },
     ],
     pages: ["/admin/settings/users"],
     words: "mot de passe password oublié forgot code 2fa authenticator téléphone phone perdu lost connexion sign in login",

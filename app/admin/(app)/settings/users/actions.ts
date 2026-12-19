@@ -4,7 +4,7 @@ import { adminT } from "@/lib/admin/lang-server";
 import { revalidatePath } from "next/cache";
 import { ROLE_LABEL, type Role, isRole } from "@/lib/admin/permissions/matrix";
 import { requireCan, type FormState } from "@/lib/auth/session";
-import { createInvite, createProfile, setLoginBlocked } from "@/lib/server/privileged/team";
+import { createInvite, createProfile, resetCode as removeCodes, setLoginBlocked } from "@/lib/server/privileged/team";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type InviteState = FormState & { seq: number; link?: string; name?: string; values?: { name: string; email: string; role: string } };
@@ -75,3 +75,22 @@ export async function setActive(id: string, active: boolean, version: number): P
   revalidatePath("/admin/settings/users");
   return { ok: active ? t("Accès rétabli pour {name}.", { name: data.full_name }) : t("Accès coupé pour {name}.", { name: data.full_name }) };
 }
+
+/**
+ * A teammate lost or changed their phone (CON-312): their 6-digit code is removed, and at their next
+ * sign-in the admin asks them to set up a new one. Never one's own: another owner does it, so a
+ * slip cannot leave the person doing it without a code in the middle of their session.
+ */
+export async function resetCode(id: string): Promise<FormState> {
+  const me = await requireCan("users.manage");
+  const t = await adminT();
+  if (!UUID.test(id)) return { error: t("Demande invalide.") };
+  if (id === me.id) return { error: t("Un autre propriétaire doit réinitialiser votre code.") };
+  const { data: person } = await (await supabaseServer()).from("profiles").select("full_name").eq("id", id).maybeSingle();
+  if (!person) return { error: t("Cette personne n'est plus dans l'équipe. Rechargez la page.") };
+  const removed = await removeCodes(id);
+  if (removed === null) return { error: t("Le code n'a pas pu être réinitialisé. Réessayez.") };
+  revalidatePath("/admin/settings/users");
+  return { ok: t("Code réinitialisé pour {name}. À sa prochaine connexion, l'admin lui fera créer un nouveau code.", { name: person.full_name }) };
+}
+
