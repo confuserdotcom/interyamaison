@@ -59,6 +59,7 @@ export function refusal(e: { message?: string; code?: string } | null | undefine
   const amount = detail && /^-?\d+$/.test(detail) ? fmt(Number(detail)) : null;
   switch (e?.message) {
     case "stale": return t("Quelqu'un vient de modifier cette fiche. Rechargez la page, puis refaites votre changement.");
+    case "demo_order": return t("Commande de démo : pas de lien de paiement par carte, aucun argent réel ne doit passer.");
     case "not_draft": return t("Ce devis a déjà été envoyé : faites-en une nouvelle version pour le changer.");
     case "not_sent": return t("Ce devis n'est pas en attente de réponse du client.");
     case "not_revisable": return t("Seul un devis envoyé ou refusé peut avoir une nouvelle version.");
