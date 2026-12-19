@@ -17,7 +17,7 @@ export const PRODUCTION: Record<string, string> = {
   "Chaque commande passe à la colonne suivante, et chaque client reçoit un e-mail. Cela ne peut pas être annulé d'ici.": "Each order goes to the next column, and each client gets an e-mail. This cannot be undone from here.",
   "Avancer": "Move on",
   "Aucune commande à fabriquer.": "No orders to make.",
-  "Un devis accepté arrive ici, dans « À lancer ».": "An accepted quote lands here, in “To start”.",
+  "Une commande confirmée arrive ici, dans « À lancer ». L'atelier la suit étape par étape jusqu'à « Prêtes ».": "A confirmed order lands here, in “To start”. The workshop follows it step by step up to “Ready”.",
   "{done} étapes faites sur {n}": "{done} of {n} stages done",
   "Sans date": "No date",
   "{n} commande": "{n} order",

@@ -1,10 +1,9 @@
 "use client";
 
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { linkLook, PageHeader } from "@/components/admin/ui";
+import { FirstRun, linkLook, PageHeader } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { type T, translator } from "@/lib/admin/i18n";
 import type { AdminLang } from "@/lib/admin/lang";
@@ -129,11 +128,10 @@ export function StockView({ query, counts, saved, items, keep, sections, supplie
       ) : any || narrowed ? (
         <ViewEmpty nav={nav} title={nothing()} lang={lang} />
       ) : failed ? null : (
-        <EmptyState
-          headingLevel={2}
-          title={t("Aucun matériau.")}
-          description={buyer ? t("Ajoutez vos matériaux (verre, profilés, LED…) : chaque commande réservera ce qu'elle utilise.") : t("Le gérant n'a pas encore ajouté de matériaux.")}
-          actions={buyer ? add : undefined}
+        <FirstRun
+          icon="boxes" help="stock" lang={lang} title={t("Aucun matériau.")}
+          line={t("Ajoutez vos matériaux (verre, profilés, LED…) avec leur minimum : chaque commande réserve ce qu'elle utilise, et ce qui manque est signalé.")}
+          action={buyer ? add : undefined}
         />
       )}
 

@@ -32,3 +32,4 @@ export { InlineInput, InlineSelect } from "./InlineField";
 export { useInlineSave, type InlineSaveOptions, type SaveReply } from "./useInlineSave";
 export { DRAFT_PAUSE_MS, useDraftSave, type DraftPhase, type DraftReply } from "./useDraftSave";
 export { SplitView, useNarrowList, usePane, useSplit } from "./SplitView";
+export { FirstRun } from "./FirstRun";

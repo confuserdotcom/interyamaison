@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useAdminLang } from "@/app/admin/Providers";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Input } from "@ui-sdk/react/input";
-import { ConfirmDialog, FormField, NumberField, Sheet, toast } from "@/components/admin/ui";
+import { ConfirmDialog, FirstRun, FormField, NumberField, Sheet, toast } from "@/components/admin/ui";
 import { Segmented } from "@/components/admin/ui/segmented";
 import { cn } from "@/lib/admin/cn";
 import { utcToLocal } from "@/lib/admin/time";
@@ -30,6 +30,10 @@ const T = {
     create: "Nouvelle promotion", edit: "Modifier", stop: "Arrêter", restart: "Remettre en route",
     empty: { running: "Aucune promotion en cours.", scheduled: "Aucune promotion prévue.", ended: "Aucune promotion terminée." } as Record<Tab, string>,
     emptyHint: "Créez-en une : elle s'affiche sur le site dès sa date de début.",
+    first: {
+      title: "Pas encore de promotion.",
+      line: "Une promotion baisse le prix d'une catégorie, de quelques produits ou de toute la boutique, entre deux dates, avec un code si vous voulez. Le site l'affiche dès sa date de début.",
+    },
     scope: { all: "Tout le site", categories: "Familles", products: "Produits choisis", custom: "Sur-mesure du studio" } as Record<Promotion["scope"], string>,
     from: "Du", to: "au", noEnd: "sans date de fin", code: "Code",
     productCount: (n: number) => `${n} produit${n > 1 ? "s" : ""}`,
@@ -66,6 +70,10 @@ const T = {
     create: "New promotion", edit: "Edit", stop: "Stop", restart: "Start again",
     empty: { running: "No promotion running.", scheduled: "No promotion planned.", ended: "No ended promotion." } as Record<Tab, string>,
     emptyHint: "Create one: it shows on the site from its start date.",
+    first: {
+      title: "No promotions yet.",
+      line: "A promotion lowers the price of a category, a few products or the whole shop, between two dates, with a code if you like. The site shows it from its start date.",
+    },
     scope: { all: "The whole site", categories: "Families", products: "Chosen products", custom: "Studio made-to-measure" } as Record<Promotion["scope"], string>,
     from: "From", to: "to", noEnd: "no end date", code: "Code",
     productCount: (n: number) => `${n} product${n === 1 ? "" : "s"}`,
@@ -149,62 +157,74 @@ export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, cat
     router.refresh();
   };
 
+  // no promotion at all yet: the page says what it is for instead of three empty tabs (CON-314)
+  const fresh = list.length === 0;
+
   return (
     <div className="flex flex-col gap-6 pb-24 md:pb-6" data-promotions>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="overflow-x-auto">
-          <Segmented<Tab>
-            label={t.tabsAria}
-            value={tab}
-            onValueChange={setTab}
-            options={(["running", "scheduled", "ended"] as const).map((k) => ({ value: k, label: `${t.tabs[k]} (${split[k].length})`, attrs: { "data-promo-tab": k } }))}
-          />
-        </div>
-        {canWrite && <button type="button" className={primary} onClick={() => setEditing("new")} data-promo-new>{t.create}</button>}
-      </div>
-      {!canWrite && <p className="text-sm text-[var(--color-text-secondary)]">{t.readOnly}</p>}
-
-      {shown.length === 0 ? (
-        <div className={cn(card, "flex flex-col gap-1 text-center")} data-promo-empty>
-          <p className="font-medium">{t.empty[tab]}</p>
-          {canWrite && <p className="text-sm text-[var(--color-text-secondary)]">{t.emptyHint}</p>}
-        </div>
+      {fresh ? (
+        <FirstRun
+          icon="ticket-percent" help="promotion" lang={lang} title={t.first.title} line={t.first.line}
+          action={canWrite ? <button type="button" className={primary} onClick={() => setEditing("new")} data-promo-new>{t.create}</button> : undefined}
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {shown.map((p) => {
-            const s = promoStatus(p, at);
-            const r = results[p.id];
-            const what = p.scope === "categories"
-              ? p.categories.map((c) => categories.find((x) => x.id === c)?.label ?? c).join(", ")
-              : p.scope === "products" ? t.productCount(p.products.length) : t.scope[p.scope];
-            return (
-              <li key={p.id} className={cn(card, "flex flex-col gap-3 md:flex-row md:items-center md:justify-between")} data-promo-row={p.id}>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{p.name}</span>
-                    <span className="font-semibold tabular-nums text-[var(--color-accent)]">{off(p, lang)}</span>
-                    <Badge label={t.status[s]} variant={TONE[s]} />
-                    {p.code && <Badge label={`${t.code} ${p.code}`} variant="neutral" />}
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="overflow-x-auto">
+            <Segmented<Tab>
+              label={t.tabsAria}
+              value={tab}
+              onValueChange={setTab}
+              options={(["running", "scheduled", "ended"] as const).map((k) => ({ value: k, label: `${t.tabs[k]} (${split[k].length})`, attrs: { "data-promo-tab": k } }))}
+            />
+          </div>
+          {canWrite && <button type="button" className={primary} onClick={() => setEditing("new")} data-promo-new>{t.create}</button>}
+        </div>
+        {!canWrite && <p className="text-sm text-[var(--color-text-secondary)]">{t.readOnly}</p>}
+
+        {shown.length === 0 ? (
+          <div className={cn(card, "flex flex-col gap-1 text-center")} data-promo-empty>
+            <p className="font-medium">{t.empty[tab]}</p>
+            {canWrite && <p className="text-sm text-[var(--color-text-secondary)]">{t.emptyHint}</p>}
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {shown.map((p) => {
+              const s = promoStatus(p, at);
+              const r = results[p.id];
+              const what = p.scope === "categories"
+                ? p.categories.map((c) => categories.find((x) => x.id === c)?.label ?? c).join(", ")
+                : p.scope === "products" ? t.productCount(p.products.length) : t.scope[p.scope];
+              return (
+                <li key={p.id} className={cn(card, "flex flex-col gap-3 md:flex-row md:items-center md:justify-between")} data-promo-row={p.id}>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{p.name}</span>
+                      <span className="font-semibold tabular-nums text-[var(--color-accent)]">{off(p, lang)}</span>
+                      <Badge label={t.status[s]} variant={TONE[s]} />
+                      {p.code && <Badge label={`${t.code} ${p.code}`} variant="neutral" />}
+                    </div>
+                    <p className="text-sm text-[var(--color-text-secondary)]">
+                      {what} · {t.from} {when(p.startsAt, lang)} {p.endsAt ? `${t.to} ${when(p.endsAt, lang)}` : `(${t.noEnd})`}
+                    </p>
+                    <p className="text-sm tabular-nums text-[var(--color-text-secondary)]" data-promo-results>
+                      {r ? t.results(r.orders, dh(cToDh(r.salesC), lang), dh(cToDh(r.discountC), lang)) : t.noResults}
+                    </p>
                   </div>
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    {what} · {t.from} {when(p.startsAt, lang)} {p.endsAt ? `${t.to} ${when(p.endsAt, lang)}` : `(${t.noEnd})`}
-                  </p>
-                  <p className="text-sm tabular-nums text-[var(--color-text-secondary)]" data-promo-results>
-                    {r ? t.results(r.orders, dh(cToDh(r.salesC), lang), dh(cToDh(r.discountC), lang)) : t.noResults}
-                  </p>
-                </div>
-                {canWrite && (
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    {s !== "ended" && <button type="button" className={quiet} onClick={() => setEditing(p)} data-promo-edit>{t.edit}</button>}
-                    {s === "running" || s === "scheduled"
-                      ? <button type="button" className={quiet} onClick={() => setStopping(p)} data-promo-stop>{t.stop}</button>
-                      : s === "off" && <button type="button" className={quiet} onClick={() => void switchTo(p, true)} data-promo-restart>{t.restart}</button>}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  {canWrite && (
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      {s !== "ended" && <button type="button" className={quiet} onClick={() => setEditing(p)} data-promo-edit>{t.edit}</button>}
+                      {s === "running" || s === "scheduled"
+                        ? <button type="button" className={quiet} onClick={() => setStopping(p)} data-promo-stop>{t.stop}</button>
+                        : s === "off" && <button type="button" className={quiet} onClick={() => void switchTo(p, true)} data-promo-restart>{t.restart}</button>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        </>
       )}
 
       <CapCard cap={cap} canCap={canCap} lang={lang} />
