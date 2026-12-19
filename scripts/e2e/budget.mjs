@@ -7,10 +7,15 @@
 // its one-off frames (the set fading in, the contact shadow and reflections rebuilt) are printed
 // in the table as "still", not held to the per-frame budget.
 // Needs Google Chrome and a running build: npx next build && npx next start -p 3112, then
-//   node scripts/e2e/budget.mjs http://localhost:3112
+//   node scripts/e2e/budget.mjs http://localhost:3112          (every quality step)
+//   node scripts/e2e/budget.mjs http://localhost:3112 0 2      (only steps 0 and 2)
+// CI runs the three steps side by side (scripts/e2e/lanes.mjs): what is measured is a count of
+// draw calls and triangles, not a time, so sharing the machine does not change it.
 import { checker, open, sleep } from "./browser.mjs";
 
-const [base] = process.argv.slice(2);
+const [base, ...only] = process.argv.slice(2);
+const tiers = only.length ? only.map(Number) : [0, 1, 2];
+if (tiers.some((t) => ![0, 1, 2].includes(t))) throw new Error(`quality steps are 0, 1 and 2, not ${only.join(" ")}`);
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
 const BUDGET = [
   { tris: 120_000, calls: 80 },
@@ -21,7 +26,7 @@ const { check, done } = checker();
 const b = await open(1440, 900);
 const rows = [];
 
-for (const tier of [0, 1, 2]) {
+for (const tier of tiers) {
   // pinned before any page script runs (the page tidies its link, so a query string would not last)
   const { identifier } = await b.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__studioTier = ${tier};` });
   for (const room of rooms) {

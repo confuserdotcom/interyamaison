@@ -131,12 +131,13 @@ export const ARTICLES: HelpArticle[] = [
     title: { fr: "Un client appelle ou passe à l'atelier", en: "A client calls or comes to the workshop" },
     summary: { fr: "Ce qu'on peut faire aujourd'hui pour un client qui n'est pas passé par le site.", en: "What can be done today for a client who did not come through the website." },
     steps: [
-      { fr: "S'il est déjà client : cherchez-le (Ctrl K, son nom ou son téléphone), ouvrez sa fiche, puis «Nouveau devis».", en: "If they are already a client: find them (Ctrl K, their name or phone), open their page, then “New quote”.", href: "/admin/clients" },
-      { fr: "S'il est nouveau : un client se crée avec sa première demande. Envoyez-lui le lien du site pour qu'il fasse sa demande (ou dessine sa pièce dans le studio 3D), ou faites-la avec lui sur le site.", en: "If they are new: a client is created with their first request. Send them the website link so they make their request (or draw their piece in the 3D studio), or make it with them on the website." },
-      { fr: "Si WhatsApp est branché, un message d'un numéro inconnu devient une demande dans la «Boîte de réception».", en: "If WhatsApp is connected, a message from an unknown number becomes a request in the “Inbox”." },
+      { fr: "Dans la «Boîte de réception», «Nouvelle demande».", en: "In the “Inbox”, “New request”.", href: "/admin/requests/nouvelle" },
+      { fr: "Choisissez comment il a demandé (téléphone, showroom, WhatsApp, autre), puis son nom et son téléphone. L'e-mail et la ville sont facultatifs.", en: "Pick how they asked (phone, showroom, WhatsApp, other), then their name and phone. The e-mail and city are optional." },
+      { fr: "Écrivez ce qu'il veut avec ses mots, et les dimensions si vous les avez. «Enregistrer la demande».", en: "Write what they want in their words, and the sizes if you have them. “Save the request”." },
+      { fr: "La demande s'ouvre comme celles du site : répondez, «Prendre rendez-vous» ou «Faire un devis».", en: "The request opens like the website's: reply, “Book an appointment” or “Make a quote”." },
     ],
     tips: [
-      { fr: "Noter une demande à la main depuis l'admin arrive bientôt.", en: "Writing a request down by hand in the admin is coming soon." },
+      { fr: "Un client déjà connu est retrouvé par son numéro : sa fiche garde son nom et son historique, la demande s'y ajoute.", en: "A client we already know is found by their number: their card keeps its name and history, and the request is added to it." },
     ],
     pages: ["/admin/clients", "/admin/requests"],
     cap: "sales.read",

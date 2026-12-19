@@ -794,6 +794,12 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 @keyframes studio-refine-in { to { opacity: 1; } }
 @keyframes studio-refine-dot { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .studio-refine { animation: none; opacity: 1; } .studio-refine::before { animation: none; } }
+/* CON-125: the last design given back; one quiet line above the title, never in the way */
+.studio-resumed { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 8px; margin: 0; padding: 2px 2px 2px 14px; border-left: 2px solid var(--brass); background: color-mix(in srgb, var(--brass) 8%, transparent); color: var(--ink); font-size: 0.9375rem; line-height: 1.35; }
+.studio-resumed span { padding: 8px 0; text-wrap: pretty; }
+.studio-resumed-fresh { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.studio-resumed-close { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.studio-resumed :is(button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pos-distances { font-variant-numeric: tabular-nums; }
 .text-field { display: grid; gap: 6px; }
 .text-field span { font-size: 0.9375rem; color: var(--muted); }

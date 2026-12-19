@@ -182,7 +182,13 @@ export async function RequestRecordPage({ number, erreur, missing }: { number: s
               <li data-event="received">
                 <span className="t-icon"><UserRound aria-hidden="true" strokeWidth={1.75} /></span>
                 <span className="t-body">
-                  <strong>{c.name}</strong> {t("a écrit")} {r.source === "whatsapp" ? t("sur WhatsApp") : r.source === "configurator" ? t("depuis le configurateur") : r.source === "pro" ? t("depuis la page Professionnels") : t("depuis la page contact")}{r.topic ? ` : ${r.topic}` : ""}
+                  <strong>{c.name}</strong>{" "}
+                  {/* a request the team wrote down says how the client asked (CON-313) */}
+                  {r.source === "phone" ? t("a demandé au téléphone") : r.source === "showroom" ? t("a demandé au showroom") : r.source === "other"
+                    ? t("a demandé, noté par l'équipe")
+                    : <>{t("a écrit")} {r.source === "whatsapp" ? t("sur WhatsApp") : r.source === "configurator" ? t("depuis le configurateur") : r.source === "pro" ? t("depuis la page Professionnels") : t("depuis la page contact")}</>}
+                  {/* a topic made from the message's first words (CON-313) is not said twice */}
+                  {r.topic && !r.message?.startsWith(r.topic.replace(/…$/, "")) ? ` : ${r.topic}` : ""}
                   {r.message && <span className="message">{r.message}</span>}
                 </span>
                 <time className="meta" dateTime={r.created_at}>{formatDateTime(r.created_at)}</time>

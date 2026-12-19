@@ -12,7 +12,7 @@ import type { Product } from "@/lib/shop/catalog";
 import { NO_OPTIONS_OFF, type OptionsOff, offPatch } from "@/lib/shop/options";
 import { Choice, Tabs } from "./controls";
 import { KINDS, PL } from "./studioCopy";
-import { useStudioState } from "./useStudioState";
+import { startFresh, useStudioState } from "./useStudioState";
 import { PiecePanel } from "./PiecePanel";
 import { PositionPanel } from "./PositionPanel";
 import { FlatView } from "./FlatView";
@@ -184,6 +184,16 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           <Choice name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} onPick={pickKind} />
         </fieldset>
         <WallPieces lang={lang} st={st} />
+        {/* CON-125: the studio opened from the menu and gave back the last design made in this browser.
+            Not a live region: it is there from the first paint and read in order, just before the title;
+            the studio keeps no live region in its panel (scripts/e2e/screen-reader.mjs) */}
+        {st.resumedNote && (
+          <p className="studio-resumed" data-resumed>
+            <span>{pl.resumed.text}</span>
+            <button type="button" className="studio-resumed-fresh" onClick={startFresh} data-start-fresh>{pl.resumed.fresh}</button>
+            <button type="button" className="studio-resumed-close" aria-label={pl.resumed.close} onClick={st.dismissResumed}>×</button>
+          </p>
+        )}
         <h1>{kind === "mirror" ? s.h1 : `${sc.types[kind]} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
 
         <Tabs

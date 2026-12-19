@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatDay } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { PERIODS, type PeriodKind, bucketLabel, periodLabel, previous, rate } from "@/lib/dashboard/period";
-import { CITY_LABEL, CLIENT_LABEL, DIM, type Dashboard, type Dim, SOURCE_LABEL, VISIT_SOURCE, days, funnelSteps, hours, label, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
+import { CITY_LABEL, CLIENT_LABEL, DIM, type Dashboard, type Dim, SOURCE_LABEL, VISIT_SOURCE, foldSources, days, funnelSteps, hours, label, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
 import { figures, readTab } from "@/lib/dashboard/tabs";
 import { formatMAD } from "@/lib/money";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
@@ -120,7 +120,7 @@ function Sales({ d, prev, site, t }: { d: Dashboard; prev: Dashboard | null; sit
         </Panel>
         <Panel id="sources" title={t("D'où viennent les demandes")}>
           {d.sources.length ? (
-            <Bars rows={d.sources.map((x) => {
+            <Bars rows={foldSources(d.sources).map((x) => {
               const r = rate(x.ordered, x.requests);
               return { key: x.source, label: label(SOURCE_LABEL, x.source, t), value: x.requests, note: `${t.n(x.ordered, "· {n} commande", "· {n} commandes")}${r != null ? ` (${r} %)` : ""}` };
             })} />

@@ -112,7 +112,7 @@ export default async function NewAppointment({ searchParams }: { searchParams: P
             headingLevel={2}
             title={t("Aucun client pour « {q} ».", { q })}
             description={t("Un nouveau client se crée avec sa première demande : notez-la, puis prenez rendez-vous depuis la demande.")}
-            actions={<Link className={quietLook} href="/admin/requests">{t("Voir les demandes")}</Link>}
+            actions={<Link className={quietLook} href="/admin/requests/nouvelle" data-enter-new>{t("Noter une demande")}</Link>}
 
           />
         ) : (
