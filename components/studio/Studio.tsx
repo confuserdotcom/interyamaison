@@ -184,9 +184,11 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           <Choice name="kind" ids={KINDS} value={kind} label={(id) => sc.types[id]} onPick={pickKind} />
         </fieldset>
         <WallPieces lang={lang} st={st} />
-        {/* CON-125: the studio opened from the menu and gave back the last design made in this browser */}
+        {/* CON-125: the studio opened from the menu and gave back the last design made in this browser.
+            Not a live region: it is there from the first paint and read in order, just before the title;
+            the studio keeps no live region in its panel (scripts/e2e/screen-reader.mjs) */}
         {st.resumedNote && (
-          <p className="studio-resumed" role="status" data-resumed>
+          <p className="studio-resumed" data-resumed>
             <span>{pl.resumed.text}</span>
             <button type="button" className="studio-resumed-fresh" onClick={startFresh} data-start-fresh>{pl.resumed.fresh}</button>
             <button type="button" className="studio-resumed-close" aria-label={pl.resumed.close} onClick={st.dismissResumed}>×</button>
