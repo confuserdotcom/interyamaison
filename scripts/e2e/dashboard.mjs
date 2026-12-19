@@ -48,6 +48,19 @@ await set("payments", pay, { received_on: D });
 const b2 = ok(await svc.rpc("submit_request", { p: { source: "contact", name: `Youssef ${run}`, phone: phone(), lang: "fr", message: "Un miroir de salle de bain" } }))[0];
 await set("requests", b2.id, { created_at: at("15:00") });
 
+// ---- the busiest day the sales tab can have, the day after: a request from every source and a
+// payment by every method, so "fits one screen" is checked on rows this test makes (CON-322)
+const D2 = new Date(Date.parse(D) + 86_400_000).toISOString().slice(0, 10);
+for (const source of ["configurator", "contact", "pro", "whatsapp", "phone", "showroom", "other"]) {
+  const r = ok(await svc.rpc("submit_request", { p: { source: "contact", name: `Source ${source} ${run}`, phone: phone(), lang: "fr", message: "Un miroir" } }))[0];
+  await set("requests", r.id, { source, created_at: `${D2}T10:00:00+01:00` });
+}
+const METHODS = ["cmi", "cash", "transfer", "cod", "card_terminal", "cheque"];
+for (const [i, method] of METHODS.entries()) {
+  const id = ok(await staffDb.rpc("record_payment", { p_order: o.id, p_kind: "balance", p_method: "cash", p_amount: 6000 - i * 1000, p_on: new Date().toISOString().slice(0, 10), p_note: null }));
+  await set("payments", id, { method, received_on: D2 });
+}
+
 const screen = async (b, name, scope = "main") => {
   check(!(await b.ev("document.documentElement.scrollWidth > innerWidth")), `${tag} ${name}: no sideways scroll`);
   const small = await b.ev(`[...document.querySelectorAll(${JSON.stringify(`${scope} button:not(.link-btn), ${scope} a.btn, ${scope} .chip, ${scope} input:not([type=hidden]), ${scope} select, ${scope} textarea`)})]
@@ -163,12 +176,20 @@ await m.go(`${base}/admin/dashboard?p=custom&from=1990-01-01&to=1990-01-03&tab=s
 await m.wait(`!!document.querySelector('[data-empty="sells"]')`, 15000);
 check((await text(m, '[data-empty="sells"]')).includes("Aucun miroir"), `${tag} empty: what sells says so`);
 
-// ---- each tab fits one screen on the desk (the demo note is extra, and goes with the demo data)
-if (w >= 1440) for (const name of ["sales", "sells", "speed", "stock"]) {
-  await m.go(`${base}/admin/dashboard?p=year&tab=${name}`);
+// ---- the busy day: six methods show as the three biggest and one "Autres moyens" with the rest
+await m.go(`${base}/admin/dashboard?p=custom&from=${D2}&to=${D2}&tab=sales`);
+await m.wait(`!!document.querySelector('[data-tab-panel="sales"]')`, 15000);
+check(await m.ev(`[...document.querySelectorAll('[data-method]')].map((e) => e.dataset.method).join()`) === "cmi,cash,transfer,more", `${tag} busy day: three methods and the rest folded`);
+check((await text(m, '[data-method="more"]')).includes("Autres moyens") && (await text(m, '[data-method="more"]')).includes("60 MAD"), `${tag} busy day: "Autres moyens" adds up the other three (30 + 20 + 10)`);
+check(await m.ev(`document.querySelectorAll('[data-section="sources"] [data-bar]').length`) === 5, `${tag} busy day: seven sources in five rows`);
+
+// ---- each tab fits one screen on the desk, on an empty day, on the busy day and on the whole
+// year (whatever else is in the database); the demo note is extra, and goes with the demo data
+if (w >= 1440) for (const period of ["p=custom&from=1990-01-01&to=1990-01-03", `p=custom&from=${D2}&to=${D2}`, "p=year"]) for (const name of ["sales", "sells", "speed", "stock"]) {
+  await m.go(`${base}/admin/dashboard?${period}&tab=${name}`);
   await m.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 15000);
   const bottom = await m.ev(`(() => { const n = document.querySelector('[data-demo-note]'); const extra = n ? n.getBoundingClientRect().height + 16 : 0; return Math.round(document.querySelector('[data-tab-panel]').getBoundingClientRect().bottom + scrollY - extra); })()`);
-  check(bottom <= h, `${tag} tab ${name}: fits one screen (ends at ${bottom} of ${h})`);
+  check(bottom <= h, `${tag} tab ${name}, ${period.replace(/^p=/, "")}: fits one screen (ends at ${bottom} of ${h})`);
 }
 
 // ---- broken dates fall back to this month, saying why; chips still work
