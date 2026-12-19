@@ -44,7 +44,20 @@ export function valueLabel(dim: Dim, key: string, t: T = frT): string {
   return site[dim]?.[key] ?? key;
 }
 
-export const SOURCE_LABEL: Record<string, string> = { configurator: fr("Configurateur"), contact: fr("Formulaire de contact"), pro: fr("Formulaire pro"), whatsapp: fr("WhatsApp"), phone: fr("Téléphone"), showroom: fr("Showroom"), other: fr("Autre") };
+export const SOURCE_LABEL: Record<string, string> = { configurator: fr("Configurateur"), contact: fr("Formulaire de contact"), pro: fr("Formulaire pro"), whatsapp: fr("WhatsApp"), phone: fr("Téléphone"), showroom: fr("Showroom"), other: fr("Autre"), more: fr("Autres canaux") };
+
+type SourceRow = Dashboard["sources"][number];
+/**
+ * The sources as the panel shows them: the biggest first, and past `keep` rows the smallest folded
+ * into one "Autres canaux", so the tab still fits one screen with every way a request comes in
+ * (seven since CON-313). The CSV keeps them all.
+ */
+export function foldSources(rows: readonly SourceRow[], keep = 5): SourceRow[] {
+  if (rows.length <= keep) return [...rows];
+  const sorted = [...rows].sort((a, b) => b.requests - a.requests || a.source.localeCompare(b.source));
+  const rest = sorted.slice(keep - 1);
+  return [...sorted.slice(0, keep - 1), { source: "more", requests: rest.reduce((n, x) => n + x.requests, 0), ordered: rest.reduce((n, x) => n + x.ordered, 0) }];
+}
 export const CLIENT_LABEL: Record<string, string> = { private: fr("Particuliers"), pro: fr("Professionnels") };
 export const CITY_LABEL: Record<string, string> = { oujda: "Oujda", other: fr("Autres villes"), unknown: fr("Ville inconnue") };
 /** a label from one of the maps above, in the reader's language; an unknown key shows as is */

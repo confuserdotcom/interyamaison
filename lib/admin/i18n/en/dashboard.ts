@@ -1,5 +1,6 @@
 /** The dashboard and its CSV export, the search and the ⌘K palette. */
 export const DASHBOARD: Record<string, string> = {
+  "Autres canaux": "Other channels",
   "Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.": "The website statistics did not answer: reload the page in a moment.",
   "Les visites du site s'ajouteront ici quand les statistiques du site seront branchées (Réglages, Services).": "Website visits will show here once website statistics are connected (Settings, Services).",
   "Délais": "Times",
