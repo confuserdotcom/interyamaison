@@ -38,6 +38,9 @@ export type Cap = keyof typeof CAPS;
 /** roles that see money or settings always sign in with the second step */
 const MFA_ROLES: ReadonlySet<Role> = new Set([O, M, C]);
 
+/** whether this role signs in with a 6-digit code at all (Réglages › Équipe shows its state) */
+export const usesCode = (role: Role): boolean => MFA_ROLES.has(role);
+
 export function can(role: Role | null | undefined, cap: Cap): boolean {
   if (!role) return false;
   const c = (CAPS as Record<string, { roles: readonly Role[] }>)[cap];

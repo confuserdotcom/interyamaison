@@ -1,24 +1,32 @@
 "use client";
 import { fr } from "@/lib/admin/i18n/core";
 import { useT } from "@/app/admin/Providers";
-import { Copy, MessageCircle, UserPlus } from "lucide-react";
+import { Copy, KeyRound, MessageCircle, UserPlus } from "lucide-react";
 import { useActionState, useState, useTransition } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
-import { ConfirmDialog, FormSection, dangerLook, fieldLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
+import { ConfirmDialog, FormSection, dangerLook, fieldLook, metaLook, primaryLook, quietLook, toast } from "@/components/admin/ui";
 import { ROLES, ROLE_LABEL, type Role } from "@/lib/admin/permissions/matrix";
 import { Alert } from "../../../Alert";
 import { Field } from "../../../Field";
-import { type InviteState, invite, setActive, setRole } from "./actions";
+import { type InviteState, invite, resetCode, setActive, setRole } from "./actions";
 
-type Person = { id: string; full_name: string; role: Role; active: boolean; version: number; email: string; pending: boolean };
+/** `code`: the 6-digit code of the roles that sign in with one; null for the others */
+type Person = { id: string; full_name: string; role: Role; active: boolean; version: number; email: string; pending: boolean; code: "set" | "missing" | null };
 type Msg = { ok?: string; error?: string };
 
 export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
   const t = useT();
-  const [msg, setMsg] = useState<Msg>({});
   const [busy, start] = useTransition();
   const [confirm, setConfirm] = useState<Person | null>(null);
-  const run = (p: () => Promise<Msg>) => start(async () => { setMsg(await p()); setConfirm(null); });
+  const [resetting, setResetting] = useState<Person | null>(null);
+  // the answer comes as a toast: on a phone the end of a long team list is far below the row just changed
+  const run = (p: () => Promise<Msg>) => start(async () => {
+    const r = await p();
+    setConfirm(null);
+    setResetting(null);
+    const said = r.error ?? r.ok;
+    if (said) toast(said);
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,6 +48,11 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
                     <Badge variant="error" label={t("Accès coupé")} />
                   ) : p.pending ? (
                     <Badge variant="neutral" label={t("Invitation envoyée")} />
+                  ) : p.code === "missing" ? (
+                    // signed in before, no code now: a fresh reset, or one never set up; asked at the next sign-in
+                    <span data-code-missing={p.email} title={t("Un nouveau code lui sera demandé à sa prochaine connexion.")}>
+                      <Badge variant="warning" label={t("Code à créer")} />
+                    </span>
                   ) : null}
                 </span>
               </div>
@@ -55,6 +68,12 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
                   >
                     {ROLES.map((r) => <option key={r} value={r}>{t(ROLE_LABEL[r])}</option>)}
                   </select>
+                  {p.active && p.code === "set" && (
+                    <button type="button" className={quietLook} data-reset-code={p.email} disabled={busy} onClick={() => setResetting(p)}>
+                      <KeyRound aria-hidden="true" strokeWidth={1.75} size={16} />
+                      {t("Réinitialiser le code")}
+                    </button>
+                  )}
                   {p.active ? (
                     <button type="button" className={dangerLook} data-cut={p.email} disabled={busy} onClick={() => setConfirm(p)}>
                       {t("Couper l'accès")}
@@ -69,8 +88,6 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
             </li>
           ))}
         </ul>
-        {msg.error && <Alert kind="bad">{msg.error}</Alert>}
-        {msg.ok && <Alert kind="ok">{msg.ok}</Alert>}
       </section>
       <ConfirmDialog
         open={!!confirm}
@@ -84,6 +101,19 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
           if (!confirm) return;
           const target = confirm;
           run(() => setActive(target.id, false, target.version));
+        }}
+      />
+      <ConfirmDialog
+        open={!!resetting}
+        onOpenChange={(o) => { if (!o) setResetting(null); }}
+        title={resetting ? t("Réinitialiser le code de {name} ?", { name: resetting.full_name }) : ""}
+        description={t("Son application ne donnera plus de code valable. À sa prochaine connexion, avec son mot de passe, l'admin lui demandera d'en créer un nouveau sur son téléphone. Si le téléphone a été volé, coupez aussi son accès.")}
+        confirmLabel={t("Réinitialiser le code")}
+        confirmProps={resetting ? { "data-reset-confirm": resetting.email } : undefined}
+        onConfirm={() => {
+          if (!resetting) return;
+          const target = resetting;
+          run(() => resetCode(target.id));
         }}
       />
       <InviteForm />
