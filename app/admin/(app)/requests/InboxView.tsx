@@ -1,9 +1,8 @@
 "use client";
 
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { CheckCheck, Image as ImageIcon, Inbox, LifeBuoy, type LucideIcon, MessageCircle, Phone, Plus, ShoppingBag, Sparkles, Star, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { PageHeader, primaryLook, useNarrowList } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook, useNarrowList } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import type { InboxKind } from "@/lib/admin/inbox";
 import { type T, translator } from "@/lib/admin/i18n";
@@ -113,7 +112,12 @@ export function InboxView({ query, counts, saved, items, sections, totals, any, 
       ) : any || query.q || Object.keys(query.f).length > 0 ? (
         <ViewEmpty nav={nav} title={t(only("todo") ? "Rien à traiter." : only("doing") ? "Rien en cours." : "Rien ne correspond dans la boîte.")} lang={lang} />
       ) : failed ? null : (
-        <EmptyState headingLevel={2} title={t("La boîte est vide.")} description={t("Tout ce que les clients envoient arrive ici.")} />
+        <FirstRun
+          icon="inbox" help="demande-du-site" lang={lang}
+          title={t("La boîte est vide.")}
+          line={t("Les demandes du site, les messages et les commandes à confirmer arrivent ici, rangés par ce qu'il reste à faire.")}
+          action={canWrite ? <Link className={primaryLook} href="/admin/requests/nouvelle" data-first-action>{t("Noter une demande")}</Link> : undefined}
+        />
       )}
     </div>
   );

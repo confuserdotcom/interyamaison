@@ -621,12 +621,14 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 
 .guide { max-width: 1100px; margin-top: clamp(32px, 4vw, 56px); }
 .guide-q { display: grid; gap: 28px; min-width: 0; margin: 0; padding: 0; border: 0; animation: guide-in 0.5s var(--ease) both; }
-.guide-q legend { display: grid; gap: 14px; width: 100%; padding: 0; margin-bottom: 4px; }
+.guide-q legend { display: grid; gap: 14px; width: 100%; padding: 0; margin-bottom: clamp(20px, 2.4vw, 32px); }
 .guide-progress { height: 2px; background: var(--line); }
 .guide-progress i { display: block; height: 100%; background: var(--ink); transition: width 0.5s var(--ease); }
 .guide-title { font: 400 clamp(2rem, 4vw, 3.75rem)/1.05 var(--font-display), Georgia, serif; letter-spacing: -0.015em; color: var(--ink); }
 .guide-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-.guide-opt { display: flex; align-items: flex-end; min-height: 120px; padding: 24px; text-align: left; background: transparent; border: 1px solid var(--line); border-radius: 0; font: 400 1.5rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); cursor: pointer; transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease); }
+.guide-opt { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 16px; min-height: 120px; padding: 24px; text-align: left; background: transparent; border: 1px solid var(--line); border-radius: 0; font: 400 1.5rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); cursor: pointer; transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease); }
+.guide-opt-icon { flex: none; width: 28px; height: 28px; color: var(--muted); transition: color 0.2s var(--ease); }
+.guide-opt:hover .guide-opt-icon, .guide-opt:focus-visible .guide-opt-icon { color: var(--bg); }
 .guide-opt:hover, .guide-opt:focus-visible { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .guide-back { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background-color: transparent; font: inherit; color: var(--ink); cursor: pointer; }
 .guide-results { display: grid; gap: clamp(28px, 3vw, 48px); }
@@ -942,8 +944,17 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .contact-choice { display: grid; gap: clamp(32px, 4vw, 48px); min-width: 0; }
 .contact-choice h2 { margin: 0; }
 .contact-one { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.contact-form label, .studio-request label { display: grid; gap: 6px; font-size: 1rem; color: var(--ink); }
+/* fields side by side start at the same line; a hint under one never stretches its neighbour */
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.contact-form label, .studio-request label { display: grid; align-content: start; gap: 6px; font-size: 1rem; color: var(--ink); }
+/* a field's icon on the left, a dropdown's chevron on the right */
+.field-box { position: relative; display: block; min-width: 0; }
+.field-icon, .field-chevron { position: absolute; top: 50%; width: 18px; height: 18px; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.field-icon { inset-inline-start: 16px; }
+.field-chevron { inset-inline-end: 14px; }
+.contact-form .field-box--icon > :is(input, select), .studio-request .field-box--icon > :is(input, select) { padding-inline-start: 46px; }
+.field-box--select > select { appearance: none; -webkit-appearance: none; padding-inline-end: 44px; cursor: pointer; }
+.field-box:focus-within .field-icon { color: var(--ink); }
 .contact-form input:not([type="radio"], [type="checkbox"]), .contact-form select, .contact-form textarea, .studio-request input:not([type="radio"], [type="checkbox"]), .studio-request textarea { width: 100%; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 1rem/1.4 var(--font-text), system-ui, sans-serif; }
 .contact-form textarea { min-height: 140px; resize: vertical; }
 .studio-request textarea { min-height: 96px; resize: vertical; }
@@ -975,6 +986,8 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .file-list__remove { width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .file-list__remove:hover { color: #a33a2b; }
 .file-add { position: relative; cursor: pointer; }
+/* a label in a form is a grid (label above field): the file button stays a button, its words centred */
+.contact-form .file-add, .studio-request .file-add { display: inline-flex; align-items: center; justify-content: center; gap: 10px; justify-self: start; }
 .file-add:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 .file-add__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .field-consent label { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; min-height: 44px; font-size: 1rem; color: var(--ink); cursor: pointer; }
@@ -1064,7 +1077,8 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
   .sheet-rows div { grid-template-columns: 6.5em 1fr; }
   .slider { grid-template-columns: 5.5em minmax(0, 1fr) 4em; }
   .studio .chips { flex-wrap: wrap; overflow: visible; }
-  .guide-opts { grid-template-columns: 1fr; }
+  .guide-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .guide-opt { min-height: 112px; padding: 18px; font-size: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .guide-q, .ai-panel { animation: none; }

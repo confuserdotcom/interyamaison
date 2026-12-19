@@ -6,7 +6,8 @@ import { requestCopy } from "@/lib/requestCopy";
 import { BUDGETS, BUSINESSES, DEADLINES } from "@/lib/requests/brief";
 import type { Locale } from "@/lib/site";
 import { WaFollow } from "./ContactForm";
-import { Consent, ContactFields, SentHeading, readContact } from "./request/RequestFields";
+import { Building2, CalendarClock, Hash, Store, Wallet } from "lucide-react";
+import { Consent, ContactFields, FieldBox, SentHeading, readContact } from "./request/RequestFields";
 import { FilesField, useFiles } from "./request/Files";
 import { useRequest } from "./request/useRequest";
 
@@ -65,35 +66,41 @@ export function ProForm({ email, lang, whatsapp = null }: { email: string; lang:
       <div className="field-row">
         <label>
           <span>{c.company}{optional}</span>
-          <input name="company" autoComplete="organization" maxLength={120} />
+          <FieldBox icon={Building2}><input name="company" autoComplete="organization" maxLength={120} /></FieldBox>
         </label>
         <label>
           <span>{c.business}</span>
-          <select name="business" defaultValue="" aria-invalid={bad("business") || undefined} aria-describedby={bad("business") ? businessId : undefined}>
-            <option value="" disabled>{c.choose}</option>
-            {BUSINESSES.map((k) => <option key={k} value={k}>{c.businesses[k]}</option>)}
-          </select>
+          <FieldBox icon={Store} select>
+            <select name="business" defaultValue="" aria-invalid={bad("business") || undefined} aria-describedby={bad("business") ? businessId : undefined}>
+              <option value="" disabled>{c.choose}</option>
+              {BUSINESSES.map((k) => <option key={k} value={k}>{c.businesses[k]}</option>)}
+            </select>
+          </FieldBox>
           {bad("business") && <small id={businessId} className="form-error">{c.businessError}</small>}
         </label>
       </div>
       <div className="field-row field-row--3">
         <label>
           <span>{c.pieces}{optional}</span>
-          <input name="pieces" type="number" inputMode="numeric" min={1} max={10000} step={1} />
+          <FieldBox icon={Hash}><input name="pieces" type="number" inputMode="numeric" min={1} max={10000} step={1} /></FieldBox>
         </label>
         <label>
           <span>{c.deadline}{optional}</span>
-          <select name="deadline" defaultValue="">
-            <option value="">{c.choose}</option>
-            {DEADLINES.map((k) => <option key={k} value={k}>{c.deadlines[k]}</option>)}
-          </select>
+          <FieldBox icon={CalendarClock} select>
+            <select name="deadline" defaultValue="">
+              <option value="">{c.choose}</option>
+              {DEADLINES.map((k) => <option key={k} value={k}>{c.deadlines[k]}</option>)}
+            </select>
+          </FieldBox>
         </label>
         <label>
           <span>{c.budget}{optional}</span>
-          <select name="budget" defaultValue="">
-            <option value="">{c.choose}</option>
-            {BUDGETS.map((k) => <option key={k} value={k}>{c.budgets[k]}</option>)}
-          </select>
+          <FieldBox icon={Wallet} select>
+            <select name="budget" defaultValue="">
+              <option value="">{c.choose}</option>
+              {BUDGETS.map((k) => <option key={k} value={k}>{c.budgets[k]}</option>)}
+            </select>
+          </FieldBox>
         </label>
       </div>
       <label>

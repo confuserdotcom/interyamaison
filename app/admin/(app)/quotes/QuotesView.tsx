@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { PageHeader } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { formatPhone } from "@/lib/admin/phone";
@@ -19,7 +19,11 @@ const T = {
     title: "Devis",
     summary: (n: number, open: number) => `${n} devis · ${open} en cours`,
     search: "Nom, téléphone, e-mail ou DV-2026-…",
-    none: "Aucun devis pour l'instant. Faites un devis depuis une demande ou une fiche client.",
+    first: {
+      title: "Pas encore de devis.",
+      line: "Un devis se fait depuis une demande de la boîte ou depuis la fiche d'un client. Il arrive ici, avec ce qu'il attend : envoi, réponse, relance.",
+      action: "Ouvrir la boîte",
+    },
     empty: "Aucun devis ne correspond.",
     failed: "Une partie des devis n'a pas pu être lue : les totaux sont incomplets. Rechargez la page.",
     capped: (n: number) => `Seuls les ${n} devis les plus récents sont comptés, dans la liste et dans les totaux.`,
@@ -38,7 +42,11 @@ const T = {
     title: "Quotes",
     summary: (n: number, open: number) => `${n === 1 ? "1 quote" : `${n} quotes`} · ${open} open`,
     search: "Name, phone, e-mail or DV-2026-…",
-    none: "No quotes yet. Make one from a request or a client's page.",
+    first: {
+      title: "No quotes yet.",
+      line: "A quote is made from a request in the inbox or from a client's page. It lands here, with what it is waiting for: sending, an answer, a reminder.",
+      action: "Open the inbox",
+    },
     empty: "No quote matches.",
     failed: "Part of the quotes could not be read: the totals are incomplete. Reload the page.",
     capped: (n: number) => `Only the ${n} newest quotes are counted, in the list and in the totals.`,
@@ -108,15 +116,23 @@ export function QuotesView({ query, counts, saved, items, sections, totals, ages
     ? sections.map((s) => ({ key: s.key, title: title(s), meta: `${s.rows.length} · ${formatMAD(s.totalC)}`, rows: s.rows }))
     : undefined;
 
+  // nothing at all yet, filters aside: the page says what it is for instead of an empty table (CON-314)
+  const fresh = !any && !failed;
+
   return (
     <div className="flex flex-col gap-4" data-quotes>
       <PageHeader title={t.title} subtitle={<span data-quotes-summary>{t.summary(totals.count, totals.open)}</span>} lang={lang} />
       {failed && <p className="alert alert-bad" role="alert">{t.failed}</p>}
-      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />
+      {fresh || <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={SORTS[lang]} searchLabel={t.search} groupInList lang={lang} />}
       {capped > 0 && <p className="text-sm text-[var(--color-text-secondary)]" role="status">{t.capped(capped)}</p>}
 
-      {items.length === 0 ? (
-        <ViewEmpty nav={nav} title={any ? t.empty : t.none} lang={lang} />
+      {fresh ? (
+        <FirstRun
+          icon="file-text" help="demande-du-site" lang={lang} title={t.first.title} line={t.first.line}
+          action={<Link className={primaryLook} href="/admin/requests" data-first-action>{t.first.action}</Link>}
+        />
+      ) : items.length === 0 ? (
+        <ViewEmpty nav={nav} title={t.empty} lang={lang} />
       ) : (
         <div data-quotes-table>
           <ViewTable

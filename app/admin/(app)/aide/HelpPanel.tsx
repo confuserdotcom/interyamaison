@@ -1,7 +1,7 @@
 "use client";
 import { Drawer, DrawerHeader } from "@astryxdesign/core/Drawer";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
-import { ArrowLeft, Keyboard, Search, SquareArrowOutUpRight } from "lucide-react";
+import { ArrowLeft, Compass, Keyboard, Search, SquareArrowOutUpRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { ARTICLES, type HelpArticle, TOPICS } from "@/lib/admin/help/articles";
 import { articleById, articlesFor, forPage, searchHelp } from "@/lib/admin/help/find";
 import type { Role } from "@/lib/auth/access";
 import { ArticleBody } from "./ArticleBody";
+import { openTour } from "./Help";
 
 /**
  * The help panel (CON-310): a side panel that leaves the page usable, so a person reads a step and
@@ -97,6 +98,9 @@ export default function HelpPanel({ open, at, role, onClose }: { open: boolean; 
       })}
 
       <div className="flex flex-wrap gap-2 border-t border-[var(--color-border)] pt-4">
+        <button type="button" className={cn(quietLook, "gap-1.5")} onClick={() => openTour()} data-help-tour>
+          <Compass aria-hidden="true" size={16} strokeWidth={1.75} />{t("Visite guidée")}
+        </button>
         <button type="button" className={cn(quietLook, "gap-1.5")} onClick={() => { onClose(); openKeys(); }} data-help-keys>
           <Keyboard aria-hidden="true" size={16} strokeWidth={1.75} />{t("Raccourcis clavier")}
         </button>

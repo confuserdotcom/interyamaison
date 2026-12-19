@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { LANG_COOKIE, parseLang, pickLang } from "@/lib/admin/lang";
+import { parseOnboarding } from "@/lib/admin/guide";
 import { parsePrefs } from "@/lib/admin/prefs";
 import { UI_COOKIE, parseUi } from "@/lib/admin/ui-cookie";
 import { requireCan } from "@/lib/auth/session";
@@ -35,7 +36,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const adoptLang = savedLang && savedLang !== pickLang(null, parseLang(jar.get(LANG_COOKIE)?.value)) ? savedLang : null;
   return (
     <>
-      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)}>{children}</Shell>
+      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)} seen={parseOnboarding((prefsRow.data as { onboarding?: unknown } | null)?.onboarding).seen}>{children}</Shell>
       <CommandK role={me.role} />
       <Keys role={me.role} />
       <Help role={me.role} />

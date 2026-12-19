@@ -2,6 +2,7 @@ import { adminT } from "@/lib/admin/lang-server";
 import { cookies } from "next/headers";
 import { adminLang } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
+import { can } from "@/lib/admin/permissions/matrix";
 import { UI_COOKIE, parseUi } from "@/lib/admin/ui-cookie";
 import { STAGES } from "@/lib/clients/stage";
 import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
@@ -32,7 +33,7 @@ type Order = { id: string; client_id: string; status: string; agreed_c: number; 
 type ShopLine = { title?: string; image?: string };
 
 export default async function Clients({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
-  await requireCan("sales.read");
+  const me = await requireCan("sales.read");
   const sp = await searchParams;
   const params = new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x]) : [[k, v]])));
   const remembered = parseUi((await cookies()).get(UI_COOKIE)?.value).views.clients;
@@ -114,7 +115,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
   return (
     <>
       <TableKeys />
-      <ClientsView query={query} counts={countTabs(query, "stage", STAGES, (q) => selectClients(all, q).length)} saved={savedTabs(views.data ?? [], clientsView, "/admin/clients", params, (q) => selectClients(all, q).length)} items={items} total={all.length} capped={records.length >= CAP} failed={failed} cities={cities} now={now.toISOString()} lang={lang} />
+      <ClientsView query={query} counts={countTabs(query, "stage", STAGES, (q) => selectClients(all, q).length)} saved={savedTabs(views.data ?? [], clientsView, "/admin/clients", params, (q) => selectClients(all, q).length)} items={items} total={all.length} capped={records.length >= CAP} failed={failed} cities={cities} now={now.toISOString()} lang={lang} canWrite={can(me.role, "sales.write")} />
     </>
   );
 }

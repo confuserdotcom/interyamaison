@@ -33,4 +33,5 @@ export const REVIEWS: Record<string, string> = {
   ", visible sur le site avec l'avis": ", visible on the website with the review",
   "Réponse de l'atelier": "Workshop reply",
   "Enregistrer la réponse": "Save the reply",
+  "Une fois une commande livrée, demandez un avis depuis sa page : le client l'écrit sur sa page de suivi, et vous choisissez ici ce qui s'affiche sur le site.": "Once an order is delivered, ask for a review from its page: the client writes it on their tracking page, and you choose here what shows on the site.",
 };

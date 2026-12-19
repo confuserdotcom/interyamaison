@@ -1,9 +1,9 @@
 "use client";
 
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
+import Link from "next/link";
 import { useT } from "@/app/admin/Providers";
-import { PageHeader } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewColumn, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { formatDay } from "@/lib/admin/time";
 import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
@@ -77,7 +77,11 @@ export function ProductionView({ move, open, query, counts, saved, items, sectio
       />
       {failed && <p className="alert alert-bad" role="alert">{t("Une partie de l'atelier n'a pas pu être lue. Rechargez la page.")}</p>}
       {!any && !failed && Object.keys(query.f).length === 0 && !query.q ? (
-        <EmptyState headingLevel={2} title={t("Aucune commande à fabriquer.")} description={t("Un devis accepté arrive ici, dans « À lancer ».")} />
+        <FirstRun
+          icon="hammer" help="fabriquer" title={t("Aucune commande à fabriquer.")}
+          line={t("Une commande confirmée arrive ici, dans « À lancer ». L'atelier la suit étape par étape jusqu'à « Prêtes ».")}
+          action={open ? <Link className={primaryLook} href="/admin/orders" data-first-action>{t("Voir les commandes")}</Link> : undefined}
+        />
       ) : (
         <>
           <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={[{ key: "due", label: t("Date promise") }, { key: "created", label: t("Date de commande") }]}

@@ -7,7 +7,8 @@ import { shopCopy } from "@/lib/shop/copy";
 import { requestCopy } from "@/lib/requestCopy";
 import { siteMessage } from "@/lib/whatsapp/messages";
 import type { Locale } from "@/lib/site";
-import { Consent, ContactFields, SentHeading, readContact } from "./request/RequestFields";
+import { Hash, MessageCircleQuestion } from "lucide-react";
+import { Consent, ContactFields, FieldBox, SentHeading, readContact } from "./request/RequestFields";
 import { FilesField, useFiles } from "./request/Files";
 import { useRequest } from "./request/useRequest";
 
@@ -69,13 +70,15 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
       <ContactFields c={r} bad={bad} city="Oujda" />
       <label>
         <span>{c.order}<em className="field-optional"> ({r.optional})</em></span>
-        <input name="order" maxLength={40} autoComplete="off" placeholder={c.orderHint} />
+        <FieldBox icon={Hash}><input name="order" maxLength={40} autoComplete="off" placeholder={c.orderHint} /></FieldBox>
       </label>
       <label>
         <span>{c.topic}</span>
-        <select name="topic" defaultValue={c.topics[0]}>
-          {c.topics.map((x) => <option key={x}>{x}</option>)}
-        </select>
+        <FieldBox icon={MessageCircleQuestion} select>
+          <select name="topic" defaultValue={c.topics[0]}>
+            {c.topics.map((x) => <option key={x}>{x}</option>)}
+          </select>
+        </FieldBox>
       </label>
       <label>
         <span>{c.message}</span>
