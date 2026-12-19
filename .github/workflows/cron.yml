@@ -1,18 +1,28 @@
-# Wakes the admin's automations every hour: alerts, quote follow-ups, the weekly summary.
+# Wakes the admin's automations: alerts, quote follow-ups, the weekly summary.
 # Needs two repository secrets: CRON_URL (https://<site>/api/cron) and CRON_SECRET (the same
 # value as in Vercel). Without them the job does nothing. The route sends each thing once,
 # so a late or repeated run is harmless.
+#
+# Four times an hour, at quiet minutes: GitHub runs scheduled jobs on a best-effort basis and
+# skipped most hourly slots (one run every 4 to 6 hours in December 2026), so "an hour after"
+# meant "a few hours after". With four chances an hour it runs at least about hourly.
+#
+# Only while the repository is public, where Actions cost nothing. A private repository pays
+# every run as at least a minute (four an hour is ~2,900 minutes a month, past the free 2,000),
+# so there the scheduled runs skip themselves, which costs nothing, and the site is woken from
+# outside instead (cron-job.org, docs/admin-setup.md). A run started by hand always goes.
 name: cron
 
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   wake:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
