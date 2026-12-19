@@ -203,6 +203,13 @@ jobs:
           # the manager's dashboard at both sizes: six figures, four tabs, a day of its own, the CSV, and
           # staff kept out. It failed 23 checks with nothing to report it while it ran only by hand (CON-256).
           npm run e2e:dashboard
+      # the dashboard's tabs when one does not fit a screen (CON-322)
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.part == 'studio-admin'
+        with:
+          name: dashboard-screens
+          path: ${{ runner.temp }}/dashboard-*.png
+          if-no-files-found: ignore
       # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
       - uses: actions/upload-artifact@v4
         if: always() && matrix.part == 'quotes'
