@@ -3,7 +3,8 @@ import Link from "next/link";
 import { quietLook } from "@/components/admin/ui";
 import { afterFilter, decodeCursor, pageOf } from "@/lib/admin/paging/cursor";
 import { requireCan } from "@/lib/auth/session";
-import { teamLogins } from "@/lib/server/privileged/team";
+import { usesCode } from "@/lib/admin/permissions/matrix";
+import { codesSetUp, teamLogins } from "@/lib/server/privileged/team";
 import { supabaseServer } from "@/lib/supabase/server";
 import { UsersPanel } from "./UsersPanel";
 
@@ -24,7 +25,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
   if (cur) q = q.or(afterFilter("created_at", cur, "desc"));
   const { data } = await q.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(PAGE + 1);
   const page = pageOf(data ?? [], PAGE, (p) => ({ v: p.created_at, id: p.id }));
-  const logins = await teamLogins();
+  const [logins, codes] = await Promise.all([teamLogins(), codesSetUp(page.rows.filter((p) => usesCode(p.role)).map((p) => p.id))]);
   return (
     <>
       <UsersPanel
@@ -32,7 +33,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
         people={page.rows.map((p) => {
           const u = logins.get(p.id);
           // invited and never logged in: the link has not been used yet
-          return { id: p.id, full_name: p.full_name, role: p.role, active: p.active, version: p.version, email: u?.email ?? "", pending: !u?.used };
+          return { id: p.id, full_name: p.full_name, role: p.role, active: p.active, version: p.version, email: u?.email ?? "", pending: !u?.used,
+            // the 6-digit code: only for the roles that sign in with one (CON-312)
+            code: usesCode(p.role) ? (codes.get(p.id) ? "set" : "missing") : null };
         })}
       />
       {(cur || page.next) && (

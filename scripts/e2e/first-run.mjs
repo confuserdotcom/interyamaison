@@ -41,7 +41,7 @@ const PAGES = [
   { path: "/admin/orders", help: "devis-accepte", empty: ["orders"], full: "orders" },
   { path: "/admin/production", help: "fabriquer", empty: ["orders"] },
   { path: "/admin/deliveries", help: "livrer", empty: ["deliveries"] },
-  { path: "/admin/calendar", help: "demande-du-site", empty: ["deliveries", "appointments"] },
+  { path: "/admin/calendar", help: "rendez-vous", empty: ["deliveries", "appointments"] },
   { path: "/admin/clients", help: "client-au-telephone", empty: ["clients"], full: "clients" },
   { path: "/admin/stock", help: "stock", empty: ["materials"] },
   { path: "/admin/stock/commandes", help: "stock", empty: ["purchase_orders"], full: "purchase_orders" },

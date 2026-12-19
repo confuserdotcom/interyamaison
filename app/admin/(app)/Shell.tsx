@@ -43,7 +43,7 @@ import { SubNav, toast } from "@/components/admin/ui";
 import type { Theme } from "@/lib/admin/theme";
 import type { AdminLang } from "@/lib/admin/lang";
 import { useAdminLang, useThemeChoice } from "../Providers";
-import { ICONS, MOTION } from "./icons";
+import { ICONS } from "./icons";
 import { NavEditor } from "./NavEditor";
 import { NotificationsSheet } from "./notifications/NotificationsView";
 import { openPalette } from "./CommandK";
@@ -88,13 +88,13 @@ function Item({
   const views = use(SavedCtx)(item.href);
   const sub = rail ? [] : views;
   const onView = sub.some((v) => v.here);
-  // the span carries the hover motion (shared.css, .nav-ic): a hammer taps, a box lifts, a cog turns
+  // the span carries the icon's light: dimmed at rest, full on hover and on the open page (shared.css, .nav-ic)
   return (
     <SideNavItem
       label={lang === "en" ? item.en : item.label}
       href={item.href}
-      icon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
-      selectedIcon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
+      icon={<span className="nav-ic"><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
+      selectedIcon={<span className="nav-ic"><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
       isSelected={here === item.href && !onView}
       endContent={
         item.href === INBOX ? <Unanswered n={unanswered} /> : undefined
@@ -140,7 +140,7 @@ function Section({
     // folded rail: one icon for the whole section; hover, focus or Enter opens a flyout of its
     // entries (Astryx SideNavItem with children). It shows as selected when it holds the page.
     const ic = (w: number) => (
-      <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={w} size={18} /></span>
+      <span className="nav-ic"><I aria-hidden="true" strokeWidth={w} size={18} /></span>
     );
     return (
       <SideNavSection title={title} isHeaderHidden data-section={group.key}>
@@ -167,7 +167,7 @@ function Section({
         className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
         data-section-toggle={group.key}
       >
-        <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>
+        <span className="nav-ic"><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`shrink-0 opacity-60 transition-transform duration-150 group-aria-disabled/sec:opacity-30 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
       </button>
