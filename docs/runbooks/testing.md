@@ -46,7 +46,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 
 **Waiting for the 3D view.** A studio test that takes a picture after a change waits with `await b.still()` (`scripts/e2e/browser.mjs`), not a fixed `sleep`. The view only draws when something changes, and it marks each frame it draws, so `still` waits until nothing has been drawn for half a second; `still({ set: true })` also waits for the room's furniture set. It is quick on a fast machine and patient on a loaded one. Where the picture never stops moving (an RGB neon, a mirror that was tapped and swings), keep a fixed wait and say why in a comment. When `still` gives up after 15 s it prints the line it was called from: that spot needs a look.
 
-**No database needed** (CI runs the first six on every pull request):
+**No database needed** (CI runs the first six on every pull request, in three lanes side by side: `node scripts/e2e/lanes.mjs "<cmd>\n<cmd>" "<cmd>"` runs each lane's commands in order, the lanes at once, and prints each result in one block; anything that measures time, like `studio-perf`, runs alone after them):
 
 | Command | Checks |
 |---|---|
@@ -77,7 +77,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" (two halves that run side by side, "journeys" and "studio-admin"; keep them close in length) runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" (three parts that run side by side, each with its own database: "shop", "quotes" and "studio-admin"; keep them close in length, the list per part is in `.github/workflows/ci.yml`) runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|

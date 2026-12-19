@@ -38,53 +38,66 @@ jobs:
       - run: npm run build
       # no server secret, and no secret-looking NEXT_PUBLIC_ name, in a browser file
       - run: npm run check:secrets
-      # open every page in headless Chrome, as a visitor would, on desktop and phone
+      # Open every page in headless Chrome, as a visitor would, on desktop and phone, and walk the
+      # studio. The scripts are independent and each mostly waits on its own Chrome, so they run in
+      # three lanes side by side (scripts/e2e/lanes.mjs): one after another they took 12 to 16 min,
+      # 33 with the room budget. Same runner, same minutes billed, less waiting. Keep the lanes
+      # close in length when adding a script.
       - name: Browser checks
+        env:
+          U: http://localhost:3112
         run: |
           npx next start -p 3112 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
-          node scripts/e2e/seo.mjs http://localhost:3112
-          node scripts/e2e/pages.mjs http://localhost:3112 1440 900
-          node scripts/e2e/pages.mjs http://localhost:3112 390 844
-          node scripts/e2e/keyboard.mjs http://localhost:3112 390 844
-          node scripts/e2e/keyboard.mjs http://localhost:3112 1440 900
-          # every letter of every neon lettering keeps all its parts as a tube; the size table fits the fonts (CON-275)
-          node scripts/e2e/neon-letters.mjs
-          node scripts/neon-metrics.mjs --check
-          node scripts/e2e/studio-link.mjs http://localhost:3112 390 844
-          node scripts/e2e/studio-link.mjs http://localhost:3112 1440 900
-          node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844
-          node scripts/e2e/frame-outline.mjs http://localhost:3112 1440 900
-          node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844
-          node scripts/e2e/studio-perf.mjs http://localhost:3112 1440 900
-          node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844
-          node scripts/e2e/screen-reader.mjs http://localhost:3112 1440 900
+          for i in $(seq 1 30); do curl -sf $U/fr >/dev/null && break; sleep 1; done
+          node scripts/e2e/lanes.mjs \
+            "node scripts/e2e/pages.mjs $U 1440 900" \
+            "node scripts/e2e/seo.mjs $U
+             node scripts/e2e/keyboard.mjs $U 390 844
+             node scripts/e2e/keyboard.mjs $U 1440 900
+             node scripts/e2e/screen-reader.mjs $U 390 844
+             node scripts/e2e/screen-reader.mjs $U 1440 900" \
+            "node scripts/e2e/pages.mjs $U 390 844
+             node scripts/e2e/neon-letters.mjs
+             node scripts/neon-metrics.mjs --check
+             node scripts/e2e/studio-link.mjs $U 390 844
+             node scripts/e2e/studio-link.mjs $U 1440 900
+             node scripts/e2e/frame-outline.mjs $U 390 844
+             node scripts/e2e/frame-outline.mjs $U 1440 900"
+          # every letter of every neon lettering keeps all its parts as a tube; the size table fits
+          # the fonts (CON-275): neon-letters and neon-metrics, in the third lane above.
+          # studio-perf measures time, so it runs alone, after the lanes
+          node scripts/e2e/studio-perf.mjs $U 390 844
+          node scripts/e2e/studio-perf.mjs $U 1440 900
           # Every room at every quality step within its draw-call and triangle budget (CON-190), on
           # a pull request that changes what the studio draws: a file the studio imports, a room
           # set, or the dependencies (scripts/e2e/studio-touched.mjs). Other pull requests skip it;
           # the nightly run still covers main. The merge commit diffed against its base is the
           # pull request's own change, and one commit of the base is all that needs fetching.
+          # The three quality steps run side by side: it counts draw calls, not time.
           if [ "${{ github.event_name }}" = pull_request ]; then
             git fetch -q --depth=1 origin "${{ github.event.pull_request.base.sha }}"
             if git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | node scripts/e2e/studio-touched.mjs; then
-              node scripts/e2e/budget.mjs http://localhost:3112
+              node scripts/e2e/lanes.mjs "node scripts/e2e/budget.mjs $U 0" "node scripts/e2e/budget.mjs $U 1" "node scripts/e2e/budget.mjs $U 2"
             fi
           fi
 
   # Tests that need a database: row-level security, shop, price parity, quotes (CON-7).
   # A separate job so the fast job above stays fast. It uses only a local Supabase
   # started inside the runner, never a remote database, and no secrets.
-  # Two halves side by side, each on its own runner and its own Supabase: in one job the
-  # scripts reached 55 min in December 2026 and the limit cut off PR #384 with every test green.
-  # Setup is about 3 min, so a half costs little. Keep the halves close in length when adding a script.
+  # Three parts side by side, each on its own runner and its own Supabase: in one job the
+  # scripts reached 55 min in December 2026 and the limit cut off PR #384 with every test green;
+  # in two, "journeys" still took 35 min while the other part waited at 22. Setup is about 3 min,
+  # so a part costs little. The scripts of one part share its database and its signed-in team, so
+  # they run one after another within it. Keep the parts close in length when adding a script
+  # (in Dec. 2026: shop ~15 min, quotes ~17, studio-admin ~19).
   db:
     name: database e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [journeys, studio-admin]
-    # about 30 min a half
+        part: [shop, quotes, studio-admin]
+    # about 20 min a part
     timeout-minutes: 45
     env:
       # room sets from the cache, never the live storage (see the "check" job, CON-259)
@@ -127,12 +140,14 @@ jobs:
             echo "CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate"
           } >> "$GITHUB_ENV"
       - run: npm run db:seed-users
-      - run: npm run test:db
+      # the database's own tests need no browser: once is enough, in the shortest part
+      - if: matrix.part == 'shop'
+        run: npm run test:db
       # two test promotions, written before the build so the cached pages carry them (CON-81)
       - run: node scripts/e2e/promotions.mjs seed
       - run: npm run build
-      - name: Shop, price, quote, request, web-to-atelier and payment checks
-        if: matrix.part == 'journeys'
+      - name: Empty pages, the code reset, the shop and the checkout
+        if: matrix.part == 'shop'
         run: |
           npx next start -p 3112 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
@@ -145,6 +160,11 @@ jobs:
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
           npm run e2e:checkout
+      - name: Price, quote, request, web-to-atelier and payment checks
+        if: matrix.part == 'quotes'
+        run: |
+          npx next start -p 3112 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           npm run e2e:price
           npm run e2e:prices
           npm run e2e:quotes
@@ -182,7 +202,7 @@ jobs:
           npm run e2e:dashboard
       # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.part == 'journeys'
+        if: always() && matrix.part == 'quotes'
         with:
           name: bridge-screens
           path: ${{ runner.temp }}/bridge-*.png
