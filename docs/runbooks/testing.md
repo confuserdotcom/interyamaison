@@ -76,7 +76,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" (two halves that run side by side, "journeys" and "studio-admin"; keep them close in length) runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|

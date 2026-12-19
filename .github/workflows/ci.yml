@@ -74,11 +74,18 @@ jobs:
   # Tests that need a database: row-level security, shop, price parity, quotes (CON-7).
   # A separate job so the fast job above stays fast. It uses only a local Supabase
   # started inside the runner, never a remote database, and no secrets.
+  # Two halves side by side, each on its own runner and its own Supabase: in one job the
+  # scripts reached 55 min in December 2026 and the limit cut off PR #384 with every test green.
+  # Setup is about 3 min, so a half costs little. Keep the halves close in length when adding a script.
   db:
-    name: database e2e
+    name: database e2e (${{ matrix.part }})
     runs-on: ubuntu-latest
-    # 28-36 min on main in December 2026; e2e:dashboard adds about 6 (CON-256), and 40 cut it off
-    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [journeys, studio-admin]
+    # about 30 min a half
+    timeout-minutes: 45
     env:
       # room sets from the cache, never the live storage (see the "check" job, CON-259)
       NEXT_PUBLIC_ROOMS_BASE: /rooms/
@@ -124,7 +131,8 @@ jobs:
       # two test promotions, written before the build so the cached pages carry them (CON-81)
       - run: node scripts/e2e/promotions.mjs seed
       - run: npm run build
-      - name: Shop, price, quote, request, web-to-atelier and saved-design checks
+      - name: Shop, price, quote, request, web-to-atelier and payment checks
+        if: matrix.part == 'journeys'
         run: |
           npx next start -p 3112 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
@@ -148,6 +156,11 @@ jobs:
           npm run e2e:order-paid
           # payment links: the page holds no e-mail or phone, Pay returns a form signed for CMI (CON-229)
           npm run e2e:paylinks
+      - name: Saved-design, studio, promotion and admin checks
+        if: matrix.part == 'studio-admin'
+        run: |
+          npx next start -p 3112 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           npm run e2e:design
           # an order made in the studio opens in the admin as the client made it (CON-20)
           npm run e2e:design-order
@@ -169,7 +182,7 @@ jobs:
           npm run e2e:dashboard
       # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.part == 'journeys'
         with:
           name: bridge-screens
           path: ${{ runner.temp }}/bridge-*.png
