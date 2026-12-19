@@ -18,6 +18,8 @@ const seqOf = (f: FormData) => Number(f.get("seq") ?? 0) + 1;
 
 const WHY: Record<string, string> = {
   legal_missing: fr("Les mentions légales manquent : remplissez Réglages, Facturation."),
+  // CON-310 step 5: an invoice number is legal and never skipped; a practice order gets none
+  demo_order: fr("Commande de démo : elle ne se facture pas, pour ne pas prendre un vrai numéro de facture."),
   not_found: fr("Ce paiement ou cette commande n'existe plus. Rechargez la page."),
   bad_buyer: fr("Le nom ou l'adresse du client est trop long."),
   bad_ice: fr("L'ICE du client compte 15 chiffres."),

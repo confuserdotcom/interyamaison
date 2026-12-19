@@ -66,6 +66,26 @@ export const ARTICLES: HelpArticle[] = [
     words: "menu recherche search ctrl k raccourcis shortcuts navigation début start",
   },
 
+  {
+    id: "demo",
+    topic: "start",
+    title: { fr: "S'entraîner avec la démo", en: "Practise with the demo" },
+    summary: { fr: "Une semaine de travail inventée pour essayer l'admin sans toucher aux vrais clients, qui s'efface toute seule.", en: "A made-up week of work to try the admin without touching real clients, which deletes itself." },
+    steps: [
+      { fr: "«Réglages», «Démo». Choisissez quand elle s'efface (ce soir, demain soir, dans 3 ou 7 jours), puis «Charger la démo».", en: "“Settings”, “Demo”. Choose when it deletes itself (tonight, tomorrow evening, in 3 or 7 days), then “Load the demo”.", href: "/admin/settings/demo" },
+      { fr: "Neuf demandes, des devis, quatre commandes à différentes étapes, une livraison, une visite et du stock apparaissent partout. Répondez, faites un devis, cochez une étape, planifiez une livraison : comme pour de vrai.", en: "Nine requests, quotes, four orders at different steps, a delivery, a visit and stock appear everywhere. Reply, quote, tick a step, plan a delivery: as for real." },
+      { fr: "Un bandeau sur chaque page rappelle que la démo est en cours, et quand elle s'efface.", en: "A banner on every page reminds everyone the demo is running, and when it deletes itself." },
+      { fr: "À l'heure choisie, tout ce qu'elle a créé s'efface tout seul, photos comprises ; la numérotation reprend après le dernier document réel. Pour la terminer avant, «Terminer la démo maintenant».", en: "At the chosen time, everything it created deletes itself, photos included; numbering carries on after the last real document. To end it sooner, “End the demo now”." },
+    ],
+    tips: [
+      { fr: "Une commande de démo ne se facture pas et n'a pas de lien de paiement par carte : un vrai numéro de facture ou de l'argent réel ne se perdent jamais dans un essai.", en: "A demo order gets no invoice and no card payment link: a real invoice number or real money is never lost in a trial." },
+      { fr: "Les clients de démo ont des adresses e-mail qui ne peuvent pas recevoir de message, et les automatisations les ignorent.", en: "Demo clients have e-mail addresses that cannot receive anything, and the automations skip them." },
+    ],
+    pages: ["/admin/settings/demo"],
+    cap: "practice.wipe",
+    words: "demo démo démonstration essai practice entraînement test exemple sample former training",
+  },
+
   // ------------------------------------------------------------------ sales
   {
     id: "demande-du-site",

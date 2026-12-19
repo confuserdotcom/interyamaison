@@ -365,6 +365,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"demo_run": {
+                  Row: {
+                    "ends_at": string,"id": number,"loaded_at": string,"set_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ends_at": string,"id"?: number,"loaded_at"?: string,"set_by"?: string | null
+                  }
+                  Update: {
+                    "ends_at"?: string,"id"?: number,"loaded_at"?: string,"set_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"deliveries": {
                   Row: {
                     "address": string | null,"cancelled_at": string | null,"city": string | null,"cod_c": number,"cod_payment": string | null,"courier": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"driver_id": string | null,"fee_c": number,"id": string,"install": boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note": string | null,"order_id": string,"out_at": string | null,"planned_on": string | null,"signature_path": string | null,"signed_by": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"updated_at": string,"updated_by": string | null,"version": number
@@ -2146,7 +2160,13 @@ isOneToOne: false
 "update_design":
 { Args: { "p_doc": Json,"p_ip_hash"?: string,"p_token": string }; Returns: boolean
                            },
+"demo_purge_rows":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "demo_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"end_expired_demo":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "drop_reservation":
@@ -2309,14 +2329,11 @@ isOneToOne: false
 "client_view_reviews":
 { Args: { "p_token": string }; Returns: Json
                            },
-"purge_demo_reviews":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "purge_demo":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"purge_demo_core":
-{ Args: Record<PropertyKey, never>; Returns: Json
+"set_demo_end":
+{ Args: { "p_ends_at": string }; Returns: undefined
                            },
 "push_recipients":
 { Args: { "p_alert": string,"p_user"?: string }; Returns: {

@@ -8,9 +8,11 @@ import { supabaseService } from "@/lib/supabase/service";
 /*
  * The practice week (Réglages, Démo).
  *
- * The gate: both functions ask requireCan("practice.wipe") themselves. Most of the demo is written
- * with the manager's own client; the service-role client only checks that no real client uses a
- * demo phone, sends the requests a visitor would send, sets their dates, and clears the photos.
+ * The gate: loading and removing ask requireCan("practice.wipe") themselves. Most of the demo is
+ * written with the manager's own client; the service-role client only checks that no real client
+ * uses a demo phone, sends the requests a visitor would send, sets their dates, and clears the
+ * photos. The one exception is endExpiredDemo, for the scheduler: the database removes the demo
+ * only once the end the manager chose has passed (CON-310 step 5), so nobody chooses for them.
  */
 
 export async function loadDemoWeek(): Promise<DemoResult> {
@@ -18,9 +20,28 @@ export async function loadDemoWeek(): Promise<DemoResult> {
   return loadDemo(await supabaseServer(), supabaseService(), me);
 }
 
+type Removed = { order_ids: string[]; visit_ids: string[] };
+
 /** photos and signatures live in storage, outside purge_demo()'s transaction; the ids are the ones it removed */
-export async function removeDemoFiles(removed: { order_ids: string[]; visit_ids: string[] }): Promise<void> {
+export async function removeDemoFiles(removed: Removed): Promise<void> {
   await requireCan("practice.wipe");
+  await clearFiles(removed);
+}
+
+/**
+ * The hourly scheduler's part (app/api/cron): once the demo's end has passed, the database removes
+ * every demo row, then its photos go. Returns how many orders went; 0 when the demo is not over.
+ */
+export async function endExpiredDemo(): Promise<number> {
+  const { data, error } = await supabaseService().rpc("end_expired_demo");
+  if (error) throw new Error(error.message);
+  if (!data) return 0;
+  const r = data as Removed & { orders: number };
+  await clearFiles(r);
+  return r.orders;
+}
+
+async function clearFiles(removed: Removed): Promise<void> {
   const files = supabaseService().storage.from(BUCKET);
   for (const folder of [...removed.order_ids.map((id) => `orders/${id}`), ...removed.visit_ids.map((id) => `visits/${id}`)]) {
     const { data: list } = await files.list(folder, { limit: 1000 });
