@@ -127,7 +127,14 @@ const lower = await shot("eye-view-lower");
 check(differ(eyes, lower) > 2, `a shorter person sees from lower down (${differ(eyes, lower).toFixed(1)})`);
 check(await clickEl(backBtn, false), "the back button can be clicked");
 await b.still({ max: 60000 });
-const home = await shot("eye-home");
+// a frame takes about 2 s to draw on the runner, so "nothing drawn for half a second" can come mid-flight
+// (run 10: 22.0 from before). Shots until the view is back, for up to 30 s: a camera that never comes
+// back still fails.
+let home = await shot("eye-home");
+for (const t0 = Date.now(); differ(before, home) >= differ(before, eyes) / 3 && Date.now() - t0 < 30000;) {
+  await sleep(1000);
+  home = await shot("eye-home");
+}
 check(differ(before, home) < differ(before, eyes) / 3, `back to the room view (${differ(before, home).toFixed(1)} from before)`);
 check(!(await checked(chipIn("fieldset.people", "Voir avec ses yeux"))), "the eye view toggle is off again");
 

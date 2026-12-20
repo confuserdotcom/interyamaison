@@ -92,6 +92,13 @@ const newFrame = (since) => b.wait(`(window.__studioDrawn?.last ?? 0) > ${since}
 /** the same screenshot, measured on another part of the view */
 const part = (s, crop) => spread(s.png, s.at, crop);
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
+// the link is written a moment after a change (a 120 ms timer, seconds on the runner): read it until it
+// shows the whole wanted position, then give back what it shows, so a failing check names the real value
+const linkShows = async (ok, ms = 15000) => {
+  let q = await query();
+  for (let t = 0; t < ms && !ok(q); t += 200) { await sleep(200); q = await query(); }
+  return q;
+};
 
 for (const room of rooms) {
   await b.go(`${base}/fr/configurateur?r=${room}&fresh=1`, { wait: 0 });
@@ -272,17 +279,13 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const alignBtn = (t) => `[...document.querySelectorAll('.align-chips .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
   let q;
   check(await clickEl(alignBtn("À gauche")), "the align-left button is there");
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.x === -260);
   check(+q.x === -260, `align left puts the print against the left margin (x ${q.x}, wanted -260)`);
   check(await clickEl(alignBtn("Sur le meuble")), "the living room has a 'centre on the furniture' button");
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.x === 0 && +q.y === 104);
   check(+q.x === 0 && +q.y === 104, `over the furniture centres the print a hand above the sideboard (x ${q.x}, y ${q.y}, wanted 0, 104)`);
   check(await clickEl(alignBtn("À hauteur des yeux")), "the eye-level button is there");
-  // the link follows the move a moment later; drawn in software that is more than half a second (CON-281)
-  await b.wait("new URLSearchParams(location.search).get('y') === '110'", 15000);
-  q = await query();
+  q = await linkShows((q) => +q.y === 110);
   check(+q.y === 110, `eye level puts the print's middle at 150 cm (bottom ${q.y}, wanted 110)`);
   // typing a position
   const field = `document.querySelector('.cm-input input[aria-label^="Depuis le centre"]')`;
@@ -291,8 +294,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.send("Input.insertText", { text: "40" });
   await b.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.x === 40);
   check(+q.x === 40, `typing 40 cm moves the print there (x ${q.x})`);
   // arrow keys on the focused 3D view: 1 cm, 10 with Shift
   const y0 = +q.y;
@@ -303,25 +305,21 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   };
   await key("ArrowRight", 39);
   await key("ArrowUp", 38, true);
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 41 && +q.y === y0 + 10);
   check(+q.x === 41 && +q.y === y0 + 10, `arrow right moves 1 cm, Shift + up 10 cm (x ${q.x}, y ${q.y} from ${y0})`);
   const said = await b.ev(`document.querySelector('[data-where]')?.textContent ?? ""`);
   check(said === `${y0 + 10} cm du sol, 41 cm à droite du centre`, `screen readers hear where the print is ("${said}")`);
   // undo: the two key presses close together are one step; redo brings them back; Ctrl + Z works too
   await sleep(300);
   check(await clickEl(tool("Annuler")), "the undo button can be clicked");
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 40 && +q.y === y0);
   check(+q.x === 40 && +q.y === y0, `undo takes back the arrow keys in one step (x ${q.x}, y ${q.y})`);
   check(await clickEl(tool("Rétablir")), "the redo button can be clicked");
-  await b.wait(`new URLSearchParams(location.search).get('x') === '41'`, 15000);
-  q = await query();
+  q = await linkShows((q) => +q.x === 41 && +q.y === y0 + 10);
   check(+q.x === 41 && +q.y === y0 + 10, `redo puts them back (x ${q.x}, y ${q.y})`);
   await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
   for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 });
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 40);
   check(+q.x === 40, `Ctrl + Z undoes too (x ${q.x})`);
   // the camera's ready-made views: "fit the piece" comes close, "starting view" goes back
   const viewBtn = (v) => `document.querySelector('.studio-panel [data-view=${JSON.stringify(v)}]')`;
