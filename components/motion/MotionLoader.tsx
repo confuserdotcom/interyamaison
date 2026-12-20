@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { hydrated } from "./hydration";
 
 /**
  * Resolves once the new page is in place: the page fade is over and the browser has put the visitor
@@ -11,8 +12,12 @@ import { usePathname } from "next/navigation";
 async function settled() {
   const fade = (document as Document & { activeViewTransition?: { finished: Promise<unknown> } | null }).activeViewTransition;
   await fade?.finished.catch(() => {});
+  await hydrated(TARGETS);
   for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
 }
+
+/** what the layer styles or moves (desktop/parallax.ts, magnetic.ts, scenes.ts): React must have it first */
+const TARGETS = "[data-parallax], [data-parallax] img, [data-magnetic], [data-scene]";
 
 /**
  * The desktop "wow" layer: only with a mouse, a wide screen and motion allowed,
