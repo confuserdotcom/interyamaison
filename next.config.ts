@@ -22,7 +22,11 @@ const config: NextConfig = {
   // dev only: the Next badge sat on the admin sidebar's collapse control (bottom-left) or the phone
   // tab bar's "Plus" (bottom-right). Build errors still show their overlay without it.
   devIndicators: false,
-  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" } },
+  // inlineCss (CON-352): the page's styles come inside its HTML, so a phone paints without waiting
+  // for a stylesheet round trip. Measured on Lighthouse mobile: LCP 2.0–2.2 s -> 1.7–1.9 s on home,
+  // catalogue and product. The cost: a first load's HTML is ~50 KB gzip larger (the styles also ride
+  // in the React payload) and is not cached apart; see docs/perf/2026-12-20-con-352.md.
+  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" }, inlineCss: true },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer", "web-push"],
   outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"] },

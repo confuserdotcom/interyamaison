@@ -57,9 +57,12 @@ for (const page of pages.length ? pages : DEFAULT_PAGES) {
     if (named.has(u)) continue;
     js += await gz(base + u);
   }
+  // styles inlined in the HTML (next.config.ts inlineCss): counted like a stylesheet
+  for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) css += gzipSync(Buffer.from(m[1]), { level: 9 }).length;
+  const html_gz = gzipSync(Buffer.from(html), { level: 9 }).length;
   const jsMax = JS_BUDGET[page];
   const bad = (jsMax && js / 1024 > jsMax) || css / 1024 > CSS_BUDGET;
   if (bad) over = true;
-  console.log(`${bad ? "OVER" : "ok  "} ${page.padEnd(40)} ${res.status}  js ${kb(js).padStart(6)} KB${jsMax ? ` / ${jsMax}` : ""}  css ${kb(css).padStart(5)} KB / ${CSS_BUDGET}`);
+  console.log(`${bad ? "OVER" : "ok  "} ${page.padEnd(40)} ${res.status}  js ${kb(js).padStart(6)} KB${jsMax ? ` / ${jsMax}` : ""}  css ${kb(css).padStart(5)} KB / ${CSS_BUDGET}  html ${kb(html_gz).padStart(5)} KB`);
 }
 if (budget && over) process.exit(1);

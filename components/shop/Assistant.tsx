@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { MessageCircle } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ShopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
 
@@ -15,7 +15,15 @@ export function Assistant({ lang, copy, whatsapp, page }: { lang: Locale; copy: 
   // once opened, the panel stays mounted so closing it keeps the conversation
   const [used, setUsed] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
-  const shut = useCallback(() => { setOpen(false); toggle.current?.focus(); }, []);
+  // focus goes back to the button once the panel has closed: on a phone the button is hidden while
+  // the sheet is open, and a hidden button cannot take the focus
+  const refocus = useRef(false);
+  const shut = useCallback(() => { refocus.current = true; setOpen(false); }, []);
+  useEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    toggle.current?.focus();
+  }, [open]);
   // a finger on the way, a mouse over it, a Tab onto it: start the download before the tap lands
   const warm = () => { void load(); };
 
