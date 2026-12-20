@@ -280,7 +280,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   q = await query();
   check(+q.x === 0 && +q.y === 104, `over the furniture centres the print a hand above the sideboard (x ${q.x}, y ${q.y}, wanted 0, 104)`);
   check(await clickEl(alignBtn("À hauteur des yeux")), "the eye-level button is there");
-  await sleep(500);
+  // the link follows the move a moment later; drawn in software that is more than half a second (CON-281)
+  await b.wait("new URLSearchParams(location.search).get('y') === '110'", 15000);
   q = await query();
   check(+q.y === 110, `eye level puts the print's middle at 150 cm (bottom ${q.y}, wanted 110)`);
   // typing a position
@@ -314,7 +315,7 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   q = await query();
   check(+q.x === 40 && +q.y === y0, `undo takes back the arrow keys in one step (x ${q.x}, y ${q.y})`);
   check(await clickEl(tool("Rétablir")), "the redo button can be clicked");
-  await sleep(400);
+  await b.wait(`new URLSearchParams(location.search).get('x') === '41'`, 15000);
   q = await query();
   check(+q.x === 41 && +q.y === y0 + 10, `redo puts them back (x ${q.x}, y ${q.y})`);
   await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
