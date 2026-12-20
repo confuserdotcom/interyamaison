@@ -4,7 +4,7 @@
 import { supabaseStatus } from "../db/local-status.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
-import { loginAs } from "./login.mjs";
+import { loginAs, signedIn } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H), phone = w < 768;
@@ -22,9 +22,12 @@ const glass = async () => (await settings()).data.rates?.mirror?.glassM2?.clear;
 
 const b = await open(w, h);
 try {
-  check(!(await loginAs(b, base)).startsWith("/admin/login"), `${tag}: dev root signs in`);
+  check(signedIn(await loginAs(b, base)), `${tag}: dev root signs in`);
   await b.go(`${base}/admin/boutique/prix`);
-  check(await b.wait("!!document.querySelector('[data-price-editor]')"), `${tag}: the Prices page opens`);
+  const opened = await b.wait("!!document.querySelector('[data-price-editor]')", 15000);
+  check(opened, `${tag}: the Prices page opens`);
+  // say where the browser is instead, so a failure on CI names its cause (CON-361)
+  if (!opened) console.log(`  the browser is on ${await b.url()}: ${await b.ev("(document.querySelector('[role=alert]') ?? document.querySelector('h1') ?? document.body).innerText.trim().slice(0, 200)")}`);
   check(await b.wait("document.querySelectorAll('[data-example]').length >= 2"), `${tag}: example pieces are priced`);
   check(await b.ev("document.querySelector('[data-price-review]').disabled"), `${tag}: nothing to publish yet, the button waits`);
 
