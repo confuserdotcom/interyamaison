@@ -20,8 +20,8 @@ const whoAmI = cache(async (): Promise<Who> => {
   return { staff: { id: user.id, email: user.email ?? "", name: p.full_name, role: p.role }, signedIn: true };
 });
 
-/** the second-step level, once per request */
-const assurance = cache(async () => {
+/** the second-step level, once per request; the commands layer reads it to answer instead of redirect */
+export const getAssurance = cache(async () => {
   const sb = await supabaseServer();
   const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   return { current: data?.currentLevel ?? null, next: data?.nextLevel ?? null };
@@ -51,7 +51,7 @@ export async function requireSignedIn(): Promise<Staff> {
 export async function requireCan(...caps: [Cap, ...Cap[]]): Promise<Staff> {
   const s = await getStaff();
   if (!s) return toLogin();
-  const aal = await assurance();
+  const aal = await getAssurance();
   let worst: Gate = "denied";
   for (const cap of caps) {
     const g = gate(s, cap, aal);
