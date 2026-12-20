@@ -33,11 +33,13 @@ export function fakeCtx(opts: { role?: Role | null; aal2?: boolean; answers?: An
     queries[queries.length - 1].calls.push(["rpc", [args]]);
     return chain;
   };
+  /** Storage: `storage.from(bucket).remove(paths)` is recorded as `storage:<bucket>` and answered in turn */
+  const storage = { from: (bucket: string) => from(`storage:${bucket}`) };
   const role = opts.role === undefined ? "owner" : opts.role;
   const ctx: Ctx = {
     staff: role ? { id: "00000000-0000-4000-8000-000000000001", role } : null,
     aal: opts.aal2 === false ? { current: "aal1", next: "aal2" } : { current: "aal2", next: "aal2" },
-    sb: { from, rpc } as unknown as Ctx["sb"],
+    sb: { from, rpc, storage } as unknown as Ctx["sb"],
     refresh: { tag: (n) => refreshed.push(`tag:${n}`), path: (p) => refreshed.push(`path:${p}`) },
   };
   return { ctx, queries, refreshed, unanswered: () => answers.length };
