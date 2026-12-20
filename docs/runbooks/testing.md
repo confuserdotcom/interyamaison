@@ -93,7 +93,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:design-quote` | A price asked for a wall made in the studio: the request shows it as it was sent, lists the design's versions, and a quote starts with one line per piece |
 | `npm run e2e:design` | "Save and share" in the studio: the private link opens, in a new browser, the same address, summary and price; a change offers "Save again"; an unknown link is a 404 |
 | `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
-| `npm run e2e:clientlink` | The client's follow-up page |
+| `npm run e2e:clientlink` | The client's follow-up page. Build with `NEXT_PUBLIC_SITE_URL=http://localhost:3112`: the link takes its address from the build, and without it the link opens the live site (the script then stops and says so) |
 | `npm run e2e:production` | Workshop steps and the production board |
 | `npm run e2e:production-view` | The workshop list as a view (CON-173): filter, group, reload, old `?col=` links, moving one on from the list |
 | `npm run e2e:deliveries` | Trips, signature, delivery note |
