@@ -1,9 +1,9 @@
 /** The dashboard and its CSV export, the search and the ⌘K palette. */
 export const DASHBOARD: Record<string, string> = {
   "Autres canaux": "Other channels",
-  "Autres moyens": "Other methods",
   "Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.": "The website statistics did not answer: reload the page in a moment.",
-  "Visites du site : à brancher (Réglages, Services).": "Website visits: not connected yet (Settings, Services).",
+  "Visites du site : à brancher dans Réglages, Services.": "Website visits: connect them in Settings, Services.",
+  "Autres moyens": "Other methods",
   "Délais": "Times",
   "Première réponse": "First answer",
   "Demande à devis": "Request to quote",

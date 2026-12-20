@@ -142,11 +142,9 @@ jobs:
             echo "CMI_GATEWAY_URL=https://testpayment.cmi.co.ma/fim/est3Dgate"
           } >> "$GITHUB_ENV"
       - run: npm run db:seed-users
-      # The database's own tests need no browser, so "quotes" skips them. "studio-admin" keeps them:
-      # the dashboard check (e2e:dashboard) measured its sales tab one screen tall only with the rows
-      # they leave behind (915 px of 900 without them, CON-321); until that check sets up its own
-      # data, they run first there too.
-      - if: matrix.part != 'quotes'
+      # The database's own tests need no browser: they run once, in "shop". The dashboard check makes
+      # its own busiest day and no longer needs the rows they leave behind (CON-322).
+      - if: matrix.part == 'shop'
         run: npm run test:db
       # two test promotions, written before the build so the cached pages carry them (CON-81)
       - run: node scripts/e2e/promotions.mjs seed
@@ -205,6 +203,13 @@ jobs:
           # the manager's dashboard at both sizes: six figures, four tabs, a day of its own, the CSV, and
           # staff kept out. It failed 23 checks with nothing to report it while it ran only by hand (CON-256).
           npm run e2e:dashboard
+      # the dashboard's tabs when one does not fit a screen (CON-322)
+      - uses: actions/upload-artifact@v4
+        if: failure() && matrix.part == 'studio-admin'
+        with:
+          name: dashboard-screens
+          path: ${{ runner.temp }}/dashboard-*.png
+          if-no-files-found: ignore
       # what the web-to-atelier run saw, admin and client side, to look at from the run page (CON-220)
       - uses: actions/upload-artifact@v4
         if: always() && matrix.part == 'quotes'

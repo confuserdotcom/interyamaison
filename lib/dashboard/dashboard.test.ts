@@ -74,22 +74,23 @@ const D: Dashboard = {
 };
 
 describe("report", () => {
-  test("past four sources, the smallest fold into one row with their totals (CON-313, CON-281)", () => {
+  test("past five sources, the smallest fold into one row with their totals (CON-313)", () => {
     const row = (source: string, requests: number, ordered = 0) => ({ source, requests, ordered });
-    const four = [row("configurator", 9), row("contact", 5), row("pro", 3), row("whatsapp", 2)];
-    expect(foldSources(four)).toEqual(four);
-    const seven = [...four, row("phone", 1), row("showroom", 2, 1), row("other", 1, 1)];
-    expect(foldSources(seven)).toEqual([row("configurator", 9), row("contact", 5), row("pro", 3), row("more", 6, 2)]);
+    const five = [row("configurator", 9), row("contact", 5), row("pro", 3), row("whatsapp", 2), row("phone", 1)];
+    expect(foldSources(five)).toEqual(five);
+    const seven = [...five, row("showroom", 2, 1), row("other", 1, 1)];
+    expect(foldSources(seven)).toEqual([row("configurator", 9), row("contact", 5), row("pro", 3), row("showroom", 2, 1), row("more", 4, 1)]);
     expect(foldSources(seven).reduce((n, x) => n + x.requests, 0)).toBe(23);
   });
 
-  test("past four ways of paying, the smallest add up as one row; none is lost (CON-281)", () => {
-    const four = [{ method: "cash", c: 500 }, { method: "transfer", c: 300 }, { method: "cmi", c: 200 }, { method: "cod", c: 100 }];
+  test("past four payment methods, the smallest fold into one row with their total (CON-322)", () => {
+    const row = (method: string, c: number) => ({ method, c });
+    const four = [row("cmi", 900), row("cash", 500), row("transfer", 300), row("cod", 100)];
     expect(foldMethods(four)).toEqual(four);
-    const six = [{ method: "cheque", c: 50 }, ...four, { method: "card_terminal", c: 25 }];
-    expect(foldMethods(six)).toEqual([{ method: "cash", c: 500 }, { method: "transfer", c: 300 }, { method: "cmi", c: 200 }, { method: "more", c: 175 }]);
+    const six = [row("cheque", 50), ...four, row("card_terminal", 200)];
+    expect(foldMethods(six)).toEqual([row("cmi", 900), row("cash", 500), row("transfer", 300), row("more", 350)]);
+    expect(foldMethods(six).reduce((n, x) => n + x.c, 0)).toBe(2050);
     expect(methodLabel("more")).toBe("Autres moyens");
-    expect(methodLabel("cheque")).toBe("Chèque");
   });
 
   test("words for figures", () => {

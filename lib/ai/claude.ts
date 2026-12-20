@@ -6,9 +6,12 @@ export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
 
 let client: Anthropic | null = null;
 
+/** whether this deployment can run the advisor: without a key its button is not shown at all (CON-326) */
+export const advisorOn = (env: Record<string, string | undefined> = process.env) => !!env.ANTHROPIC_API_KEY?.trim();
+
 /** null when this deployment has no key: every AI feature then falls back to WhatsApp or the team */
 export function claude(): Anthropic | null {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!advisorOn()) return null;
   client ??= new Anthropic({ maxRetries: 1, timeout: 60_000 });
   return client;
 }

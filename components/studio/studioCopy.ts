@@ -14,6 +14,8 @@ export const PL = {
     resumed: { text: "Votre dernière création est revenue.", fresh: "Repartir de zéro", close: "Fermer ce message" },
     tabs: { label: "Étapes", piece: "Modèle", position: "Position", wall: "Mur", view: "Vue" },
     sheet: { more: "Agrandir le panneau", less: "Réduire le panneau" },
+    // the words over the view on a phone, where the three controls share one row (CON-323)
+    quick: { dims: "Cotes", people: "Personnes" },
     cam: { legend: "Point de vue", views: { front: "De face", left: "Trois-quarts gauche", right: "Trois-quarts droite", fit: "Cadrer la pièce", reset: "Vue de départ" } },
     many: {
       title: "Sur ce mur", inHand: "en cours de réglage",
@@ -50,6 +52,7 @@ export const PL = {
     resumed: { text: "Your last design is back.", fresh: "Start from scratch", close: "Close this message" },
     tabs: { label: "Steps", piece: "Model", position: "Position", wall: "Wall", view: "View" },
     sheet: { more: "Open the panel further", less: "Make the panel smaller" },
+    quick: { dims: "Sizes", people: "People" },
     cam: { legend: "Viewpoint", views: { front: "Straight on", left: "Three-quarter left", right: "Three-quarter right", fit: "Fit the piece", reset: "Starting view" } },
     many: {
       title: "On this wall", inHand: "being set",

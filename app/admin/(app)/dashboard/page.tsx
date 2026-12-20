@@ -122,10 +122,10 @@ function Sales({ d, prev, site, t }: { d: Dashboard; prev: Dashboard | null; sit
           {d.sources.length ? (
             <Bars rows={foldSources(d.sources).map((x) => {
               const r = rate(x.ordered, x.requests);
-              return { key: x.source, label: label(SOURCE_LABEL, x.source, t), value: x.requests, note: `${t.n(x.ordered, "· {n} commande", "· {n} commandes")}${r != null ? ` (${r}\u00a0%)` : ""}` };
+              return { key: x.source, label: label(SOURCE_LABEL, x.source, t), value: x.requests, note: `${t.n(x.ordered, "· {n} commande", "· {n} commandes")}${r != null ? ` (${r} %)` : ""}` };
             })} />
           ) : <p className="meta" data-empty="sources">{t("Aucune demande sur la période.")}</p>}
-          {!stats && <p className="meta" data-site-off>{site === "failed" ? t("Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.") : t("Visites du site : à brancher (Réglages, Services).")}</p>}
+          {!stats && <p className="meta" data-site-off>{site === "failed" ? t("Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.") : t("Visites du site : à brancher dans Réglages, Services.")}</p>}
         </Panel>
         <Panel id="money" title={t("Paiements et devis")}>
           <dl className="facts facts-tight">
