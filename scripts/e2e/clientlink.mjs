@@ -1,5 +1,7 @@
 // Phase 4: the client's private link (/suivi), against a local build with a local
-// database and test CMI values (never real keys), as for paylinks.mjs:
+// database and test CMI values (never real keys), as for paylinks.mjs. Build with the
+// address the test opens, or the link points at the live site:
+//   NEXT_PUBLIC_SITE_URL=http://localhost:3141 npx next build && npx next start -p 3141
 //   npm run db:seed-users && node scripts/e2e/clientlink.mjs http://localhost:3141 390 844
 // The client's side is a fresh browser with no login, the way the client opens it.
 import { supabaseStatus } from "../db/local-status.mjs";
@@ -57,6 +59,14 @@ await pickMore(b, "Lien de suivi du client");
 await b.wait("!!document.querySelector('[data-client-link]')");
 const url = await b.ev(`document.querySelector('[data-client-link-url]')?.value`);
 check(/\/suivi\/[0-9a-f]{64}$/.test(url ?? ""), `${tag} quote: a long secret link (${url?.slice(0, 36)}…)`);
+// The link's origin is NEXT_PUBLIC_SITE_URL, fixed at build time (lib/site.ts). Built without it,
+// the link points at the live site, and every client check below would silently test production
+// (CON-358). Stop here with the fix instead of a page of unrelated failures.
+if (url && new URL(url).origin !== new URL(base).origin) {
+  console.error(`STOP ${tag}: the link opens ${new URL(url).origin}, not ${new URL(base).origin}.
+  Rebuild with the test's address: NEXT_PUBLIC_SITE_URL=${new URL(base).origin} npx next build`);
+  process.exit(1);
+}
 check(!(await b.ev("!!document.querySelector('[data-client-link-reset]')")), `${tag} quote: staff can't replace the link (manager only)`);
 await screen(b, "quote link card", "[data-client-link]");
 const token = url.split("/").pop();
