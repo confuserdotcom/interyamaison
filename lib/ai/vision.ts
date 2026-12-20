@@ -18,7 +18,7 @@ export const Reading = z.object({
     led: z.enum(["none", "back", "front"]),
   }).nullable().describe("Only when type is mirror."),
   neon: z.object({
-    text: z.string().describe("The words of the sign, max 24 characters; empty if it is a drawing or logo with no words."),
+    text: z.string().describe("The words of the sign, max 24 characters, with a line break (\\n) wherever the sign starts a new line; empty if it is a drawing or logo with no words."),
     font: z.enum(neonFonts),
     color: z.enum(["warm", "white", "pink", "red", "blue", "green", "purple", "rgb"]),
     width_cm: z.number(),
@@ -36,6 +36,7 @@ A customer sent this image (often a Pinterest screenshot, a photo taken at someo
 
 - Estimate real sizes from the room around it (doors are about 200 cm tall, a basin about 60 cm wide, a sofa about 220 cm). Mirrors: width 30-140, height 30-200. Neon: 30-200 wide. Round mirrors: equal width and height.
 - If the image is a drawing, a child's drawing, a logo or lettering, it can become a neon (fill neon) or be printed as art (fill art); pick the one that fits best as type and fill both.
+- Neon lettering: copy the words line by line as the sign shows them, with a line break between lines (for example "Hello\\nGorgeous" for "Hello" above "Gorgeous").
 - If you see several items, focus on the main wall piece.
 - confidence below 0.5 when the image is unclear, not a wall piece, or something the atelier does not make (then type "other").
 - Leave every block that does not apply as null.`;
@@ -52,7 +53,8 @@ export function studioQuery(r: Reading, image?: string): string | null {
     }
     case "neon": {
       if (!r.neon) return null;
-      q.set("text", r.neon.text || "♥"); q.set("font", r.neon.font); q.set("color", r.neon.color); q.set("w", String(r.neon.width_cm));
+      // a model sometimes writes the line break out as the two characters \ and n (CON-325)
+      q.set("text", r.neon.text.replace(/\\n/g, "\n") || "♥"); q.set("font", r.neon.font); q.set("color", r.neon.color); q.set("w", String(r.neon.width_cm));
       if (r.neon.is_drawing && image) q.set("img", image);
       return pieceToQuery(pieceFromQuery("neon", q));
     }
