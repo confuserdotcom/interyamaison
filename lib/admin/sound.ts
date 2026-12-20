@@ -103,7 +103,12 @@ function load(name: SoundName): Promise<AudioBuffer | null> {
       ? fetch(`/admin/sounds/${name}.mp3`)
           .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
           .then((a) => c.decodeAudioData(a))
-          .catch(() => null)
+          .catch(() => {
+            // not kept: on the sign-in page the proxy answers with the login page, and after
+            // signing in (a client-side move) the next play must fetch the sound again
+            buffers.delete(name);
+            return null;
+          })
       : Promise.resolve(null);
     if (c) buffers.set(name, b);
   }
