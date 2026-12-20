@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { imageRow, readImages } from "@/lib/admin/productRows";
-import { type Img, type Product, SEED_PRODUCTS } from "./catalog";
+import { type Img, type Product } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { checkImages, hashedName, imgShows, imgSource, isIllustration, imageProblems, readPictureName, readProposal, showsLabel } from "./images";
 
 const SHA = "a".repeat(64);

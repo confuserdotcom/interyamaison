@@ -4,9 +4,13 @@ import { Btn } from "@/components/site/Btn";
 import { useSyncExternalStore } from "react";
 import { TZ } from "@/lib/admin/time";
 import type { atelierProgress } from "@/lib/shop/atelierProgress";
-import { shopCopy } from "@/lib/shop/copy";
+import { cartWords } from "@/lib/shop/copy/cart";
+import { doneWords } from "@/lib/shop/copy/done";
+import { payWords } from "@/lib/shop/copy/pay";
+import { payInfoWords } from "@/lib/shop/copy/payInfo";
 import { dueNow } from "@/lib/shop/dueNow";
-import { type CartLine, type Totals, mad, orderMessage } from "@/lib/shop/order";
+import { type CartLine, type Totals, orderMessage } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import type { PayReturn } from "@/lib/shop/payReturn";
 import type { PaymentId, ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
@@ -42,7 +46,7 @@ export function Done({ lang, s, refId, order, progress = null, cardPay, whatsapp
   /** the last receipt the client sent (CON-298); `mailed`: this link also went to their e-mail (CON-297) */
   receipt?: PageReceipt | null; mailed?: boolean;
 }) {
-  const t = shopCopy[lang];
+  const t = { cart: cartWords[lang], done: doneWords[lang], pay: payWords[lang], payInfo: payInfoWords[lang] };
   const raw = useSyncExternalStore(noSub, readSnap, () => null);
   let o = order;
   if (!o && raw) {

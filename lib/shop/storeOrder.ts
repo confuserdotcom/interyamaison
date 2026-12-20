@@ -1,4 +1,5 @@
-import { type CartLine, type Checkout, type Totals, mad } from "./order";
+import { type CartLine, type Checkout, type Totals } from "./order";
+import { mad } from "./money";
 import { studioQuery } from "@/lib/design/orderLine";
 import { SITE_URL } from "@/lib/site";
 

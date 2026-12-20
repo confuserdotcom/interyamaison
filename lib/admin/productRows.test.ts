@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Product, SEED_PRODUCTS, configTypes } from "@/lib/shop/catalog";
+import { type Product, configTypes } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { checkOptions } from "@/lib/shop/choices";
 import { pieceFromQuery } from "@/lib/shop/pieces";
 import { priced, studioChoices, studioQuery } from "@/lib/shop/pricing";

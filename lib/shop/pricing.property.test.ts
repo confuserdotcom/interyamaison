@@ -7,7 +7,7 @@
 // in the repo so the test is the same on every run.
 
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, priceLine, totals } from "./order";
 import { type Priced, priced, priceFor } from "./pricing";
 import { type Promotion, discountOn } from "./promotions";

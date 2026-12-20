@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useRef } from "react";
 import { approach, frameDt, scrollProgress } from "@/lib/scrollScene";
 import { WALL_STEPS, wallTargets } from "@/lib/wallFill";
 import { Btn } from "@/components/site/Btn";
+import "./roomDemos.css";
 
 /** sixteen rays round the sunburst, as [x1, y1, x2, y2] */
 const RAYS = Array.from({ length: 16 }, (_, i) => {

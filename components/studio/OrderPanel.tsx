@@ -17,8 +17,10 @@ import { CONTACT_EMAIL, type Locale, dicts, shapeName } from "@/lib/site";
 import { cart } from "@/components/shop/cart";
 import { useDeal } from "@/components/shop/Deal";
 import { Price } from "@/components/shop/Price";
-import { shopCopy } from "@/lib/shop/copy";
-import { catalogueLine, mad } from "@/lib/shop/order";
+import { studioWords } from "@/lib/shop/copy/studio";
+import { trustWords } from "@/lib/shop/copy/trust";
+import { catalogueLine } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { type PieceSpec, pieceToQuery } from "@/lib/shop/pieces";
 import { type Quote, type Rates, priceFor } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
@@ -44,7 +46,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
 }) {
   const t = dicts[lang];
   const s = t.studio;
-  const sc = shopCopy[lang].studio;
+  const sc = studioWords[lang];
   const pl = PL[lang];
   const router = useRouter();
   const { kind, piece, pieceImage, spec, upload, fromSlug } = st;
@@ -238,7 +240,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
             ? <p className="studio-note">{sc.estimateRange(mad(shown.low, lang), mad(shown.high, lang))}. {sc.estimateNote}</p>
             : !many && <p className="studio-note">{sc.catalogNote(product!.name)}</p>}
           {product && <p className="studio-note"><a className="link" href={`/${lang}/produit/${product.slug}`}>{sc.backTo(product.name)}</a></p>}
-          <p className="studio-note">{shopCopy[lang].trust.deposit(Math.round(depositPct * 100))}.</p>
+          <p className="studio-note">{trustWords[lang].deposit(Math.round(depositPct * 100))}.</p>
         </div>
 
         <Btn type="submit" className="btn--full">{many ? pl.many.order : sc.order}</Btn>

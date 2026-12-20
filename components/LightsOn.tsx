@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { scrollProgress, scrollTargets, toneColor, toneIndex } from "@/lib/lightsOn";
 import { approach, frameDt } from "@/lib/scrollScene";
 import { Btn } from "@/components/site/Btn";
+import "./roomDemos.css";
 
 /**
  * A bathroom that starts in the dark (clean shapes, Galerie tokens). While the drawing scrolls

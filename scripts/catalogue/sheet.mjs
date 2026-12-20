@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { SB_URL, auth, needKeys, readProducts } from "./lib.mjs";
 
 const { productsToSheets, sheetsToProducts, describeChanges, readCsv, writeCsv } = await import("../../lib/admin/catalogueSheet.ts");
-const { SEED_PRODUCTS } = await import("../../lib/shop/catalog.ts");
+const { SEED_PRODUCTS } = await import("../../lib/shop/seed.ts");
 
 const args = process.argv.slice(2);
 const cmd = args[0];

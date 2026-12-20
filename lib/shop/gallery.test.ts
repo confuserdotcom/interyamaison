@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { type Img, SEED_PRODUCTS } from "./catalog";
+import { type Img } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { coverage } from "./coverage";
 import { TEST_RENDERS } from "./testRenders";
 import { BG, PLACEHOLDER, checkImages, galleryFor, matchesConfiguration, withPlaceholder } from "./images";

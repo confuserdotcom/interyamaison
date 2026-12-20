@@ -93,9 +93,12 @@ if (w >= 1000) {
   const { ref } = await order(0, 10);
   const get = () => fetch(`${base}/fr/commande/${ref}`, { headers: { "x-forwarded-for": ip } }).then((r) => r.text());
   let opened = 0;
-  for (let i = 0; i < 60; i++) if (!(await get()).includes("data-rate-limited")) opened++;
+  // the markup, not the text: the page's CSS is inlined (CON-352), so a class name alone is in every page
+  const limited = (html) => /<[^>]+\sdata-rate-limited\b/.test(html);
+  const payBox = (html) => /class="[^"]*\bpay-box\b/.test(html);
+  for (let i = 0; i < 60; i++) if (!limited(await get())) opened++;
   check(opened === 60, `the first 60 order pages of one connection open (${opened})`);
   const last = await get();
-  check(last.includes("data-rate-limited") && !last.includes("pay-box"), "the 61st is refused, without the order");
+  check(limited(last) && !payBox(last), "the 61st is refused, without the order");
 }
 process.exit(done() ? 1 : 0);

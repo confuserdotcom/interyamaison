@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BUSINESS } from "./business";
 import { llmsText } from "./llms";
-import { CATEGORIES, SEED_PRODUCTS } from "./shop/catalog";
+import { CATEGORIES } from "./shop/catalog";
+import { SEED_PRODUCTS } from "./shop/seed";
 import { lowestPrice, priced } from "./shop/pricing";
 import { DEFAULT_SETTINGS } from "./shop/settings";
 
