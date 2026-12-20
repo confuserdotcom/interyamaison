@@ -17,7 +17,6 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const away = close || people.eye;
   return (
     <>
-      {!away && !piece && <p className="studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>}
       {away && !piece && (
         <button type="button" className="chip studio-back" onClick={() => { setClose(false); lookThrough(false); }}>
           <span>{s.backToRoom}</span>
@@ -36,18 +35,22 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
           </button>
         )}
       </div>
-      <div className="studio-quick">
-        {/* the time of day: the sun through the window, then the lamps and the LEDs */}
-        <label className="chip chip-select">
-          <span>
-            <LightIcon /><i className="t-long">{s.light}</i>
-            <select value={momentOf(view.hour)} onChange={(e) => show({ hour: hourOf(e.target.value as MomentId) })}>
-              {MOMENTS.map((m) => <option key={m.id} value={m.id}>{s.moments[m.id]}</option>)}
-            </select>
-          </span>
-        </label>
-        {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} short={q.dims} icon={<DimsIcon />} onChange={(dims) => show({ dims })} />}
-        {!piece && <Toggle on={view.figure} label={s.people.show} short={q.people} icon={<PeopleIcon />} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
+      {/* the tip and the quick controls share the bottom row, so they never cover each other (CON-323) */}
+      <div className="studio-foot">
+        {!away && !piece && <p className="studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>}
+        <div className="studio-quick">
+          {/* the time of day: the sun through the window, then the lamps and the LEDs */}
+          <label className="chip chip-select">
+            <span>
+              <LightIcon /><i className="t-long">{s.light}</i>
+              <select value={momentOf(view.hour)} onChange={(e) => show({ hour: hourOf(e.target.value as MomentId) })}>
+                {MOMENTS.map((m) => <option key={m.id} value={m.id}>{s.moments[m.id]}</option>)}
+              </select>
+            </span>
+          </label>
+          {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} short={q.dims} icon={<DimsIcon />} onChange={(dims) => show({ dims })} />}
+          {!piece && <Toggle on={view.figure} label={s.people.show} short={q.people} icon={<PeopleIcon />} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
+        </div>
       </div>
     </>
   );
