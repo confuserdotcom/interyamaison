@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
 import { getAssurance, getStaff } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { Ctx } from "./types";
@@ -16,5 +17,6 @@ export async function commandCtx(): Promise<Ctx> {
     aal,
     sb,
     refresh: { tag: (name) => updateTag(name), path: (path) => revalidatePath(path) },
+    after: (work) => after(async () => { await work(); }),
   };
 }

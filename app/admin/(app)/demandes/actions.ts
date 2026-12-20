@@ -1,15 +1,11 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { execute } from "@/lib/admin/commands/execute";
+import { markLead as markLeadCmd } from "@/lib/admin/commands/leads/markLead";
 import { requireCan } from "@/lib/auth/session";
-import { supabaseServer } from "@/lib/supabase/server";
 
+/** the inbox's "Traité" button (leads.mark_handled); the list shows the result, so nothing comes back */
 export async function markLead(form: FormData) {
   await requireCan("sales.write");
-  const id = String(form.get("id") ?? "");
-  const handled = form.get("handled") === "1";
-  if (!/^[0-9a-f-]{36}$/.test(id)) return;
-  const sb = await supabaseServer();
-  await sb.from("leads").update({ handled }).eq("id", id);
-  revalidatePath("/admin/requests");
-  revalidatePath("/admin");
+  await execute(markLeadCmd, { id: String(form.get("id") ?? ""), handled: form.get("handled") === "1" }, await commandCtx());
 }

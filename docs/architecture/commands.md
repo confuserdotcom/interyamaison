@@ -48,6 +48,24 @@ A command never redirects and never throws for a case the caller must handle. It
 - **undo**: applies at once and can be undone (names, descriptions, photos, drafts, notes, statuses).
 - **tap**: waits for the person's tap when the assistant asks for it (prices, promotions, publishing, payments, invoices, anything sent to a client). A command that can do any of these in one call is `tap`.
 
+## Commands that send to a client (CON-330)
+
+A command that sends something to a client (an e-mail, a WhatsApp message, the "order confirmed" message when a quote is accepted) carries `sends: true`. It must also:
+
+- be `tap`;
+- have a `preview(ctx, input)` that works out what would go out (address, subject, text) and sends and writes nothing. `previewOf(cmd, input, ctx)` in `execute.ts` runs it behind the same gate and input check as `execute`.
+
+`registry.test.ts` holds every `sends` command to this. `sends.test.ts` runs each preview with every sender replaced by a spy and fails if anything is sent or written. A new `sends` command must add its sample there.
+
+Two rules keep a send from happening twice:
+
+- When the message has left but the record of it failed, the answer is still ok, and says so (`unlogged`, `unmarked`). Answering `failed` would invite a second send.
+- Work for after the answer (the client's message, a stock reservation) goes through `ctx.after(...)`, not the screen's own `after()`. That way the assistant does it too. `fakeCtx` keeps it in `deferred`; a test runs it with `await f.later()`.
+
+## Messages with values
+
+`invalid` and `conflict` both take `vars`: the message stays a French template ("{who} vient de modifier ce devis…") and the screen translates it before filling it. Helpers in `lib/` that speak through a `t` (`parseLines`, `refusal`) are run through `said()` in `said.ts`, which keeps the template and the values apart. `refusedBy(error)` turns a database refusal (quotes, orders, payments) into `invalid`, or into `failed` when there is nothing the person can do.
+
 ## Moving a screen action onto a command
 
 1. Write the command's tests first in `lib/admin/commands/<domain>/<name>.test.ts`, with `fakeCtx` from `tests/commands/fakeCtx.ts`: refused, malformed, invalid, conflict, failed, ok, and confirm where it applies.
@@ -62,7 +80,7 @@ A command never redirects and never throws for a case the caller must handle. It
 - Preview and run build the draft with the same function, and a test proves that what the preview priced is what the run sends (`prices/prices.test.ts`).
 - A message with a value in it stays a French template with `vars` (`"Le tarif « {field} »…"`), so the screen can translate it before filling it.
 
-Worked examples: `catalogue/` (product page, photo sheet, starter catalogue), `shop/` (Réglages boutique: every field optional, so the assistant sends only what changes), `studio/` (queue a picture; the screen action starts it with `after()`), `prices/` (price editor, `boutique/prix/actions.ts`) and `promotions/` (`boutique/promotions/actions.ts`, whose screen takes its language as an argument: `promotions/words.ts` gives the English).
+Worked examples: `requests/` (request page: notes, calls, e-mail and WhatsApp replies, status and owner, the AI draft, a request written down by hand), `quotes/` (draft saved by itself with `version`, e-mail with the PDF, accept, decline, revise), `clients/`, `leads/`, `catalogue/` (product page, photo sheet, starter catalogue), `shop/` (Réglages boutique: every field optional, so the assistant sends only what changes), `studio/` (queue a picture; the screen action starts it with `after()`), `prices/` (price editor, `boutique/prix/actions.ts`) and `promotions/` (`boutique/promotions/actions.ts`, whose screen takes its language as an argument: `promotions/words.ts` gives the English).
 
 ## What stays a screen action
 

@@ -1,28 +1,24 @@
 "use server";
 import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
-import { revalidatePath } from "next/cache";
-import { z } from "zod";
-import type { DraftReply } from "@/components/admin/ui/useDraftSave";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
+import type { DraftReply } from "@/components/admin/ui/useDraftSave";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { execute } from "@/lib/admin/commands/execute";
+import { createQuote } from "@/lib/admin/commands/quotes/createQuote";
+import { acceptQuote as acceptCmd, declineQuote as declineCmd, reviseQuote as reviseCmd } from "@/lib/admin/commands/quotes/decideQuote";
+import { saveQuoteDraft } from "@/lib/admin/commands/quotes/saveQuoteDraft";
+import { emailQuote as emailCmd, markQuoteSent } from "@/lib/admin/commands/quotes/sendQuote";
+import type { Outcome } from "@/lib/admin/commands/types";
 import { requireCan } from "@/lib/auth/session";
-import { getBusiness } from "@/lib/businessFacts";
-import { emailSender } from "@/lib/integrations/email";
-import type { MirrorSpec } from "@/lib/mirror";
-import { formatMAD } from "@/lib/money";
-import { designRows } from "@/lib/requests/design";
-import { textToHtml } from "@/lib/requests/templates";
-import { type Channel, CHANNEL, refusal } from "@/lib/quotes/labels";
-import { quoteLines } from "@/lib/quotes/fromDesign";
-import { sentDesign } from "@/lib/requests/sentDesign";
-import { type QuoteSums, designLine, parseLines, quoteSums } from "@/lib/quotes/lines";
+import type { Channel } from "@/lib/quotes/labels";
+import type { LineInput, QuoteSums } from "@/lib/quotes/lines";
 import { supabaseServer } from "@/lib/supabase/server";
-import { type Measure, measureLines } from "@/lib/visits/plan";
-import { logEmail } from "@/lib/server/privileged/serviceLog";
-import { sendStageUpdate } from "@/lib/track/send";
-import { quoteFile } from "./pdf";
-import { reserveByNumber } from "@/lib/server/privileged/stock";
+
+/*
+ * The quote pages' actions: each reads its form and runs a command from lib/admin/commands/quotes
+ * (CON-330), the same code the assistant runs. Messages are said in the person's language.
+ */
 
 export type ActState = { seq: number; ok?: string; error?: string };
 
@@ -30,79 +26,33 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
 const seqOf = (f: FormData) => Number(f.get("seq") ?? 0) + 1;
 const int = (v: unknown) => (typeof v === "string" && /^\d{1,9}$/.test(v) ? Number(v) : null);
+const GONE = fr("Ce devis n'existe plus.");
 
-/** the quote as RLS lets this person see it; ids from forms are never trusted alone */
-async function load(id: unknown) {
-  if (typeof id !== "string" || !UUID.test(id)) return null;
-  const sb = await supabaseServer();
-  const { data } = await sb.from("quotes").select("id, number, status, version, updated_by, request_id, client_id, requests(number)").eq("id", id).maybeSingle();
-  return data ? { sb, q: data } : null;
-}
-
-const refresh = (q: { number: string; requests?: { number: string } | null; client_id: string }) => {
-  revalidatePath(`/admin/quotes/${q.number}`);
-  revalidatePath("/admin/quotes");
-  if (q.requests?.number) revalidatePath(`/admin/requests/${q.requests.number}`);
-  revalidatePath(`/admin/clients/${q.client_id}`);
-  revalidatePath("/admin/requests");
-  revalidatePath("/admin");
-};
-
-/** "stale" names who saved in between, when we can tell */
-async function why(sb: Awaited<ReturnType<typeof supabaseServer>>, e: { message?: string; code?: string; details?: string }, quoteId: string) {
-  if (e.message === "stale") {
-    const { data: q } = await sb.from("quotes").select("updated_by").eq("id", quoteId).maybeSingle();
-    const { data: p } = q?.updated_by ? await sb.from("profiles").select("full_name").eq("id", q.updated_by).maybeSingle() : { data: null };
-    const who = p?.full_name;
-    const t = await adminT();
-    if (who) return t("{who} vient de modifier ce devis. Rechargez la page, puis refaites votre changement.", { who });
-  }
-  return refusal(e, formatMAD, e.details, await adminT());
+/** an outcome that is not ok, in the person's language; `stale` names an old page */
+async function say(o: Exclude<Outcome<unknown>, { ok: true }>, stale = GONE): Promise<string> {
+  const t = await adminT();
+  if ("refused" in o) return t(o.refused === "login" ? "Session expirée. Reconnectez-vous." : "Vous n’avez pas accès à cette action.");
+  if ("malformed" in o) return t(stale);
+  if ("invalid" in o) return t(o.invalid, o.vars);
+  if ("conflict" in o) return t(o.conflict, o.vars);
+  if ("failed" in o) return t(o.failed);
+  return t("Confirmation nécessaire.");
 }
 
 /** a new draft from a request (its design becomes the first line) or from a client's card */
 export async function newQuote(f: FormData): Promise<void> {
   await requireCan("sales.write");
-  const sb = await supabaseServer();
   const request = String(f.get("request") ?? ""), client = String(f.get("client") ?? "");
-  let lines: unknown[] = [];
-  let back = `/admin/clients/${client}`;
-  if (UUID.test(request)) {
-    const { data: r } = await sb.from("requests").select("number, design, design_id, design_version").eq("id", request).maybeSingle();
-    if (!r) redirect("/admin/requests");
-    back = `/admin/requests/${r.number}`;
-    const d = r.design as { v: number; spec?: MirrorSpec } | null;
-    // what the client designed, each piece on its line; a request from before CON-21 holds one mirror
-    const wall = await sentDesign(sb, r);
-    if (wall) lines = quoteLines(wall);
-    else if (d?.spec) lines = [designLine(designRows(d.spec), d, d.spec.qty)];
-    else {
-      // no design: the sizes taken on the wall at the last measure visit, each with its price to set
-      const { data: v } = await sb.from("appointments").select("measures").eq("request_id", request).eq("kind", "measure").eq("status", "done")
-        .not("measures", "is", null).order("done_at", { ascending: false }).limit(1).maybeSingle();
-      if (Array.isArray(v?.measures)) lines = measureLines(v.measures as Measure[]);
-    }
-  } else if (!UUID.test(client)) redirect("/admin/clients");
-  const { data: number, error } = await sb.rpc("create_quote", {
-    p_client: UUID.test(client) ? client : null as unknown as string,
-    p_request: UUID.test(request) ? request : null as unknown as string,
-    p_lines: lines as never,
-  });
-  if (error || !number) redirect(`${back}?erreur=devis`);
-  revalidatePath("/admin/quotes");
-  redirect(`/admin/quotes/${number}`);
+  if (!UUID.test(request) && !UUID.test(client)) redirect("/admin/clients");
+  const o = await execute(createQuote, { requestId: UUID.test(request) ? request : undefined, clientId: UUID.test(client) ? client : undefined }, await commandCtx());
+  if (o.ok) redirect(`/admin/quotes/${o.value.number}`);
+  if (!UUID.test(request)) redirect(`/admin/clients/${client}?erreur=devis`);
+  // back to the request the button was on, when it still exists
+  const { data: r } = await (await supabaseServer()).from("requests").select("number").eq("id", request).maybeSingle();
+  redirect(r ? `/admin/requests/${r.number}?erreur=devis` : "/admin/requests");
 }
 
-const draftInput = z.object({
-  id: z.string().regex(UUID),
-  version: z.number().int().nonnegative(),
-  lines: z.string().max(400_000),
-  valid_until: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
-  lead_time: z.string().max(80),
-  deposit_pct: z.number().int().min(0).max(100),
-  note: z.string().max(2000),
-});
-export type QuoteDraft = Omit<z.infer<typeof draftInput>, "id" | "version">;
+export type QuoteDraft = { lines: string; valid_until: string; lead_time: string; deposit_pct: number; note: string };
 
 /**
  * The draft as it stands, saved by itself while it is written (spec D8). `version` is the one the
@@ -111,104 +61,73 @@ export type QuoteDraft = Omit<z.infer<typeof draftInput>, "id" | "version">;
 export async function saveDraft(id: string, version: number, draft: QuoteDraft): Promise<DraftReply<QuoteSums>> {
   await requireCan("sales.write");
   const t = await adminT();
-  const input = draftInput.safeParse({ ...draft, id, version });
-  if (!input.success) {
-    const field = input.error.issues[0]?.path[0];
-    return { error: field === "valid_until" ? t("La date de validité n'est pas une date.") : field === "deposit_pct" ? t("L'acompte est un pourcentage de 0 à 100.") : t("Le changement n'a pas été enregistré. Réessayez.") };
+  let lines: LineInput[];
+  try {
+    lines = JSON.parse(String(draft?.lines ?? ""));
+  } catch {
+    return { error: t("Les lignes n'ont pas pu être lues. Rechargez la page.") };
   }
-  const d = input.data;
-  const x = await load(d.id);
-  if (!x) return { error: t("Ce devis n'existe plus.") };
-  const parsed = parseLines(d.lines, t);
-  if ("error" in parsed) return { error: parsed.error, line: parsed.line };
-  const { data, error } = await x.sb.rpc("save_quote", {
-    p_id: x.q.id, p_version: d.version,
-    p: { lines: parsed.lines, valid_until: d.valid_until, lead_time: d.lead_time.trim(), deposit_pct: d.deposit_pct, note: d.note.trim() } as never,
-  });
-  if (error?.message === "stale" || error?.message === "not_draft") return { conflict: await why(x.sb, error, x.q.id) };
-  if (error || data === null) return { error: await why(x.sb, error ?? {}, x.q.id) };
-  refresh(x.q);
-  return { ok: quoteSums(parsed.lines, d.deposit_pct), version: data };
+  const o = await execute(saveQuoteDraft, {
+    id, version, lines, validUntil: draft?.valid_until, leadTime: draft?.lead_time, depositPct: draft?.deposit_pct, note: draft?.note,
+  }, await commandCtx());
+  if (o.ok) return { ok: o.value.sums, version: o.value.version };
+  if ("malformed" in o) {
+    const field = o.malformed[0]?.split(/[.:]/)[0];
+    return { error: field === "validUntil" ? t("La date de validité n'est pas une date.") : field === "depositPct" ? t("L'acompte est un pourcentage de 0 à 100.") : field === "lines" ? t("Les lignes n'ont pas pu être lues. Rechargez la page.") : t("Le changement n'a pas été enregistré. Réessayez.") };
+  }
+  if ("conflict" in o) return { conflict: t(o.conflict, o.vars) };
+  if ("invalid" in o) {
+    const at = Object.keys(o.fields ?? {})[0]?.match(/^lines\.(\d+)$/);
+    return { error: t(o.invalid, o.vars), ...(at ? { line: Number(at[1]) } : {}) };
+  }
+  return { error: await say(o) };
 }
 
 /** WhatsApp, the mail app or by hand: the tap that sends it marks it sent */
 export async function markSent(id: string, version: number, channel: Channel): Promise<{ error?: string }> {
   await requireCan("sales.write");
-  if (!(channel in CHANNEL)) return { error: fr("Moyen d'envoi inconnu.") };
-  const x = await load(id);
-  if (!x) return { error: fr("Ce devis n'existe plus.") };
-  const { error } = await x.sb.rpc("send_quote", { p_id: x.q.id, p_version: version, p_channel: channel });
-  if (error) return { error: await why(x.sb, error, x.q.id) };
-  refresh(x.q);
-  return {};
+  const o = await execute(markQuoteSent, { id, version, channel }, await commandCtx());
+  if (o.ok) return {};
+  if ("malformed" in o && o.malformed.some((m) => m.startsWith("channel"))) return { error: (await adminT())(fr("Moyen d'envoi inconnu.")) };
+  return { error: await say(o) };
 }
 
 /** sent from the admin through Resend, then marked sent */
 export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
-  const me = await requireCan("sales.write");
+  await requireCan("sales.write");
   const seq = seqOf(f);
-  const x = await load(f.get("id"));
-  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
   const version = int(f.get("version"));
   if (version === null) return { seq, error: fr("Rechargez la page.") };
-  const { data: c } = await x.sb.from("clients").select("email").eq("id", x.q.client_id).maybeSingle();
-  const to = c?.email;
-  if (!to) return { seq, error: fr("Ce client n'a pas d'e-mail.") };
-  const subject = text(f, "subject", 200), body = text(f, "body", 8000);
-  if (!subject || !body) return { seq, error: fr("Écrivez un objet et un message.") };
-  if (x.q.status !== "draft" && x.q.status !== "sent") return { seq, error: refusal({ message: "not_draft" }, formatMAD) };
-  const sender = emailSender();
-  if (!sender) return { seq, error: fr("Les e-mails ne sont pas encore branchés sur ce site.") };
-  try {
-    const [{ email: replyTo }, pdf] = await Promise.all([getBusiness(), quoteFile(x.sb, { id: x.q.id })]);
-    if (!pdf) return { seq, error: fr("Le PDF du devis n'a pas pu être fait. Réessayez.") };
-    const { id } = await sender.send({ to, subject, text: body, html: textToHtml(body), replyTo, attachments: [{ filename: pdf.name, content: pdf.data }] });
-    await logEmail({ kind: "quote", ok: true, external_id: id, detail: { quote: x.q.number, by: me.id } });
-  } catch (e) {
-    await logEmail({ kind: "quote", ok: false, detail: { quote: x.q.number, message: String(e).slice(0, 500) } });
-    return { seq, error: fr("L'e-mail n'est pas parti. Le détail est dans Réglages, Services externes.") };
-  }
-  const { error } = await x.sb.rpc("send_quote", { p_id: x.q.id, p_version: version, p_channel: "email" });
+  const o = await execute(emailCmd, { id: f.get("id"), version, subject: text(f, "subject", 200), body: text(f, "body", 8000) }, await commandCtx());
+  if (!o.ok) return { seq, error: await say(o) };
   const t = await adminT();
-  if (error) return { seq, error: t("L'e-mail est parti, mais le devis n'a pas été marqué envoyé : {why}", { why: await why(x.sb, error, x.q.id) }) };
-  refresh(x.q);
-  return { seq, ok: t("Devis envoyé à {to}.", { to }) };
-
+  if (o.value.unmarked) return { seq, error: t("L'e-mail est parti, mais le devis n'a pas été marqué envoyé : {why}", { why: t(o.value.unmarked.text, o.value.unmarked.vars) }) };
+  return { seq, ok: t("Devis envoyé à {to}.", { to: o.value.to }) };
 }
 
 export async function reviseQuote(f: FormData): Promise<void> {
   await requireCan("sales.write");
-  const x = await load(f.get("id"));
-  if (!x) redirect("/admin/quotes");
-  const { data: number, error } = await x.sb.rpc("revise_quote", { p_id: x.q.id });
-  if (error || !number) redirect(`/admin/quotes/${x.q.number}?erreur=version`);
-  refresh(x.q);
-  redirect(`/admin/quotes/${number}`);
+  const id = f.get("id");
+  const o = await execute(reviseCmd, { id }, await commandCtx());
+  if (o.ok) redirect(`/admin/quotes/${o.value.number}`);
+  if ("malformed" in o || ("conflict" in o && o.conflict === GONE)) redirect("/admin/quotes");
+  const { data: q } = await (await supabaseServer()).from("quotes").select("number").eq("id", String(id)).maybeSingle();
+  redirect(q ? `/admin/quotes/${q.number}?erreur=version` : "/admin/quotes");
 }
 
 export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
-  const x = await load(f.get("id"));
-  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
   const version = int(f.get("version"));
   if (version === null) return { seq, error: fr("Rechargez la page.") };
-  const { data: number, error } = await x.sb.rpc("accept_quote", { p_id: x.q.id, p_version: version });
-  if (error || !number) return { seq, error: error ? await why(x.sb, error, x.q.id) : fr("La commande n'a pas été créée. Réessayez.") };
-  refresh(x.q);
-  revalidatePath("/admin/orders");
-  after(() => sendStageUpdate(number, "confirmed"));
-  after(() => reserveByNumber(number));
-  redirect(`/admin/orders/${number}`);
+  const o = await execute(acceptCmd, { id: f.get("id"), version }, await commandCtx());
+  if (!o.ok) return { seq, error: await say(o) };
+  redirect(`/admin/orders/${o.value.order}`);
 }
 
 export async function declineQuote(_: ActState, f: FormData): Promise<ActState> {
   await requireCan("sales.write");
   const seq = seqOf(f);
-  const x = await load(f.get("id"));
-  if (!x) return { seq, error: fr("Ce devis n'existe plus.") };
-  const { error } = await x.sb.rpc("decline_quote", { p_id: x.q.id, p_reason: text(f, "reason", 500) });
-  if (error) return { seq, error: await why(x.sb, error, x.q.id) };
-  refresh(x.q);
-  return { seq, ok: fr("Devis classé refusé.") };
+  const o = await execute(declineCmd, { id: f.get("id"), reason: text(f, "reason", 500) }, await commandCtx());
+  return o.ok ? { seq, ok: fr("Devis classé refusé.") } : { seq, error: await say(o) };
 }
