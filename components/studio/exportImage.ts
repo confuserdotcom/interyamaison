@@ -4,7 +4,7 @@ import type { RootState } from "@react-three/fiber";
 import { BloomEffect, EffectComposer, EffectPass, LUT3DEffect, LookupTexture, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 import * as THREE from "three";
-import { exportSize, jitter } from "@/lib/exportSize";
+import { anotherFrame, exportSize, jitter } from "@/lib/exportSize";
 import { lutData } from "@/lib/grade";
 import { applyFrame, plain } from "./frameView";
 import { type PhotoTiming, lightPhoto } from "./lightPhoto";
@@ -36,7 +36,7 @@ const frames = (n: number) => new Promise<void>((done) => {
  * put back, then the normal view is drawn again before the browser shows
  * anything, so the screen never flickers.
  */
-function render(state: RootState, retry: number, look: Look, photo?: THREE.Texture) {
+function render(state: RootState, retry: number, look: Look, photo?: THREE.Texture, slow = false) {
   const { gl } = state;
   // with a photo, its light goes through the same chain once: its edges and its shade are already in it
   const shown = photo ? picture(photo) : null;
@@ -56,7 +56,8 @@ function render(state: RootState, retry: number, look: Look, photo?: THREE.Textu
     if (!shown) {
       const ao = new N8AOPostPass(scene, camera, width, height);
       Object.assign(ao.configuration, { ...POST.ao, color: new THREE.Color(POST.ao.color) });
-      ao.setQualityMode("High");
+      // a device too slow for the photo gets a lighter shade pass: same picture size, seconds saved (CON-307)
+      ao.setQualityMode(slow ? "Low" : "High");
       composer.addPass(ao);
     }
     lut = new LookupTexture(lutData(look.grade), 16);
@@ -72,14 +73,22 @@ function render(state: RootState, retry: number, look: Look, photo?: THREE.Textu
     const nudges: [number, number][] = shown ? [[0, 0]] : jitter();
     // the photo has no controls over it: the plain lens, not the phone's framing above them
     plain(camera);
-    for (const [jx, jy] of nudges) {
+    // as many nudged frames as fit in the time budget: all of them on a graphics card, one where 3D
+    // is drawn in software (CON-307). The first is drawn unnudged, so one frame alone sits in place.
+    const t0 = performance.now();
+    let n = 0;
+    do {
+      const [jx, jy] = n === 0 ? [0, 0] : nudges[n];
       camera.setViewOffset(width, height, jx, jy, width, height);
       composer.render();
       ctx.readPixels(0, 0, width, height, ctx.RGBA, ctx.UNSIGNED_BYTE, buf);
       for (let i = 0; i < buf.length; i++) sum[i] += buf[i];
-    }
+      n++;
+    } while (anotherFrame(n, performance.now() - t0, nudges.length));
     if (ctx.isContextLost()) throw new Error("context lost");
-    return { width, height, sum, n: nudges.length };
+    // for the browser test: how many frames the picture averages, and how long they took
+    (window as unknown as { __studioFrames?: { n: number; ms: number } }).__studioFrames = { n, ms: Math.round(performance.now() - t0) };
+    return { width, height, sum, n };
   } finally {
     camera.clearViewOffset();
     applyFrame(camera, state.size.width, state.size.height);
@@ -226,21 +235,31 @@ function drawStrip(g: CanvasRenderingContext2D, top: number, width: number, plan
  * sharper reflection, glow on) and back.
  */
 export async function capture(get: () => RootState, setHigh: (on: boolean) => void, strip: Strip | null, look: Look): Promise<Blob> {
+  const t0 = performance.now();
   const lit = await photo(get, look);
+  // for the browser test: where the time goes (CON-307)
+  const note = window as unknown as { __studioExportMs?: Record<string, number> };
+  note.__studioExportMs = { photo: Math.round(performance.now() - t0) };
   if (lit) return encode(lit, strip);
+  const failed = (window as unknown as { __studioPhoto?: { failed?: string } }).__studioPhoto?.failed ?? "";
+  const slow = /too slow/.test(failed);
   setHigh(true);
   let shot: ReturnType<typeof render> | null = null;
   try {
     // let the sharper shadows and reflection take effect
     await frames(4);
     for (let retry = 0; retry < 3 && !shot; retry++) {
-      try { shot = render(get(), retry, look); } catch (e) { if (retry === 2) throw e; await frames(2); }
+      try { shot = render(get(), retry, look, undefined, slow); } catch (e) { if (retry === 2) throw e; await frames(2); }
     }
   } finally {
     setHigh(false);
   }
   if (!shot) throw new Error("export failed");
-  return encode(shot, strip);
+  note.__studioExportMs.plain = Math.round(performance.now() - t0) - note.__studioExportMs.photo;
+  const t1 = performance.now();
+  const blob = await encode(shot, strip);
+  note.__studioExportMs.encode = Math.round(performance.now() - t1);
+  return blob;
 }
 
 /** averages the drawn frames and writes the JPEG, with the cream strip when asked */
@@ -250,13 +269,16 @@ async function encode({ width, height, sum, n }: ReturnType<typeof render>, stri
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height + stripH;
-  const g = canvas.getContext("2d")!;
+  // a canvas kept in memory, not on the graphics card: it is written once and encoded, and where 3D is
+  // drawn in software a card-backed canvas took seconds to do that (CON-307)
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
   const img = g.createImageData(width, height);
   // average the frames, and turn WebGL's bottom-up rows the right way up
   const row = width * 4;
   for (let y = 0; y < height; y++) {
     const from = (height - 1 - y) * row, to = y * row;
-    for (let i = 0; i < row; i++) img.data[to + i] = (sum[from + i] + (n >> 1)) / n;
+    if (n === 1) img.data.set(sum.subarray(from, from + row), to);
+    else for (let i = 0; i < row; i++) img.data[to + i] = (sum[from + i] + (n >> 1)) / n;
   }
   for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
   g.putImageData(img, 0, 0);
