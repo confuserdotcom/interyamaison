@@ -1,5 +1,6 @@
 "use client";
 
+import { Ruler, Sun, UserRound } from "lucide-react";
 import { type Locale, dicts } from "@/lib/site";
 import { type MomentId, MOMENTS, hourOf, momentOf } from "@/lib/daylight";
 import { Toggle } from "./controls";
@@ -38,14 +39,16 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
         {/* the time of day: the sun through the window, then the lamps and the LEDs */}
         <label className="chip chip-select">
           <span>
-            {s.light}
+            <Sun aria-hidden="true" />
+            {/* on a phone the sun says it: the word stays for screen readers */}
+            <i className="chip-select-word">{s.light}</i>
             <select value={momentOf(view.hour)} onChange={(e) => show({ hour: hourOf(e.target.value as MomentId) })}>
               {MOMENTS.map((m) => <option key={m.id} value={m.id}>{s.moments[m.id]}</option>)}
             </select>
           </span>
         </label>
-        {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />}
-        {!piece && <Toggle on={view.figure} label={s.people.show} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
+        {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} icon={<Ruler aria-hidden="true" />} onChange={(dims) => show({ dims })} />}
+        {!piece && <Toggle on={view.figure} label={s.people.show} icon={<UserRound aria-hidden="true" />} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
       </div>
     </>
   );

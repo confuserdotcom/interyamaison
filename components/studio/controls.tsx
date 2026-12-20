@@ -28,11 +28,16 @@ export function Choice<T extends string>({ name, ids, value, label, swatch, icon
   );
 }
 
-export function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+export function Toggle({ on, label, icon, onChange }: {
+  on: boolean; label: string;
+  /** a small picture before the label (decorative: the label names it) */
+  icon?: ReactNode;
+  onChange: (on: boolean) => void;
+}) {
   return (
     <label className="chip">
       <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
+      <span>{icon}{label}</span>
     </label>
   );
 }
@@ -106,7 +111,9 @@ export function Group({ title, open = false, zoom = false, onZoom, children }: {
  * set in one is never lost; arrows, Home and End move between tabs, as screen readers expect.
  */
 export function Tabs<T extends string>({ label, tabs, value, onPick }: {
-  label: string; tabs: { id: T; title: string; body: ReactNode }[]; value: T; onPick: (id: T) => void;
+  label: string; value: T; onPick: (id: T) => void;
+  /** `icon` is decorative (the title names the tab); the phone shows it above the title */
+  tabs: { id: T; title: string; icon?: ReactNode; body: ReactNode }[];
 }) {
   const go = (i: number) => {
     const t = tabs[(i + tabs.length) % tabs.length];
@@ -129,6 +136,7 @@ export function Tabs<T extends string>({ label, tabs, value, onPick }: {
               go(to);
             }}
           >
+            {t.icon && <span className="tab-icon" aria-hidden="true">{t.icon}</span>}
             <span className="tab-n" aria-hidden="true">{i + 1}</span>{t.title}
           </button>
         ))}

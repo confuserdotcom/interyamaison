@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { BrickWall, Eye, Move, Shapes } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
@@ -164,8 +165,12 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     try { return await shoot(o); } finally { setHeld(null); }
   });
 
+  // the position tab only exists while a piece is placed by hand
+  const shownTab = box || tab !== "position" ? tab : "piece";
+
   return (
-    <div className="studio" data-sheet={sheet}>
+    // data-tab: on a phone the piece types and the list of pieces show only with the steps they serve
+    <div className="studio" data-sheet={sheet} data-tab={shownTab}>
       <div
         className="studio-view" data-lenis-prevent ref={viewRef}
         tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined}
@@ -187,7 +192,7 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
         <h1>{kind === "mirror" ? s.h1 : `${sc.types[kind]} ${lang === "fr" ? "sur mesure" : "made to measure"}`}</h1>
 
         <Tabs
-          label={pl.tabs.label} value={box || tab !== "position" ? tab : "piece"}
+          label={pl.tabs.label} value={shownTab}
           onPick={(t) => {
             setTab(t);
             if (t !== "piece") setClose(false);
@@ -196,10 +201,10 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
             if (sheet === "peek") setSheet("half");
           }}
           tabs={[
-            { id: "piece", title: pl.tabs.piece, body: <PiecePanel lang={lang} st={st} off={off} /> },
-            ...(box ? [{ id: "position" as const, title: pl.tabs.position, body: <PositionPanel lang={lang} st={st} /> }] : []),
-            { id: "wall", title: pl.tabs.wall, body: <WallPanel lang={lang} st={st} /> },
-            { id: "view", title: pl.tabs.view, body: <CameraPanel lang={lang} st={st} /> },
+            { id: "piece", title: pl.tabs.piece, icon: <Shapes />, body: <PiecePanel lang={lang} st={st} off={off} /> },
+            ...(box ? [{ id: "position" as const, title: pl.tabs.position, icon: <Move />, body: <PositionPanel lang={lang} st={st} /> }] : []),
+            { id: "wall", title: pl.tabs.wall, icon: <BrickWall />, body: <WallPanel lang={lang} st={st} /> },
+            { id: "view", title: pl.tabs.view, icon: <Eye />, body: <CameraPanel lang={lang} st={st} /> },
           ]}
         />
       </OrderPanel>
