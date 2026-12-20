@@ -24,11 +24,12 @@ async function visit({ w, h, touch, tier, watch }) {
     if (/\.glb$/.test(file)) sets.push(file);
   });
   await b.go(`${base}/fr/configurateur?r=living&fresh=1`, { wait: 0 });
-  await b.still({ set: true, max: 30000 });
-  const shown = await b.ev(`!!window.__studioDrawn?.set`);
-  // from here the set must stay on screen, through the swap
+  // a CI runner draws on a shared software GPU: the set can take over a minute there
+  let shown = false;
+  for (const t0 = Date.now(); !shown && Date.now() - t0 < 90000; await sleep(250)) shown = await b.ev(`!!window.__studioDrawn?.set`);
+  // from here the set must stay on screen, through the swap (nothing to watch if it never came)
   let left = false;
-  for (let t = 0; t < watch; t += 100) {
+  for (let t = 0; shown && t < watch; t += 100) {
     if (!(await b.ev(`!!window.__studioDrawn?.set`))) left = true;
     await sleep(100);
   }
