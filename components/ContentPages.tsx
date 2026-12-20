@@ -158,12 +158,40 @@ async function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
         </div>
       </Head>
       <Cards h2={c.forH} items={c.for} />
+      <Block>
+        <p><Link className="link link--tap" href={`/${lang}/cliniques`}>{c.clinics}</Link></p>
+      </Block>
       <Cards h2={c.whyH} items={c.why} numbered tint />
       <section className="pg-block" id="devis" aria-labelledby="devis-h">
         <div className="wrap pro-form-wrap">
           <h2 id="devis-h">{f.formH}</h2>
           <p className="lede">{f.formLede}</p>
           <ProForm email={b.email} lang={lang} whatsapp={b.whatsapp} />
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Dental practices and beauty salons (CON-120): the same offer as Professionnels, told for a practice. */
+async function Clinics({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const b = await getBusiness();
+  const c = p.pages.cliniques;
+  const f = proCopy[lang];
+  return (
+    <>
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.bathDouble} lang={lang}>
+        <div className="actions">
+          <Btn href="#devis">{c.ask}</Btn>
+        </div>
+      </Head>
+      <Cards h2={c.forH} items={c.for} />
+      <Cards h2={c.whyH} items={c.why} numbered tint />
+      <section className="pg-block" id="devis" aria-labelledby="devis-h">
+        <div className="wrap pro-form-wrap">
+          <h2 id="devis-h">{f.formH}</h2>
+          <p className="lede">{f.formLede}</p>
+          <ProForm email={b.email} lang={lang} whatsapp={b.whatsapp} business="clinic" />
         </div>
       </section>
     </>
@@ -345,6 +373,7 @@ const bodies: Record<PageId, (props: { p: PagesDict; lang: Locale }) => ReactNod
   atelier: Atelier,
   "sur-mesure": Custom,
   professionnels: Pros,
+  cliniques: Clinics,
   showroom: Showroom,
   faq: Faq,
   livraison: Delivery,
