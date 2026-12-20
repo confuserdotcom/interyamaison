@@ -4,7 +4,7 @@
 //   (npm run catalogue:fixtures -- <batch-folder>)
 //
 // The live catalogue gets its pictures through import-batch.mjs and the admin's approval. The test
-// catalogue in the code (lib/shop/catalog.ts, used when no database is connected, and on the client
+// catalogue in the code (lib/shop/seed.ts, used when no database is connected, and on the client
 // demo) has no admin: this script is its import. It runs the same batch checks against the test
 // products, then for each picture:
 //   - writes it as a JPEG under public/catalog/test-renders/<slug>/<shot>-<hash12>.jpg, the hash of
@@ -29,7 +29,7 @@ const MANIFEST = join(ROOT, "lib", "shop", "testRenders.ts");
 const dir = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (!dir) { console.error("usage: npm run catalogue:fixtures -- <batch-folder>"); process.exit(2); }
 
-const { SEED_PRODUCTS } = await import("@/lib/shop/catalog");
+const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
 const { approvedImage } = await import("@/lib/admin/photoApprove");
 const { TEST_RENDERS } = await import("@/lib/shop/testRenders");
 

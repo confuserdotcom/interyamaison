@@ -3,13 +3,13 @@ import { Hash, Phone } from "lucide-react";
 import { useActionState } from "react";
 import { FieldBox } from "@/components/request/RequestFields";
 import { type FindState, findOrder } from "@/app/[lang]/commande/retrouver/actions";
-import { shopCopy } from "@/lib/shop/copy";
+import { findWords } from "@/lib/shop/copy/find";
 import type { Locale } from "@/lib/site";
 import { WaLinked } from "./CartView";
 
 /** a client who lost the link: the number and the phone open the order again (CON-297) */
 export function FindOrder({ lang, whatsapp }: { lang: Locale; whatsapp: string | null }) {
-  const c = shopCopy[lang].find;
+  const c = findWords[lang];
   const [state, act, busy] = useActionState<FindState, FormData>(findOrder, null);
   return (
     <form action={act} className="contact-form" data-find-order key={state ? `${state.ref}|${state.phone}` : "new"}>

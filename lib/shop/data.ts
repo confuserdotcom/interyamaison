@@ -1,7 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
-import { type Product, SEED_PRODUCTS } from "./catalog";
+import { type Product } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { promotionsByCode } from "@/lib/server/privileged/promotions";
 import { withPlaceholder } from "./images";
 import { cleanOff } from "./options";

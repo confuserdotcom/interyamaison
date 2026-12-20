@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, SEED_PRODUCTS } from "./shop/catalog";
+import { CATEGORIES } from "./shop/catalog";
+import { SEED_PRODUCTS } from "./shop/seed";
 import { mad as madRaw } from "./shop/money";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { Promotion } from "./shop/promotions";

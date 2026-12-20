@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { DEFAULT_RATES } from "./pricing";
 import { type PromoForm, TURN_WINDOW_MS, WARN_PERCENT, parsePromoForm, previewPromo, promoStatus, splitByStatus, turnedSince } from "./promoAdmin";
 import type { Promotion } from "./promotions";

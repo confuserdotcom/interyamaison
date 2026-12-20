@@ -8,7 +8,9 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
-import { shopCopy } from "@/lib/shop/copy";
+import { cartWords } from "@/lib/shop/copy/cart";
+import { checkoutWords } from "@/lib/shop/copy/checkout";
+import { payWords } from "@/lib/shop/copy/pay";
 import { PayGuide } from "./PayGuide";
 import { deliveryFor } from "@/lib/shop/delivery";
 import { allowedPayments, totals } from "@/lib/shop/order";
@@ -44,7 +46,7 @@ const readKept = () => { try { return localStorage.getItem(RETURNING); } catch {
  * from useLivePrices and totals(), never computed here.
  */
 export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null }) {
-  const t = shopCopy[lang];
+  const t = { cart: cartWords[lang], checkout: checkoutWords[lang], pay: payWords[lang] };
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
   const lines = useLivePrices(useCart(), products, s.rates, lang);
@@ -217,7 +219,7 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
   onStart: () => void; onPhone: (phone: string, name: string) => void; notYou: () => void;
   middle: React.ReactNode; aside: React.ReactNode; bar: React.ReactNode;
 }) {
-  const c = shopCopy[lang].checkout;
+  const c = checkoutWords[lang];
   const [v, setV] = useState<Values>(initial);
   const [seen, setSeen] = useState<Partial<Record<ContactField, true>>>({});
   const savedPhone = useRef("");
@@ -292,7 +294,7 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
  * card, then the confirmation. Without a card there is no payment page, so no such step.
  */
 function Steps({ lang, card }: { lang: Locale; card: boolean }) {
-  const c = shopCopy[lang].checkout.steps;
+  const c = checkoutWords[lang].steps;
   const steps = card ? [c.here, c.card, c.done] : [c.here, c.done];
   return (
     <ol className="co-steps" aria-label={c.label} data-steps={steps.length}>
@@ -326,7 +328,7 @@ function CardMarks({ label }: { label: string }) {
 
 /** a real person nearby: the atelier's WhatsApp and phone, next to the send button */
 function Help({ lang, whatsapp, phone }: { lang: Locale; whatsapp: string | null; phone: string | null }) {
-  const c = shopCopy[lang].checkout;
+  const c = checkoutWords[lang];
   if (!whatsapp && !phone) return null;
   return (
     <div className="co-help">

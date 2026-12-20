@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fromQuery } from "@/lib/mirror";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { pieceFromQuery } from "./pieces";
 import { DEFAULT_RATES, matchVariant, mirrorEstimate, pieceEstimate, priceFor, studioQuery, variantSize } from "./pricing";
 import type { PieceKind } from "./pieces";

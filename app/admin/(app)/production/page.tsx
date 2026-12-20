@@ -9,7 +9,7 @@ import { requireCan } from "@/lib/auth/session";
 import {
   type BoardRow, type Kind, type PieceLine, STAGES, groupWork, kindOf, legacyProductionQuery, productionView, selectWork, stageOf, toWork, workTotals,
 } from "@/lib/production/view";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
 import { BoardBulk, type MovableCard } from "./BoardBulk";

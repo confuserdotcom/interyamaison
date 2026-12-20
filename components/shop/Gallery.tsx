@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pic } from "@/components/site/Pic";
 import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
-import { shopCopy } from "@/lib/shop/copy";
+import { productWords } from "@/lib/shop/copy/product";
 import { PLACEHOLDER, galleryFor, isIllustration, keepView } from "@/lib/shop/images";
 import type { Configuration } from "@/lib/shop/rules";
 import type { Locale } from "@/lib/site";
@@ -29,7 +29,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  * already holds the right pictures.
  */
 export function Gallery({ images: all, lang, opening, studio: openingStudio }: { images: Img[]; lang: Locale; opening: Configuration; studio: string | null }) {
-  const t = shopCopy[lang].product;
+  const t = productWords[lang];
   const [config, setConfig] = useState<ConfigDetail>({ configuration: opening, studio: openingStudio });
   // nothing of this choice at all: the placeholder, and the caption offers the 3D studio
   const { images, exact } = useMemo(() => {

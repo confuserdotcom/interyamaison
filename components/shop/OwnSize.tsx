@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Box } from "lucide-react";
 import { useId, useState } from "react";
 import type { Choices } from "@/lib/shop/choices";
-import { shopCopy } from "@/lib/shop/copy";
+import { productWords } from "@/lib/shop/copy/product";
 import { mad } from "@/lib/shop/money";
 import { ownSize, ownSizeLimits } from "@/lib/shop/ownSize";
 import type { Priced, Rates } from "@/lib/shop/pricing";
@@ -12,7 +12,7 @@ import { useDeal } from "./Deal";
 
 /** "Other dimensions" (CON-295): the client types a size, sees its price, and goes on in the 3D studio */
 export function OwnSize({ p, lang, rates, chosen }: { p: Priced; lang: Locale; rates: Rates; chosen: { variant: string; finish?: string; choices?: Choices; qty?: number } }) {
-  const t = shopCopy[lang].product.own;
+  const t = productWords[lang].own;
   const deal = useDeal();
   const id = useId();
   const [w, setW] = useState("");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseProduct, toValues } from "@/lib/admin/productForm";
-import { type Product, SEED_PRODUCTS } from "./catalog";
+import { type Product } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { checkOptions, choiceLabels, choicesDelta, defaultChoices, resolveChoices, sameChoices, unseenInStudio } from "./choices";
 import { type CartLine, priceLine } from "./order";
 import { priceFor, priced, studioQuery } from "./pricing";

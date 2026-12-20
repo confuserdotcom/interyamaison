@@ -4,7 +4,8 @@ import { Bath, BedDouble, Briefcase, Coffee, DoorOpen, Expand, Flame, type Lucid
 import { useState } from "react";
 import { track } from "@vercel/analytics";
 import type { CategoryId } from "@/lib/shop/catalog";
-import { shopCopy } from "@/lib/shop/copy";
+import { guideWords } from "@/lib/shop/copy/guide";
+import { shopWords } from "@/lib/shop/copy/shop";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import type { Locale } from "@/lib/site";
@@ -38,7 +39,7 @@ export function score(it: GuideItem, room: string, mood: string, budget: number)
 }
 
 export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]; rooms: [string, string][] }) {
-  const t = shopCopy[lang].guide;
+  const t = guideWords[lang];
   const [step, setStep] = useState(0);
   const [room, setRoom] = useState("");
   const [mood, setMood] = useState("");
@@ -80,13 +81,13 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
                   <Pic src={p.image} alt="" w={600} h={750} sizes="(min-width:1025px) 30vw, 50vw" />
                 </span>
                 <h3 className="pcard-name">{p.name}</h3>
-                <span className="pcard-meta">{p.kind} · <PhasedPrice prices={p.prices} lang={lang} from={p.sizes > 1 ? shopCopy[lang].shop.from : undefined} /></span>
+                <span className="pcard-meta">{p.kind} · <PhasedPrice prices={p.prices} lang={lang} from={p.sizes > 1 ? shopWords[lang].from : undefined} /></span>
               </Link>
             ))}
           </div>
           <div className="row-links">
             <Btn variant="secondary" onClick={() => setStep(0)}>{t.restart}</Btn>
-            <Btn variant="text" href={`/${lang}/creer`}>{shopCopy[lang].shop.customCta}</Btn>
+            <Btn variant="text" href={`/${lang}/creer`}>{shopWords[lang].customCta}</Btn>
           </div>
           <p className="note">{t.ask}</p>
         </div>

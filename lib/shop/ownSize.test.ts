@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fromQuery } from "../mirror";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { ownSize, ownSizeLimits } from "./ownSize";
 import { pieceFromQuery } from "./pieces";
 import { DEFAULT_RATES, priceFor } from "./pricing";

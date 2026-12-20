@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { phasedPrices } from "./phased";
 import { priceInPhase } from "./phasePrice";
 import { lowestPrice, priceFor, priced } from "./pricing";

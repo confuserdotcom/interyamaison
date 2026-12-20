@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Pic } from "@/components/site/Pic";
 import type { Img } from "@/lib/shop/catalog";
-import { shopCopy } from "@/lib/shop/copy";
+import { productWords } from "@/lib/shop/copy/product";
 import type { Locale } from "@/lib/site";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,7 +14,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  * arrows and the arrow keys on a computer, pinch to zoom where the browser allows it.
  */
 export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang: Locale; index: number | null; onClose: (at: number) => void }) {
-  const t = shopCopy[lang].product;
+  const t = productWords[lang];
   const box = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLUListElement>(null);
   const opener = useRef<HTMLElement | null>(null);

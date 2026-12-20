@@ -3,7 +3,7 @@ import { CircleAlert, Clock, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Btn } from "@/components/site/Btn";
-import { shopCopy } from "@/lib/shop/copy";
+import { payInfoWords } from "@/lib/shop/copy/payInfo";
 import { mad } from "@/lib/shop/money";
 import { CONFIRM_EVERY_MS, CONFIRM_TRIES, type PayReturn } from "@/lib/shop/payReturn";
 import type { Locale } from "@/lib/site";
@@ -14,7 +14,7 @@ import type { Locale } from "@/lib/site";
  * `retry`: the Pay button again, when the card can still be used.
  */
 export function PayBack({ lang, back, wa, retry }: { lang: Locale; back: PayReturn; wa: string | null; retry: React.ReactNode }) {
-  const t = shopCopy[lang].payInfo.back;
+  const t = payInfoWords[lang].back;
   if (back.kind === "received") {
     return (
       <div className="pay-back pay-back--ok" role="status" data-pay-back="received" data-amount={back.amount}>
@@ -47,7 +47,7 @@ export function PayBack({ lang, back, wa, retry }: { lang: Locale; back: PayRetu
 
 /** asks the server again every few seconds; after about thirty, says it is late and not to pay twice */
 function Confirming({ lang, wa }: { lang: Locale; wa: string | null }) {
-  const t = shopCopy[lang].payInfo.back;
+  const t = payInfoWords[lang].back;
   const router = useRouter();
   const [late, setLate] = useState(false);
   useEffect(() => {
