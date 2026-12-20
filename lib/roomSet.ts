@@ -70,3 +70,17 @@ export function roomSetUrl(room: RoomId, q: Pick<Quality, "setLod">, net?: Netwo
 /** the room's light probe (an equirectangular HDR baked from the mirror's place), or null */
 export const roomProbeUrl = (room: RoomId, style: StyleId = DEFAULT_STYLE) =>
   ROOM_SETS.includes(room) ? at(`${stem(room, style)}-probe.hdr`) : null;
+
+/**
+ * The set sizes a device goes through (CON-355). A phone or tablet opens every room on the lite set,
+ * whatever its step: on a phone line the full set (about 4 MB) kept the furniture back for half a
+ * minute. The full set follows (`then`) only where the step draws it (lib/quality.ts), once the
+ * frame rate has held there with the lite set on screen (REFINE_AFTER_MS). A computer opens on
+ * its step's set at once.
+ */
+export function setSteps(lod: Quality["setLod"], touch: boolean): { first: Quality["setLod"]; then: Quality["setLod"] | null } {
+  return touch && lod === "full" ? { first: "lite", then: "full" } : { first: lod, then: null };
+}
+
+/** how long the lite set must have shown, on a step that draws the full one, before the full one is fetched */
+export const REFINE_AFTER_MS = 4000;
