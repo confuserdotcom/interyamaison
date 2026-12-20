@@ -166,6 +166,13 @@ if (new Date(`${tomorrow}T00:00:00Z`).getUTCDay() === 1) await b.click("[data-we
 check(await b.wait(`[...document.querySelectorAll('[data-day="${tomorrow}"] [data-cal="showroom"]')].some((e) => e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('15 h 00'))`, 8000), `${tag} calendar: tomorrow's showroom appointment at 15 h 00`);
 await b.click(`[data-people-chips] a[href*="qui=${staffId}"]`);
 check(await b.wait(`location.search.includes('qui=${staffId}')`, 8000) && await b.wait(`![...document.querySelectorAll('[data-cal]')].some((e) => e.dataset.cal === "showroom" && e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('00 h 30'))`, 8000), `${tag} calendar: one person's week hides what isn't theirs`);
+// on a Sunday, tomorrow is in next week, so the test went there: one week back is this week again,
+// which has no "this week" link (CON-359). Then one more step back is away from it, as on other days.
+if (new Date(`${tomorrow}T00:00:00Z`).getUTCDay() === 1) {
+  await b.click("[data-week-prev]");
+  check(await b.wait(`!location.search.includes('semaine=') && location.search.includes('qui=${staffId}') && !document.querySelector('[data-week-now]')`, 8000),
+    `${tag} calendar: back on this week, still one person's, no "this week" link`);
+}
 await b.click("[data-week-prev]");
 check(await b.wait(`!!document.querySelector('[data-week-now]')`, 8000), `${tag} calendar: a "this week" link once away from it`);
 await b.click("[data-week-now]");
