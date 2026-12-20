@@ -28,11 +28,19 @@ export function Choice<T extends string>({ name, ids, value, label, swatch, icon
   );
 }
 
-export function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+export function Toggle({ on, label, short, icon, onChange }: {
+  on: boolean; label: string;
+  /** on a phone, over the view: a picture and a shorter word, so the controls fit one row; the full label is still what is read */
+  short?: string; icon?: ReactNode;
+  onChange: (on: boolean) => void;
+}) {
   return (
     <label className="chip">
       <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
+      <span>
+        {icon}
+        {short ? <><i className="t-long">{label}</i><i className="t-short" aria-hidden="true">{short}</i></> : label}
+      </span>
     </label>
   );
 }
@@ -106,7 +114,7 @@ export function Group({ title, open = false, zoom = false, onZoom, children }: {
  * set in one is never lost; arrows, Home and End move between tabs, as screen readers expect.
  */
 export function Tabs<T extends string>({ label, tabs, value, onPick }: {
-  label: string; tabs: { id: T; title: string; body: ReactNode }[]; value: T; onPick: (id: T) => void;
+  label: string; tabs: { id: T; title: string; icon?: ReactNode; body: ReactNode }[]; value: T; onPick: (id: T) => void;
 }) {
   const go = (i: number) => {
     const t = tabs[(i + tabs.length) % tabs.length];
@@ -129,7 +137,7 @@ export function Tabs<T extends string>({ label, tabs, value, onPick }: {
               go(to);
             }}
           >
-            <span className="tab-n" aria-hidden="true">{i + 1}</span>{t.title}
+            {t.icon}<span className="tab-name"><span className="tab-n" aria-hidden="true">{i + 1}</span>{t.title}</span>
           </button>
         ))}
       </div>
