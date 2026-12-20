@@ -296,6 +296,10 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   q = await linkShows((q) => +q.x === 40);
   check(+q.x === 40, `typing 40 cm moves the print there (x ${q.x})`);
+  // the typed move becomes its own undo step 400 ms after it, on a timer (useStudioState). A runner drawing
+  // in software ran that timer late, and the arrows joined the typed step (CON-281). A timer started in the
+  // page now fires after it, however slow the page.
+  await b.ev("new Promise((r) => setTimeout(() => r(true), 450))");
   // arrow keys on the focused 3D view: 1 cm, 10 with Shift
   const y0 = +q.y;
   await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
