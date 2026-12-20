@@ -16,7 +16,9 @@ export function toastSound(type: string): SoundName | null {
  * the kit its sounds from one place, so no page has to think of them:
  * - every new toast (or a toast that changes its message): success, or caution for a refusal;
  * - a switch turned on or off;
- * - a press on a control that is switched off (aria-disabled), which otherwise does nothing.
+ * - a press on a control that is switched off (aria-disabled), which otherwise does nothing;
+ * - a phone alert that arrives while the admin is open: the service worker (public/admin-sw.js)
+ *   tells the open tabs, and only alerts that arrive after the page opened are heard (CON-350).
  * Sheets play their own (Sheet.tsx); the big moments call `play("celebration")` where they happen.
  */
 export function SoundEffects() {
@@ -49,10 +51,17 @@ export function SoundEffects() {
     };
     document.addEventListener("click", onClick, true);
 
+    const sw = typeof navigator !== "undefined" ? navigator.serviceWorker : undefined;
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === "admin-notification") play("notification");
+    };
+    sw?.addEventListener("message", onMessage);
+
     return () => {
       window.removeEventListener("pointerdown", unlock, true);
       window.removeEventListener("keydown", unlock, true);
       document.removeEventListener("click", onClick, true);
+      sw?.removeEventListener("message", onMessage);
       stop();
     };
   }, []);

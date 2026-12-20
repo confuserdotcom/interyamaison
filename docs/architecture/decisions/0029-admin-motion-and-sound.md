@@ -36,7 +36,8 @@ come from a library made by people, not be generated.
 4. **The library is SND, "piano" kit** (snd.dev, sound design by Ayako Taniguchi). Its sounds may
    be used free of charge, commercially or not, and copyright stays with the sound designer. Eight
    sounds are cut from the kit's sprite into `public/admin/sounds/*.mp3` (mono, 96 kb/s, about
-   100 KB together): success, caution, celebration, toggle-on, toggle-off, open, close, disabled.
+   100 KB together): success, caution, celebration, toggle-on, toggle-off, open, close, disabled
+   (a ninth, notification, came with CON-350: see Consequences).
    They are served from the site itself: no outside call.
 5. **When they play** (`lib/admin/sound.ts`, `components/admin/SoundEffects.tsx`):
    - a toast: success, or caution when it is an error or a warning. Failure toasts now use
@@ -58,8 +59,11 @@ come from a library made by people, not be generated.
 
 - The motion spec in `docs/specs/2026-11-18-admin-design.md` points here.
 - A new failure toast must use `toast.error` (the kit's `toast.tsx` says so). Otherwise it plays the success sound.
-- No live notification feed exists yet (the bell opens a sheet that is read when it opens), so the
-  kit's "notification" sound is not used. When live notifications come, cut `notification` from
-  the same sprite (`assets/sounds/sprite/02` in github.com/snd-lib/snd-lib, 11.0 s to 14.0 s).
+- Phone alerts are the live notifications (CON-350, 2026-12-20). When one arrives, the service
+  worker (`public/admin-sw.js`) shows it and also tells every open admin tab, and `SoundEffects`
+  plays the kit's `notification` sound, cut from the same sprite (`assets/sounds/sprite/02` in
+  github.com/snd-lib/snd-lib, 11.0 s to 14.0 s). Only alerts that arrive while a tab is open are
+  heard, never ones from before it opened; the usual rules apply (sounds on, tab shown). It needs
+  phone alerts switched on for that device in Notifications. The set is now nine files, about 140 KB.
 - To change a sound, cut it from the same kit, so the set stays one voice. Measure its level with
   `ffmpeg -af volumedetect` and set its `GAIN` near the others (about -24 dB mean).

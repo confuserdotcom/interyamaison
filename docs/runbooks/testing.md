@@ -106,6 +106,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:quotes-view` | The Quotes list (CON-174): one section per state with its count and total, filters, sort, reload, a client's own quotes, old links; desk in French, phone in English |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
+| `npm run e2e:notification-sound` | A phone alert that arrives while the admin is open plays the soft "notification" sound once (a real push delivered to the service worker through DevTools); a page opened later stays silent; "Sons : Coupés" silences it (CON-350) |
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
 | `npm run e2e:record-layout` | The record page of the admin kit (CON-182) at `/admin/preview/record`, both sizes, fr and en: Tab order, the facts rail staying in view, save and undo, a click right after an undo, refusal, offline. Start the server with `ADMIN_PREVIEW=1`, or the page is a 404 |
 | `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
