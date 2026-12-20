@@ -61,7 +61,9 @@ try {
 
   // from scratch: back to the bare studio, the kept design forgotten
   await b.go(`${root}/fr/configurateur`);
-  await b.wait(note, 6000);
+  // checked, not only awaited: without the note there is nothing to click, and the three checks
+  // below would fail for a reason they do not name (CON-346)
+  check(await b.wait(note, 15000), `${tag} the kept design is back before starting from scratch`);
   await b.click("[data-start-fresh]");
   check(await b.wait("location.pathname.endsWith('/configurateur') && new URLSearchParams(location.search).get('type') !== 'neon'", 10000), `${tag} "Repartir de zéro" opens the studio from scratch`);
   await sleep(600);
