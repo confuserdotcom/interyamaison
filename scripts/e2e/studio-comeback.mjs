@@ -32,7 +32,8 @@ try {
   check(await b.wait(`(localStorage.getItem("interya.design.last") ?? "").includes("type=neon")`, 8000), `${tag} the design is kept in this browser`);
 
   // browsing the shop, then the studio from the menu (an address with nothing in it)
-  await b.go(`${root}/fr/boutique`);
+  // the shop's real address (it was /fr/boutique, a page not found, until CON-346)
+  await b.go(`${root}/fr/catalogue`);
   await sleep(400);
   await b.go(`${root}/fr/configurateur`);
   check(await b.wait("new URLSearchParams(location.search).get('type') === 'neon'", 8000), `${tag} coming back to the studio finds the neon again (${await q("location.search")})`);
