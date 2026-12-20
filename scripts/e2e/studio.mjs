@@ -430,10 +430,19 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.ev("window.scrollTo(0,0)");
   await sleep(1500);
   const a = await shot("neon-rgb-a");
-  await sleep(4000);
-  await newFrame(a.drawn);
-  const c = await shot("neon-rgb-b");
-  check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
+  // the colour turns once every 12 s of clock time: two shots a whole turn apart show the same colour.
+  // Drawn in software, the runner's frames come seconds apart, so a fixed 4 s could land on one
+  // (run 9 measured 0.10). Shots at uneven steps, until one differs from the first: a sign that
+  // stays one colour never does.
+  let most = 0;
+  for (const wait of [4000, 2500, 5500, 3000]) {
+    await sleep(wait);
+    const drawn = (await b.ev("window.__studioDrawn?.last ?? 0")) || 0;
+    await newFrame(drawn);
+    most = Math.max(most, differ(a, await shot("neon-rgb-b")));
+    if (most > 0.5) break;
+  }
+  check(most > 0.5, `an RGB neon changes colour over time (${most.toFixed(2)})`);
 }
 // written on (CON-265): the words light letter by letter, so two moments of the sign differ
 {
