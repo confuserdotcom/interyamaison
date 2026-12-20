@@ -51,6 +51,7 @@
     "e2e:requests": "npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844",
     "e2e:inbox-view": "npm run db:seed-users && node scripts/e2e/inbox-view.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/inbox-view.mjs http://localhost:3112 390 844 en",
     "e2e:paylinks": "npm run db:seed-users && node scripts/e2e/paylinks.mjs http://localhost:3112 1440 900 && node scripts/e2e/paylinks.mjs http://localhost:3112 390 844",
+    "e2e:notification-sound": "npm run db:seed-users && node scripts/e2e/notification-sound.mjs http://localhost:3112 1440 900 && node scripts/e2e/notification-sound.mjs http://localhost:3112 390 844",
     "e2e:clientlink": "npm run db:seed-users && node scripts/e2e/clientlink.mjs http://localhost:3112 1440 900 && node scripts/e2e/clientlink.mjs http://localhost:3112 390 844",
     "e2e:production": "npm run db:seed-users && node scripts/e2e/production.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/production.mjs http://localhost:3112 390 844",
     "e2e:production-view": "npm run db:seed-users && node scripts/e2e/production-view.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/production-view.mjs http://localhost:3112 390 844 en",
