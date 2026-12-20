@@ -4,8 +4,9 @@ import { type PieceKind, pieceFromQuery } from "./pieces";
 import { type Finish, type Variant, finishOf } from "./catalog";
 import { type Choices, choiceLabels } from "./choices";
 import { resolveConfiguration } from "./rules";
-import { type Priced, type Quote, priceFor } from "./pricing";
+import { type Priced, type Quote, priceFor, roundDeposit } from "./pricing";
 import type { Applied, Deal } from "./promotions";
+import { deliveryFor, productSide, studioSide } from "./delivery";
 import { type PaymentId, type ShopSettings, paymentIds } from "./settings";
 import { photoRef } from "@/lib/uploads/photo";
 import type { DesignDocument } from "@/lib/design/document";
@@ -15,7 +16,7 @@ import { designMatches, readDesign, specInHand } from "@/lib/design/orderLine";
 export type CartLine = {
   id: string;
   kind: "product" | "custom";
-  /** catalogue piece */
+  /** catalogue piece; on a studio piece, the product it was changed from: its price starts there (CON-278) */
   slug?: string;
   variant?: string;
   finish?: string;
@@ -40,6 +41,8 @@ export type CartLine = {
   estimate: boolean;
   madeToOrder: boolean;
   fragile: boolean;
+  /** longest side in cm, written by priceLine: above a limit the piece adds to the delivery (CON-299) */
+  side?: number;
 };
 
 export const lineSchema = z.object({
@@ -87,6 +90,20 @@ export function productLineText(p: Pick<Priced, "name" | "kind" | "options">, v:
 }
 
 /**
+ * A catalogue piece placed in the studio, as its cart line: product, size, finish and the option
+ * choices it was priced with (CON-160). Without the choices, priceLine would reprice it with each
+ * group's first value and the cart would show another price than the studio. `q` is the studio
+ * quote of the piece (priceFor with the product), never an estimate.
+ */
+export function catalogueLine(p: Priced, q: Pick<Quote, "variant" | "finish" | "choices">, lang: "fr" | "en") {
+  const v = p.variants.find((x) => x.id === q.variant)!;
+  // finishOf, as priceLine reads it back: a neon colour off the preset list is still this product's finish
+  const f = finishOf(p, q.finish);
+  const choices = q.choices && Object.keys(q.choices).length ? { choices: q.choices } : {};
+  return { kind: "product" as const, slug: p.slug, variant: v.id, finish: f?.id, ...choices, ...productLineText(p, v, f, lang, q.choices) };
+}
+
+/**
  * The real price of a line, never the one the browser sent: catalogue pieces
  * from the catalogue, studio pieces from the rates. Null when the line names
  * something that does not exist. A catalogue line's title and detail are written
@@ -97,6 +114,8 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   const rest: CartLine = { ...line };
   delete rest.was;
   delete rest.promo;
+  // and its size: a browser that says "small" would not pay for a large delivery
+  delete rest.side;
   // the design stays only once checked against what is priced below
   delete rest.design;
   const design = readDesign(line.design);
@@ -104,6 +123,7 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
   const photo = photoRef(line.upload);
   if (photo) rest.upload = photo;
   else delete rest.upload;
+  const sized = (side: number | undefined) => (side ? { side } : {});
   const keep = (q: Quote) => (q.promotion ? { unit: q.unit, was: q.was, promo: q.promotion } : { unit: q.unit });
   if (line.kind === "product") {
     const p = products.find((x) => x.slug === line.slug && x.active !== false);
@@ -119,37 +139,57 @@ export function priceLine(line: CartLine, products: Priced[], s: Pick<ShopSettin
     // the words on the order come from what was priced, not from the browser; every group is written down
     const choices = Object.keys(ch).length ? { choices: ch } : {};
     if (!Object.keys(ch).length) delete rest.choices;
-    // a catalogue piece placed in the studio: its design is kept when it is this product, size and finish
+    // a catalogue piece placed in the studio: its design is kept when it is this product, size and finish,
+    // with every option the studio draws as ordered (CON-160), so the atelier never sees another piece
     const drawn = design && design.items[0].piece.kind === p.config?.type ? priceFor({ from: "studio", spec: specInHand(design), product: p }, s.rates) : null;
-    const seen = design && drawn && !drawn.estimate && drawn.variant === v.id && drawn.finish === f?.id ? { design } : {};
-    return { ...rest, ...choices, ...seen, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile };
+    const drawsAsOrdered = (p.options ?? []).every((g) => !g.studio || drawn?.choices?.[g.id] === ch[g.id]);
+    const seen = design && drawn && !drawn.changed && drawn.variant === v.id && drawn.finish === f?.id && drawsAsOrdered ? { design } : {};
+    return { ...rest, ...choices, ...seen, ...productLineText(p, v, f, lang, ch), ...keep(q), estimate: false, madeToOrder: p.madeToOrder || !!line.upload, fragile: !!p.fragile, ...sized(productSide(p, v.id)) };
   }
   if (!line.config) return null;
   const query = new URLSearchParams(line.config.query);
   const spec = line.config.type === "mirror" ? { ...fromQuery(query), qty: 1 } : pieceFromQuery(line.config.type, query);
-  const q = priceFor({ from: "studio", spec, qty: 1 }, s.rates, deal);
+  // changed from a product: priced from it. One no longer sold is refused, never priced as something else (CON-99)
+  const product = line.slug ? products.find((x) => x.slug === line.slug && x.active !== false && x.config?.type === line.config!.type) : null;
+  if (product === undefined) return null;
+  const q = priceFor({ from: "studio", spec, product, qty: 1 }, s.rates, deal);
   const seen = design && designMatches(design, line.config.type, line.config.query) ? { design } : {};
-  return { ...rest, ...seen, ...keep(q), estimate: true, madeToOrder: true, fragile: line.config.type === "mirror" };
+  return { ...rest, ...seen, ...keep(q), estimate: !product || q.estimate, madeToOrder: true, fragile: line.config.type === "mirror", ...sized(studioSide(spec)) };
 }
 
-export type Totals = { subtotal: number; delivery: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
+/** a cart line as the cart shows it; `gone` when the catalogue no longer sells it as chosen (CON-106) */
+export type LiveLine = CartLine & { gone?: true };
+
+/**
+ * The cart's lines as priceLine sees them now. One it refuses stays in the list, marked, so the
+ * client sees which line blocks the order; its stored price must not be shown or added up.
+ */
+export const liveLines = (lines: CartLine[], products: Priced[], s: Pick<ShopSettings, "rates">, deal?: Deal, lang: "fr" | "en" = "fr"): LiveLine[] =>
+  lines.map((l) => priceLine(l, products, s, deal, lang) ?? { ...l, gone: true });
+
+export type Totals = { subtotal: number; delivery: number; /** the part of `delivery` large pieces add */ large?: number; total: number; deposit: number; balance: number; custom: boolean; estimate: boolean };
 
 /** Throws on a zone the settings do not have: charging it as another zone would be a wrong price (CON-99). */
 export function totals(lines: CartLine[], zoneId: string, s: ShopSettings): Totals {
   const subtotal = lines.reduce((n, l) => n + l.unit * l.qty, 0);
   const zone = s.zones.find((z) => z.id === zoneId);
   if (!zone) throw new Error(`unknown delivery zone: ${zoneId}`);
-  const fragile = lines.some((l) => l.fragile) && !zone.hanging && zone.id !== "abroad";
-  const delivery = zone.price + (fragile ? s.fragileExtra : 0);
+  const { amount: delivery, large } = deliveryFor(lines, zone, s);
   const total = subtotal + delivery;
   const custom = lines.some((l) => l.madeToOrder);
-  const deposit = custom ? Math.round((total * s.depositPct) / 10) * 10 : 0;
-  return { subtotal, delivery, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
+  const deposit = custom ? roundDeposit(total, s.depositPct) : 0;
+  return { subtotal, delivery, large, total, deposit, balance: total - deposit, custom, estimate: lines.some((l) => l.estimate) };
 }
 
-/** cash on delivery cannot hold a made-to-measure piece: those need a deposit first */
-export function allowedPayments(s: ShopSettings, custom: boolean): PaymentId[] {
-  return paymentIds.filter((id) => s.payments[id] && !(custom && id === "cod"));
+/** the area the showroom is in: the only one whose clients can pay there (CON-291) */
+export const SHOWROOM_ZONE = "oujda";
+
+/**
+ * Cash on delivery cannot hold a made-to-measure piece: those need a deposit first. Paying at the
+ * showroom is for a delivery in Oujda: someone further away cannot drop in.
+ */
+export function allowedPayments(s: ShopSettings, custom: boolean, zoneId: string): PaymentId[] {
+  return paymentIds.filter((id) => s.payments[id] && !(custom && id === "cod") && !(id === "showroom" && zoneId !== SHOWROOM_ZONE));
 }
 
 const REF_ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";

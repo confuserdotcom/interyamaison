@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ROW_GAP, centres } from "./mirror";
 import {
   EYE_LEVEL, HAND, WALL, type Box, align, arrangements, clampToWall, distances, distribute, guides, layout, nudge, setBox, snap,
-  furnitureOf, pieceHome, pieceSize, placePiece, overlaps, avoid, freeSpot, PIECE_GAP, ADD_GAP,
+  furnitureOf, pieceHome, pieceSize, placePiece, overlaps, avoid, freeSpot, PIECE_GAP, ADD_GAP, mayStack, woodUnder,
 } from "./placement";
 import { defaultPiece, neonHeight } from "./shop/pieces";
 
@@ -198,5 +198,24 @@ describe("several pieces on one wall (CON-32)", () => {
     const mirror = { x: 0, y: 100, w: 80, h: 160 };
     expect(freeSpot(art, [mirror])).toEqual({ x: 40 + ADD_GAP + 30, y: home.y });
     expect(freeSpot(defaultPiece("wallpaper"), [])).toBeNull();
+  });
+});
+
+describe("a neon or a mirror on a wood wall (CON-300, CON-305)", () => {
+  it("only a wood wall and a neon or a mirror may cover each other", () => {
+    const kinds = ["mirror", "neon", "art", "wood", "wallpaper"];
+    const pairs = kinds.flatMap((a) => kinds.filter((k) => mayStack(a, k)).map((k) => `${a}+${k}`));
+    expect(pairs).toEqual(["mirror+wood", "neon+wood", "wood+mirror", "wood+neon"]);
+  });
+  it("hangs on the face of the wood under it, and on the wall anywhere else", () => {
+    const neon = { x: 0, y: 140, w: 90, h: 40 };
+    const wood = { box: { x: 0, y: 0, w: 200, h: 250 }, style: "slats" as const };
+    expect(woodUnder(neon, [wood])).toBe(wood);
+    expect(woodUnder({ ...neon, x: 220 }, [wood])).toBeNull();
+    expect(woodUnder(neon, [])).toBeNull();
+    // over two of them, on the one that stands out most
+    const screen = { ...wood, style: "screen" as const };
+    expect(woodUnder(neon, [wood, screen])).toBe(screen);
+    expect(woodUnder(neon, [screen, wood])).toBe(screen);
   });
 });

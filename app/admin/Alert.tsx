@@ -1,5 +1,5 @@
 "use client";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/admin/cn";
 import { useT } from "./Providers";
 
@@ -11,16 +11,19 @@ import { useT } from "./Providers";
  * return its French (marked `fr("…")` where it is written, ADR 0017) and every form that shows it
  * gets the English for free.
  */
-export function Alert({ kind, children, className }: { kind: "bad" | "ok"; children: React.ReactNode; className?: string }) {
+export function Alert({ kind, children, className }: { kind: "bad" | "ok" | "warn"; children: React.ReactNode; className?: string }) {
   const t = useT();
-  const Icon = kind === "bad" ? CircleAlert : CircleCheck;
+  // warn: the form was saved, and here is something to know about it (never a refusal)
+  const Icon = kind === "ok" ? CircleCheck : kind === "warn" ? TriangleAlert : CircleAlert;
   return (
     <p
       className={cn(
         `alert alert-${kind} flex items-start gap-2.5 rounded-[var(--radius-element)] border px-3 py-2.5 text-sm`,
         kind === "bad"
           ? "border-[var(--color-border-error)] bg-[var(--color-error-muted)] text-[var(--color-on-error-muted)]"
-          : "border-[var(--color-border-success)] bg-[var(--color-success-muted)] text-[var(--color-on-success-muted)]",
+          : kind === "warn"
+            ? "border-[var(--color-border-warning)] bg-[var(--color-warning-muted)] text-[var(--color-on-warning-muted)]"
+            : "border-[var(--color-border-success)] bg-[var(--color-success-muted)] text-[var(--color-on-success-muted)]",
         className,
       )}
       role={kind === "bad" ? "alert" : "status"}

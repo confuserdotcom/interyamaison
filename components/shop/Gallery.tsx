@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ViewTransition } from "react";
 import { Pic } from "@/components/site/Pic";
 import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
@@ -29,7 +28,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  * offers the 3D studio. `opening` is the configuration the buy box opens on, so the server's HTML
  * already holds the right pictures.
  */
-export function Gallery({ images: all, lang, slug, opening, studio: openingStudio }: { images: Img[]; lang: Locale; slug: string; opening: Configuration; studio: string | null }) {
+export function Gallery({ images: all, lang, opening, studio: openingStudio }: { images: Img[]; lang: Locale; opening: Configuration; studio: string | null }) {
   const t = shopCopy[lang].product;
   const [config, setConfig] = useState<ConfigDetail>({ configuration: opening, studio: openingStudio });
   // nothing of this choice at all: the placeholder, and the caption offers the 3D studio
@@ -136,7 +135,7 @@ export function Gallery({ images: all, lang, slug, opening, studio: openingStudi
             return (
               <li key={place(im, k)} aria-hidden={k !== i || undefined}>
                 <button type="button" className="gal-zoom" tabIndex={k === i ? 0 : -1} onClick={() => setOpen(k)}>
-                  {k === 0 ? <ViewTransition name={`product-${slug}`} share="morph" default="none">{pic}</ViewTransition> : pic}
+                  {pic}
                   <span className="sr-only">{t.zoom}</span>
                 </button>
               </li>

@@ -1,37 +1,108 @@
 "use client";
-import { Minus, Plus, X } from "lucide-react";
+import { X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { shopCopy } from "@/lib/shop/copy";
-import { type CartLine, mad } from "@/lib/shop/order";
+import { type LiveLine, SHOWROOM_ZONE, mad } from "@/lib/shop/order";
+import { studioQuery } from "@/lib/design/orderLine";
+import { deliveryFor } from "@/lib/shop/delivery";
+import type { ShopSettings } from "@/lib/shop/settings";
 import type { Priced, Rates } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import { Price } from "./Price";
+import { Qty } from "./Qty";
 
-export function LineList({ lines, lang, editable = true }: { lines: CartLine[]; lang: Locale; editable?: boolean }) {
+/** Takes the client to the first line that blocks the order, on its remove button (CON-106). */
+export const showGone = () => {
+  const e = document.querySelector<HTMLElement>(".line-drop");
+  e?.scrollIntoView({ block: "center" });
+  e?.focus({ preventScroll: true });
+};
+
+/** The error's own word "WhatsApp" becomes the link, so the sentence never says it twice; a sentence without it gets the link after. */
+export function WaLinked({ text, href }: { text: string; href?: string | null }) {
+  if (!href) return <>{text}</>;
+  const at = text.lastIndexOf("WhatsApp");
+  if (at < 0) return <>{text} <a className="link" href={href}>WhatsApp</a></>;
+  return <>{text.slice(0, at)}<a className="link" href={href}>WhatsApp</a>{text.slice(at + 8)}</>;
+}
+
+/**
+ * The catalogue could not be read (CON-279): the lines stay, without prices, and the client is
+ * told it is a passing problem, with a way to try again and WhatsApp. Nothing is marked as gone.
+ */
+export function CatalogueDown({ lang, whatsapp }: { lang: Locale; whatsapp?: string | null }) {
+  const t = shopCopy[lang].cart;
+  const router = useRouter();
+  return (
+    <>
+      <p className="form-error" role="status"><WaLinked text={t.unreadable} href={whatsapp} /></p>
+      <Btn onClick={() => router.refresh()}>{t.retry}</Btn>
+    </>
+  );
+}
+
+/** an order with nothing in it: the three ways to start one */
+export function EmptyOrder({ lang }: { lang: Locale }) {
   const t = shopCopy[lang].cart;
   return (
+    <div className="cart-empty">
+      <p className="h2">{t.empty}</p>
+      <p className="lede">{t.emptyWays}</p>
+      <div className="cart-empty-ways">
+        <Btn href={`/${lang}/catalogue`}>{t.emptyCta}</Btn>
+        <Btn variant="secondary" href={`/${lang}/creer`}>{t.emptyCreate}</Btn>
+        <Btn variant="secondary" href={`/${lang}/photo`}>{t.emptyPhoto}</Btn>
+      </div>
+    </div>
+  );
+}
+
+/** how long "Undo" stays after a line is taken out */
+const UNDO_MS = 8000;
+
+export function LineList({ lines, lang, editable = true, priced = true, link3d = false, onDrop, onRemove }: { lines: LiveLine[]; lang: Locale; editable?: boolean; link3d?: boolean; priced?: boolean; onDrop?: () => void; onRemove?: (l: LiveLine) => void }) {
+  const t = shopCopy[lang].cart;
+  // the button pressed goes away with its line: the focus moves to the next blocked line, or to the order button
+  const drop = (id: string) => {
+    cart.remove(id);
+    onDrop?.();
+    setTimeout(() => document.querySelector<HTMLElement>(".line-drop, .cart-sum .btn, .co-send")?.focus({ preventScroll: true }));
+  };
+  const remove = (l: LiveLine) => (onRemove ? onRemove(l) : cart.remove(l.id));
+  return (
     <ul className="lines">
-      {lines.map((l) => (
+      {lines.map((l) => l.gone ? (
+        // no longer sold as chosen: no price and no quantity, only which piece it is and a way to remove it
+        <li key={l.id} className="line" data-gone="">
+          {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
+          <div className="line-text">
+            <p className="line-title">{l.title}</p>
+            <p className="line-detail">{l.detail}</p>
+            <p className="line-gone">{t.gone}</p>
+          </div>
+          <button type="button" className="link line-drop" onClick={() => drop(l.id)} aria-label={`${t.remove} ${l.title}`}>{t.remove}</button>
+        </li>
+      ) : (
         <li key={l.id} className="line">
           {l.image ? <Pic className="line-pic" src={l.image} alt="" w={96} h={120} sizes="96px" /> : <span className="line-ph" aria-hidden="true" />}
           <div className="line-text">
             <p className="line-title">{l.title}</p>
             <p className="line-detail">{l.detail}</p>
             {l.estimate && <p className="line-est">{t.estimate}</p>}
+            {/* the piece as it was designed, from the order page (CON-297) */}
+            {link3d && studioQuery(l) && <a className="link" href={`/${lang}/configurateur?${studioQuery(l)}`} data-open-3d>{shopCopy[lang].done.open3d}</a>}
           </div>
           {editable ? (
-            <div className="qty" role="group" aria-label={`${l.title}: ${l.qty}`}>
-              <button type="button" onClick={() => cart.setQty(l.id, l.qty - 1)} aria-label="−"><Minus aria-hidden="true" strokeWidth={1.25} /></button>
-              <output>{l.qty}</output>
-              <button type="button" onClick={() => cart.setQty(l.id, l.qty + 1)} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
-            </div>
+            <Qty value={l.qty} onChange={(n) => cart.setQty(l.id, n)} onRemove={() => remove(l)} name={`${shopCopy[lang].product.qty}, ${l.title}`} lang={lang} />
           ) : <span className="line-q">× {l.qty}</span>}
-          <p className="line-price"><Price unit={l.unit * l.qty} was={l.was && l.was * l.qty} approx={l.estimate} lang={lang} /></p>
+          {priced && <p className="line-price"><Price unit={l.unit * l.qty} was={l.was && l.was * l.qty} approx={l.estimate} lang={lang} /></p>}
           {editable && (
-            <button type="button" className="line-x" onClick={() => cart.remove(l.id)} aria-label={`${t.remove} ${l.title}`}><X aria-hidden="true" strokeWidth={1.25} /></button>
+            <button type="button" className="line-x" onClick={() => remove(l)} aria-label={`${t.remove} ${l.title}`}><X aria-hidden="true" strokeWidth={1.25} /></button>
           )}
         </li>
       ))}
@@ -39,31 +110,71 @@ export function LineList({ lines, lang, editable = true }: { lines: CartLine[]; 
   );
 }
 
-export function CartView({ lang, products, rates }: { lang: Locale; products: Priced[]; rates: Rates }) {
+export function CartView({ lang, products, rates, delivery, unreadable = false, whatsapp }: { lang: Locale; products: Priced[]; rates: Rates; delivery: Pick<ShopSettings, "zones" | "fragileExtra" | "large">; unreadable?: boolean; whatsapp?: string | null }) {
   const t = shopCopy[lang].cart;
-  const lines = useLivePrices(useCart(), products, rates, lang);
-  const sub = lines.reduce((n, l) => n + l.unit * l.qty, 0);
+  const kept = useCart();
+  const lines = useLivePrices(kept, products, rates, lang, unreadable);
+  // the line just taken out, so a slip of the finger on "−" is not a lost piece (CON-290)
+  const [out, setOut] = useState<{ line: (typeof kept)[number]; at: number } | null>(null);
+  useEffect(() => {
+    if (!out) return;
+    const id = setTimeout(() => setOut(null), UNDO_MS);
+    return () => clearTimeout(id);
+  }, [out]);
+  const remove = (l: LiveLine) => {
+    const at = kept.findIndex((x) => x.id === l.id);
+    if (at < 0) return;
+    setOut({ line: kept[at], at });
+    cart.remove(l.id);
+    // the button pressed went away with its line: "Undo" takes the focus
+    setTimeout(() => document.querySelector<HTMLElement>(".cart-undo button")?.focus({ preventScroll: true }));
+  };
+  const undo = (
+    <div className="cart-undo" role="status">
+      {out && <><span>{t.removed(out.line.title)}</span> <button type="button" className="link" onClick={() => { cart.restore(out.line, out.at); setOut(null); }}>{t.undo}</button></>}
+    </div>
+  );
+  const sold = lines.filter((l) => !l.gone);
+  const gone = lines.length - sold.length;
+  const sub = sold.reduce((n, l) => n + l.unit * l.qty, 0);
   const home = `/${lang}`;
   if (!lines.length) {
+    return <>{undo}<EmptyOrder lang={lang} /></>;
+  }
+  if (unreadable) {
     return (
-      <div className="cart-empty">
-        <p className="h2">{t.empty}</p>
-        <Btn href={`${home}/catalogue`}>{t.emptyCta}</Btn>
+      <div className="grid cart-grid">
+        <LineList lines={lines} lang={lang} priced={false} />
+        <aside className="cart-sum">
+          <CatalogueDown lang={lang} whatsapp={whatsapp} />
+          <Btn variant="text" href={`${home}/catalogue`}>{t.continue}</Btn>
+        </aside>
       </div>
     );
   }
+  // worked out on these pieces, as the checkout will: a large one is not free in Oujda (CON-299)
+  const at = (z: ShopSettings["zones"][number]) => deliveryFor(sold, z, delivery);
+  const oujda = delivery.zones.find((z) => z.id === SHOWROOM_ZONE);
+  const near = oujda && at(oujda);
+  const beyond = delivery.zones.filter((z) => z.id !== SHOWROOM_ZONE && z.id !== "abroad").map((z) => at(z).amount);
+  const price = (n: number) => (n ? mad(n, lang) : t.free);
   return (
+    <>
+    {undo}
     <div className="grid cart-grid">
-      <LineList lines={lines} lang={lang} />
+      <LineList lines={lines} lang={lang} onRemove={remove} />
       <aside className="cart-sum">
         <dl>
           <div><dt>{t.subtotal}</dt><dd>{mad(sub, lang)}</dd></div>
-          <div><dt>{t.delivery}</dt><dd className="muted">{t.deliveryAtCheckout}</dd></div>
+          <div><dt>{t.delivery}</dt><dd className="muted">{near && beyond.length ? t.deliveryFrom(price(near.amount), price(Math.min(...beyond))) : t.quoted}</dd></div>
         </dl>
-        {lines.some((l) => l.estimate) && <p className="sum-note">{t.estimateNote}</p>}
-        <Btn href={`${home}/commande`}>{t.checkout}</Btn>
+        {!!near?.large && <p className="sum-note" data-large={near.large}>{t.large(delivery.large.over, mad(near.large, lang))}</p>}
+        {sold.some((l) => l.estimate) && <p className="sum-note">{t.estimateNote}</p>}
+        {gone > 0 && <p className="form-error" role="status">{t.goneNote(gone)}</p>}
+        {gone > 0 ? <Btn onClick={showGone}>{t.goneShow}</Btn> : <Btn href={`${home}/commande`}>{t.checkout}</Btn>}
         <Btn variant="text" href={`${home}/catalogue`}>{t.continue}</Btn>
       </aside>
     </div>
+    </>
   );
 }

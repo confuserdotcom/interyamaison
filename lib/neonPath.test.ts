@@ -87,6 +87,31 @@ describe("tubePaths", () => {
     expect(dot.every(([x, y]) => Math.hypot(x - 30, y - 10) < 2)).toBe(true);
     expect(tubePaths(mask(W, H, (x, y) => disc(15, 30)(x, y) || disc(45, 30)(x, y)), W, H, 8).length).toBe(2);
   });
+  it("keeps a real stroke at a join, however short, and cuts only the corner's stub (CON-275)", () => {
+    const W = 90, H = 70;
+    // the start of an m: a stem, an arch leaving it 8 px under its top. That top is the first tooth.
+    const stem = (x: number, y: number) => x >= 14 && x < 22 && y >= 10 && y < 60;
+    const arch = (x: number, y: number) => { const d = Math.hypot(x - 36, y - 42); return y <= 42 && d >= 14 && d <= 22; };
+    const paths = tubePaths(mask(W, H, (x, y) => stem(x, y) || arch(x, y) || (x >= 50 && x < 58 && y >= 42 && y < 60)), W, H, 8);
+    expect(Math.min(...paths.flat().filter(([x]) => x < 24).map(([, y]) => y))).toBeLessThan(16);
+  });
+  it("follows a stroke to its tip: the round end of the tube reaches the end of the ink (CON-275)", () => {
+    const W = 80, H = 30;
+    const [p] = tubePaths(mask(W, H, (x, y) => x >= 10 && x < 70 && y >= 11 && y < 19), W, H, 8);
+    const xs = p.map(([x]) => x);
+    expect(Math.min(...xs)).toBeLessThanOrEqual(10 + 5.5);
+    expect(Math.max(...xs)).toBeGreaterThanOrEqual(69 - 5.5);
+  });
+  it("closes a loop narrower than the tube, and keeps one a tube can go round (CON-275)", () => {
+    const W = 60, H = 60;
+    const stroke = (x: number, y: number) => x >= 8 && x < 52 && y >= 24 && y < 36;
+    const pinhole = tubePaths(mask(W, H, (x, y) => stroke(x, y) && Math.hypot(x - 30, y - 30) > 2), W, H, 12);
+    expect(pinhole.length).toBe(1);
+    expect(pinhole[0].every(([, y]) => Math.abs(y - 29.5) < 2)).toBe(true);
+    // the same hole size against a thin stroke is a real loop, like the eye of an e
+    const eye = tubePaths(mask(W, H, (x, y) => { const d = Math.hypot(x - 30, y - 30); return d >= 8 && d <= 12; }), W, H, 4);
+    expect(eye.flat().every(([x, y]) => Math.hypot(x - 30, y - 30) > 7)).toBe(true);
+  });
   it("leaves a speck in a photographed drawing dark", () => {
     const W = 60, H = 60;
     expect(tubePaths(mask(W, H, (x, y) => (x >= 10 && x < 50 && y >= 36 && y < 44) || (x === 5 && y === 5)), W, H, 8).length).toBe(1);

@@ -21,7 +21,7 @@ It runs, in order:
 Two kinds of unit test need a word:
 - **Property tests** (`*.property.test.ts`) throw hundreds of generated inputs at the real functions with a fixed seed. On failure the message holds the seed and the input: paste the input into a plain test to replay it.
 - **Pinned known bugs** (`it.fails("CON-99: ...")`) show as "expected fail". If one turns red with "Expect test to fail", the bug is fixed: switch `it.fails` to `it`. Details in `../quality/TESTING_STRATEGY.md`.
-- **Admin kit controls** (`components/admin/ui/**/*.test.tsx`) render in jsdom and run UI SDK's `checkPattern(root, pattern)`. It checks the control against its WAI-ARIA pattern: roles, names, one tab stop, arrows, Home and End, Escape, and that focus never falls to the body. **Every new kit control ships with one.** The existing ones are in `kit.test.tsx`, `patterns.test.tsx` and `views/views.test.tsx`. jsdom lacks popovers and modal dialogs. `tests/dom-setup.ts` stubs them for UI SDK controls. Astryx controls built on native popovers need the browser-like stand-in in `patterns.test.tsx` (`nativePopovers()`).
+- **Admin kit controls** (`components/admin/ui/**/*.test.tsx`) render in jsdom and run UI SDK's `checkPattern(root, pattern)`. It checks the control against its WAI-ARIA pattern: roles, names, one tab stop, arrows, Home and End, Escape, and that focus never falls to the body. **Every new kit control ships with one.** The existing ones are in `kit.test.tsx`, `patterns.test.tsx` and `views/views.test.tsx`. jsdom lacks popovers and modal dialogs. `tests/dom-setup.ts` stubs them for UI SDK controls. Astryx controls built on native popovers need the browser-like stand-in in `patterns.test.tsx` (`nativePopovers()`). A menu moves focus into itself a frame after it opens: after opening one, `await focusInside(menu)` (`tests/focus.ts`) before `checkPattern`, or the check sees focus still on the trigger (CON-282).
 
 Run one unit test file: `npx vitest run path/to/file.test.ts`. Re-run on save: `npx vitest path/to/file.test.ts`.
 
@@ -46,37 +46,46 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 
 **Waiting for the 3D view.** A studio test that takes a picture after a change waits with `await b.still()` (`scripts/e2e/browser.mjs`), not a fixed `sleep`. The view only draws when something changes, and it marks each frame it draws, so `still` waits until nothing has been drawn for half a second; `still({ set: true })` also waits for the room's furniture set. It is quick on a fast machine and patient on a loaded one. Where the picture never stops moving (an RGB neon, a mirror that was tapped and swings), keep a fixed wait and say why in a comment. When `still` gives up after 15 s it prints the line it was called from: that spot needs a look.
 
-**No database needed** (CI runs the first six on every pull request):
+**No database needed** (CI runs the first six on every pull request, in three lanes side by side: `node scripts/e2e/lanes.mjs "<cmd>\n<cmd>" "<cmd>"` runs each lane's commands in order, the lanes at once, and prints each result in one block; anything that measures time, like `studio-perf`, runs alone after them):
 
 | Command | Checks |
 |---|---|
 | `node scripts/e2e/seo.mjs http://localhost:3112` | Titles, descriptions, sitemap, language links |
 | `node scripts/e2e/pages.mjs http://localhost:3112 1440 900` | Every sitemap page loads with no error (also run at `390 844`) |
+| `node scripts/e2e/studio-comeback.mjs http://localhost:3112 390 844` | The studio gives back the last design after browsing and coming back with nothing in the address; a link to a design wins; "Repartir de zéro" forgets it (CON-125) |
 | `node scripts/e2e/keyboard.mjs http://localhost:3112 390 844` | Everything can be reached and used with the keyboard |
 | `node scripts/e2e/studio-link.mjs http://localhost:3112 390 844` | A studio link opens the same piece |
 | `node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844` | A frame with its own shape, and its extras (open on spacers, raised glass, double line): picked, kept in the link, taken away again (also at `1440 900`) |
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:seo-copy` | What buyers and answer engines read (CON-283): category, product, create and photo pages have titles of 45–60 characters and descriptions of 120–155, the essentials text with the from price, questions that open by keyboard and match the FAQPage data, 44 px questions on phone, no sideways scroll |
+| `npm run e2e:catalogue-down` | Cart and checkout when the catalogue cannot be read (CON-279): lines kept, no price, nothing marked gone, "try again" and WhatsApp. Needs its own build against a database that does not answer: `rm -rf .next` first (a cached catalogue hides the failure), then `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build` and `npx next start -p 3112` with the same two variables |
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
+| `npm run e2e:top` | A link opens the next page at its top, Back returns to where you were, catalogue filters keep their place (CON-289) |
+| `npm run e2e:glow` | A back-lit mirror's light on the wall fades out with no visible edge (needs ffmpeg, CON-288) |
+| `npm run e2e:buying` | Typing a quantity, taking a line out and undoing it, own dimensions into the 3D studio, payment at the showroom for Oujda only, the two sides of the contact page (CON-290 to CON-295) |
+| `npm run e2e:receipts` | After ordering: the order's link, steps to pay, a receipt refused then confirmed, finding the order again, delivery of large pieces (CON-297 to CON-299, needs the database) |
 | `npm run e2e:export` | Saving a studio picture |
 | `npm run e2e:wall`, `e2e:wall-size`, `e2e:lights` | Wall fill, wall sizes, lights in the rooms |
+| `npm run e2e:enter-request` | A request written down for a client who phones or walks in (CON-313): from the Inbox's "Nouvelle demande", empty fields refused, a new card, the request opened with its channel and sizes, the same number on the same card (needs the database) |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
+| `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run test:analytics` | The site's own statistics: each step of a visit reaches a stand-in PostHog, with no cookie and nothing from the private pages, and the dashboard shows them. Makes its own build with test keys (replaces `.next`, so stop the local server first) and runs both sizes; the nightly runs it last (CON-241) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
-**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
+**Database needed** (run `npm run db:start` and `npm run db:reset` first; each script reseeds the logins itself). CI job "database e2e" (three parts that run side by side, each with its own database: "shop", "quotes" and "studio-admin"; keep them close in length, the list per part is in `.github/workflows/ci.yml`) runs `npm run test:db`, `e2e:shop`, `e2e:price`, `e2e:quotes`, `e2e:bridge`, `e2e:design`, `e2e:design-order`, `e2e:design-quote`, `e2e:promo`, `e2e:rowclick` and `e2e:dashboard` on every pull request against a local Supabase it starts itself; the others are still by hand:
 
 | Command | Checks |
 |---|---|
 | `npm run e2e:admin` | Login with authenticator, the admin at both sizes |
 | `npm run e2e:promotions-admin` | Promotions admin (CON-80): plan a sale, live preview, warning from 30 %, refused above the owner's cap, saved under "À venir" in Oujda's time, stopped after a confirm, both in the history. Removes the rows it made |
-| `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, cart, checkout, stored order and WhatsApp message, then list prices once they end. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
+| `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, the product's schema.org `Offer` (same price, `priceValidUntil` the end day; CON-284), cart, checkout, stored order and WhatsApp message, then list prices once they end. The server needs `SUPABASE_SERVICE_ROLE_KEY` (local) or the order is not stored. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
 | `npm run e2e:requests` | Public forms to the admin inbox and replies |
 | `npm run e2e:inbox-view` | The Inbox as a view: filter, group, counts, old links |
 | `npm run e2e:quotes` | Request to quote to order, deposit, versions |
@@ -102,6 +111,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:record-layout` | The record page of the admin kit (CON-182) at `/admin/preview/record`, both sizes, fr and en: Tab order, the facts rail staying in view, save and undo, a click right after an undo, refusal, offline. Start the server with `ADMIN_PREVIEW=1`, or the page is a 404 |
 | `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
 | `npm run e2e:dashboard` | The manager's dashboard (Phase 8a, CON-187): opened from Today, six figures, four tabs, a day of its own typed in, each figure's list, the CSV of each tab, empty days in words, and staff kept out. Both sizes. In CI since CON-256 |
+| `npm run e2e:code-reset` | A lost phone (CON-312): with a throwaway accountant of its own (never a shared test login), the owner sees «Réinitialiser le code» for them and not for themself, confirms, sees «Code à créer» and the message; the code is gone and the history says who removed it; the person signs in, is asked for a new code, sets it up and gets in; the login is removed at the end. Both sizes |
+| `npm run e2e:first-run` | A main admin page with nothing in it yet (CON-314): it asks the local database which pages are empty; each empty one says what it is for, offers one main button and "Comment faire", which opens the article in the help panel; a page with rows shows its list instead; the artisan reads Production and Materials without a button. Both sizes. In CI first, while the database is nearly empty |
 | `npm run e2e:lighthouse-admin` | Lighthouse 12 accessibility on Réglages, Journal, Notifications (signed in as the dev root) and the sign-in page, at 1440×900 and 390×844 (CON-161). Fails under 95 and lists what Lighthouse flagged. Lighthouse comes through `npx`, not a dependency. `PAGES=orders,clients` measures other admin pages |
 | `npm run e2e:admin-lang` | Admin language (CON-97): staff picks English, `<html lang>` and the frame follow, saved in the database and the cookie, English on the first byte after a reload, a second device adopts it, back to French |
 | `npm run e2e:overflow`, `e2e:overflow-en` | Nothing spills out (CON-136): every admin page, in French or English, at 1440×900, at 125, 150 and 200 % browser zoom (1152×720, 960×600, 720×450) and at 390×844. Fails when a line of text, a pill or a button reaches past the card, row or button drawn around it, or when the page scrolls sideways. Loads demo data like the audit. A box that is allowed to overflow takes `data-overflow-ok` |

@@ -3,20 +3,19 @@ import { headers } from "next/headers";
 import { getBusiness } from "@/lib/businessFacts";
 import { emailSender } from "@/lib/integrations/email";
 import { overLimit } from "@/lib/requests/rate";
-import { getProducts, getPromotions, getShopSettings } from "@/lib/shop/data";
+import { getCatalogue, getPromotions, getShopSettings } from "@/lib/shop/data";
 import {
   type CartLine, type Checkout, type Totals, allowedPayments, checkoutSchema, orderMessage, orderRef, priceLine, totals,
 } from "@/lib/shop/order";
 import { orderMoneyC } from "@/lib/shop/orderMoney";
-import { orderEmail, storeOrder } from "@/lib/shop/storeOrder";
+import { clientOrderEmail, orderEmail, storeOrder } from "@/lib/shop/storeOrder";
 import type { PaymentId } from "@/lib/shop/settings";
-import { supabaseService } from "@/lib/supabase/service";
+import { serviceConfigured } from "@/lib/server/privileged/configured";
+import { insertShopOrder, saveLead } from "@/lib/server/privileged/shopOrders";
 
 export type PlaceResult =
   | { ok: true; ref: string; stored: boolean; lines: CartLine[]; totals: Totals; payment: PaymentId; message: string }
   | { ok: false; errors: Partial<Record<"name" | "phone" | "city" | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>> };
-
-const hasDb = () => !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 /** Checks, re-prices and records an order. Never trusts a price from the browser. */
 export async function placeOrder(input: unknown): Promise<PlaceResult> {
@@ -34,7 +33,9 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   // before any work: a script flooding the checkout is held here, not after re-pricing (CON-100)
   const h = await headers();
   if (await overLimit("order_rate", h.get("x-forwarded-for"))) return { ok: false, errors: { rate: true } };
-  const [products, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions(c.code)]);
+  const [{ products, unreadable }, settings, promotions] = await Promise.all([getCatalogue(), getShopSettings(), getPromotions(c.code)]);
+  // the catalogue did not answer: a line missing from the stand-in is not "gone", so the client is asked to try again (CON-279)
+  if (unreadable) return { ok: false, errors: { server: true } };
   // promotions are applied by priceFor, inside priceLine, at this moment (ADR 0006)
   const deal = { promotions, now: new Date(), code: c.code };
   const lines = c.lines.map((l) => priceLine(l as CartLine, products, settings, deal, c.lang)).filter((l): l is CartLine => !!l);
@@ -42,13 +43,12 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   if (lines.length !== c.lines.length) return { ok: false, errors: { gone: true } };
   if (!settings.zones.some((z) => z.id === c.zone)) return { ok: false, errors: { zone: true } };
   const t = totals(lines, c.zone, settings);
-  if (!allowedPayments(settings, t.custom).includes(c.payment)) return { ok: false, errors: { payment: true } };
+  if (!allowedPayments(settings, t.custom, c.zone).includes(c.payment)) return { ok: false, errors: { payment: true } };
 
   let ref = orderRef();
   let stored = false;
-  if (hasDb()) {
-    const sb = supabaseService();
-    const insert = async (r: string) => await sb.from("shop_orders").insert({
+  if (serviceConfigured()) {
+    const insert = (r: string) => insertShopOrder({
       ref: r, payment_method: c.payment, lang: c.lang, customer_name: c.name, phone: c.phone, email: c.email || null,
       city: c.city, address: c.address || null, zone: c.zone, note: c.note || null,
       lines: lines as unknown as never, ...orderMoneyC(t),
@@ -70,6 +70,7 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
   const message = orderMessage(ref, lines, t, c);
   // the atelier hears about it even when the database is not set up yet (local work without Supabase)
   await mailAtelier("order", ref, lines, t, c);
+  if (stored && c.email) await mailClient(ref, lines, t, c, c.email);
 
   return { ok: true, ref, stored, lines, totals: t, payment: c.payment, message };
 }
@@ -84,10 +85,19 @@ async function mailAtelier(kind: "order" | "unsaved", ref: string, lines: CartLi
     .catch((e) => console.error("[placeOrder] email failed:", kind, ref, e instanceof Error ? e.message : e));
 }
 
+/** the client's own copy, with the link to the order (CON-297); best effort too */
+async function mailClient(ref: string, lines: CartLine[], t: Totals, c: Checkout, to: string) {
+  const mail = emailSender();
+  if (!mail) return;
+  const b = await getBusiness();
+  await mail.send({ to, ...clientOrderEmail(ref, lines, t, c), replyTo: b.email })
+    .catch((e) => console.error("[placeOrder] client email failed:", ref, e instanceof Error ? e.message : e));
+}
+
 /** a phone left in the checkout without sending: the atelier can call back */
 export async function saveAbandoned(input: { phone: string; name?: string; summary: string }) {
-  if (!hasDb() || !/^\+?[\d\s.-]{8,20}$/.test(input.phone)) return;
+  if (!serviceConfigured() || !/^\+?[\d\s.-]{8,20}$/.test(input.phone)) return;
   // best effort: when limited, the atelier simply does not hear about this phone (CON-100)
   if (await overLimit("lead_rate", (await headers()).get("x-forwarded-for"))) return;
-  await supabaseService().from("leads").insert({ kind: "abandoned", phone: input.phone.slice(0, 30), name: input.name?.slice(0, 80) || null, message: input.summary.slice(0, 1500) });
+  await saveLead({ kind: "abandoned", phone: input.phone.slice(0, 30), name: input.name?.slice(0, 80) || null, message: input.summary.slice(0, 1500) });
 }

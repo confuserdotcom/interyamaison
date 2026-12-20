@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { optionsToText, parseProduct, textToOptions, toValues } from "@/lib/admin/productForm";
+import { parseProduct, toValues } from "@/lib/admin/productForm";
 import { type Product, SEED_PRODUCTS } from "./catalog";
-import { checkOptions, choiceLabels, choicesDelta, defaultChoices, resolveChoices, sameChoices } from "./choices";
+import { checkOptions, choiceLabels, choicesDelta, defaultChoices, resolveChoices, sameChoices, unseenInStudio } from "./choices";
 import { type CartLine, priceLine } from "./order";
 import { priceFor, priced, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -102,33 +102,57 @@ describe("option choices (CON-156)", () => {
 });
 
 describe("options in the admin form (CON-156)", () => {
-  it("a group that does not show in pictures says \"invisible\", with or without a studio parameter (CON-166)", () => {
-    const groups = [
+  it("a group that does not show in pictures keeps saying so, with or without a studio parameter (CON-166)", () => {
+    const options = [
       { id: "antifog", label: { fr: "Anti-buée", en: "Anti-fog" }, studio: "fog", looks: false, values: [{ id: "no", label: { fr: "Sans", en: "Without" } }, { id: "yes", label: { fr: "Avec", en: "With" }, delta: 300 }] },
       { id: "box", label: { fr: "Coffret", en: "Box" }, looks: false, values: [{ id: "no", label: { fr: "Non", en: "No" } }, { id: "yes", label: { fr: "Oui", en: "Yes" }, delta: 50 }] },
     ];
-    const text = optionsToText(groups);
-    expect(text).toContain("# antifog | Anti-buée | Anti-fog | fog | invisible");
-    expect(text).toContain("# box | Coffret | Box | - | invisible");
-    expect(textToOptions(text)).toEqual({ groups });
-    expect(textToOptions("# box | Coffret | Box | - | hidden\nyes | Oui | Yes").error).toMatch(/invisible/);
+    const parsed = parseProduct(toValues({ ...base, options }));
+    expect(parsed.ok && parsed.product.options).toEqual(options);
   });
-  it("round-trips through the text field", () => {
-    const text = optionsToText(P.options);
-    expect(textToOptions(text)).toEqual({ groups: P.options });
+  it("round-trips through the page's rows", () => {
     const parsed = parseProduct(toValues(P));
     expect(parsed.ok && parsed.product.options).toEqual(P.options);
   });
 
-  it("says what is wrong", () => {
-    expect(textToOptions("warm | Chaud | Warm").error).toMatch(/# id/);
-    expect(textToOptions("# led | Éclairage | Lighting\nwarm | Chaud | Warm").error).toMatch(/deux choix/);
-    const parsed = parseProduct({ ...toValues(P), options: "# size | Taille | Size\na | A | A\nb | B | B" });
-    expect(parsed.ok).toBe(false);
+  it("says what is wrong, on the row that is wrong", () => {
+    const v = toValues(P);
+    const errors = (options: typeof v.options) => { const r = parseProduct({ ...v, options }); return r.ok ? {} : r.errors; };
+    const led = v.options[0];
+    expect(errors([{ ...led, values: led.values.slice(0, 1) }])["options.0.values"]).toMatch(/deux choix/);
+    expect(errors([{ ...led, id: "size" }]).options).toMatch(/réservé/);
+    expect(errors([{ ...led, values: [led.values[0], { ...led.values[1], delta: "12,5" }] }])["options.0.values.1.delta"]).toMatch(/entiers/);
   });
 
   it("a product without options keeps none", () => {
     const parsed = parseProduct(toValues(base));
     expect(parsed.ok && "options" in parsed.product).toBe(false);
+  });
+});
+
+describe("unseenInStudio: the looking options the 3D view does not draw (CON-169)", () => {
+  const g = (id: string, over: Partial<NonNullable<Product["options"]>[number]> = {}) =>
+    ({ id, label: { fr: id, en: id }, values: [{ id: "a", label: { fr: "a", en: "a" } }, { id: "b", label: { fr: "b", en: "b" } }], ...over });
+  const mirror = { config: { type: "mirror" as const, query: "s=round" } };
+
+  it("none: no option, or every looking option has a studio parameter", () => {
+    expect(unseenInStudio(mirror)).toEqual([]);
+    expect(unseenInStudio({ ...mirror, options: [g("led", { studio: "l" })] })).toEqual([]);
+  });
+
+  it("one: a looking option with no studio parameter", () => {
+    expect(unseenInStudio({ ...mirror, options: [g("led", { studio: "l" }), g("edge")] }).map((x) => x.id)).toEqual(["edge"]);
+  });
+
+  it("never an option that does not show (looks: false)", () => {
+    expect(unseenInStudio({ ...mirror, options: [g("edge", { looks: false })] })).toEqual([]);
+  });
+
+  it("nothing for a product the studio does not open", () => {
+    expect(unseenInStudio({ options: [g("edge")] })).toEqual([]);
+  });
+
+  it("no seed product hides an option from its 3D view", () => {
+    for (const p of SEED_PRODUCTS) expect(unseenInStudio(p), p.slug).toEqual([]);
   });
 });

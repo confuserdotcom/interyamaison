@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
 import { supabaseServer } from "@/lib/supabase/server";
+import { FirstRun, primaryLook } from "@/components/admin/ui";
 import { ReviewActions } from "./ReviewActions";
 
 export async function generateMetadata() {
@@ -24,12 +25,15 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   const tab: Tab = sp.tab && sp.tab in TABS ? (sp.tab as Tab) : "new";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
   const sb = await supabaseServer();
-  const [{ data, error }, fresh, stats] = await Promise.all([
+  const [{ data, error }, fresh, stats, ever] = await Promise.all([
     sb.from("reviews").select("id, version, stars, text, lang, author, city, publish, status, reply, created_at, orders(number), clients(id, name)")
       .eq("status", tab).order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE),
     sb.from("reviews").select("id", { count: "exact", head: true }).eq("status", "new"),
     sb.from("reviews").select("stars").neq("status", "hidden"),
+    sb.from("reviews").select("id", { count: "exact", head: true }),
   ]);
+  // no review at all yet, in any tab: the page says what it is for (CON-314)
+  const none = !error && !ever.error && ever.count === 0;
   const rows = (data ?? []).slice(0, PAGE);
   const more = (data?.length ?? 0) > PAGE;
   const all = stats.data ?? [];
@@ -53,19 +57,27 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
         </div>
       </header>
 
-      <nav aria-label={t("État des avis")}>
-        <ul className="subnav tabs">
-          {(Object.keys(TABS) as Tab[]).map((k) => (
-            <li key={k}>
-              <Link href={qs(k)} aria-current={k === tab ? "page" : undefined} data-review-tab={k}>
-                {t(TABS[k])}{k === "new" && fresh.count ? <span className="count">{fresh.count}</span> : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {none || (
+        <nav aria-label={t("État des avis")}>
+          <ul className="subnav tabs">
+            {(Object.keys(TABS) as Tab[]).map((k) => (
+              <li key={k}>
+                <Link href={qs(k)} aria-current={k === tab ? "page" : undefined} data-review-tab={k}>
+                  {t(TABS[k])}{k === "new" && fresh.count ? <span className="count">{fresh.count}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
-      {error ? (
+      {none ? (
+        <FirstRun
+          icon="users" help="avis" title={t("Aucun avis pour l'instant.")}
+          line={t("Une fois une commande livrée, demandez un avis depuis sa page : le client l'écrit sur sa page de suivi, et vous choisissez ici ce qui s'affiche sur le site.")}
+          action={<Link className={primaryLook} href="/admin/orders" data-first-action>{t("Voir les commandes")}</Link>}
+        />
+      ) : error ? (
         <p className="alert alert-bad" role="alert">{t("La liste n'a pas pu être lue. Rechargez la page.")}</p>
       ) : rows.length === 0 ? (
         <p className="card empty">

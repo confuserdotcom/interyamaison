@@ -609,6 +609,9 @@
   .adm .dash-tab, .adm .dash-two, .adm .dash-three { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 900px) { .adm .dash-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1200px) { .adm .dash-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* the funnel's labels are short; the sources and the payments take the room, so a source with its
+     orders stays on one line and the sales tab fits one screen (CON-322) */
+  @media (min-width: 1200px) { .adm .dash-three:has(> [data-section="funnel"]) { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.1fr); } }
   .adm .dash-panel { display: grid; gap: 8px; align-content: start; min-width: 0; }
   .adm .dash-panel h2 { font-size: 1rem; }
   .adm .dash-panel > h2 + * { margin-top: 0; }
@@ -620,7 +623,7 @@
   .adm .dash .today-row { min-height: 48px; padding-block: 6px; }
   .adm .dash .today-row .age { flex: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .adm .dash .dash-panel .meta { max-width: none; }
-  .adm .facts-tight > div { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; align-items: baseline; }
+  .adm .facts-tight > div { grid-template-columns: minmax(0, 1fr) auto; padding: 5px 0; align-items: baseline; }
   .adm .facts-tight dd { white-space: nowrap; }
   .adm .skel-tile { height: 88px; }
   .adm .skel-panel { height: 240px; }
@@ -631,7 +634,7 @@
   .adm .dash-table thead th { color: var(--ink-3); font-weight: 500; border-top: 0; }
   .adm .dash-table tbody th { font-weight: 500; }
   .adm .table-wrap { overflow-x: auto; }
-  .adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
   .adm .hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; }
   .adm .hbar-label { font-size: 0.875rem; min-width: 0; }
   .adm .hbars .num { grid-column: 2; grid-row: 1; }
@@ -749,19 +752,23 @@
   .adm .studio-frame[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--a-sheen) 50%, transparent 70%); background-size: 200% 100%; animation: studio-sheen 1.4s linear infinite; }
   @keyframes studio-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
-  /* Sidebar icon motion (CON-86) */
-  .nav-ic { display: inline-flex; transform-origin: 50% 60%; }
+  /* Sidebar icons (CON-86): they never move, they light up. At rest a little dimmed; full on hover,
+     on keyboard focus and on the open page; a short press when clicked. The owner found the old
+     taps, lifts and spins busy: a work tool's menu should feel calm and precise. */
+  .nav-ic { display: inline-flex; opacity: .7; transition: opacity .18s cubic-bezier(.2, 0, 0, 1), transform .12s cubic-bezier(.2, 0, 0, 1); }
+  [data-nav="side"] :is(a, button):is(:hover, :focus-visible) .nav-ic,
+  [data-nav="side"] [aria-current="page"] .nav-ic { opacity: 1; }
+  [data-nav="side"] :is(a, button):active .nav-ic { transform: scale(.92); }
+
+  /* An empty page's first-run panel (CON-314): it settles in, the icon first, then the words and the
+     buttons, a beat apart. Once, on arrival; nothing loops. */
   @media (prefers-reduced-motion: no-preference) {
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="tap"] { animation: nav-tap .32s cubic-bezier(.2, 0, 0, 1); }
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="lift"] { animation: nav-lift .28s cubic-bezier(.2, 0, 0, 1); }
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="turn"] { animation: nav-turn .4s cubic-bezier(.2, 0, 0, 1); }
-    [data-nav="side"] a:is(:hover, :focus-visible) .nav-ic[data-m="pop"],
-    [data-nav="side"] [aria-current="page"] .nav-ic { animation: nav-pop .26s cubic-bezier(.2, 0, 0, 1); }
+    .first-run > * { animation: first-run-in .5s cubic-bezier(.2, 0, 0, 1) both; }
+    .first-run > :nth-child(2) { animation-delay: 70ms; }
+    .first-run > :nth-child(3) { animation-delay: 120ms; }
+    .first-run > :nth-child(4) { animation-delay: 170ms; }
   }
-  @keyframes nav-tap { 40% { transform: rotate(-18deg); } 70% { transform: rotate(6deg); } }
-  @keyframes nav-lift { 45% { transform: translateY(-2px); } }
-  @keyframes nav-turn { to { transform: rotate(90deg); } }
-  @keyframes nav-pop { 45% { transform: scale(1.14); } }
+  @keyframes first-run-in { from { opacity: 0; transform: translateY(6px); } }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -783,7 +790,10 @@
    the utility classes on the region. --adm-tabbar-h is 0 from md up. */
 .adm-toasts { bottom: var(--adm-tabbar-h, 0px); }
 .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 8.5rem); }
+/* a long form's save bar (CON-170): a notice over "Enregistrer" took the next press */
+.adm:has([data-savebar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 7.5rem); }
 @media (width >= 40rem) {
   .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 1rem); }
   .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
+  .adm:has([data-savebar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
 }

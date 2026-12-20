@@ -12,6 +12,8 @@ import { defaultPiece } from "@/lib/shop/pieces";
 import { DEFAULT_SPEC } from "@/lib/mirror";
 import { mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";
 import { seoMeta } from "@/lib/seo";
+import { createSeo } from "@/lib/seoCopy";
+import { FaqBlock } from "@/components/site/FaqBlock";
 
 type Props = { params: Promise<{ lang: string }> };
 
@@ -23,7 +25,7 @@ const C = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   const l = isLocale(lang) ? lang : "fr";
-  return seoMeta({ lang: l, path: "/creer", title: `${C[l].title} — Interya`, description: C[l].lede });
+  return seoMeta({ lang: l, path: "/creer", title: createSeo[l].title, description: createSeo[l].description });
 }
 
 export default async function Page({ params }: Props) {
@@ -62,6 +64,8 @@ export default async function Page({ params }: Props) {
           <Btn variant="secondary" href={`/${lang}/photo`}>{c.photoCta}</Btn>
         </aside>
       </div>
+      {/* how creating works, and its questions, in words search and answer engines read (CON-283) */}
+      <FaqBlock heading={lang === "fr" ? "Comment ça marche" : "How it works"} label={lang === "fr" ? "Comment ça marche et questions" : "How it works and questions"} about={[createSeo[lang].about]} faq={createSeo[lang].faq} />
     </Shell>
   );
 }

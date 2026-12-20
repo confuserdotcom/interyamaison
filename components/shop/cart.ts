@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { CartLine } from "@/lib/shop/order";
 import { sameChoices } from "@/lib/shop/choices";
+import { MAX_QTY } from "@/lib/shop/qty";
 
 /**
  * The order being built, kept in this browser only (no account). Every page
@@ -47,14 +48,19 @@ export const cart = {
     const cur = read();
     const hit = cur.find((l) => same(l, line as CartLine));
     // the same piece again: one line, with the wall it was last seen on
-    if (hit) write(cur.map((l) => (l === hit ? { ...l, ...(line.design && { design: line.design }), qty: Math.min(20, l.qty + line.qty) } : l)));
+    if (hit) write(cur.map((l) => (l === hit ? { ...l, ...(line.design && { design: line.design }), qty: Math.min(MAX_QTY, l.qty + line.qty) } : l)));
     else write([...cur, { ...line, id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` }]);
   },
   setQty(id: string, qty: number) {
-    write(read().map((l) => (l.id === id ? { ...l, qty: Math.max(1, Math.min(20, qty)) } : l)));
+    write(read().map((l) => (l.id === id ? { ...l, qty: Math.max(1, Math.min(MAX_QTY, qty)) } : l)));
   },
   remove(id: string) {
     write(read().filter((l) => l.id !== id));
+  },
+  /** puts a line taken out back where it was */
+  restore(line: CartLine, at: number) {
+    const cur = read();
+    if (!cur.some((l) => l.id === line.id)) write([...cur.slice(0, at), line, ...cur.slice(at)]);
   },
   clear() {
     write([]);

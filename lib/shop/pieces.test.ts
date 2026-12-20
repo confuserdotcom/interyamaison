@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ARTWORKS, artworkName, neonHeight, neonIcon, neonSecondColor, neonTubeM, pieceFromQuery, pieceToQuery } from "./pieces";
 
+const INTERYA = [["script", 384, 128], ["signature", 279, 98], ["loop", 257, 122], ["romance", 271, 100], ["retro", 235, 112], ["natural", 333, 111], ["sans", 305, 90], ["serif", 282, 88]] as const;
+
 describe("artworkName", () => {
   it("names every built-in painting in fr and en, never by its key", () => {
     for (const art of Object.keys(ARTWORKS)) {
@@ -32,8 +34,21 @@ describe("neon height (CON-260)", () => {
     expect(neonHeight(neon(`text=${encodeURIComponent("سلام")}&font=arabic&w=100`))).toBeLessThanOrEqual(85);
   });
 
-  it("keeps the Latin height as it was", () => {
-    expect(neonHeight(latin)).toBe(Math.round(Math.max(18, (100 / 12) * 1.6) + 5));
+  it("follows the words, so they fill the sign in every lettering (CON-275)", () => {
+    // the ink of "Interya" at 100 px, measured in the browser: width, height
+    for (const [font, w, h] of INTERYA) {
+      const H = neonHeight(neon(`text=Interya&font=${font}&w=90`));
+      const k = Math.min((90 * 0.94) / w, (H - 90 * 0.06) / h);
+      expect((w * k) / (90 * 0.94), font).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("does not count a blank line, so Enter no longer changes the size (CON-275)", () => {
+    for (const t of ["Interya%0A", "%0AInterya", "Interya%0A%0A%20"]) expect(neonHeight(neon(`text=${t}&w=90`))).toBe(neonHeight(neon("text=Interya&w=90")));
+  });
+
+  it("keeps the price of every sign as it was: the tube is still reckoned on the rule of thumb", () => {
+    for (const [q, m] of [["text=Interya&w=90", 3.822], ["text=salam&w=90", 3.77], ["text=Good%20Vibes&w=90&font=sans", 4.212], ["text=Bonne%0Anuit&w=80", 11.934], ["text=ok&w=90", 2.496]] as const) expect(neonTubeM(neon(q)), q).toBeCloseTo(m, 1);
   });
 
   it("reckons the tube, and so the price, the same whatever the lettering", () => {

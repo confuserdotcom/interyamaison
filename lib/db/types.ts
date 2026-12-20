@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"admin_prefs": {
                   Row: {
-                    "lang": string | null,"nav": NonNullable<Json>,"updated_at": string,"user_id": string
+                    "lang": string | null,"nav": NonNullable<Json>,"onboarding": NonNullable<Json>,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "lang"?: string | null,"nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                    "lang"?: string | null,"nav"?: NonNullable<Json>,"onboarding"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "lang"?: string | null,"nav"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
+                    "lang"?: string | null,"nav"?: NonNullable<Json>,"onboarding"?: NonNullable<Json>,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -361,6 +361,20 @@ isOneToOne: false
                   }
                   Update: {
                     "contact"?: string | null,"created_at"?: string,"document"?: Json,"id"?: string,"token"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"demo_run": {
+                  Row: {
+                    "ends_at": string,"id": number,"loaded_at": string,"set_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ends_at": string,"id"?: number,"loaded_at"?: string,"set_by"?: string | null
+                  }
+                  Update: {
+                    "ends_at"?: string,"id"?: number,"loaded_at"?: string,"set_by"?: string | null
                   }
                   Relationships: [
                     
@@ -1561,6 +1575,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shop_receipts": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"expected_c": number,"id": string,"mime": string,"path": string,"payment_id": string | null,"reason": string | null,"shop_order_id": string,"size": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"expected_c": number,"id"?: string,"mime": string,"path": string,"payment_id"?: string | null,"reason"?: string | null,"shop_order_id": string,"size": number,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"expected_c"?: number,"id"?: string,"mime"?: string,"path"?: string,"payment_id"?: string | null,"reason"?: string | null,"shop_order_id"?: string,"size"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_receipts_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_receipts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "shop_receipts_shop_order_id_fkey"
+      columns: ["shop_order_id"]
+isOneToOne: false
+      referencedRelation: "shop_orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shop_settings": {
                   Row: {
                     "data": NonNullable<Json>,"id": number,"updated_at": string,"updated_by": string | null,"version": number
@@ -1939,7 +1985,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_quote":
+            "add_shop_receipt":
+{ Args: { "p_mime": string,"p_path": string,"p_ref": string,"p_size": number }; Returns: string
+                           },
+"confirm_shop_receipt":
+{ Args: { "p_amount_c": number,"p_id": string,"p_on": string }; Returns: string
+                           },
+"refuse_shop_receipt":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
+"accept_quote":
 { Args: { "p_id": string,"p_version": number }; Returns: string
                            },
 "accept_quote_core":
@@ -2105,7 +2160,13 @@ isOneToOne: false
 "update_design":
 { Args: { "p_doc": Json,"p_ip_hash"?: string,"p_token": string }; Returns: boolean
                            },
+"demo_purge_rows":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "demo_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"end_expired_demo":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "drop_reservation":
@@ -2268,14 +2329,11 @@ isOneToOne: false
 "client_view_reviews":
 { Args: { "p_token": string }; Returns: Json
                            },
-"purge_demo_reviews":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "purge_demo":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"purge_demo_core":
-{ Args: Record<PropertyKey, never>; Returns: Json
+"set_demo_end":
+{ Args: { "p_ends_at": string }; Returns: undefined
                            },
 "push_recipients":
 { Args: { "p_alert": string,"p_user"?: string }; Returns: {
@@ -2367,6 +2425,11 @@ isOneToOne: false
               "duplicate_of": string,"id": string,"number": string,"spam": boolean
             }[]
                            },
+"enter_request":
+{ Args: { "p": Json }; Returns: {
+              "client_new": boolean,"duplicate_of": string,"number": string
+            }[]
+                           },
 "take_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window": string }; Returns: boolean
                            },
@@ -2387,7 +2450,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"staff"|"artisan"|"accountant","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery"|"invoice"|"credit_note","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece","invoice_kind": "invoice"|"credit"
+            "app_role": "owner"|"manager"|"staff"|"artisan"|"accountant","appointment_kind": "measure"|"showroom","appointment_status": "planned"|"done"|"missed"|"cancelled","call_outcome": "no_answer"|"call_back"|"quote_given"|"other","client_kind": "private"|"pro","delivery_mode": "van"|"courier","delivery_status": "planned"|"out"|"delivered"|"cancelled","event_kind": "whatsapp"|"call"|"email"|"note"|"status"|"assign"|"auto_reply"|"quote"|"visit"|"whatsapp_in","line_kind": "item"|"delivery"|"install"|"other","link_status": "open"|"paid"|"cancelled","material_kind": "glass"|"frame"|"led"|"driver"|"antifog"|"mount"|"fixing"|"packaging"|"other","move_kind": "receive"|"use"|"adjust"|"count"|"unuse","order_event_kind": "created"|"note"|"whatsapp"|"call"|"email"|"status"|"due"|"payment"|"payment_void"|"courier_paid"|"price"|"cancel"|"pay_link"|"pay_link_cancel"|"step"|"photo"|"delivery"|"invoice"|"credit_note","order_status": "confirmed"|"in_production"|"ready"|"out_for_delivery"|"delivered"|"done"|"on_hold"|"cancelled","pay_kind": "deposit"|"balance"|"other"|"refund","pay_method": "transfer"|"cash"|"card_terminal"|"cheque"|"cod"|"cmi","pay_state": "received"|"held_by_courier","purchase_status": "draft"|"sent"|"partial"|"received"|"cancelled","quote_status": "draft"|"sent"|"accepted"|"declined"|"superseded","request_source": "configurator"|"contact"|"pro"|"whatsapp"|"phone"|"showroom"|"other","request_status": "new"|"waiting"|"quoted"|"won"|"lost"|"spam","reservation_state": "reserved"|"used"|"released","shop_order_status": "new"|"confirmed"|"deposit_paid"|"in_production"|"ready"|"delivered"|"cancelled","shop_payment_status": "unpaid"|"deposit_paid"|"paid"|"refunded","step_kind": "cut"|"frame"|"glass"|"led"|"antifog"|"check"|"pack","stock_unit": "m2"|"m"|"piece","invoice_kind": "invoice"|"credit"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2507,7 +2570,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["owner", "manager", "staff", "artisan", "accountant"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery", "invoice", "credit_note"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"shop_order_status": ["new", "confirmed", "deposit_paid", "in_production", "ready", "delivered", "cancelled"],"shop_payment_status": ["unpaid", "deposit_paid", "paid", "refunded"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"],"invoice_kind": ["invoice", "credit"]
+            "app_role": ["owner", "manager", "staff", "artisan", "accountant"],"appointment_kind": ["measure", "showroom"],"appointment_status": ["planned", "done", "missed", "cancelled"],"call_outcome": ["no_answer", "call_back", "quote_given", "other"],"client_kind": ["private", "pro"],"delivery_mode": ["van", "courier"],"delivery_status": ["planned", "out", "delivered", "cancelled"],"event_kind": ["whatsapp", "call", "email", "note", "status", "assign", "auto_reply", "quote", "visit", "whatsapp_in"],"line_kind": ["item", "delivery", "install", "other"],"link_status": ["open", "paid", "cancelled"],"material_kind": ["glass", "frame", "led", "driver", "antifog", "mount", "fixing", "packaging", "other"],"move_kind": ["receive", "use", "adjust", "count", "unuse"],"order_event_kind": ["created", "note", "whatsapp", "call", "email", "status", "due", "payment", "payment_void", "courier_paid", "price", "cancel", "pay_link", "pay_link_cancel", "step", "photo", "delivery", "invoice", "credit_note"],"order_status": ["confirmed", "in_production", "ready", "out_for_delivery", "delivered", "done", "on_hold", "cancelled"],"pay_kind": ["deposit", "balance", "other", "refund"],"pay_method": ["transfer", "cash", "card_terminal", "cheque", "cod", "cmi"],"pay_state": ["received", "held_by_courier"],"purchase_status": ["draft", "sent", "partial", "received", "cancelled"],"quote_status": ["draft", "sent", "accepted", "declined", "superseded"],"request_source": ["configurator", "contact", "pro", "whatsapp", "phone", "showroom", "other"],"request_status": ["new", "waiting", "quoted", "won", "lost", "spam"],"reservation_state": ["reserved", "used", "released"],"shop_order_status": ["new", "confirmed", "deposit_paid", "in_production", "ready", "delivered", "cancelled"],"shop_payment_status": ["unpaid", "deposit_paid", "paid", "refunded"],"step_kind": ["cut", "frame", "glass", "led", "antifog", "check", "pack"],"stock_unit": ["m2", "m", "piece"],"invoice_kind": ["invoice", "credit"]
           }
         }
 } as const

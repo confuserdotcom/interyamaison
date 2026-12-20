@@ -48,7 +48,7 @@ let fromContact, fromStudio;
 // ---- the public contact page
 {
   const b = await open(w, h);
-  await b.go(`${base}/fr/contact`);
+  await b.go(`${base}/fr/contact?pour=commande`);
   // wait past MIN_OPEN_MS (2.5 s) before the real send: a submit inside
   // the first seconds is taken for a robot and silently "succeeds" (CON-51)
   await sleep(3000);
@@ -65,7 +65,7 @@ let fromContact, fromStudio;
   await b.click('.contact-form button[type="submit"]');
   check(await b.wait("!!document.querySelector('.field-consent [aria-invalid=true]')"), `${tag} contact: no consent, no request`);
   check(await b.ev(`document.querySelector('input[name="message"], textarea[name="message"]').value.includes("arche")`), `${tag} contact: what was typed is kept`);
-  await b.click('input[name="consent"]');
+  await b.tick('input[name="consent"]');
   await b.click('.contact-form button[type="submit"]');
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} contact: the request is sent`);
   fromContact = await b.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
@@ -91,7 +91,7 @@ let fromContact, fromStudio;
   check(await b.ev(`document.activeElement?.name === "name"`), `${tag} studio: focus goes to the name`);
   await b.fill('.studio-request input[name="name"]', "Salma Benali");
   await b.fill('.studio-request input[name="phone"]', phone);
-  await b.click('.studio-request input[name="consent"]', { block: "end" });
+  await b.tick('.studio-request input[name="consent"]', { block: "end" });
   await screenRules(b, "studio request", ".studio-request");
   await b.click(".studio-request button[type=submit]", { block: "end" });
   check(await b.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} studio: the design is sent`);
@@ -224,12 +224,12 @@ b.close();
 
 {
   const s = await open(w, h);
-  await s.go(`${base}/fr/contact`);
+  await s.go(`${base}/fr/contact?pour=commande`);
   await sleep(3000); // past MIN_OPEN_MS, or the spam block never fills (CON-51)
   await s.fill('input[name="name"]', "Salma Benali");
   await s.fill('input[name="phone"]', phone);
   await s.fill('textarea[name="message"]', "Encore moi");
-  await s.click('input[name="consent"]');
+  await s.tick('input[name="consent"]');
   await s.click('.contact-form button[type="submit"]');
   const n = (await s.wait("!!document.querySelector('[data-request-sent]')", 15000)) && await s.ev(`document.querySelector('[data-request-sent]').dataset.requestSent`);
   s.close();

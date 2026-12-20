@@ -7,6 +7,7 @@ import { checker, open, sleep } from "./browser.mjs";
 
 const [base, shots] = process.argv.slice(2);
 const { check, done } = checker();
+const all = (r) => r.count;
 if (shots) mkdirSync(shots, { recursive: true });
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {
@@ -28,14 +29,16 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
 
     const r = await b.ev(`(()=>{
       const s=document.querySelector('.home-reviews'), sec=s.getBoundingClientRect();
-      const g=[...s.querySelectorAll('[data-quote="google"]')], f=g[0], bq=f?.querySelector('blockquote');
+      const own=(q)=>[...s.querySelectorAll(q)].filter(e=>!e.closest('.card-row-copy'));
+      const g=own('[data-quote="google"]'), f=g[0], bq=f?.querySelector('blockquote');
       const link=[...s.querySelectorAll('.home-reviews-links a')].find(a=>a.href.includes('google.com'));
-      const all=[...s.querySelectorAll('[data-quote]')];
-      return {h:s.querySelector('h2')?.textContent, score:s.querySelector('.home-reviews-score')?.textContent,
+      const all=own('[data-quote]');
+      const count=all.length;
+      return {count, h:s.querySelector('h2')?.textContent, score:s.querySelector('.home-reviews-score')?.textContent,
         n:g.length, own:bq?.textContent, ownLang:bq?.lang, ownDir:bq?.dir, ownDirection:bq&&getComputedStyle(bq).direction,
         tr:f?.querySelector('.home-quote-tr')?.textContent, by:[...f.querySelectorAll('figcaption > span')].map(e=>e.textContent),
         href:link?.href, target:link?.target, rel:link?.rel,
-        inside:all.every(e=>{const r=e.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1&&r.height>0}),
+        inside:(()=>{const row=s.querySelector('.card-row'),r=row.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1&&row.scrollWidth>row.clientWidth&&all.every(e=>e.parentElement===row&&e.offsetHeight>0)})(),
         cols:new Set(all.map(e=>Math.round(e.getBoundingClientRect().left))).size,
         hidden:all.filter(e=>+getComputedStyle(e).opacity<0.9).length,
         overflow:document.documentElement.scrollWidth>innerWidth}})()`);
@@ -47,8 +50,38 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(lang === "fr" ? r.tr.includes("« Franchement, de beaux miroirs") : r.tr.includes("“Honestly, lovely mirrors"), `${at}: translated in the page's language with its own quote marks`);
     check(r.href === "https://www.google.com/maps?cid=14109861533453234380" && r.target === "_blank" && r.rel.includes("noopener"), `${at}: links to the Google listing in a new tab`);
     check(r.by[0] === "إيمان" && r.by[1] === (lang === "fr" ? "sur Google" : "on Google") && r.by[2] === "5 / 5", `${at}: the author line reads cleanly (${r.by.join(" | ")})`);
-    check(r.inside && !r.overflow, `${at}: every card stays inside the section, no sideways scroll`);
-    check(w < 600 ? r.cols === 1 : r.cols >= 2, `${at}: ${r.cols} column(s)`);
+    check(r.inside && !r.overflow, `${at}: the cards are one row that scrolls sideways, the page itself does not`);
+    // an endless row (CON-296): it glides on its own, loops, and stops when asked
+    const left = () => b.ev("document.querySelector('.card-row').scrollLeft");
+    const copy = await b.ev(`(()=>{const c=[...document.querySelectorAll('.home-reviews .card-row-copy')];return {n:c.length,hidden:c.every(e=>e.getAttribute('aria-hidden')==='true'&&e.inert),loop:document.querySelector('.home-reviews .card-row').hasAttribute('data-loop')}})()`);
+    check(copy.loop && copy.n === all(r) && copy.hidden, `${at}: a second copy of the cards closes the loop, hidden from screen readers and the keyboard (${copy.n})`);
+    // the wheel above leaves the page gliding and counts as a visitor's hand: move the mouse away and let it rest
+    await b.ev(`new Promise((ok)=>{let y=scrollY,n=0;const t=setInterval(()=>{n=scrollY===y?n+1:0;y=scrollY;if(n>=10){clearInterval(t);ok(true)}},50)})`);
+    await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    await sleep(4600);
+    const g0 = await left();
+    await sleep(1500);
+    const g1 = await left();
+    check(g1 - g0 > 20, `${at}: the row glides on its own (${Math.round(g1 - g0)} px in 1.5 s)`);
+    await b.click("[data-row-pause]");
+    await sleep(200);
+    const p0 = await left();
+    await sleep(1500);
+    check(Math.abs((await left()) - p0) < 1 && (await b.ev("document.querySelector('[data-row-pause]').getAttribute('aria-pressed')")) === "true", `${at}: pause stops it, and says so`);
+    await b.click(".card-row-nav button:last-child");
+    await sleep(900);
+    const one = await left();
+    check(one - p0 > 100, `${at}: "next" moves the row (${Math.round(one - p0)} px)`);
+    await b.ev("document.querySelector('.card-row').focus()");
+    await b.key("ArrowRight");
+    await sleep(600);
+    check((await left()) > one, `${at}: the arrow key moves it too`);
+    // far past the first copy, it is back at the start: the loop never ends
+    const back = await b.ev(`(async()=>{const el=document.querySelector('.card-row'),c=el.querySelector('[data-loop-copy]'),h=c.offsetLeft-el.firstElementChild.offsetLeft;el.scrollLeft=h+30;await new Promise(r=>setTimeout(r,300));return el.scrollLeft<h})()`);
+    check(back, `${at}: past the last card, the first one comes round again`);
+    await b.click("[data-row-pause]");
+    await b.ev("document.querySelector('.card-row').scrollTo({left:0,behavior:'instant'})");
+    await sleep(400);
     check(r.hidden === 0, `${at}: every review is visible once scrolled to (${r.hidden} faded)`);
 
     // the clients' messages shared on Instagram, after the Google review
@@ -57,7 +90,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     if (shots) await b.shot(`${shots}/messages-${lang}-${w}.png`);
     const m = await b.ev(`(()=>{
       const s=document.querySelector('.home-reviews');
-      const lis=[...s.querySelectorAll('[data-quote="message"]')], bq=(f)=>f.querySelector('blockquote');
+      const lis=[...s.querySelectorAll('[data-quote="message"]')].filter(e=>!e.closest('.card-row-copy')), bq=(f)=>f.querySelector('blockquote');
       const frMsg=lis.find(f=>bq(f).lang==='fr');
       const ig=[...s.querySelectorAll('.home-reviews-links a')].find(a=>a.href.includes('instagram.com'));
       const g=s.querySelector('[data-quote="google"]');
@@ -68,10 +101,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         lines:getComputedStyle(bq(lis[3])).whiteSpace,
         ig:ig?.href, igTarget:ig?.target, igRel:ig?.rel}})()`);
     check(m.n === 5 && m.after, `${at}: five client messages, after the Google review (${m.n})`);
-    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
+    check(m.first === "Oui bien recu tbarkallah 3likom waslat okifma kant matwa93aha\n🙏🏻" && m.firstLang === "ary-Latn", `${at}: the first message is quoted as written, marked as Darija`);
     check(lang === "fr" ? m.firstTr.includes("« Oui, bien reçu") && m.firstTr.includes("Traduit de la darija") : m.firstTr.includes("“Yes, received") && m.firstTr.includes("Translated from Darija"), `${at}: Darija is translated and says so`);
     check(lang === "fr" ? m.frTr === null : m.frTr.includes("Translated from French"), `${at}: the French message is translated only on the English page`);
     check(m.by === (lang === "fr" ? "Une cliente, message partagé sur Instagram" : "A client, message shared on Instagram"), `${at}: no name, says where it was shared (${m.by})`);
+    const chat = await b.ev(`(()=>{const s=document.querySelector('.home-reviews'),i=s.querySelector('.chat-photo img');return {ours:[...s.querySelectorAll('.chat-ours')].filter(e=>!e.closest('.card-row-copy')).length,alt:i?.alt,text:s.innerText}})()`);
+    check(chat.ours === 6 && !!chat.alt, `${at}: Interya's own words and the client's picture are in the conversations (${chat.ours})`);
+    check(!/\+?212|\d{3}[ -]?\d{3}/.test(chat.text), `${at}: no phone number from the captures`);
     check(m.lines === "pre-line", `${at}: two messages sent one after the other stay on two lines`);
     check(m.ig === "https://www.instagram.com/stories/highlights/18486345814057826/" && m.igTarget === "_blank" && m.igRel.includes("noopener"), `${at}: links to the Instagram highlight in a new tab`);
 
@@ -88,5 +124,15 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(b.errors.length === 0, `${at}: no errors in the console${b.errors.length ? ` (${b.errors[0]})` : ""}`);
     b.close();
   }
+}
+for (const [w, h] of [[1440, 900], [390, 844]]) {
+  const b = await open(w, h);
+  await b.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await b.go(`${base}/fr`);
+  await b.ev("document.querySelector('.home-reviews').scrollIntoView()");
+  await sleep(2500);
+  const r = await b.ev(`(()=>{const row=document.querySelector('.home-reviews .card-row');return {loop:row.hasAttribute('data-loop'),copies:document.querySelectorAll('.card-row-copy').length,pause:!!document.querySelector('[data-row-pause]'),left:row.scrollLeft}})()`);
+  check(!r.loop && r.copies === 0 && !r.pause && r.left === 0, `reduced motion ${w}px: the row stays still, one copy, no pause button`);
+  b.close();
 }
 process.exit(done() ? 1 : 0);

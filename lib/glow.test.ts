@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, FRONT_STRIP, GLOW_INSIDE, GLOW_REACH, glowAt, glowBand, ledLevels, ringBand, triArea } from "./glow";
-import { DEFAULT_SPEC, area, normalize, offset, outline } from "./mirror";
+import { BLOOM_FROM, FRONT_BAND, FRONT_GLOW, FRONT_STRIP, GLOW_INSIDE, GLOW_REACH, fair, folded, glowAt, glowBand, ledLevels, lightColors, ringBand, triArea } from "./glow";
+import { DEFAULT_SPEC, FRAME_WIDTH, area, normalize, offset, outline } from "./mirror";
+import type { Pt } from "./sketch";
 import { type ShapeId, shapeIds } from "./site";
 
 describe("glowAt", () => {
@@ -21,6 +22,18 @@ describe("glowAt", () => {
   it("falls off fast near the edge: half gone within the first fifth of the reach", () => {
     expect(glowAt(GLOW_REACH / 5)).toBeLessThan(0.5);
     expect(glowAt(GLOW_REACH / 2)).toBeGreaterThan(0);
+  });
+});
+
+describe("lightColors (CON-288)", () => {
+  it("keeps the strength in alpha on plain white, so nothing covers the wall where no light lands", () => {
+    expect([...lightColors(new Float32Array([1, 0.5, 0]))]).toEqual([1, 1, 1, 1, 1, 1, 1, 0.5, 1, 1, 1, 0]);
+  });
+  it("a halo's outer ring is fully see-through", () => {
+    const n = 48, g = glowBand(outline("round", 0.8, 0.8, n));
+    const c = lightColors(g.strength);
+    expect(c).toHaveLength((g.positions.length / 3) * 4);
+    for (let i = g.strength.length - n; i < g.strength.length; i++) expect(c[i * 4 + 3]).toBe(0);
   });
 });
 
@@ -84,7 +97,7 @@ describe("front light band", () => {
     const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a);
     return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
   };
-  for (const shape of ["arch", "round", "rect", "oval", "organic"] as const) {
+  for (const shape of ["arch", "round", "rect", "oval", "capsule", "organic", "wavy"] as const) {
     it(`${shape}: lights only a band set in from the edge, never the middle of the glass`, () => {
       const o = outline(shape, 80, 160);
       const b = ringBand(o, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]]);
@@ -121,21 +134,52 @@ describe("front light band at the corners", () => {
     const all = [[30, 30], [40, 60], [50, 70], [80, 160], [120, 60], [60, 200], [140, 200], [100, 100]];
     return all.map(([w, h]) => normalize({ ...DEFAULT_SPEC, shape, width: w, height: h })).map((s) => [s.width, s.height]);
   };
+  // the outline the studio builds the front strip and its glow on (MirrorModel)
+  const frontOf = (o: Pt[]) => fair(o, [...FRONT_GLOW, ...FRONT_STRIP].map(([d]) => d));
   it("faces the room and never folds over itself (folds lit up as bright triangles in the corners)", () => {
     for (const shape of shapeIds) for (const [w, h] of sizes(shape)) {
-      const o = outline(shape, w, h, 240);
-      for (const rings of [FRONT_GLOW, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]] as [number, number][]]) {
+      const o = frontOf(outline(shape, w, h, 240));
+      for (const rings of [FRONT_GLOW, FRONT_STRIP, [[FRONT_BAND[0], 1], [FRONT_BAND[1], 1]] as [number, number][]]) {
         // under a square millimetre in all, too small to see
         expect(backwards(ringBand(o, rings)), `${shape} ${w}x${h}`).toBeLessThan(1e-6);
       }
     }
   });
-  it("faces the room on the wall wash too", () => {
-    for (const shape of shapeIds) {
-      const g = glowBand(outline(shape, 80, 80, 240));
+  it("keeps the exact outline of every shape that does not need smoothing; only the wavy one sweeps through its waves (CON-158)", () => {
+    for (const shape of shapeIds) for (const [w, h] of sizes(shape)) {
+      const o = outline(shape, w, h, 240);
+      if (shape !== "wavy") expect(frontOf(o), `${shape} ${w}x${h}`).toBe(o);
+    }
+    // a small wavy mirror needs it; the strip still follows the waves, only softer: never further
+    // from the edge than the strip is deep
+    let smoothed = 0;
+    for (const [w, h] of sizes("wavy")) {
+      const o = outline("wavy", w, h, 240), f = frontOf(o);
+      if (f === o) continue;
+      smoothed++;
+      expect(Math.max(...f.map((p, i) => Math.hypot(p[0] - o[i][0], p[1] - o[i][1]))), `${w}x${h}`).toBeLessThan(-FRONT_BAND[1]);
+    }
+    expect(smoothed).toBeGreaterThan(0);
+    // softened, never shrunk: the wall glow of a sun mirror stays as wide as the mirror
+    const sun = outline("sun", 80, 80, 240);
+    const wash = fair(sun, [-GLOW_INSIDE, GLOW_REACH]);
+    expect(wash).not.toBe(sun);
+    expect(area(wash)).toBeCloseTo(area(sun), 4);
+  });
+  it("faces the room on the wall wash too, and never folds there either", () => {
+    for (const shape of shapeIds) for (const [w, h] of sizes(shape)) {
+      const g = glowBand(outline(shape, w, h, 240));
       let sum = 0;
       for (let t = 0; t < g.index.length; t += 3) sum += triArea(g.positions, g.index[t], g.index[t + 1], g.index[t + 2]);
       expect(sum, shape).toBeGreaterThan(0);
+      expect(folded(g), `${shape} ${w}x${h}`).toBeLessThan(1e-6);
+    }
+  });
+  it("draws a wavy mirror's frame without folds, at every width (CON-158)", () => {
+    for (const fw of Object.values(FRAME_WIDTH)) for (const [w, h] of sizes("wavy")) {
+      const edge = outline("wavy", w, h, 240);
+      const moulding = fair(edge, [0, fw + 0.02]);
+      expect(folded(ringBand(moulding, [[0, 1], [fw, 1]])), `${fw} ${w}x${h}`).toBeLessThan(1e-6);
     }
   });
   it("turns the arch's square bottom corners square, the same distance from both edges", () => {

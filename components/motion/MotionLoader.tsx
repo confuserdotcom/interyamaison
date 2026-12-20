@@ -4,6 +4,17 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 /**
+ * Resolves once the new page is in place: the page fade is over and the browser has put the visitor
+ * back where they were (after Back). The layer measures the page by jumping to its top for a moment:
+ * done too early, the jump cancels the browser's own, and Back lands at the top (CON-289).
+ */
+async function settled() {
+  const fade = (document as Document & { activeViewTransition?: { finished: Promise<unknown> } | null }).activeViewTransition;
+  await fade?.finished.catch(() => {});
+  for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+}
+
+/**
  * The desktop "wow" layer: only with a mouse, a wide screen and motion allowed,
  * fetched with import() once the browser is idle, so it never ships in the first load.
  * It restarts on every route change, and follows the media queries live: it stops when
@@ -29,8 +40,8 @@ export function MotionLoader() {
       halt();
       if (!wide.matches || calm.matches) return;
       const mine = gen;
-      const go = () => import("./desktop")
-        .then((m) => { if (mine === gen) stop = m.start(); })
+      const go = () => Promise.all([import("./desktop"), settled()])
+        .then(([m]) => { if (mine === gen) stop = m.start(); })
         .catch((e) => console.warn("motion layer did not load", e));
       if ("requestIdleCallback" in window) idleId = requestIdleCallback(go, { timeout: 2000 });
       else timer = setTimeout(go, 1200) as unknown as number;

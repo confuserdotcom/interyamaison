@@ -1,10 +1,12 @@
 import { drainJobs } from "@/lib/ai/jobs";
 import { runNow } from "@/lib/automations/db";
+import { endExpiredDemo } from "@/lib/server/privileged/demo";
 import { authorized } from "@/lib/automations/run";
 import { revalidateTag } from "next/cache";
 import { TURN_WINDOW_MS, turnedSince } from "@/lib/shop/promoAdmin";
-import { sweepOrphans } from "@/lib/storage/orphans";
-import { supabaseService } from "@/lib/supabase/service";
+import { shopCardShort } from "@/lib/server/privileged/cardPayments";
+import { sweepOrphans } from "@/lib/server/privileged/orphans";
+import { promotionDatesBetween } from "@/lib/server/privileged/promotions";
 
 /**
  * A promotion planned in advance (CON-80, ADR 0006): the shop caches the public promotions, so a
@@ -14,11 +16,7 @@ import { supabaseService } from "@/lib/supabase/service";
 async function refreshShopIfPromotionsTurned(): Promise<boolean> {
   const now = new Date();
   const since = new Date(now.getTime() - TURN_WINDOW_MS);
-  const [a, b] = [since.toISOString(), now.toISOString()];
-  const { data, error } = await supabaseService().from("promotions").select("starts_at, ends_at")
-    .or(`and(starts_at.gt.${a},starts_at.lte.${b}),and(ends_at.gt.${a},ends_at.lte.${b})`).limit(5);
-  if (error) throw new Error(error.message);
-  if (!turnedSince(data ?? [], since, now)) return false;
+  if (!turnedSince(await promotionDatesBetween(since, now), since, now)) return false;
   revalidateTag("shop", { expire: 0 });
   return true;
 }
@@ -29,9 +27,7 @@ async function refreshShopIfPromotionsTurned(): Promise<boolean> {
  * Cheap (one grouped query), so it runs every hour rather than once a day.
  */
 async function shopCardShortfalls(): Promise<number> {
-  const { data, error } = await supabaseService().rpc("shop_cmi_short");
-  if (error) throw new Error(error.message);
-  const rows = (data ?? []) as { ref: string; paid_c: number; card_c: number }[];
+  const rows = await shopCardShort();
   if (rows.length) console.error("[cron] web orders paid by card but not shown as paid:", rows.map((r) => `${r.ref} paid_c=${r.paid_c} card_c=${r.card_c}`).join(", "));
   return rows.length;
 }
@@ -55,9 +51,14 @@ export async function GET(req: Request) {
     console.error("[cron] promotions:", e instanceof Error ? e.message : e);
     return false;
   });
+  // a practice demo whose end has passed goes, with its photos (CON-310 step 5)
+  const demoEnded = await endExpiredDemo().catch((e: unknown) => {
+    console.error("[cron] demo end:", e instanceof Error ? e.message : e);
+    return -1;
+  });
   const cardShort = await shopCardShortfalls().catch((e: unknown) => {
     console.error("[cron] card check:", e instanceof Error ? e.message : e);
     return -1;
   });
-  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort, demoEnded }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
 }

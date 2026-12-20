@@ -6,17 +6,18 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
-import { Btn } from "@/components/site/Btn";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { shopCopy } from "@/lib/shop/copy";
+import { PayGuide } from "./PayGuide";
+import { deliveryFor } from "@/lib/shop/delivery";
 import { allowedPayments, mad, totals } from "@/lib/shop/order";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import type { Priced } from "@/lib/shop/pricing";
-import { LineList } from "./CartView";
+import { CartView, EmptyOrder, LineList, WaLinked, showGone } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
@@ -41,14 +42,17 @@ const readKept = () => { try { return localStorage.getItem(RETURNING); } catch {
  * filled in (this device only); the card choice says plainly what happens at the CMI. Prices come
  * from useLivePrices and totals(), never computed here.
  */
-export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; whatsapp: string | null; phone: string | null }) {
+export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null }) {
   const t = shopCopy[lang];
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
   const lines = useLivePrices(useCart(), products, s.rates, lang);
   const [zone, setZone] = useState(s.zones[0].id);
-  const tot = useMemo(() => totals(lines, zone, s), [lines, zone, s]);
-  const allowed = allowedPayments(s, tot.custom);
+  // a line no longer sold is shown, never added up, and the order waits until it is removed (CON-106)
+  const sold = useMemo(() => lines.filter((l) => !l.gone), [lines]);
+  const gone = lines.length - sold.length;
+  const tot = useMemo(() => totals(sold, zone, s), [sold, zone, s]);
+  const allowed = allowedPayments(s, tot.custom, zone);
   const [payment, setPayment] = useState<PaymentId>("cod");
   const pay = allowed.includes(payment) ? payment : allowed[0];
   const [busy, setBusy] = useState(false);
@@ -60,15 +64,18 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
   const router = useRouter();
 
   if (!lines.length) {
-    return (
-      <div className="cart-empty">
-        <p className="h2">{t.cart.empty}</p>
-        <Btn href={`/${lang}/catalogue`}>{t.cart.emptyCta}</Btn>
-      </div>
-    );
+    return <EmptyOrder lang={lang} />;
   }
 
+  // the catalogue did not answer: no form to fill in vain, the cart with a "try again" (CON-279)
+  if (unreadable) return <CartView lang={lang} products={products} rates={s.rates} delivery={s} unreadable whatsapp={whatsapp} />;
+
+  // nothing left to order: the cart itself, with what to remove
+  if (!sold.length) return <CartView lang={lang} products={products} rates={s.rates} delivery={s} />;
+
   const zoneObj = s.zones.find((z) => z.id === zone)!;
+  // each area's price for these pieces, so the one picked is the one charged (CON-299)
+  const priceAt = (z: ShopSettings["zones"][number]) => deliveryFor(sold, z, s).amount;
   const card = pay === "card";
   const nowAmount = tot.deposit > 0 ? tot.deposit : tot.total;
 
@@ -78,11 +85,14 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
   };
 
   const submit = async (v: Values, remember: boolean, website: string, note: string) => {
+    if (gone) return showGone();
     const input = { lines, zone, payment: pay, lang, ...v, note, website: website || undefined };
     setBusy(true);
     const r = await placeOrder(input).catch(() => ({ ok: false as const, errors: { server: true as const } }));
     if (!r.ok) {
       setServerErr(r.errors);
+      // sold when this page was opened, not any more: read the catalogue again so the line is marked
+      if ("gone" in r.errors) router.refresh();
       setBusy(false);
       return;
     }
@@ -97,12 +107,12 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
   };
 
   const sendLabel = busy ? c.sending : card ? `${c.submitCard} · ${mad(nowAmount, lang)}` : c.submit;
-  const shownErr = serverErr.rate || serverErr.server || serverErr.lines || serverErr.gone || serverErr.unsaved;
+  const shownErr = serverErr.rate || serverErr.server || serverErr.lines || (serverErr.gone && !gone) || serverErr.unsaved;
 
   return (
     <Form key={known ? "known" : "new"} initial={known ? { ...known, email: "" } : BLANK} known={!!known} lang={lang} busy={busy} onSend={submit}
       onStart={() => { if (!started.current) { started.current = true; track("checkout_start", { value: tot.total }); } }}
-      onPhone={(p, name) => saveAbandoned({ phone: p, name, summary: lines.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {})}
+      onPhone={(p, name) => saveAbandoned({ phone: p, name, summary: sold.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {})}
       notYou={notYou} serverErr={serverErr} card={card}
       middle={<>
         <fieldset className="co-block">
@@ -111,7 +121,7 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
             {s.zones.map((z) => (
               <label key={z.id} className="pay-card">
                 <input type="radio" name="zone" value={z.id} checked={zone === z.id} onChange={() => setZone(z.id)} />
-                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : z.price ? mad(z.price, lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
+                <span><b>{z.name[lang]}</b><i>{z.id === "abroad" ? t.cart.quoted : priceAt(z) ? mad(priceAt(z), lang) : t.cart.free} · {z.days[0]}–{z.days[1]} {lang === "fr" ? "j" : "d"}</i></span>
               </label>
             ))}
           </div>
@@ -121,6 +131,8 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
         <fieldset className="co-block">
           <legend className="co-title"><Wallet {...ic} className="co-title-ic" />{c.pay}</legend>
           {tot.custom && <p className="co-note">{c.codDisabled}</p>}
+          {/* the way chosen went away with the delivery area: said, never swapped in silence (CON-291) */}
+          <p className="co-note" role="status" data-pay-moved={payment === "showroom" && pay !== payment ? pay : undefined}>{payment === "showroom" && pay !== payment ? c.payMoved(t.pay[pay].t) : ""}</p>
           <div className="pay-cards pay-cards--side">
             {paymentIds.filter((id) => s.payments[id]).map((id) => {
               const ok = allowed.includes(id);
@@ -128,11 +140,12 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
               return (
                 <label key={id} className="pay-card" data-off={!ok || undefined} data-pay={id}>
                   <input type="radio" name="payment" value={id} checked={pay === id} disabled={!ok} onChange={() => setPayment(id)} />
-                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{t.pay[id].d}</i></span>
+                  <span><Icon {...ic} className="pay-ic" /><b>{t.pay[id].t}</b><i>{id === "showroom" && !ok ? c.showroomOff : t.pay[id].d}</i></span>
                 </label>
               );
             })}
           </div>
+          <PayGuide id={pay} lang={lang} open={false} facts={{ amount: mad(nowAmount, lang), callbackHours: s.promise.callbackHours }} />
           {card && (
             <section className="co-card" aria-labelledby="co-card-h" data-card-step>
               <h3 id="co-card-h" className="co-card-title"><Lock {...ic} className="inline-ic" /> {c.card.title}</h3>
@@ -155,7 +168,7 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
       </>}
       aside={<>
         <h2 className="sum-title">{c.summary}</h2>
-        <LineList lines={lines} lang={lang} editable={false} />
+        <LineList lines={lines} lang={lang} editable={false} onDrop={() => setServerErr({})} />
         <dl>
           <div><dt>{t.cart.subtotal}</dt><dd>{mad(tot.subtotal, lang)}</dd></div>
           <div><dt>{t.cart.delivery}</dt><dd>{zoneObj.id === "abroad" ? t.cart.quoted : tot.delivery ? mad(tot.delivery, lang) : t.cart.free}</dd></div>
@@ -167,11 +180,15 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
             </>
           )}
         </dl>
+        {!!tot.large && <p className="sum-note" data-large={tot.large}>{t.cart.large(s.large.over, mad(tot.large, lang))}</p>}
         {tot.estimate && <p className="sum-note">{t.cart.estimateNote}</p>}
         {shownErr && (
           <p className="form-error" role="alert"><WaLinked text={serverErr.rate ? c.errors.rate : serverErr.gone ? c.errors.gone : serverErr.lines ? c.errors.lines : serverErr.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>
         )}
-        <button className="btn btn--primary co-send" disabled={busy}>{sendLabel}</button>
+        {gone > 0 && <p className="form-error" role="status">{t.cart.goneNote(gone)}</p>}
+        {gone > 0
+          ? <button type="button" className="btn btn--primary co-send" onClick={showGone}>{t.cart.goneShow}</button>
+          : <button className="btn btn--primary co-send" disabled={busy}>{sendLabel}</button>}
         <p className="sum-note">{card ? c.cardAfter : c.noCharge}</p>
         <Help lang={lang} whatsapp={whatsapp} phone={phone} />
       </>}
@@ -180,7 +197,9 @@ export function Checkout({ lang, s, products, whatsapp, phone }: { lang: Locale;
         <p className="co-bar-total">{card
           ? <><span>{c.nowBar}</span><b>{mad(nowAmount, lang)}</b></>
           : <><span>{c.totalBar}</span><b>{tot.estimate ? "≈ " : ""}{mad(tot.total, lang)}</b></>}</p>
-        <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : card ? c.submitCard : c.submit}</button>
+        {gone > 0
+          ? <button type="button" className="btn btn--primary" onClick={showGone}>{t.cart.goneShow}</button>
+          : <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : card ? c.submitCard : c.submit}</button>}
       </>}
     />
   );
@@ -317,12 +336,4 @@ function Help({ lang, whatsapp, phone }: { lang: Locale; whatsapp: string | null
       </p>
     </div>
   );
-}
-
-/** The error's own word "WhatsApp" becomes the link, so the sentence never says it twice; a sentence without it gets the link after. */
-function WaLinked({ text, href }: { text: string; href?: string | null }) {
-  if (!href) return <>{text}</>;
-  const at = text.lastIndexOf("WhatsApp");
-  if (at < 0) return <>{text} <a className="link" href={href}>WhatsApp</a></>;
-  return <>{text.slice(0, at)}<a className="link" href={href}>WhatsApp</a>{text.slice(at + 8)}</>;
 }

@@ -82,7 +82,10 @@ check((await param("b")) === null,
 // 4. the address brings the same mirror back
 const saved = await q("location.search");
 await b.go(`${root}/en/configurateur${saved}`);
-await sleep(500);
+// the built page shows the usual mirror until the browser has read the address: on a slow runner that took
+// more than half a second, and the language switch was then pressed before the page could answer
+await b.wait(`document.querySelector('input[name=shape]:checked')?.parentElement.textContent.trim() === ${JSON.stringify(shapeLabel)}`, 15000);
+await sleep(300);
 check((await q("location.search")) === saved, "reloading keeps the address as it was");
 check((await checked("shape")) === shapeLabel, `reloading brings back the shape (${await checked("shape")})`);
 check(+(await q(`document.querySelector('.slider input[type=range]').value`)) === w1, "and the size");

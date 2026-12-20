@@ -100,12 +100,12 @@ check(t1.length === 1 && t1[0].ok && t1[0].bytes > 0, `${tag} test: the stand-in
 // ---- a site request alerts at once, once
 await clear();
 const c = await open(w, h);
-await c.go(`${base}/fr/contact`);
+await c.go(`${base}/fr/contact?pour=commande`);
 await c.fill('input[name="name"]', "Nadia Push");
 await c.fill('input[name="phone"]', `06${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`);
 await c.fill('input[name="city"]', "Oujda");
 await c.fill('textarea[name="message"]', "Un miroir rond de 60 cm, pour tester les alertes.");
-await c.click('input[name="consent"]');
+await c.tick('input[name="consent"]');
 await c.click('.contact-form button[type="submit"]');
 check(await c.wait("!!document.querySelector('[data-request-sent]')", 15000), `${tag} site: the request is sent`);
 check(!!(await until(async () => (await mineSent(id)).length >= 1)), `${tag} site request: the phone is alerted`);

@@ -25,6 +25,13 @@ const OPEN: Record<string, Record<string, string>> = {
   "app/[lang]/commande/[ref]/actions.ts": {
     startCardPay: "the client's Pay button: the order reference is the key (10 random characters), 60 order pages and presses per address per hour (orderPageAllowed), writes nothing, returns the CMI form for what is owed now (CON-213)",
   },
+  "app/[lang]/commande/[ref]/receiptActions.ts": {
+    startReceipt: "the client's receipt, step 1: one upload link to a random path in a private bucket, 10 per address per hour, reads and writes nothing else (CON-298)",
+    finishReceipt: "the client's receipt, step 2: the order reference is the key; the file's bytes are checked and add_shop_receipt refuses a cancelled, paid or card order and a second one waiting; never writes a payment (CON-298)",
+  },
+  "app/[lang]/commande/retrouver/actions.ts": {
+    findOrder: "a client who lost the link: order number and phone must both match, counted with the order pages, 60 per address per hour, one answer for either mistake (CON-297)",
+  },
   "app/payer/[token]/actions.ts": {
     startLinkPay: "the client's Pay button on a payment link: the unguessable token is the key (64 hex), read again through payment_link_view, writes nothing, returns the CMI form only while the link is open (CON-229)",
   },

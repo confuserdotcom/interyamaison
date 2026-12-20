@@ -16,7 +16,7 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 - *Admin › Produits › Nouveau*, or a new line in `catalogue/products.csv` plus its sizes in `sizes.csv`. It stays hidden until it has a photo. [ADDING.md](catalogue/ADDING.md)
 
 **I want to add a choice to a product (frame, LED tone, anti-fog…) with its extra price.**
-- A line per option in `catalogue/choices.csv`, or the **Autres options** field of the product in *Admin › Produits*. [ADDING.md](catalogue/ADDING.md), "An option group"
+- A line per option in `catalogue/choices.csv`, or **Autres options › Ajouter une option** on the product in *Admin › Produits*. [ADDING.md](catalogue/ADDING.md), "An option group"
 
 **I want to take a product off the shop without deleting it.**
 - *Admin › Produits*, switch it offline; or write `no` under **on sale** in `products.csv`.
@@ -30,7 +30,10 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 ## Photos
 
 **I want to add or replace a product's photos.**
-- *Admin › Produits*, open the product, upload. The first picture is the main one. [ADDING.md](catalogue/ADDING.md)
+- *Admin › Produits*, open the product, upload. The first picture is the main one; on each picture, pick what it shows. [ADDING.md](catalogue/ADDING.md)
+
+**I want to know which looks still need a photo.**
+- *Admin › Produits*, open the product: **Une photo pour chaque aspect**, under the photos. **Exporter la liste** gives the ones to photograph. [ADDING.md](catalogue/ADDING.md), "Pictures for a configuration"
 
 **I want AI pictures of a product in the house style.**
 - *Admin › Produits › Studio photo*: plan, generate, keep or set aside, approve onto the product. Needs an image key (next part). [ai.md](ai.md), [shop-setup.md](shop-setup.md), "Photo studio prompts"
@@ -64,7 +67,7 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 - *Admin › Boutique › Réglages boutique*, **Configurateur**: untick it. Shared links that use it move to the first choice still on.
 
 **I want a product to open in 3D on the right preset.**
-- In the product form, **3D**: pick the studio type and paste the link query (open the configurator, set the piece, copy what follows `?`). [ADDING.md](catalogue/ADDING.md)
+- In the product page, **3D**: pick the studio type, then **Régler en 3D** and keep the setting. [ADDING.md](catalogue/ADDING.md)
 
 **I want to understand or change the rooms in the studio.**
 - Built in Blender, checked for size. [runbooks/assets.md](runbooks/assets.md), [3d/platform.md](3d/platform.md)
@@ -87,6 +90,12 @@ Words in *italics* are admin pages: *Admin › Boutique › Prix* means open `/a
 
 How each area was set up and what it needs: [admin-setup.md](admin-setup.md). Showing it to someone: [owner-demo.md](owner-demo.md).
 
+**I want help inside the admin, or to change a help article.**
+- The **?** button in the top bar opens the help beside the page, on the articles for that page; Ctrl K finds them too. Every article: *Aide*, in the account menu (`/admin/aide`).
+- A new person's first steps: the set-up guide at the top of *Aujourd'hui*. It ticks itself as the work is really done; hidden, *Aide* › **Afficher le guide de démarrage** brings it back. Its tasks: `lib/admin/guide.ts`.
+- A one-minute tour of the day's flow: **Visite guidée** in the help panel or on *Aide*. A tip shows once on each list page's first visit. Both: `lib/admin/tour.ts`.
+- The articles live in `lib/admin/help/articles.ts`, in French and English. Write a button's name «as on screen» and “as on screen”: `lib/admin/help/help.test.ts` fails if that button no longer exists, so the help never sends someone after a button that is gone.
+
 ## The atelier's details and the team
 
 **I want to change the phone, WhatsApp, e-mail, address or opening hours shown on the site.**
@@ -94,6 +103,9 @@ How each area was set up and what it needs: [admin-setup.md](admin-setup.md). Sh
 
 **I want to add or remove someone from the team.**
 - *Admin › Réglages › Équipe*. The very first manager is created by a script: [admin-setup.md](admin-setup.md), "First manager".
+
+**Someone lost or changed their phone and cannot enter their 6-digit code.**
+- The owner: *Admin › Réglages › Équipe › Réinitialiser le code* next to the person. At their next sign-in they set up a new code. Nobody resets their own: another owner does it for the owner, so keep two owners if you can. If the phone was stolen, also **Couper l'accès** until they change their password.
 
 **I want to change invoice details, automations, outside services or AI settings.**
 - *Admin › Réglages*: **Facturation**, **Automatisations**, **Services externes**, **IA**.

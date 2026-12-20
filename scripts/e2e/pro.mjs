@@ -112,7 +112,7 @@ await b.fill('[data-pro-form] input[name="pieces"]', "24");
 await b.ev(`document.querySelector('[data-pro-form] select[name=deadline]').value = "quarter"`);
 await b.ev(`document.querySelector('[data-pro-form] select[name=budget]').value = "50to150"`);
 await b.fill('[data-pro-form] textarea[name="message"]', "24 miroirs pour les chambres, cadre laiton, et un panneau découpé pour le hall.");
-await b.click('[data-pro-form] input[name="consent"]');
+await b.tick('[data-pro-form] input[name="consent"]');
 await b.click("[data-pro-form] button[type=submit]");
 check(await b.wait("!!document.querySelector('[data-request-sent]')", 30000), `${tag} pros: the request is sent with its files`);
 const number = await b.ev("document.querySelector('[data-request-sent]')?.dataset.requestSent");
@@ -160,6 +160,8 @@ check(await s.ev("document.querySelector('[data-files]')?.dataset.files") === "2
 check(await s.ev("document.querySelector('[data-dxf-preview] path')?.getAttribute('d')?.startsWith('M') === true"), `${tag} admin: the DXF is drawn`);
 check(await s.ev("document.querySelector('[data-size-mm]')?.dataset.sizeMm") === "600x900", `${tag} admin: the DXF size is shown`);
 check(await s.ev("document.querySelector('[data-file-kind=dxf] [data-warnings]')?.dataset.warnings.includes('open_contours')"), `${tag} admin: the open contour is flagged`);
+// the picture loads when it comes into view, which on a phone is below the first screen
+await s.ev("document.querySelector('[data-file-kind=image] img')?.scrollIntoView({ block: 'center', behavior: 'instant' })");
 check(await s.wait("document.querySelector('[data-file-kind=image] img')?.complete && document.querySelector('[data-file-kind=image] img').naturalWidth === 40"), `${tag} admin: the photo shows`);
 // storage is another origin: the browser hides its content-disposition, so read the name off the link
 const dl = await s.ev(`(() => { const href = document.querySelector('[data-file-kind=dxf] [data-file-download]').href;

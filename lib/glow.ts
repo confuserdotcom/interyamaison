@@ -6,7 +6,7 @@
  * strength stored per vertex. Pure, so it is tested.
  */
 
-import { offset } from "./mirror";
+import { area, offset } from "./mirror";
 import type { Pt } from "./sketch";
 
 /** m: the band starts hidden behind the mirror and reaches this far past the edge */
@@ -23,10 +23,12 @@ export function glowAt(d: number, reach = GLOW_REACH): number {
   return (Math.exp(-k * d) - Math.exp(-k * reach)) / (1 - Math.exp(-k * reach));
 }
 
-export function glowBand(outline: Pt[], rings = 10, reach = GLOW_REACH) {
-  const n = outline.length;
+export function glowBand(edge: Pt[], rings = 10, reach = GLOW_REACH) {
+  const n = edge.length;
   // rings closer together near the edge, where the light changes fastest
   const ds = Array.from({ length: rings }, (_, r) => (r === rings - 1 ? reach : -GLOW_INSIDE + (reach + GLOW_INSIDE) * (r / (rings - 1)) ** 1.6));
+  // light on the wall sweeps through a wave tighter than its reach (CON-158)
+  const outline = fair(edge, ds);
   const positions = new Float32Array(rings * n * 3);
   const strength = new Float32Array(rings * n);
   ds.forEach((d, r) => {
@@ -34,6 +36,18 @@ export function glowBand(outline: Pt[], rings = 10, reach = GLOW_REACH) {
     strength.fill(glowAt(d, reach), r * n, (r + 1) * n);
   });
   return { positions, strength, index: ringIndex(positions, n, rings), ds };
+}
+
+/**
+ * A light's strength per vertex, as white with the strength in alpha. The materials premultiply, so
+ * the light that lands is the same as with the strength in the colour. But the corner shading (N8AO)
+ * leaves out whatever a see-through layer covers, by its alpha: with alpha 1 up to the band's rim the
+ * shading came back at once there, a visible circle on the wall (CON-288). Now it returns as the light fades.
+ */
+export function lightColors(strength: Float32Array): Float32Array {
+  const out = new Float32Array(strength.length * 4).fill(1);
+  strength.forEach((k, i) => { out[i * 4 + 3] = k; });
+  return out;
 }
 
 /**
@@ -70,6 +84,43 @@ export function ringBand(outline: Pt[], rings: [d: number, k: number][]) {
     strength.fill(k, r * n, (r + 1) * n);
   });
   return { positions, strength, index: ringIndex(positions, n, rings.length) };
+}
+
+/** the area of a band wound the wrong way: where it folds over itself, in m² */
+export function folded(b: { positions: Float32Array; index: number[] }): number {
+  let neg = 0;
+  for (let t = 0; t < b.index.length; t += 3) neg += Math.max(0, -triArea(b.positions, b.index[t], b.index[t + 1], b.index[t + 2]));
+  return neg;
+}
+
+/** under a square millimetre in all: too small to see */
+const UNSEEN = 1e-6;
+
+/**
+ * The outline a band at distances `ds` from the edge is built on: the outline itself when the
+ * band lies flat, else a copy smoothed just enough that it does (a wave tighter than the band is
+ * deep, CON-158). An LED strip or a glow cannot follow such a wave either; they sweep through it.
+ * Every shape whose bands already lie flat keeps its exact outline.
+ */
+export function fair(outline: Pt[], ds: number[]): Pt[] {
+  // rings in order from the outside in, each once: a band is checked as it is built
+  const rings = [...new Set(ds)].sort((a, b) => b - a).map((d): [number, number] => [d, 1]);
+  const flat = (o: Pt[]) => folded(ringBand(o, rings)) < UNSEEN;
+  if (flat(outline)) return outline;
+  const size = area(outline);
+  let o = outline, done = 0, out = outline;
+  for (const passes of [2, 4, 8, 16, 32, 64, 128, 256, 512]) {
+    for (; done < passes; done++) o = o.map((p, i) => {
+      const a = o[(i - 1 + o.length) % o.length], c = o[(i + 1) % o.length];
+      return [(a[0] + 2 * p[0] + c[0]) / 4, (a[1] + 2 * p[1] + c[1]) / 4];
+    });
+    // smoothing also shrinks a shape: grown back to its own area, round its centre, it only softens
+    const k = Math.sqrt(size / Math.max(area(o), 1e-12));
+    const cx = o.reduce((s, p) => s + p[0], 0) / o.length, cy = o.reduce((s, p) => s + p[1], 0) / o.length;
+    out = o.map(([x, y]): Pt => [cx + (x - cx) * k, cy + (y - cy) * k]);
+    if (flat(out)) return out;
+  }
+  return out;
 }
 
 /**

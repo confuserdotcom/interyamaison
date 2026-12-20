@@ -5,7 +5,7 @@
 import { DEFAULT_WALL_SIZE, ROOMS, type DecorId, type FloorId, type StyleId, type RoomId, type WallColour, type WallSize, clampWallSize, decorIds, floorIds, styleIds, parseWall, roomBox, roomIds, wallParam } from "./rooms";
 import { type FrameId, type GlassId, type ShapeId, frameIds, glassIds, shapeIds } from "./site";
 import { type CustomShape, aspectOf, customPoints, decodeShape, encodeShape, widthRange } from "./customOutline";
-import { type Pt, arch, blob, ellipse, rect, resample, sun } from "./sketch";
+import { type Pt, arch, blob, capsule, ellipse, rect, resample, sun, wavy } from "./sketch";
 import { ROW_GAP, type Arrangement, arrangements, furnitureOf, layout, setBox, wallOf } from "./placement";
 import { toCurrentLink } from "./linkVersion";
 
@@ -137,6 +137,22 @@ export function setSize(spec: SetOf): { w: number; h: number } {
 /** Where each mirror of a set sits: centre x and bottom y, in cm, the set's anchor being (spec.x, spec.y). */
 export function spots(spec: SetOf & Pick<MirrorSpec, "x">): { x: number; dy: number }[] {
   return layout(arrOf(spec), spec.qty, spec.width, spec.height, spec.gap ?? ROW_GAP).map((p) => ({ x: spec.x + p.dx, dy: p.dy }));
+}
+
+/**
+ * A set taken apart: each mirror alone, where it hung in the set, the first one first (CON-301).
+ * Null for a single mirror, and for a set whose mirrors cannot each keep their place: the lowest
+ * one of a tall column, or one of a long row on the floor, may be where the furniture stands, and
+ * a mirror alone never goes there.
+ */
+export function splitSet(spec: MirrorSpec): MirrorSpec[] | null {
+  if (spec.qty < 2) return null;
+  const y = spec.mount === "wall" ? spec.y : 0;
+  const at = spots(spec).map((p) => ({ x: Math.round(p.x), y: y + p.dy }));
+  const each = at.map((p) => normalize({ ...spec, qty: 1, arr: "row", gap: ROW_GAP, ...p }));
+  // the same place, and the same support: alone on the floor, one could step up onto the furniture
+  const support = (s: MirrorSpec) => floorStand(s).at === "on";
+  return each.every((m, i) => m.x === at[i].x && m.y === at[i].y && support(m) === support(spec)) ? each : null;
 }
 
 /** How far the bottom edge of a hung mirror (or set) can go, in cm from the floor. */
@@ -430,6 +446,8 @@ export function outline(shape: StudioShapeId, widthCm: number, heightCm: number,
     case "oval": pts = ellipse(0, 0, w / 2, h / 2, n); break;
     case "sun": pts = fit(sun(0, 0, 1, n), w, h); break;
     case "organic": pts = fit(blob(0, 0, 1, 1, n), w, h); break;
+    case "capsule": pts = capsule(0, 0, w, h, n); break;
+    case "wavy": pts = wavy(0, 0, w, h, n); break;
     case "custom": pts = custom ? customPoints(custom, w, h, n) : rect(0, 0, w, h, Math.min(w, h) * 0.04, n); break;
   }
   return pts.map(([x, y]) => [x, -y]);
@@ -562,10 +580,17 @@ export const LEAN = (7 * Math.PI) / 180;
 type Stand = Pick<MirrorSpec, "mount" | "height" | "y"> & Partial<Pick<MirrorSpec, "room" | "x" | "width" | "qty" | "gap" | "ww" | "wh">>;
 
 /**
+ * From this height (cm) a floor mirror is full-length: it stands on the floor, never on a
+ * dresser or a console, where a client could not see it whole (CON-287). The salon's counter
+ * runs the whole wall and takes any mirror (CON-127).
+ */
+export const FULL_LENGTH = 150;
+
+/**
  * Where a floor mirror (or row) stands against the furniture under the wall, in cm:
  * "on" its top when the whole row fits on it and under the ceiling, "beside" it on the
- * floor when it would not (too wide, too tall, or a basin in the way), "clear" when it
- * does not meet the furniture at all. Never through it.
+ * floor when it would not (too wide, too tall, full-length, or a basin in the way),
+ * "clear" when it does not meet the furniture at all. Never through it.
  */
 export function floorStand(spec: Stand): { at: "on" | "beside" | "clear"; top: number } {
   const none = { at: "clear" as const, top: 0 };
@@ -575,7 +600,8 @@ export function floorStand(spec: Stand): { at: "on" | "beside" | "clear"; top: n
   const w = setSize({ width: spec.width, height: spec.height, qty: spec.qty ?? 1, gap: spec.gap, mount: "floor" }).w;
   const lo = spec.x - w / 2, hi = spec.x + w / 2;
   if (hi <= f.x - f.w / 2 || lo >= f.x + f.w / 2) return none;
-  const onTop = spec.room !== "bath" && lo >= f.x - f.w / 2 - 1 && hi <= f.x + f.w / 2 + 1 && f.top + spec.height <= roomBox(spec).height - MARGIN;
+  const onTop = spec.room !== "bath" && (spec.room === "salon" || spec.height < FULL_LENGTH)
+    && lo >= f.x - f.w / 2 - 1 && hi <= f.x + f.w / 2 + 1 && f.top + spec.height <= roomBox(spec).height - MARGIN;
   return { at: onTop ? "on" : "beside", top: f.top };
 }
 

@@ -130,14 +130,39 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       // lands on <html>: wait for the fade, as a person does, and only for that. Anything else that covers
       // the element is clicked as before, so a test still fails on it.
       for (let t = 0; box?.fading && t < 5000; t += 50) { await sleep(50); box = (await find()) ?? box; }
+      // the page may still be in a scroll of its own (the studio's quote form scrolls itself into view when it
+      // opens): the element moves between measuring and clicking, and the click lands beside it. So it must be
+      // in the same place twice, 50 ms apart. One that never stops (a moving strip) is clicked after 3 s.
+      for (let t = 0; t < 3000; t += 50) {
+        await sleep(50);
+        const now = (await find()) ?? box, still = Math.abs(now.x - box.x) < 1 && Math.abs(now.y - box.y) < 1;
+        box = now;
+        if (still) break;
+      }
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
       await sleep(600);
+    },
+    /**
+     * tick a checkbox with a real click, and make sure it is ticked: on a phone the studio's quote form
+     * can still shift under the click (the 3D view finishing its load), and a missed tick made the form
+     * refuse the request, so "the request is sent" failed now and then (CON-286). Up to 3 clicks; a retry
+     * is logged, and a box that never ticks throws.
+     */
+    async tick(selector, opts) {
+      const ticked = () => ev(`!!document.querySelector(${JSON.stringify(selector)})?.checked`);
+      for (let n = 1; n <= 3; n++) {
+        await this.click(selector, opts);
+        if (await ticked()) return;
+        console.log(`(${selector} was not ticked after click ${n}: clicking again)`);
+      }
+      throw new Error(`${selector} is still not ticked after 3 clicks`);
     },
     /** focus a field, clear it the way a person would, and type text into it */
     fill: async (selector, text, { clear = true } = {}) => {
       const focus = () => ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;e.scrollIntoView({block:'center',behavior:'instant'});e.focus();${clear ? "e.select&&e.select();" : ""}return true})()`);
       let found = await focus();
-      for (let t = 0; !found && t < 5000; t += 250) { await sleep(250); found = await focus(); }
+      // 15 s: the sign-in page took more than 5 on a busy runner
+      for (let t = 0; !found && t < 15000; t += 250) { await sleep(250); found = await focus(); }
       if (!found) throw new Error(`no field ${selector}`);
       if (clear) for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
       await send("Input.insertText", { text });

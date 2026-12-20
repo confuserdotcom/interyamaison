@@ -1,5 +1,5 @@
 "use client";
-import { Bell, ChevronRight, LogOut, PanelLeft, Search } from "lucide-react";
+import { Bell, ChevronRight, CircleHelp, FlaskConical, LogOut, PanelLeft, Search } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -11,7 +11,8 @@ import { IconButton } from "@astryxdesign/core/IconButton";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import { SideNav, SideNavItem, SideNavSection, useSideNavCollapse } from "@astryxdesign/core/SideNav";
 import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
-import type { Role } from "@/lib/admin/permissions/matrix";
+import { type Role, can } from "@/lib/admin/permissions/matrix";
+import { formatDateTime } from "@/lib/admin/time";
 import {
   MENU,
   currentHref,
@@ -42,10 +43,12 @@ import { SubNav, toast } from "@/components/admin/ui";
 import type { Theme } from "@/lib/admin/theme";
 import type { AdminLang } from "@/lib/admin/lang";
 import { useAdminLang, useThemeChoice } from "../Providers";
-import { ICONS, MOTION } from "./icons";
+import { ICONS } from "./icons";
 import { NavEditor } from "./NavEditor";
 import { NotificationsSheet } from "./notifications/NotificationsView";
 import { openPalette } from "./CommandK";
+import { FirstHint } from "./aide/FirstHint";
+import { openHelp } from "./aide/Help";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
 import { LANG_CHOICES, ROLE_TEXT, SHELL_TEXT } from "./shellText";
@@ -85,13 +88,13 @@ function Item({
   const views = use(SavedCtx)(item.href);
   const sub = rail ? [] : views;
   const onView = sub.some((v) => v.here);
-  // the span carries the hover motion (shared.css, .nav-ic): a hammer taps, a box lifts, a cog turns
+  // the span carries the icon's light: dimmed at rest, full on hover and on the open page (shared.css, .nav-ic)
   return (
     <SideNavItem
       label={lang === "en" ? item.en : item.label}
       href={item.href}
-      icon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
-      selectedIcon={<span className="nav-ic" data-m={MOTION[item.icon]}><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
+      icon={<span className="nav-ic"><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>}
+      selectedIcon={<span className="nav-ic"><I aria-hidden="true" strokeWidth={2.25} size={18} /></span>}
       isSelected={here === item.href && !onView}
       endContent={
         item.href === INBOX ? <Unanswered n={unanswered} /> : undefined
@@ -137,7 +140,7 @@ function Section({
     // folded rail: one icon for the whole section; hover, focus or Enter opens a flyout of its
     // entries (Astryx SideNavItem with children). It shows as selected when it holds the page.
     const ic = (w: number) => (
-      <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={w} size={18} /></span>
+      <span className="nav-ic"><I aria-hidden="true" strokeWidth={w} size={18} /></span>
     );
     return (
       <SideNavSection title={title} isHeaderHidden data-section={group.key}>
@@ -164,7 +167,7 @@ function Section({
         className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
         data-section-toggle={group.key}
       >
-        <span className="nav-ic" data-m={MOTION[group.icon]}><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>
+        <span className="nav-ic"><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>
         <span className="min-w-0 flex-1 truncate">{title}</span>
         <ChevronRight aria-hidden="true" size={14} strokeWidth={2} className={`shrink-0 opacity-60 transition-transform duration-150 group-aria-disabled/sec:opacity-30 motion-reduce:transition-none ${shown ? "rotate-90" : ""}`} />
       </button>
@@ -317,6 +320,8 @@ export function Shell({
   children,
   nav,
   adoptLang = null,
+  seen: marks = [],
+  demoEnds = null,
 }: {
   name: string;
   role: Role;
@@ -332,6 +337,10 @@ export function Shell({
   nav?: ReactNode;
   /** a language this person chose on another device (CON-97): this device takes it on */
   adoptLang?: AdminLang | null;
+  /** the tours and first-visit tips this person has seen (CON-310), from admin_prefs */
+  seen?: readonly string[];
+  /** when the practice demo deletes itself (CON-310 step 5); null with no demo running */
+  demoEnds?: string | null;
 }) {
   const { lang, adopt } = useAdminLang();
   const t = SHELL_TEXT[lang];
@@ -449,6 +458,13 @@ export function Shell({
           </span>
           <IconButton
             variant="ghost"
+            label={t.help}
+            onClick={() => openHelp()}
+            icon={<CircleHelp aria-hidden="true" strokeWidth={1.75} size={18} />}
+            data-help-button
+          />
+          <IconButton
+            variant="ghost"
             label={t.notifications}
             onClick={() => setNotifOpen(true)}
             icon={<Bell aria-hidden="true" strokeWidth={1.75} size={18} />}
@@ -479,6 +495,14 @@ export function Shell({
             table) widens the one column past the screen, and the shell clips it out of sight */}
         <div key={path} className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
           {tabs && <SubNav className="pb-0 sm:pb-0" label={lang === "en" ? tabs.en : tabs.label} items={tabs.items.map((i) => ({ href: i.href, label: lang === "en" ? i.en : i.label }))} here={path} />}
+          {demoEnds && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-element)] border border-[var(--color-border-warning)] bg-[var(--color-warning-muted)] px-3 py-2 text-sm text-[var(--color-on-warning-muted)]" role="status" data-demo-banner>
+              <FlaskConical aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
+              <span className="min-w-0 flex-1">{t.demo(formatDateTime(demoEnds))}</span>
+              {can(role, "practice.wipe") && <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 md:min-h-8" href="/admin/settings/demo">{t.demoManage}</Link>}
+            </p>
+          )}
+          <FirstHint path={path} role={role} seen={marks} />
           {children}
         </div>
       </AppShell>

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
-import { formToValues, parseProduct, toValues } from "@/lib/admin/productForm";
+import { parseProduct, toValues } from "@/lib/admin/productForm";
 import { cmiHash, readCmiCallback } from "@/lib/payments/cmi";
 import { SEED_PRODUCTS, categoryIds } from "./catalog";
 import { type CartLine, ORDER_REF, allowedPayments, orderRef, priceLine, totals } from "./order";
 import { defaultPiece, pieceFromQuery, pieceToQuery } from "./pieces";
-import { DEFAULT_RATES, mirrorEstimate, pieceEstimate, roundPrice } from "./pricing";
+import { DEFAULT_RATES, mirrorEstimate, pieceEstimate, roundDeposit, roundPrice } from "./pricing";
 import { DEFAULT_SETTINGS, mergeDeep } from "./settings";
 
 const line = (p: Partial<CartLine>): CartLine => ({
@@ -33,6 +33,13 @@ describe("pricing", () => {
     expect(roundPrice(1234)).toBe(1220);
     expect(roundPrice(150)).toBe(150);
   });
+  it("rounds a deposit to the nearest 10 DH, not to the shop's 0 or 90 (CON-193)", () => {
+    expect(roundDeposit(1560, 0.3)).toBe(470); // a price would be 460
+    expect(roundDeposit(1234, 0.3)).toBe(370);
+    expect(roundDeposit(1250, 0.5)).toBe(630); // a half goes up
+    expect(roundDeposit(1200, 0)).toBe(0);
+    expect(roundDeposit(1200, 1)).toBe(1200);
+  });
   it("prices a bigger mirror higher, and LED and frames add to it", () => {
     const small = mirrorEstimate({ ...DEFAULT_SPEC, width: 50, height: 70 });
     const big = mirrorEstimate({ ...DEFAULT_SPEC, width: 100, height: 160 });
@@ -41,6 +48,16 @@ describe("pricing", () => {
     expect(led.price).toBeGreaterThan(mirrorEstimate(DEFAULT_SPEC).price);
     expect(small.low).toBeLessThan(small.price);
     expect(small.high).toBeGreaterThan(small.price);
+  });
+  it("cuts a capsule at the oval's rate and a wavy outline at the organic one (owner, 2026-12-17, CON-158)", () => {
+    const at = (r: Partial<typeof DEFAULT_RATES.mirror.shapeExtra>) =>
+      ({ ...DEFAULT_RATES, mirror: { ...DEFAULT_RATES.mirror, shapeExtra: { ...DEFAULT_RATES.mirror.shapeExtra, ...r } } });
+    const big = (shape: "capsule" | "wavy") => ({ ...DEFAULT_SPEC, shape, width: 100, height: 200, frame: "none" as const });
+    // a dearer oval cut makes the capsule dearer; the organic rate does not touch it, and the other way round
+    expect(mirrorEstimate(big("capsule"), at({ oval: 0.5 })).price).toBeGreaterThan(mirrorEstimate(big("capsule")).price);
+    expect(mirrorEstimate(big("capsule"), at({ organic: 0.9 })).price).toBe(mirrorEstimate(big("capsule")).price);
+    expect(mirrorEstimate(big("wavy"), at({ organic: 0.9 })).price).toBeGreaterThan(mirrorEstimate(big("wavy")).price);
+    expect(mirrorEstimate(big("wavy"), at({ oval: 0.5 })).price).toBe(mirrorEstimate(big("wavy")).price);
   });
   it("never goes under the minimum", () => {
     expect(mirrorEstimate({ ...DEFAULT_SPEC, width: 30, height: 30, frame: "none" }).price).toBeGreaterThanOrEqual(roundPrice(DEFAULT_RATES.mirror.min));
@@ -112,8 +129,14 @@ describe("orders", () => {
     const t = totals([line({ unit: 1000, madeToOrder: true })], "oujda", s);
     expect(t.deposit).toBe(300);
     expect(t.balance).toBe(700);
-    expect(allowedPayments(s, true)).not.toContain("cod");
-    expect(allowedPayments(s, false)).toContain("cod");
+    expect(allowedPayments(s, true, "oujda")).not.toContain("cod");
+    expect(allowedPayments(s, false, "oujda")).toContain("cod");
+  });
+  it("takes payment at the showroom for a delivery in Oujda only (CON-291)", () => {
+    for (const custom of [true, false]) {
+      expect(allowedPayments(s, custom, "oujda")).toContain("showroom");
+      for (const z of s.zones.filter((x) => x.id !== "oujda")) expect(allowedPayments(s, custom, z.id), z.id).not.toContain("showroom");
+    }
   });
   it("adds delivery and the glass surcharge outside the hanging zone", () => {
     const glass = [line({ unit: 1000, fragile: true })];
@@ -158,9 +181,7 @@ describe("product form", () => {
     }
   });
   it("reports missing fields", () => {
-    const f = new FormData();
-    f.set("slug", "Bad Slug");
-    const r = parseProduct(formToValues(f));
+    const r = parseProduct({ ...toValues(SEED_PRODUCTS[0]), slug: "Bad Slug", name: "", variants: [], images: [] });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(["slug", "name", "variants", "images"]));
   });

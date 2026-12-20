@@ -35,7 +35,8 @@ describe("sidebarFor (nine places, ADR 0021)", () => {
     const s = sidebarFor("owner");
     expect(outline(s.top)).toEqual(["today", "inbox", "quotes", "orders", "atelier(production,deliveries,calendar)", "clients"]);
     expect(outline(s.rest)).toEqual(["stock(stock,purchases,suppliers)", "catalogue(products,shop,prices,promotions)", "finances(invoices,dashboard)"]);
-    expect(outline(s.account)).toEqual(["sav", "journal", "settings"]);
+    // CON-310: Aide joins the account menu, last
+    expect(outline(s.account)).toEqual(["sav", "journal", "settings", "help"]);
     expect(s.top.length + s.rest.length).toBe(9);
   });
 
@@ -89,7 +90,7 @@ describe("sidebarFor (nine places, ADR 0021)", () => {
 
   it("never renames an entry key: admin_prefs stores them (CON-91)", () => {
     expect(placesFor("owner").map((i) => i.key).sort()).toEqual([
-      "calendar", "clients", "dashboard", "deliveries", "inbox", "invoices", "journal", "orders", "prices", "production",
+      "calendar", "clients", "dashboard", "deliveries", "help", "inbox", "invoices", "journal", "orders", "prices", "production",
       "products", "promotions", "purchases", "quotes", "sav", "settings", "shop", "stock", "suppliers", "today",
     ]);
   });

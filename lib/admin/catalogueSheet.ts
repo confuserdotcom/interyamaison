@@ -1,7 +1,11 @@
 import { type CategoryId, CATEGORIES, type Finish, type OptionGroup, type Product, type Variant, categoryIds } from "@/lib/shop/catalog";
 import { roomSlugs } from "@/lib/roomPages";
 import { readRule } from "@/lib/shop/rules";
+import { unseenInStudio } from "@/lib/shop/choices";
+import { codeFrom, readDirhams } from "./codes";
 import { parseProduct, toValues } from "./productForm";
+
+export { codeFrom, readDirhams };
 
 /**
  * The catalogue as spreadsheets (CON-154): products, sizes, choices, and rules (which
@@ -91,20 +95,6 @@ export function productsToSheets(products: Product[]): Required<Sheets> {
 
 // ---------------------------------------------------------------- sheets to products
 
-/** a short code from a name: "60 × 90 cm" is 60x90, "Laiton brossé" is laiton-brosse */
-export function codeFrom(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-    .replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1x").replace(/ø/g, " ").replace(/\bcm\b/g, " ")
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 40).replace(/-+$/, "");
-}
-
-/** a whole number of dirhams: "1 890", "1890 DH" and "1890 MAD" read as 1890; blank is `blank` */
-export function readDirhams(s: string, blank: number | null): number | null {
-  const t = s.replace(/[\s  ]/g, "").replace(/(dh|mad|dhs)$/i, "");
-  if (t === "") return blank;
-  return /^\d+$/.test(t) ? Number(t) : null;
-}
-
 /** yes or no, in English or French; blank is `blank` */
 export function readYes(s: string, blank: boolean): boolean | null {
   const t = s.trim().toLowerCase();
@@ -131,15 +121,17 @@ function rowsOf(sheet: Sheet, file: keyof typeof HEADERS, problems: string[]): {
 
 const FAMILIES = new Map<string, CategoryId>(CATEGORIES.flatMap((c) => [[c.id, c.id], [c.name.fr.toLowerCase(), c.id], [c.name.en.toLowerCase(), c.id]]));
 
-export type SheetResult = { products: { product: Product; position: number; isNew: boolean; hidden: boolean }[]; problems: string[] };
+export type SheetResult = { products: { product: Product; position: number; isNew: boolean; hidden: boolean }[]; problems: string[]; warnings: string[] };
 
 /**
  * The products the sheets describe, each merged over the product as it is now (`current`,
  * by id), and every problem found, in plain words with the file and line. A product the
- * sheets do not name is not touched; nothing is ever deleted.
+ * sheets do not name is not touched; nothing is ever deleted. `warnings` are said but stop
+ * nothing: an option the 3D view does not draw (CON-169).
  */
 export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResult {
   const problems: string[] = [];
+  const warnings: string[] = [];
   const at = (file: string, line: number, msg: string) => problems.push(`${file}.csv line ${line}: ${msg}`);
   const now = new Map(current.map((p) => [p.slug, p]));
 
@@ -292,13 +284,19 @@ export function sheetsToProducts(sheets: Sheets, current: Product[]): SheetResul
     if (!r.ok) {
       const where = (k: string) => (k === "variants" ? "sizes.csv" : k === "finishes" || k === "options" ? "choices.csv" : k === "rules" ? "rules.csv" : `products.csv line ${line}`);
       // no size at all is said once below, in the sheets' words
-      for (const [k, m] of Object.entries(r.errors)) if (k !== "variants" || p.variants.length) problems.push(`${where(k)}, ${p.name}: ${m}`);
+      for (const [path, m] of Object.entries(r.errors)) {
+        const k = path.split(".")[0];
+        if (k !== "variants" || p.variants.length) problems.push(`${where(k)}, ${p.name}: ${m}`);
+      }
     }
     if (!p.variants.length) problems.push(`sizes.csv, ${p.name}: no size; every product needs at least one size with its price.`);
     if (hidden) p.active = false;
+    // said, never refused: a product may sell an option its 3D view does not draw (CON-169)
+    const unseen = unseenInStudio(p);
+    if (unseen.length) warnings.push(`choices.csv, ${p.name}: the 3D view does not show ${unseen.map((g) => `"${g.id}"`).join(", ")}; the product page says so next to "See it in 3D". If the studio can draw it, give it a studio parameter in Admin › Produits.`);
     products.push({ product: p, position, isNew, hidden });
   });
-  return { products, problems };
+  return { products, problems, warnings };
 }
 
 // ---------------------------------------------------------------- what would change

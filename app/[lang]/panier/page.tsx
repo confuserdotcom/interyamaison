@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CartView } from "@/components/shop/CartView";
 import { Shell, isLocale } from "@/components/shop/Shell";
+import { whatsappLink } from "@/lib/business";
+import { getBusiness } from "@/lib/businessFacts";
 import { shopCopy } from "@/lib/shop/copy";
-import { getProducts, getShopSettings } from "@/lib/shop/data";
+import { getCatalogue, getShopSettings } from "@/lib/shop/data";
 import { priced } from "@/lib/shop/pricing";
 
 type Props = { params: Promise<{ lang: string }> };
@@ -16,12 +18,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const [products, s] = await Promise.all([getProducts(), getShopSettings()]);
+  const [{ products, unreadable }, s, b] = await Promise.all([getCatalogue(), getShopSettings(), getBusiness()]);
   return (
     <Shell lang={lang} path="/panier">
       <div className="wrap buy-page">
         <h1>{shopCopy[lang].cart.title}</h1>
-        <CartView lang={lang} products={products.map(priced)} rates={s.rates} />
+        <CartView
+          lang={lang} products={products.map(priced)} rates={s.rates} delivery={{ zones: s.zones, fragileExtra: s.fragileExtra, large: s.large }} unreadable={unreadable}
+          whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")}
+        />
       </div>
     </Shell>
   );

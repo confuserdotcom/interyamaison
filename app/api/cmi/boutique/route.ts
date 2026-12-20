@@ -1,6 +1,7 @@
 import { CMI_ANSWER, cmiConfig, readCmiCallback } from "@/lib/payments/cmi";
 import { shopPaymentAnswer } from "@/lib/payments/shopPayment";
-import { supabaseService } from "@/lib/supabase/service";
+import { recordShopCardPayment } from "@/lib/server/privileged/cardPayments";
+import { logService } from "@/lib/server/privileged/serviceLog";
 
 const text = (s: string, status = 200) => new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
@@ -23,9 +24,8 @@ export async function POST(req: Request) {
     return text(CMI_ANSWER.refuse, 400);
   }
   const r = readCmiCallback(cfg, body);
-  const sb = supabaseService();
   const log = (detail: Record<string, string>) =>
-    sb.from("integration_events").insert({ service: "cmi", direction: "in", kind: "payment", ok: false, detail });
+    logService({ service: "cmi", direction: "in", kind: "payment", ok: false, detail });
 
   if (r.kind === "bad_signature") {
     await log({ reason: "bad_signature", shop: "1", oid: String(body.oid ?? "").slice(0, 64) });
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     await log({ reason: "declined", shop: "1", oid: r.oid, code: String(body.ProcReturnCode ?? "").slice(0, 8) });
     return text(CMI_ANSWER.ack);
   }
-  const res = shopPaymentAnswer(await sb.rpc("record_shop_cmi_payment", { p_ref: r.oid, p_amount_c: r.amountC, p_external_id: r.transId }));
+  const res = shopPaymentAnswer(await recordShopCardPayment(r));
   if (res.outcome === "refused") await log({ reason: res.reason, shop: "1", oid: r.oid, amount_c: String(r.amountC) });
   // the money stays uncaptured; Sentry sees it so someone looks before the pre-authorisation lapses
   if (res.outcome === "fault") console.error("[cmi/boutique] payment not recorded, refused:", r.oid, res.reason);

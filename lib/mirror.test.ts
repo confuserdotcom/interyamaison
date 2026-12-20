@@ -1,8 +1,9 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import {
   SPACERS, isOpen, spacerCount, spacerPoints,
   DEFAULT_SPEC, LIMITS, type MirrorSpec, ROW_GAP, area, centres, enterRoom, floorStand, fromQuery, heightRange, measure, placement,
-  normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, spots, toQuery,
+  normalize, offset, outline, perimeter, rowWidth, setSize, slideRange, splitSet, spots, toQuery,
   frameFit, frameOutlineIds, glassSize, hasPanel, outerOutline, withOutline,
 } from "./mirror";
 import { ROOMS, ROOM_SIZE, roomIds } from "./rooms";
@@ -26,6 +27,52 @@ describe("outline", () => {
     const pts = outline("arch", 80, 160);
     const top = pts.filter((p) => p[1] > 0.79), bottom = pts.filter((p) => p[1] < -0.79);
     expect(bottom.length).toBeGreaterThan(top.length);
+  });
+
+  it("a capsule has straight sides and fully round ends, upright or lying (CON-158)", () => {
+    // 60 × 120: two half circles of 30 cm radius on a 60 × 60 rectangle
+    expect(area(outline("capsule", 60, 120))).toBeCloseTo(0.6 * 0.6 + Math.PI * 0.3 * 0.3, 2);
+    const side = outline("capsule", 60, 120).filter(([, y]) => Math.abs(y) < 0.29);
+    for (const [x] of side) expect(Math.abs(x)).toBeCloseTo(0.3, 3);
+    // smooth ends: no facet longer than 2 cm on a 60 cm wide capsule
+    const pts = outline("capsule", 60, 120, 240);
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+      expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeLessThan(0.02);
+    }
+    expect(area(outline("capsule", 120, 60))).toBeCloseTo(area(outline("capsule", 60, 120)), 3);
+  });
+
+  it("a wavy mirror looks like the atelier's Vague: deep waves on the long sides, soft short sides (CON-158)", () => {
+    const pts = outline("wavy", 70, 170, 480);
+    expect(outline("wavy", 70, 170, 480)).toEqual(pts);
+    // the long side: six troughs, crest to trough about 8 cm on a 70 cm mirror
+    const side = pts.filter(([x, y]) => x > 0 && Math.abs(y) < 0.7).sort((a, b) => a[1] - b[1]);
+    const xs = side.map(([x]) => x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.07);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.09);
+    const troughs = side.slice(1, -1).filter(([x], i) => x < side[i][0] && x <= side[i + 2][0] && x < 0.33).length;
+    expect(troughs).toBeGreaterThanOrEqual(5);
+    // the short side is one soft curve: its height goes one way, then the other, never back and forth
+    const top = pts.filter(([x, y]) => y > 0.8 && Math.abs(x) < 0.25).sort((a, b) => a[0] - b[0]);
+    const turns = top.slice(1, -1).filter(([, y], i) => (y - top[i][1]) * (top[i + 2][1] - y) < 0).length;
+    expect(turns).toBeLessThanOrEqual(1);
+    // the same on the left and the right
+    for (const [x, y] of pts.filter((_, i) => i % 40 === 0)) expect(pts.some(([u, v]) => Math.hypot(u + x, v - y) < 0.01)).toBe(true);
+    // a fair outline that never crosses itself
+    expect(area(pts)).toBeGreaterThan(0.7 * 1.7 * 0.8);
+  });
+
+  it("a wavy mirror lying down has its waves along the top and bottom (CON-158)", () => {
+    const pts = outline("wavy", 170, 70, 480);
+    const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.7, 2);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.7, 2);
+    // it starts at the top centre, like every shape
+    expect(Math.abs(pts[0][0])).toBeLessThan(0.02);
+    expect(pts[0][1]).toBeGreaterThan(0.25);
+    const top = pts.filter(([x, y]) => y > 0 && Math.abs(x) < 0.7).map(([, y]) => y);
+    expect(Math.max(...top) - Math.min(...top)).toBeGreaterThan(0.07);
   });
 });
 
@@ -109,6 +156,22 @@ describe("a floor mirror and the furniture", () => {
       const half = setSize(s).w / 2;
       expect(s.x - half >= f.x + f.w / 2 || s.x + half <= f.x - f.w / 2, o.room).toBe(true);
     }
+  });
+  it("a full-length mirror stands on the floor beside the furniture, never on it, and shows whole (CON-287)", () => {
+    // Vague, as its product link opens it: 70 × 170 in the bedroom, where the dresser would have held it
+    const s = floor({ room: "bedroom", shape: "wavy", width: 70, height: 170 });
+    const f = furnitureOf("bedroom", wallOf(s))!;
+    expect(floorStand(s).at).not.toBe("on");
+    expect(placement(s).base).toBeLessThan(0.05);
+    const half = setSize(s).w / 2;
+    expect(s.x - half >= f.x + f.w / 2 || s.x + half <= f.x - f.w / 2).toBe(true);
+    // in every room with furniture, from 150 cm up; the salon's counter is the place for any mirror (CON-127)
+    for (const room of roomIds.filter((r) => r !== "salon")) for (const height of [150, 180]) {
+      const t = floor({ room, width: 60, height, wh: 320 });
+      if (furnitureOf(room, wallOf(t))) expect(floorStand(t).at, `${room} ${height}`).not.toBe("on");
+    }
+    // a smaller one still stands on the dresser
+    expect(floorStand(floor({ room: "bedroom", width: 60, height: 120 })).at).toBe("on");
   });
   it("stays where it is where there is no furniture", () => {
     expect(floor({ room: "shop", width: 60, height: 160, x: 20 }).x).toBe(20);
@@ -224,35 +287,38 @@ describe("your wall size", () => {
     { ww: 800, wh: 400, name: "wide 800 x 400" },
     { ww: 150, wh: 200, name: "smallest 150 x 200" },
   ];
-  it("re-checks every limit on a narrow wall and a wide one", () => {
-    for (const { ww, wh, name } of WALLS_TO_TRY)
-      for (const room of roomIds)
-        for (const shape of shapeIds)
-          for (const mount of ["wall", "floor"] as const)
-            for (const [width, height] of [[30, 30], [80, 160], [140, 200]])
-              for (const qty of [1, 4])
-                for (const x of [-9999, 0, 9999])
-                  for (const y of [-500, 900]) {
-                    const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, ww, wh }));
-                    const at = `${name} ${room} ${shape} ${mount} ${width}x${height} q${qty} x${x} y${y}`;
-                    expect([s.ww, s.wh], at).toEqual([ww, wh]);
-                    // under the ceiling, with its margin, and off the floor
-                    expect(s.y + s.height, at).toBeLessThanOrEqual(wh - 10);
-                    expect(s.y, at).toBeGreaterThanOrEqual(0);
-                    // the whole row on the wall, clear of both ends
-                    const xs = centres(s);
-                    expect(Math.min(...xs) - s.width / 2, at).toBeGreaterThanOrEqual(-ww / 2 + 10);
-                    expect(Math.max(...xs) + s.width / 2, at).toBeLessThanOrEqual(ww / 2 - 10);
-                    expect(rowWidth(s), at).toBeLessThanOrEqual(ww - 20);
-                    expect(slideRange(s), at).toBeGreaterThanOrEqual(0);
-                    const [low, high] = heightRange(s);
-                    expect(low, at).toBeLessThanOrEqual(high);
-                    // still the shape it says
-                    if (shape === "round" || shape === "sun") expect(s.height, at).toBe(s.width);
-                    if (shape === "arch") expect(s.height, at).toBeGreaterThan(s.width / 2);
-                    // normalizing again changes nothing
-                    expect(normalize(s), at).toEqual(s);
-                  }
+  // 4,032 cases a wall, a dozen checks each: checked in plain code and every miss gathered with its
+  // case, then one assertion, because 145,000 expect() calls alone took 5 s on a busy machine (CON-315)
+  it.each(WALLS_TO_TRY)("re-checks every limit on the $name wall", ({ ww, wh }) => {
+    const misses: string[] = [];
+    for (const room of roomIds)
+      for (const shape of shapeIds)
+        for (const mount of ["wall", "floor"] as const)
+          for (const [width, height] of [[30, 30], [80, 160], [140, 200]])
+            for (const qty of [1, 4])
+              for (const x of [-9999, 0, 9999])
+                for (const y of [-500, 900]) {
+                  const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, ww, wh }));
+                  const miss = (what: string, ok: boolean) => { if (!ok) misses.push(`${room} ${shape} ${mount} ${width}x${height} q${qty} x${x} y${y}: ${what}`); };
+                  miss(`wall became ${s.ww}x${s.wh}`, s.ww === ww && s.wh === wh);
+                  // under the ceiling, with its margin, and off the floor
+                  miss(`top at ${s.y + s.height}`, s.y + s.height <= wh - 10);
+                  miss(`bottom at ${s.y}`, s.y >= 0);
+                  // the whole row on the wall, clear of both ends
+                  const xs = centres(s);
+                  miss(`left edge at ${Math.min(...xs) - s.width / 2}`, Math.min(...xs) - s.width / 2 >= -ww / 2 + 10);
+                  miss(`right edge at ${Math.max(...xs) + s.width / 2}`, Math.max(...xs) + s.width / 2 <= ww / 2 - 10);
+                  miss(`row ${rowWidth(s)} wide`, rowWidth(s) <= ww - 20);
+                  miss(`slide range ${slideRange(s)}`, slideRange(s) >= 0);
+                  const [low, high] = heightRange(s);
+                  miss(`height range ${low}..${high}`, low <= high);
+                  // still the shape it says
+                  if (shape === "round" || shape === "sun") miss(`${s.width}x${s.height} not square`, s.height === s.width);
+                  if (shape === "arch") miss(`${s.width}x${s.height} too flat for an arch`, s.height > s.width / 2);
+                  // normalizing again changes nothing
+                  miss("normalizing again changed it", isDeepStrictEqual(normalize(s), s));
+                }
+    expect(misses).toEqual([]);
   });
   it("keeps any mirror valid when the wall shrinks under it", () => {
     const big = normalize(spec({ shape: "rect", width: 140, height: 200, qty: 3, x: 200, y: 90 }));
@@ -339,6 +405,13 @@ describe("links", () => {
       arr: "gallery", gap: 25, ww: 420, wh: 260, custom: null,
     });
     expect(fromQuery(new URLSearchParams(toQuery(s)))).toEqual(s);
+  });
+  it("carry the capsule and the wavy outline (CON-158)", () => {
+    for (const shape of ["capsule", "wavy"] as const) {
+      const s = normalize({ ...DEFAULT_SPEC, shape, width: 60, height: 120 });
+      expect(new URLSearchParams(toQuery(s)).get("s")).toBe(shape);
+      expect(fromQuery(new URLSearchParams(toQuery(s))).shape).toBe(shape);
+    }
   });
   it("leave the wall size out of a link when it is the usual 600 x 300", () => {
     expect(toQuery(DEFAULT_SPEC)).not.toMatch(/ww=|wh=/);
@@ -565,5 +638,38 @@ describe("spacer places (CON-84)", () => {
       expect(side).toBeLessThanOrEqual(0.4501);
     }
     expect(spacerPoints(normalize(spec({ shape: "round", frame: "oak", fo: "square" })))).toEqual([]);
+  });
+});
+
+describe("splitSet: a set taken apart (CON-301)", () => {
+  const base = fromQuery(new URLSearchParams("r=living&s=round&w=50&h=50&x=10&y=120"));
+  it("leaves every mirror where it hung, alone, and each opens there again from its address", () => {
+    let done = 0;
+    for (const room of roomIds) for (const mount of ["wall", "floor"] as const) for (const arr of ["row", "column", "grid", "gallery"] as const)
+      for (const qty of [2, 3, 4]) for (const [width, height, gap] of [[35, 60, 5], [60, 120, 25], [45, 45, 40]]) {
+        const set = normalize({ ...base, shape: "rect", room, mount, arr, qty, width, height, gap, y: 130 });
+        const each = splitSet(set);
+        if (!each) continue;
+        done++;
+        const name = `${room} ${mount} ${arr} ${qty} ${width}x${height}`;
+        expect(each, name).toHaveLength(set.qty);
+        spots(set).forEach((p, i) => {
+          expect(Math.abs(each[i].x - p.x), name).toBeLessThanOrEqual(0.5);
+          expect(each[i].y, name).toBe((mount === "wall" ? set.y : 0) + p.dy);
+          expect(placement(each[i]).base, name).toBeCloseTo(placement(set).base + p.dy / 100);
+          expect(fromQuery(new URLSearchParams(toQuery(each[i]))), name).toEqual(each[i]);
+        });
+      }
+    expect(done).toBeGreaterThan(200);
+  });
+  it("a row on the wall always comes apart", () => {
+    for (const room of roomIds) for (const qty of [2, 3, 4]) {
+      const set = normalize({ ...base, room, qty, gap: 20 });
+      expect(splitSet(set), `${room} ${qty}`).toHaveLength(set.qty);
+    }
+  });
+  it("is null for one mirror, and for a column that hangs behind the furniture", () => {
+    expect(splitSet(base)).toBeNull();
+    expect(splitSet(normalize({ ...base, shape: "rect", width: 60, height: 120, qty: 2, arr: "column", gap: 20, y: 20 }))).toBeNull();
   });
 });

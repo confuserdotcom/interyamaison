@@ -106,6 +106,14 @@ describe("a filled-in sheet", () => {
     const twice = [...s.sizes, [sable.slug, "x", "x", "10", "", "", sable.variants[0].id]];
     expect(sheetsToProducts({ ...s, sizes: twice }, SEED_PRODUCTS).problems.join(" ")).toMatch(/already has a size with code "60x90"/);
   });
+  it("warns, without refusing, about an option the 3D view does not draw (CON-169)", () => {
+    expect(sheetsToProducts(s, SEED_PRODUCTS).warnings).toEqual([]);
+    const edge = (fr: string, en: string, code: string) => [sable.slug, "Bordure", "Edge", fr, en, "", "", "edge", code];
+    const r = sheetsToProducts({ ...s, choices: [...s.choices, edge("Polie", "Polished", "polished"), edge("Brute", "Raw", "raw")] }, SEED_PRODUCTS);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([expect.stringMatching(/^choices\.csv, Sable: the 3D view does not show "edge"/)]);
+    expect(r.products.find((x) => x.product.slug === sable.slug)!.product.options?.map((g) => g.id)).toEqual(["edge"]);
+  });
   it("runs the admin form's own checks", () => {
     const one = sheetsToProducts({ ...s, choices: [s.choices[0], [sable.slug, "Lumière", "Light", "Chaude", "Warm", "", "", "", ""]] }, SEED_PRODUCTS);
     expect(one.problems.join(" ")).toMatch(/choices\.csv, Sable: .*au moins deux choix/);

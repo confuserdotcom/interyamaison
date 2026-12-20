@@ -6,6 +6,8 @@
 // into the mirror with the arrow keys (it stops at the edge), picks the mirror back from the
 // list with the keyboard, reloads the link, fills the wall to its limit, undoes, removes, and
 // puts the whole wall in the cart: one line per piece, each priced as the summary showed it.
+// Then a neon (CON-300) and a mirror (CON-305) on a wood wall, a set of mirrors taken apart (CON-301) and the far end of
+// the zoom (CON-302).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checker, open, sleep } from "./browser.mjs";
@@ -59,6 +61,8 @@ const prices = () => b.ev(`({all:+document.querySelector('[data-price]').dataset
 const watchPageVT = () => b.ev(`(()=>{window.__pageVT=0;setInterval(()=>{window.__pageVT=Math.max(window.__pageVT,document.getAnimations().filter(a=>String(a.effect?.pseudoElement).includes('view-transition')).length)},16)})()`);
 let pageVT = 0;
 const readPageVT = async () => { pageVT = Math.max(pageVT, (await b.ev(`window.__pageVT`)) ?? 0); };
+/** waits (up to 5 s) until the address has this in it: a slow machine writes it later than `settle` */
+const says = (text) => b.wait(`location.search.includes(${JSON.stringify(text)})`, 5000);
 const settle = () => sleep(700); // the address is written 120 ms after the last change; undo steps settle at 400 ms
 /**
  * opens "Add a piece" until its chips show. On a slow machine (CI) a click right after a page load can land
@@ -131,13 +135,14 @@ await watchPageVT();
 // fill the wall: four at most, one mirror; the extra kinds are gone from the choice
 check(await b.wait(`!!document.querySelector('[data-add-open]')`, 5000), "'Add a piece' is there after the reload");
 check(await openAdd(), "'Add a piece' opens again");
-check(!(await b.ev(`!!document.querySelector('[data-add="mirror"]')`)), "no second mirror on offer");
+check(await b.ev(`!!document.querySelector('[data-add="mirror"]')`), "a second mirror on offer (CON-301)");
 check(await clickEl(`document.querySelector('[data-add="art"]')`), "an art print added");
 await settle();
 check(await addPiece("wallpaper"), "wallpaper added");
 await settle();
 check(await holds(4), `four pieces on the wall (${await count()})`);
-check(!(await b.ev(`!!document.querySelector('[data-add-open]')`)), "no way to add a fifth");
+check(await openAdd(), "the wall is full but for mirrors");
+check((await b.ev(`[...document.querySelectorAll('[data-add]')].map(x=>x.dataset.add).join()`)) === "mirror", "only another mirror is on offer, the mirrors counting as one piece");
 await shot("full");
 
 // undo takes the last one off again, redo puts it back
@@ -173,6 +178,97 @@ const small = await b.ev(`[...document.querySelectorAll('.onwall-piece,.onwall-r
 check(small === 0, `every button in the list is at least 44 px (${small} too small)`);
 const over = await b.ev(`document.documentElement.scrollWidth>innerWidth`);
 check(!over, "nothing runs off the side of the page");
+
+// ── a neon on a wood wall (CON-300) ──
+const openWall = async (q) => {
+  await readPageVT();
+  await b.go(`${base}/${lang}/configurateur?${q}`);
+  for (let i = 0; i < 40 && !(await b.ev(`!!${canvas}`)); i++) await sleep(250);
+  await sleep(2500);
+  await watchPageVT();
+};
+const WOOD = "type=wood&style=slats&wood=walnut&w=240&h=250&x=0&y=0";
+await openWall(`${WOOD}&r=living&fresh=1`);
+check(await addPiece("neon"), "a neon added to a wall with a wood wall on it");
+await says("more=type%3Dwood");
+q = await query();
+const wood = new URLSearchParams(q.get("more"));
+check(q.get("type") === "neon" && wood.get("type") === "wood" && Math.abs(+q.get("x") - +wood.get("x")) + +q.get("w") / 2 <= +wood.get("w") / 2, `the neon comes on the wood, not beside it (neon x=${q.get("x")}, wood x=${wood.get("x")})`);
+const was = +q.get("x");
+await b.ev(`document.querySelector('.studio-view').focus()`);
+for (let i = 0; i < 4; i++) { await key("ArrowLeft", 8); await sleep(40); }
+await says(`&x=${was - 40}&`);
+q = await query();
+check(+q.get("x") === was - 40, `it moves freely over the wood (${was} to ${q.get("x")})`);
+p = await prices();
+check(p.lines.length === 2 && p.all === p.lines[0] + p.lines[1], `both are priced (${p.lines.join(" + ")} = ${p.all})`);
+await shot("neon-on-wood");
+const stacked = await address();
+await openWall(stacked.slice(1));
+check((await address()) === stacked, "the link opens the neon on the wood again, where it was");
+// a tap on the sign, while the wood is in hand, takes the sign
+await clickEl(`document.querySelectorAll('.onwall-piece')[1]`);
+await settle();
+check((await kindOn()) === 3, "the wood wall can be taken in hand from the list");
+check((await query()).get("type") === "wood" && new URLSearchParams((await query()).get("more")).get("x") === q.get("x"), "the neon stays on it");
+
+// ── a mirror on a wood wall (CON-305) ──
+await openWall(`${WOOD}&r=living&fresh=1`);
+check(await addPiece("mirror"), "a mirror added to a wall with a wood wall on it");
+await says("more=type%3Dwood");
+q = await query();
+check(q.get("s") !== null && Math.abs(+q.get("x")) + +q.get("w") / 2 <= 120, `the mirror comes on the wood, not beside it (x=${q.get("x")}, w=${q.get("w")})`);
+const onWood = await address();
+await openWall(onWood.slice(1));
+check((await address()) === onWood, "the link opens the mirror on the wood again, where it was");
+check(await addPiece("neon"), "a neon added as well");
+await says("type=neon");
+q = await query();
+const glass = q.getAll("more").map((m) => new URLSearchParams(m)).find((m) => m.has("s"));
+check(Math.abs(+q.get("x") - +glass.get("x")) >= (+q.get("w") + +glass.get("w")) / 2 || +q.get("y") >= +glass.get("y") + +glass.get("h") || +q.get("y") + 30 <= +glass.get("y"), `the neon keeps clear of the mirror (neon ${q.get("x")}, ${q.get("y")}; mirror ${glass.get("x")}, ${glass.get("y")})`);
+p = await prices();
+check(p.lines.length === 3 && p.all === p.lines.reduce((x, y) => x + y, 0), `all three are priced (${p.lines.join(" + ")} = ${p.all})`);
+await shot("mirror-on-wood");
+
+// ── a set taken apart (CON-301) ──
+await openWall("r=living&s=round&w=50&h=50&f=brass&x=0&y=130&q=4&gap=20&fresh=1");
+const setPrice = (await prices()).all;
+check(await clickEl(`document.querySelector('[data-split]')`), "'Set each mirror on its own' with the mouse");
+await settle();
+check(await holds(4), `the set of four is four mirrors in the list (${await count()})`);
+const xs = async () => { const s = await query(); return [s, ...s.getAll("more").map((m) => new URLSearchParams(m))].map((m) => [+m.get("x"), +m.get("q")]); };
+check(JSON.stringify(await xs()) === JSON.stringify([[-105, 1], [-35, 1], [35, 1], [105, 1]]), `each hangs where it was (${JSON.stringify(await xs())})`);
+p = await prices();
+check(p.all === setPrice && p.lines.length === 4, `the price has not changed (${setPrice}, then ${p.all})`);
+check(await b.ev(`document.activeElement?.matches('.onwall-piece[aria-pressed="true"]')`), "the focus is on the mirror in hand, in the list");
+check(!(await b.ev(`!!document.querySelector('[data-add="mirror"]')`)), "no fifth mirror");
+check(await clickEl(`document.querySelectorAll('.onwall-piece')[2]`), "the third mirror picked");
+await b.ev(`document.querySelector('.studio-view').focus()`);
+// one press: two, on a slow machine, may settle as two steps to undo
+await key("ArrowUp", 8);
+await says("&y=140&");
+await settle();
+q = await query();
+check(q.get("x") === "35" && q.get("y") === "140" && q.getAll("more").every((m) => new URLSearchParams(m).get("y") === "130"), `it moves alone (${q.get("x")}, ${q.get("y")})`);
+await shot("split");
+await key("z", process.platform === "darwin" ? 4 : 2);
+check(await b.wait(`new URLSearchParams(location.search).get("y") === "130"`, 5000), "undo puts it back");
+check(await clickEl(`document.querySelector('[data-remove="3"]')`), "one mirror taken off");
+check(await holds(3), `three mirrors left (${await count()})`);
+
+// ── the far end of the zoom (CON-302) ──
+// on the canvas itself: on the phone layout the page may have scrolled the view away from the pointer
+const zoom = async (by) => {
+  for (let i = 0; i < 25; i++) { await b.ev(`${canvas}.dispatchEvent(new WheelEvent('wheel',{deltaY:${by},bubbles:true,cancelable:true}))`); await sleep(40); }
+  await sleep(1200);
+  return b.ev(`window.__studioCost().fov`);
+};
+const usual = await b.ev(`window.__studioCost().fov`);
+const wide = await zoom(120);
+await b.ev(`document.querySelector('.studio-view').scrollIntoView({block:'center',behavior:'instant'})`);
+await shot("far");
+check(wide > usual * 1.3, `zoomed right out, the lens opens on the whole room (${usual.toFixed(1)}° to ${wide.toFixed(1)}°)`);
+check(Math.abs((await zoom(-120)) - usual) < 0.1, "zoomed back in, the lens is the usual one");
 
 await readPageVT();
 check(pageVT === 0, `no change in the studio replays the page transition (${pageVT} animations)`);

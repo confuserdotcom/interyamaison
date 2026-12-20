@@ -14,7 +14,7 @@ The neon sign's letterings (`neon/`, CON-260). Each is loaded only when a sign u
 
 | File | Family | In the studio | Licence |
 |---|---|---|---|
-| neon/damion-latin.woff2 | Damion | Manuscrite / Handwritten | SIL Open Font License 1.1 |
+| neon/borel-latin.woff2 | Borel | Manuscrite / Handwritten | SIL Open Font License 1.1 |
 | neon/oooh-baby-latin.woff2 | Oooh Baby | Signature | SIL Open Font License 1.1 |
 | neon/sacramento-latin.woff2 | Sacramento | Bouclée / Loopy | SIL Open Font License 1.1 |
 | neon/meow-script-latin.woff2 | Meow Script | Romantique / Romantic | SIL Open Font License 1.1 |

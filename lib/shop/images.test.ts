@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { imageToLine, lineToImage } from "@/lib/admin/productForm";
+import { imageRow, readImages } from "@/lib/admin/productRows";
 import { type Img, type Product, SEED_PRODUCTS } from "./catalog";
-import { checkImages, hashedName, imgShows, imgSource, isIllustration, readPictureName, readProposal, showsLabel, showsToText, textToShows } from "./images";
+import { checkImages, hashedName, imgShows, imgSource, isIllustration, imageProblems, readPictureName, readProposal, showsLabel } from "./images";
 
 const SHA = "a".repeat(64);
 const oak = SEED_PRODUCTS.find((p) => p.slug === "tasseaux-chene")!;
@@ -84,30 +84,37 @@ describe("readProposal", () => {
 });
 
 describe("shows as text", () => {
-  it("round-trips and labels", () => {
-    const shows = { finish: "oak", size };
-    expect(textToShows(showsToText(shows))).toEqual(shows);
-    expect(textToShows("")).toEqual({});
-    expect(textToShows("finish")).toBeNull();
-    expect(textToShows("a=b=c")).toBeNull();
+  it("labels", () => {
     expect(showsLabel(oak, { finish: "walnut" }, "en")).toBe("Walnut");
     expect(showsLabel(oak, { finish: "walnut" }, "fr")).toBe("Noyer");
   });
 });
 
-describe("a picture as a line of the Photos field", () => {
+// CON-170: the Photos field was one line of text per picture; each picture is now a card of fields
+describe("a picture as a card of the Photos section", () => {
+  const read = (rows: ReturnType<typeof imageRow>[]) => { const list: Record<string, string> = {}; return { images: readImages(rows, "Atlas", (p, m) => { list[p] ??= m; }), list }; };
   it("round-trips every field", () => {
-    const img = pic({ shot: "room", shows: { finish: "oak", size }, source: "render", sha256: SHA, bytes: 123, alt: { fr: "Panneau (illustration)", en: "Panel (illustration)" } });
-    expect(lineToImage(imageToLine(img), "Atlas")).toEqual(img);
+    const img = pic({ shot: "room", shows: { finish: "oak", size }, source: "render", sha256: SHA, bytes: 123, bg: "#efe9df", alt: { fr: "Panneau (illustration)", en: "Panel (illustration)" } });
+    expect(read([imageRow(img)])).toEqual({ images: [img], list: {} });
+    expect(read([imageRow(pic())]).images).toEqual([pic()]);
   });
-  it("writes no trailing empty columns", () => {
-    expect(imageToLine(pic())).toBe("https://x/a.jpg | 1200 | 1500 | Panneau | Panel");
+  it("reads an older picture's single finish as what it shows", () => {
+    expect(read([imageRow(pic({ finish: "oak" }))]).images[0]).toEqual(pic({ shows: { finish: "oak" } }));
   });
-  it("reads an older line whose 7th column is a bare finish", () => {
-    expect(lineToImage("https://x/a.jpg | 1200 | 1500 | A | B | packshot | oak", "Atlas")).toMatchObject({ shows: { finish: "oak" } });
+  it("names the product when the alt text is empty, and the French one in English", () => {
+    expect(read([{ ...imageRow(pic()), fr: "", en: "" }]).images[0].alt).toEqual({ fr: "Atlas", en: "Atlas" });
+    expect(read([{ ...imageRow(pic()), en: "" }]).images[0].alt).toEqual({ fr: "Panneau", en: "Panneau" });
   });
-  it("says what is wrong with a bad line", () => {
-    expect(lineToImage("https://x/a.jpg | 1 | 1 | A | B | room | finish=oak, size", "Atlas")).toMatch(/finish=chene/);
-    expect(lineToImage("https://x/a.jpg | 1 | 1 | A | B | room |  | scan", "Atlas")).toMatch(/origine/);
+  it("says what is wrong, on the card that has it", () => {
+    const ok = imageRow(pic());
+    expect(read([ok, { ...ok, src: "a.jpg" }]).list).toEqual({ "images.1": expect.stringMatching(/https/) });
+    expect(read([{ ...ok, shows: [{ k: "finish", v: "" }] }]).list["images.0.shows"]).toBe("Choisissez une valeur.");
+    expect(read([{ ...ok, shows: [{ k: "finish", v: "oak" }, { k: "finish", v: "walnut" }] }]).list["images.0.shows"]).toMatch(/une fois/);
+    expect(read([{ ...ok, source: "scan" }]).list["images.0"]).toMatch(/Origine/);
+    // a choice not picked at all is a line left blank, not a fault
+    expect(read([{ ...ok, shows: [{ k: "", v: "" }] }])).toEqual({ images: [pic()], list: {} });
+  });
+  it("places each check on its picture", () => {
+    expect(imageProblems(withImages([pic(), pic({ shows: { finish: "teak" } })]))).toEqual([{ at: 1, text: expect.stringMatching(/^Photo 2 : .*finish = teak/) }]);
   });
 });

@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { LegalBody } from "@/components/Legal";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { type LegalDocId, legalDocIds, legalDocs } from "@/lib/legal";
+import { type LegalDocId, legalDocIds } from "@/lib/legal";
 import { seoMeta } from "@/lib/seo";
+import { pageSeo } from "@/lib/seoCopy";
 import { type Locale, dicts, locales } from "@/lib/site";
 
 type Props = { params: Promise<{ lang: string; doc: string }> };
@@ -18,8 +19,7 @@ const known = (lang: string, doc: string) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, doc } = await params;
   if (!known(lang, doc)) return {};
-  const d = legalDocs[lang as Locale][doc as LegalDocId];
-  return seoMeta({ lang: lang as Locale, path: `/legal/${doc}`, title: `${d.title} — Interya`, description: d.description });
+  return seoMeta({ lang: lang as Locale, path: `/legal/${doc}`, ...pageSeo[doc as LegalDocId][lang as Locale] });
 }
 
 export default async function Page({ params }: Props) {

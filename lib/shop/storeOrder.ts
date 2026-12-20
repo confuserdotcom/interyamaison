@@ -41,3 +41,28 @@ export function orderEmail(kind: "order" | "unsaved", ref: string, lines: CartLi
   const html = `<pre style="font:14px/1.5 system-ui">${text.replace(/[<>&]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[ch]!)}</pre>`;
   return { subject, text, html };
 }
+
+/**
+ * The e-mail to a client who gave an address (CON-297): their number, their link and what they
+ * ordered. Sent once, right after the order is saved.
+ */
+export function clientOrderEmail(ref: string, lines: CartLine[], t: Totals, c: Pick<MailOrder, "name" | "lang">) {
+  const en = c.lang === "en";
+  const link = `${SITE_URL}/${c.lang}/commande/${ref}`;
+  const first = c.name.split(" ")[0];
+  const rows = lines.map((l) => `${l.qty} × ${l.title}, ${l.detail} : ${mad(l.unit * l.qty, c.lang)}${l.estimate ? (en ? " (estimate)" : " (estimation)") : ""}`);
+  const sums = [
+    `${en ? "Delivery" : "Livraison"} : ${t.delivery ? mad(t.delivery, c.lang) : en ? "free, or quoted outside Morocco" : "offerte, ou sur devis hors du Maroc"}`,
+    `Total : ${mad(t.total, c.lang)}`,
+    ...(t.deposit ? [`${en ? "Deposit before we start" : "Acompte avant fabrication"} : ${mad(t.deposit, c.lang)}`] : []),
+  ];
+  const hello = en ? `Hello ${first},` : `Bonjour ${first},`;
+  const intro = en ? `We have your order ${ref}. Follow it and see how to pay here:` : `Votre commande ${ref} est bien enregistrée. Suivez-la et voyez comment payer ici :`;
+  const bye = en ? "Keep this link: it needs no password. Interya, Oujda" : "Gardez ce lien : il ne demande pas de mot de passe. Interya, Oujda";
+  const esc = (x: string) => x.replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[ch]!);
+  return {
+    subject: en ? `Your Interya order ${ref}` : `Votre commande Interya ${ref}`,
+    text: [hello, "", intro, link, "", ...rows, "", ...sums, "", bye].join("\n"),
+    html: `<p>${esc(hello)}</p><p>${esc(intro)}<br><a href="${link}">${link}</a></p><ul>${rows.map((r) => `<li>${esc(r)}</li>`).join("")}</ul><p>${sums.map(esc).join("<br>")}</p><p>${esc(bye)}</p>`,
+  };
+}

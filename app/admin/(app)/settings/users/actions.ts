@@ -4,8 +4,8 @@ import { adminT } from "@/lib/admin/lang-server";
 import { revalidatePath } from "next/cache";
 import { ROLE_LABEL, type Role, isRole } from "@/lib/admin/permissions/matrix";
 import { requireCan, type FormState } from "@/lib/auth/session";
+import { createInvite, createProfile, resetCode as removeCodes, setLoginBlocked } from "@/lib/server/privileged/team";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
 
 export type InviteState = FormState & { seq: number; link?: string; name?: string; values?: { name: string; email: string; role: string } };
 
@@ -15,13 +15,12 @@ const site = () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3112";
 
 /** a one-time link the owner can send by WhatsApp; works without any email service */
 async function inviteLink(email: string, name: string) {
-  const { data, error } = await supabaseService().auth.admin.generateLink({ type: "invite", email, options: { data: { full_name: name } } });
-  if (error || !data.user) throw error ?? new Error("no user");
+  const { userId, token } = await createInvite(email, name);
   const url = new URL("/admin/auth/confirm", site());
-  url.searchParams.set("token_hash", data.properties.hashed_token);
+  url.searchParams.set("token_hash", token);
   url.searchParams.set("type", "invite");
   url.searchParams.set("next", "/admin/password");
-  return { userId: data.user.id, link: url.toString() };
+  return { userId, link: url.toString() };
 }
 
 export async function invite(prev: InviteState, form: FormData): Promise<InviteState> {
@@ -42,11 +41,7 @@ export async function invite(prev: InviteState, form: FormData): Promise<InviteS
   } catch {
     return { seq, values, error: t("Cette adresse a déjà un accès. Retrouvez-la dans la liste ci-dessus.") };
   }
-  const { error } = await supabaseService().from("profiles").insert({ id: made.userId, full_name: name, role });
-  if (error) {
-    await supabaseService().auth.admin.deleteUser(made.userId); // never leave a login without a profile
-    return { seq, values, error: t("Invitation annulée : la fiche n'a pas pu être créée. Réessayez.") };
-  }
+  if (!(await createProfile(made.userId, name, role))) return { seq, values, error: t("Invitation annulée : la fiche n'a pas pu être créée. Réessayez.") };
   revalidatePath("/admin/settings/users");
   return { seq, link: made.link, name, ok: t("Invitation prête pour {name}.", { name }) };
 }
@@ -76,8 +71,26 @@ export async function setActive(id: string, active: boolean, version: number): P
   if (error) return { error: friendly(error.message, t) };
   if (!data) return { error: t("Modifié entre-temps. Rechargez la page.") };
   // second wall: also block the login itself (the profile flag already cuts access everywhere)
-  const { error: banError } = await supabaseService().auth.admin.updateUserById(id, { ban_duration: active ? "none" : "876000h" });
-  if (banError) console.error("[setActive] ban", banError.message);
+  await setLoginBlocked(id, !active);
   revalidatePath("/admin/settings/users");
   return { ok: active ? t("Accès rétabli pour {name}.", { name: data.full_name }) : t("Accès coupé pour {name}.", { name: data.full_name }) };
 }
+
+/**
+ * A teammate lost or changed their phone (CON-312): their 6-digit code is removed, and at their next
+ * sign-in the admin asks them to set up a new one. Never one's own: another owner does it, so a
+ * slip cannot leave the person doing it without a code in the middle of their session.
+ */
+export async function resetCode(id: string): Promise<FormState> {
+  const me = await requireCan("users.manage");
+  const t = await adminT();
+  if (!UUID.test(id)) return { error: t("Demande invalide.") };
+  if (id === me.id) return { error: t("Un autre propriétaire doit réinitialiser votre code.") };
+  const { data: person } = await (await supabaseServer()).from("profiles").select("full_name").eq("id", id).maybeSingle();
+  if (!person) return { error: t("Cette personne n'est plus dans l'équipe. Rechargez la page.") };
+  const removed = await removeCodes(id);
+  if (removed === null) return { error: t("Le code n'a pas pu être réinitialisé. Réessayez.") };
+  revalidatePath("/admin/settings/users");
+  return { ok: t("Code réinitialisé pour {name}. À sa prochaine connexion, l'admin lui fera créer un nouveau code.", { name: person.full_name }) };
+}
+

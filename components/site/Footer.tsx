@@ -10,7 +10,7 @@ import { shopCopy } from "@/lib/shop/copy";
 import { type Locale, dicts } from "@/lib/site";
 import { Btn } from "./Btn";
 
-/** The closing: one line to start a conversation, four columns, one credit line. */
+/** The closing: one line to start a conversation, four columns, one credit line. Phone numbers and social pages are on the contact page only (owner, 17 December 2026). */
 export async function Footer({ lang }: { lang: Locale }) {
   const b = await getBusiness();
   const p = pages[lang];
@@ -18,7 +18,6 @@ export async function Footer({ lang }: { lang: Locale }) {
   const t = dicts[lang];
   const home = `/${lang}`;
   const wa = whatsappLink(b, t.nav.hello);
-  const social = ([["Instagram", b.instagram], ["Facebook", b.facebook], ["TikTok", b.tiktok]] as const).filter(([, h]) => h);
   return (
     <footer className="site-footer">
       <div className="marquee footer-marquee" aria-hidden="true">
@@ -59,11 +58,8 @@ export async function Footer({ lang }: { lang: Locale }) {
               <Link key={id} href={`${home}/${id}`}>{p.pages[id].title}</Link>
             ))}
             <Link href={`${home}/contact`}>{p.pages.contact.title}</Link>
-            {b.phones.map((n) => (
-              <a key={n} href={`tel:${n.replace(/[^+\d]/g, "")}`}>{n}</a>
-            ))}
+            <Link href={`${home}/commande/retrouver`}>{shopCopy[lang].find.link}</Link>
             <a href={mailto(b, t.book.subject)}>{b.email}</a>
-            {social.map(([name, href]) => <a key={name} href={href!} rel="noopener" target="_blank">{name}</a>)}
           </nav>
           <div className="site-footer-legal">
             <p className="tag">{t.footer.legal}</p>

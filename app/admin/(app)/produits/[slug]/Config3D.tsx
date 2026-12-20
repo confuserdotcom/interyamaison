@@ -3,7 +3,7 @@ import { useT } from "@/app/admin/Providers";
 import { Button } from "@astryxdesign/core/Button";
 import { Box } from "lucide-react";
 import { useRef, useState } from "react";
-import { Sheet } from "@/components/admin/ui";
+import { Sheet, fieldLook } from "@/components/admin/ui";
 import { CONFIG_LABEL, describeConfig, keepQuery, openQuery } from "@/lib/admin/config3d";
 import { type ConfigType, configTypes } from "@/lib/shop/catalog";
 import { Field } from "../../../Field";
@@ -15,10 +15,8 @@ const isType = (s: string): s is ConfigType => (configTypes as readonly string[]
  * studio itself and keep it; the line under the button says what was kept in plain words. The
  * studio address the shop stores stays reachable under "Avancé" for the rare hand edit.
  */
-export function Config3D({ type: type0, query: query0 }: { type: string; query: string }) {
+export function Config3D({ type, query, onType: setType, onQuery: setQuery }: { type: string; query: string; onType: (v: string) => void; onQuery: (v: string) => void }) {
   const t = useT();
-  const [type, setType] = useState(type0);
-  const [query, setQuery] = useState(query0);
   const [open, setOpen] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
@@ -33,7 +31,7 @@ export function Config3D({ type: type0, query: query0 }: { type: string; query: 
     <div className="stack" data-config3d>
       <Field id="config_type" label={t("Voir en 3D comme")} help={t("Laissez « Pas en 3D » si la pièce ne se montre pas dans le studio.")}>
         {(a) => (
-          <select {...a} name="config_type" value={type} onChange={(ev) => setType(ev.target.value)}>
+          <select {...a} className={fieldLook} name="config_type" value={type} onChange={(ev) => setType(ev.target.value)}>
             <option value="">{t("Pas en 3D")}</option>
             {configTypes.map((c) => <option key={c} value={c}>{t(CONFIG_LABEL[c])}</option>)}
           </select>
@@ -50,11 +48,10 @@ export function Config3D({ type: type0, query: query0 }: { type: string; query: 
         </div>
       )}
 
-      {/* a closed fold still sends its field, so the value is saved whether or not anyone opens it */}
       <details className="config3d-advanced" hidden={!isType(type)}>
         <summary>{t("Avancé : adresse du réglage")}</summary>
         <Field id="config_query" label={t("Adresse du réglage")} help={t("Ce que le studio écrit après le « ? ». Le bouton « Régler en 3D » le remplit pour vous.")}>
-          {(a) => <input {...a} name="config_query" value={query} onChange={(ev) => setQuery(ev.target.value)} spellCheck={false} autoComplete="off" />}
+          {(a) => <input {...a} className={fieldLook} name="config_query" value={query} onChange={(ev) => setQuery(ev.target.value)} spellCheck={false} autoComplete="off" />}
         </Field>
       </details>
 

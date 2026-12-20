@@ -7,6 +7,10 @@ import { Neon } from "./NeonModel";
 import {
   ART_FRAME_HEX, ARTWORKS, PAPER_HEX, type PieceSpec, WOOD_HEX, neonHeight,
 } from "@/lib/shop/pieces";
+import { SLAT, SLAT_GAP as GAP } from "@/lib/placement";
+import { lattice } from "@/lib/mashrabiya";
+import { useReal } from "./materials";
+import { surface } from "./surfaces";
 
 
 /** an image (site path, stored upload or a data URL) as a texture; null until it has loaded */
@@ -62,7 +66,45 @@ function Art({ p, image, at }: { p: Extract<PieceSpec, { kind: "art" }>; image: 
   );
 }
 
-const SLAT = 0.027, GAP = 0.013;
+/** how much wall one picture of grain covers, in metres: a veneer leaf, about a plank wide */
+const GRAIN_TILE = 0.6;
+
+/**
+ * Wood grain for the panel and the screen (CON-304), running up the board. Oak and walnut use the
+ * scanned veneer once it has arrived (materials.ts), the made one until then (surfaces.ts), so the
+ * wood is never a flat colour. Black and white are stained: their colour, with the oak's grain
+ * showing only in relief and sheen. The textures are light copies of shared pictures, each with its
+ * own scale and turn; the caller's `per` is how many grain tiles one unit of its UVs spans.
+ */
+function useGrain(wood: Extract<PieceSpec, { kind: "wood" }>["wood"], per: [number, number]) {
+  const real = useReal();
+  const [px, py] = per;
+  const maps = useMemo(() => {
+    const scan = wood === "walnut" ? real?.walnut : real?.oak;
+    const made = surface(wood === "walnut" ? "walnut" : "oak");
+    // a scan's grain runs up the picture (the frames turn it); the made grain runs across it
+    const one = (t: THREE.Texture | undefined, turn: number) => {
+      if (!t) return undefined;
+      const c = t.clone();
+      c.wrapS = c.wrapT = THREE.RepeatWrapping;
+      c.center.set(0.5, 0.5); c.rotation = turn; c.repeat.set(px, py);
+      c.needsUpdate = true;
+      return c;
+    };
+    const turn = scan ? 0 : Math.PI / 2;
+    const src = scan ?? made;
+    const stained = wood === "black" || wood === "white";
+    return {
+      map: stained ? undefined : one(src.map, turn),
+      roughnessMap: one(src.roughnessMap, turn),
+      normalMap: one(src.normalMap, turn),
+    };
+  }, [real, wood, px, py]);
+  useEffect(() => () => { maps.map?.dispose(); maps.roughnessMap?.dispose(); maps.normalMap?.dispose(); }, [maps]);
+  // a scanned map carries the wood's own colour; a stain or the made grain takes the shop's colour
+  const color = maps.map && real ? (wood === "walnut" ? "#a88672" : "#ffffff") : WOOD_HEX[wood];
+  return { ...maps, color, roughness: 1, normalScale: new THREE.Vector2(0.55, 0.55) };
+}
 
 function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
   const w = p.width / 100, h = p.height / 100;
@@ -77,23 +119,31 @@ function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
     return m;
   }, [n, w, h, color]);
   useEffect(() => () => { ref.geometry.dispose(); (ref.material as THREE.Material).dispose(); }, [ref]);
-  const screen = useMemo(() => (p.style === "screen" ? screenTexture(color) : null), [p.style, color]);
-  useEffect(() => () => screen?.dispose(), [screen]);
+  // the panel's box maps 0..1 across each face; the screen's board maps its own metres (ExtrudeGeometry)
+  const panelGrain = useGrain(p.wood, [w / GRAIN_TILE, h / GRAIN_TILE]);
+  const screenGrain = useGrain(p.wood, [1 / GRAIN_TILE, 1 / GRAIN_TILE]);
+  const board = useMemo(() => (p.style === "screen" ? screenBoard(w, h) : null), [p.style, w, h]);
+  useEffect(() => () => board?.dispose(), [board]);
   return (
     <group position={[at.x / 100, base + h / 2, 0.005]}>
       {p.style === "slats" && (
         <>
-          <mesh><boxGeometry args={[w, h, 0.009]} /><meshStandardMaterial color="#1c1a19" roughness={1} /></mesh>
+          {/* the backing comes in front of the skirting (16 mm), which would show white between the slats */}
+          <mesh position={[0, 0, 0.004]}><boxGeometry args={[w, h, 0.018]} /><meshStandardMaterial color="#1c1a19" roughness={1} /></mesh>
           <primitive object={ref} />
         </>
       )}
       {p.style === "panel" && (
-        <mesh castShadow><boxGeometry args={[w, h, 0.018]} /><meshStandardMaterial color={color} roughness={0.6} /></mesh>
+        <mesh position={[0, 0, 0.005]} castShadow receiveShadow>
+          <boxGeometry args={[w, h, 0.02]} />
+          <meshStandardMaterial key={panelGrain.map?.uuid ?? panelGrain.normalMap?.uuid} {...panelGrain} />
+        </mesh>
       )}
-      {p.style === "screen" && screen && (
-        <mesh position={[0, 0, 0.04]} castShadow>
-          <planeGeometry args={[w, h]} />
-          <meshStandardMaterial map={screen} alphaTest={0.5} transparent side={THREE.DoubleSide} roughness={0.6} />
+      {/* a board of solid wood 2 cm thick, cut through: each star shows its edge, the border is whole;
+          its face is where WOOD_FACE.screen (4.5 cm) puts a neon hung on it */}
+      {p.style === "screen" && board && (
+        <mesh geometry={board} position={[0, 0, 0.02]} castShadow receiveShadow>
+          <meshStandardMaterial key={screenGrain.map?.uuid ?? screenGrain.normalMap?.uuid} {...screenGrain} />
         </mesh>
       )}
       {p.led && (
@@ -109,22 +159,12 @@ function Wood({ p, at }: { p: Extract<PieceSpec, { kind: "wood" }>; at: At }) {
   );
 }
 
-/** a pierced mashrabiya pattern: wood where the alpha is opaque */
-function screenTexture(color: string) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const g = c.getContext("2d")!;
-  g.fillStyle = color; g.fillRect(0, 0, 256, 256);
-  g.globalCompositeOperation = "destination-out";
-  const star = (cx: number, cy: number, r: number) => {
-    g.beginPath();
-    for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8; const rr = i % 2 ? r * 0.62 : r; g.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
-    g.closePath(); g.fill();
-  };
-  star(128, 128, 70); star(0, 0, 46); star(256, 0, 46); star(0, 256, 46); star(256, 256, 46);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 6); t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+/** the mashrabiya as a board of real thickness (lib/mashrabiya.ts gives its outlines) */
+function screenBoard(w: number, h: number) {
+  const l = lattice(w, h);
+  const shape = new THREE.Shape(l.outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const hole of l.holes) shape.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false, curveSegments: 1 });
 }
 
 /** one tile of the wallpaper's pattern, repeated over the whole wall */

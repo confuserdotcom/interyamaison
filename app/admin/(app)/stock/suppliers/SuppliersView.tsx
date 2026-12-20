@@ -1,11 +1,10 @@
 "use client";
 
 import { Badge } from "@astryxdesign/core/Badge";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Phone } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { linkLook, PageHeader } from "@/components/admin/ui";
+import { FirstRun, linkLook, PageHeader } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { type T, translator } from "@/lib/admin/i18n";
 import type { AdminLang } from "@/lib/admin/lang";
@@ -48,7 +47,7 @@ export function SuppliersView({ query, counts, saved, items, sections, any, capp
       <PageHeader
         title={t("Fournisseurs")}
         subtitle={t("Qui livre quoi, et en combien de jours.")}
-        primary={writer ? <SupplierButton label={t("Nouveau fournisseur")} primaryLook /> : undefined}
+        primary={writer && (any || narrowed || failed) ? <SupplierButton label={t("Nouveau fournisseur")} primaryLook /> : undefined}
         lang={lang}
       />
       {tabs}
@@ -83,10 +82,10 @@ export function SuppliersView({ query, counts, saved, items, sections, any, capp
       ) : any || narrowed ? (
         <ViewEmpty nav={nav} title={onlyInactive ? t("Aucun fournisseur inactif.") : t("Aucun fournisseur ne correspond.")} lang={lang} />
       ) : failed ? null : (
-        <EmptyState
-          headingLevel={2}
-          title={t("Aucun fournisseur.")}
-          description={writer ? t("Ajoutez vos fournisseurs : un bon de commande part toujours chez l'un d'eux.") : t("Le gérant n'a pas encore ajouté de fournisseurs.")}
+        <FirstRun
+          icon="factory" help="stock" lang={lang} title={t("Aucun fournisseur.")}
+          line={t("Ajoutez vos fournisseurs et ce qu'ils livrent : un bon de commande part toujours chez l'un d'eux.")}
+          action={writer ? <SupplierButton label={t("Nouveau fournisseur")} primaryLook /> : undefined}
         />
       )}
     </div>

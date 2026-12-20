@@ -1,17 +1,19 @@
 "use client";
 import Link from "next/link";
-import { Box, Check, Minus, Plus } from "lucide-react";
+import { Box, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import { type Product, finishOf } from "@/lib/shop/catalog";
-import { type Choices, choiceLabels, defaultChoices } from "@/lib/shop/choices";
+import { type Choices, choiceLabels, defaultChoices, unseenInStudio } from "@/lib/shop/choices";
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { neonFonts } from "@/lib/neon/fonts";
 import { NeonPicker } from "@/components/neon/NeonPicker";
 import { shopCopy } from "@/lib/shop/copy";
 import { mad, productLineText } from "@/lib/shop/order";
-import { priceFor, studioQuery } from "@/lib/shop/pricing";
+import { type Rates, priceFor, studioQuery } from "@/lib/shop/pricing";
+import { largeFee, productSide } from "@/lib/shop/delivery";
+import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { flyToCart } from "@/components/motion/flyToCart";
@@ -23,9 +25,11 @@ import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
 import { useDeal } from "./Deal";
 import { Price } from "./Price";
+import { OwnSize } from "./OwnSize";
+import { Qty } from "./Qty";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
-export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsapp: string | null }) {
+export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"] }) {
   const t = shopCopy[lang].product;
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
@@ -42,8 +46,12 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
   // the promotion running now, if any, is applied here as at the checkout (CON-81)
   const { unit, was, promotion } = priceFor({ from: "product", product: p, variant, finish, choices }, undefined, useDeal());
   const total = usePriceCount(unit * qty);
+  // what this size adds to the delivery, said before the cart (CON-299)
+  const largeExtra = largeFee({ unit, side: productSide(p, variant) }, large) * qty;
   // "see it at home in 3D" carries what was chosen here, so the studio shows the same piece and price
   const studio = studioQuery(p, variant, finish, qty, choices);
+  // options the client chose here that the 3D view will not draw: said next to the link (CON-169)
+  const unseen = unseenInStudio(p).map((g) => g.label[lang].toLocaleLowerCase(lang)).join(", ");
   const hasChoices = Object.keys(choices).length > 0;
 
   // "Order now" right after "Add" must not put the same piece in twice
@@ -174,6 +182,10 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
         </fieldset>
       )}
 
+      {largeExtra > 0 && <p className="buy-note" data-large={largeExtra}>{t.largeDelivery(large.over, mad(largeExtra, lang))}</p>}
+
+      <OwnSize p={p} lang={lang} rates={rates} chosen={{ variant, finish, choices, qty }} />
+
       {/* always in the page, so a screen reader hears the change when it happens */}
       <p className="buy-moved" role="status" aria-live="polite" data-moved={moved.length ? moved.map((m) => m.key).join(" ") : undefined}>
         {moved.map((m) => <span key={m.key}>{movedText(m)}</span>)}
@@ -181,11 +193,7 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
 
       <Btn className="buy-now" onClick={() => { if (lastAdded.current !== key) add(); router.push(`/${lang}/commande`); }}>{t.buy}</Btn>
       <div className="buy-row">
-        <div className="qty" role="group" aria-label={t.qty}>
-          <button type="button" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="−"><Minus aria-hidden="true" strokeWidth={1.25} /></button>
-          <output>{qty}</output>
-          <button type="button" onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="+"><Plus aria-hidden="true" strokeWidth={1.25} /></button>
-        </div>
+        <Qty value={qty} onChange={setQty} name={t.qty} lang={lang} />
         <Btn variant="secondary" className="buy-add" onClick={onAdd}>
           {added ? <><Check aria-hidden="true" strokeWidth={1.5} /> {t.added}</> : t.add}
         </Btn>
@@ -193,12 +201,13 @@ export function BuyBox({ p, lang, whatsapp }: { p: Product; lang: Locale; whatsa
 
       <div className="buy-links">
         {studio && (
-          <Link className="link" href={`/${lang}/configurateur?${studio}`}>
+          <Link className="link" href={`/${lang}/configurateur?${studio}`} aria-describedby={unseen ? "buy-unseen-3d" : undefined}>
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}
         {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
       </div>
+      {studio && unseen && <p id="buy-unseen-3d" className="buy-note buy-unseen-3d">{t.unseen3d(unseen)}</p>}
       <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
       <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />
     </div>

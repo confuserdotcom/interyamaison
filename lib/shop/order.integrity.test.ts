@@ -3,11 +3,11 @@
 // These were known bugs, pinned with `it.fails` until CON-99 fixed them.
 
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
-import { type CartLine, priceLine, totals } from "./order";
-import { finishOf } from "./catalog";
+import { type Product, SEED_PRODUCTS, finishOf } from "./catalog";
+import { type CartLine, catalogueLine, liveLines, priceLine, totals } from "./order";
 import { fromAddress } from "@/lib/design/document";
-import { priced } from "./pricing";
+import { fromQuery } from "@/lib/mirror";
+import { priceFor, priced, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";
 
 const PRODUCTS = SEED_PRODUCTS.map(priced);
@@ -38,6 +38,13 @@ describe("checkout stores only what it priced", () => {
 
   it("CON-99: an unknown finish is refused, not priced without its extra", () => {
     expect(priceLine(line({ finish: "not-a-finish" }), PRODUCTS, DEFAULT_SETTINGS)).toBeNull();
+  });
+
+  it("CON-106: the cart keeps a line no longer sold, in its place, marked; the others are priced as usual", () => {
+    const lines = [line({ id: "old", slug: "no-longer-sold" }), line({ id: "ok" }), line({ id: "size", variant: "999x999" })];
+    const live = liveLines(lines, PRODUCTS, DEFAULT_SETTINGS);
+    expect(live.map((l) => [l.id, !!l.gone])).toEqual([["old", true], ["ok", false], ["size", true]]);
+    expect(live[1]).toEqual(priceLine(lines[1], PRODUCTS, DEFAULT_SETTINGS));
   });
 
   it("CON-99: an unknown delivery zone is refused, not charged as Oujda", () => {
@@ -125,5 +132,76 @@ describe("the design on an order line never changes its price (CON-20)", () => {
     // some products open in the studio exactly as they are sold: theirs stays, on one size only
     expect(kept).toBeGreaterThan(0);
     expect(kept).toBeLessThanOrEqual(SEED_PRODUCTS.filter((x) => x.config).length);
+  });
+
+  it("CON-160: keeps a catalogue piece's design only when it shows the options ordered", () => {
+    // Lune Ø 80 cm, warm LED: the studio drew it without anti-fog, the line orders it with
+    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    const drawn = (fog: boolean) => at(`${lune.config!.query}&k=warm${fog ? "&fog=1" : ""}`);
+    const order = (antifog: string, design: ReturnType<typeof at>) =>
+      priceLine(line({ slug: lune.slug, variant: "80", finish: "warm", choices: { antifog }, design }), PRODUCTS, DEFAULT_SETTINGS)!;
+    expect(order("yes", drawn(true)).design).toEqual(drawn(true));
+    expect(order("no", drawn(false)).design).toEqual(drawn(false));
+    // the atelier must never see a piece other than the one paid for; the price stays the line's
+    expect(order("yes", drawn(false)).design).toBeUndefined();
+    expect(order("no", drawn(true)).design).toBeUndefined();
+    expect(order("yes", drawn(false)).unit).toBe(2190 + 450);
+  });
+
+  it("CON-160: an option the studio cannot draw does not drop the design", () => {
+    // a fixing choice with no studio parameter: the drawing says nothing about it, so it stays
+    const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;
+    const withFixing: Product = {
+      ...lune,
+      options: [...lune.options!, { id: "fixing", label: { fr: "Fixation", en: "Fixing" }, values: [{ id: "hidden", label: { fr: "Invisible", en: "Hidden" } }, { id: "cleat", label: { fr: "Tasseau", en: "Cleat" } }] }],
+    };
+    const design = at(`${lune.config!.query}&k=warm`);
+    const out = priceLine(line({ slug: lune.slug, variant: "80", finish: "warm", choices: { antifog: "no", fixing: "cleat" }, design }), [priced(withFixing)], DEFAULT_SETTINGS)!;
+    expect(out.design).toEqual(design);
+  });
+});
+
+describe("a catalogue piece added from the studio keeps its options (CON-160)", () => {
+  const spec = (q: string) => fromQuery(new URLSearchParams(q));
+  // Capsule with its LED as an option group tied to the studio's `l` parameter: test data for this check only
+  const base = SEED_PRODUCTS.find((p) => p.slug === "miroir-capsule-led")!;
+  const capsule: Product = {
+    ...base,
+    options: [{
+      id: "led", label: { fr: "Éclairage", en: "Lighting" }, studio: "l",
+      values: [{ id: "none", label: { fr: "Sans LED", en: "No LED" } }, { id: "back", label: { fr: "LED arrière", en: "Back LED" }, delta: 300 }],
+    }],
+  };
+
+  it("is priced the same in the studio, on the product page and at checkout", () => {
+    // opened from the product page at a catalogue size with the first value, then the LED switched on in the studio
+    const opened = spec(studioQuery(capsule, "60x120")!);
+    expect(opened.led).toBe("none");
+    const studio = priceFor({ from: "studio", spec: { ...opened, led: "back" }, product: capsule });
+    expect(studio.unit).toBe(2390 + 300);
+    expect(studio.unit).toBe(priceFor({ from: "product", product: capsule, variant: "60x120", choices: { led: "back" } }).unit);
+
+    const l = catalogueLine(capsule, studio, "fr");
+    expect(l).toMatchObject({ kind: "product", slug: capsule.slug, variant: "60x120", choices: { led: "back" } });
+    expect(l.detail).toContain("LED arrière");
+    const cartLine: CartLine = { id: "x", ...l, qty: 1, unit: studio.unit, estimate: false, madeToOrder: true, fragile: true };
+    expect(priceLine(cartLine, [priced(capsule)], DEFAULT_SETTINGS)?.unit).toBe(studio.unit);
+  });
+
+  it("writes the first value when the option was left as it opened", () => {
+    const q = priceFor({ from: "studio", spec: spec(studioQuery(capsule, "50x90")!), product: capsule });
+    expect(catalogueLine(capsule, q, "en")).toMatchObject({ variant: "50x90", choices: { led: "none" } });
+  });
+
+  it("has no choices on a product without options", () => {
+    const q = priceFor({ from: "studio", spec: spec(studioQuery(base, "50x90")!), product: base });
+    expect(catalogueLine(base, q, "en")).not.toHaveProperty("choices");
+  });
+
+  it("keeps a neon colour off the preset list as the line's finish", () => {
+    const neon = SEED_PRODUCTS.find((p) => p.config?.type === "neon" && p.finishes?.length)!;
+    const l = catalogueLine(neon, { variant: neon.variants[0].id, finish: "#ff3366" }, "en");
+    expect(l.finish).toBe(finishOf(neon, "#ff3366")?.id);
+    expect(l.finish).toBeTruthy();
   });
 });

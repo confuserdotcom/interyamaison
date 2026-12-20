@@ -44,12 +44,40 @@ export function valueLabel(dim: Dim, key: string, t: T = frT): string {
   return site[dim]?.[key] ?? key;
 }
 
-export const SOURCE_LABEL: Record<string, string> = { configurator: fr("Configurateur"), contact: fr("Formulaire de contact"), pro: fr("Formulaire pro") };
+export const SOURCE_LABEL: Record<string, string> = { configurator: fr("Configurateur"), contact: fr("Formulaire de contact"), pro: fr("Formulaire pro"), whatsapp: fr("WhatsApp"), phone: fr("Téléphone"), showroom: fr("Showroom"), other: fr("Autre"), more: fr("Autres canaux") };
+
+type SourceRow = Dashboard["sources"][number];
+/**
+ * The sources as the panel shows them: the biggest first, and past `keep` rows the smallest folded
+ * into one "Autres canaux", so the tab still fits one screen with every way a request comes in
+ * (seven since CON-313). The CSV keeps them all.
+ */
+export function foldSources(rows: readonly SourceRow[], keep = 5): SourceRow[] {
+  if (rows.length <= keep) return [...rows];
+  const sorted = [...rows].sort((a, b) => b.requests - a.requests || a.source.localeCompare(b.source));
+  const rest = sorted.slice(keep - 1);
+  return [...sorted.slice(0, keep - 1), { source: "more", requests: rest.reduce((n, x) => n + x.requests, 0), ordered: rest.reduce((n, x) => n + x.ordered, 0) }];
+}
 export const CLIENT_LABEL: Record<string, string> = { private: fr("Particuliers"), pro: fr("Professionnels") };
 export const CITY_LABEL: Record<string, string> = { oujda: "Oujda", other: fr("Autres villes"), unknown: fr("Ville inconnue") };
 /** a label from one of the maps above, in the reader's language; an unknown key shows as is */
 export const label = (map: Record<string, string>, key: string, t: T = frT) => (map[key] ? t(map[key]) : key);
-export const methodLabel = (m: string, t: T = frT) => label(PAY_METHOD, m, t);
+/** "more" is the row foldMethods makes of the smallest methods */
+const METHOD_LABEL: Record<string, string> = { ...PAY_METHOD, more: fr("Autres moyens") };
+export const methodLabel = (m: string, t: T = frT) => label(METHOD_LABEL, m, t);
+
+type MethodRow = Dashboard["money"]["by_method"][number];
+/**
+ * The payment methods as "Paiements et devis" shows them: the biggest first, and past `keep` rows
+ * the smallest folded into one "Autres moyens", so the sales tab fits one screen with all six
+ * methods in use (CON-322), as foldSources does for the sources. The CSV keeps them all.
+ */
+export function foldMethods(rows: readonly MethodRow[], keep = 4): MethodRow[] {
+  if (rows.length <= keep) return [...rows];
+  const sorted = [...rows].sort((a, b) => b.c - a.c || a.method.localeCompare(b.method));
+  const rest = sorted.slice(keep - 1);
+  return [...sorted.slice(0, keep - 1), { method: "more", c: rest.reduce((n, x) => n + x.c, 0) }];
+}
 
 /** hours as people say them: `45 min`, `3,5 h`, `2 j 4 h` */
 export function hours(h: number | null, t: T = frT): string {

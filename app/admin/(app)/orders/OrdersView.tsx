@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { PageHeader, useNarrowList } from "@/components/admin/ui";
+import { FirstRun, PageHeader, primaryLook, useNarrowList } from "@/components/admin/ui";
 import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewSortOption } from "@/components/admin/ui/views";
 import type { ViewSection } from "@/components/admin/ui/views/ViewTable";
 import { PAYMENT_LABEL } from "@/lib/admin/orders";
@@ -26,7 +26,11 @@ const T = {
     summary: (n: number, left: string, late: number) =>
       [n <= 1 ? `${n} commande` : `${n} commandes`, left && `${left} à encaisser`, late && (late === 1 ? "1 en retard" : `${late} en retard`)].filter(Boolean).join(" · "),
     search: "Nom, téléphone, ville, C-2026-… ou référence web",
-    none: "Aucune commande pour l'instant. Un devis accepté ou un achat sur le site arrive ici.",
+    first: {
+      title: "Pas encore de commande.",
+      line: "Un devis accepté devient une commande, un achat sur le site aussi. Chacune se suit ici jusqu'à la livraison et au solde.",
+      action: "Voir les devis",
+    },
     empty: "Aucune commande ne correspond.",
     failed: "Une partie des commandes n'a pas pu être lue. Rechargez la page.",
     capped: "Les 1000 commandes les plus récentes de chaque origine sont prises en compte.",
@@ -50,7 +54,11 @@ const T = {
     summary: (n: number, left: string, late: number) =>
       [n === 1 ? "1 order" : `${n} orders`, left && `${left} to collect`, late && `${late} late`].filter(Boolean).join(" · "),
     search: "Name, phone, city, C-2026-… or web reference",
-    none: "No orders yet. An accepted quote or a purchase on the site lands here.",
+    first: {
+      title: "No orders yet.",
+      line: "An accepted quote becomes an order, and so does a purchase on the site. Each one is followed here up to delivery and the balance.",
+      action: "See the quotes",
+    },
     empty: "No order matches.",
     failed: "Part of the orders could not be read. Reload the page.",
     capped: "The 1,000 newest orders of each source are counted.",
@@ -188,6 +196,9 @@ export function OrdersView({
   const viewSections: ViewSection<OrderItem>[] | undefined =
     query.group ? sections.map((s) => ({ key: s.key, title: title(s), meta: meta(s), rows: s.rows })) : undefined;
 
+  // nothing at all yet, filters aside: the page says what it is for instead of an empty table (CON-314)
+  const fresh = !any && !failed;
+
   return (
     <div className="flex flex-col gap-4" data-orders>
       <PageHeader
@@ -200,11 +211,16 @@ export function OrdersView({
           {t.failed}
         </p>
       )}
-      <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={ORDER_SORTS[lang]} searchLabel={t.search} groupInList columns={[{ key: "client", label: t.client }, { key: "state", label: t.state }, { key: "left", label: t.left }, { key: "due", label: t.due }, { key: "created", label: t.created }]} lang={lang} />
+      {fresh || <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={ORDER_SORTS[lang]} searchLabel={t.search} groupInList columns={[{ key: "client", label: t.client }, { key: "state", label: t.state }, { key: "left", label: t.left }, { key: "due", label: t.due }, { key: "created", label: t.created }]} lang={lang} />}
       {capped && <p className="text-sm text-[var(--color-text-secondary)]">{t.capped}</p>}
 
-      {items.length === 0 ? (
-        <ViewEmpty nav={nav} title={any ? t.empty : t.none} lang={lang} />
+      {fresh ? (
+        <FirstRun
+          icon="package" help="devis-accepte" lang={lang} title={t.first.title} line={t.first.line}
+          action={<Link className={primaryLook} href="/admin/quotes" data-first-action>{t.first.action}</Link>}
+        />
+      ) : items.length === 0 ? (
+        <ViewEmpty nav={nav} title={t.empty} lang={lang} />
       ) : (
         <div data-orders-table>
           <ViewTable

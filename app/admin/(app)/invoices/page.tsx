@@ -70,6 +70,7 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
     <>
       <TableKeys />
       <InvoicesView
+        orders={can(me.role, "sales.read")}
         query={query}
         counts={countTabs(query, "state", INVOICE_STATES, (q) => selectInvoices(every, q).length)}
         saved={savedTabs(views.data ?? [], invoicesView, "/admin/invoices", params, (q) => selectInvoices(every, q).length)}
