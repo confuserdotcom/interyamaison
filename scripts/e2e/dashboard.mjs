@@ -184,11 +184,15 @@ check((await text(m, '[data-method="more"]')).includes("Autres moyens") && (awai
 check(await m.ev(`document.querySelectorAll('[data-section="sources"] [data-bar]').length`) === 5, `${tag} busy day: seven sources in five rows`);
 
 // ---- each tab fits one screen on the desk, on an empty day, on the busy day and on the whole
-// year (whatever else is in the database); the demo note is extra, and goes with the demo data
+// year (whatever else is in the database)
 if (w >= 1440) for (const period of ["p=custom&from=1990-01-01&to=1990-01-03", `p=custom&from=${D2}&to=${D2}`, "p=year"]) for (const name of ["sales", "sells", "speed", "stock"]) {
   await m.go(`${base}/admin/dashboard?${period}&tab=${name}`);
   await m.wait(`!!document.querySelector('[data-tab-panel="${name}"]')`, 15000);
-  const bottom = await m.ev(`(() => { const n = document.querySelector('[data-demo-note]'); const extra = n ? n.getBoundingClientRect().height + 16 : 0; return Math.round(document.querySelector('[data-tab-panel]').getBoundingClientRect().bottom + scrollY - extra); })()`);
+  // the demo's note and its banner on every page go with the demo data (another check may have left
+  // a demo running in this database): each takes the room down to whatever follows it
+  const bottom = await m.ev(`(() => { const room = (e) => e ? (e.nextElementSibling ?? e).getBoundingClientRect().top - e.getBoundingClientRect().top || e.getBoundingClientRect().height : 0;
+    const extra = room(document.querySelector('[data-demo-note]')) + room(document.querySelector('[data-demo-banner]'));
+    return Math.round(document.querySelector('[data-tab-panel]').getBoundingClientRect().bottom + scrollY - extra); })()`);
   // when it does not fit, say what is tall, and keep a picture (the CI run uploads it)
   const why = bottom <= h ? "" : `: ${await m.ev(`[...document.querySelectorAll('[role=main] :is(h1, [data-figures], [data-dash-tabs], .dash-two, .dash-three, [data-tab-panel] > *, [data-section] > *)')].map((e) => (e.dataset.section || e.dataset.figures != null && 'figures' || e.className || e.tagName).toString().slice(0, 24) + ' ' + Math.round(e.getBoundingClientRect().top + scrollY) + '+' + Math.round(e.getBoundingClientRect().height)).join(', ')`)}`;
   if (why && process.env.RUNNER_TEMP) await m.shot(`${process.env.RUNNER_TEMP}/dashboard-${name}-${period.slice(2, 8)}.png`, { full: true });
