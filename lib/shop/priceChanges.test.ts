@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Product, SEED_PRODUCTS } from "./catalog";
+import { type Product } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { changesKey, priceChanges, priceRange } from "./priceChanges";
 import { lowestPrice, priceFor, priced } from "./pricing";
 import { allConfigurations, ruleErrors } from "./rules";

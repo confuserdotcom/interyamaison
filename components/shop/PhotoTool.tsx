@@ -3,7 +3,8 @@ import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
 import { track } from "@vercel/analytics";
 import type { Reading } from "@/lib/ai/vision";
-import { shopCopy } from "@/lib/shop/copy";
+import { photoWords } from "@/lib/shop/copy/photo";
+import { studioWords } from "@/lib/shop/copy/studio";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
 import { LeadForm } from "./LeadForm";
@@ -25,8 +26,8 @@ const toDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileR
 type Result = { upload: string | null; reading: Reading | null; query?: string; off?: boolean; error?: string };
 
 export function PhotoTool({ lang, whatsapp }: { lang: Locale; whatsapp: string | null }) {
-  const t = shopCopy[lang].photo;
-  const types = shopCopy[lang].studio.types;
+  const t = photoWords[lang];
+  const types = studioWords[lang].types;
   const [preview, setPreview] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [res, setRes] = useState<Result | null>(null);

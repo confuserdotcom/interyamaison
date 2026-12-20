@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { fromQuery } from "@/lib/mirror";
-import { type OptionRule, type Product, SEED_PRODUCTS } from "./catalog";
+import { type OptionRule, type Product } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, priceLine } from "./order";
 import { priceFor, priced, studioChoices, studioQuery } from "./pricing";
 import { DEFAULT_SETTINGS } from "./settings";

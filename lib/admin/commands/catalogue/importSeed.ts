@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { command } from "../types";
 
 /**

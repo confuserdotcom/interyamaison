@@ -7,8 +7,9 @@ import { WallStory } from "@/components/home/WallStory";
 import { getOwnReviews } from "@/lib/publicReviews";
 import { minPrice } from "@/lib/shop/catalog";
 import { getProducts, getReviews, getShopSettings } from "@/lib/shop/data";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
+import "./home/home.css";
 
 /** The home page (decision 3A): hero, families, studio teaser, best sellers, atelier, reviews; the footer closes it. The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {

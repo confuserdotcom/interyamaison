@@ -4,22 +4,27 @@ Numbers we have measured, and numbers we still need. A target is only set once t
 
 ## Measured
 
-From `../perf/2026-11-26-redesign.md`:
+Target device: our clients browse mostly on mid-range Samsung phones (Galaxy A series), some on iPhones (owner, 2026-12-20). Lighthouse's mobile preset (4× slower CPU, slow 4G) stands in for a Galaxy A15/A25.
+
+From `../perf/2026-12-20-con-352.md` (method there; weight from `node scripts/perf/weight.mjs`):
 - Lighthouse 12, mobile preset, on a production build.
-- Median of the runs.
+- Three runs per page; the range is shown.
 
 | Page | First-load JS (gzip) | CSS (gzip) | Perf score | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|
-| `/fr` | 184.8 KB | 18.9 KB | 0.98–0.99 | 1.66–1.80 s | 0 | 28–33 ms |
-| `/fr/catalogue` | 188.4 KB | 20.0 KB | 0.98–0.99 | 1.76 s | 0 | 42–53 ms |
-| `/fr/produit/…` | 248.7 KB | 20.0 KB | 0.99 | 1.67–1.79 s | 0 | 23–28 ms |
+| `/fr` | 163 KB | 19.5 KB | 1.00 | 1.67–1.80 s | 0 | 24–41 ms |
+| `/fr/catalogue` | 164 KB | 15.5 KB | 0.99 | 1.75–1.90 s | 0 | 24–31 ms |
+| `/fr/produit/…` | 212 KB | 17.6 KB | 0.99 | 1.67–1.77 s | 0 | 21–31 ms |
+
+The 2026-11-26 numbers are in `../perf/2026-11-26-redesign.md`; by 2026-12-20 the pages had grown past three budgets unnoticed (CON-352).
 
 ### Budgets already in force
 
 | Budget | Limit | Where it is checked |
 |---|---|---|
-| First-load JS on `/fr` | 190 KB gzip | by hand, per `../perf/` method |
-| CSS | 20 KB gzip | by hand |
+| First-load JS on `/fr` and `/fr/catalogue` | 190 KB gzip | `node scripts/perf/weight.mjs --budget` against a production build (CI gate: CON-10) |
+| First-load JS on a product page | 249 KB gzip | same |
+| CSS | 20 KB gzip | same; inlined styles count |
 | LCP, mobile | 2.0 s | by hand |
 | CLS | 0.05 | by hand |
 | Lighthouse performance | 0.90 | by hand |

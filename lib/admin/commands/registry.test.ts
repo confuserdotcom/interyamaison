@@ -21,6 +21,12 @@ describe("commands registry", () => {
     expect(c.label.en.trim()).not.toBe("");
   });
 
+  // anything that reaches a client waits for the person's tap, and can show what would go out first
+  it.each(COMMANDS.filter((c) => c.sends).map((c) => [c.name, c] as const))("%s: sends, so it is tap and has a preview", (_, c) => {
+    expect(c.rung).toBe("tap");
+    expect(c.preview).toBeTypeOf("function");
+  });
+
   // the assistant and the MCP server describe each command's input to the model as JSON Schema
   it.each(COMMANDS.map((c) => [c.name, c] as const))("%s: its input can be described as JSON Schema", (_, c) => {
     expect(z.toJSONSchema(c.input, { io: "input" })).toMatchObject({ type: "object" });

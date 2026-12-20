@@ -7,7 +7,7 @@ import { type T } from "@/lib/admin/i18n";
 import { listHref } from "@/lib/admin/ui/listQuery";
 import { requireCan } from "@/lib/auth/session";
 import { CATEGORIES, type CategoryId, type Product, minPrice } from "@/lib/shop/catalog";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { importSeed } from "./actions";
 import { OnlineButton } from "./OnlineButton";

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeCtx } from "@/tests/commands/fakeCtx";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { execute } from "../execute";
 import { approvePhoto } from "./approvePhoto";
 import { importSeed } from "./importSeed";

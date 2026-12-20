@@ -12,7 +12,7 @@ export function screenMessage(o: NotOk, stale = fr("Page périmée. Rechargez-la
   if ("refused" in o) return o.refused === "login" ? fr("Session expirée. Reconnectez-vous.") : fr("Vous n’avez pas accès à cette action.");
   if ("malformed" in o) return stale;
   if ("invalid" in o) return fill(o.invalid, o.vars);
-  if ("conflict" in o) return o.conflict;
+  if ("conflict" in o) return fill(o.conflict, o.vars);
   if ("failed" in o) return o.failed;
   return fr("Confirmation nécessaire.");
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { deliveryFor, largeFee, productSide, studioSide } from "./delivery";
 import { type CartLine, priceLine, totals } from "./order";
 import { pieceFromQuery } from "./pieces";

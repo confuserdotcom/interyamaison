@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { ARTWORKS } from "@/lib/shop/pieces";
 import { CONFIG_LABEL, describeConfig, keepQuery, openQuery } from "./config3d";
 

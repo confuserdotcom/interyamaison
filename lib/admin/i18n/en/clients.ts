@@ -59,6 +59,6 @@ export const CLIENTS: Record<string, string> = {
   "Ce client n'a pas de téléphone : gardez son e-mail.": "This client has no phone: keep their e-mail.",
   "La fiche n'a pas été enregistrée. Réessayez.": "The client was not saved. Try again.",
   "{who} a modifié cette fiche entre-temps. Rechargez la page pour voir ses changements ; vos saisies sont gardées ici.": "{who} changed this client in the meantime. Reload the page to see their changes; what you typed is kept here.",
-  "Quelqu'un": "Someone",
+  "Quelqu'un a modifié cette fiche entre-temps. Rechargez la page pour voir ses changements ; vos saisies sont gardées ici.": "Someone changed this card in the meantime. Reload the page to see their changes; what you typed is kept here.",
   "Fiche enregistrée.": "Client saved.",
 };

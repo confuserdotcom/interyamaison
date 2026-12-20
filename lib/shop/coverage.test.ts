@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { MIN, REQUIRED } from "@/lib/ai/shotPlan";
 import { checkBatch } from "@/scripts/catalogue/batch.mjs";
 import type { Img, OptionRule, Product, ProposedImg } from "./catalog";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { COVERAGE_CAP, coverage, lookingKeys, worklistItem } from "./coverage";
 
 const T = { fr: "x", en: "x" };

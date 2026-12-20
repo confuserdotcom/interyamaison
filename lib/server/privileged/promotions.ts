@@ -1,5 +1,5 @@
 import "server-only";
-import { PROMO_COLUMNS } from "@/lib/shop/promotions";
+import { PROMO_COLUMNS } from "@/lib/shop/promotionRows";
 import { supabaseService } from "@/lib/supabase/service";
 import { serviceConfigured } from "./configured";
 

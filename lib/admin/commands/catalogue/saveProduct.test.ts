@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseProduct, toValues } from "@/lib/admin/productForm";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { changesKey, priceChanges } from "@/lib/shop/priceChanges";
 import { fakeCtx, methods } from "@/tests/commands/fakeCtx";
 import { execute } from "../execute";

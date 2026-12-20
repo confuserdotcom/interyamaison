@@ -7,7 +7,7 @@
 import "../catalogue/ts.mjs";
 import { checker, open, sleep } from "./browser.mjs";
 
-const { SEED_PRODUCTS } = await import("@/lib/shop/catalog");
+const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
 const { galleryFor, keepView } = await import("@/lib/shop/images");
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);

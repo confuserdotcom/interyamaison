@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { type MirrorSpec, fromQuery, toQuery } from "@/lib/mirror";
 import { fromAddress } from "@/lib/design/document";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, priceLine } from "./order";
 import { type PieceSpec, pieceFromQuery, pieceToQuery } from "./pieces";
 import { pieceEstimate, priceFor, priced, studioQuery, variantSize } from "./pricing";
