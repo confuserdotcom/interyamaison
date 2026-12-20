@@ -16,8 +16,20 @@ const b = await open(+w, +h);
 const cards = () => b.ev(`document.querySelectorAll(".cgrid > *").length`);
 const count = () => b.ev(`document.querySelector(".cat-count p").textContent.trim()`);
 const path = () => b.ev(`location.pathname + location.search`);
+/**
+ * waits until React has taken over the filters: before that a chip is a plain link (it still works,
+ * as a page load), and a slow runner can be a few seconds behind the page drawing
+ */
+async function interactive() {
+  for (let i = 0; i < 120; i++) {
+    if (await b.ev(`(() => { const a = document.querySelector(".cat-filters .chip"); return !!a && Object.keys(a).some((k) => k.startsWith("__reactProps")); })()`)) return true;
+    await sleep(250);
+  }
+  return false;
+}
 /** clicks the filter chip with this text; on a phone the sheet is opened first */
 async function pick(text) {
+  await interactive();
   if (phone && !(await b.ev(`document.querySelector(".fsheet").open`))) { await b.click(".fsheet-open"); await sleep(400); }
   const ok = await b.ev(`(() => { const a = [...document.querySelectorAll(".cat-filters .chip")].find((x) => x.textContent.trim() === ${JSON.stringify(text)}); if (!a) return false; a.click(); return true; })()`);
   await sleep(500);
@@ -33,6 +45,7 @@ check(early === 15 || early > 0, `${tag}: after a click on Catalogue the pieces 
 check(!(await b.ev(`!!document.querySelector("[data-loading]")`)), `${tag}: no loading skeleton on the way`);
 await sleep(800);
 
+check(await interactive(), `${tag}: the filters become interactive`);
 const all = await cards();
 check(all > 0 && (await count()).startsWith(String(all)), `${tag}: all pieces listed, and counted (${all}, "${await count()}")`);
 
@@ -67,15 +80,18 @@ check((await cards()) === salon, `${tag}: and the list follows (${await cards()}
 
 // the same filters opened directly: the same list
 await b.go(`${base}/fr/catalogue?room=salon&budget=1000-2000`, { wait: 3000 });
+await interactive();
 check((await cards()) === both, `${tag}: a filtered address opened directly shows the same list (${await cards()} = ${both})`);
 
 // a category tab keeps the filters
 await b.go(`${base}/fr/catalogue?room=salon`, { wait: 3000 });
+await interactive();
 const tab = await b.ev(`document.querySelector('.cat-tabs a[href^="/fr/catalogue/miroirs"]')?.getAttribute("href")`);
 check(tab === "/fr/catalogue/miroirs?room=salon", `${tag}: the tabs keep the filters (${tab})`);
 
 // clearing comes back to everything
 await b.go(`${base}/fr/catalogue?budget=2000-`, { wait: 3000 });
+await interactive();
 await b.ev(`document.querySelector(".cat-count .link")?.click()`);
 await sleep(500);
 check((await path()) === "/fr/catalogue" && (await cards()) === all, `${tag}: clearing shows every piece again (${await path()}, ${await cards()})`);
@@ -94,13 +110,14 @@ check((await path()) === "/fr/catalogue" && (await cards()) === all, `${tag}: cl
   check(await raw.ev(`document.querySelector('.cat-tabs a[href^="/fr/catalogue/miroirs"]').getAttribute("href") === "/fr/catalogue/miroirs?room=salon&budget=1000-2000"`), `${tag}: and tabs that keep the filters`);
   await raw.go(`${base}/fr/catalogue?room=salon&budget=2000-`, { wait: 2500 });
   const none = await raw.ev(`(() => { const g = document.getElementById("cat-grid"); const e = document.getElementById("cat-empty"); return { grid: g.offsetParent !== null, empty: !e.hidden } })()`);
-  const want = await (async () => { await b.go(`${base}/fr/catalogue?room=salon&budget=2000-`, { wait: 3000 }); return cards(); })();
+  const want = await (async () => { await b.go(`${base}/fr/catalogue?room=salon&budget=2000-`, { wait: 3000 }); await interactive(); return cards(); })();
   if (want === 0) check(!none.grid && none.empty, `${tag}: a link that keeps nothing says so before any page script (${JSON.stringify(none)})`);
   raw.close();
 }
 
 // the page as React draws it agrees with what the inline script drew: no error, no mismatch
 await b.go(`${base}/fr/catalogue?room=salon&budget=1000-2000`, { wait: 3000 });
+await interactive();
 check((await cards()) === both, `${tag}: once the page's script runs, the same ${both} pieces`);
 
 check(b.errors.length === 0, `${tag}: no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
