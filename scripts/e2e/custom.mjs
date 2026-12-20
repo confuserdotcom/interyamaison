@@ -162,6 +162,8 @@ const designP = q.p;
 
 // another shape, then the design again
 await click(chip("Arche"));
+// the link follows the chip a moment later: on the runner it was read one step behind (CON-281)
+await b.wait(`new URLSearchParams(location.search).get('s') === 'arch'`, 10000);
 q = await query();
 check(q.s === "arch" && !("p" in q), "another shape drops the design from the link");
 await click(chip("Votre dessin"));

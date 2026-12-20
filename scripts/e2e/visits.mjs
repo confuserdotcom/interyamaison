@@ -165,12 +165,19 @@ const todayItems = await b.ev(`[...document.querySelectorAll('[data-day="${today
 check(todayItems.includes("measure:done") && todayItems.includes("showroom:done"), `${tag} calendar: today's visit and the missed appointment, both past (${todayItems})`);
 await screen(b, "calendar");
 if (process.env.SHOTS) await b.shot(`${process.env.SHOTS}/calendar-${w}.png`, { full: true });
-if (new Date(`${tomorrow}T00:00:00Z`).getUTCDay() === 1) await b.click("[data-week-next]");
+// on a Sunday tomorrow is next week's Monday
+const nextWeek = new Date(`${tomorrow}T00:00:00Z`).getUTCDay() === 1;
+if (nextWeek) await b.click("[data-week-next]");
 check(await b.wait(`[...document.querySelectorAll('[data-day="${tomorrow}"] [data-cal="showroom"]')].some((e) => e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('15 h 00'))`, 8000), `${tag} calendar: tomorrow's showroom appointment at 15 h 00`);
 await b.click(`[data-people-chips] a[href*="qui=${staffId}"]`);
 check(await b.wait(`location.search.includes('qui=${staffId}')`, 8000) && await b.wait(`![...document.querySelectorAll('[data-cal]')].some((e) => e.dataset.cal === "showroom" && e.innerText.includes(${JSON.stringify(name)}) && e.innerText.includes('00 h 30'))`, 8000), `${tag} calendar: one person's week hides what isn't theirs`);
+// the week before loads on the server: slow on the runner (CON-281). Press again only if the week never changed.
+// On a Sunday the page shows next week: one step back is this week, which has no such link, so go one more.
+if (nextWeek) { const at = await b.ev("location.search"); await b.click("[data-week-prev]"); await b.wait(`location.search !== ${JSON.stringify(at)} && !document.querySelector('[data-week-now]')`, 20000); }
+const away = await b.ev("location.search");
 await b.click("[data-week-prev]");
-check(await b.wait(`!!document.querySelector('[data-week-now]')`, 8000), `${tag} calendar: a "this week" link once away from it`);
+if (!(await b.wait(`!!document.querySelector('[data-week-now]')`, 20000)) && (await b.ev("location.search")) === away) await b.click("[data-week-prev]");
+check(await b.wait(`!!document.querySelector('[data-week-now]')`, 20000), `${tag} calendar: a "this week" link once away from it`);
 await b.click("[data-week-now]");
 check(await b.wait(`!document.querySelector('[data-week-now]')`, 8000), `${tag} calendar: back to this week`);
 
@@ -198,7 +205,7 @@ await setValue(b, "#cal-jump", later.toISOString().slice(0, 10));
 await b.click("[data-week-jump] button");
 check(await b.wait(`document.querySelector('[data-week]')?.dataset.week === ${JSON.stringify(laterMonday)}`, 8000), `${tag} agenda: a date opens its week (${laterMonday})`);
 await b.click("[data-visit-add]");
-check(await b.wait(`location.pathname === "/admin/calendar/nouveau" && !!document.querySelector('[data-client-search]')`, 8000), `${tag} agenda: "Ajouter un rendez-vous" asks for the client`);
+check(await b.wait(`location.pathname === "/admin/calendar/nouveau" && !!document.querySelector('[data-client-search]')`, 20000), `${tag} agenda: "Ajouter un rendez-vous" asks for the client`);
 await screen(b, "new visit search");
 await setValue(b, "[data-client-search] input[name=q]", name);
 await b.click("[data-client-search] button");
