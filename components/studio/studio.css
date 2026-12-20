@@ -1,0 +1,229 @@
+/* Moved out of app/galerie.css (CON-352): only the studio loads it, so every other page downloads
+   less. It comes after galerie.css on the page, as it did in the file. */
+
+/* ---------------------------------------------------------------
+   The studio panel: tokens, square chips, a serif price
+   --------------------------------------------------------------- */
+.studio-page { padding-top: 0; }
+/* inside the admin's "Régler en 3D" sheet (components/studio/Framed.tsx): the studio alone */
+html[data-framed] :is(.site-header, .site-footer, .promo-banner, .skip, .studio-bar) { display: none; }
+html[data-framed] .studio { min-height: 100svh; }
+.studio { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px); min-height: calc(100svh - 72px); }
+.studio-view { position: sticky; top: 0; height: 100svh; margin-top: -72px; background: var(--surface); touch-action: none; }
+.studio-view canvas { cursor: grab; }
+.studio-view canvas:active { cursor: grabbing; }
+/* the bottom row over the view: the tip on the left, the quick controls on the right; each gives way, neither covers the other */
+.studio-foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 20px; display: flex; align-items: flex-end; gap: 12px; pointer-events: none; }
+.studio-foot > * { pointer-events: auto; }
+.studio-hint { flex: 0 1 26em; min-width: 0; margin: 0; padding: 8px 16px; background: var(--bg); font-size: 1rem; color: var(--muted); }
+.studio .studio-view .studio-back { position: absolute; left: var(--gutter); top: 96px; z-index: 1; padding: 0; background: none; border: 0; font: inherit; }
+/* the controls keep their width, and wrap only when even a narrow tip would not fit beside them */
+.studio-quick { flex: none; max-width: calc(100% - 12em - 12px); margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.studio-flat { display: grid; align-content: center; gap: 12px; height: 100%; margin: 0; padding: var(--gutter); }
+.studio-flat svg { width: 100%; max-height: 70vh; box-shadow: 0 1px 0 var(--line); }
+.studio-flat figcaption { max-width: 52ch; }
+.studio .studio-view .studio-retry { position: absolute; left: var(--gutter); top: 96px; z-index: 1; }
+.studio-panel { display: grid; gap: 20px; align-content: start; padding: 32px clamp(20px, 2.4vw, 36px) 56px; background: var(--bg); border-left: 1px solid var(--line); }
+.studio-panel h1 { font: 400 clamp(2rem, 2.6vw, 2.75rem)/1.05 var(--font-display), Georgia, serif; letter-spacing: -0.015em; text-transform: none; margin-bottom: 4px; }
+.studio-panel legend { padding: 0; margin-bottom: 10px; font-size: 0.9375rem; color: var(--muted); }
+.studio-panel .tag { color: var(--muted); }
+.kind-switch legend { margin-bottom: 10px; }
+/* several pieces on one wall (CON-32): the list under the type switch, the piece in hand marked */
+.onwall { display: grid; gap: 10px; }
+.onwall > .tag { margin: 0; }
+.onwall-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: piece; }
+.onwall-list li { display: flex; align-items: stretch; border: 1px solid var(--line); background: var(--bg); transition: border-color 0.2s var(--ease); }
+.onwall-list li:hover { border-color: color-mix(in srgb, var(--ink) 45%, transparent); }
+.onwall-list li.is-on { border-color: var(--ink); }
+.onwall-piece { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; line-height: 1.3; text-align: left; cursor: pointer; counter-increment: piece; }
+.onwall-piece::before { content: counter(piece); flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.onwall-list li.is-on .onwall-piece::before { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.onwall-piece em { margin-left: auto; font-style: normal; font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
+.onwall-remove { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); cursor: pointer; transition: color 0.2s var(--ease); }
+.onwall-remove:hover { color: var(--ink); }
+.onwall-piece:focus-visible, .onwall-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.onwall-add { margin: 0; padding: 0; border: 0; }
+.onwall .chip--quiet span { border-color: transparent; color: var(--muted); }
+.onwall-open { justify-self: start; }
+.onwall [role="status"]:empty { display: none; }
+.onwall-lines { display: grid; gap: 4px; margin: 4px 0 2px; font-size: 0.9375rem; }
+.onwall-lines div { display: flex; justify-content: space-between; gap: 16px; }
+.onwall-lines dt { color: var(--muted); }
+.onwall-lines .is-on dt { color: var(--ink); }
+.onwall-lines dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabs { display: grid; gap: 8px; }
+.wall-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.wall-custom .chip { position: relative; }
+.wall-custom.is-on .chip span { border-color: var(--ink); }
+.hex-input { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hex-input input { align-self: stretch; width: 7ch; margin-block: -1px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-transform: lowercase; }
+.hex-input:focus-within { outline: 2px solid var(--brass); outline-offset: 2px; }
+.tab-list { position: sticky; top: 0; z-index: 2; transition: top var(--dur-1) var(--ease-out-expo); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--bg); border-bottom: 1px solid var(--line); }
+/* under the site header while it shows (72px and its 1px rule), at the top when it hides on the way down */
+body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px); }
+.tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 6px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font: 500 1rem/1.1 var(--font-text), system-ui, sans-serif; cursor: pointer; transition: color 0.2s var(--ease), border-color 0.3s var(--ease); }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
+.tab:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+.tab-n { font-size: 0.8125rem; color: var(--brass); font-variant-numeric: tabular-nums; }
+.tab-name { display: inline-flex; align-items: baseline; gap: 6px; }
+/* the studio's line pictures (components/studio/icons.tsx): in the text's colour, never caught by a click */
+.s-icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.tab .s-icon { width: 18px; height: 18px; }
+.tab[aria-selected="true"] .s-icon { color: var(--brass); }
+/* a control over the view says its full name on a desktop; a phone shows the short word (CON-323) */
+.studio .chip :is(.t-long, .t-short) { font-style: normal; }
+.studio .chip .t-short { display: none; }
+.tab-panel { display: grid; gap: 20px; padding-top: 12px; }
+.tab-panel[hidden] { display: none; }
+.group { border-top: 1px solid var(--line); }
+.group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); }
+.group summary::-webkit-details-marker { display: none; }
+.group summary::after { content: "+"; content: "+" / ""; font: 300 1.5rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
+.group[open] summary::after { transform: rotate(45deg); }
+.group-body { display: grid; gap: 20px; padding: 4px 0 24px; }
+.gap-top { margin-top: 10px; }
+.studio .chips { display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; margin-inline: 0; padding-inline: 0; }
+.studio .chip { position: relative; display: inline-flex; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.studio .chip span { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); background: var(--bg); font-size: 1rem; line-height: 1.15; white-space: normal; transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease); }
+.studio .chip:hover span { border-color: var(--ink); }
+.studio .chip input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.studio .chip input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* a chip that holds a short list: the time of day on the view */
+.studio .chip-select span { padding-right: 10px; color: var(--muted); }
+.studio .chip-select select { min-height: 42px; padding: 0 22px 0 2px; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center / 10px 6px; appearance: none; color: var(--ink); font: inherit; cursor: pointer; }
+/* the list as wide as the moment it shows, not its longest one (older browsers keep the longest) */
+.studio .chip-select select { field-sizing: content; }
+.studio .chip-select select:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.studio .chip b { width: 16px; height: 16px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+/* a frame outline drawn small in its chip (CON-71) */
+.studio .chip-icon { flex: none; }
+.studio .chip input:checked + span b { box-shadow: 0 0 0 1px var(--bg); }
+.text-btn { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.slider { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 4.5em; align-items: center; gap: 12px; min-height: 44px; font-size: 1rem; }
+.slider input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--ink); }
+.slider output { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.slider > label { display: contents; }
+.cm-input { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 4px; }
+.cm-input input { width: 3.6em; min-height: 36px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--line, currentColor); background: transparent; color: inherit; font: inherit; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.cm-input input:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.cm-input > span { font-size: 0.9375rem; color: var(--muted); }
+.studio .align-chips .chip { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.studio-tools { position: absolute; right: var(--gutter); top: 96px; z-index: 1; display: flex; gap: 6px; }
+.studio-tools .tool { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; transition: border-color 0.2s var(--ease), opacity 0.2s var(--ease); }
+.studio-tools .tool:hover:not(:disabled) { border-color: var(--ink); }
+.studio-tools .tool:active:not(:disabled) { transform: translateY(1px); }
+.studio-tools .tool:disabled { opacity: 0.4; cursor: default; }
+.studio-tools .tool:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.studio-tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.studio .studio-view:focus-visible { outline: 2px solid var(--brass); outline-offset: -4px; }
+/* the furniture set on its way: shown only past 0.6 s, so a room from the cache never flashes it */
+.studio-refine { position: absolute; left: var(--gutter); top: 96px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; background: color-mix(in srgb, var(--bg) 86%, transparent); color: var(--muted); font-size: 0.875rem; pointer-events: none; opacity: 0; animation: studio-refine-in 0.4s var(--ease) 0.6s forwards; }
+.studio-refine::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brass); animation: studio-refine-dot 1.6s ease-in-out 0.6s infinite; }
+.studio-view:has(.studio-back) .studio-refine { top: 148px; } /* under the close-up's back button */
+@keyframes studio-refine-in { to { opacity: 1; } }
+@keyframes studio-refine-dot { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .studio-refine { animation: none; opacity: 1; } .studio-refine::before { animation: none; } }
+/* CON-125: the last design given back; one quiet line above the title, never in the way */
+.studio-resumed { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 8px; margin: 0; padding: 2px 2px 2px 14px; border-left: 2px solid var(--brass); background: color-mix(in srgb, var(--brass) 8%, transparent); color: var(--ink); font-size: 0.9375rem; line-height: 1.35; }
+.studio-resumed span { padding: 8px 0; text-wrap: pretty; }
+.studio-resumed-fresh { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.studio-resumed-close { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.studio-resumed :is(button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pos-distances { font-variant-numeric: tabular-nums; }
+.text-field { display: grid; gap: 6px; }
+.text-field span { font-size: 0.9375rem; color: var(--muted); }
+.text-field textarea { font: 400 1.5rem/1.25 var(--font-display), Georgia, serif; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); resize: vertical; }
+.text-field small, .studio-note { font-size: 1rem; color: var(--muted); }
+.studio-sheet { display: grid; gap: 16px; padding: 20px 22px; background: var(--surface); }
+.studio-sheet dl { margin: 0; }
+.sheet-rows { display: grid; gap: 6px; font-size: 1rem; }
+.sheet-rows div { display: grid; grid-template-columns: 7.5em 1fr; gap: 10px; }
+.sheet-rows dt { color: var(--muted); }
+.sheet-rows dd { margin: 0; color: var(--ink); font-weight: 500; }
+.sheet-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(7em, 1fr)); gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sheet-figures dt { font-size: 0.875rem; color: var(--muted); }
+.sheet-figures dd { margin: 0; font: 400 1.5rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.studio-price { display: grid; gap: 8px; padding: 24px; border: 1px solid var(--ink); }
+.studio-price p { margin: 0; }
+.studio-amount { font: 400 clamp(2.5rem, 3.4vw, 3.25rem)/1 var(--font-display), Georgia, serif; letter-spacing: -0.01em; color: var(--ink); }
+.studio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.studio-actions .btn { width: auto; }
+.studio-actions .link { display: inline-flex; align-items: center; min-height: 44px; }
+.studio-export { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.studio-export .studio-note { flex-basis: 100%; margin: 0; }
+.studio-export .btn:disabled { opacity: 0.6; cursor: progress; }
+/* "Save and share" (CON-19): the button, then the private link with its copy and WhatsApp actions */
+.studio-save { display: grid; gap: 12px; }
+.studio-save > .btn { justify-self: start; width: auto; }
+.studio-save .btn:disabled { opacity: 0.6; cursor: progress; }
+.studio-save .form-error { margin: 0; }
+.studio-save-link { display: grid; gap: 12px; }
+.studio-save-link .studio-note { margin: 0; }
+.studio-save-link label { display: grid; gap: 6px; font-size: 1rem; color: var(--ink); }
+.studio-save-link input { width: 100%; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 1rem/1.4 var(--font-text), system-ui, sans-serif; text-overflow: ellipsis; }
+.studio-save-link input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
+.studio-save-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.studio-save-actions .btn { width: auto; }
+.studio-save-actions .link { display: inline-flex; align-items: center; min-height: 44px; }
+.studio-bar { display: none; }
+.sheet-handle { display: none; }
+@media (max-width: 900px) {
+  /* one screen: the view on top, the panel a bottom sheet over it (peek, half, full) */
+  .studio {
+    --sheet: 50%;
+    position: relative; display: block; height: calc(100svh - 72px); min-height: 480px; overflow: hidden;
+  }
+  .studio[data-sheet="peek"] { --sheet: 30%; }
+  .studio[data-sheet="full"] { --sheet: 94%; }
+  /* the view keeps the space above the sheet, but never less than half the screen */
+  .studio-view { position: absolute; inset: 0 0 auto 0; height: calc(100% - min(var(--sheet), 50%)); margin-top: 0; z-index: 1; transition: height 0.35s var(--ease); }
+  .studio-panel {
+    position: absolute; inset: auto 0 0 0; z-index: 2; height: var(--sheet-drag, var(--sheet));
+    overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    padding-top: 0; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgb(30 26 22 / 0.08);
+    transition: height 0.35s var(--ease);
+  }
+  .studio[data-dragging] .studio-panel, .studio[data-dragging] .studio-view { transition: none; }
+  .sheet-handle { position: sticky; top: 0; z-index: 3; display: grid; place-items: center; width: calc(100% + 2 * clamp(20px, 2.4vw, 36px)); height: 44px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)) -18px; padding: 0; border: 0; background: var(--bg); cursor: grab; touch-action: none; }
+  .sheet-handle span { width: 40px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+  .sheet-handle:focus-visible { outline: 2px solid var(--brass); outline-offset: -4px; }
+  body:has(.site-header) .studio .tab-list { top: 44px; } /* in the sheet, under its handle */
+  .studio-hint { display: none; }
+  /* the header comes back over the top of the view when the page scrolls up: keep the button low, by the thumb */
+  .studio .studio-view .studio-back { left: 10px; top: auto; bottom: 64px; }
+  .studio-tools { right: 10px; top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .studio-refine, .studio-view:has(.studio-back) .studio-refine { left: 10px; top: 10px; }
+  /* the three controls over the view share one row, each a picture and a short word, every tap 44px (CON-323) */
+  .studio-foot { left: 10px; right: 10px; bottom: 10px; }
+  .studio-quick { flex: 1 1 auto; min-width: 0; max-width: none; margin-left: 0; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+  .studio-quick .chip { min-width: 0; }
+  .studio-quick .chip-select { min-height: 44px; }
+  .studio-quick .chip span { gap: 6px; min-height: 44px; padding: 0 10px; font-size: 0.875rem; white-space: nowrap; }
+  .studio-quick .chip-select span { padding-right: 4px; }
+  .studio-quick .chip-select select { min-height: 44px; max-width: 9.5em; text-overflow: ellipsis; }
+  .studio-quick .s-icon { width: 18px; height: 18px; }
+  .studio-quick .t-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .studio-quick .chip .t-short { display: inline; }
+  /* the steps are the first thing under the grab bar, pinned while the sheet scrolls; each a picture over its name */
+  .studio .tab { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 4px; font-size: 0.875rem; }
+  .studio .tab .s-icon { width: 20px; height: 20px; }
+  .studio .tab-name { gap: 4px; }
+  /* a field scrolled or focused into view stops below the grab bar and the pinned steps (44 + 56 px), never
+     under them; set on the controls, as a sheet-wide scroll-padding would move the steps' own pinned buttons */
+  .studio-panel .tab-panel :is(input, select, textarea, summary, button, .chip) { scroll-margin-top: 110px; }
+  .cm-input input { min-height: 44px; }
+  /* what scrolls or is focused into view stops above the price bar, never under it */
+  .studio-panel { padding-bottom: 0; scroll-padding-bottom: 88px; }
+  .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .studio-bar span { font: 400 1.5rem/1 var(--font-display), Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .studio-bar .btn { width: auto; padding-inline: 18px; white-space: nowrap; }
+  .studio-bar .price, .studio-bar > span { white-space: nowrap; font-size: 1.25rem; }
+}
+
+/* phone: these sat in galerie.css's shared phone block, after the studio rules; kept last here so they still win */
+@media (max-width: 600px) {
+  .sheet-rows div { grid-template-columns: 6.5em 1fr; }
+  .slider { grid-template-columns: 5.5em minmax(0, 1fr) 4em; }
+  .studio .chips { flex-wrap: wrap; overflow: visible; }
+}

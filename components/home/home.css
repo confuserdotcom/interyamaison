@@ -1,0 +1,212 @@
+/* Moved out of app/galerie.css (CON-352): only the home page loads it, so every other page downloads
+   less. It comes after galerie.css on the page, as it did in the file. --section stays there: the
+   loading shapes use it too. */
+
+/* ---------------------------------------------------------------
+   Home (components/home/*): seven sections, one idea and one action each
+   --------------------------------------------------------------- */
+.home-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px 40px; margin-bottom: clamp(40px, 5vw, 72px); }
+.home-head h2 { margin: 0; max-width: 18ch; }
+.home-head .link { font-size: 1rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; text-decoration-color: var(--line); transition: text-decoration-color 0.3s var(--ease); }
+.home-head .link:hover { text-decoration-color: currentColor; background-size: 0 1px; }
+
+/* 1. hero (decision 8A): full-bleed photo, light on the right 40%, cedar scrim under the words */
+.hero { position: sticky; top: 0; z-index: 0; display: flex; align-items: flex-end; min-height: 100svh; overflow: hidden; color: var(--tadelakt); background: var(--cedar); }
+.hero-media { position: absolute; inset: 0; }
+.hero-media .pic { position: absolute; inset: 0; aspect-ratio: auto; background: var(--cedar); }
+.hero-media img { object-position: 72% 50%; }
+.hero-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(42 32 26 / 0.86) 0%, rgb(42 32 26 / 0.7) 34%, rgb(42 32 26 / 0.25) 58%, rgb(42 32 26 / 0) 72%), linear-gradient(0deg, rgb(42 32 26 / 0.55), transparent 40%); }
+/* the light: a lamp bloom and a neon tube that flickers on, masked to the right 40% */
+.hero-glow { position: absolute; inset: 0 0 0 60%; mix-blend-mode: screen; pointer-events: none;
+  background: radial-gradient(40% 34% at 50% 46%, rgb(255 217 160 / 0.42), rgb(255 217 160 / 0.12) 55%, transparent 75%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
+html.js .hero-glow { animation: hero-flicker 1.1s steps(1, end) 0.3s both; }
+@keyframes hero-flicker { 0% { opacity: 0; } 12% { opacity: 0.8; } 18% { opacity: 0.1; } 30% { opacity: 1; } 36% { opacity: 0.35; } 48%, 100% { opacity: 1; } }
+.hero-in { position: relative; z-index: 1; width: 100%; padding-block: 128px clamp(40px, 6vw, 88px); }
+.hero-h { margin: 0; color: var(--tadelakt); text-transform: uppercase; letter-spacing: 0.01em; font-size: clamp(2.75rem, 8vw, 6.5rem); line-height: 0.98; }
+.hero-h em { color: var(--glow); }
+.hero-step { padding-left: calc(var(--step) * clamp(0px, 7vw, 120px)); }
+.hero-foot { display: grid; gap: 18px; max-width: 34rem; margin: clamp(28px, 3vw, 44px) 0 0 calc(2 * clamp(0px, 7vw, 120px)); }
+.hero-p { margin: 0; font-size: 1.0625rem; line-height: 1.55; color: color-mix(in srgb, var(--tadelakt) 88%, transparent); }
+.hero-fact { display: flex; flex-wrap: wrap; margin: 0; font-size: 0.9375rem; color: color-mix(in srgb, var(--tadelakt) 78%, transparent); font-variant-numeric: tabular-nums; }
+.hero-fact span + span::before { content: "·"; margin-inline: 0.6em; color: var(--brass-light); }
+.hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; margin-top: 6px; }
+.hero-link { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; color: var(--tadelakt); text-decoration: none; font-weight: 500; text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.875rem;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 calc(50% + 12px) / 100% 1px; transition: background-size var(--dur-1) var(--ease-out-expo); }
+.hero-link:hover { background-size: 0 1px; background-position: 100% calc(50% + 12px); }
+.hero-link--quiet { color: color-mix(in srgb, var(--tadelakt) 80%, transparent); background-size: 0 1px; }
+.hero-link--quiet:hover { background-size: 100% 1px; background-position: 0 calc(50% + 12px); }
+html.js .hero-foot { animation: hero-rise 0.7s var(--ease-out-expo) 0.4s both; }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(14px); } }
+/* the rest of the page slides up over the pinned hero */
+.curtain { position: relative; z-index: 1; background: var(--bg); padding-bottom: 1px; }
+@media (max-width: 699px) {
+  .hero-step { padding-left: calc(min(var(--step), 1) * 9vw); }
+  .hero-foot { margin-left: 0; }
+  .hero-media img { object-position: 78% 50%; }
+  .hero-scrim { background: linear-gradient(0deg, rgb(42 32 26 / 0.9) 0%, rgb(42 32 26 / 0.65) 55%, rgb(42 32 26 / 0.2) 100%); }
+  .hero-glow { inset: 0 0 35% 30%; }
+  .hero-cta { display: grid; }
+  .hero-link:first-child { justify-content: center; min-height: 52px; border: 1px solid currentColor; background: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hero { position: relative; } html.js .hero-glow { animation: none; } }
+
+/* the header over the hero: its rule draws in like the neon line */
+.site-header[data-tone="over-photo"]::after { content: ""; position: absolute; left: var(--gutter); right: var(--gutter); bottom: 0; height: 1px; background: color-mix(in srgb, currentColor 40%, transparent); transform-origin: left; }
+html.js .site-header[data-tone="over-photo"]::after { animation: rule-draw 1s var(--ease-out-expo) 0.2s both; }
+.site-header[data-tone="over-photo"][data-scrolled]::after { opacity: 0; }
+@keyframes rule-draw { from { transform: scaleX(0); } }
+
+/* 2. families: a 2- or 3-column grid; one sliding row under the desktop motion layer */
+.home-families { padding-top: var(--section); }
+.families-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(36px, 4vw, 56px) var(--gutter); }
+.fam { display: flex; flex-direction: column; color: var(--ink); text-decoration: none; }
+.fam .pic { --ar: 3 / 4; width: 100%; margin-bottom: 18px; }
+.fam-name { font: 400 clamp(1.5rem, 2vw, 2rem)/1.1 var(--font-display), Georgia, serif; }
+.fam-from { margin-top: 6px; font-size: 0.9375rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 700px) { .families-track { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+html.motion-desktop .home-families { overflow-x: clip; }
+html.motion-desktop .home-families .scene-pin { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding-block: 88px 48px; box-sizing: border-box; }
+html.motion-desktop .home-families .scene-pin > .wrap { width: 100%; }
+html.motion-desktop .families-track { display: flex; width: max-content; gap: clamp(32px, 3vw, 48px); padding-right: var(--gutter); }
+html.motion-desktop .families-track > li { width: clamp(240px, 21vw, 320px); }
+
+/* 3. wall story: a plaster wall drawn to scale (320 × 250 cm), the piece, its measurements, the light */
+.home-wall { padding-top: var(--section); }
+.home-wall-in { align-items: center; }
+.home-wall-copy { grid-column: 1 / span 4; }
+.home-wall-copy h2 { margin: 0; }
+.wall-steps { list-style: none; margin: clamp(32px, 3.4vw, 48px) 0 clamp(36px, 4vw, 56px); padding: 0; }
+.wall-steps li { display: grid; grid-template-columns: 2rem 1fr; column-gap: 8px; padding-block: 18px; border-top: 1px solid var(--line); }
+.wall-steps li:last-child { border-bottom: 1px solid var(--line); }
+.wall-n { grid-row: span 2; padding-top: 0.55em; font-size: 0.875rem; color: var(--brass); font-variant-numeric: tabular-nums; }
+.wall-t { font: 400 1.625rem/1.15 var(--font-display), Georgia, serif; }
+.wall-d { margin-top: 4px; font-size: 1rem; color: var(--muted); }
+.wall-stage {
+  grid-column: 6 / span 7; position: relative; aspect-ratio: 32 / 25; overflow: hidden; isolation: isolate;
+  background:
+    linear-gradient(to bottom, transparent calc(96% - 1px), #cdbfa9 calc(96% - 1px), #cdbfa9 96%, #ddd1bf 96%),
+    radial-gradient(110% 80% at 18% 0%, rgb(255 255 255 / 0.55), transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .37 0 0 0 0 .3 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #e4dccf;
+}
+.wall-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; fill: none; stroke: var(--ink); stroke-width: 0.9; }
+/* in viewBox units (320 wide): about 1px on a desktop stage; no non-scaling stroke, so the dash draw-in measures true */
+@media (min-width: 1025px) { .wall-lines { stroke-width: 0.45; } }
+.wall-piece { position: absolute; inset: 0; z-index: 1; }
+.wall-mirror {
+  position: absolute; left: 37.5%; top: 20%; width: 25%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    linear-gradient(135deg, transparent 38%, rgb(255 255 255 / 0.35) 47%, transparent 56%),
+    radial-gradient(circle at 34% 28%, #f2efe9, #d3cec6 52%, #b5afa6);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 22px 34px -22px rgb(30 26 22 / 0.55);
+}
+.wall-label { position: absolute; font: 500 0.8125rem/1 var(--font-text), system-ui, sans-serif; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wall-label-w { left: 50%; top: 9%; transform: translateX(-50%); }
+.wall-label-h { left: 74.5%; top: 64%; }
+.wall-dim { position: absolute; inset: 0; z-index: 2; background: var(--ink); opacity: 0.55; }
+.piece-glow {
+  position: absolute; z-index: 3; left: 25%; top: 4%; width: 50%; aspect-ratio: 1; pointer-events: none;
+  background: radial-gradient(closest-side, transparent 46%, var(--glow) 50%, rgb(255 217 160 / 0.45) 60%, rgb(255 217 160 / 0.12) 78%, transparent);
+  mix-blend-mode: screen;
+}
+/* without the desktop layer the light comes on once the stage is revealed */
+html.js:not(.motion-desktop) .wall-dim, html.js:not(.motion-desktop) .piece-glow { transition: opacity 1.2s var(--ease) 0.6s; }
+html.js:not(.motion-desktop) .wall-stage:not(.is-in) .wall-dim, html.js:not(.motion-desktop) .wall-stage:not(.is-in) .piece-glow { opacity: 0; }
+html.motion-desktop .home-wall .scene-pin { min-height: 100vh; display: flex; align-items: center; }
+html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
+
+/* 4. best-sellers */
+.home-best { padding-top: var(--section); }
+.home-best .pcard-tag { display: none; }
+.home-best-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px var(--gutter); }
+
+/* 6. the atelier: the arch, the pebble, the promises */
+.home-atelier-in { align-items: start; }
+.atelier-a { grid-column: 1 / span 4; }
+.atelier-a .pic { --ar: 3 / 4; width: 100%; }
+.atelier-b { grid-column: 5 / span 3; grid-row: 1; margin-top: 46%; }
+.atelier-b .pic { --ar: 3 / 4; width: 100%; }
+.atelier-copy { grid-column: 9 / span 4; grid-row: 1; }
+.atelier-copy h2 { margin: 0 0 24px; }
+.atelier-copy .lede { margin: 0; }
+.atelier-facts { margin: clamp(32px, 3.4vw, 48px) 0 clamp(36px, 4vw, 56px); }
+.atelier-facts div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: baseline; gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
+.atelier-facts div:last-child { border-bottom: 1px solid var(--line); }
+.atelier-facts dt { font: 400 2rem/1 var(--font-display), Georgia, serif; font-variant-numeric: tabular-nums; }
+
+/* 6b. the atelier is the home's one dark band: cedar, a faint mashrabiya lattice */
+.home-atelier { margin-top: var(--section); padding-block: var(--section); color: var(--tadelakt); background-color: var(--cedar);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 0 48 24 24 48 0 24Z M24 12 36 24 24 36 12 24Z' fill='none' stroke='%23c9a26b' stroke-opacity='.07'/%3E%3C/svg%3E"); }
+.home-atelier .lede { color: color-mix(in srgb, var(--tadelakt) 86%, transparent); }
+.home-atelier .atelier-copy .title { margin-bottom: 24px; }
+.home-atelier .atelier-facts div { border-color: rgb(241 235 225 / 0.16); }
+.home-atelier .atelier-facts dt { color: var(--tadelakt); }
+.home-atelier .atelier-facts dd { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
+.home-atelier .btn--primary { background: var(--tadelakt); border-color: var(--tadelakt); color: var(--cedar); }
+.home-atelier .btn--primary:hover { background: var(--paper); border-color: var(--paper); }
+.home-atelier + .home-reviews { padding-top: var(--section); }
+.atelier-a, .atelier-b { overflow: hidden; }
+.home-head { align-items: flex-end; }
+.fam-pic { display: block; margin-bottom: 18px; }
+.fam-pic .pic { margin-bottom: 0; }
+
+/* 7. reviews: three quotes, then the footer's closing line */
+.home-reviews { padding-top: var(--section); }
+.card-row { display: flex; gap: clamp(16px, 2vw, 28px); padding: 4px max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter))) 12px; scroll-padding-inline: max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter))); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.card-row::-webkit-scrollbar { display: none; }
+.card-row:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.card-row-wrap { min-width: 0; max-width: 100%; }
+/* the row holds what is positioned inside its cards (a screen reader's hidden label), or the page would reach the last card */
+.card-row { position: relative; }
+/* a card never grows past its width for a picture inside it: the row scrolls, the page does not */
+.card-row > * { flex: 0 0 min(84vw, 400px); min-width: 0; scroll-snap-align: start; }
+.card-row-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.card-row-nav button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; transition: border-color 0.2s var(--ease), opacity 0.2s var(--ease); }
+.card-row-nav button:hover:not(:disabled) { border-color: var(--ink); }
+.card-row-nav button:disabled { opacity: 0.35; cursor: default; }
+.card-row-nav button svg { width: 20px; height: 20px; }
+/* each card as tall as its own words: a short review next to a chat with a photo no longer shows a block of empty space */
+.home-reviews .card-row { align-items: flex-start; }
+/* the endless row (CON-296): the script moves it, so cards do not snap back; the edges fade so the
+   loop has no hard start or end. The copy's wrapper only carries the card. */
+.card-row[data-loop] { scroll-snap-type: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(6vw, 80px), #000 calc(100% - min(6vw, 80px)), transparent); mask-image: linear-gradient(90deg, transparent, #000 min(6vw, 80px), #000 calc(100% - min(6vw, 80px)), transparent); }
+.card-row-copy { display: flex; }
+.card-row-copy > * { flex: 1 1 auto; min-width: 0; }
+.card-row-pause { margin-inline-end: auto; }
+.home-quote { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; margin: 0; padding: 28px; border: 1px solid var(--line); background: var(--bg); transition: border-color 0.2s var(--ease), transform 0.3s var(--ease); }
+@media (hover: hover) { .home-quote:hover { border-color: var(--ink); transform: translateY(-3px); } }
+.home-quote blockquote { margin: 0; font: 400 clamp(1.375rem, 1.8vw, 1.75rem)/1.25 var(--font-display), Georgia, serif; quotes: "«\00a0" "\00a0»"; }
+.home-quote blockquote::before { content: open-quote; }
+.home-quote blockquote::after { content: close-quote; }
+:lang(en) .home-quote blockquote { quotes: "“" "”"; }
+.home-quote figcaption { display: flex; flex-wrap: wrap; font-size: 0.9375rem; color: var(--muted); }
+.home-quote figcaption span:first-child { color: var(--ink); }
+.home-quote figcaption span + span::before { content: "·"; margin-inline: 0.5em; }
+.home-quote blockquote { white-space: pre-line; overflow-wrap: anywhere; }
+/* a client's message reads as the chat it was: their words, in a bubble */
+.home-quote[data-quote="message"] { background: var(--surface); border-color: var(--surface); }
+.home-quote[data-quote="message"] blockquote { width: fit-content; max-width: 100%; padding: 14px 18px; border-radius: 18px 18px 18px 4px; background: var(--bg); font: 400 1.125rem/1.45 var(--font-text), system-ui, sans-serif; }
+.home-quote[data-quote="message"] blockquote::before, .home-quote[data-quote="message"] blockquote::after { content: none; }
+.chat-photo img { max-width: 100%; }
+.chat-ours { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin: 16px 0 0; text-align: end; }
+.chat-ours:first-child { margin: 0 0 16px; }
+.chat-bubble { max-width: 88%; padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: var(--ink); color: var(--bg); text-align: start; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-ours small { max-width: 88%; font-size: 0.875rem; color: var(--muted); }
+.chat-photo { display: block; width: min(100%, 220px); min-width: 0; margin-bottom: 8px; border-radius: 18px; overflow: hidden; }
+.home-quote-tr, .home-quote-reply { margin: 12px 0 0; font-size: 1rem; color: var(--ink); }
+.home-quote-tr span, .home-quote-reply span { display: block; margin-top: 4px; font-size: 0.875rem; color: var(--muted); }
+.home-quote-reply { padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
+.home-quote-reply span { margin: 0 0 2px; }
+.home-reviews-score { flex-basis: 100%; margin: 0; font-size: 1rem; color: var(--muted); }
+.home-reviews-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 32px; margin-top: clamp(32px, 4vw, 56px); font-size: 1rem; color: var(--muted); }
+.home-reviews-links .link { color: var(--ink); }
+
+@media (max-width: 1024px) {
+  .home-wall-copy, .wall-stage, .atelier-copy { grid-column: 1 / -1; }
+  .home-wall-in { row-gap: 56px; }
+  .home-best-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atelier-a { grid-column: 1 / span 7; }
+  .atelier-b { grid-column: 8 / span 5; margin-top: 40%; }
+  .atelier-copy { grid-row: 2; margin-top: 24px; }
+}

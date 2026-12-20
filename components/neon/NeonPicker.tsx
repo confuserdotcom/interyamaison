@@ -8,6 +8,7 @@ import {
 
 import type { NeonFont } from "@/lib/neon/fonts";
 import { neonCssFont } from "./faces";
+import "./neon.css";
 
 type Lang = "fr" | "en";
 export type Preset = { id: NeonColor; label: string; swatch: string; extra?: string };

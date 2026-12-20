@@ -27,6 +27,7 @@ import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
 import { until } from "@/lib/until";
 import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
+import "./studio.css";
 
 /** the width where the panel becomes a bottom sheet; galerie.css uses the same */
 const PHONE = "(max-width: 900px)";
