@@ -783,6 +783,10 @@
   .adm:has([data-record-layout], [data-sticky-action], .savebar) { --adm-tabbar-h: 0px; }
   .adm:has([data-record-actions], [data-sticky-action], .savebar) { --adm-tabbar-h: 69px; }
   .adm:has([data-record-layout], [data-sticky-action], .savebar) [data-nav="bar"] { display: none; }
+  /* and the page keeps room for that bar only (the shell's pb-24 is for the tab bar). Otherwise a
+     sticky save bar, at the very end of the page, rested 96 px up, under the toasts, and a toast
+     took the press meant for "Enregistrer" (CON-354). Unlayered, so it wins over the utility. */
+  .adm:has([data-record-layout], [data-sticky-action], .savebar) [data-page] { padding-bottom: calc(var(--adm-tabbar-h) + 0.75rem); }
 }
 
 /* Toasts sit above the phone's tab bar, and above a selection bar while one is open, so a toast
