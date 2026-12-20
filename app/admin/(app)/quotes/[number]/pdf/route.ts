@@ -1,7 +1,7 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { quoteFile } from "../../pdf";
+import { quoteFile } from "@/lib/quotes/quoteFile";
 
 /** the quote as a PDF: opened in the browser, or saved with ?telecharger */
 export async function GET(req: Request, { params }: { params: Promise<{ number: string }> }) {

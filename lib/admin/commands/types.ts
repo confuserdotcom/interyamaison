@@ -27,6 +27,11 @@ export type Ctx = {
   sb: SupabaseClient<Database>;
   /** what to refresh after a change: the shop's cache tag, an admin page */
   refresh: { tag: (name: string) => void; path: (path: string) => void };
+  /**
+   * Work to do once the answer has gone back (Next's `after`): a message to the client, a stock
+   * reservation. In the command, so every caller does it, not only the screen.
+   */
+  after: (work: () => unknown) => void;
 };
 
 /** why a command did not run; every message is ready to show (French, translated by the screen) */
@@ -41,8 +46,8 @@ export type Outcome<R, C = never> =
    * `vars` fills the {placeholders} of `invalid`, so a screen translates the French first, then fills it.
    */
   | { ok: false; invalid: string; fields?: Record<string, string>; vars?: Vars }
-  /** someone else changed the record since it was read: nothing was saved */
-  | { ok: false; conflict: string }
+  /** someone else changed the record since it was read: nothing was saved; `vars` as for `invalid` */
+  | { ok: false; conflict: string; vars?: Vars }
   /** nothing was saved yet: the person must see this first and send it back to confirm */
   | { ok: false; confirm: C }
   /** the database or a service failed; safe to try again */
@@ -57,6 +62,14 @@ export type Command<I, R, C = never> = {
   label: { fr: string; en: string };
   input: z.ZodType<I>;
   run: (ctx: Ctx, input: I) => Promise<Outcome<R, C>>;
+  /**
+   * Set on a command that sends something to a client (an e-mail, a WhatsApp message, a quote).
+   * Such a command is `tap` and has a `preview`: the assistant shows what would go out, and only
+   * the person's tap runs it (CON-330). registry.test.ts holds every such command to this.
+   */
+  sends?: true;
+  /** what `run` would do with this input, worked out without doing it: nothing is sent or saved */
+  preview?: (ctx: Ctx, input: I) => Promise<Outcome<unknown>>;
 };
 
 /** one place to declare a command, so its input and outcome types stay tied to its schema */
