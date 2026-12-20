@@ -12,7 +12,9 @@ export const metadata: Metadata = { title: `${pages.fr.notFound.title} — Inter
 
 export default function GlobalNotFound() {
   return (
-    <html lang="fr" className={fontVars}>
+    // the script below adds "js" to <html> before React wakes: told so, as in app/[lang]/layout.tsx,
+    // React does not report it as a mismatch on every page not found (CON-346)
+    <html lang="fr" className={fontVars} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
