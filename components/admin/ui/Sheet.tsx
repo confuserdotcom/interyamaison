@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { Heading } from "@astryxdesign/core/Heading";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
+import { play } from "@/lib/admin/sound";
 
 /** Same breakpoint as Tailwind `sm`: under it the atelier is on a phone. */
 const PHONE = "(max-width: 639px)";
@@ -36,6 +37,14 @@ export function Sheet({
   maxHeight?: string;
 }) {
   const phone = useMediaQuery(PHONE, false);
+  // a soft note up as it opens, down as it closes (CON-348); not on the first render: a sheet
+  // that opens with the page was not opened by the person
+  const was = useRef(open);
+  useEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    play(open ? "open" : "close");
+  }, [open]);
   const body = (
     <div className="flex flex-col gap-4">
       <Heading level={2}>{title}</Heading>

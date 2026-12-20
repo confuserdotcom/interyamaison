@@ -83,7 +83,7 @@ export function OrdersBulk({ orders, today, lang: forcedLang, children }: { orde
       if (!r.failed.length) toast(`${t.planned(r.planned)}.`);
       else {
         const first = byId.get(r.failed[0].id);
-        toast(`${t.planned(r.planned)}, ${t.refused(r.failed.length)}. ${first?.number ?? ""} : ${r.failed[0].error}`);
+        toast.warning(`${t.planned(r.planned)}, ${t.refused(r.failed.length)}. ${first?.number ?? ""} : ${r.failed[0].error}`);
       }
       clear();
       router.refresh();

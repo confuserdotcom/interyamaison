@@ -38,7 +38,7 @@ export function SavedViewItem({ view, lang: forcedLang }: { view: SavedView & { 
 
   async function share() {
     const r = await shareView(view.id, !view.shared, lang);
-    toast(r.ok ? (view.shared ? t.privateNow(view.name) : t.sharedNow(view.name)) : r.error);
+    (r.ok ? toast : toast.error)(r.ok ? (view.shared ? t.privateNow(view.name) : t.sharedNow(view.name)) : r.error);
   }
   async function rename(name: string) {
     const r = await renameView(view.id, name, lang);
@@ -46,7 +46,7 @@ export function SavedViewItem({ view, lang: forcedLang }: { view: SavedView & { 
   }
   async function remove() {
     const r = await deleteView(view.id, lang);
-    toast(r.ok ? t.removed(view.name) : r.error);
+    (r.ok ? toast : toast.error)(r.ok ? t.removed(view.name) : r.error);
     // leave the deleted view's address for the page itself, which stays as it is
     if (r.ok && view.here) router.replace(VIEW_PAGES[view.page as keyof typeof VIEW_PAGES].href);
   }

@@ -17,7 +17,7 @@ export function HelpTools({ guideHidden }: { guideHidden: boolean }) {
   const showGuide = () => start(async () => {
     const r = await saveGuideHidden(false).catch(() => ({ ok: false }));
     if (r.ok) router.push("/admin");
-    else toast(t("Le guide n'a pas pu être affiché. Réessayez."));
+    else toast.error(t("Le guide n'a pas pu être affiché. Réessayez."));
   });
   return (
     <div className="flex flex-wrap gap-2 max-sm:[&>*]:flex-1" data-help-tools>

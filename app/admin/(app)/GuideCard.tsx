@@ -31,7 +31,7 @@ export function GuideCard({ guide, toured }: { guide: Guide; toured: boolean }) 
   const hide = () => start(async () => {
     setGone(true);
     const r = await saveGuideHidden(true).catch(() => ({ ok: false }));
-    if (!r.ok) { setGone(false); toast(t("Le guide n'a pas pu être masqué. Réessayez.")); return; }
+    if (!r.ok) { setGone(false); toast.error(t("Le guide n'a pas pu être masqué. Réessayez.")); return; }
     toast(t("Guide masqué. Il reste dans l'aide."), { action: { label: t("Annuler"), onAction: () => { void saveGuideHidden(false).then(() => { setGone(false); router.refresh(); }); } } });
   });
   if (gone) return null;
