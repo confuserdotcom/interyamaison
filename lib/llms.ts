@@ -21,7 +21,7 @@ export function llmsText(b: Business, products: Product[], s: Pick<ShopSettings,
   const zones = s.zones.map((z) => `- ${z.name.en}: ${z.price ? dh(z.price) : z.id === "abroad" ? "quoted" : "free"}, ${z.days[0]}–${z.days[1]} days`);
   const pageNames: Record<(typeof pageIds)[number], string> = {
     atelier: "The workshop and how pieces are made", "sur-mesure": "Made to measure: how to order a custom piece",
-    professionnels: "For professionals: cafés, salons, hotels, clinics", showroom: "The showroom in Oujda: address and hours",
+    professionnels: "For professionals: cafés, salons, hotels, clinics", cliniques: "For dental practices and beauty salons: lit mirrors, anti-fog, fitting", showroom: "The showroom in Oujda: address and hours",
     faq: "Questions and answers", livraison: "Delivery across Morocco and fitting in Oujda", entretien: "Care of mirrors, neon and wood",
     contact: "Contact and quotes",
   };
