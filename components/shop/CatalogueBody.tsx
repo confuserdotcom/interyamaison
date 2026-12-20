@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type MouseEvent, type ReactNode, Suspense } from "react";
+import { type MouseEvent, type ReactNode, Suspense, useSyncExternalStore } from "react";
 import { type Filterable, type Filters, keeps, keptBySearch, withFilter } from "@/lib/shop/catalogFilter";
 import { shopWords } from "@/lib/shop/copy/shop";
 import type { Locale } from "@/lib/site";
@@ -47,16 +47,38 @@ export function CatalogueBody(props: Props) {
 
 function FromAddress(props: Props) {
   const q = useSearchParams();
-  return <Body {...props} f={{ room: q.get("room") ?? undefined, budget: q.get("budget") ?? undefined }} />;
+  const own = useSyncExternalStore(listen, picked, () => null);
+  const s = own === null ? q : new URLSearchParams(own);
+  return <Body {...props} f={{ room: s.get("room") ?? undefined, budget: s.get("budget") ?? undefined }} />;
 }
+
+/*
+ * The filters picked here, kept apart from Next's router. Next keeps useSearchParams in step with
+ * the history API, but inside a React transition, and the page's <ViewTransition> turns any
+ * transition into a cross-fade: on a slow phone a chip faded the whole page, and a second tap
+ * could land before the first had settled. So a pick (and back or forward between picks) is
+ * read straight from the address and drawn at once. `last` is the address it was read from; on
+ * any other address (a link into the catalogue, say) the router's view is the one to trust.
+ */
+let last: string | null = null;
+const subs = new Set<() => void>();
+const here = () => window.location.pathname + window.location.search;
+function listen(cb: () => void) {
+  const pop = () => { last = here(); cb(); };
+  subs.add(cb);
+  window.addEventListener("popstate", pop);
+  return () => { subs.delete(cb); window.removeEventListener("popstate", pop); };
+}
+const picked = () => (last !== null && last === here() ? window.location.search : null);
 
 /** a link that changes the filters in place: the address is rewritten, the page stays */
 function FilterLink({ href, className, current, children }: { href: string; className?: string; current?: boolean; children: ReactNode }) {
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    // Next keeps useSearchParams in step with the history API
     window.history.pushState(null, "", href);
+    last = here();
+    subs.forEach((cb) => cb());
   };
   return <a className={className} href={href} onClick={go} aria-current={current ? "true" : undefined}>{children}</a>;
 }

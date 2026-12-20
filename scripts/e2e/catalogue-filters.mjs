@@ -53,14 +53,16 @@ check(all > 0 && (await count()).startsWith(String(all)), `${tag}: all pieces li
 await b.ev(`window.scrollTo(0, 300)`);
 const y0 = await b.ev(`scrollY`);
 await b.ev(`window.__samePage = 1`);
+// counts every page cross-fade from here on: one sampled moment can miss a short one
+await b.ev(`(() => { window.__fades = 0; const o = document.startViewTransition.bind(document); document.startViewTransition = (...a) => { const t = o(...a); t.ready.then(() => { if (document.documentElement.getAnimations({ subtree: true }).some((x) => /^page-/.test(x.animationName))) window.__fades++; }, () => {}); return t; }; })()`);
 check(await pick("Salon"), `${tag}: the Salon chip is there`);
-const fadedOnPick = await b.ev(`!!document.activeViewTransition`);
+const fadedOnPick = await b.ev(`window.__fades`);
 const salon = await cards();
 check(/room=salon/.test(await path()), `${tag}: the address carries the room (${await path()})`);
 check(salon > 0 && salon < all, `${tag}: the room keeps some pieces (${salon} of ${all})`);
 check((await count()).startsWith(String(salon)), `${tag}: the count follows (${await count()})`);
 check(await b.ev(`window.__samePage === 1`), `${tag}: no page load`);
-check(!fadedOnPick, `${tag}: no page fade for a filter`);
+check(!fadedOnPick, `${tag}: no page fade for a filter (${fadedOnPick})`);
 if (!phone) check(Math.abs((await b.ev(`scrollY`)) - y0) < 4, `${tag}: the page stays where it was`);
 check(await b.ev(`[...document.querySelectorAll(".cat-filters .chip")].find((x) => x.textContent.trim() === "Salon").getAttribute("aria-current") === "true"`), `${tag}: the chip shows it is on`);
 
@@ -77,6 +79,7 @@ await b.ev(`history.back()`);
 await sleep(600);
 check(!/budget=/.test(await path()) && /room=salon/.test(await path()), `${tag}: back undoes the budget (${await path()})`);
 check((await cards()) === salon, `${tag}: and the list follows (${await cards()})`);
+check((await b.ev(`window.__fades`)) === 0, `${tag}: no fade for the budget or for back (${await b.ev(`window.__fades`)})`);
 
 // the same filters opened directly: the same list
 await b.go(`${base}/fr/catalogue?room=salon&budget=1000-2000`, { wait: 3000 });
