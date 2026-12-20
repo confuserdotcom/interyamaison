@@ -311,6 +311,7 @@ export const INBOX: Record<string, string> = {
   "Mur en placo, prise électrique à gauche, accès par l'escalier": "Plasterboard wall, socket on the left, access by the stairs",
   "Le rond doré 80 cm, veut un devis": "The 80 cm round gold one, wants a quote",
   "Ce rendez-vous n'existe plus.": "This appointment no longer exists.",
+  "Ce client n'existe plus.": "This client no longer exists.",
   "Rendez-vous modifié.": "Appointment changed.",
   "Rendez-vous noté.": "Appointment saved.",
   "L'envoi n'est pas disponible pour le moment. Réessayez plus tard.": "Upload is not available right now. Try again later.",

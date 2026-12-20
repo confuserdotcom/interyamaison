@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
 import { OUTCOME, type Outcome as CallOutcome } from "@/lib/requests/labels";
+import { invalidField } from "../said";
 import { command } from "../types";
 import { GONE, loadRequest, refreshRequest } from "./shared";
 
@@ -43,9 +44,9 @@ export const logCall = command<{ id: string; outcome: CallOutcome; note?: string
   async run(ctx, { id, outcome, note, remindAt }) {
     let remind: string | null = null;
     if (outcome === "call_back") {
-      if (!remindAt) return { ok: false, invalid: fr("Indiquez quand rappeler."), fields: { remind_at: fr("Indiquez quand rappeler.") } };
+      if (!remindAt) return invalidField("remind_at", fr("Indiquez quand rappeler."));
       const at = new Date(remindAt);
-      if (at.getTime() < Date.now() - 60_000) return { ok: false, invalid: fr("Le rappel doit être dans le futur."), fields: { remind_at: fr("Le rappel doit être dans le futur.") } };
+      if (at.getTime() < Date.now() - 60_000) return invalidField("remind_at", fr("Le rappel doit être dans le futur."));
       remind = at.toISOString();
     }
     const r = await loadRequest(ctx, id);
@@ -67,7 +68,7 @@ export const addNote = command<{ id: string; body: string }, { number: string }>
   input: z.object({ id: z.uuid(), body: z.string().max(4000) }),
   async run(ctx, { id, body }) {
     const text = body.trim();
-    if (!text) return { ok: false, invalid: fr("La note est vide."), fields: { body: fr("La note est vide.") } };
+    if (!text) return invalidField("body", fr("La note est vide."));
     const r = await loadRequest(ctx, id);
     if (!r) return { ok: false, conflict: GONE };
     const { error } = await ctx.sb.from("request_events").insert({ request_id: r.id, kind: "note", body: text });

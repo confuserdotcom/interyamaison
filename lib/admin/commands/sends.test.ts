@@ -21,11 +21,18 @@ const request = { id: REQUEST, number: "D-0001", status: "new", assigned_to: nul
 const QUOTE = "33333333-3333-4333-8333-333333333333";
 const quote = { id: QUOTE, number: "Q-0007", status: "sent", version: 3, updated_by: null, request_id: REQUEST, client_id: "44444444-4444-4444-8444-444444444444", requests: { number: "D-0001" } };
 
+const ORDER = "55555555-5555-4555-8555-555555555555";
+const order = { id: ORDER, number: "C-0100", status: "making", due_on: null, version: 2, client_id: quote.client_id, updated_by: null };
+
 const SAMPLES: Record<string, { input: unknown; answers: { data?: unknown }[] }> = {
   "requests.send_email": { input: { id: REQUEST, subject: "Votre miroir", body: "Bonjour Salma" }, answers: [{ data: request }] },
   "requests.reply_whatsapp": { input: { id: REQUEST, text: "Bonjour Salma" }, answers: [{ data: request }] },
   "quotes.email": { input: { id: QUOTE, version: 3, subject: "Votre devis", body: "Bonjour Salma" }, answers: [{ data: quote }, { data: { email: "client@example.com" } }] },
   "quotes.accept": { input: { id: QUOTE, version: 3 }, answers: [{ data: quote }] },
+  "orders.tick_step": { input: { step: ORDER, done: true }, answers: [{ data: { step: "cut", done_at: null, orders: { number: "C-0100", status: "making" } } }] },
+  "invoices.email": { input: { number: "F-2026-0001", subject: "Votre facture", body: "Bonjour" }, answers: [{ data: { id: ORDER, order_id: ORDER, orders: { number: "C-0100", clients: { email: "client@example.com" } } } }] },
+  "visits.save": { input: { id: ORDER, version: 1, day: "2030-01-15", time: "10:00", minutes: 60 }, answers: [{ data: { starts_at: "2030-01-14T09:00:00Z" } }] },
+  "orders.move_step": { input: { id: ORDER, version: 2, status: "ready" }, answers: [{ data: order }] },
 };
 
 const SENDS = COMMANDS.filter((c) => c.sends);

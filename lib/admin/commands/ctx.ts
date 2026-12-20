@@ -16,7 +16,7 @@ export async function commandCtx(): Promise<Ctx> {
     staff: staff && { id: staff.id, role: staff.role },
     aal,
     sb,
-    refresh: { tag: (name) => updateTag(name), path: (path) => revalidatePath(path) },
+    refresh: { tag: (name) => updateTag(name), path: (path, type) => revalidatePath(path, type) },
     after: (work) => after(async () => { await work(); }),
   };
 }
