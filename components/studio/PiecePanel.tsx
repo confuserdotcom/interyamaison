@@ -302,7 +302,10 @@ function GlassNote({ spec, lang }: { spec: StudioState["spec"]; lang: Locale }) 
 function OutlineIcon({ fo }: { fo: StudioOutlineId }) {
   const pts = fo === "follow" ? frameOutline("round", 100, 100, 32) : frameOutline(fo, 100, fo === "arch" || fo === "oval" || fo === "organic" ? 130 : fo === "rect" || fo === "rounded" ? 120 : 100, 32);
   const k = 7 / Math.max(...pts.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
-  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${(9 + x * k).toFixed(1)} ${(9 - y * k).toFixed(1)}`).join(" ") + "Z";
+  // the server and the browser can differ in a sine's last bit: snapped to a micron first, a point on a
+  // rounding edge prints the same on both, or the page reports a hydration mismatch
+  const at = (v: number) => (Math.round(v * 1e6) / 1e6).toFixed(1);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${at(9 + x * k)} ${at(9 - y * k)}`).join(" ") + "Z";
   return (
     <svg className="chip-icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
       <path d={d} fill={fo === "follow" ? "none" : "currentColor"} fillOpacity={0.18} stroke="currentColor" strokeWidth={1.3} />

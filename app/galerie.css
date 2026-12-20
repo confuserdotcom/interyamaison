@@ -746,6 +746,14 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
 .tab:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 .tab-n { font-size: 0.8125rem; color: var(--brass); font-variant-numeric: tabular-nums; }
+.tab-name { display: inline-flex; align-items: baseline; gap: 6px; }
+/* the studio's line pictures (components/studio/icons.tsx): in the text's colour, never caught by a click */
+.s-icon { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.tab .s-icon { width: 18px; height: 18px; }
+.tab[aria-selected="true"] .s-icon { color: var(--brass); }
+/* a control over the view says its full name on a desktop; a phone shows the short word (CON-323) */
+.studio .chip :is(.t-long, .t-short) { font-style: normal; }
+.studio .chip .t-short { display: none; }
 .tab-panel { display: grid; gap: 20px; padding-top: 12px; }
 .tab-panel[hidden] { display: none; }
 .group { border-top: 1px solid var(--line); }
@@ -864,9 +872,20 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
   .studio .studio-view .studio-back { left: 10px; top: auto; bottom: 64px; }
   .studio-tools { right: 10px; top: 50%; transform: translateY(-50%); flex-direction: column; }
   .studio-refine, .studio-view:has(.studio-back) .studio-refine { left: 10px; top: 10px; }
-  .studio-quick { left: 10px; right: 10px; bottom: 10px; max-width: none; justify-content: flex-start; }
+  /* the three controls over the view share one row, each a picture and a short word, every tap 44px (CON-323) */
+  .studio-quick { left: 10px; right: 10px; bottom: 10px; max-width: none; flex-wrap: nowrap; justify-content: flex-start; gap: 6px; }
+  .studio-quick .chip { min-width: 0; }
   .studio-quick .chip-select { min-height: 44px; }
-  .studio-quick .chip span { min-height: 44px; padding: 0 12px; font-size: 0.875rem; }
+  .studio-quick .chip span { gap: 6px; min-height: 44px; padding: 0 10px; font-size: 0.875rem; white-space: nowrap; }
+  .studio-quick .chip-select span { padding-right: 4px; }
+  .studio-quick .chip-select select { min-height: 44px; max-width: 9.5em; text-overflow: ellipsis; }
+  .studio-quick .s-icon { width: 18px; height: 18px; }
+  .studio-quick .t-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .studio-quick .chip .t-short { display: inline; }
+  /* the steps are the first thing under the grab bar, pinned while the sheet scrolls; each a picture over its name */
+  .studio .tab { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 4px; font-size: 0.875rem; }
+  .studio .tab .s-icon { width: 20px; height: 20px; }
+  .studio .tab-name { gap: 4px; }
   /* what scrolls or is focused into view stops above the price bar, never under it */
   .studio-panel { padding-bottom: 0; scroll-padding-bottom: 88px; }
   .studio-bar { display: flex; position: sticky; bottom: 0; z-index: 3; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 36px)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }

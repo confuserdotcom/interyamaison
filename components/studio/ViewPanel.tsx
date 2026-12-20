@@ -3,6 +3,7 @@
 import { type Locale, dicts } from "@/lib/site";
 import { type MomentId, MOMENTS, hourOf, momentOf } from "@/lib/daylight";
 import { Toggle } from "./controls";
+import { DimsIcon, LightIcon, PeopleIcon } from "./icons";
 import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
@@ -10,6 +11,7 @@ import type { StudioState } from "./useStudioState";
 export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
   const s = dicts[lang].studio;
   const p = PL[lang].pos;
+  const q = PL[lang].quick;
   const { close, setClose, piece, view, show, spec, people, lookThrough, undo, redo, canUndo, canRedo, box, resetPlace, atHome } = st;
   // away from the room: the finish close-up, or someone's own eyes
   const away = close || people.eye;
@@ -38,14 +40,14 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
         {/* the time of day: the sun through the window, then the lamps and the LEDs */}
         <label className="chip chip-select">
           <span>
-            {s.light}
+            <LightIcon /><i className="t-long">{s.light}</i>
             <select value={momentOf(view.hour)} onChange={(e) => show({ hour: hourOf(e.target.value as MomentId) })}>
               {MOMENTS.map((m) => <option key={m.id} value={m.id}>{s.moments[m.id]}</option>)}
             </select>
           </span>
         </label>
-        {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} onChange={(dims) => show({ dims })} />}
-        {!piece && <Toggle on={view.figure} label={s.people.show} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
+        {piece?.kind !== "wallpaper" && <Toggle on={view.dims} label={s.dims} short={q.dims} icon={<DimsIcon />} onChange={(dims) => show({ dims })} />}
+        {!piece && <Toggle on={view.figure} label={s.people.show} short={q.people} icon={<PeopleIcon />} onChange={(figure) => { show({ figure }); if (!figure) lookThrough(false); }} />}
       </div>
     </>
   );
