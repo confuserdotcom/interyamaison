@@ -15,3 +15,17 @@ export async function execute<I, R, C>(cmd: Command<I, R, C>, raw: unknown, ctx:
   if (!input.success) return { ok: false, malformed: input.error.issues.map((i) => `${i.path.join(".") || "(input)"}: ${i.code}`) };
   return cmd.run(ctx, input.data);
 }
+
+/**
+ * What a command would do, with the same gate and input check as `execute`, and nothing done:
+ * the assistant shows this on the card the person taps (rung "tap", and every command that `sends`).
+ * A command with no preview answers `malformed` naming it, a caller's bug.
+ */
+export async function previewOf<I, R, C>(cmd: Command<I, R, C>, raw: unknown, ctx: Ctx): Promise<Outcome<unknown>> {
+  const g = gate(ctx.staff, cmd.cap, ctx.aal);
+  if (g !== "ok") return { ok: false, refused: g };
+  if (!cmd.preview) return { ok: false, malformed: [`(command): ${cmd.name} has no preview`] };
+  const input = cmd.input.safeParse(raw);
+  if (!input.success) return { ok: false, malformed: input.error.issues.map((i) => `${i.path.join(".") || "(input)"}: ${i.code}`) };
+  return cmd.preview(ctx, input.data);
+}

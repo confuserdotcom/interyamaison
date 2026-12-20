@@ -1,5 +1,5 @@
 import "server-only";
-import { quoteFile } from "@/app/admin/(app)/quotes/pdf";
+import { quoteFile } from "@/lib/quotes/quoteFile";
 import { supabasePublic } from "@/lib/supabase/public";
 import { supabaseService } from "@/lib/supabase/service";
 

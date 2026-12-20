@@ -327,4 +327,5 @@ export const INBOX: Record<string, string> = {
   "Moi": "Me",
   "Rien ne correspond dans la boîte.": "Nothing in the inbox matches.",
   "Les 10 000 lignes les plus récentes de chaque origine sont prises en compte.": "The 10,000 newest rows of each source are counted.",
+  "Ce contact n'existe plus.": "This lead no longer exists.",
 };
