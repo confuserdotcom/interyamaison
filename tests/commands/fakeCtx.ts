@@ -5,7 +5,7 @@ import type { Role } from "@/lib/admin/permissions/matrix";
 export type Answer = { data?: unknown; error?: { message: string; code?: string } | null };
 
 /**
- * A command context with no database: each `sb.from(...)` chain records its calls and, when awaited,
+ * A command context with no database: each `sb.from(...)` or `sb.rpc(...)` chain records its calls and, when awaited,
  * answers the next item of `answers`. Enough to test a command's branches; RLS and SQL are tested
  * against a real database by `npm run test:db`.
  */
@@ -27,11 +27,17 @@ export function fakeCtx(opts: { role?: Role | null; aal2?: boolean; answers?: An
     });
     return chain;
   };
+  /** a database function: recorded as the query `rpc:<name>`, answered like any other */
+  const rpc = (fn: string, args: unknown) => {
+    const chain = from(`rpc:${fn}`) as Record<string, unknown>;
+    queries[queries.length - 1].calls.push(["rpc", [args]]);
+    return chain;
+  };
   const role = opts.role === undefined ? "owner" : opts.role;
   const ctx: Ctx = {
     staff: role ? { id: "00000000-0000-4000-8000-000000000001", role } : null,
     aal: opts.aal2 === false ? { current: "aal1", next: "aal2" } : { current: "aal2", next: "aal2" },
-    sb: { from } as unknown as Ctx["sb"],
+    sb: { from, rpc } as unknown as Ctx["sb"],
     refresh: { tag: (n) => refreshed.push(`tag:${n}`), path: (p) => refreshed.push(`path:${p}`) },
   };
   return { ctx, queries, refreshed, unanswered: () => answers.length };

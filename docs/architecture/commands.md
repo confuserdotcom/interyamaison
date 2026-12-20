@@ -35,7 +35,7 @@ A command never redirects and never throws for a case the caller must handle. It
 | `{ ok: true, value }` | done | its success state |
 | `refused: "login" \| "denied" \| "mfa" \| "mfa-setup"` | not signed in, not this role, second step missing | screens keep `requireCan` before calling, so they normally never see it |
 | `malformed: string[]` | the input is not the command's shape (old page, caller bug); paths only, never values | "Page périmée. Rechargez-la." or the screen's own word |
-| `invalid, fields?` | the right shape saying something wrong | the message, and each field's message on its field |
+| `invalid, fields?, vars?` | the right shape saying something wrong; `vars` fills the message's `{placeholders}` | the message (translated first, then filled), and each field's message on its field |
 | `conflict` | someone changed the record since it was read; nothing saved | the message |
 | `confirm` | nothing saved yet: the person must see this (e.g. price changes) and send its key back | the confirm dialog |
 | `failed` | database or service failed; safe to retry | the message |
@@ -55,4 +55,11 @@ A command never redirects and never throws for a case the caller must handle. It
 3. Turn the server action into a wrapper: `requireCan(...)`, read the form, `execute(cmd, input, await commandCtx())`, map the outcome to the screen's reply. Form-only conversions (local date to UTC, "70x100" to numbers) stay in the wrapper.
 4. Keep the screen's replies word for word, and run the screen's e2e at 1440×900 and 390×844.
 
-`saveProduct` and `setProductOnline` (`lib/admin/commands/catalogue/`, used by `app/admin/(app)/produits/actions.ts`) are the worked examples.
+### Input the assistant can send cheaply
+
+- The input is one `z.object` at the top, never a union: a tool's input schema must be an object. For "one or the other", make both fields optional and `.refine` that exactly one is set (see `prices/rates.ts`).
+- Batch where a person asks for many changes at once. `prices.preview` and `prices.publish` take either the whole set of rates (what the price editor shows) or `changes: [{ path, to }]`, so "glass +10 %" is a few numbers in one call, not 80.
+- Preview and run build the draft with the same function, and a test proves that what the preview priced is what the run sends (`prices/prices.test.ts`).
+- A message with a value in it stays a French template with `vars` (`"Le tarif « {field} »…"`), so the screen can translate it before filling it.
+
+Worked examples: `catalogue/` (product page, `app/admin/(app)/produits/actions.ts`), `prices/` (price editor, `boutique/prix/actions.ts`) and `promotions/` (`boutique/promotions/actions.ts`, whose screen takes its language as an argument: `promotions/words.ts` gives the English).

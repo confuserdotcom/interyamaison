@@ -1,4 +1,4 @@
-import { fr } from "@/lib/admin/i18n/core";
+import { fill, fr } from "@/lib/admin/i18n/core";
 import type { Outcome } from "./types";
 
 type NotOk = Exclude<Outcome<unknown, unknown>, { ok: true }>;
@@ -11,7 +11,7 @@ type NotOk = Exclude<Outcome<unknown, unknown>, { ok: true }>;
 export function screenMessage(o: NotOk, stale = fr("Page périmée. Rechargez-la.")): string {
   if ("refused" in o) return o.refused === "login" ? fr("Session expirée. Reconnectez-vous.") : fr("Vous n’avez pas accès à cette action.");
   if ("malformed" in o) return stale;
-  if ("invalid" in o) return o.invalid;
+  if ("invalid" in o) return fill(o.invalid, o.vars);
   if ("conflict" in o) return o.conflict;
   if ("failed" in o) return o.failed;
   return fr("Confirmation nécessaire.");
