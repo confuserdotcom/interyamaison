@@ -303,7 +303,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   };
   await key("ArrowRight", 39);
   await key("ArrowUp", 38, true);
-  await sleep(400);
+  // the link follows the keys a moment later: wait for it, not a fixed time (CON-281)
+  await b.wait(`new URLSearchParams(location.search).get('x') === '41' && +new URLSearchParams(location.search).get('y') === ${y0 + 10}`, 15000);
   q = await query();
   check(+q.x === 41 && +q.y === y0 + 10, `arrow right moves 1 cm, Shift + up 10 cm (x ${q.x}, y ${q.y} from ${y0})`);
   const said = await b.ev(`document.querySelector('[data-where]')?.textContent ?? ""`);

@@ -126,8 +126,14 @@ await b.still({ max: 60000 });
 const lower = await shot("eye-view-lower");
 check(differ(eyes, lower) > 2, `a shorter person sees from lower down (${differ(eyes, lower).toFixed(1)})`);
 check(await clickEl(backBtn, false), "the back button can be clicked");
-await b.still({ max: 60000 });
-const home = await shot("eye-home");
+// the flight home may not have started when still() first looks: give it the time a slow runner needs (CON-281)
+let home;
+for (let t = Date.now(); ; ) {
+  await sleep(300);
+  await b.still({ max: 60000 });
+  home = await shot("eye-home");
+  if (differ(before, home) < differ(before, eyes) / 3 || Date.now() - t > 30000) break;
+}
 check(differ(before, home) < differ(before, eyes) / 3, `back to the room view (${differ(before, home).toFixed(1)} from before)`);
 check(!(await checked(chipIn("fieldset.people", "Voir avec ses yeux"))), "the eye view toggle is off again");
 
