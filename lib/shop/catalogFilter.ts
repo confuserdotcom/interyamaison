@@ -26,3 +26,25 @@ export function withFilter(f: Filters, patch: Filters): string {
   const s = q.toString();
   return s ? `?${s}` : "";
 }
+
+/**
+ * Which pieces an address keeps, as their places in the list; null when it asks for no filter.
+ * The cached page inlines this function as a script that runs before the list is first drawn
+ * (CatalogueBody), so a filtered link opened from outside shows the right pieces from its first
+ * frame, not every piece until the page's script has loaded. So it names nothing from outside
+ * itself and keeps to syntax every phone browser reads. `keeps` above is the same rule; a test holds them together.
+ */
+export function keptBySearch(search: string, items: { r: readonly string[]; m: number }[]): number[] | null {
+  const q = new URLSearchParams(search);
+  const room = q.get("room"), budget = q.get("budget");
+  if (!room && !budget) return null;
+  const parts = (budget || "").split("-");
+  const num = function (s: string | undefined) { return s && isFinite(Number(s)) ? Number(s) : null; };
+  const lo = num(parts[0]), hi = num(parts[1]);
+  const out: number[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if ((!room || it.r.indexOf(room) >= 0) && (lo === null || it.m >= lo) && (hi === null || it.m < hi)) out.push(i);
+  }
+  return out;
+}

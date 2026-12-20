@@ -40,7 +40,7 @@ describe("orderEmail", () => {
 
   test("a saved order sends the order", () => {
     const m = orderEmail("order", "INT-AB12", [line], t, c);
-    expect(m.subject).toMatch(/^Commande INT-AB12 — 2[\s ]450 DH — Salma/);
+    expect(m.subject).toMatch(/^Commande INT-AB12 — 2\s450\sDH — Salma/);
     expect(m.text).toMatch(/^Nouvelle commande INT-AB12/);
     expect(m.text).toContain("2 × Miroir Lune — 80 cm");
   });

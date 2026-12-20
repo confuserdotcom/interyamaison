@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type MouseEvent, type ReactNode, Suspense } from "react";
-import { type Filterable, type Filters, keeps, withFilter } from "@/lib/shop/catalogFilter";
+import { type Filterable, type Filters, keeps, keptBySearch, withFilter } from "@/lib/shop/catalogFilter";
 import { shopWords } from "@/lib/shop/copy/shop";
 import type { Locale } from "@/lib/site";
 import { FilterSheet } from "./FilterSheet";
@@ -33,12 +33,13 @@ type Props = {
  * The catalogue's tabs, filters and list (CON-356). The page is built once and cached, like the
  * home and product pages, so a click on "Catalogue" cross-fades straight into it; the filters
  * are applied here, from the address. Picking one rewrites the address in place (no page
- * change, no fade), so a filtered list can still be shared or bookmarked. Without the address
- * yet (the page as built, before it reaches the browser) every piece shows.
+ * change, no fade), so a filtered list can still be shared or bookmarked. The page as built has
+ * no address: it carries every piece, and a small script in it applies the link's filters before
+ * the list is first drawn (`pre`), so a shared filtered link never shows the wrong pieces.
  */
 export function CatalogueBody(props: Props) {
   return (
-    <Suspense fallback={<Body {...props} f={{}} />}>
+    <Suspense fallback={<Body {...props} f={{}} pre />}>
       <FromAddress {...props} />
     </Suspense>
   );
@@ -60,7 +61,24 @@ function FilterLink({ href, className, current, children }: { href: string; clas
   return <a className={className} href={href} onClick={go} aria-current={current ? "true" : undefined}>{children}</a>;
 }
 
-function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f }: Props & { f: Filters }) {
+/**
+ * The script the cached page runs as soon as its list is in the document, before the first frame:
+ * the link's filters hide the pieces they leave out, set the count, the chips, the filter button
+ * and the tabs. React then draws the same thing from the address and takes over.
+ */
+function preScript(items: Item[], counts: string[], label: string) {
+  const data = JSON.stringify({ i: items.map((it) => ({ r: it.rooms, m: it.min })), c: counts, l: label });
+  return `(function(){var d=${data.replace(/</g, "\\u003c")};var k=(${keptBySearch.toString()})(location.search,d.i);if(!k)return;` +
+    `var g=document.getElementById("cat-grid");if(!g)return;var c=g.children;for(var i=0;i<c.length;i++)if(k.indexOf(i)<0)c[i].style.display="none";` +
+    `var n=document.getElementById("cat-count");if(n)n.textContent=d.c[k.length];` +
+    `if(!k.length){g.style.display="none";var e=document.getElementById("cat-empty");if(e)e.hidden=false;}` +
+    `var q=new URLSearchParams(location.search),on=0;document.querySelectorAll(".cat-filters .chip").forEach(function(a){var h=new URL(a.href).searchParams;` +
+    `if((h.get("room")&&h.get("room")===q.get("room"))||(h.get("budget")&&h.get("budget")===q.get("budget"))){a.setAttribute("aria-current","true");on++;}});` +
+    `var b=document.querySelector(".fsheet-open");if(b&&on)b.textContent=d.l+" \u00b7 "+on;` +
+    `document.querySelectorAll(".cat-tabs a").forEach(function(a){a.setAttribute("href",a.getAttribute("href").split("?")[0]+location.search);});})()`;
+}
+
+function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f, pre = false }: Props & { f: Filters; pre?: boolean }) {
   const t = shopWords[lang];
   const x = extra[lang];
   const shown = items.map((it, i) => (keeps(it, f) ? i : -1)).filter((i) => i >= 0);
@@ -88,7 +106,7 @@ function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f }: Props & { 
       </div>
 
       <section className="wrap cat-filters" aria-label={x.filters}>
-        <FilterSheet label={x.filters} active={[f.room, f.budget].filter(Boolean).length} done={`${x.see} ${t.count(shown.length)}`} close={x.close}>
+        <FilterSheet label={x.filters} active={[f.room, f.budget].filter(Boolean).length} done={shown.length ? `${x.see} ${t.count(shown.length)}` : x.close} close={x.close}>
           <div className="cat-group">
             <span className="tag">{t.room}</span>
             <div className="chips">{rooms.map((r) => chip("room", r.value, r.label))}</div>
@@ -99,16 +117,17 @@ function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f }: Props & { 
           </div>
         </FilterSheet>
         <div className="cat-count">
-          <p aria-live="polite">{t.count(shown.length)}</p>
+          <p id={pre ? "cat-count" : undefined} aria-live="polite">{t.count(shown.length)}</p>
           {filtered && <FilterLink className="link" href={base}>{x.clear}</FilterLink>}
         </div>
       </section>
 
       <section className="wrap cat-list">
         {shown.length ? (
-          <div className="cgrid">{shown.map((i) => cards[i])}</div>
-        ) : (
-          <div className="cat-empty">
+          <div className="cgrid" id={pre ? "cat-grid" : undefined}>{shown.map((i) => cards[i])}</div>
+        ) : null}
+        {(!shown.length || pre) && (
+          <div className="cat-empty" id={pre ? "cat-empty" : undefined} hidden={pre && shown.length > 0}>
             <p className="h2">{x.empty}</p>
             <div className="row-links">
               <FilterLink className="btn btn--secondary" href={base}>{x.clear}</FilterLink>
@@ -116,6 +135,7 @@ function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f }: Props & { 
             </div>
           </div>
         )}
+        {pre && <script dangerouslySetInnerHTML={{ __html: preScript(items, items.map((_, n) => t.count(n)).concat(t.count(items.length)), x.filters) }} />}
       </section>
     </>
   );

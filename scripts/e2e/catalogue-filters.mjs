@@ -80,6 +80,29 @@ await b.ev(`document.querySelector(".cat-count .link")?.click()`);
 await sleep(500);
 check((await path()) === "/fr/catalogue" && (await cards()) === all, `${tag}: clearing shows every piece again (${await path()}, ${await cards()})`);
 
+// a filtered link opened from outside is right from its first frame: with the page's own scripts
+// held back (React never starts), only the inline script runs, and it has already filtered the list
+{
+  const raw = await open(+w, +h);
+  await raw.send("Network.enable");
+  await raw.send("Network.setBlockedURLs", { urls: ["*/_next/static/chunks/*.js"] });
+  await raw.go(`${base}/fr/catalogue?room=salon&budget=1000-2000`, { wait: 2500 });
+  const seen = await raw.ev(`[...document.querySelectorAll("#cat-grid > *")].filter((e) => e.offsetParent !== null).length`);
+  check(seen === both, `${tag}: before any page script, a filtered link already shows its ${both} pieces (${seen})`);
+  check((await raw.ev(`document.getElementById("cat-count").textContent`)).startsWith(String(both)), `${tag}: and its count`);
+  check(await raw.ev(`[...document.querySelectorAll(".cat-filters .chip[aria-current=true]")].length === 2`), `${tag}: and its two chips on`);
+  check(await raw.ev(`document.querySelector('.cat-tabs a[href^="/fr/catalogue/miroirs"]').getAttribute("href") === "/fr/catalogue/miroirs?room=salon&budget=1000-2000"`), `${tag}: and tabs that keep the filters`);
+  await raw.go(`${base}/fr/catalogue?room=salon&budget=2000-`, { wait: 2500 });
+  const none = await raw.ev(`(() => { const g = document.getElementById("cat-grid"); const e = document.getElementById("cat-empty"); return { grid: g.offsetParent !== null, empty: !e.hidden } })()`);
+  const want = await (async () => { await b.go(`${base}/fr/catalogue?room=salon&budget=2000-`, { wait: 3000 }); return cards(); })();
+  if (want === 0) check(!none.grid && none.empty, `${tag}: a link that keeps nothing says so before any page script (${JSON.stringify(none)})`);
+  raw.close();
+}
+
+// the page as React draws it agrees with what the inline script drew: no error, no mismatch
+await b.go(`${base}/fr/catalogue?room=salon&budget=1000-2000`, { wait: 3000 });
+check((await cards()) === both, `${tag}: once the page's script runs, the same ${both} pieces`);
+
 check(b.errors.length === 0, `${tag}: no errors in the console${b.errors.length ? `: ${b.errors.slice(0, 3).join(" | ")}` : ""}`);
 b.close();
 process.exit(done() ? 1 : 0);
