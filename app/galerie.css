@@ -500,6 +500,14 @@ html.motion-desktop .ripple-canvas.is-on { opacity: 1; }
 .pg-cards p { margin: 0; max-width: 34em; color: var(--muted); }
 .pg-cards .btn { justify-self: start; margin-top: 8px; }
 .pg-cards .tag { color: var(--brass); }
+/* the atelier's story, told once (CON-357): the title beside it on a wide screen, prose rather than cards */
+.pg-story .wrap { display: grid; gap: 0 clamp(32px, 6vw, 96px); }
+.pg-story p { margin: 0 0 1.1em; max-width: 36em; font-size: clamp(1.0625rem, 1.3vw, 1.25rem); line-height: 1.6; }
+.pg-story p:last-child { margin-bottom: 0; }
+@media (min-width: 1025px) {
+  .pg-story .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+  .pg-story h2 { grid-row: 1 / span 3; margin: 0; }
+}
 .pg-steps { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 28px 0 0; padding: 0; list-style: none; font: 400 1.5rem/1.2 var(--font-display), Georgia, serif; }
 .pg-steps li { display: grid; gap: 4px; }
 .pg-strip-block { padding-block: clamp(24px, 4vw, 56px); }
