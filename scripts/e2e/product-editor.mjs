@@ -265,6 +265,14 @@ try {
   // removed, saved back as it was
   await m.click(`${last} [data-photo-remove]`);
   check(await m.wait(`document.querySelectorAll('[data-photo]').length === ${pics.length}`, 3000), `${tag} a picture is removed`);
+  // CON-354: its "retirée · Annuler" toast leaves "Enregistrer" free, even at the very end of the page,
+  // where the save bar stops being pinned (on a phone it rested under the toasts and lost the press)
+  await m.ev("scrollTo(0, document.documentElement.scrollHeight)");
+  await sleep(400);
+  const covered = await m.ev(`(() => { const r = document.querySelector('[data-product-save]').getBoundingClientRect();
+    return [...document.querySelectorAll('.adm-toasts > *')].map((t) => t.getBoundingClientRect()).filter((q) => q.height && q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right)
+      .map((q) => \`toast \${Math.round(q.top)}–\${Math.round(q.bottom)}, button \${Math.round(r.top)}–\${Math.round(r.bottom)}\`); })()`);
+  check(!covered.length, `${tag} the toast leaves the save button free at the end of the page${covered.length ? ` (${covered.join("; ")})` : ""}`);
   await m.click("[data-product-save]");
   // a save goes to the server: on the shared runner it took over 10 s (CON-281)
   check(await m.wait("!document.querySelector('[data-product-save]')", 30000), `${tag} the removal saves`);

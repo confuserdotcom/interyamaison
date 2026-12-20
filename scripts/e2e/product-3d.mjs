@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
-import { checker, open } from "./browser.mjs";
+import { checker, open, sleep } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
@@ -70,8 +70,11 @@ try {
   check(await m.wait("!!document.querySelector('[data-config3d-frame]')?.contentDocument?.querySelector('.studio')", 20000), `${tag} "Régler en 3D" opens the studio`);
   await m.wait("document.querySelector('[data-config3d-frame]').contentDocument.documentElement.dataset.framed === ''", 5000);
   check(await m.ev("(() => { const d = document.querySelector('[data-config3d-frame]').contentDocument; return [...d.querySelectorAll('.site-header, .site-footer, .studio-bar')].every((e) => !e.offsetParent); })()"), `${tag} no shop menu, footer or order bar inside the sheet`);
-  // the sheet slides in: measure once it has settled (on the runner it was still on its way, CON-281)
-  const keepBtn = await m.wait("(() => { const r = document.querySelector('[data-config3d-keep]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight && r.height >= (innerWidth < 768 ? 44 : 32); })()", 10000);
+  // measured once the sheet has finished opening: it grows into place (CON-348), and half-way there
+  // the button is 30 px tall (CON-354). Its box must stay the same over 300 ms.
+  const box = "JSON.stringify(document.querySelector('[data-config3d-keep]')?.getBoundingClientRect())";
+  for (let t = 0, was = ""; t < 5000; t += 150) { const now = await m.ev(box); if (now === was) break; was = now; await sleep(150); }
+  const keepBtn = await m.ev("(() => { const r = document.querySelector('[data-config3d-keep]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height >= (innerWidth < 768 ? 44 : 32); })()");
   check(keepBtn, `${tag} "Garder ce réglage" is in view and big enough to tap, without scrolling the sheet`);
   const saved = mirror.data.config.query;
   const opened = await m.ev("document.querySelector('[data-config3d-frame]').contentWindow.location.search");
