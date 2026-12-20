@@ -231,7 +231,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       ledLength: perimeter(o),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, spec.bevel, framed]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();

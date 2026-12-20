@@ -150,8 +150,11 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
     at?.scrollIntoView({ block: "center" });
   }, [errors]);
 
+  // a press while the last save is still running (its refresh of the page outlives the bar) is kept
+  // and made when it ends; before, it was dropped without a word (CON-354)
+  const again = useRef(false);
   const save = (confirmed?: string) => {
-    if (pending) return;
+    if (pending) { again.current = !confirmed; return; }
     const values = toValues(d);
     setProblem("");
     // the same check the server makes, so a typing mistake is answered at once
@@ -185,6 +188,8 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
   // Ctrl/⌘ S saves, as in any other work tool
   const latest = useRef(() => {});
   useEffect(() => { latest.current = () => { if (dirty && !ask && !leave) save(); }; });
+  // the kept press, once the save before it is over, if there is still something to save
+  useEffect(() => { if (!pending && again.current) { again.current = false; latest.current(); } }, [pending]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") return;
