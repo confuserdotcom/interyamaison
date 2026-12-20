@@ -64,11 +64,7 @@ const token = url.split("/").pop();
 // ---- the client opens it
 const c = await open(w, h);
 await c.go(url);
-const opened = await c.ev(`document.querySelector('[data-track-state]')?.dataset.trackState`) === "open";
-check(opened, `${tag} client: the page opens without a login`);
-// a server that reads another database than this test answers 404 to the new link: the checks that
-// hold on a 404 page pass and every other one fails, which reads like a broken page (CON-358)
-if (!opened) console.log(`  the link answers ${(await fetch(url)).status}: the running build must read the local database this test wrote to (${st.API_URL}); check its NEXT_PUBLIC_SUPABASE_URL`);
+check(await c.ev(`document.querySelector('[data-track-state]')?.dataset.trackState`) === "open", `${tag} client: the page opens without a login`);
 check(await stage(c) === "quoted", `${tag} client: stage "devis envoyé"`);
 check(await c.ev(`document.querySelector('[data-track-total]')?.dataset.trackTotal`) === "255000", `${tag} client: the quote total`);
 check(await c.ev(`document.body.innerText.includes('Bonjour Yasmine') && !document.body.innerText.includes('Tazi')`), `${tag} client: first name only`);
