@@ -1,11 +1,12 @@
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
-import { type ReactNode, ViewTransition } from "react";
+import type { ReactNode } from "react";
 import { fontVars } from "@/lib/fonts";
 import { ArchDefs } from "@/components/brand/ArchDefs";
 import { BusinessLd } from "@/components/BusinessLd";
 import { MotionLoader } from "@/components/motion/MotionLoader";
+import { PageFade } from "@/components/motion/PageFade";
 import { PressThrough } from "@/components/motion/PressThrough";
 import { Reveal } from "@/components/motion/Reveal";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
@@ -43,7 +44,7 @@ export default async function Layout({ children, params }: { children: ReactNode
       </head>
       <body>
         <ArchDefs />
-        <ViewTransition default="page">{children}</ViewTransition>
+        <PageFade>{children}</PageFade>
         <MotionLoader />
         <PressThrough />
         <Reveal />

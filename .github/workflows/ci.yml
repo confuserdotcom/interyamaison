@@ -53,6 +53,8 @@ jobs:
             "node scripts/e2e/pages.mjs $U 1440 900
              node scripts/e2e/studio-phone.mjs $U" \
             "node scripts/e2e/seo.mjs $U
+             node scripts/e2e/catalogue-filters.mjs $U 1440 900
+             node scripts/e2e/catalogue-filters.mjs $U 390 844
              node scripts/e2e/keyboard.mjs $U 390 844
              node scripts/e2e/keyboard.mjs $U 1440 900
              node scripts/e2e/screen-reader.mjs $U 390 844
