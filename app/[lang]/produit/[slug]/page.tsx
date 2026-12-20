@@ -51,7 +51,7 @@ export default async function Page({ params }: Props) {
   if (!p) notFound();
   const t = shopCopy[lang];
   const slim = priced(p);
-  const [all, settings, b, { reviews, sample }, promotions] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews(), getPromotions()]);
+  const [all, settings, b, reviews, promotions] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews(), getPromotions()]);
   const cat = category(p.category);
   const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
   const mine = reviews.filter((r) => r.product === p.slug);
@@ -73,7 +73,7 @@ export default async function Page({ params }: Props) {
     image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
     // the price the buy box shows, promotion included, so Google sees no mismatch (CON-284)
     offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined),
-    ...(mine.length && !sample ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
+    ...(mine.length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
   };
 
   // where the piece sits in the site, for search results (CON-206)
@@ -173,7 +173,6 @@ export default async function Page({ params }: Props) {
               </figure>
             ))}
           </div>
-          {sample && <p className="note">{t.product.sampleReviews}</p>}
         </section>
       )}
 
