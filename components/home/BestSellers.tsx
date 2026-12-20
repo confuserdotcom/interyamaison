@@ -13,7 +13,7 @@ export function BestSellers({ lang, products }: { lang: Locale; products: Produc
   return (
     <section className="home-best" aria-labelledby="best-h">
       <div className="wrap home-head">
-        <Title id="best-h" eyebrow={c.eyebrow} lines={[c.h2]} />
+        <Title id="best-h" lines={[c.h2]} />
         <Btn href={`/${lang}/catalogue`} variant="text">{c.all}</Btn>
       </div>
       <div className="wrap home-best-grid">

@@ -5,22 +5,16 @@ import { BloomEffect, EffectComposer, EffectPass, LUT3DEffect, LookupTexture, Re
 import { N8AOPostPass } from "n8ao";
 import * as THREE from "three";
 import { exportSize, jitter } from "@/lib/exportSize";
-import { type Grade, lutData } from "@/lib/grade";
+import { lutData } from "@/lib/grade";
 import { applyFrame, plain } from "./frameView";
 import { type PhotoTiming, lightPhoto } from "./lightPhoto";
+import { type Look, POST } from "./postLook";
+
+export type { Look } from "./postLook";
 
 /** What the cream strip under the picture says. */
 export type Strip = { lines: string[]; link: string };
 export type Capture = (o: { strip: Strip | null }) => Promise<Blob>;
-
-/** The post chain's settings, shared with the screen (Scene.tsx Post), so the file matches the view. */
-export const POST = {
-  ao: { aoRadius: 0.45, distanceFalloff: 0.6, intensity: 2.2, color: "#2a2018" },
-  bloom: { mipmapBlur: true, luminanceThreshold: 1.6, luminanceSmoothing: 0.3, intensity: 0.7, radius: 0.7 },
-  vignette: { offset: 0.32, darkness: 0.42 },
-} as const;
-/** The room's grade at the moment of the export */
-export type Look = { grade: Grade };
 
 /** the largest picture this card can draw in one piece, px */
 function gpuMaxOf(gl: THREE.WebGLRenderer) {

@@ -12,7 +12,7 @@ import { isMitred, mitres } from "@/lib/mitre";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId, GlassId } from "@/lib/site";
-import { type Real, useReal } from "./materials";
+import { type FinishId, type Real, useReal } from "./materials";
 import { MirrorGlass } from "./MirrorGlass";
 import { useAddedLight } from "./addedLight";
 
@@ -37,6 +37,9 @@ const PANE_INSET = 0.003;
 
 /** A colour brighter than white, so the glow pass treats it as a light. */
 const hot = (color: string, k: number) => new THREE.Color(color).multiplyScalar(k);
+
+/** the scanned finish a frame wears, fetched with the studio light (materials.ts) */
+const finishOf = (frame: FrameId): FinishId | null => (frame === "brass" ? "brushed" : frame === "oak" || frame === "walnut" ? frame : null);
 
 /** How each frame wears its real finish once it has arrived; black stays a plain powder coat. */
 function frameMaterial(frame: FrameId, real: Real | null) {
@@ -246,7 +249,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
   const misty = steam && !spec.antifog;
   // the steam fades in or out over frames: start them
   useEffect(() => { invalidate(); }, [misty, invalidate]);
-  const real = useReal();
+  const real = useReal(finishOf(spec.frame as FrameId));
 
   useFrame((state, dt) => {
     const t = Math.min(dt, 0.05);

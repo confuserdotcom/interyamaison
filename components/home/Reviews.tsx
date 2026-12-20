@@ -67,7 +67,7 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
   return (
     <section className="home-reviews" aria-labelledby="reviews-h">
       <div className="wrap home-head">
-        <Title id="reviews-h" eyebrow={c.eyebrow} lines={[c.h2]} />
+        <Title id="reviews-h" lines={[c.h2]} />
         {!real.length && <span className="tag">{c.sample}</span>}
         <p className="home-reviews-score">
           <span aria-hidden="true">{"★".repeat(Math.round(GOOGLE.rating))}</span> {h.reviewsScore(score, GOOGLE.count)}

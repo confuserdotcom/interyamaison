@@ -14,7 +14,7 @@ export { LightCtx, type RoomLight };
 import { LAMP_RAIL, TRIM } from "./lightPhoto";
 import { isTemplate, stationCopies } from "@/lib/stations";
 import { aside } from "@/lib/wallAside";
-import { type RoomSet, type ShellScan, useRoomSet, useShellScan } from "./materials";
+import { type RoomSet, type ShellScan, refines, useRoomSet, useShellScan } from "./materials";
 import { type SurfaceId, repeated, surface } from "./surfaces";
 import { JapandiLiving, JapandiShell } from "./japandi";
 import { MinimalLiving, MinimalShell } from "./minimal";
@@ -424,10 +424,11 @@ function fadeTo(list: Fading, k: number) {
 
 /**
  * The loaded set's pieces, each a direct child of Fit (so a narrow wall slides or hides them
- * one by one), faded in over the code pieces they replace; at once with reduced motion.
+ * one by one), faded in over the code pieces they replace; at once with reduced motion, or when
+ * they replace the same room's lite set (`instant`).
  * onShown: the fade is over and the code pieces can go.
  */
-function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
+function SetPieces({ set, instant = false, onShown }: { set: RoomSet; instant?: boolean; onShown: () => void }) {
   const refit = useContext(Refit);
   const invalidate = useThree((s) => s.invalidate);
   const decor = useContext(DecorCtx);
@@ -439,7 +440,7 @@ function SetPieces({ set, onShown }: { set: RoomSet; onShown: () => void }) {
   const fade = useRef<{ t0: number | null; done: boolean }>({ t0: null, done: false });
   useLayoutEffect(() => {
     refit();
-    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = instant || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
     fade.current = { t0: null, done: reduce };
     fadeTo(mats, reduce ? 1 : 0);
     if (reduce) onShown();
@@ -510,7 +511,9 @@ export function WithSet({ set, onSet, code, children }: SetProps & { code: React
   const bare = useContext(DecorCtx) === "bare";
   // which set has finished fading in: a new set starts hidden again
   const [shownSet, setShownSet] = useState<RoomSet | null>(null);
-  const shown = !bare && !!set && shownSet === set;
+  // the full set taking the lite one's place (CON-355): already shown, it comes in at once
+  const refine = refines(set, shownSet);
+  const shown = !bare && !!set && (shownSet === set || refine);
   useEffect(() => { onSet?.(shown); }, [shown, onSet]);
   useEffect(() => () => onSet?.(false), [onSet]);
   // an empty room: only the shell (the set still loads, for when the furniture comes back)
@@ -518,7 +521,7 @@ export function WithSet({ set, onSet, code, children }: SetProps & { code: React
   return (
     <>
       {!shown && code}
-      {set && <SetPieces set={set} onShown={() => setShownSet(set)} />}
+      {set && <SetPieces set={set} instant={refine} onShown={() => setShownSet(set)} />}
       {children}
     </>
   );
@@ -891,13 +894,14 @@ export const moodOf = (room: RoomId) => LOOK[room].mood;
 /**
  * The room around the mirror. xs: centre of each mirror, in metres; clear: half a mirror's width,
  * in metres, when it stands on the furniture (0 when it hangs); half: half its width, in metres, either way. setUrl: the room's real
- * furniture set to load (lib/roomSet.ts), null to stay on the code room; onSet: whether it shows.
+ * furniture set to load (lib/roomSet.ts), null to stay on the code room; standUrl: the lite set it
+ * refines, kept on screen while it loads (CON-355); onSet: whether it shows.
  */
-export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, half = 0.5, setUrl = null, onSet }: {
-  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; onSet?: (shown: boolean) => void;
+export function Room({ room, wall, floor, decor = "styled", style = "moderne", light = DAY_LIGHT, xs, clear = 0, half = 0.5, setUrl = null, standUrl = null, onSet }: {
+  room: RoomId; wall: string; floor: FloorId; decor?: DecorId; style?: StyleId; light?: RoomLight; xs: number[]; clear?: number; half?: number; setUrl?: string | null; standUrl?: string | null; onSet?: (shown: boolean) => void;
 }) {
   const look = LOOK[room];
-  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null);
+  const set = useRoomSet(setUrl, setUrl ? roomProbeUrl(room, style) : null, standUrl);
   const shown = setStyle(room, style);
   const dress = shown === "moderne" ? null : shown;
   return (
