@@ -71,7 +71,7 @@ function set(r: Rates, path: string, v: number): Rates {
 }
 
 const btn =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] border px-4 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] border px-4 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
 const primary = cn(btn, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90");
 const quiet = cn(btn, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)]");
 
@@ -209,7 +209,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang: lan
       )}
 
       <Collapsible className="rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
-        <CollapsibleTrigger className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-4 text-start text-base font-semibold outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-10" data-price-detail>
+        <CollapsibleTrigger className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-4 text-start text-base font-semibold outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-10" data-price-detail>
           {t.detail}
           <ChevronDown aria-hidden size={16} />
         </CollapsibleTrigger>
@@ -283,7 +283,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang: lan
         </ul>
         <p className="text-sm text-[var(--color-text-secondary)]">{t.kept}</p>
         <FormField label={t.note} hint={t.noteHint}>
-          <Input value={note} onValueChange={setNote} maxLength={200} className="min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm" />
+          <Input value={note} onValueChange={setNote} maxLength={200} className="min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm" />
         </FormField>
       </ConfirmDialog>
 

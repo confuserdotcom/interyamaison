@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/app/admin/Providers";
 import { FormField, checkLook, fieldLook, invalidLook, quietLook, toast } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
-import type { Coverage } from "@/lib/admin/photoCoverage";
+import { type Coverage, byShot } from "@/lib/admin/photoCoverage";
 import { ChoicePick } from "./ChoicePick";
 import { type Change, type ErrorAt, type ImageDraft, type RefPair, type RuleTarget, newKey } from "./draft";
 
@@ -85,7 +85,7 @@ export function PhotosEditor({ rows, onChange, error, targets, name }: {
   };
 
   const source = (s: string) => ({ ai: t("Illustration IA"), render: t("Rendu 3D"), standin: t("Provisoire") })[s];
-  const shotName = (s: string) => ({ packshot: t("Fond uni, de face"), angle: t("De biais"), macro: t("Détail"), room: t("En situation"), profile: t("De profil"), scale: t("Avec repère d’échelle") })[s] ?? s;
+  const shotName = useShotName();
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -178,13 +178,22 @@ export function PhotosEditor({ rows, onChange, error, targets, name }: {
  * "Une photo pour chaque aspect" (CON-170): every look of the product (finish × the options that
  * show), whether it has its own picture, and the list of those still to photograph, to download.
  */
+/** a shot in words: "Fond uni, de face", never "packshot" */
+function useShotName() {
+  const t = useT();
+  return (s: string) => ({ packshot: t("Fond uni, de face"), angle: t("De biais"), macro: t("Détail"), room: t("En situation"), profile: t("De profil"), scale: t("Avec repère d’échelle") })[s] ?? s;
+}
+
 export function PhotoCoverage({ coverage, images, keys, choiceName, lookName, sheet, slug }: {
-  coverage: Coverage; images: { src: string }[]; keys: string[];
+  coverage: Coverage; images: { src: string; shot?: string }[]; keys: string[];
   choiceName: (k: string) => string; lookName: (shows: Record<string, string>) => string;
   sheet: () => string; slug: string;
 }) {
   const t = useT();
+  const shotName = useShotName();
   const [onlyMissing, setOnlyMissing] = useState(false);
+  // by look (one line each), or by shot: a column per shot, as the photo shoot and the render worklist count them (CON-311)
+  const [view, setView] = useState<"looks" | "shots">("looks");
   const missing = coverage.rows.filter((r) => !r.own.length).length;
   const done = coverage.rows.length - missing;
   const shown = onlyMissing ? coverage.rows.filter((r) => !r.own.length) : coverage.rows;
@@ -214,17 +223,30 @@ export function PhotoCoverage({ coverage, images, keys, choiceName, lookName, sh
           <Download aria-hidden size={16} strokeWidth={1.75} />{t("Exporter la liste")}
         </button>
       </div>
-      {missing > 0 && done > 0 && (
-        <label className={cn(checkLook, "-ms-2 self-start")}><input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />{t("Seulement celles à photographier")}</label>
-      )}
-      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-element)] border border-[var(--color-border)] p-0">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* two pressed-or-not buttons: plain, so each is a full-size target (44 px on a phone, 36 on a desk) */}
+        <div role="group" aria-label={t("Afficher")} className="inline-flex gap-0.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] p-0.5">
+          {(["looks", "shots"] as const).map((v) => (
+            <button
+              key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} data-coverage-view={v}
+              className="min-h-11 rounded-[calc(var(--radius-element)-2px)] px-3 text-sm text-[var(--color-text-secondary)] aria-pressed:bg-[var(--color-background-card)] aria-pressed:text-[var(--color-text-primary)] aria-pressed:shadow-[var(--shadow-low)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-9"
+            >
+              {v === "looks" ? t("Par aspect") : t("Par prise de vue")}
+            </button>
+          ))}
+        </div>
+        {missing > 0 && done > 0 && (
+          <label className={cn(checkLook, "-ms-2")}><input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />{t("Seulement celles à photographier")}</label>
+        )}
+      </div>
+      {view === "shots" ? <ShotGrid coverage={coverage} rows={shown} images={images} lookName={lookName} shotName={shotName} jump={jump} /> : <ul className="m-0 flex list-none flex-col divide-y divide-[var(--color-border)] rounded-[var(--radius-element)] border border-[var(--color-border)] p-0">
         {shown.map((r) => (
           <li key={JSON.stringify(r.shows)} className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5" data-look={r.own.length ? "done" : "missing"}>
             <span className="min-w-0 flex-1 text-sm">{lookName(r.shows)}</span>
             {r.own.length ? (
               <span className="flex gap-1">
                 {r.own.slice(0, 4).map((i) => (
-                  <button key={i} type="button" className="rounded-[var(--radius-element)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]" aria-label={t("Aller à la photo {n}", { n: i + 1 })} onClick={() => jump(i)}>
+                  <button key={i} type="button" className="rounded-[var(--radius-element)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]" aria-label={t("Aller à la photo {n}", { n: i + 1 })} onClick={() => jump(i)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={images[i]?.src} alt="" width={36} height={45} className="h-11 w-9 rounded-[var(--radius-element)] border border-[var(--color-border)] object-cover" />
                   </button>
@@ -236,8 +258,62 @@ export function PhotoCoverage({ coverage, images, keys, choiceName, lookName, sh
             )}
           </li>
         ))}
-      </ul>
+      </ul>}
       {coverage.capped && <p className="text-sm text-[var(--color-text-secondary)]">{t("Seuls les {n} premiers aspects sont listés.", { n: coverage.rows.length })}</p>}
     </section>
+  );
+}
+
+/**
+ * The coverage as a grid (CON-311): a line per look, a column per shot. A cell shows the look's own
+ * picture of that shot, or says a general picture stands in, or that it is still to make. Wide, the
+ * grid scrolls sideways inside its own box, which the keyboard can reach and scroll too.
+ */
+function ShotGrid({ coverage, rows, images, lookName, shotName, jump }: {
+  coverage: Coverage; rows: Coverage["rows"]; images: { src: string; shot?: string }[];
+  lookName: (shows: Record<string, string>) => string; shotName: (s: string) => string; jump: (i: number) => void;
+}) {
+  const t = useT();
+  const grid = byShot({ ...coverage, rows }, images, SHOTS);
+  const thumb = "rounded-[var(--radius-element)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]";
+  return (
+    <div className="min-w-0 overflow-x-auto rounded-[var(--radius-element)] border border-[var(--color-border)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]" tabIndex={0} role="region" aria-label={t("Photos par prise de vue")} data-shot-grid>
+      <table className="w-full border-collapse text-sm">
+        <caption className="sr-only">{t("Pour chaque aspect, la photo de chaque prise de vue")}</caption>
+        <thead>
+          <tr className="border-b border-[var(--color-border)]">
+            <th scope="col" className="sticky left-0 z-[1] min-w-36 bg-[var(--color-background-card)] px-3 py-2 text-left font-medium sm:min-w-48">{t("Aspect")}</th>
+            {grid.shots.map((s) => <th key={s} scope="col" className="min-w-24 px-2 py-2 text-center font-medium">{shotName(s)}</th>)}
+            {grid.unshot.some((u) => u.length) && <th scope="col" className="min-w-24 px-2 py-2 text-center font-medium">{t("Sans prise de vue")}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, n) => (
+            <tr key={JSON.stringify(r.shows)} className="border-b border-[var(--color-border)] last:border-0" data-look={r.own.length ? "done" : "missing"}>
+              <th scope="row" className="sticky left-0 z-[1] min-w-36 bg-[var(--color-background-card)] px-3 py-1.5 text-left font-normal sm:min-w-48">{lookName(r.shows)}</th>
+              {grid.cells[n].map((c, k) => (
+                <td key={grid.shots[k]} className="px-2 py-1.5 text-center" data-shot={grid.shots[k]} data-cell={c ? ("own" in c ? "own" : "general") : "missing"}>
+                  {c && "own" in c ? (
+                    <button type="button" className={thumb} aria-label={t("Aller à la photo {n}", { n: c.own + 1 })} onClick={() => jump(c.own)}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={images[c.own]?.src} alt="" width={36} height={45} className="inline-block h-11 w-9 rounded-[var(--radius-element)] border border-[var(--color-border)] object-cover" />
+                    </button>
+                  ) : c ? (
+                    <button type="button" className={cn(thumb, "min-h-11 px-1 text-[var(--color-text-secondary)] underline-offset-2 hover:underline md:min-h-9")} onClick={() => jump(c.general)}>{t("générale")}</button>
+                  ) : (
+                    <span className="text-[var(--color-text-secondary)]"><span aria-hidden>—</span><span className="sr-only">{t("à faire")}</span></span>
+                  )}
+                </td>
+              ))}
+              {grid.unshot.some((u) => u.length) && (
+                <td className="px-2 py-1.5 text-center">
+                  {grid.unshot[n].length ? <button type="button" className={cn(thumb, "min-h-11 px-1 md:min-h-9")} onClick={() => jump(grid.unshot[n][0])}>{t("{n} photo(s)", { n: grid.unshot[n].length })}</button> : <span aria-hidden className="text-[var(--color-text-secondary)]">—</span>}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

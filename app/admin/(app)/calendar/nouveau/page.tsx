@@ -126,7 +126,7 @@ export default async function NewAppointment({ searchParams }: { searchParams: P
                 ) : (
                   <Link
                     href={`/admin/calendar/nouveau?client=${c.id}${keep}`}
-                    className="flex min-h-11 flex-col justify-center px-4 py-2 no-underline hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-9"
+                    className="flex min-h-11 flex-col justify-center px-4 py-2 no-underline hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 md:min-h-9"
                     data-client-pick={c.id}
                   >
                     <strong className="font-medium">{c.name}</strong>

@@ -65,7 +65,7 @@ export function SelectField({
         <SelectTrigger
           className={cn(
             "inline-flex min-h-11 w-full max-w-64 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-start text-base text-[var(--color-text-primary)] outline-none md:min-h-9 md:text-sm",
-            "focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50",
+            "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50",
             "data-[invalid]:border-[var(--color-border-error)] data-[placeholder]:text-[var(--color-text-secondary)]",
           )}
           {...triggerProps}

@@ -792,6 +792,10 @@
 .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 8.5rem); }
 /* a long form's save bar (CON-170): a notice over "Enregistrer" took the next press */
 .adm:has([data-savebar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 7.5rem); }
+/* while a dialog asks something, it comes first: the toasts step aside until it closes (their timers
+   run on). On a phone the dialog is a sheet at the bottom, and a toast lay over its confirm button and
+   took the press (CON-311). Not by z-index: the dialog's layer sits inside the page's own. */
+body:has([role="alertdialog"], [role="dialog"][aria-modal="true"]) .adm-toasts { visibility: hidden; }
 @media (width >= 40rem) {
   .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 1rem); }
   .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }
