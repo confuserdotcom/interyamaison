@@ -90,7 +90,8 @@ const MSG = {
   },
 } as const;
 
-const shape = z.object({
+/** the form's shape; the promotion commands take it as their input (CON-329) */
+export const promoFormShape = z.object({
   name: z.string(),
   scope: z.enum(["all", "categories", "products", "custom"]),
   categories: z.array(z.string()),
@@ -105,7 +106,7 @@ const shape = z.object({
 /** the form as a row the database accepts, or one message per wrong field */
 export function parsePromoForm(input: unknown, lang: "fr" | "en"): ParseResult {
   const m = MSG[lang];
-  const s = shape.safeParse(input);
+  const s = promoFormShape.safeParse(input);
   if (!s.success) return { ok: false, errors: { name: m.name } };
   const f = s.data;
   const errors: Partial<Record<PromoField, string>> = {};

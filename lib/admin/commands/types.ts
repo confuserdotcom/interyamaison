@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import type { Cap, Gate, Role } from "@/lib/auth/access";
 import type { Database } from "@/lib/db/types";
+import type { Vars } from "@/lib/admin/i18n/core";
 
 /**
  * A command is one admin action written once, for every caller: the screens today, the assistant and
@@ -35,8 +36,11 @@ export type Outcome<R, C = never> =
   | { ok: false; refused: Exclude<Gate, "ok"> }
   /** the input does not have the command's shape: a page left open on an old version, or a caller's bug */
   | { ok: false; malformed: string[] }
-  /** the input has the right shape but says something wrong; `fields` names the fields to correct */
-  | { ok: false; invalid: string; fields?: Record<string, string> }
+  /**
+   * the input has the right shape but says something wrong; `fields` names the fields to correct.
+   * `vars` fills the {placeholders} of `invalid`, so a screen translates the French first, then fills it.
+   */
+  | { ok: false; invalid: string; fields?: Record<string, string>; vars?: Vars }
   /** someone else changed the record since it was read: nothing was saved */
   | { ok: false; conflict: string }
   /** nothing was saved yet: the person must see this first and send it back to confirm */
