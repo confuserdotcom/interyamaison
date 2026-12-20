@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES, SEED_PRODUCTS } from "./shop/catalog";
-import { mad as madRaw } from "./shop/order";
+import { mad as madRaw } from "./shop/money";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { Promotion } from "./shop/promotions";
 import { DEFAULT_SETTINGS } from "./shop/settings";

@@ -41,6 +41,13 @@ const config: NextConfig = {
         ],
       },
       {
+        // the studio's textures and light, the shop's photos and the brand files: without this they answer
+        // max-age=0 and a phone asks for each again on every visit (CON-352). Names carry no hash, so not
+        // immutable: a day from the cache, then the old copy shows at once while a fresh one is fetched.
+        source: "/:dir(materials|photos|catalog|brand)/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }],
+      },
+      {
         // the admin app's manifest and icons: re-read by the browser on page changes, so they come from its cache
         source: "/:file(admin-manifest\\.webmanifest|admin-icon-.*\\.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],

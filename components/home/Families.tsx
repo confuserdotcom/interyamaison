@@ -4,7 +4,7 @@ import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { CATEGORIES, type Product, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
 
 /**

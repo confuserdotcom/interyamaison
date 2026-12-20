@@ -1,5 +1,5 @@
 import type { CategoryId, Product } from "./shop/catalog";
-import { mad as madRaw } from "./shop/order";
+import { mad as madRaw } from "./shop/money";
 import { lowestPrice, priced } from "./shop/pricing";
 import type { Deal } from "./shop/promotions";
 import type { ShopSettings } from "./shop/settings";

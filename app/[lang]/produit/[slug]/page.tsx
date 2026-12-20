@@ -14,7 +14,7 @@ import { SEED_PRODUCTS, category } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getProduct, getProducts, getPromotions, getReviews, getShopSettings } from "@/lib/shop/data";
 import { galleryFor } from "@/lib/shop/images";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { lowestPrice, priced, studioQuery } from "@/lib/shop/pricing";
 import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";

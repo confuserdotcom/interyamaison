@@ -7,7 +7,7 @@ import { Shell, isLocale } from "@/components/shop/Shell";
 import { CATEGORIES } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { getShopSettings } from "@/lib/shop/data";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { defaultPiece } from "@/lib/shop/pieces";
 import { DEFAULT_SPEC } from "@/lib/mirror";
 import { mirrorEstimate, pieceEstimate } from "@/lib/shop/pricing";

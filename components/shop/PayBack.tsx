@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Btn } from "@/components/site/Btn";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { CONFIRM_EVERY_MS, CONFIRM_TRIES, type PayReturn } from "@/lib/shop/payReturn";
 import type { Locale } from "@/lib/site";
 

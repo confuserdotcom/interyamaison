@@ -5,7 +5,8 @@ import { Shell, isLocale } from "@/components/shop/Shell";
 import { roomSlugs } from "@/lib/roomPages";
 import { ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { getProducts } from "@/lib/shop/data";
+import { getProducts, getPromotions } from "@/lib/shop/data";
+import { phasedPrices } from "@/lib/shop/phased";
 import { priced } from "@/lib/shop/pricing";
 import { seoMeta } from "@/lib/seo";
 import { pageSeo } from "@/lib/seoCopy";
@@ -22,9 +23,10 @@ export default async function Page({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = shopCopy[lang].guide;
-  const products = await getProducts();
+  const [products, promotions] = await Promise.all([getProducts(), getPromotions()]);
+  // prices worked out here, per promotion phase: the guide runs in the browser without priceFor (CON-352)
   const items = products.map((p) => ({
-    slug: p.slug, name: p.name, kind: p.kind[lang], priced: priced(p),
+    slug: p.slug, name: p.name, kind: p.kind[lang], prices: phasedPrices(priced(p), promotions), sizes: p.variants.length,
     min: minPrice(p), category: p.category, rooms: p.rooms, image: p.images[0].src, featured: !!p.featured,
   }));
   const rooms = roomSlugs.map((r) => [r, ROOM_LABELS[r][lang]] as [string, string]);

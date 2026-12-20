@@ -19,13 +19,11 @@ export function DealProvider({ promotions, at, children }: { promotions: Promoti
 const DAY = 86_400_000;
 
 /**
- * The deal to hand to priceFor: the public promotions and a moment inside the current phase
- * (see phaseMoment). The server renders the phase of the moment the page was built; the browser
- * moves to today's phase right after hydration, and again at each start or end it lives through.
- * Undefined when no promotion exists, so priceFor gives list prices.
+ * The promotion phase the visitor is in (see phaseAt): how many starts and ends have passed. The
+ * server renders the phase of the moment the page was built; the browser moves to today's phase
+ * right after hydration, and again at each start or end it lives through.
  */
-export function useDeal(): Deal | undefined {
-  const { promotions, at } = useContext(Ctx);
+function usePhaseOf(promotions: Promotion[], at: number): { times: number[]; phase: number } {
   const times = useMemo(() => changeTimes(promotions), [promotions]);
   const subscribe = useCallback((changed: () => void) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -42,6 +40,22 @@ export function useDeal(): Deal | undefined {
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
   }, [times]);
   const phase = useSyncExternalStore(subscribe, () => phaseAt(times, Date.now()), () => phaseAt(times, at));
+  return { times, phase };
+}
+
+/** the phase alone, for a price the server already worked out per phase (PhasedPrice, CON-352) */
+export function usePhase(): number {
+  const { promotions, at } = useContext(Ctx);
+  return usePhaseOf(promotions, at).phase;
+}
+
+/**
+ * The deal to hand to priceFor: the public promotions and a moment inside the current phase
+ * (see phaseMoment). Undefined when no promotion exists, so priceFor gives list prices.
+ */
+export function useDeal(): Deal | undefined {
+  const { promotions, at } = useContext(Ctx);
+  const { times, phase } = usePhaseOf(promotions, at);
   return useMemo(() => (promotions.length ? { promotions, now: phaseMoment(times, phase) } : undefined), [promotions, times, phase]);
 }
 

@@ -11,7 +11,8 @@ import { type ContactField, RETURNING, type Returning, contactErrors, readReturn
 import { shopCopy } from "@/lib/shop/copy";
 import { PayGuide } from "./PayGuide";
 import { deliveryFor } from "@/lib/shop/delivery";
-import { allowedPayments, mad, totals } from "@/lib/shop/order";
+import { allowedPayments, totals } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { cart, useCart } from "./cart";

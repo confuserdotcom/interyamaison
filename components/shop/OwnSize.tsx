@@ -4,7 +4,7 @@ import { Box } from "lucide-react";
 import { useId, useState } from "react";
 import type { Choices } from "@/lib/shop/choices";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { ownSize, ownSizeLimits } from "@/lib/shop/ownSize";
 import type { Priced, Rates } from "@/lib/shop/pricing";
 import type { Locale } from "@/lib/site";

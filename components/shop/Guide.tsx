@@ -8,10 +8,10 @@ import { shopCopy } from "@/lib/shop/copy";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import type { Locale } from "@/lib/site";
-import type { Priced } from "@/lib/shop/pricing";
-import { CardPrice } from "./CardPrice";
+import type { PhasePrice } from "@/lib/shop/phasePrice";
+import { PhasedPrice } from "./PhasedPrice";
 
-export type GuideItem = { slug: string; name: string; kind: string; priced: Priced; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
+export type GuideItem = { slug: string; name: string; kind: string; prices: PhasePrice[]; sizes: number; min: number; category: CategoryId; rooms: string[]; image: string; featured: boolean };
 
 /** a picture for each room and wish, so a choice reads at a glance; budgets stay words */
 const ICON: Record<string, LucideIcon> = {
@@ -80,7 +80,7 @@ export function Guide({ lang, items, rooms }: { lang: Locale; items: GuideItem[]
                   <Pic src={p.image} alt="" w={600} h={750} sizes="(min-width:1025px) 30vw, 50vw" />
                 </span>
                 <h3 className="pcard-name">{p.name}</h3>
-                <span className="pcard-meta">{p.kind} · <CardPrice p={p.priced} lang={lang} from={shopCopy[lang].shop.from} /></span>
+                <span className="pcard-meta">{p.kind} · <PhasedPrice prices={p.prices} lang={lang} from={p.sizes > 1 ? shopCopy[lang].shop.from : undefined} /></span>
               </Link>
             ))}
           </div>
