@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatDay } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { PERIODS, type PeriodKind, bucketLabel, periodLabel, previous, rate } from "@/lib/dashboard/period";
-import { CITY_LABEL, CLIENT_LABEL, DIM, type Dashboard, type Dim, SOURCE_LABEL, VISIT_SOURCE, foldSources, days, funnelSteps, hours, label, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
+import { CITY_LABEL, CLIENT_LABEL, DIM, type Dashboard, type Dim, SOURCE_LABEL, VISIT_SOURCE, foldMethods, foldSources, days, funnelSteps, hours, label, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
 import { figures, readTab } from "@/lib/dashboard/tabs";
 import { formatMAD } from "@/lib/money";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
@@ -125,11 +125,11 @@ function Sales({ d, prev, site, t }: { d: Dashboard; prev: Dashboard | null; sit
               return { key: x.source, label: label(SOURCE_LABEL, x.source, t), value: x.requests, note: `${t.n(x.ordered, "· {n} commande", "· {n} commandes")}${r != null ? ` (${r} %)` : ""}` };
             })} />
           ) : <p className="meta" data-empty="sources">{t("Aucune demande sur la période.")}</p>}
-          {!stats && <p className="meta" data-site-off>{site === "failed" ? t("Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.") : t("Les visites du site s'ajouteront ici quand les statistiques du site seront branchées (Réglages, Services).")}</p>}
+          {!stats && <p className="meta" data-site-off>{site === "failed" ? t("Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.") : t("Visites du site : à brancher dans Réglages, Services.")}</p>}
         </Panel>
         <Panel id="money" title={t("Paiements et devis")}>
           <dl className="facts facts-tight">
-            {d.money.by_method.map((x) => <div key={x.method} data-method={x.method}><dt>{methodLabel(x.method, t)}</dt><dd className="num">{formatMAD(x.c)}</dd></div>)}
+            {foldMethods(d.money.by_method).map((x) => <div key={x.method} data-method={x.method}><dt>{methodLabel(x.method, t)}</dt><dd className="num">{formatMAD(x.c)}</dd></div>)}
             <div data-fact="quoted"><dt>{t("Devis envoyés")}<span className="meta"> · {d.money.quotes}</span></dt><dd className="num">{formatMAD(d.money.quoted_c)}</dd></div>
             <div data-fact="held"><dt>{t("Chez les transporteurs (aujourd'hui)")}</dt><dd className="num">{formatMAD(d.money.held_c)}</dd></div>
           </dl>

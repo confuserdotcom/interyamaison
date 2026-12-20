@@ -609,6 +609,9 @@
   .adm .dash-tab, .adm .dash-two, .adm .dash-three { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   @media (min-width: 900px) { .adm .dash-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 1200px) { .adm .dash-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* the funnel's labels are short; the sources and the payments take the room, so a source with its
+     orders stays on one line and the sales tab fits one screen (CON-322) */
+  @media (min-width: 1200px) { .adm .dash-three:has(> [data-section="funnel"]) { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.1fr) minmax(0, 1.1fr); } }
   .adm .dash-panel { display: grid; gap: 8px; align-content: start; min-width: 0; }
   .adm .dash-panel h2 { font-size: 1rem; }
   .adm .dash-panel > h2 + * { margin-top: 0; }
@@ -620,7 +623,7 @@
   .adm .dash .today-row { min-height: 48px; padding-block: 6px; }
   .adm .dash .today-row .age { flex: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .adm .dash .dash-panel .meta { max-width: none; }
-  .adm .facts-tight > div { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; align-items: baseline; }
+  .adm .facts-tight > div { grid-template-columns: minmax(0, 1fr) auto; padding: 5px 0; align-items: baseline; }
   .adm .facts-tight dd { white-space: nowrap; }
   .adm .skel-tile { height: 88px; }
   .adm .skel-panel { height: 240px; }
@@ -631,7 +634,7 @@
   .adm .dash-table thead th { color: var(--ink-3); font-weight: 500; border-top: 0; }
   .adm .dash-table tbody th { font-weight: 500; }
   .adm .table-wrap { overflow-x: auto; }
-  .adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .adm .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
   .adm .hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; }
   .adm .hbar-label { font-size: 0.875rem; min-width: 0; }
   .adm .hbars .num { grid-column: 2; grid-row: 1; }

@@ -2,7 +2,8 @@
 export const DASHBOARD: Record<string, string> = {
   "Autres canaux": "Other channels",
   "Les statistiques du site n'ont pas répondu : rechargez la page dans un moment.": "The website statistics did not answer: reload the page in a moment.",
-  "Les visites du site s'ajouteront ici quand les statistiques du site seront branchées (Réglages, Services).": "Website visits will show here once website statistics are connected (Settings, Services).",
+  "Visites du site : à brancher dans Réglages, Services.": "Website visits: connect them in Settings, Services.",
+  "Autres moyens": "Other methods",
   "Délais": "Times",
   "Première réponse": "First answer",
   "Demande à devis": "Request to quote",
