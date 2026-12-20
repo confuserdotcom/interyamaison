@@ -3,7 +3,7 @@ import { PL } from "@/components/studio/studioCopy";
 import { type MirrorSpec, isRound } from "@/lib/mirror";
 import { colorLabel, isTube, nearestLed } from "@/lib/neon/spectrum";
 import { designRows } from "@/lib/requests/design";
-import { shopCopy } from "@/lib/shop/copy";
+import { studioWords } from "@/lib/shop/copy/studio";
 import { type PieceSpec, artworkName, neonHeight, neonIcon, neonSecondColor } from "@/lib/shop/pieces";
 import { type Locale, dicts, shapeName } from "@/lib/site";
 import { type DesignDocument, type DesignItem, mirrorSpecOf } from "./document";
@@ -11,7 +11,7 @@ import { type DesignDocument, type DesignItem, mirrorSpecOf } from "./document";
 /** a piece on the wall in a few words, the same in the list, the summary and the cart: "Néon « salam »", "Miroir, forme ronde, Ø 70 cm" */
 export function itemName(item: DesignItem, lang: Locale): string {
   const p = item.piece;
-  const type = shopCopy[lang].studio.types[p.kind];
+  const type = studioWords[lang].types[p.kind];
   switch (p.kind) {
     case "mirror": {
       const shape = shapeName(dicts[lang], p.shape).toLowerCase();

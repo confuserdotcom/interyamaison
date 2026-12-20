@@ -9,8 +9,9 @@ import { type Choices, choiceLabels, defaultChoices, unseenInStudio } from "@/li
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { neonFonts } from "@/lib/neon/fonts";
 import { NeonPicker } from "@/components/neon/NeonPicker";
-import { shopCopy } from "@/lib/shop/copy";
-import { mad, productLineText } from "@/lib/shop/order";
+import { productWords } from "@/lib/shop/copy/product";
+import { productLineText } from "@/lib/shop/lineText";
+import { mad } from "@/lib/shop/money";
 import { type Rates, priceFor, studioQuery } from "@/lib/shop/pricing";
 import { largeFee, productSide } from "@/lib/shop/delivery";
 import type { ShopSettings } from "@/lib/shop/settings";
@@ -30,7 +31,7 @@ import { Qty } from "./Qty";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
 export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"] }) {
-  const t = shopCopy[lang].product;
+  const t = productWords[lang];
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
   const [choices, setChoices] = useState<Choices>(() => defaultChoices(p));

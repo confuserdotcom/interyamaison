@@ -73,6 +73,7 @@ On the product page the gallery shows the pictures of the chosen configuration a
 | What | Where |
 |---|---|
 | Product, size, finish and option types | `lib/shop/catalog.ts` |
+| Test catalogue products (used when no database is connected) | `lib/shop/seed.ts` |
 | Option groups: defaults, checks, refusing unknown values | `lib/shop/choices.ts` |
 | Which options go together: checks, checkout refusal, buy-box moves | `lib/shop/rules.ts` (ADR 0014) |
 | The one price function | `lib/shop/pricing.ts` `priceFor` |

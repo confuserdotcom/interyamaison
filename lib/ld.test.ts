@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { breadcrumbLd, itemListLd, ldJson, productOffers } from "./ld";
-import { SEED_PRODUCTS } from "./shop/catalog";
+import { SEED_PRODUCTS } from "./shop/seed";
 import { priced, priceFor } from "./shop/pricing";
 import type { Promotion } from "./shop/promotions";
 import { openingConfiguration } from "./shop/rules";

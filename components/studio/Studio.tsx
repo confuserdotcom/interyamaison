@@ -6,7 +6,7 @@ import { sizeBand, specEvents } from "@/lib/analytics/events";
 import { capture } from "@/lib/analytics/send";
 import { isRound } from "@/lib/mirror";
 import { type Locale, dicts, shapeName } from "@/lib/site";
-import { shopCopy } from "@/lib/shop/copy";
+import { studioWords } from "@/lib/shop/copy/studio";
 import { DEFAULT_RATES, type Rates } from "@/lib/shop/pricing";
 import type { Product } from "@/lib/shop/catalog";
 import { NO_OPTIONS_OFF, type OptionsOff, offPatch } from "@/lib/shop/options";
@@ -27,6 +27,7 @@ import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
 import { until } from "@/lib/until";
 import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
+import "./studio.css";
 
 /** the width where the panel becomes a bottom sheet; galerie.css uses the same */
 const PHONE = "(max-width: 900px)";
@@ -50,7 +51,7 @@ const Scene = dynamic(() => import("./Scene"), { ssr: false });
  */
 export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp = null, products = [], off = NO_OPTIONS_OFF }: { lang: Locale; rates?: Rates; depositPct?: number; whatsapp?: string | null; products?: Product[]; off?: OptionsOff }) {
   const s = dicts[lang].studio;
-  const sc = shopCopy[lang].studio;
+  const sc = studioWords[lang];
   const pl = PL[lang];
   const st = useStudioState();
   const { kind, pickKind, piece, pieceImage, spec, set, view, close, setClose, awake, place, setPlace, box, moveTo, snapOn, undo, redo } = st;

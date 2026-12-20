@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { mad } from "./money";
+import { productLineText } from "./lineText";
 import { fromQuery } from "@/lib/mirror";
 import { type PieceKind, pieceFromQuery } from "./pieces";
-import { type Finish, type Variant, finishOf } from "./catalog";
-import { type Choices, choiceLabels } from "./choices";
+import { finishOf } from "./catalog";
+import type { Choices } from "./choices";
 import { resolveConfiguration } from "./rules";
 import { type Priced, type Quote, priceFor, roundDeposit } from "./pricing";
 import type { Applied, Deal } from "./promotions";
@@ -83,11 +85,6 @@ export const checkoutSchema = z.object({
   website: z.string().max(0).optional(),
 });
 export type Checkout = z.infer<typeof checkoutSchema>;
-
-/** how a catalogue line reads in the cart, the order and the atelier's e-mail */
-export function productLineText(p: Pick<Priced, "name" | "kind" | "options">, v: Pick<Variant, "label">, f: Pick<Finish, "label"> | undefined, lang: "fr" | "en", choices: Choices = {}) {
-  return { title: `${p.name} — ${p.kind[lang]}`, detail: [v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ") };
-}
 
 /**
  * A catalogue piece placed in the studio, as its cart line: product, size, finish and the option
@@ -207,7 +204,6 @@ export function orderRef(bytes: (n: number) => Uint8Array = randomBytes) {
 /** The order page's address: 10 characters since CON-213, 6 before it, and those still open. */
 export const ORDER_REF = /^INT-(?:[2-9A-Z]{6}|[2-9A-Z]{10})$/;
 
-export const mad = (n: number, lang = "fr") => `${new Intl.NumberFormat(lang === "en" ? "en-US" : "fr-FR").format(Math.round(n))} DH`;
 
 /** the message the customer sends on WhatsApp after ordering (or instead, when nothing could be stored) */
 export function orderMessage(ref: string, lines: CartLine[], t: Totals, c: Pick<Checkout, "name" | "city" | "payment" | "lang">) {

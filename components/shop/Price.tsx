@@ -1,4 +1,4 @@
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { percentOff } from "@/lib/shop/promotions";
 import type { Locale } from "@/lib/site";
 

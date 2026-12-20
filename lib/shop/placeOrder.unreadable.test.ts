@@ -2,7 +2,7 @@
 // from the stand-in test catalogue is not "gone": the client is asked to try again.
 
 import { describe, expect, it, vi } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { DEFAULT_SETTINGS } from "./settings";
 
 const catalogue = vi.hoisted(() => ({ unreadable: true }));
@@ -10,7 +10,7 @@ const catalogue = vi.hoisted(() => ({ unreadable: true }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/requests/rate", () => ({ overLimit: async () => false }));
 vi.mock("@/lib/shop/data", async () => {
-  const { SEED_PRODUCTS: products } = await import("./catalog");
+  const { SEED_PRODUCTS: products } = await import("./seed");
   const { DEFAULT_SETTINGS: s } = await import("./settings");
   return {
     getCatalogue: async () => ({ products, unreadable: catalogue.unreadable }),

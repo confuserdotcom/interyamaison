@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type OptionGroup, SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { type OptionGroup } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { parseProduct, toValues, unseenOptions } from "./productForm";
 import { type RuleRow, groupRow } from "./productRows";
 

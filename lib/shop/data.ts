@@ -1,11 +1,13 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { supabasePublic } from "@/lib/supabase/public";
-import { type Product, SEED_PRODUCTS } from "./catalog";
+import { type Product } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { promotionsByCode } from "@/lib/server/privileged/promotions";
 import { withPlaceholder } from "./images";
 import { cleanOff } from "./options";
-import { PROMO_COLUMNS, type Promotion, normCode, rowToPromotion } from "./promotions";
+import { type Promotion, normCode } from "./promotions";
+import { PROMO_COLUMNS, rowToPromotion } from "./promotionRows";
 import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
 
 export type Review = { author: string; city: string | null; rating: number; body: string; product: string | null; photo: string | null };

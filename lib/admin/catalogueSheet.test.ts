@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { type Sheets, HEADERS, codeFrom, describeChanges, productsToSheets, readCsv, readDirhams, readYes, sheetsToProducts, writeCsv } from "./catalogueSheet";
 
 const seedSheets = () => productsToSheets(SEED_PRODUCTS);

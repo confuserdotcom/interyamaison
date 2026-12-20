@@ -2,18 +2,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { finishReceipt, startReceipt } from "@/app/[lang]/commande/[ref]/receiptActions";
-import { shopCopy } from "@/lib/shop/copy";
+import { receiptWords } from "@/lib/shop/copy/receipt";
 import { type PageReceipt, RECEIPT_ACCEPT, RECEIPT_MAX, receiptExt } from "@/lib/shop/receipts";
 import type { Locale } from "@/lib/site";
 
-type Err = keyof (typeof shopCopy)["fr"]["receipt"]["errors"];
+type Err = keyof (typeof receiptWords)["fr"]["errors"];
 
 /**
  * The client sends the proof of a transfer, CashPlus or Wafacash (CON-298) and reads what the atelier
  * said of it. It never says "paid": the atelier confirms once the money is there.
  */
 export function Receipt({ lang, refId, last }: { lang: Locale; refId: string; last: PageReceipt | null }) {
-  const c = shopCopy[lang].receipt;
+  const c = receiptWords[lang];
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Err | null>(null);

@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
-import { shopCopy } from "@/lib/shop/copy";
-import { type LiveLine, SHOWROOM_ZONE, mad } from "@/lib/shop/order";
+import { cartWords } from "@/lib/shop/copy/cart";
+import { doneWords } from "@/lib/shop/copy/done";
+import { productWords } from "@/lib/shop/copy/product";
+import { type LiveLine, SHOWROOM_ZONE } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { studioQuery } from "@/lib/design/orderLine";
 import { deliveryFor } from "@/lib/shop/delivery";
 import type { ShopSettings } from "@/lib/shop/settings";
@@ -36,7 +39,7 @@ export function WaLinked({ text, href }: { text: string; href?: string | null })
  * told it is a passing problem, with a way to try again and WhatsApp. Nothing is marked as gone.
  */
 export function CatalogueDown({ lang, whatsapp }: { lang: Locale; whatsapp?: string | null }) {
-  const t = shopCopy[lang].cart;
+  const t = cartWords[lang];
   const router = useRouter();
   return (
     <>
@@ -48,7 +51,7 @@ export function CatalogueDown({ lang, whatsapp }: { lang: Locale; whatsapp?: str
 
 /** an order with nothing in it: the three ways to start one */
 export function EmptyOrder({ lang }: { lang: Locale }) {
-  const t = shopCopy[lang].cart;
+  const t = cartWords[lang];
   return (
     <div className="cart-empty">
       <p className="h2">{t.empty}</p>
@@ -66,7 +69,7 @@ export function EmptyOrder({ lang }: { lang: Locale }) {
 const UNDO_MS = 8000;
 
 export function LineList({ lines, lang, editable = true, priced = true, link3d = false, onDrop, onRemove }: { lines: LiveLine[]; lang: Locale; editable?: boolean; link3d?: boolean; priced?: boolean; onDrop?: () => void; onRemove?: (l: LiveLine) => void }) {
-  const t = shopCopy[lang].cart;
+  const t = cartWords[lang];
   // the button pressed goes away with its line: the focus moves to the next blocked line, or to the order button
   const drop = (id: string) => {
     cart.remove(id);
@@ -95,10 +98,10 @@ export function LineList({ lines, lang, editable = true, priced = true, link3d =
             <p className="line-detail">{l.detail}</p>
             {l.estimate && <p className="line-est">{t.estimate}</p>}
             {/* the piece as it was designed, from the order page (CON-297) */}
-            {link3d && studioQuery(l) && <a className="link" href={`/${lang}/configurateur?${studioQuery(l)}`} data-open-3d>{shopCopy[lang].done.open3d}</a>}
+            {link3d && studioQuery(l) && <a className="link" href={`/${lang}/configurateur?${studioQuery(l)}`} data-open-3d>{doneWords[lang].open3d}</a>}
           </div>
           {editable ? (
-            <Qty value={l.qty} onChange={(n) => cart.setQty(l.id, n)} onRemove={() => remove(l)} name={`${shopCopy[lang].product.qty}, ${l.title}`} lang={lang} />
+            <Qty value={l.qty} onChange={(n) => cart.setQty(l.id, n)} onRemove={() => remove(l)} name={`${productWords[lang].qty}, ${l.title}`} lang={lang} />
           ) : <span className="line-q">× {l.qty}</span>}
           {priced && <p className="line-price"><Price unit={l.unit * l.qty} was={l.was && l.was * l.qty} approx={l.estimate} lang={lang} /></p>}
           {editable && (
@@ -111,7 +114,7 @@ export function LineList({ lines, lang, editable = true, priced = true, link3d =
 }
 
 export function CartView({ lang, products, rates, delivery, unreadable = false, whatsapp }: { lang: Locale; products: Priced[]; rates: Rates; delivery: Pick<ShopSettings, "zones" | "fragileExtra" | "large">; unreadable?: boolean; whatsapp?: string | null }) {
-  const t = shopCopy[lang].cart;
+  const t = cartWords[lang];
   const kept = useCart();
   const lines = useLivePrices(kept, products, rates, lang, unreadable);
   // the line just taken out, so a slip of the finger on "−" is not a lost piece (CON-290)

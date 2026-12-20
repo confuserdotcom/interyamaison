@@ -4,7 +4,7 @@ import { legalDocIds } from "./legal";
 import { pageIds } from "./pages";
 import { roomSlugs } from "./roomPages";
 import { alternatesFor, indexablePaths, robotsRules, roomSharePhoto, seoMeta, shouldIndex, sitemapEntries, sitemapProducts } from "./seo";
-import { SEED_PRODUCTS } from "./shop/catalog";
+import { SEED_PRODUCTS } from "./shop/seed";
 import { locales } from "./site";
 
 describe("alternatesFor", () => {

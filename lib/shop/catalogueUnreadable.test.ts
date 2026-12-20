@@ -3,7 +3,7 @@
 // marks no line gone, and the checkout answers "try again", not "gone".
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { cartLines } from "./cartLines";
 import type { CartLine } from "./order";
 import { priced } from "./pricing";

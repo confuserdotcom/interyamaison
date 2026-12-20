@@ -12,6 +12,8 @@ export type Answer = { data?: unknown; error?: { message: string; code?: string 
 export function fakeCtx(opts: { role?: Role | null; aal2?: boolean; answers?: Answer[] } = {}) {
   const queries: { table: string; calls: [string, unknown[]][] }[] = [];
   const refreshed: string[] = [];
+  /** work a command left for after its answer; a test runs it with `await f.later()` */
+  const deferred: (() => unknown)[] = [];
   const answers = [...(opts.answers ?? [])];
   const from = (table: string) => {
     const q = { table, calls: [] as [string, unknown[]][] };
@@ -41,8 +43,10 @@ export function fakeCtx(opts: { role?: Role | null; aal2?: boolean; answers?: An
     aal: opts.aal2 === false ? { current: "aal1", next: "aal2" } : { current: "aal2", next: "aal2" },
     sb: { from, rpc, storage } as unknown as Ctx["sb"],
     refresh: { tag: (n) => refreshed.push(`tag:${n}`), path: (p) => refreshed.push(`path:${p}`) },
+    after: (work) => { deferred.push(work); },
   };
-  return { ctx, queries, refreshed, unanswered: () => answers.length };
+  const later = async () => { for (const w of deferred.splice(0)) await w(); };
+  return { ctx, queries, refreshed, deferred, later, unanswered: () => answers.length };
 }
 
 /** the methods called on one recorded query, in order */

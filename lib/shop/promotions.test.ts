@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SPEC, fromQuery, toQuery } from "@/lib/mirror";
-import { SEED_PRODUCTS } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, priceLine, totals } from "./order";
 import { defaultPiece, pieceToQuery } from "./pieces";
 import { lowestPrice, priceFor, priced } from "./pricing";
 import {
-  type Deal, type Promotion, bannerPromotion, bestPromotion, changeTimes, discountOn, percentOff, phaseAt, phaseMoment, promoHeadline, rowToPromotion,
+  type Deal, type Promotion, bannerPromotion, bestPromotion, changeTimes, discountOn, percentOff, phaseAt, phaseMoment, promoHeadline,
 } from "./promotions";
+import { rowToPromotion } from "./promotionRows";
 import { DEFAULT_SETTINGS } from "./settings";
 
 // Promotions are applied in priceFor and nowhere else (ADR 0006, CON-79).
