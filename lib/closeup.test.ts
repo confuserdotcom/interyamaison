@@ -14,6 +14,25 @@ function project(position: V3, target: V3, aspect: number, p: V3) {
   return new THREE.Vector3(...p).project(cam);
 }
 
+/**
+ * Every miss of one case, in plain words: the same checks as one expect() each, done in plain code
+ * so 1,500 cases stay well under a second on a busy computer (CON-345, as CON-315 did for the mirror).
+ */
+function framingMisses(name: string, spec: MirrorSpec, aspect: number): string[] {
+  const miss: string[] = [];
+  const s = closeup(spec, aspect);
+  if (!inRoom(s.position, undefined, spec)) miss.push(`${name}: the camera is outside the room`);
+  // in front of the glass, never inside the wall or the mirror
+  const gap = s.position[2] - s.target[2];
+  if (!(gap > 0.25)) miss.push(`${name}: only ${gap.toFixed(3)} m in front of the glass`);
+  for (const [what, p] of [["corner", s.corner], ["target", s.target]] as const) {
+    const v = project(s.position, s.target, aspect, p);
+    if (!(Math.abs(v.x) < 0.85) || !(Math.abs(v.y) < 0.85)) miss.push(`${name}: the ${what} is at ${v.x.toFixed(2)}, ${v.y.toFixed(2)} on screen`);
+    if (!(v.z < 1)) miss.push(`${name}: the ${what} is behind the camera`);
+  }
+  return miss;
+}
+
 const cases: { name: string; spec: MirrorSpec }[] = [];
 // today's wall, then a narrow 150 x 220 one and a wide 800 x 400 one
 for (const [ww, wh] of [[600, 300], [150, 220], [800, 400]])
@@ -38,22 +57,14 @@ for (const shape of shapeIds)
 }
 
 describe("closeup", () => {
-  for (const aspect of [1440 / 900, 390 / 470]) {
-    it(`frames the corner, from inside the room, for every shape, size and spot (aspect ${aspect.toFixed(2)})`, () => {
-      for (const { name, spec } of cases) {
-        const s = closeup(spec, aspect);
-        expect(inRoom(s.position, undefined, spec), name).toBe(true);
-        // in front of the glass, never inside the wall or the mirror
-        expect(s.position[2] - s.target[2], name).toBeGreaterThan(0.25);
-        for (const p of [s.corner, s.target]) {
-          const v = project(s.position, s.target, aspect, p);
-          expect(Math.abs(v.x), name).toBeLessThan(0.85);
-          expect(Math.abs(v.y), name).toBeLessThan(0.85);
-          expect(v.z, name).toBeLessThan(1);
-        }
-      }
-    });
-  }
+  // one test per screen and wall, so a failure names both; every miss is listed with its case
+  const walls = [...new Set(cases.map((c) => c.name.split(" ")[1]))];
+  for (const aspect of [1440 / 900, 390 / 470])
+    for (const wall of walls)
+      it(`frames the corner, from inside the room, for every shape, size and spot (aspect ${aspect.toFixed(2)}, ${wall === "heart" ? "a design of the visitor's own" : `wall ${wall}`})`, () => {
+        const misses = cases.filter((c) => c.name.split(" ")[1] === wall).flatMap(({ name, spec }) => framingMisses(name, spec, aspect));
+        expect(misses).toEqual([]);
+      });
 
   it("looks from the side, not straight on", () => {
     const s = closeup(DEFAULT_SPEC, 1.6);
