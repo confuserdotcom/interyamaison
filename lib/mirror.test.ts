@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import {
   SPACERS, isOpen, spacerCount, spacerPoints,
@@ -286,35 +287,38 @@ describe("your wall size", () => {
     { ww: 800, wh: 400, name: "wide 800 x 400" },
     { ww: 150, wh: 200, name: "smallest 150 x 200" },
   ];
-  it("re-checks every limit on a narrow wall and a wide one", () => {
-    for (const { ww, wh, name } of WALLS_TO_TRY)
-      for (const room of roomIds)
-        for (const shape of shapeIds)
-          for (const mount of ["wall", "floor"] as const)
-            for (const [width, height] of [[30, 30], [80, 160], [140, 200]])
-              for (const qty of [1, 4])
-                for (const x of [-9999, 0, 9999])
-                  for (const y of [-500, 900]) {
-                    const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, ww, wh }));
-                    const at = `${name} ${room} ${shape} ${mount} ${width}x${height} q${qty} x${x} y${y}`;
-                    expect([s.ww, s.wh], at).toEqual([ww, wh]);
-                    // under the ceiling, with its margin, and off the floor
-                    expect(s.y + s.height, at).toBeLessThanOrEqual(wh - 10);
-                    expect(s.y, at).toBeGreaterThanOrEqual(0);
-                    // the whole row on the wall, clear of both ends
-                    const xs = centres(s);
-                    expect(Math.min(...xs) - s.width / 2, at).toBeGreaterThanOrEqual(-ww / 2 + 10);
-                    expect(Math.max(...xs) + s.width / 2, at).toBeLessThanOrEqual(ww / 2 - 10);
-                    expect(rowWidth(s), at).toBeLessThanOrEqual(ww - 20);
-                    expect(slideRange(s), at).toBeGreaterThanOrEqual(0);
-                    const [low, high] = heightRange(s);
-                    expect(low, at).toBeLessThanOrEqual(high);
-                    // still the shape it says
-                    if (shape === "round" || shape === "sun") expect(s.height, at).toBe(s.width);
-                    if (shape === "arch") expect(s.height, at).toBeGreaterThan(s.width / 2);
-                    // normalizing again changes nothing
-                    expect(normalize(s), at).toEqual(s);
-                  }
+  // 4,032 cases a wall, a dozen checks each: checked in plain code and every miss gathered with its
+  // case, then one assertion, because 145,000 expect() calls alone took 5 s on a busy machine (CON-315)
+  it.each(WALLS_TO_TRY)("re-checks every limit on the $name wall", ({ ww, wh }) => {
+    const misses: string[] = [];
+    for (const room of roomIds)
+      for (const shape of shapeIds)
+        for (const mount of ["wall", "floor"] as const)
+          for (const [width, height] of [[30, 30], [80, 160], [140, 200]])
+            for (const qty of [1, 4])
+              for (const x of [-9999, 0, 9999])
+                for (const y of [-500, 900]) {
+                  const s = normalize(spec({ room, shape, mount, width, height, qty, x, y, ww, wh }));
+                  const miss = (what: string, ok: boolean) => { if (!ok) misses.push(`${room} ${shape} ${mount} ${width}x${height} q${qty} x${x} y${y}: ${what}`); };
+                  miss(`wall became ${s.ww}x${s.wh}`, s.ww === ww && s.wh === wh);
+                  // under the ceiling, with its margin, and off the floor
+                  miss(`top at ${s.y + s.height}`, s.y + s.height <= wh - 10);
+                  miss(`bottom at ${s.y}`, s.y >= 0);
+                  // the whole row on the wall, clear of both ends
+                  const xs = centres(s);
+                  miss(`left edge at ${Math.min(...xs) - s.width / 2}`, Math.min(...xs) - s.width / 2 >= -ww / 2 + 10);
+                  miss(`right edge at ${Math.max(...xs) + s.width / 2}`, Math.max(...xs) + s.width / 2 <= ww / 2 - 10);
+                  miss(`row ${rowWidth(s)} wide`, rowWidth(s) <= ww - 20);
+                  miss(`slide range ${slideRange(s)}`, slideRange(s) >= 0);
+                  const [low, high] = heightRange(s);
+                  miss(`height range ${low}..${high}`, low <= high);
+                  // still the shape it says
+                  if (shape === "round" || shape === "sun") miss(`${s.width}x${s.height} not square`, s.height === s.width);
+                  if (shape === "arch") miss(`${s.width}x${s.height} too flat for an arch`, s.height > s.width / 2);
+                  // normalizing again changes nothing
+                  miss("normalizing again changed it", isDeepStrictEqual(normalize(s), s));
+                }
+    expect(misses).toEqual([]);
   });
   it("keeps any mirror valid when the wall shrinks under it", () => {
     const big = normalize(spec({ shape: "rect", width: 140, height: 200, qty: 3, x: 200, y: 90 }));
