@@ -2,14 +2,55 @@
 import { fr } from "@/lib/admin/i18n/core";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
 import { uploadLink } from "@/lib/server/privileged/workFiles";
 import { supabaseServer } from "@/lib/supabase/server";
-import { parseMeasures, parseVisit, visitRefusal } from "@/lib/visits/plan";
-import { sendVisitEmail } from "@/lib/visits/send";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { execute } from "@/lib/admin/commands/execute";
+import { screenMessage } from "@/lib/admin/commands/screen";
+import { saveVisit as saveCmd, stepVisit as stepCmd } from "@/lib/admin/commands/visits/visits";
+import { visitRefusal } from "@/lib/visits/plan";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type VisitState = { seq: number; ok?: string; error?: string };
+
+/** book a measure visit or a showroom appointment, or change one still to come (visits.save) */
+export async function saveVisit(_: VisitState, f: FormData): Promise<VisitState> {
+  await requireCan("sales.write");
+  const seq = Number(f.get("seq") ?? 0) + 1;
+  const id = String(f.get("id") ?? "");
+  const opt = (k: string) => { const v = f.get(k); return typeof v === "string" && v.trim() ? v : undefined; };
+  const kind = opt("kind");
+  const o = await execute(saveCmd, {
+    id: id || undefined, version: Number(f.get("version") ?? 0),
+    kind: kind === "measure" || kind === "showroom" ? kind : undefined,
+    request: opt("request"), client: opt("client"),
+    day: String(f.get("day") ?? ""), time: String(f.get("time") ?? ""), minutes: Number(f.get("minutes") ?? 0),
+    staff: opt("staff"), address: opt("address"), city: opt("city"), note: opt("note"),
+  }, await commandCtx());
+  if (o.ok) return { seq, ok: id ? fr("Rendez-vous modifié.") : fr("Rendez-vous noté.") };
+  if ("malformed" in o) return { seq, error: o.malformed.some((m) => /^(request|client)/.test(m)) ? fr("Ce client n'existe plus.") : fr("Ce rendez-vous n'existe plus.") };
+  return { seq, error: screenMessage(o) };
+}
+
+/** it happened (with what was seen and the sizes), the client wasn't there, or it's called off (visits.step) */
+export async function stepVisit(
+  id: string, version: number, to: "done" | "missed" | "cancelled",
+  p: { report?: string; measures?: { label: string; w: string; h: string; note: string }[] } = {},
+): Promise<{ error?: string }> {
+  await requireCan("sales.write");
+  const measures = Array.isArray(p.measures)
+    ? p.measures.slice(0, 40).map((m) => ({ label: String(m?.label ?? "").slice(0, 80), w: String(m?.w ?? "").slice(0, 20), h: String(m?.h ?? "").slice(0, 20), note: String(m?.note ?? "").slice(0, 300) }))
+    : undefined;
+  const o = await execute(stepCmd, { id, version, to, report: typeof p.report === "string" ? p.report.slice(0, 2000) : undefined, measures }, await commandCtx());
+  return o.ok ? {} : { error: screenMessage(o, fr("Ce rendez-vous n'existe plus.")) };
+}
+
+/*
+ * Adding a photo of the wall takes a file, so it stays a screen action (as the catalogue's
+ * uploadProductPhoto): the assistant does not upload files.
+ */
 
 /** every page that shows this visit */
 async function refresh(id: string) {
@@ -19,54 +60,6 @@ async function refresh(id: string) {
   if (data?.client_id) revalidatePath(`/admin/clients/${data.client_id}`);
   revalidatePath("/admin/calendar");
   revalidatePath("/admin");
-}
-
-export type VisitState = { seq: number; ok?: string; error?: string };
-
-/** book a measure visit or a showroom appointment, or change one still to come */
-export async function saveVisit(_: VisitState, f: FormData): Promise<VisitState> {
-  await requireCan("sales.write");
-  const seq = Number(f.get("seq") ?? 0) + 1;
-  const id = String(f.get("id") ?? "");
-  if (id && !UUID.test(id)) return { seq, error: fr("Ce rendez-vous n'existe plus.") };
-  const r = parseVisit((k) => f.get(k), !id);
-  if ("error" in r) return { seq, error: r.error };
-  const sb = await supabaseServer();
-  let before: string | null = null;
-  if (id) {
-    const { data } = await sb.from("appointments").select("starts_at").eq("id", id).maybeSingle();
-    before = data?.starts_at ?? null;
-  }
-  const { data, error } = await sb.rpc("save_appointment", { p_id: (id || null) as string, p_version: Number(f.get("version") ?? 0), p: r.p as never });
-  if (error || !data) return { seq, error: visitRefusal(error, error?.details) };
-  const saved = data as string;
-  await refresh(saved);
-  // the client hears of a new booking or a new time; a new note isn't news
-  const moved = !!id && !!before && new Date(before).getTime() !== new Date(r.p.starts_at).getTime();
-  if (!id || moved) after(() => sendVisitEmail(saved, moved));
-  return { seq, ok: id ? fr("Rendez-vous modifié.") : fr("Rendez-vous noté.") };
-}
-
-/** it happened (with what was seen and the sizes), the client wasn't there, or it's called off */
-export async function stepVisit(
-  id: string, version: number, to: "done" | "missed" | "cancelled",
-  p: { report?: string; measures?: { label: string; w: string; h: string; note: string }[] } = {},
-): Promise<{ error?: string }> {
-  await requireCan("sales.write");
-  if (typeof id !== "string" || !UUID.test(id) || !["done", "missed", "cancelled"].includes(to) || !Number.isInteger(version)) return { error: fr("Ce rendez-vous n'existe plus.") };
-  let measures: unknown = null;
-  if (to === "done" && Array.isArray(p.measures)) {
-    const rows = p.measures.slice(0, 40).map((m) => ({ label: String(m?.label ?? ""), w: String(m?.w ?? ""), h: String(m?.h ?? ""), note: String(m?.note ?? "") }));
-    const m = parseMeasures(rows);
-    if ("error" in m) return { error: m.error };
-    measures = m.measures;
-  }
-  const report = typeof p.report === "string" ? p.report.trim().slice(0, 2000) : "";
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("appointment_step", { p_id: id, p_version: version, p_to: to, p: { report, measures } as never });
-  if (error) return { error: visitRefusal(error, error.details) };
-  await refresh(id);
-  return {};
 }
 
 /** a one-time upload link for a photo of the wall */

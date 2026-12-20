@@ -26,7 +26,7 @@ export type Ctx = {
   /** the person's own client: row-level security applies to everything a command reads or writes */
   sb: SupabaseClient<Database>;
   /** what to refresh after a change: the shop's cache tag, an admin page */
-  refresh: { tag: (name: string) => void; path: (path: string) => void };
+  refresh: { tag: (name: string) => void; path: (path: string, type?: "page" | "layout") => void };
   /**
    * Work to do once the answer has gone back (Next's `after`): a message to the client, a stock
    * reservation. In the command, so every caller does it, not only the screen.

@@ -1,8 +1,6 @@
 "use server";
-import { after } from "next/server";
 import { getPrompt } from "@/lib/ai/getPrompt";
 import { AIError, imageAI, textAI } from "@/lib/ai/index";
-import { runJob } from "@/lib/ai/jobs";
 import { Plan, type Shot, planPrompt, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
 import { fr } from "@/lib/admin/i18n/core";
 import { requireCan } from "@/lib/auth/session";
@@ -81,7 +79,6 @@ export async function queueShot(source: string, prompt: string, angle: string): 
   await requireCan("sales.write");
   const o = await execute(queueShotCommand, { source, prompt, angle }, await commandCtx());
   if (!o.ok) return { error: screenMessage(o) };
-  after(() => runJob(o.value.job));
   return { job: o.value.job };
 }
 

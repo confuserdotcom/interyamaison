@@ -1,130 +1,79 @@
 "use server";
 import { fr } from "@/lib/admin/i18n/core";
 import { adminT } from "@/lib/admin/lang-server";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { execute } from "@/lib/admin/commands/execute";
+import { convertShopOrder, decideReceipt as decideCmd, recordShopPayment as recordCmd, saveShopOrder } from "@/lib/admin/commands/shop/orders";
+import { screenMessage } from "@/lib/admin/commands/screen";
+import { spoken } from "@/lib/admin/commands/spoken";
 import { convertRefusal } from "@/lib/admin/convert";
-import { orderStatuses } from "@/lib/admin/orders";
-import { toE164 } from "@/lib/admin/phone";
 import { requireCan } from "@/lib/auth/session";
-import { formatMAD, parseMAD } from "@/lib/money";
-import { ORDER_REF } from "@/lib/shop/order";
-import { PAY_METHOD, type PayMethod, refusal } from "@/lib/quotes/labels";
-import { supabaseServer } from "@/lib/supabase/server";
+import { formatMAD } from "@/lib/money";
 
-const schema = z.object({
-  ref: z.string().regex(ORDER_REF),
-  version: z.coerce.number().int(),
-  status: z.enum(orderStatuses as [string, ...string[]]),
-  staff_note: z.string().max(2000),
-});
+/* A web order's page, on the shop.*_order, record_payment and decide_receipt commands (CON-330). */
 
 export type OrderState = { ok?: string; error?: string; seq: number };
+export type PayState = { seq: number; ok?: string; error?: string };
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 export async function saveOrder(prev: OrderState, form: FormData): Promise<OrderState> {
   await requireCan("sales.write");
   const seq = prev.seq + 1;
-  const r = schema.safeParse(Object.fromEntries(form));
-  if (!r.success) return { seq, error: fr("Vérifiez les champs.") };
-  const { ref, version, ...patch } = r.data;
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from("shop_orders").update(patch as never).eq("ref", ref).eq("version", version).select("version").maybeSingle();
-  if (error) return { seq, error: fr("Enregistrement impossible. Réessayez.") };
-  if (!data) return { seq, error: fr("Modifiée entre-temps par quelqu'un d'autre. Rechargez la page.") };
-  revalidatePath(`/admin/commandes/${ref}`);
-  revalidatePath("/admin/orders");
-  return { seq, ok: fr("Enregistré.") };
+  const o = await execute(saveShopOrder, { ref: str(form, "ref"), version: Number(form.get("version")), status: str(form, "status"), staffNote: str(form, "staff_note") }, await commandCtx());
+  if (o.ok) return { seq, ok: fr("Enregistré.") };
+  return { seq, error: screenMessage(o, fr("Vérifiez les champs.")) };
 }
 
-const convertSchema = z.object({ ref: schema.shape.ref, version: schema.shape.version });
-
 /**
- * "Convert to atelier order" (CON-24, ADR 0002). One database call does it all or nothing,
- * copies the amounts as the website charged them, and returns the same atelier order if the
- * web order was converted already. On success, opens the atelier order.
+ * "Convert to atelier order" (CON-24, ADR 0002), through shop.convert_order; on success, opens the
+ * atelier order.
  */
 export async function convertOrder(prev: OrderState, form: FormData): Promise<OrderState> {
   await requireCan("sales.write");
   const seq = prev.seq + 1;
-  const r = convertSchema.safeParse(Object.fromEntries(form));
-  if (!r.success) return { seq, error: convertRefusal({ message: "not_found" }) };
-  const sb = await supabaseServer();
-  const { data: o } = await sb.from("shop_orders").select("phone").eq("ref", r.data.ref).maybeSingle();
-  if (!o) return { seq, error: convertRefusal({ message: "not_found" }) };
-  const { data: number, error } = await sb.rpc("convert_shop_order", {
-    p_ref: r.data.ref,
-    p_version: r.data.version,
-    // an unreadable number gives null, and the function then finds the client by e-mail;
-    // the generated types cannot say "or null", hence the cast
-    p_phone: toE164(o.phone) as string,
-  });
-  if (error || !number) return { seq, error: convertRefusal(error) };
-  revalidatePath(`/admin/commandes/${r.data.ref}`);
-  revalidatePath("/admin/orders");
-  redirect(`/admin/orders/${number}`);
+  const o = await execute(convertShopOrder, { ref: str(form, "ref"), version: Number(form.get("version")) }, await commandCtx());
+  if (!o.ok) return { seq, error: screenMessage(o, convertRefusal({ message: "not_found" })) };
+  redirect(`/admin/orders/${o.value.order}`);
 }
 
-export type PayState = { seq: number; ok?: string; error?: string };
-
 /**
- * Money staff take for a web order (cash, transfer, cheque, terminal, cash on delivery) is a row
- * in the one payments ledger (CON-52, ADR 0020), with its method and date. The database decides
- * deposit or balance, moves the paid total and the step, and refuses once the order is an atelier
- * order: from then on money is recorded there.
+ * Money the team takes for a web order is a row in the one payments ledger (CON-52, ADR 0020);
+ * once the order is an atelier order, money is recorded there.
  */
 export async function recordShopPayment(prev: PayState, form: FormData): Promise<PayState> {
   await requireCan("payments.write");
   const seq = prev.seq + 1;
-  const ref = String(form.get("ref") ?? "");
-  if (!schema.shape.ref.safeParse(ref).success) return { seq, error: fr("Cette commande n'existe plus.") };
-  const method = String(form.get("method") ?? "") as PayMethod;
-  if (!(method in PAY_METHOD) || method === "cmi") return { seq, error: fr("Choisissez comment le client a payé.") };
-  const amount = parseMAD(String(form.get("amount") ?? ""));
-  // web orders are whole dirhams until CON-210
-  if (!amount || amount % 100 !== 0) return { seq, error: fr("Le montant n'est pas valable : en dirhams entiers (par exemple 1 200).") };
-  const on = String(form.get("received_on") ?? "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return { seq, error: fr("Indiquez la date du paiement.") };
-  const note = String(form.get("note") ?? "").trim().slice(0, 500);
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("record_shop_payment", {
-    p_ref: ref, p_method: method, p_amount_c: amount, p_on: on, p_note: note || (null as unknown as string),
-  });
+  const o = await execute(recordCmd, {
+    ref: str(form, "ref"), method: str(form, "method"), amount: str(form, "amount"), receivedOn: str(form, "received_on"),
+    note: str(form, "note").trim().slice(0, 500) || undefined,
+  }, await commandCtx());
+  if (!o.ok) {
+    if ("malformed" in o) {
+      const field = o.malformed[0]?.split(/[.:]/)[0];
+      return { seq, error: field === "method" ? fr("Choisissez comment le client a payé.") : field === "receivedOn" ? fr("Indiquez la date du paiement.") : fr("Cette commande n'existe plus.") };
+    }
+    return { seq, error: await spoken(o) };
+  }
   const t = await adminT();
-  if (error) return { seq, error: error.message === "converted" ? t("Cette commande est devenue une commande atelier : notez le paiement là-bas.") : refusal(error, formatMAD, error.details, t) };
-  revalidatePath(`/admin/commandes/${ref}`);
-  revalidatePath("/admin/orders");
-  revalidatePath("/admin");
-  return { seq, ok: t("{amount} encaissé.", { amount: formatMAD(amount) }) };
+  return { seq, ok: t("{amount} encaissé.", { amount: formatMAD(o.value.amount) }) };
 }
 
 /**
- * What a person says of a client's receipt (CON-298, ADR 0027): the money arrived, which writes one
- * row in the payments ledger, or it did not, with the words the client reads on the order page.
+ * What a person says of a client's receipt (CON-298, ADR 0027): the money arrived, or it did not,
+ * with the words the client reads on the order page.
  */
 export async function decideReceipt(prev: PayState, form: FormData): Promise<PayState> {
   await requireCan("payments.write");
   const seq = prev.seq + 1;
-  const id = z.uuid().safeParse(form.get("id"));
-  if (!id.success) return { seq, error: fr("Ce reçu n'existe plus.") };
-  const sb = await supabaseServer(), t = await adminT();
-  let ok: string, error;
-  if (form.get("do") === "refuse") {
-    const reason = String(form.get("reason") ?? "").trim().slice(0, 300);
-    if (!reason) return { seq, error: t("Écrivez la raison : le client la lira.") };
-    ({ error } = await sb.rpc("refuse_shop_receipt", { p_id: id.data, p_reason: reason }));
-    ok = t("Reçu refusé. Le client le voit sur sa commande.");
-  } else {
-    const amount = parseMAD(String(form.get("amount") ?? ""));
-    if (!amount) return { seq, error: t("Le montant n'est pas valable.") };
-    const on = String(form.get("received_on") ?? "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return { seq, error: t("Indiquez la date du paiement.") };
-    ({ error } = await sb.rpc("confirm_shop_receipt", { p_id: id.data, p_amount_c: amount, p_on: on }));
-    ok = t("{amount} encaissé.", { amount: formatMAD(amount) });
-  }
-  if (error) return { seq, error: refusal(error, formatMAD, error.details, t) };
-  revalidatePath("/admin/commandes/[ref]", "page");
-  revalidatePath("/admin/orders");
-  revalidatePath("/admin");
-  return { seq, ok };
+  const refuse = form.get("do") === "refuse";
+  const o = await execute(decideCmd, {
+    id: str(form, "id"), act: refuse ? "refuse" : "confirm",
+    reason: refuse ? str(form, "reason").trim().slice(0, 300) : undefined,
+    amount: refuse ? undefined : str(form, "amount"), receivedOn: refuse ? undefined : str(form, "received_on"),
+  }, await commandCtx());
+  if (!o.ok) return { seq, error: await spoken(o, fr("Ce reçu n'existe plus.")) };
+  const t = await adminT();
+  return { seq, ok: o.value.act === "refuse" ? t("Reçu refusé. Le client le voit sur sa commande.") : t("{amount} encaissé.", { amount: formatMAD(o.value.amount ?? 0) }) };
 }

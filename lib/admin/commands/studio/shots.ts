@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { imageAI } from "@/lib/ai/index";
+import { runJob } from "@/lib/ai/jobs";
 import { fr } from "@/lib/admin/i18n/core";
 import { command } from "../types";
 
@@ -7,8 +8,8 @@ export type ShotStatus = { id: string; status: "queued" | "running" | "done" | "
 
 /**
  * Queues one studio picture and answers at once; the picture is made after the answer is sent, by
- * `runJob` (and by the hourly sweep if this server stops first). Starting it is the caller's job:
- * the screen action passes it to `after()`. Rung "tap": each picture is paid for by the image key.
+ * `runJob` through `ctx.after` (and by the hourly sweep if this server stops first), whoever asked.
+ * Rung "tap": each picture is paid for by the image key.
  */
 export const queueShot = command<{ source: string; prompt: string; angle: string }, { job: string }>({
   name: "studio.queue_shot",
@@ -26,6 +27,7 @@ export const queueShot = command<{ source: string; prompt: string; angle: string
       console.error("queueShot", error?.message);
       return { ok: false, failed: fr("File d’attente indisponible. Réessayez dans un moment.") };
     }
+    ctx.after(() => runJob(data.id));
     return { ok: true, value: { job: data.id } };
   },
 });

@@ -9,7 +9,7 @@ import { createQuote } from "@/lib/admin/commands/quotes/createQuote";
 import { acceptQuote as acceptCmd, declineQuote as declineCmd, reviseQuote as reviseCmd } from "@/lib/admin/commands/quotes/decideQuote";
 import { saveQuoteDraft } from "@/lib/admin/commands/quotes/saveQuoteDraft";
 import { emailQuote as emailCmd, markQuoteSent } from "@/lib/admin/commands/quotes/sendQuote";
-import type { Outcome } from "@/lib/admin/commands/types";
+import { spoken } from "@/lib/admin/commands/spoken";
 import { requireCan } from "@/lib/auth/session";
 import type { Channel } from "@/lib/quotes/labels";
 import type { LineInput, QuoteSums } from "@/lib/quotes/lines";
@@ -27,17 +27,6 @@ const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").tri
 const seqOf = (f: FormData) => Number(f.get("seq") ?? 0) + 1;
 const int = (v: unknown) => (typeof v === "string" && /^\d{1,9}$/.test(v) ? Number(v) : null);
 const GONE = fr("Ce devis n'existe plus.");
-
-/** an outcome that is not ok, in the person's language; `stale` names an old page */
-async function say(o: Exclude<Outcome<unknown>, { ok: true }>, stale = GONE): Promise<string> {
-  const t = await adminT();
-  if ("refused" in o) return t(o.refused === "login" ? "Session expirée. Reconnectez-vous." : "Vous n’avez pas accès à cette action.");
-  if ("malformed" in o) return t(stale);
-  if ("invalid" in o) return t(o.invalid, o.vars);
-  if ("conflict" in o) return t(o.conflict, o.vars);
-  if ("failed" in o) return t(o.failed);
-  return t("Confirmation nécessaire.");
-}
 
 /** a new draft from a request (its design becomes the first line) or from a client's card */
 export async function newQuote(f: FormData): Promise<void> {
@@ -80,7 +69,7 @@ export async function saveDraft(id: string, version: number, draft: QuoteDraft):
     const at = Object.keys(o.fields ?? {})[0]?.match(/^lines\.(\d+)$/);
     return { error: t(o.invalid, o.vars), ...(at ? { line: Number(at[1]) } : {}) };
   }
-  return { error: await say(o) };
+  return { error: await spoken(o, GONE) };
 }
 
 /** WhatsApp, the mail app or by hand: the tap that sends it marks it sent */
@@ -89,7 +78,7 @@ export async function markSent(id: string, version: number, channel: Channel): P
   const o = await execute(markQuoteSent, { id, version, channel }, await commandCtx());
   if (o.ok) return {};
   if ("malformed" in o && o.malformed.some((m) => m.startsWith("channel"))) return { error: (await adminT())(fr("Moyen d'envoi inconnu.")) };
-  return { error: await say(o) };
+  return { error: await spoken(o, GONE) };
 }
 
 /** sent from the admin through Resend, then marked sent */
@@ -99,7 +88,7 @@ export async function emailQuote(_: ActState, f: FormData): Promise<ActState> {
   const version = int(f.get("version"));
   if (version === null) return { seq, error: fr("Rechargez la page.") };
   const o = await execute(emailCmd, { id: f.get("id"), version, subject: text(f, "subject", 200), body: text(f, "body", 8000) }, await commandCtx());
-  if (!o.ok) return { seq, error: await say(o) };
+  if (!o.ok) return { seq, error: await spoken(o, GONE) };
   const t = await adminT();
   if (o.value.unmarked) return { seq, error: t("L'e-mail est parti, mais le devis n'a pas été marqué envoyé : {why}", { why: t(o.value.unmarked.text, o.value.unmarked.vars) }) };
   return { seq, ok: t("Devis envoyé à {to}.", { to: o.value.to }) };
@@ -121,7 +110,7 @@ export async function acceptQuote(_: ActState, f: FormData): Promise<ActState> {
   const version = int(f.get("version"));
   if (version === null) return { seq, error: fr("Rechargez la page.") };
   const o = await execute(acceptCmd, { id: f.get("id"), version }, await commandCtx());
-  if (!o.ok) return { seq, error: await say(o) };
+  if (!o.ok) return { seq, error: await spoken(o, GONE) };
   redirect(`/admin/orders/${o.value.order}`);
 }
 
@@ -129,5 +118,5 @@ export async function declineQuote(_: ActState, f: FormData): Promise<ActState> 
   await requireCan("sales.write");
   const seq = seqOf(f);
   const o = await execute(declineCmd, { id: f.get("id"), reason: text(f, "reason", 500) }, await commandCtx());
-  return o.ok ? { seq, ok: fr("Devis classé refusé.") } : { seq, error: await say(o) };
+  return o.ok ? { seq, ok: fr("Devis classé refusé.") } : { seq, error: await spoken(o, GONE) };
 }
