@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { QUALITY } from "./quality";
 import manifest from "./roomFiles.json";
-import { ROOM_SETS, type RoomFiles, STYLE_SETS, fileUrl, pickableStyles, roomProbeUrl, roomSetUrl, setStyle, slowNetwork } from "./roomSet";
+import { ROOM_SETS, type RoomFiles, STYLE_SETS, fileUrl, pickableStyles, roomProbeUrl, roomSetUrl, setSteps, setStyle, slowNetwork } from "./roomSet";
 import { ROOMS, type RoomId, type StyleId, styleIds } from "./rooms";
 
 // the expectations below name plain files; the manifest decides the address, or NEXT_PUBLIC_ROOMS_BASE
@@ -13,6 +13,15 @@ describe("room sets", () => {
     expect(roomSetUrl("living", QUALITY[0])).toBe(u("living-lite.glb"));
     expect(roomSetUrl("living", QUALITY[1])).toBe(u("living.glb"));
     expect(roomSetUrl("living", QUALITY[2])).toBe(u("living.glb"));
+  });
+
+  it("a phone opens on the lite set and may move up to its step's full one; a computer opens on its step's set", () => {
+    expect(setSteps(QUALITY[0].setLod, true)).toEqual({ first: "lite", then: null });
+    expect(setSteps(QUALITY[1].setLod, true)).toEqual({ first: "lite", then: "full" });
+    expect(setSteps(QUALITY[2].setLod, true)).toEqual({ first: "lite", then: "full" });
+    expect(setSteps(QUALITY[0].setLod, false)).toEqual({ first: "lite", then: null });
+    expect(setSteps(QUALITY[1].setLod, false)).toEqual({ first: "full", then: null });
+    expect(setSteps(QUALITY[2].setLod, false)).toEqual({ first: "full", then: null });
   });
 
   it("every room has a built set and a probe", () => {

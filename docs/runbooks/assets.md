@@ -18,7 +18,7 @@ sources.json ─fetch.mjs─▶ .cache/ ─build.py (Blender)─▶ out/<room>.g
 | 1. Layouts | `node scripts/rooms/gen.mjs [room…]` | Writes `layouts/<room>-<style>.json`: where each thing goes (from `slots/`) and what it is in each style (from `kits.json`). |
 | 2. Sources | `node scripts/rooms/fetch.mjs [id…]` | Downloads every model and surface scan in `sources.json` into `scripts/rooms/.cache/` (not in git). Skips what is already there. |
 | 3. Build and bake | `blender -b --factory-startup -P scripts/rooms/build.py -- <room>` | Places the furniture, bakes shadows and ambient light in Blender, renders the light probe, writes `scripts/rooms/out/<room>.glb`. Add `--preview` for a quick low-quality pass. |
-| 4. Pack | `node scripts/rooms/pack.mjs [room…]` | Compresses for the web into `public/rooms/`: `<room>.glb` (full), `<room>-lite.glb` (weak phones) and `<room>-probe.hdr`. |
+| 4. Pack | `node scripts/rooms/pack.mjs [room…]` | Compresses for the web into `public/rooms/`: `<room>.glb` (full), `<room>-lite.glb` (what every phone opens on; weak phones keep it, CON-355) and `<room>-probe.hdr`. |
 | 5. Budget | `node scripts/rooms/budget.mjs` | Fails if a set is too heavy. Also runs inside `npm run check`. |
 | 6. Publish | `node scripts/rooms/publish.mjs …` | Uploads to the `room-sets` bucket under hashed names and updates `lib/roomFiles.json`. See below. Commit only `lib/roomFiles.json`: git ignores the packed files. |
 

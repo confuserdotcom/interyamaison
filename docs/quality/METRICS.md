@@ -107,6 +107,19 @@ Record the production collection start date after confirming the first event fro
 
 Once two weeks of numbers exist for a metric, write its baseline here with the date, and decide its target in a Linear issue.
 
+### Studio first load in the lab (CON-355)
+
+This is a first visit to the studio on an emulated mid-range phone: 390×844 with touch, CPU slowed 4×, 150 ms latency, 1.6 Mbit/s. Measured with `node scripts/perf/studio-load.mjs <url> --tier <n>` on a production build. The full report is `docs/perf/2026-12-20-con-355.md`.
+
+| Phone (start step) | First frame | Furniture shown | Bytes until the furniture |
+|---|---|---|---|
+| Galaxy A25 class (1), before | 8.8 s | 37.1 s | 6.7 MB |
+| Galaxy A25 class (1), after | 9.3 s | 21.3 s | 3.4 MB |
+| Galaxy A15 class (0), before | 8.8 s | 23.1 s | 3.9 MB |
+| Galaxy A15 class (0), after | 8.8 s | 20.9 s | 3.2 MB |
+
+The field numbers below (`ready_ms`, `set_ms`) are the ones that count. These lab numbers say whether a change moved things.
+
 ### Studio baselines (CON-62)
 
 **Status: counting.** Collection start: **2026-12-09**. Window: 2026-12-09 to 2026-12-23 (exclusive). Run the queries below on **2026-12-23**, with `START` = `2026-12-09`.
