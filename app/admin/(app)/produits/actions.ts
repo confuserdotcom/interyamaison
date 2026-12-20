@@ -1,6 +1,6 @@
 "use server";
 import { fr } from "@/lib/admin/i18n/core";
-import { revalidatePath, updateTag } from "next/cache";
+import { importSeed as importSeedCommand } from "@/lib/admin/commands/catalogue/importSeed";
 import { saveProduct as saveProductCommand } from "@/lib/admin/commands/catalogue/saveProduct";
 import { setProductOnline as setProductOnlineCommand } from "@/lib/admin/commands/catalogue/setProductOnline";
 import { commandCtx } from "@/lib/admin/commands/ctx";
@@ -8,7 +8,6 @@ import { execute } from "@/lib/admin/commands/execute";
 import { screenMessage } from "@/lib/admin/commands/screen";
 import type { ProductValues } from "@/lib/admin/productForm";
 import { requireCan } from "@/lib/auth/session";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
 import { hashedName } from "@/lib/shop/images";
 import type { PriceChange } from "@/lib/shop/priceChanges";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -29,14 +28,10 @@ export async function saveProduct(sent: { id?: string; version?: number; values:
   return { ok: false, error: screenMessage(o) };
 }
 
-/** copies the built-in test catalogue into the database, so the team can edit it */
+/** copies the built-in test catalogue into the database, through the `catalogue.import_seed` command (CON-351) */
 export async function importSeed() {
   await requireCan("catalogue.write");
-  const sb = await supabaseServer();
-  const rows = SEED_PRODUCTS.map((p, i) => ({ slug: p.slug, category: p.category, position: (i + 1) * 10, active: true, featured: !!p.featured, data: p as never }));
-  await sb.from("products").upsert(rows, { onConflict: "slug", ignoreDuplicates: true });
-  updateTag("shop");
-  revalidatePath("/admin/produits");
+  await execute(importSeedCommand, {}, await commandCtx());
 }
 
 /** puts a product on the site or takes it off; answers what happened for the toast (CON-75) */

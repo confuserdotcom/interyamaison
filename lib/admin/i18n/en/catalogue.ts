@@ -413,4 +413,7 @@ export const CATALOGUE: Record<string, string> = {
   "Au moins une photo : téléversez-la ou collez son adresse.": "At least one photo: upload it or paste its address.",
   "Un même choix ne peut être nommé qu’une fois : une photo montre une seule valeur par choix.": "A choice can be named only once: a photo shows one value per choice.",
   "Origine inconnue (photo, standin, ai, render).": "Unknown source (photo, standin, ai, render).",
+  "Import impossible. Réessayez.": "Import failed. Try again.",
+  "Deux zones ont le même code.": "Two zones have the same code.",
+  "Le délai maximum d’une zone est plus court que le minimum.": "A zone's longest delivery time is shorter than its shortest.",
 };
