@@ -38,11 +38,11 @@ export function BoardBulk({ cards, children }: { cards: MovableCard[]; children:
       start(async () => {
         const picked = ids.map((id) => byId.get(id)!).filter(Boolean);
         const r = await advanceOrders(picked.map(({ id, version, from, due }) => ({ id, version, from, due })));
-        if ("error" in r) toast(t(r.error));
+        if ("error" in r) toast.error(t(r.error));
         else if (!r.failed.length) toast(t.n(r.moved, "{n} commande avancée. Le client est prévenu par e-mail.", "{n} commandes avancées. Les clients sont prévenus par e-mail."));
         else {
           const first = byId.get(r.failed[0].id);
-          toast(`${t.n(r.moved, "{n} commande avancée", "{n} commandes avancées")}, ${t.n(r.failed.length, "{n} refusée", "{n} refusées")}. ${first?.number ?? ""} : ${t(r.failed[0].error)}`);
+          toast.warning(`${t.n(r.moved, "{n} commande avancée", "{n} commandes avancées")}, ${t.n(r.failed.length, "{n} refusée", "{n} refusées")}. ${first?.number ?? ""} : ${t(r.failed[0].error)}`);
         }
         clear();
         router.refresh();

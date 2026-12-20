@@ -24,8 +24,8 @@ export function UsersPanel({ me, people }: { me: string; people: Person[] }) {
     const r = await p();
     setConfirm(null);
     setResetting(null);
-    const said = r.error ?? r.ok;
-    if (said) toast(said);
+    if (r.error) toast.error(r.error);
+    else if (r.ok) toast(r.ok);
   });
 
   return (

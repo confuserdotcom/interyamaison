@@ -264,4 +264,8 @@ export const SETTINGS: Record<string, string> = {
   "Commande de démo : pas de lien de paiement par carte, aucun argent réel ne doit passer.": "Demo order: no card payment link, no real money must go through.",
   "Remplit le panneau avec une semaine de travail inventée pour le montrer : neuf demandes du site, des devis, quatre commandes à des étapes différentes, un paiement, une livraison, une visite de métrage et un stock de douze matériaux. Les numéros de téléphone et e-mails sont fictifs : aucun message n'est envoyé.": "Fills the panel with a made-up week of work to show it: nine website requests, quotes, four orders at different steps, a payment, a delivery, a measuring visit and a stock of twelve materials. The phone numbers and e-mails are made up: no message is sent.",
   "Choisissez quand elle se termine : à ce moment, tout ce qu'elle a créé s'efface tout seul, et la numérotation reprend après le dernier document réel. Une commande de démo ne se facture pas et n'a pas de lien de paiement par carte.": "Choose when it ends: then everything it created deletes itself, and numbering carries on after the last real document. A demo order gets no invoice and no card payment link.",
+  // the sounds switch (CON-348)
+  "Sons": "Sounds",
+  "Activés": "On",
+  "Coupés": "Off",
 };

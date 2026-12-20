@@ -6,6 +6,7 @@ import { requireCan } from "@/lib/auth/session";
 import { ICONS } from "../icons";
 import { signOut } from "../signout/actions";
 import { ThemeSwitch } from "../ThemeSwitch";
+import { SoundSwitch } from "../SoundSwitch";
 
 export async function generateMetadata() {
   const t = await adminT();
@@ -54,6 +55,7 @@ export default async function MenuPage() {
       <section className="section" aria-labelledby="menu-theme">
         <h2 id="menu-theme" className="nav-group-label">{t("Affichage")}</h2>
         <ThemeSwitch />
+        <SoundSwitch />
       </section>
       <section className="section">
         <ul className="card list menu-list">

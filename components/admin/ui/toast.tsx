@@ -9,7 +9,9 @@ import { type KitLang, kitText } from "./strings";
  * any client code: `toast("Client bloqué", { action: { label: "Annuler", onAction: undo } })`.
  * It is announced to screen readers without taking focus, and goes away on its own. Put an
  * Undo action on it whenever the change can be undone. A refusal is not a toast: show it as an
- * error next to the field that caused it, where it stays.
+ * error next to the field that caused it, where it stays. When an action failed and the toast is
+ * the only place that says so, use `toast.error(...)`: it gets a red edge and the warning sound,
+ * where a plain toast plays the success one (SoundEffects, CON-348).
  *
  * `<Toaster />` must be mounted once (AdminProviders does it).
  */
@@ -24,7 +26,7 @@ export function Toaster({ lang: forcedLang }: { lang?: KitLang }) {
     >
       {() => (
         <Toast
-          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-popover)] p-3 pl-4 text-sm text-[var(--color-text-primary)] shadow-[var(--shadow-med)] transition-[opacity,translate] duration-150 starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+          className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-popover)] p-3 pl-4 text-sm text-[var(--color-text-primary)] shadow-[var(--shadow-med)] transition-[opacity,translate,scale] duration-[260ms] ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-3 starting:scale-[0.97] starting:opacity-0 data-[type=error]:border-l-4 data-[type=error]:border-l-[var(--color-error)] data-[type=warning]:border-l-4 data-[type=warning]:border-l-[var(--color-icon-warning)] motion-reduce:transition-opacity motion-reduce:starting:translate-y-0 motion-reduce:starting:scale-100"
         >
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <ToastTitle className="font-medium" />

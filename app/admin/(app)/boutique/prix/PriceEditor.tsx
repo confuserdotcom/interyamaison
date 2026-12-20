@@ -152,7 +152,7 @@ export function PriceEditor({ live, version, history, initialExamples, lang: lan
         label: t.undo,
         onAction: () => {
           void publishPrices(before, r.version, t.undoNote).then((u) => {
-            if (u.ok) { toast(t.undone); router.refresh(); } else { toast(t.undoFailed); setError(at(u.error)); }
+            if (u.ok) { toast(t.undone); router.refresh(); } else { toast.error(t.undoFailed); setError(at(u.error)); }
           });
         },
       },

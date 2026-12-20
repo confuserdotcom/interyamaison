@@ -151,7 +151,7 @@ export function PromotionsBoard({ now, list, results, cap, canWrite, canCap, cat
 
   const switchTo = async (p: Listed, active: boolean) => {
     const r = await setPromotionActive(p.id, versionOf(p), active, lang);
-    if (!r.ok) { toast(r.error); return; }
+    if (!r.ok) { toast.error(r.error); return; }
     setSaved((s) => ({ ...s, [p.id]: r.version }));
     toast(active ? t.restarted : t.stopped);
     router.refresh();
