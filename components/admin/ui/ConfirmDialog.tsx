@@ -13,7 +13,7 @@ import { cn } from "@/lib/admin/cn";
 import { type KitLang, kitText } from "./strings";
 
 const btn =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] border px-4 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] border px-4 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
 
 /**
  * A question that must be answered before an action runs (ADR 0005): "Block this client?",
@@ -64,7 +64,7 @@ export function ConfirmDialog({
           "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[min(28rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-container)] sm:pb-5",
           // it rises 12 px into place. On a desk the start keeps the -50% that centres it: a plain
           // translate-y-3 replaced it, and the card slid half its height (CON-186)
-          "transition-[opacity,translate] duration-150 starting:translate-y-3 sm:starting:-translate-y-[calc(50%-0.75rem)] starting:opacity-0 motion-reduce:transition-none",
+          "transition-[opacity,translate,scale] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:translate-y-3 sm:starting:-translate-y-[calc(50%-0.75rem)] sm:starting:scale-[0.97] starting:opacity-0 motion-reduce:transition-opacity motion-reduce:starting:translate-y-0 sm:motion-reduce:starting:-translate-y-1/2 motion-reduce:starting:scale-100",
         )}
       >
         <div className="flex flex-col gap-1.5">

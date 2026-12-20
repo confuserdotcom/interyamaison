@@ -273,7 +273,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             {agenda.map((a) => (
               <li key={a.key} className="w-64 shrink-0 snap-start">
                 <Link href={a.href} {...a.hook}
-                  className="flex h-full min-h-16 gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-3 transition-colors hover:border-[var(--color-border-emphasized)] focus-visible:outline-2 focus-visible:outline-offset-2">
+                  className="flex h-full min-h-16 gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-3 transition-colors hover:border-[var(--color-border-emphasized)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2">
                   <a.I aria-hidden="true" strokeWidth={1.75} size={18} className="mt-0.5 shrink-0 text-[var(--color-icon-secondary)]" />
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold tabular-nums">{a.time}</span>
@@ -335,7 +335,7 @@ function TodoRow({ r, t }: { r: Row; t: T }) {
   return (
     <li className="flex items-center gap-1 pe-2">
       <Link href={r.href} {...r.hook}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2">
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2">
         <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${r.late ? "bg-[var(--color-error-muted)] text-[var(--color-icon-error)]" : "bg-[var(--color-background-muted)] text-[var(--color-icon-secondary)]"}`}>
           <I aria-hidden="true" strokeWidth={1.75} size={18} />
         </span>

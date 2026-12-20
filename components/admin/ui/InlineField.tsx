@@ -38,7 +38,7 @@ function Frame({ saver, label, lang, className, children }: { saver: Saver; labe
             box.current?.querySelector<HTMLElement>("[data-inline-control]")?.focus();
             saver.retry();
           }}
-          className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[var(--color-text-primary)] underline underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9"
+          className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-[var(--color-text-primary)] underline underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9"
           data-inline-retry
         >
           {t.retry}

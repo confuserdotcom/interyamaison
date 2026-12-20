@@ -24,7 +24,7 @@ import { useViewNav } from "./useViewNav";
 const ICON = { list: Rows3, board: Columns3, cards: LayoutGrid } satisfies Record<Layout, unknown>;
 
 const trigger =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)] md:min-h-8 [&_svg]:text-[var(--color-icon-secondary)]";
+  "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)] md:min-h-8 [&_svg]:text-[var(--color-icon-secondary)]";
 
 /**
  * The one toolbar above every list (spec D12, CON-185; CON-87 before it). Row 1: tabs with counts,
@@ -282,7 +282,7 @@ export function ListToolbar({
           type="button"
           onClick={openKeys}
           className={cn(
-            "hidden min-h-8 items-center gap-1.5 rounded-[var(--radius-element)] px-2 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)] lg:inline-flex",
+            "hidden min-h-8 items-center gap-1.5 rounded-[var(--radius-element)] px-2 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)] lg:inline-flex",
             !canSave && "lg:ml-auto",
           )}
           data-keys-hint
@@ -304,7 +304,7 @@ export function ListToolbar({
                 aria-label={t.removeFilter(c.field, c.value)}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-background-muted)] py-0 pr-1.5 pl-3 text-sm md:min-h-7",
-                  "hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)]",
+                  "hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)]",
                 )}
                 data-view-chip={`${c.k}:${c.v}`}
               >
@@ -318,7 +318,7 @@ export function ListToolbar({
             <button
               type="button"
               onClick={() => go({ f: {} })}
-              className="inline-flex min-h-11 items-center px-2 text-sm text-[var(--color-text-secondary)] underline-offset-2 hover:text-[var(--color-text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-7"
+              className="inline-flex min-h-11 items-center px-2 text-sm text-[var(--color-text-secondary)] underline-offset-2 hover:text-[var(--color-text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-7"
               data-view-clear
             >
               {t.clearFilters}
@@ -360,7 +360,7 @@ function Tabs({ nav, fields, counts, saved, tab, label, all }: {
             <Link
               href={x.href} replace scroll={false} aria-current={x.here ? "page" : undefined} data-view-tab={x.key} data-count={x.count}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap no-underline outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-9",
+                "inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] md:min-h-9",
                 x.here ? "border-[var(--color-accent)] font-semibold text-[var(--color-text-primary)]" : "border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]",
               )}
             >

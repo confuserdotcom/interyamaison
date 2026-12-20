@@ -25,6 +25,9 @@ const serverSearch = () => null;
 // a link the visitor arrives with (not one the studio wrote) clears the note.
 let resumed: string | null = null;
 let written: string | null = null;
+// set by "Repartir de zéro": from then on this page writes nothing, so a save still pending (they
+// trail each change by 120 ms) cannot put back the design that was just forgotten (CON-346)
+let forgetting = false;
 const kept = () => {
   try { return readKept(localStorage.getItem(LAST_KEY), Date.now()); } catch { return null; }
 };
@@ -44,6 +47,7 @@ const serverResumed = () => false;
 
 /** the studio from scratch: the kept design is forgotten, then the bare studio opens */
 export function startFresh() {
+  forgetting = true;
   try { localStorage.removeItem(LAST_KEY); } catch { /* storage off: nothing was kept */ }
   resumed = null;
   window.location.assign(window.location.pathname);
@@ -379,6 +383,7 @@ export function useStudioState() {
     // trailing write, keyed on the text of the link: a drag or a colour picker fires dozens of
     // changes a second and Safari limits replaceState; renders that change nothing keep the timer
     const t = window.setTimeout(() => {
+      if (forgetting) return;
       written = href;
       window.history.replaceState(null, "", href);
       // kept in this browser too, so coming back to the studio finds it (CON-125)

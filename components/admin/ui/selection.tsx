@@ -118,7 +118,7 @@ export function SelectionBar({ count, onClear, lang: forcedLang, children }: { c
         onClick={onClear}
         aria-label={t.clear}
         title={t.clear}
-        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:size-9"
+        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:size-9"
         data-selection-clear
       >
         <X aria-hidden="true" size={16} />

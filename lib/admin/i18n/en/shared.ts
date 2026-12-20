@@ -221,4 +221,8 @@ export const SHARED: Record<string, string> = {
   "Thème": "Theme",
   "Fiche {n} introuvable.": "Record {n} not found.",
   "Voir les commandes": "See the orders",
+  // commands layer (CON-328): what a screen shows when a command answers instead of redirecting
+  "Session expirée. Reconnectez-vous.": "Your session has expired. Sign in again.",
+  "Vous n’avez pas accès à cette action.": "You don’t have access to this action.",
+  "Confirmation nécessaire.": "Confirmation needed.",
 };

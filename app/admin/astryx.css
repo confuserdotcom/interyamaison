@@ -6,7 +6,8 @@
  * and @layer components so old screens keep their look until each area is rebuilt
  * (docs/specs/2026-12-03-admin-redesign.md).
  */
-@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+/* motion: the admin's micro-animation defaults (motion.css, CON-348), under Astryx so its own motion wins */
+@layer reset, theme, base, motion, astryx-base, astryx-theme, components, utilities;
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);

@@ -6,7 +6,7 @@ import { FormField, checkLook, fieldLook, invalidLook, quietLook, toast } from "
 import { cn } from "@/lib/admin/cn";
 import type { GroupRow } from "@/lib/admin/productRows";
 import { AddMenu, ChoicesTable, studioValue } from "./ChoicesTable";
-import { type Change, type ChoiceDraft, type ErrorAt, type GroupDraft, addKeys, blankChoice, newKey } from "./draft";
+import { type Change, type ChoiceDraft, type ErrorAt, type GroupDraft, type Guard, addKeys, blankChoice, newKey } from "./draft";
 
 const input = cn(fieldLook, invalidLook);
 const icon = cn(quietLook, "min-w-11 px-0 md:min-w-9");
@@ -21,7 +21,7 @@ function relink(v: ChoiceDraft, to: GroupRow | undefined): ChoiceDraft {
 }
 
 /** Choices on top of size and finish (anti-fog, fixing, lettering): one block per option, its values in a table. */
-export function OptionsEditor({ rows, onChange, error, presets }: { rows: GroupDraft[]; onChange: Change<GroupDraft>; error: ErrorAt; presets: GroupRow[] }) {
+export function OptionsEditor({ rows, onChange, error, presets, guard }: { rows: GroupDraft[]; onChange: Change<GroupDraft>; error: ErrorAt; presets: GroupRow[]; guard?: Guard }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   /** where the cursor goes once the blocks have been drawn again */
@@ -35,9 +35,14 @@ export function OptionsEditor({ rows, onChange, error, presets }: { rows: GroupD
   const nameOf = (g: GroupDraft, i: number) => (t.lang === "en" ? g.en.trim() || g.fr.trim() : g.fr.trim()) || t("Option {n}", { n: i + 1 });
   const move = (i: number, by: number) => onChange((now) => { const next = [...now]; next.splice(i + by, 0, ...next.splice(i, 1)); return next; });
   const remove = (g: GroupDraft, i: number) => {
-    want.current = "[data-add=option]";
-    onChange((now) => now.filter((x) => x.key !== g.key));
-    toast(t("{name} : retiré", { name: nameOf(g, i) }), { action: { label: t("Annuler"), onAction: () => onChange((now) => (now.some((x) => x.key === g.key) ? now : [...now.slice(0, i), g, ...now.slice(i)])) } });
+    const go = (also?: { undo: () => void }) => {
+      want.current = "[data-add=option]";
+      onChange((now) => now.filter((x) => x.key !== g.key));
+      toast(t("{name} : retiré", { name: nameOf(g, i) }), { action: { label: t("Annuler"), onAction: () => { onChange((now) => (now.some((x) => x.key === g.key) ? now : [...now.slice(0, i), g, ...now.slice(i)])); also?.undo(); } } });
+    };
+    // photos that name this option: the page asks first (CON-311)
+    if (guard?.({ on: g.key, name: nameOf(g, i) }, go)) return;
+    go();
   };
   const add = (p: GroupRow | null) => {
     const g: GroupDraft = p ? addKeys(p) : { key: newKey(), id: "", fr: "", en: "", studio: "", looks: true, values: [blankChoice(), blankChoice()] };
@@ -67,6 +72,7 @@ export function OptionsEditor({ rows, onChange, error, presets }: { rows: GroupD
             </div>
             <ChoicesTable
               path={`options.${g.key}.values`} label={t("Choix de {name}", { name })} rows={g.values} error={error} colours={colours} studio={studio} presets={studio?.values} addLabel={t("Ajouter un choix")}
+              guard={guard && { on: g.key, ask: guard, prefix: `${name} : ` }}
               onChange={(next) => edit(g.key, (x) => ({ ...x, values: typeof next === "function" ? next(x.values) : next }))}
             />
             {few && <p className="field-error text-sm text-[var(--color-text-error)]" role="alert">{few}</p>}

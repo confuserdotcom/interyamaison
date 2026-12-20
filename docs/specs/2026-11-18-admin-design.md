@@ -117,11 +117,14 @@ will appear and the action that makes it appear), skeleton (shown only after
 Icons: Lucide, 20 px, stroke 1.75, `currentColor`, always next to a word on
 buttons. No emoji.
 
-## Motion
+## Motion and sound
 
-- Buttons: background shift on hover (150 ms), 1 px press on click.
-- Sheets slide in 200 ms, out 150 ms; status pills change colour in 150 ms.
+Superseded in part by ADR 0029 (CON-348): presses sink to 0.97, colours ease in 150 ms, toasts
+and dialogs grow in, a refused field shakes once, and a few soft sounds (SND "piano" kit) mark
+what was done. They can be turned off per device.
+
 - Nothing enters on load or on scroll; no parallax; skeletons do not shimmer.
+- Keyboard shortcuts and the command palette never animate.
 - `prefers-reduced-motion`: all transitions off.
 
 ## Charts (dashboard, phase 8)

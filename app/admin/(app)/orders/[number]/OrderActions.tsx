@@ -2,7 +2,8 @@
 import { useT } from "@/app/admin/Providers";
 import { Banknote } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { formatMAD, toInput } from "@/lib/money";
+import { formatMAD, parseMAD, toInput } from "@/lib/money";
+import { play } from "@/lib/admin/sound";
 import { DEPOSIT_OUTCOME, PAY_KIND, PAY_METHOD, type DepositOutcome, type PayKind, type PayMethod } from "@/lib/quotes/labels";
 import { Alert } from "../../../Alert";
 import { ChoiceCards, choiceGridLook, toast } from "@/components/admin/ui";
@@ -49,6 +50,11 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => { field.current?.focus(); }, []);
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
+  // a payment that clears what is left is a moment: the celebration, once per answer (CON-348)
+  const cleared = kind !== "refund" && left > 0 && (parseMAD(amount) ?? 0) >= left;
+  const clearedRef = useRef(cleared);
+  useEffect(() => { clearedRef.current = cleared; });
+  useEffect(() => { if (state.ok) play(clearedRef.current ? "celebration" : "success"); }, [state]);
   const kinds = (Object.keys(PAY_KIND) as PayKind[]).filter((k) => (k === "refund" ? manager && paid > 0 : left > 0));
   const pick = (k: PayKind) => {
     setKind(k);

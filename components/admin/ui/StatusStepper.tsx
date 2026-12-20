@@ -64,8 +64,8 @@ export function StatusStepper<Key extends string>({
           <div
             className={
               late
-                ? "h-full rounded-full bg-[var(--color-icon-error)]"
-                : "h-full rounded-full bg-[var(--color-text-primary)]"
+                ? "h-full rounded-full bg-[var(--color-icon-error)] transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+                : "h-full rounded-full bg-[var(--color-text-primary)] transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
             }
             style={{ width: `${finished ? 100 : sum.percent}%` }}
           />

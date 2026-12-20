@@ -24,6 +24,7 @@ Then read whatever the Linear issue you picked up points to.
 | `GLOSSARY.md` | Business and technical words in plain language. |
 | `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, launch and handover (`launch.md`), assets, db, backups and restore, Sentry, troubleshooting. |
 | `architecture/overview.md` | The systems, the client's journey, and the main data. |
+| `architecture/commands.md` | Admin commands: each admin action written once, for the screens and the assistant; how to write one and move a screen action onto it. |
 | `architecture/decisions/` | ADRs: one page per decision that is hard to undo. `0000-template.md` is the form. |
 | `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |
 | `quality/RELEASE_GATES.md` | The checks that must pass before a merge and before a deploy. |

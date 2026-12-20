@@ -10,6 +10,7 @@ import en from "@astryxdesign/core/locales/en.generated.js";
 import frFR from "@astryxdesign/core/locales/fr-FR.generated.js";
 import { interyaTheme } from "@/lib/admin/astryx/built/interya";
 import { Toaster } from "@/components/admin/ui/toast";
+import { SoundEffects } from "@/components/admin/SoundEffects";
 import { type AdminLang, langCookie } from "@/lib/admin/lang";
 import { LangContext, useAdminLang, useT } from "@/lib/admin/lang-context";
 import { saveLang } from "@/lib/admin/prefsActions";
@@ -73,7 +74,7 @@ export function AdminProviders({ mode, lang: firstLang, children }: { mode: Admi
       <Theme theme={interyaTheme} mode={theme}>
         <InternationalizationProvider locale={ASTRYX[lang].locale} messages={ASTRYX[lang].messages}>
           <LinkProvider component={Link}>
-            <LayerProvider>{children}<Toaster /></LayerProvider>
+            <LayerProvider>{children}<Toaster /><SoundEffects /></LayerProvider>
           </LinkProvider>
         </InternationalizationProvider>
       </Theme>
