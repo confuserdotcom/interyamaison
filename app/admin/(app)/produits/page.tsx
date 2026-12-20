@@ -134,7 +134,7 @@ function ProductRow({ r, writer, head, t }: { r: Row; writer: boolean; head?: st
     <div className="flex flex-col" data-product={r.slug}>
       {head && <h2 className="px-3 pt-4 pb-1 text-[0.8125rem] font-semibold text-[var(--color-text-secondary)]" data-catalogue-group>{head}</h2>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
-        <Link href={`/admin/produits/${r.slug}`} className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Link href={`/admin/produits/${r.slug}`} className="flex min-h-11 min-w-0 flex-1 basis-56 items-center gap-3 rounded-lg no-underline hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2">
           <span className="size-12 shrink-0 overflow-hidden rounded-[var(--radius-element)] bg-[var(--color-background-muted)]">
             {/* a 48 px thumbnail on a staff page: next/image would add a resize round trip for nothing */}
             {/* eslint-disable-next-line @next/next/no-img-element */}

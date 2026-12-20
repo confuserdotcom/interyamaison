@@ -20,7 +20,7 @@ const TEXT = {
 } as const;
 
 const iconLook =
-  "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-30 @min-[38rem]:size-9";
+  "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-30 @min-[38rem]:size-9";
 
 export type RowColumn = {
   /** shown once above the column when the table is wide; each cell keeps its own label for a narrow one */
@@ -38,11 +38,13 @@ type Row = { key: string };
  *
  * - Order: drag the handle, or focus it and press the up and down arrows; on a phone, two buttons.
  * - Enter goes to the same field of the next row, and adds a row after the last one.
- * - Removing asks nothing: a toast brings the row back, at its place.
+ * - Removing asks nothing: a toast brings the row back, at its place. A page that must ask first
+ *   (CON-311: photos name this choice) gets the row in `onRemoving`, and removes it when it is ready,
+ *   with what the undo must put back besides the row.
  *
  * The page owns the rows. `add` returns the new row's key, so the cursor lands in it.
  */
-export function RowTable<R extends Row>({ label, rows, onChange, columns, children, nameOf, add, addLabel, addSlot, min = 0, empty, name }: {
+export function RowTable<R extends Row>({ label, rows, onChange, columns, children, nameOf, add, addLabel, addSlot, min = 0, empty, name, onRemoving }: {
   /** what the list is, for a screen reader */
   label: string;
   rows: R[];
@@ -60,6 +62,11 @@ export function RowTable<R extends Row>({ label, rows, onChange, columns, childr
   empty?: ReactNode;
   /** data-row-table, for tests and the agent bridge */
   name: string;
+  /**
+   * Called before a row goes. Return true to take over: the row stays until `remove` is called;
+   * `undo`, if given, runs too when the toast's "Annuler" brings the row back.
+   */
+  onRemoving?: (row: R, remove: (also?: { undo: () => void }) => void) => boolean;
 }) {
   const t = TEXT[useKitLang()];
   const box = useRef<HTMLDivElement>(null);
@@ -92,12 +99,16 @@ export function RowTable<R extends Row>({ label, rows, onChange, columns, childr
   };
   const remove = (i: number) => {
     const row = rows[i], n = nameOf(row, i);
-    const near = rows[i + 1] ?? rows[i - 1];
-    want.current = { key: near && rows.length - 1 > min ? near.key : "", part: "remove" };
-    onChange(rows.filter((r) => r.key !== row.key));
-    toast(t.removed(n), {
-      action: { label: t.undo, onAction: () => { want.current = { key: row.key, part: "field" }; onChange((now) => (now.some((r) => r.key === row.key) ? now : [...now.slice(0, i), row, ...now.slice(i)])); } },
-    });
+    const go = (also?: { undo: () => void }) => {
+      const near = rows[i + 1] ?? rows[i - 1];
+      want.current = { key: near && rows.length - 1 > min ? near.key : "", part: "remove" };
+      onChange((now) => now.filter((r) => r.key !== row.key));
+      toast(t.removed(n), {
+        action: { label: t.undo, onAction: () => { want.current = { key: row.key, part: "field" }; onChange((now) => (now.some((r) => r.key === row.key) ? now : [...now.slice(0, i), row, ...now.slice(i)])); also?.undo(); } },
+      });
+    };
+    if (onRemoving?.(row, go)) return;
+    go();
   };
   const onEnter = (e: KeyboardEvent, i: number) => {
     const field = e.target;
@@ -227,7 +238,7 @@ export function MoneyInput({ value, onChange, plus, ...a }: {
 export function SwatchInput({ value, onChange, label, ...a }: { value: string; onChange: (v: string) => void; label: string; id?: string }) {
   const plain = /^#[0-9a-f]{6}$/i.test(value) ? value : "#cccccc"; // token-check: allow (a product's colour, not the page's)
   return (
-    <span className="relative inline-flex size-11 items-center justify-center rounded-full focus-within:outline-2 focus-within:outline-[var(--color-accent)] @min-[38rem]:size-9" title={label}>
+    <span className="relative inline-flex size-11 items-center justify-center rounded-full focus-within:outline-2 focus-within:outline-solid focus-within:outline-[var(--color-accent)] @min-[38rem]:size-9" title={label}>
       <span aria-hidden className={cn("size-7 rounded-full border shadow-[inset_0_0_0_2px_var(--color-background-card)]", value ? "border-[var(--color-border-emphasized)]" : "border-dashed border-[var(--color-border-emphasized)]")} style={value ? { background: value } : undefined} />
       <input {...a} type="color" aria-label={label} value={plain} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0" />
     </span>

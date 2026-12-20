@@ -133,7 +133,7 @@ export function ViewTable<T>({
                       type="button"
                       onClick={() => go({ sort: { key: c.sort!, dir: on && sort.dir === "asc" ? "desc" : "asc" } })}
                       className={cn(
-                        "-mx-1 inline-flex min-h-11 min-w-11 items-center gap-1 rounded-[var(--radius-element)] px-1 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9",
+                        "-mx-1 inline-flex min-h-11 min-w-11 items-center gap-1 rounded-[var(--radius-element)] px-1 hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9",
                         on && "text-[var(--color-text-primary)]",
                       )}
                       data-sort-key={c.sort}
@@ -202,7 +202,7 @@ export function ViewTable<T>({
                     <button
                       type="button"
                       onClick={() => setOpened((s) => new Set(s).add(sec.key))}
-                      className="inline-flex min-h-11 items-center rounded-[var(--radius-element)] px-1 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9"
+                      className="inline-flex min-h-11 items-center rounded-[var(--radius-element)] px-1 text-sm font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9"
                       data-view-more={sec.key}
                     >
                       {t.showMore(sec.rows.length - shown.length)}

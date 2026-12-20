@@ -20,6 +20,12 @@ export type Draft = Omit<ProductValues, "variants" | "finishes" | "options" | "m
   variants: SizeDraft[]; finishes: ChoiceDraft[]; options: GroupDraft[]; materials: PairDraft[]; rules: RuleDraft[]; images: ImageDraft[];
 };
 export type Change<R> = (next: R[] | ((now: R[]) => R[])) => void;
+/**
+ * Asked before a size, finish, option or option value goes (CON-311): `on` and `v` as photos name it
+ * (no `v`: the whole option). Returns true when photos name it and the page asks first; `remove`
+ * then takes the row away, and `also.undo` runs with the toast's "Annuler".
+ */
+export type Guard = (at: { on: string; v?: string; name: string }, remove: (also?: { undo: () => void }) => void) => boolean;
 /** the message under a field, by its path with the row's key: "variants.s0.price" */
 export type ErrorAt = (path: string) => string | undefined;
 

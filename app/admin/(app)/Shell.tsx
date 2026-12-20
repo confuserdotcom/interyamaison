@@ -164,7 +164,7 @@ function Section({
         aria-disabled={holdsHere || undefined}
         aria-controls={`nav-${group.key}`}
         title={holdsHere ? t.holdsHere : shown ? t.fold(title) : t.unfold(title)}
-        className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
+        className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
         data-section-toggle={group.key}
       >
         <span className="nav-ic"><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>

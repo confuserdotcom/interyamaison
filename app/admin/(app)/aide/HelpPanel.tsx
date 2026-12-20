@@ -51,7 +51,7 @@ export default function HelpPanel({ open, at, role, onClose }: { open: boolean; 
     <li key={a.id}>
       <button
         type="button" onClick={() => setId(a.id)}
-        className="flex min-h-12 w-full flex-col items-start gap-0.5 rounded-[var(--radius-element)] px-2 py-2 text-start hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+        className="flex min-h-12 w-full flex-col items-start gap-0.5 rounded-[var(--radius-element)] px-2 py-2 text-start hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)]"
         data-help-open={a.id}
       >
         <span className="text-sm font-medium">{a.title[lang]}</span>

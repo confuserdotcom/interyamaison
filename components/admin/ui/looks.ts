@@ -8,7 +8,7 @@ import { cn } from "@/lib/admin/cn";
  * 44 px high on phone, 36 px from md up (house rule: touch targets of 44 px or more on phone).
  */
 const button =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-element)] border px-4 text-sm font-medium whitespace-nowrap no-underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-[var(--radius-element)] border px-4 text-sm font-medium whitespace-nowrap no-underline outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9";
 
 /** the page's one main action */
 export const primaryLook = cn(button, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90");
@@ -18,7 +18,7 @@ export const quietLook = cn(button, "border-[var(--color-border)] bg-transparent
 
 /** a text, number or e-mail input; 16 px text on phone so iOS does not zoom in */
 export const fieldLook =
-  "min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm";
+  "min-h-11 w-full rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9 md:text-sm";
 
 /**
  * A filter chip: a <Link> that narrows a list, with `aria-current="page"` on the chosen one.
@@ -26,7 +26,7 @@ export const fieldLook =
  */
 export const chipLook = (on: boolean) =>
   cn(
-    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-9",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 md:min-h-9",
     on ? "border-[var(--color-border-emphasized)] bg-[var(--color-background-muted)] font-semibold" : "border-[var(--color-border)] hover:bg-[var(--color-overlay-hover)]",
   );
 

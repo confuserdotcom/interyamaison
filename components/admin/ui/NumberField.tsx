@@ -17,7 +17,7 @@ import { type KitLang, kitText } from "./strings";
 export const UNIT = { dh: "DH", dhPerM2: "DH/m²", dhPerM: "DH/m", percent: "%", days: "jours", hours: "h" } as const;
 
 const button =
-  "inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center text-[var(--color-icon-secondary)] outline-none select-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:min-w-9";
+  "inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center text-[var(--color-icon-secondary)] outline-none select-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9 md:min-w-9";
 
 /**
  * A number with a unit after it (DH, DH/m², %), step buttons and a label, hint and error.
@@ -112,7 +112,7 @@ export function NumberField({
         <NumberInputGroup
           className={cn(
             "inline-flex w-full max-w-64 items-stretch overflow-hidden rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-card)]",
-            "focus-within:outline-2 focus-within:outline-[var(--color-accent)]",
+            "focus-within:outline-2 focus-within:outline-solid focus-within:outline-[var(--color-accent)]",
             "data-[invalid]:border-[var(--color-border-error)]",
           )}
         >

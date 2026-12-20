@@ -30,10 +30,10 @@ export function Toaster({ lang: forcedLang }: { lang?: KitLang }) {
             <ToastTitle className="font-medium" />
             <ToastDescription className="text-[var(--color-text-secondary)]" />
           </div>
-          <ToastAction className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-element)] px-3 font-medium text-[var(--color-accent)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9" />
+          <ToastAction className="inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-element)] px-3 font-medium text-[var(--color-accent)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9" />
           <ToastClose
             aria-label={t.close}
-            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9 md:min-w-9"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] outline-none hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9 md:min-w-9"
           >
             <X aria-hidden size={16} />
           </ToastClose>

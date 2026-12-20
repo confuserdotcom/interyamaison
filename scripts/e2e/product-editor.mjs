@@ -1,4 +1,6 @@
 // CON-170: a product's sizes, finishes and options are edited as tables, and a price never changes unseen.
+// CON-311: removing a choice a photo shows asks first: keep the photo and pick again, or remove it too.
+// The coverage can be read by shot, and the whole page works by keyboard alone, with a visible cursor.
 // Against a local build with a local database:
 //   npm run e2e:product-editor   (or: npm run db:seed-users && node scripts/e2e/product-editor.mjs http://localhost:3112 1440 900)
 // On Lune (sizes, finishes, an option and a rule): no pipe text is left; a new price is not saved until
@@ -11,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
-import { checker, open } from "./browser.mjs";
+import { checker, open, sleep } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
@@ -207,11 +209,54 @@ try {
   if (covers) {
     await m.ev("document.querySelector('[data-coverage]').scrollIntoView({ block: 'start' })");
     await m.shot(`${shots}/con-170-coverage-${w}.png`);
+    // CON-311: the same coverage by shot, a column per shot
+    const looks = await m.ev("document.querySelectorAll('[data-coverage] li[data-look]').length");
+    await m.click("[data-coverage-view=shots]");
+    check(await m.wait("!!document.querySelector('[data-shot-grid]')", 3000), `${tag} coverage: "Par prise de vue" shows the grid`);
+    check(await m.ev("document.querySelectorAll('[data-shot-grid] tbody tr').length") === looks, `${tag} coverage: one line per look (${looks})`);
+    check(await m.ev("['packshot','angle','macro','room','profile','scale'].every((s) => document.querySelector(`[data-shot-grid] td[data-shot=${s}]`))"), `${tag} coverage: a column for each shot`);
+    check(await m.ev("!!document.querySelector('[data-shot-grid] td[data-cell=own] button img')"), `${tag} coverage: a look's own picture shows in its shot's column`);
+    check(await m.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} coverage: the grid scrolls in its own box, not the page`);
+    check(await m.ev("document.querySelector('[data-shot-grid]').tabIndex === 0"), `${tag} coverage: the keyboard can reach the grid to scroll it`);
+    await m.shot(`${shots}/con-311-shots-${w}.png`);
+    await m.click("[data-coverage-view=looks]");
+    check(await m.wait("!document.querySelector('[data-shot-grid]') && !!document.querySelector('[data-coverage] li[data-look]')", 3000), `${tag} coverage: and back to the list by look`);
   }
   await m.click("[data-product-save]");
   check(await m.wait("!document.querySelector('[data-product-save]')", 10000), `${tag} the picture saves`);
   const pasted = (await stored()).images.at(-1);
   check(same(pasted.shows, { finish: fin.id }) && pasted.alt.fr === before.name && pasted.w > 0, `${tag} it is stored with what it shows, by its code (${JSON.stringify(pasted)})`);
+  // CON-311: removing the finish this picture names asks first, and "Annuler" puts everything back
+  const finRow = `[...document.querySelectorAll('[data-row-table=finishes] [data-row]')].find((r) => r.querySelector('[data-choice-fr]')?.value === ${JSON.stringify(fin.label.fr)})`;
+  const finCount = before.finishes.length;
+  // the "Annuler" of this removal's own toast: older ones can still be in the list
+  const undoToast = `[...document.querySelectorAll('.adm-toasts button')].find((b) => b.textContent.trim() === 'Annuler' && b.parentElement?.closest(':has(> button)')?.textContent.includes(${JSON.stringify(`${fin.label.fr} : retiré`)}))`;
+  await m.ev(`${finRow}.querySelector('[data-row-remove]').click()`);
+  check(await m.wait("!!document.querySelector('[data-prune]')", 3000), `${tag} removing a finish a photo shows asks what to do with the photo`);
+  // the dialog rises into place in 150 ms: a click before it settles lands where it was
+  await sleep(400);
+  check(await m.ev(`document.querySelectorAll('[data-row-table=finishes] [data-row]').length`) === finCount, `${tag} and the finish is still there while it asks`);
+  check(await m.ev("document.querySelector('[data-prune-keep]').checked"), `${tag} keeping the photo is the choice made first`);
+  await m.click("[data-prune-confirm]");
+  check(await m.wait(`document.querySelectorAll('[data-row-table=finishes] [data-row]').length === ${finCount - 1}`, 3000), `${tag} kept: the finish goes`);
+  check(await m.ev(`document.querySelectorAll('[data-photo]').length`) === pics.length + 1, `${tag} kept: the photo stays`);
+  check(await m.ev(`document.querySelector('${last} [data-pair-v]').value`) === "", `${tag} kept: the photo asks again what it shows`);
+  // the first photo that showed it (Lune has others than the one pasted above)
+  check(await m.wait("document.activeElement === [...document.querySelectorAll('[data-photo] [data-pair-v]')].find((x) => x.value === '')", 3000), `${tag} kept: and the cursor is on the first photo to tell again`);
+  await m.ev(`${undoToast}?.click()`);
+  check(await m.wait(`document.querySelectorAll('[data-row-table=finishes] [data-row]').length === ${finCount} && !!document.querySelector('${last} [data-pair-v]').value`, 3000), `${tag} kept: "Annuler" brings back the finish and what the photo showed`);
+  // every photo that shows this finish goes with it, not only the one pasted above
+  const named = await m.ev(`(() => { const k = ${finRow}.dataset.row; return [...document.querySelectorAll('[data-photo]')].filter((p) => [...p.querySelectorAll('[data-pair-v]')].some((x) => x.value === k)).length; })()`);
+  await m.ev(`${finRow}.querySelector('[data-row-remove]').click()`);
+  await m.wait("!!document.querySelector('[data-prune]')", 3000);
+  await sleep(400);
+  await m.click("[data-prune-drop]");
+  await m.click("[data-prune-confirm]");
+  check(await m.wait(`document.querySelectorAll('[data-row-table=finishes] [data-row]').length === ${finCount - 1} && document.querySelectorAll('[data-photo]').length === ${pics.length + 1 - named}`, 3000), `${tag} removed too: the finish and its ${named} photos go`);
+  await m.ev(`${undoToast}?.click()`);
+  check(await m.wait(`document.querySelectorAll('[data-row-table=finishes] [data-row]').length === ${finCount} && document.querySelectorAll('[data-photo]').length === ${pics.length + 1} && document.querySelector('${last} img')?.src.includes('e2e=1')`, 3000), `${tag} removed too: "Annuler" brings both back, the photo in its place`);
+  check(await m.wait("!document.querySelector('[data-product-save]')", 3000), `${tag} and nothing is left to save`);
+
   // moved up: the cursor stays on the arrow; then put back with "Annuler"
   await m.click(`${last} [data-photo-up]`);
   check(await m.wait(`document.querySelector('[data-photo]:nth-last-of-type(2) img')?.src.includes('e2e=1')`, 3000), `${tag} a picture moves up`);
@@ -232,6 +277,35 @@ try {
   await m.ev("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Rester').click()");
   await m.ev("document.querySelector('[data-product-reset]').click()");
   await screen("after edits");
+
+  // CON-311: the whole page by keyboard alone. From the top, Tab reaches every control in turn, each one
+  // shows where the cursor is, and the cursor is never lost on the page itself, down to the last control.
+  // a fresh load: Tab would otherwise go on from the last control used, not from the top
+  await m.go(`${base}/admin/produits/${lune.slug}`);
+  await m.wait("!!document.querySelector('[data-row-table=sizes]')", 15000);
+  // every control that Tab should reach, in page order, marked so it can be told apart later
+  const tabbable = await m.ev(`[...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')]
+    .filter((e) => e.tabIndex >= 0 && !e.disabled && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[inert]')
+      && !e.closest('details:not([open]) > :not(summary)'))
+    .map((e, i) => { e.dataset.kb = i; return e.outerHTML.slice(0, 80); })`);
+  const walk = [];
+  for (let i = 0; i < tabbable.length + 5; i++) {
+    await m.key("Tab");
+    const at = await m.ev(`(() => { const e = document.activeElement; if (!e || e === document.body) return null;
+      const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+      return { kb: e.dataset.kb, id: e.outerHTML.slice(0, 80), seen: r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight,
+        ring: (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none',
+        where: e.closest('[data-row-table=sizes]') ? 'sizes' : e.closest('[data-row-table=finishes]') ? 'finishes' : e.closest('[data-photo]') ? 'photos' : e.closest('[data-coverage-view], [data-coverage]') ? 'coverage' : '' }; })()`);
+    if (!at || (walk.length && at.id === walk[0].id)) break;
+    walk.push(at);
+  }
+  const missed = tabbable.filter((_, i) => !walk.some((x) => x.kb === String(i)));
+  check(!missed.length, `${tag} keyboard: Tab goes through the page without losing the cursor (${walk.length} stops, ${tabbable.length} controls${missed.length ? `; missed: ${missed.slice(0, 6).join(" | ")}; stopped after: ${walk.at(-1)?.id}` : ""})`);
+  const unseen = walk.filter((x) => !x.seen), ringless = walk.filter((x) => !x.ring);
+  check(!unseen.length, `${tag} keyboard: each control is scrolled into view when reached${unseen.length ? ` (${unseen.map((x) => x.id).join(" | ")})` : ""}`);
+  check(!ringless.length, `${tag} keyboard: each control shows the cursor${ringless.length ? ` (${ringless.length + ": " + ringless.slice(0, 5).map((x) => x.id).join(" | ")})` : ""}`);
+  const reached = new Set(walk.map((x) => x.where));
+  check(["sizes", "finishes", "photos", "coverage"].every((k) => reached.has(k)), `${tag} keyboard: sizes, finishes, photos and coverage are all reached (${[...reached].filter(Boolean).join(", ")})`);
 
   // in English
   await m.ev("document.cookie = 'adm-lang=en; path=/'");
