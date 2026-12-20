@@ -345,6 +345,21 @@ current one.
   proportions, and so the eye height, did not change. `lib/mannequin.test.ts` holds its height,
   breadth, facing and triangle count.
 
+- **Closed (CON-27, 2026-12-20).** What P5 asked for, and where it stands:
+  - Mitred joints: a hairline at each corner of an oak or walnut frame built from straight lengths
+    (rectangle, square, arch, hexagon, octagon), from the inside corner to the outside one on the
+    bisector (`lib/mitre.ts`, tested). Curved frames (oval, sun, organic) are cut in one piece and
+    have none. The grain already follows each side (`mouldingUV`).
+  - Silvering at the bevel: a 1.2 mm grey metal ring at the chamfer's outer edge.
+  - Already built: the green glass edge, the real stand-off with its shadow gap and the rail it hangs
+    on (CON-217), the neon's tubes, acrylic plate, stand-offs and cable to the floor, the mannequin
+    (CON-219).
+  - Dropped on purpose: brass edge wear. The atelier delivers new pieces, so worn brass would show
+    the client something they will not get; the scanned brushed finish already gives the metal its
+    unevenness.
+  - Glass types: only those the atelier sells (clear, bronze, smoked). Antique glass needs the owner
+    first and is not offered.
+
 ### P6. "Photo HD": near-photographic still
 - Add `three-gpu-pathtracer`, loaded only on click. `components/studio/pathTrace.ts` renders the
   current shot progressively, with a progress bar and a cancel button. The mirror glass is swapped
