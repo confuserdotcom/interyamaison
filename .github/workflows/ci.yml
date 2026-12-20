@@ -136,6 +136,8 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
             echo "SUPABASE_SERVICE_ROLE_KEY=$service"
             echo "SITE_URL=http://localhost:3112"
+            # links the app makes (client follow-up, payment) must open this build, not the live site (CON-358)
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3112"
             # made-up CMI keys and CMI's test gateway, so the card Pay button is drawn and pressed
             # (CON-213). Not a secret: the e2e stops the post in the page, nothing reaches CMI.
             echo "CMI_CLIENT_ID=600000000"
