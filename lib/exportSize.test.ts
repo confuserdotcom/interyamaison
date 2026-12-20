@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXPORT_MAX, EXPORT_MIN, exportName, exportSize, jitter } from "./exportSize";
+import { EXPORT_BUDGET_MS, EXPORT_MAX, EXPORT_MIN, JITTER_FRAMES, anotherFrame, exportName, exportSize, jitter } from "./exportSize";
 
 describe("exportSize", () => {
   it("draws the desktop view at 2.5 times, keeping its shape", () => {
@@ -41,4 +41,26 @@ describe("jitter", () => {
 
 it("names the file after the mirror", () => {
   expect(exportName("arch", 80, 160)).toBe("interya-arch-80x160.jpg");
+});
+
+describe("anotherFrame (CON-307)", () => {
+  it("draws all the frames on a quick card", () => {
+    // 60 ms a drawing: 8 frames in under half a second
+    let done = 1;
+    while (anotherFrame(done, done * 60)) done++;
+    expect(done).toBe(JITTER_FRAMES);
+  });
+  it("stops at one frame when a drawing takes longer than the budget (3D drawn in software)", () => {
+    expect(anotherFrame(1, 5400)).toBe(false);
+  });
+  it("draws as many as fit in the budget, at least one", () => {
+    // 1.5 s a drawing in a 4 s budget: a second fits (3 s), a third would not (4.5 s)
+    expect(anotherFrame(1, 1500)).toBe(true);
+    expect(anotherFrame(2, 3000)).toBe(false);
+    expect(EXPORT_BUDGET_MS).toBe(4000);
+  });
+  it("never more than the frames asked for", () => {
+    expect(anotherFrame(JITTER_FRAMES, 10)).toBe(false);
+    expect(anotherFrame(1, 0, 1)).toBe(false);
+  });
 });
