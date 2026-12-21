@@ -4,7 +4,7 @@
 /** the home page; *word* marks the one italic word of a heading */
 const fr = {
   hero: {
-    lines: ["Miroirs,", "néons, bois,", "faits à *Oujda*."],
+    lines: ["Miroirs,", "néons, bois,", "faits à Oujda."],
     p: "On fabrique chaque pièce dans notre atelier d’Oujda, et c’est la même équipe qui vient la poser chez vous.",
     fact: (from: string) => [`Dès ${from}`, "livré partout au Maroc", "posé à Oujda"],
     shop: "Voir le catalogue",
@@ -13,7 +13,7 @@ const fr = {
   families: { h2: "Ce qu’on fabrique", from: (p: string) => `dès ${p}`, all: "Tout le catalogue" },
   wall: {
     eyebrow: "Studio 3D",
-    h2: "Du mur à la *pièce*",
+    h2: "Du mur à la pièce",
     steps: [
       ["Choisissez.", "Une forme, une taille, une finition. Le prix suit chaque choix."],
       ["Voyez-la chez vous.", "La pièce à sa vraie taille sur votre mur, cotes comprises."],
@@ -31,7 +31,7 @@ const fr = {
     cta: "Envoyer ma photo",
   },
   atelier: {
-    h2: "Fait à la *main*, à Oujda",
+    h2: "Fait à la main, à Oujda",
     p: "Pas de sous-traitant entre vous et nous : ceux qui découpent votre miroir sont ceux qui viennent le poser. Si quelque chose ne va pas, c’est nous qui revenons.",
     facts: (g: number, h: number, r: number) => [[`${g} ans`, "de garantie atelier, LED comprises"], [`${h} h`, "pour vous rappeler après chaque commande"], [`${r} jours`, "pour changer d’avis après la livraison"]] as [string, string][],
     more: "Découvrir l’atelier",
@@ -43,7 +43,7 @@ export type HomeWords = typeof fr;
 
 const en: HomeWords = {
   hero: {
-    lines: ["Mirrors,", "neon, wood,", "made in *Oujda*."],
+    lines: ["Mirrors,", "neon, wood,", "made in Oujda."],
     p: "We make every piece in our Oujda atelier, and the same team comes to hang it in your home.",
     fact: (from: string) => [`From ${from}`, "delivered across Morocco", "hung in Oujda"],
     shop: "Browse the shop",
@@ -52,7 +52,7 @@ const en: HomeWords = {
   families: { h2: "What we make", from: (p: string) => `from ${p}`, all: "The whole shop" },
   wall: {
     eyebrow: "3D studio",
-    h2: "From wall to *piece*",
+    h2: "From wall to piece",
     steps: [
       ["Choose.", "A shape, a size, a finish. The price follows every choice."],
       ["See it at home.", "The piece at its real size on your wall, with its measurements."],
@@ -70,7 +70,7 @@ const en: HomeWords = {
     cta: "Send my photo",
   },
   atelier: {
-    h2: "Made by *hand*, in Oujda",
+    h2: "Made by hand, in Oujda",
     p: "No subcontractor between you and us: the people who cut your mirror are the ones who come to hang it. If something is wrong, we are the ones who come back.",
     facts: (g: number, h: number, r: number) => [[`${g} years`, "atelier guarantee, LEDs included"], [`${h} h`, "to call you back after every order"], [`${r} days`, "to change your mind after delivery"]],
     more: "Discover the atelier",

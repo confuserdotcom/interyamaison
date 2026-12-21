@@ -98,7 +98,7 @@ export default async function Page({ params }: Props) {
         <Gallery images={p.images} lang={lang} opening={opening} studio={studioQuery(p, opening.size, opening.finish, 1, opening.choices)} />
         <div className="product-info">
           <header className="product-head">
-            <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} />
+            <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} signature />
             <p className="product-kind">{p.kind[lang]}{p.collection ? `, ${p.collection[lang]}` : ""}</p>
           </header>
           <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} />

@@ -6,7 +6,8 @@
 // On every page: no script error, no sideways scrolling, exactly one h1, a
 // lang attribute, every picture has alt text (empty is fine for decoration),
 // every form field and button has a name, no duplicate ids, and every
-// same-page anchor (#x) has a target. Then every internal address linked from
+// same-page anchor (#x) has a target, at most one neon line and no uppercase
+// title (CON-372). Then every internal address linked from
 // any page must answer 200.
 import { checker, open, sleep } from "./browser.mjs";
 
@@ -48,6 +49,9 @@ const audit = `(() => {
     stuck: [...document.querySelectorAll(".pic img:not([data-in])")].filter((i) => i.complete && i.naturalWidth > 0).map((i) => i.src.split("/").pop()).slice(0, 5),
     unnamedFields: [...document.querySelectorAll("input:not([type=hidden]),select,textarea")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     unnamedButtons: [...document.querySelectorAll("button,[role=button]")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
+    // CON-372: the neon line is the page's signature, once at most; page and section titles are in sentence case
+    neon: document.querySelectorAll(".neon-line").length,
+    shouting: [...document.querySelectorAll("main h1, main h2")].filter((e) => visible(e) && getComputedStyle(e).textTransform === "uppercase").map((e) => e.textContent.trim().slice(0, 40)).slice(0, 5),
     dupIds, anchors, links, anchorsElsewhere,
   };
 })()`;
@@ -84,6 +88,8 @@ for (const p of paths) {
   if (r.stuck.length) problems.push(`loaded photo still hidden: ${r.stuck.join(", ")}`);
   if (r.unnamedFields.length) problems.push(`field without a name: ${r.unnamedFields.join(" | ")}`);
   if (r.unnamedButtons.length) problems.push(`button without a name: ${r.unnamedButtons.join(" | ")}`);
+  if (r.neon > 1) problems.push(`${r.neon} neon lines (the signature is once per page)`);
+  if (r.shouting.length) problems.push(`uppercase title: ${r.shouting.join(" | ")}`);
   if (r.dupIds.length) problems.push(`duplicate ids: ${r.dupIds.join(", ")}`);
   if (r.anchors.length) problems.push(`#anchors with no target: ${[...new Set(r.anchors)].join(", ")}`);
   const errs = b.errors.filter((e) => !/Download the React DevTools/.test(e));
