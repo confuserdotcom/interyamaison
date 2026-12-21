@@ -83,6 +83,8 @@ export const checkoutSchema = z.object({
   code: z.string().trim().max(24).optional(),
   /** a hidden field people never fill; bots do */
   website: z.string().max(0).optional(),
+  /** one per attempt, made by the checkout: the same attempt sent twice is stored once (CON-393) */
+  key: z.string().uuid().optional(),
 });
 export type Checkout = z.infer<typeof checkoutSchema>;
 
