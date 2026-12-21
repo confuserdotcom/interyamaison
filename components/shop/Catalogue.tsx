@@ -44,7 +44,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
         </span>
         <span className="cat-hero-scrim" aria-hidden="true" />
         <div className="wrap cat-hero-in">
-          <Title as="h1" lines={[here ? here.name[lang] : t.shop.title]} eyebrow={here ? t.shop.title : "Interya"} tone="light" />
+          <Title as="h1" lines={[here ? here.name[lang] : t.shop.title]} eyebrow={here ? t.shop.title : "Interya"} tone="light" signature />
           <p className="lede">{here ? here.line[lang] : t.shop.lede}</p>
         </div>
       </header>

@@ -37,13 +37,16 @@ body {
 h1, h2, h3, .h1, .h2 { font-family: var(--font-display), Georgia, serif; font-weight: 500; color: var(--ink); text-wrap: balance; }
 h1, .h1 { font-size: clamp(2.75rem, 7vw, 5.5rem); line-height: 1; letter-spacing: -0.01em; }
 h2, .h2 { font-size: clamp(2rem, 4.4vw, 3.75rem); line-height: 1.04; letter-spacing: -0.005em; }
-/* the one marked word of a heading: brass, upright (no italic file is loaded) */
-:is(h1, h2, h3, .h1, .h2) em { font-style: normal; color: var(--brass); }
+/* emphasis inside a heading stays upright and in the heading's colour: no italic file is loaded, and
+   brass is kept for prices and the main action (CON-372) */
+:is(h1, h2, h3, .h1, .h2) em { font-style: normal; }
 
-/* ---- <Title>: eyebrow, uppercase display title in masked lines, the neon tube line ---- */
+/* ---- <Title>: eyebrow, display title in sentence case in masked lines; the neon tube line on the page's signature title only ---- */
 .title { margin: 0; }
 .title .tag { display: block; margin: 0 0 clamp(14px, 1.4vw, 20px); }
-.title-h { margin: 0; text-transform: uppercase; letter-spacing: 0.02em; }
+.title-h { margin: 0; letter-spacing: -0.01em; }
+/* a section title reads as editorial, a step under the page's h1 (CON-372) */
+h2.title-h { font-size: clamp(1.875rem, 3.4vw, 3rem); line-height: 1.08; }
 .t-line { display: block; overflow: hidden; padding-block: 0.14em 0.06em; margin-block: -0.14em -0.06em; }
 .t-line > span { display: block; }
 .neon-line { display: block; width: clamp(96px, 12vw, 168px); height: 6px; margin-top: clamp(18px, 1.8vw, 26px); overflow: visible; color: var(--brass); }
