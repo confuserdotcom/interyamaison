@@ -59,6 +59,12 @@ html.js [data-reveal="lines"] .t-line > span { transform: translateY(105%); tran
 html.js [data-reveal="lines"].is-in .t-line > span { transform: none; }
 html.js [data-reveal="lines"] .neon-line path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-3) var(--ease-out-expo) 0.25s; }
 html.js [data-reveal="lines"].is-in .neon-line path { stroke-dashoffset: 0; animation: tube-on 1.4s steps(1, end) 0.9s both; }
+/* inside the site the page's heading arrives with the page fade, whole: no rise, no draw, the tube
+   already lit (CON-367). html[data-nav] is set by PageFade after the first page change. */
+html.js[data-nav] [data-reveal="lines"]:has(h1), html.js[data-nav] [data-reveal="lines"].is-in:has(h1) { clip-path: none; transition: none; }
+html.js[data-nav] [data-reveal="lines"]:has(h1) .t-line > span { transform: none; transition: none; }
+html.js[data-nav] [data-reveal="lines"]:has(h1) .neon-line path, html.js[data-nav] [data-reveal="lines"].is-in:has(h1) .neon-line path { stroke-dashoffset: 0; transition: none; animation: none; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow) 60%, transparent)); }
+html[data-nav] .enter-line > span { transform: none; animation: none; }
 @keyframes tube-on {
   0% { filter: none; } 8% { filter: drop-shadow(0 0 4px var(--glow)); } 14% { filter: none; }
   22% { filter: drop-shadow(0 0 5px var(--glow)); } 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow) 60%, transparent)); }

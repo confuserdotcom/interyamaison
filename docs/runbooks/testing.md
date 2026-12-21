@@ -180,3 +180,15 @@ process.exit(done() ? 1 : 0);
 ```
 
 A bare `done();` prints "N FAILED" but exits 0, so CI stays green on a failure. An open websocket or timer can also keep the script running after its last check. `lib/e2e/exitRule.test.ts` runs inside `npm run check` and fails if any script forgets this (CON-59).
+
+## How a page arrives (the arrival film)
+
+`scripts/perf/arrival.mjs` clicks into a page the way a visitor does, films it, and prints when each part became final: the fade, the main photo, the first row of product photos, the title and its label, layout shift, and the number of visual steps. The routes are atelier → catalogue, home → a category, and a card → its product. Each runs at 1440 and 390, as is and with a 4× slower CPU on 4G. Frames and a contact sheet (needs ffmpeg) go to `scripts/perf/out/arrival/`.
+
+```sh
+node scripts/perf/arrival.mjs                                        # against a build on :3112
+node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app  # the live site
+node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue
+```
+
+Compare against the baseline in `docs/perf/2026-12-21-arrival-baseline.md`. The times are for before/after comparisons: headless Chrome paints on the CPU, so a real phone is the acceptance check (CON-363).
