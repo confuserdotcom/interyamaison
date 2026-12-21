@@ -41,6 +41,8 @@ const audit = `(() => {
     h1: document.querySelectorAll("h1").length,
     overflow: document.documentElement.scrollWidth - innerWidth,
     noAlt: [...document.querySelectorAll("img:not([alt])")].map((i) => i.src.split("/").pop()).slice(0, 5),
+    // CON-370: on a phone, a catalogue page shows a full row of pieces (photo, name, price) on its first screen
+    fold: innerWidth <= 600 && document.querySelector(".cat-hero") && document.querySelector(".cgrid .pcard") && scrollY === 0 ? Math.round(document.querySelector(".cgrid .pcard").getBoundingClientRect().bottom - innerHeight) : null,
     unnamedFields: [...document.querySelectorAll("input:not([type=hidden]),select,textarea")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     unnamedButtons: [...document.querySelectorAll("button,[role=button]")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     dupIds, anchors, links, anchorsElsewhere,
@@ -74,6 +76,7 @@ for (const p of paths) {
   if (r.h1 !== 1) problems.push(`${r.h1} h1`);
   if (r.overflow > 1) problems.push(`scrolls sideways by ${r.overflow}px`);
   if (r.noAlt.length) problems.push(`img without alt: ${r.noAlt.join(", ")}`);
+  if (r.fold > 0) problems.push(`the first row of pieces ends ${r.fold}px below the first screen`);
   if (r.unnamedFields.length) problems.push(`field without a name: ${r.unnamedFields.join(" | ")}`);
   if (r.unnamedButtons.length) problems.push(`button without a name: ${r.unnamedButtons.join(" | ")}`);
   if (r.dupIds.length) problems.push(`duplicate ids: ${r.dupIds.join(", ")}`);

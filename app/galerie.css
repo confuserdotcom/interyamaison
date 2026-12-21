@@ -711,6 +711,12 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .cat-hero-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(42 32 26 / 0.25) 0%, rgb(42 32 26 / 0.35) 45%, rgb(42 32 26 / 0.82) 100%); }
 .cat-hero-in { position: relative; width: 100%; display: grid; gap: 16px; padding-top: 120px; padding-bottom: clamp(32px, 5vw, 64px); }
 .cat-hero .lede { margin: 0; max-width: 52ch; color: color-mix(in srgb, var(--tadelakt) 86%, transparent); }
+/* on a phone the opening is only as tall as its words, so a full row of pieces (photo, name, price)
+   is on the first screen: a shop's first screen shows products (CON-370) */
+@media (max-width: 600px) {
+  .cat-hero { min-height: 0; }
+  .cat-hero-in { gap: 12px; padding-top: 56px; padding-bottom: 24px; }
+}
 /* tabs and filters stay at hand while the grid scrolls; under the header, which hides on the way down */
 .cat-bar { position: sticky; top: 0; z-index: 20; background: var(--bg); transition: top var(--dur-1) var(--ease-out-expo); }
 .cat-bar .cat-tabs { margin-top: 0; }
