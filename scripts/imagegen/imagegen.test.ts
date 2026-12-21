@@ -452,6 +452,16 @@ describe("the ComfyUI page workflow (ui.mjs)", () => {
     expect(byType("TextGenerate")).toHaveLength(0);
   });
 
+  it("sizes the product without its cutout's empty border, as the batch trims it", () => {
+    const [trimId] = Object.entries(graph).find(([, n]) => n.class_type === "InteryaTrimToProduct")!;
+    const load = graph[graph[trimId].inputs.image[0]];
+    expect(load._meta.title).toMatch(/^Product/);
+    // the scaled product and its mask both come from the trimmed picture
+    const scaled = nodes.find((n) => n._meta.title === "Product at its width")!;
+    expect(scaled.inputs.image).toEqual([trimId, 0]);
+    expect(nodes.find((n) => n._meta.title === "Mask as picture")!.inputs.mask).toEqual([trimId, 1]);
+  });
+
   it("puts the product's own pixels back last, on the model's picture", () => {
     const save = byType("SaveImage")[0];
     const final = graph[save.inputs.images[0]];

@@ -53,13 +53,15 @@ export function placeWorkflow(upsamplerSystem) {
 
   // 3. placing, automatic: the room at the catalogue frame, the product scaled, cut and placed
   const roomFit = add("Room at 4:5", "ImageScale", { image: o(room), upscale_method: "lanczos", width: W, height: H, crop: "center" }, 2, 0);
-  const prodScaled = add("Product at its width", "ImageScale", { image: o(product), upscale_method: "lanczos", width: o(width), height: 0, crop: "disabled" }, 2, 1);
-  const size = add("Product size", "GetImageSize", { image: o(prodScaled) }, 2, 2);
-  const alpha = add("Transparency (a JPG: the whole picture)", "InvertMask", { mask: o(product, 1) }, 2, 3);
-  const bgModel = add("Background remover", "LoadBackgroundRemovalModel", { bg_removal_name: CUTOUT_MODEL }, 2, 4);
-  const bgMask = add("Remove background", "RemoveBackground", { bg_removal_model: o(bgModel), image: o(product), resolution: 1024 }, 2, 5);
-  const pick = add("Which cut", "ComfySwitchNode", { switch: o(auto), on_true: o(bgMask), on_false: o(alpha) }, 2, 6);
-  const maskImg = add("Mask as picture", "MaskToImage", { mask: o(pick) }, 2, 7);
+  const alpha = add("Transparency (a JPG: the whole picture)", "InvertMask", { mask: o(product, 1) }, 2, 1);
+  const bgModel = add("Background remover", "LoadBackgroundRemovalModel", { bg_removal_name: CUTOUT_MODEL }, 2, 2);
+  const bgMask = add("Remove background", "RemoveBackground", { bg_removal_model: o(bgModel), image: o(product), resolution: 1024 }, 2, 3);
+  const pick = add("Which cut", "ComfySwitchNode", { switch: o(auto), on_true: o(bgMask), on_false: o(alpha) }, 2, 4);
+  // the width you type is the product's, not its cutout's empty border: as the batch trims
+  const trim = add("Trim to the product", "InteryaTrimToProduct", { image: o(product), mask: o(pick), threshold: 10 / 255 }, 2, 5);
+  const prodScaled = add("Product at its width", "ImageScale", { image: o(trim, 0), upscale_method: "lanczos", width: o(width), height: 0, crop: "disabled" }, 2, 6);
+  const size = add("Product size", "GetImageSize", { image: o(prodScaled) }, 2, 6.5);
+  const maskImg = add("Mask as picture", "MaskToImage", { mask: o(trim, 1) }, 2, 7);
   const maskFit = add("Mask at the product's size", "ImageScale", { image: o(maskImg), upscale_method: "bilinear", width: o(size, 0), height: o(size, 1), crop: "disabled" }, 2, 8);
   const mask = add("Product mask", "ImageToMask", { image: o(maskFit), channel: "red" }, 2, 9);
   const comp = add("Product on the wall", "ImageCompositeMasked", { destination: o(roomFit), source: o(prodScaled), x: o(x), y: o(y), resize_source: false, mask: o(mask) }, 2, 10);
@@ -130,6 +132,11 @@ async function main() {
   const comfy = comfyClient();
   const ready = await comfy.ready();
   if (!ready.ok) throw new Error(`start C:\\ai\\start-comfy.bat first (${ready.why})`);
+  // the workflow uses the extension's node: ComfyUI loads it only when it starts
+  installExtension();
+  if (!(await comfy.json("/object_info/InteryaTrimToProduct"))?.InteryaTrimToProduct) {
+    throw new Error("the Interya extension is installed now: restart ComfyUI (close its window, run C:\\ai\\start-comfy.bat), then run this again");
+  }
   const ctx = await GRAPHS["flux3-klein"].prepare(comfy.json);
   const { graph, at } = placeWorkflow(ctx.upsamplerSystem);
 
@@ -210,10 +217,9 @@ async function main() {
     b.close?.();
   }
 
-  installExtension();
   console.log(`saved "${WORKFLOW_NAME}" in ComfyUI's workflows (checked: it queues the graph built here)
 picture of it: C:\\ai\\interya-workflow.png
-restart ComfyUI once (close its window, run C:\\ai\\start-comfy.bat): it then opens on this workflow`);
+ComfyUI opens on this workflow from now on`);
 }
 
 /** every node of `want` is in `got` with the same class and the same inputs */

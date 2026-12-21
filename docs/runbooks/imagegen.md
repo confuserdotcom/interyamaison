@@ -75,10 +75,10 @@ npm run imagegen -- cutout --in photo.jpg --mask mask.png --out product.png     
 `C:\ai\start-comfy.bat` opens ComfyUI in your browser on the workflow **Interya - Place a product**: boxes and wires you can see and change.
 
 1. **Room photo** and **Product** (a PNG cutout, or a photo cropped tightly to it): *choose file to upload*.
-2. **Where and how big**: the product's width, left edge and top edge, in pixels of the 912 × 1136 result.
+2. **Where and how big**: the product's width, left edge and top edge, in pixels of the 912 × 1136 result. The width is the product's own: the empty border a cutout keeps is trimmed first, as the batch does (the node *Trim to the product*, from the Interya extension).
 3. **Run**. About 35 s. **Run** again for another version (the seed changes each time).
 
-The result pane shows what the model was given, what it drew, and the result with the product's own pixels put back, saved in `C:\ai\ComfyUI_windows_portable\ComfyUI\output\interya`. Same model, settings and instruction as the batch. Two groups on the right, *Placing* and *FLUX 3 Klein*, are the machinery, folded: open a box to look inside.
+The result pane shows what the model was given, what it drew, and the result with the product's own pixels put back, saved in `C:\ai\ComfyUI_windows_portable\ComfyUI\output\interya`. Same model, settings and instruction as the batch: on 21 December 2026 the same shot made from the page and from the batch differed inside the product by 1.9 of 255 (resizing), and the page took about 29 s. Two groups on the right, *Placing* and *FLUX 3 Klein*, are the machinery, folded: open a box to look inside.
 
 It opens only on an empty canvas or ComfyUI's own example: a workflow you have open stays open. It is saved by `npm run imagegen:ui` (with ComfyUI running), which also checks that the saved workflow runs exactly what the code builds. Run it again after a ComfyUI update. To start ComfyUI without opening the browser (for the batch only): `C:\ai\start-comfy.bat --disable-auto-launch`.
 
