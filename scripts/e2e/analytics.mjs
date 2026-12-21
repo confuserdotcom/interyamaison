@@ -5,7 +5,8 @@
 //   node scripts/e2e/analytics.mjs http://localhost:3187 390 844 http://localhost:3199
 // A visitor arrives from Instagram, opens the configurator, changes the glass and the size,
 // opens the request form: each step reaches PostHog with no cookie, no stored id, no design
-// in the address, and a private link sends nothing. The manager's dashboard then shows the
+// in the address, and a private link sends nothing. On a product, "Ajouter" and "Commander" are
+// counted (CON-376). The manager's dashboard then shows the
 // site's funnel, its sources and pages, and exports them.
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
@@ -53,11 +54,39 @@ const size = await named("configurator_size");
 check(size.length === 1 && typeof size[0].properties.band === "string", `${tag} configurator: one size event once it rests (${JSON.stringify(size.map((e) => e.properties))})`);
 check(new Set((await events()).map((e) => e.distinct_id)).size === 1, `${tag} configurator: the page keeps one id for its own events`);
 
-const cta = await v.ev(`(() => { const b = [...document.querySelectorAll('button.btn-big[type=submit]')].find((e) => e.offsetParent); if (!b) return null; b.setAttribute('data-e2e-cta', ''); return b.textContent; })()`);
+// the request fields open from their own button; "Commander cette pièce" orders instead (CON-21)
+const cta = await v.ev(`(() => { const b = [...document.querySelectorAll('button.quote-open')].find((e) => e.offsetParent); if (!b) return null; b.setAttribute('data-e2e-cta', ''); return b.textContent; })()`);
 check(!!cta, `${tag} configurator: the request button is there (${cta})`);
 await v.click("[data-e2e-cta]", { block: "end" });
 await sleep(800);
 check((await named("configurator_quote_open")).length === 1, `${tag} configurator: opening the request form is counted`);
+
+// ---- the product page: "Ajouter" then "Commander", counted for the redesign proof (CON-376)
+await fetch(`${ph}/events`, { method: "DELETE" });
+await v.go(`${base}/fr/produit/miroir-organique-laiton`);
+await sleep(1500);
+await v.click(".buy-add", { block: "center" });
+await sleep(300);
+await v.click(".buy-now", { block: "center" });
+await v.wait("location.pathname === '/fr/commande'", 8000);
+await sleep(500);
+const adds = await named("add_to_cart");
+check(adds.length === 1 && adds[0].properties.via === "add" && adds[0].properties.slug === "miroir-organique-laiton" && adds[0].properties.value > 0,
+  `${tag} product: "Ajouter" is counted once, as via add (${JSON.stringify(adds.map((e) => e.properties))})`);
+const buys = await named("buy_now");
+check(buys.length === 1 && buys[0].properties.slug === "miroir-organique-laiton", `${tag} product: "Commander" is counted, though the piece was already in the cart (${buys.length})`);
+await fetch(`${ph}/events`, { method: "DELETE" });
+await v.go(`${base}/fr/produit/miroir-organique-laiton`);
+await sleep(1500);
+await v.click(".buy-now", { block: "center" });
+await v.wait("location.pathname === '/fr/commande'", 8000);
+await sleep(500);
+const direct = await named("add_to_cart");
+check(direct.length === 1 && direct[0].properties.via === "buy_now" && (await named("buy_now")).length === 1, `${tag} product: "Commander" alone counts one add, via buy_now (${JSON.stringify(direct.map((e) => e.properties))})`);
+await v.ev("localStorage.clear(); true");
+await fetch(`${ph}/events`, { method: "DELETE" });
+await v.go(`${base}/fr/configurateur`);
+await sleep(1200);
 
 // ---- a new page load is a new id; another page from the site is not a new visit
 await v.go(`${base}/fr`);
