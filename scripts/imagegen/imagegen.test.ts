@@ -114,7 +114,7 @@ describe("comfyBackend", () => {
 
   it("uploads, queues the Qwen graph at the aspect's size, waits and downloads", async () => {
     const { f, seen } = fakeComfy((n) => (n < 2 ? undefined : { status: { completed: true }, outputs: { save: { images: [{ filename: "o.png", subfolder: "imagegen", type: "output" }] } } }));
-    const b = comfyBackend({ fetchImpl: f });
+    const b = comfyBackend({ fetchImpl: f, model: "qwen-edit-2511" });
     expect(await b.ready()).toEqual({ ok: true });
     const pic = await b.edit({ ...ask, refs: [await realPng()], seed: 42 });
     expect(Array.from(pic.bytes)).toEqual([7, 7]);
@@ -128,12 +128,18 @@ describe("comfyBackend", () => {
 
   it("turns a failed graph into a retryable error with ComfyUI's reason", async () => {
     const { f } = fakeComfy(() => ({ status: { status_str: "error", messages: [["execution_error", { node_type: "KSampler", exception_message: "CUDA out of memory" }]] } }));
-    await expect(comfyBackend({ fetchImpl: f }).edit({ ...ask, refs: [await realPng()] })).rejects.toMatchObject({ retry: true, message: expect.stringContaining("CUDA out of memory") });
+    await expect(comfyBackend({ fetchImpl: f, model: "qwen-edit-2511" }).edit({ ...ask, refs: [await realPng()] })).rejects.toMatchObject({ retry: true, message: expect.stringContaining("CUDA out of memory") });
   });
 
   it("is not ready when ComfyUI does not answer", async () => {
     const f = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
     expect(await comfyBackend({ fetchImpl: f }).ready()).toMatchObject({ ok: false, why: expect.stringContaining("not reachable") });
+  });
+
+  it("FLUX 3 Klein is the default local model (ADR 0033), Qwen the other", () => {
+    expect(settings({}).localModel).toBe("flux3-klein");
+    expect(comfyBackend().model).toMatch(/FLUX 3/);
+    expect(comfyBackend({ model: "qwen-edit-2511" }).model).toMatch(/Qwen/);
   });
 
   it("refuses an unknown local model at start, not at the first picture", () => {

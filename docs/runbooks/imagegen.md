@@ -16,12 +16,14 @@ Catalogue pictures made on this laptop's GPU, for free. The laptop is a develope
 npm run imagegen:install
 ```
 
-This puts ComfyUI portable, the Qwen-Image-Edit-2511 model files and the BiRefNet cutout model (MIT) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
+This puts ComfyUI portable, the FLUX 3 Image Klein model files (the default, see below for its token) and the BiRefNet cutout model (MIT) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
 
-Optional, the second model (FLUX 3 Image Klein):
+FLUX 3 Image Klein is gated, so install it once with a token. It is the default because it made 13 of 14 catalogue pictures usable on our first shoot, against 10 of 14 for Qwen (ADR 0033):
 1. On huggingface.co, sign in with your own account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
 2. Settings › Access Tokens › create a "Read" token.
-3. Save the token in Notepad as `C:\ai\hf_token.txt` (or set `HF_TOKEN`), then `npm run imagegen:install -- --set flux3-klein`.
+3. Save the token in Notepad as `C:\ai\hf_token.txt` (or set `HF_TOKEN`), then `npm run imagegen:install`.
+
+The other model, Qwen-Image-Edit-2511 (Apache-2.0, no token, a little faster, warmer colours, reframes more often): `npm run imagegen:install -- --set qwen-edit-2511`, then `IMAGEGEN_LOCAL_MODEL=qwen-edit-2511` for a run.
 
 ## Run
 
@@ -101,7 +103,9 @@ The shoot list is a JSON file kept on this laptop, never in the repo. Paths are 
 - **Mirrors, measured on our first shoot:** LED mirrors (Lune, Capsule) work with `"lock": "edge"`, and the glass then reflects each room. A thin-framed mirror (Sable) does not: the models draw a second frame inside the real one. Lock it whole (`"cut": "outline"`, `"lock": "whole"`), which keeps the real reflection from its photo.
 - The batch is **local only**: it never calls a cloud provider, whatever `.env.local` says.
 
-It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` (look before using) and `report.csv`. Nothing is uploaded. Kept pictures go through the catalogue's photo pipeline (`docs/catalogue/RENDERS.md`). They are AI-made, so say so wherever the licence of the model used asks it (FLUX: always; Qwen: no obligation).
+It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` (look before using) and `report.csv`. Nothing is uploaded. Kept pictures go through the catalogue's photo pipeline (`docs/catalogue/RENDERS.md`) with `source: "ai"`: the shop then labels them as illustrations in the gallery and as AI-generated in the footer, which FLUX's licence requires (reviewed, and marked as AI-made).
+
+To judge a shoot, or two models on the same list, by eye: `npm run imagegen:review -- C:\ai\shoots\december flux qwen` opens a page with each shot side by side.
 
 Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
 
@@ -112,7 +116,7 @@ Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` w
 | `IMAGEGEN_BACKEND` | `auto` | `auto` = GPU then Gemini; `local` = GPU only; `gemini` = cloud only |
 | `GEMINI_API_KEY` | – | turns the cloud fallback on. Off by default: leave it unset to make every picture on this GPU |
 | `GEMINI_IMAGE_MODEL` | `gemini-nano-banana-2.1` | the cloud model |
-| `IMAGEGEN_LOCAL_MODEL` | `qwen-edit-2511` | the local graph (`scripts/imagegen/graphs.mjs`) |
+| `IMAGEGEN_LOCAL_MODEL` | `flux3-klein` | the local graph (`scripts/imagegen/graphs.mjs`); `qwen-edit-2511` is the other |
 | `IMAGEGEN_LOCAL_TIMEOUT_MS` | `300000` | give up on the GPU after this, then fall back |
 | `COMFY_URL` | `http://127.0.0.1:8188` | where ComfyUI listens |
 | `IMAGEGEN_HOST`, `IMAGEGEN_PORT` | `127.0.0.1`, `8790` | where the service listens; any address other than this computer requires `IMAGEGEN_TOKEN` |

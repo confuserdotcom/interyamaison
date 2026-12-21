@@ -104,7 +104,7 @@ export function comfyClient(o = {}) {
  * @returns {import("./engine.mjs").Backend}
  */
 export function comfyBackend(o = {}) {
-  const modelId = o.model ?? "qwen-edit-2511";
+  const modelId = o.model ?? "flux3-klein";
   const graph = GRAPHS[modelId];
   if (!graph) throw new GenError("local", `unknown local model "${modelId}" (known: ${Object.keys(GRAPHS).join(", ")})`);
   const c = comfyClient(o);

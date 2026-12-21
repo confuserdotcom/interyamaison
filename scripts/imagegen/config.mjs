@@ -2,7 +2,7 @@
  * Settings, from the environment only (npm scripts load .env.local when it exists):
  *
  *   COMFY_URL              local ComfyUI, default http://127.0.0.1:8188
- *   IMAGEGEN_LOCAL_MODEL   local graph, default qwen-edit-2511 (see graphs.mjs)
+ *   IMAGEGEN_LOCAL_MODEL   local graph, default flux3-klein; qwen-edit-2511 is the other (graphs.mjs, ADR 0033)
  *   IMAGEGEN_BACKEND       auto (local, then Gemini), local or gemini. Default auto
  *   IMAGEGEN_LOCAL_TIMEOUT_MS  give up on the local GPU after this, default 300000
  *   GEMINI_API_KEY         turns the cloud fallback on; GEMINI_IMAGE_MODEL picks its model
@@ -22,7 +22,7 @@ export function settings(env = process.env) {
   return {
     mode,
     comfyUrl: env.COMFY_URL || "http://127.0.0.1:8188",
-    localModel: env.IMAGEGEN_LOCAL_MODEL || "qwen-edit-2511",
+    localModel: env.IMAGEGEN_LOCAL_MODEL || "flux3-klein",
     localTimeoutMs: Number(env.IMAGEGEN_LOCAL_TIMEOUT_MS) || 300_000,
     geminiKey: env.GEMINI_API_KEY?.trim() || "",
     geminiModel: env.GEMINI_IMAGE_MODEL?.trim() || "",
