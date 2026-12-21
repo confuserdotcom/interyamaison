@@ -2420,6 +2420,9 @@ isOneToOne: false
 "steps_for":
 { Args: { "p_design": Json }; Returns: (Database["public"]['Enums']["step_kind"])[]
                            },
+"request_rate":
+{ Args: { "p_ip_hash"?: string }; Returns: undefined
+                           },
 "submit_request":
 { Args: { "p": Json }; Returns: {
               "duplicate_of": string,"id": string,"number": string,"spam": boolean

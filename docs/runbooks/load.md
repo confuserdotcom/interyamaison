@@ -86,7 +86,7 @@ address no longer hold each other back; a script that drops its cookie is held b
 | --- | --- | --- | --- |
 | Orders | 5 an hour per browser, 30 per address | 300 an hour | `20261231000051_forms_rate_per_device.sql` (CON-100, CON-211, CON-394) |
 | Call-back and lead forms | 10 an hour per browser, 60 per address | 2,000 an hour | same |
-| Quote requests | 5 an hour | — | `20261209000001_pro_requests.sql`, `20261229000002_design_versions.sql` |
+| Quote requests | 5 an hour per browser, 30 per address | 500 an hour | `submit_request` (browser), `20261231000061_request_rate_per_device.sql` (address, site; CON-402) |
 | Saved designs | 30 an hour | 2,000 an hour | `20261215000002_designs.sql` |
 | Advisor | 40 an hour | 1,000 an hour | `app/api/assistant/route.ts` (CON-205) |
 | Photo advice (`/api/vision`) | 15 an hour | 200 an hour | `app/api/vision/route.ts` |

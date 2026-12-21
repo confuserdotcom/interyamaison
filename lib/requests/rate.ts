@@ -35,3 +35,12 @@ export async function overLimit(fn: "order_rate" | "lead_rate", forwarded: strin
   if (error && error.message !== "rate_limited") console.error(`[${fn}] check failed, refusing:`, error.message);
   return rateVerdict(error) === "limited";
 }
+
+/**
+ * CON-402: the key submit_request counts its 5 requests an hour on. The browser's own key once the
+ * database checks the address separately (request_rate); the address itself on a database that
+ * can't yet, as before.
+ */
+export function requestLimitKey(gate: "ok" | "absent", addr: string | null, device: string): string | null {
+  return gate === "ok" ? `dev:${device}` : addr;
+}

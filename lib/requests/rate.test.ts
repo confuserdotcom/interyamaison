@@ -7,7 +7,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (n: string) => (jar.has(n) ? { value: jar.get(n)! } : undefined), set: (n: string, v: string) => jar.set(n, v) }),
 }));
 
-import { overLimit, rateVerdict } from "./rate";
+import { overLimit, rateVerdict, requestLimitKey } from "./rate";
 
 describe("rateVerdict (CON-211)", () => {
   it("lets a clean answer through", () => expect(rateVerdict(null)).toBe("allowed"));
@@ -64,5 +64,15 @@ describe("overLimit", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await overLimit("lead_rate", null)).toBe(true);
     log.mockRestore();
+  });
+});
+
+describe("requestLimitKey (CON-402)", () => {
+  it("counts the browser once the database checks the address on its own", () => {
+    expect(requestLimitKey("ok", "addr", "dev1")).toBe("dev:dev1");
+  });
+  it("keeps the address on a database without request_rate", () => {
+    expect(requestLimitKey("absent", "addr", "dev1")).toBe("addr");
+    expect(requestLimitKey("absent", null, "dev1")).toBeNull();
   });
 });
