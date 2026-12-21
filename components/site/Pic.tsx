@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
+import { preload } from "react-dom";
 import { skipOptimizer } from "@/lib/imageSrc";
 import COLOURS from "@/lib/photoColours.json";
 
@@ -30,7 +31,7 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, r
       data-reveal={reveal ? "" : undefined}
       data-ripple={ripple ? "" : undefined}
     >
-      <Image
+      {priority ? <MainImg src={src} alt={alt} w={w} h={h} sizes={sizes} /> : <Image
         src={src}
         alt={alt}
         width={w}
@@ -41,7 +42,21 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, r
         fetchPriority={priority ? "high" : undefined}
         // SVG and hosts outside next.config remotePatterns (Admin accepts any https URL) bypass the optimizer
         unoptimized={skipOptimizer(src)}
-      />
+      />}
     </span>
   );
+}
+
+/**
+ * The page's main photo, as a plain <img> with next/image's sizes and formats. next/image always
+ * attaches an onLoad handler, and React only holds a page change for images without one: with a
+ * plain <img>, React waits for this photo before swapping pages (up to about 800 ms when it expects
+ * it soon, 50 ms when it does not), so the fade shows it instead of an empty banner (CON-364).
+ * preload() keeps the high-priority preload in the head on a first load, as next/image's `preload` did.
+ */
+function MainImg({ src, alt, w, h, sizes }: { src: string; alt: string; w: number; h: number; sizes: string }) {
+  const { props } = getImageProps({ src, alt, width: w, height: h, sizes, quality: 78, loading: "eager", fetchPriority: "high", unoptimized: skipOptimizer(src) });
+  preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: "high" });
+  // eslint-disable-next-line @next/next/no-img-element -- next/image's props, without its onLoad (see above)
+  return <img {...props} alt={alt} />;
 }
