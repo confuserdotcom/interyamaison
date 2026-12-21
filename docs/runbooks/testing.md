@@ -169,6 +169,7 @@ metrics line per page. The redesign spec uses it for before and after.
 - **Vitest:** it prints "expected … received …" and the test's name. Read the test first: it says what should happen.
 - **e2e:** the script prints the step that failed and the page address. Most also save screenshots into `shots/` (not in git). Open the page yourself at that size to see it.
 - **"connect ECONNREFUSED 127.0.0.1:3112":** the build is not running. Start it (see above).
+- **"Chrome not found":** the tests look in the usual places on a Mac, Windows and Linux. Elsewhere, set `CHROME=/path/to/chrome`.
 - **Database tests fail on login or "rate limit":** run `npm run db:seed-users`, which also clears the shared rate limit.
 - **Budget fails:** a room set got too heavy. See `assets.md`.
 
