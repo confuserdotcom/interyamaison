@@ -15,6 +15,7 @@ The live database ("Interya") has every migration in `main`, up to `202612310000
 ## Next, in order
 
 0. Launch and handover to the client: follow `runbooks/launch.md` (CON-324). Feature freeze until the client signs off.
+   After launch, the plan for smoothness, design, speed and load is `plans/2026-12-20-premium-fast-real.md` (six Linear projects, CON-363 to CON-393).
 1. Finish what is in review before starting new work: CON-53 (room files, PR #283).
 2. Prove the 2026-12-16 admin merges on `main`: CON-226 (the two checks that fail on Windows), then CON-232 (rerun the browser checks left open by CON-173 to CON-182).
 3. Admin enterprise redesign, one slice per PR (spec `specs/2026-12-15-admin-ux-review.md`, CON-180). Slices 1 and 2 (CON-181, CON-182) are merged. Next: CON-183 (request and order pages), which CON-185 and CON-186 wait on; CON-184 (quote editor) and CON-187 (dashboard) can go in parallel.
