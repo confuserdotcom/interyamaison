@@ -125,6 +125,12 @@ async function doctor(s) {
         if (!have.includes(n.inputs[f[0]])) missing.push(`file ${f[1]}/${n.inputs[f[0]]}`);
       }
     }
+    // a model that is not the one in use, and only lacks its files, is simply not installed
+    const optional = id !== s.localModel && missing.every((m) => m.startsWith("file "));
+    if (optional && missing.length) {
+      console.log(`${id.padEnd(16)} not installed (optional: npm run imagegen:install -- --set ${id})`);
+      continue;
+    }
     console.log(`${id.padEnd(16)} ${missing.length ? `MISSING ${missing.join(", ")}` : "ready"}`);
     bad += missing.length;
   }
@@ -133,6 +139,8 @@ async function doctor(s) {
   if (!(await get("/models/background_removal")).includes(CUTOUT_MODEL)) cut.push(`file background_removal/${CUTOUT_MODEL}`);
   console.log(`${"cutout".padEnd(16)} ${cut.length ? `MISSING ${cut.join(", ")}` : "ready"}`);
   bad += cut.length;
+  const wf = await fetch(`${s.comfyUrl}/api/userdata/${encodeURIComponent("workflows/Interya - Place a product.json")}`);
+  console.log(`${"page workflow".padEnd(16)} ${wf.ok ? "ready" : "not saved yet: npm run imagegen:ui"}`);
   process.exitCode = bad ? 1 : 0;
 }
 

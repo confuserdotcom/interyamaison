@@ -51,7 +51,11 @@ jobs:
           for i in $(seq 1 30); do curl -sf $U/fr >/dev/null && break; sleep 1; done
           node scripts/e2e/lanes.mjs \
             "node scripts/e2e/pages.mjs $U 1440 900
-             node scripts/e2e/studio-phone.mjs $U" \
+             node scripts/e2e/studio-phone.mjs $U
+             node scripts/e2e/favourites.mjs $U 390 844 fr
+             node scripts/e2e/favourites.mjs $U 1440 900 en
+             node scripts/e2e/openings.mjs $U 390 844 fr
+             node scripts/e2e/openings.mjs $U 1440 900 en" \
             "node scripts/e2e/seo.mjs $U
              node scripts/e2e/catalogue-filters.mjs $U 1440 900
              node scripts/e2e/catalogue-filters.mjs $U 390 844

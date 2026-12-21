@@ -1,6 +1,6 @@
 # Local image studio (a developer's laptop)
 
-Catalogue pictures made on this laptop's GPU, for free. The laptop is a developer's own, not the atelier's: nothing in the site or the admin can send it work, and pictures are made only when its owner runs these commands (ADR 0033). The code is in `scripts/imagegen/`.
+Catalogue pictures made on this laptop's GPU, for free. The laptop is a developer's own, not the atelier's: nothing in the site or the admin can send it work, and pictures are made only when its owner runs these commands (ADR 0034). The code is in `scripts/imagegen/`.
 
 ```
  CLI / bench / batch (run by this laptop's owner)
@@ -18,7 +18,7 @@ npm run imagegen:install
 
 This puts ComfyUI portable, the FLUX 3 Image Klein model files (the default, see below for its token) and the BiRefNet cutout model (MIT) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
 
-FLUX 3 Image Klein is gated, so install it once with a token. It is the default because it made 13 of 14 catalogue pictures usable on our first shoot, against 10 of 14 for Qwen (ADR 0033):
+FLUX 3 Image Klein is gated, so install it once with a token. It is the default because it made 13 of 14 catalogue pictures usable on our first shoot, against 10 of 14 for Qwen (ADR 0034):
 1. On huggingface.co, sign in with your own account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
 2. Settings › Access Tokens › create a "Read" token.
 3. Save the token in Notepad as `C:\ai\hf_token.txt` (or set `HF_TOKEN`), then `npm run imagegen:install`.
@@ -30,7 +30,7 @@ The other model, Qwen-Image-Edit-2511 (Apache-2.0, no token, a little faster, wa
 Two windows:
 
 ```sh
-C:\ai\start-comfy.bat          # the GPU side; first picture loads the model (slow), then it stays warm
+C:\ai\start-comfy.bat          # the GPU side, and its page in your browser; the first picture loads the model
 npm run imagegen:serve         # the service on http://127.0.0.1:8790
 ```
 
@@ -69,6 +69,18 @@ npm run imagegen -- cutout --in medina-tight.jpg --shape rect --out medina.png  
 npm run imagegen -- cutout --in sable.jpg --fill hull --out sable.png              # organic mirror: remover, filled to its outline
 npm run imagegen -- cutout --in photo.jpg --mask mask.png --out product.png       # anything else: a hand-made mask, white = product
 ```
+
+## In ComfyUI's page: see it and control it
+
+`C:\ai\start-comfy.bat` opens ComfyUI in your browser on the workflow **Interya - Place a product**: boxes and wires you can see and change.
+
+1. **Room photo** and **Product** (a PNG cutout, or a photo cropped tightly to it): *choose file to upload*.
+2. **Where and how big**: the product's width, left edge and top edge, in pixels of the 912 × 1136 result. The width is the product's own: the empty border a cutout keeps is trimmed first, as the batch does (the node *Trim to the product*, from the Interya extension).
+3. **Run**. About 35 s. **Run** again for another version (the seed changes each time).
+
+The result pane shows what the model was given, what it drew, and the result with the product's own pixels put back, saved in `C:\ai\ComfyUI_windows_portable\ComfyUI\output\interya`. Same model, settings and instruction as the batch: on 21 December 2026 the same shot made from the page and from the batch differed inside the product by 1.9 of 255 (resizing), and the page took about 29 s. Two groups on the right, *Placing* and *FLUX 3 Klein*, are the machinery, folded: open a box to look inside.
+
+It opens only on an empty canvas or ComfyUI's own example: a workflow you have open stays open. It is saved by `npm run imagegen:ui` (with ComfyUI running), which also checks that the saved workflow runs exactly what the code builds. Run it again after a ComfyUI update. To start ComfyUI without opening the browser (for the batch only): `C:\ai\start-comfy.bat --disable-auto-launch`.
 
 ## Catalogue pictures in one command
 

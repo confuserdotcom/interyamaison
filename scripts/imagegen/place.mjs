@@ -50,15 +50,7 @@ export async function place(ask, backends) {
   // what the model studies: the whole product when the lock is only part of it (a mirror's frame)
   const productOnWhite = await sharp(ask.look?.bytes ?? cut).flatten({ background: "#ffffff" }).png().toBuffer();
 
-  const what = ask.what?.trim() || "product";
-  const prompt = [
-    `The first picture shows a ${what} placed in a room. Make it look like a real photograph of the ${what} hanging in this room.`,
-    `Keep the ${what} exactly as it is: same shape, size, position, colours, materials and details.`,
-    "The second picture shows the product as photographed elsewhere: take only its shape, materials and colours from it, never its background or what its surfaces reflect there; anything shiny reflects this room.",
-    "Add only what a camera would see: a soft, realistic contact shadow on the wall, the room's light falling on it, matching colour temperature, matching grain and focus.",
-    "Change nothing else in the room.",
-    ask.prompt?.trim() ?? "",
-  ].filter(Boolean).join(" ");
+  const prompt = placePrompt(ask.what, ask.prompt);
 
   const r = await generate({ prompt, refs: [{ bytes: comp, mime: "image/png" }, { bytes: productOnWhite, mime: "image/png" }], aspect, seed: ask.seed }, backends);
 
@@ -68,6 +60,24 @@ export async function place(ask, backends) {
   const drift = await driftOf(comp, raw, lock);
   const final = await sharp(raw).composite([{ input: lock }]).png().toBuffer();
   return { ...r, picture: { bytes: new Uint8Array(final), mime: "image/png" }, raw: new Uint8Array(raw), comp: new Uint8Array(comp), drift, driftWarn: drift > DRIFT_WARN };
+}
+
+/**
+ * The instruction sent with a placement: the same words from the batch and from the ComfyUI
+ * workflow (ui.mjs), so both make the same kind of picture.
+ * @param {string} [what] what the product is, e.g. "round backlit LED mirror"
+ * @param {string} [extra] anything to add, about light or mood
+ */
+export function placePrompt(what, extra) {
+  const w = what?.trim() || "product";
+  return [
+    `The first picture shows a ${w} placed in a room. Make it look like a real photograph of the ${w} hanging in this room.`,
+    `Keep the ${w} exactly as it is: same shape, size, position, colours, materials and details.`,
+    "The second picture shows the product as photographed elsewhere: take only its shape, materials and colours from it, never its background or what its surfaces reflect there; anything shiny reflects this room.",
+    "Add only what a camera would see: a soft, realistic contact shadow on the wall, the room's light falling on it, matching colour temperature, matching grain and focus.",
+    "Change nothing else in the room.",
+    extra?.trim() ?? "",
+  ].filter(Boolean).join(" ");
 }
 
 /**

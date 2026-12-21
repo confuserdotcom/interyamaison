@@ -3,7 +3,7 @@
  * nothing touches the system Python) and one or more model sets from models.json.
  *
  *   node scripts/imagegen/install.mjs                       ComfyUI + the default sets (flux3-klein, cutout); FLUX is gated: HF_TOKEN
- *   node scripts/imagegen/install.mjs --set qwen-edit-2511  the other model (Apache-2.0, no token): ADR 0033
+ *   node scripts/imagegen/install.mjs --set qwen-edit-2511  the other model (Apache-2.0, no token): ADR 0034
  *   node scripts/imagegen/install.mjs --from C:\ai\dl       adopt files already downloaded there
  *   node scripts/imagegen/install.mjs --home D:\ai          install somewhere else (default C:\ai)
  *
@@ -45,7 +45,7 @@ const token = process.env.HF_TOKEN?.trim() || (existsSync(tokenFile) ? readFileS
 await installComfy();
 for (const name of o.sets) await installSet(name);
 writeStart();
-console.log(`\nDone. Start the GPU side with:  ${join(o.home, "start-comfy.bat")}\nthen the service with:          npm run imagegen:serve`);
+console.log(`\nDone. Start ComfyUI with:  ${join(o.home, "start-comfy.bat")}\nthen, once, save its Interya workflow:  npm run imagegen:ui`);
 
 async function installComfy() {
   if (existsSync(join(portable, "ComfyUI", "main.py"))) return console.log(`ComfyUI already in ${portable}`);
@@ -127,6 +127,8 @@ async function download(url, file, auth) {
 /**
  * The start script. Flags, each measured or needed on this laptop:
  * --listen 127.0.0.1   this computer only; the imagegen service is the only door
+ * (no --disable-auto-launch: ComfyUI opens the browser on the Interya workflow, ui.mjs; add it
+ *  when starting for the batch only: start-comfy.bat --disable-auto-launch)
  * --fast fp8_matrix_mult   the RTX 4000 Ada multiplies FP8 in hardware (see bench)
  * --reserve-vram 0.8   leaves the screen and the browser their share of the 12 GB
  * --preview-method none   no live previews: nobody watches, and they cost time
@@ -136,7 +138,7 @@ function writeStart() {
     "@echo off",
     "rem written by scripts/imagegen/install.mjs: run it again rather than editing this file",
     `cd /d "${portable}"`,
-    ".\\python_embeded\\python.exe -s ComfyUI\\main.py --windows-standalone-build --listen 127.0.0.1 --port 8188 --disable-auto-launch --preview-method none --reserve-vram 0.8 --fast fp8_matrix_mult %*",
+    ".\\python_embeded\\python.exe -s ComfyUI\\main.py --windows-standalone-build --listen 127.0.0.1 --port 8188 --preview-method none --reserve-vram 0.8 --fast fp8_matrix_mult %*",
     "",
   ].join("\r\n");
   writeFileSync(join(o.home, "start-comfy.bat"), bat);

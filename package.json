@@ -52,6 +52,7 @@
     "imagegen:install": "node scripts/imagegen/install.mjs",
     "imagegen:serve": "node --env-file-if-exists=.env.local scripts/imagegen/server.mjs",
     "imagegen:batch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/imagegen/batch.mjs",
+    "imagegen:ui": "node scripts/imagegen/ui.mjs",
     "imagegen:review": "node scripts/imagegen/review.mjs",
     "imagegen:bench": "node --env-file-if-exists=.env.local scripts/imagegen/bench.mjs",
     "gen:caps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-caps.mts",
