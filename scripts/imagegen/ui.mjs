@@ -17,17 +17,22 @@ import { comfyClient } from "./comfy.mjs";
 import { CUTOUT_MODEL } from "./cutout.mjs";
 import { SIZES } from "./engine.mjs";
 import { FLUX_STEPS, FLUX_UPSAMPLE, GRAPHS } from "./graphs.mjs";
-import { placePrompt } from "./place.mjs";
+import sharp from "sharp";
+import { layerOnWall, placePrompt } from "./place.mjs";
+import { quadFor } from "./sizing.mjs";
 
 export const WORKFLOW_NAME = "Interya - Place a product";
+export const WALL_WORKFLOW_NAME = "Interya - Place on an angled wall";
 const [W, H] = SIZES["4:5"];
 
 /**
  * The graph, in ComfyUI's API format, with numeric ids (the page keeps them), and where each
  * node goes on the canvas: [group, row].
  * @param {string} upsamplerSystem  BFL's instructions for the prompt upsampler (read from ComfyUI)
+ * @param {{ wall?: boolean }} [o]  wall: the piece goes on a wall seen at an angle, described by
+ *   the line the wall page gives (wallpick.mjs), at its true width in cm (as the batch's "wall")
  */
-export function placeWorkflow(upsamplerSystem) {
+export function placeWorkflow(upsamplerSystem, { wall = false } = {}) {
   /** @type {Record<string, { class_type: string, inputs: Record<string, any>, _meta: { title: string } }>} */
   const g = {};
   /** @type {Record<string, [number, number]>} */
@@ -44,10 +49,12 @@ export function placeWorkflow(upsamplerSystem) {
   // 1. your pictures
   const room = add("Room photo", "LoadImage", { image: "example.png" }, 0, 0);
   const product = add("Product: a PNG cutout, or a tight crop of it", "LoadImage", { image: "example.png" }, 0, 1);
-  // 2. where and how big (pixels on the 912 x 1136 picture)
-  const width = add("Product width (px)", "PrimitiveInt", { value: 300 }, 1, 0);
-  const x = add("Left edge (px)", "PrimitiveInt", { value: Math.round((W - 300) / 2) }, 1, 1);
-  const y = add("Top edge (px)", "PrimitiveInt", { value: 110 }, 1, 2);
+  // 2. where and how big: pixels on the 912 x 1136 picture, or the wall page's line and cm
+  const width = wall ? null : add("Product width (px)", "PrimitiveInt", { value: 300 }, 1, 0);
+  const x = wall ? null : add("Left edge (px)", "PrimitiveInt", { value: Math.round((W - 300) / 2) }, 1, 1);
+  const y = wall ? null : add("Top edge (px)", "PrimitiveInt", { value: 110 }, 1, 2);
+  const wallLine = wall ? add("The wall (paste the line the wall page gives)", "PrimitiveStringMultiline", { value: "" }, 1, 0) : null;
+  const widthCm = wall ? add("Product width (cm)", "PrimitiveFloat", { value: 60 }, 1, 1) : null;
   const auto = add("Remove the product's background automatically (off: use its transparency)", "PrimitiveBoolean", { value: false }, 1, 3);
   const text = add("Instruction (say what the product is)", "PrimitiveStringMultiline", { value: placePrompt("product") }, 1, 4);
 
@@ -59,14 +66,26 @@ export function placeWorkflow(upsamplerSystem) {
   const pick = add("Which cut", "ComfySwitchNode", { switch: o(auto), on_true: o(bgMask), on_false: o(alpha) }, 2, 4);
   // the width you type is the product's, not its cutout's empty border: as the batch trims
   const trim = add("Trim to the product", "InteryaTrimToProduct", { image: o(product), mask: o(pick), threshold: 10 / 255 }, 2, 5);
-  const prodScaled = add("Product at its width", "ImageScale", { image: o(trim, 0), upscale_method: "lanczos", width: o(width), height: 0, crop: "disabled" }, 2, 6);
-  const size = add("Product size", "GetImageSize", { image: o(prodScaled) }, 2, 6.5);
-  const maskImg = add("Mask as picture", "MaskToImage", { mask: o(trim, 1) }, 2, 7);
-  const maskFit = add("Mask at the product's size", "ImageScale", { image: o(maskImg), upscale_method: "bilinear", width: o(size, 0), height: o(size, 1), crop: "disabled" }, 2, 8);
-  const mask = add("Product mask", "ImageToMask", { image: o(maskFit), channel: "red" }, 2, 9);
-  const comp = add("Product on the wall", "ImageCompositeMasked", { destination: o(roomFit), source: o(prodScaled), x: o(x), y: o(y), resize_source: false, mask: o(mask) }, 2, 10);
-  const white = add("White card", "EmptyImage", { width: o(size, 0), height: o(size, 1), batch_size: 1, color: 0xffffff }, 2, 11);
-  const look = add("Product alone, on white", "ImageCompositeMasked", { destination: o(white), source: o(prodScaled), x: 0, y: 0, resize_source: false, mask: o(mask) }, 2, 12);
+  /** the product as placed: its picture, mask and top-left on the canvas */
+  let placed;
+  if (wall) {
+    // bent onto the wall, true to size, on a transparent canvas the picture's size (as the batch)
+    const bent = add("Product on the angled wall", "InteryaOnWall", { image: o(trim, 0), mask: o(trim, 1), room: o(room), wall: o(wallLine), width_cm: o(widthCm), width: W, height: H }, 2, 6);
+    placed = { source: o(bent, 0), mask: o(bent, 1), x: 0, y: 0 };
+  } else {
+    const prodScaled = add("Product at its width", "ImageScale", { image: o(trim, 0), upscale_method: "lanczos", width: o(width), height: 0, crop: "disabled" }, 2, 6);
+    const size = add("Product size", "GetImageSize", { image: o(prodScaled) }, 2, 6.5);
+    const maskImg = add("Mask as picture", "MaskToImage", { mask: o(trim, 1) }, 2, 7);
+    const maskFit = add("Mask at the product's size", "ImageScale", { image: o(maskImg), upscale_method: "bilinear", width: o(size, 0), height: o(size, 1), crop: "disabled" }, 2, 8);
+    const mask = add("Product mask", "ImageToMask", { image: o(maskFit), channel: "red" }, 2, 9);
+    placed = { source: o(prodScaled), mask: o(mask), x: o(x), y: o(y) };
+  }
+  const comp = add("Product on the wall", "ImageCompositeMasked", { destination: o(roomFit), ...placed, resize_source: false }, 2, 10);
+  // what the model studies: the product alone on white, flat even on an angled wall (as the batch)
+  const lookSrc = wall ? { source: o(trim, 0), mask: o(trim, 1) } : { source: placed.source, mask: placed.mask };
+  const lookSize = add("Product size", "GetImageSize", { image: lookSrc.source }, 2, 10.7);
+  const white = add("White card", "EmptyImage", { width: o(lookSize, 0), height: o(lookSize, 1), batch_size: 1, color: 0xffffff }, 2, 11);
+  const look = add("Product alone, on white", "ImageCompositeMasked", { destination: o(white), ...lookSrc, x: 0, y: 0, resize_source: false }, 2, 12);
 
   // 4. FLUX 3 Klein, automatic: as the batch's graph (graphs.mjs), the same settings
   const unet = add("FLUX 3 Klein", "UNETLoader", { unet_name: "flux3-image-klein-int8-convrot.safetensors", weight_dtype: "default" }, 3, 0);
@@ -96,11 +115,11 @@ export function placeWorkflow(upsamplerSystem) {
 
   // 5. the result: the model's picture, then the product's own pixels put back on top
   const raw = add("What the model drew", "ImageScale", { image: o(decode), upscale_method: "lanczos", width: W, height: H, crop: "disabled" }, 4, 0);
-  const shrink = add("Mask edge, pulled in 1 px", "GrowMask", { mask: o(mask), expand: -1, tapered_corners: true }, 4, 1);
+  const shrink = add("Mask edge, pulled in 1 px", "GrowMask", { mask: placed.mask, expand: -1, tapered_corners: true }, 4, 1);
   const shrinkImg = add("Mask edge as picture", "MaskToImage", { mask: o(shrink) }, 4, 2);
   const soft = add("Mask edge, softened", "ImageBlur", { image: o(shrinkImg), blur_radius: 1, sigma: 1 }, 4, 3);
   const softMask = add("Soft mask", "ImageToMask", { image: o(soft), channel: "red" }, 4, 4);
-  const final = add("Product kept exact", "ImageCompositeMasked", { destination: o(raw), source: o(prodScaled), x: o(x), y: o(y), resize_source: false, mask: o(softMask) }, 4, 5);
+  const final = add("Product kept exact", "ImageCompositeMasked", { destination: o(raw), source: placed.source, x: placed.x, y: placed.y, resize_source: false, mask: o(softMask) }, 4, 5);
   add("Before: what the model was given", "PreviewImage", { images: o(comp) }, 4, 6);
   add("The model's picture, before the product is put back", "PreviewImage", { images: o(raw) }, 4, 7);
   add("Result (saved in ComfyUI/output/interya)", "SaveImage", { images: o(final), filename_prefix: "interya/place" }, 4, 8);
@@ -127,6 +146,16 @@ Mirror glass and products the same colour as the wall: use a PNG cutout, not the
 
 The batch does the same for a whole shoot list: \`npm run imagegen:batch\` (docs/runbooks/imagegen.md).`;
 
+export const WALL_HOW_TO = `## Place a product on an angled wall (Interya)
+
+1. **Room photo**: a room whose wall is seen at an angle.
+2. **The wall**: run \`npm run imagegen -- wall --room <the photo>\`, click the wall's corners and where the piece goes, press *Copy*, paste here.
+3. **Product**: a PNG cutout, or a photo cropped tightly to it. Its **width in cm**, from the catalogue.
+4. Press **Run**. About 35 s. **Run** again for another version.
+
+The product is bent onto the wall at its true size, and its own pixels are put back at the end.
+A wall facing the camera: use "Interya - Place a product" (Workflows, on the left).`;
+
 async function main() {
   const { open, sleep } = await import("../e2e/browser.mjs");
   const comfy = comfyClient();
@@ -134,92 +163,157 @@ async function main() {
   if (!ready.ok) throw new Error(`start C:\\ai\\start-comfy.bat first (${ready.why})`);
   // the workflow uses the extension's node: ComfyUI loads it only when it starts
   installExtension();
-  if (!(await comfy.json("/object_info/InteryaTrimToProduct"))?.InteryaTrimToProduct) {
+  const nodes = await comfy.json("/object_info");
+  if (!nodes.InteryaTrimToProduct || !nodes.InteryaOnWall) {
     throw new Error("the Interya extension is installed now: restart ComfyUI (close its window, run C:\\ai\\start-comfy.bat), then run this again");
   }
+  await checkWallNode(comfy);
   const ctx = await GRAPHS["flux3-klein"].prepare(comfy.json);
-  const { graph, at } = placeWorkflow(ctx.upsamplerSystem);
+  const kinds = [
+    { name: WORKFLOW_NAME, howTo: HOW_TO, wall: false, picture: "C:\\ai\\interya-workflow.png" },
+    { name: WALL_WORKFLOW_NAME, howTo: WALL_HOW_TO, wall: true, picture: "C:\\ai\\interya-workflow-wall.png" },
+  ];
 
   const b = await open(1800, 1100);
   try {
     await b.go(comfy.url, { wait: 4000 });
     for (let i = 0; i < 60 && !(await b.ev("!!(window.app && window.app.graph && window.LiteGraph)")); i++) await sleep(500);
-    // the page lays out and saves the workflow: its own format, written by its own code
-    const saved = await b.ev(`(async () => {
-      const app = window.app, LG = window.LiteGraph;
-      await app.loadApiJson(${JSON.stringify(graph)}, ${JSON.stringify(WORKFLOW_NAME)});
-      const at = ${JSON.stringify(at)}, groups = ${JSON.stringify(GROUPS)};
-      // what you touch and the result side by side, the automatic groups further right:
-      // left to right on the canvas, groups 1, 2, 5, 3, 4
-      const colW = [400, 440, 340, 360, 540], colX = [];
-      let left = 0;
-      for (const c of [0, 1, 4, 2, 3]) { colX[c] = left; left += colW[c] + 50; }
-      // fixed sizes: what you look at is big, the machinery is folded to one line
-      const SIZE = { LoadImage: 440, PreviewImage: 330, SaveImage: 600, PrimitiveStringMultiline: 260 };
-      const shown = (c, type) => c < 2 || type === "KSampler" || (c === 4 && /PreviewImage|SaveImage/.test(type));
-      const ids = Object.keys(at).sort((a, b) => at[a][0] - at[b][0] || at[a][1] - at[b][1]);
-      const bottom = [];
-      // column 1 starts with the how-to note, so it is the first thing read
-      const note = LG.createNode("MarkdownNote");
-      note.widgets[0].value = ${JSON.stringify(HOW_TO)};
-      note.color = "#432"; note.bgcolor = "#653";
-      note.pos = [colX[0] + 10, 70]; note.size = [colW[0] - 20, 330];
-      app.graph.add(note);
-      const y0 = [70 + 330 + 40, 70, 70, 70, 70];
-      for (let c = 0; c < 5; c++) {
-        let y = y0[c];
-        for (const id of ids.filter((i) => at[i][0] === c)) {
-          const node = app.graph.getNodeById(Number(id));
-          if (shown(c, node.type)) {
-            node.size = [colW[c] - 20, SIZE[node.type] ?? node.computeSize()[1]];
-            node.pos = [colX[c] + 10, y];
-            y += node.size[1] + 46;
-          } else {
-            node.size = [colW[c] - 20, node.computeSize()[1]];
-            node.collapse(true);
-            node.pos = [colX[c] + 10, y];
-            y += 40;
+    for (const kind of kinds) {
+      const { graph, at } = placeWorkflow(ctx.upsamplerSystem, { wall: kind.wall });
+      // the page lays out and saves the workflow: its own format, written by its own code
+      const saved = await b.ev(`(async () => {
+        const app = window.app, LG = window.LiteGraph;
+        await app.loadApiJson(${JSON.stringify(graph)}, ${JSON.stringify(kind.name)});
+        const at = ${JSON.stringify(at)}, groups = ${JSON.stringify(GROUPS)};
+        // what you touch and the result side by side, the automatic groups further right:
+        // left to right on the canvas, groups 1, 2, 5, 3, 4
+        const colW = [400, 440, 340, 360, 540], colX = [];
+        let left = 0;
+        for (const c of [0, 1, 4, 2, 3]) { colX[c] = left; left += colW[c] + 50; }
+        // fixed sizes: what you look at is big, the machinery is folded to one line
+        const SIZE = { LoadImage: 440, PreviewImage: 330, SaveImage: 600, PrimitiveStringMultiline: 260 };
+        const shown = (c, type) => c < 2 || type === "KSampler" || (c === 4 && /PreviewImage|SaveImage/.test(type));
+        const ids = Object.keys(at).sort((a, b) => at[a][0] - at[b][0] || at[a][1] - at[b][1]);
+        const bottom = [];
+        // column 1 starts with the how-to note, so it is the first thing read
+        const note = LG.createNode("MarkdownNote");
+        note.widgets[0].value = ${JSON.stringify(kind.howTo)};
+        note.color = "#432"; note.bgcolor = "#653";
+        note.pos = [colX[0] + 10, 70]; note.size = [colW[0] - 20, 330];
+        app.graph.add(note);
+        const y0 = [70 + 330 + 40, 70, 70, 70, 70];
+        for (let c = 0; c < 5; c++) {
+          let y = y0[c];
+          for (const id of ids.filter((i) => at[i][0] === c)) {
+            const node = app.graph.getNodeById(Number(id));
+            if (shown(c, node.type)) {
+              node.size = [colW[c] - 20, SIZE[node.type] ?? node.computeSize()[1]];
+              node.pos = [colX[c] + 10, y];
+              y += node.size[1] + 46;
+            } else {
+              node.size = [colW[c] - 20, node.computeSize()[1]];
+              node.collapse(true);
+              node.pos = [colX[c] + 10, y];
+              y += 40;
+            }
           }
+          bottom[c] = y;
         }
-        bottom[c] = y;
-      }
-      for (const [c, gdef] of groups.entries()) {
-        const grp = new LG.LGraphGroup(gdef.title, gdef.color);
-        grp.pos = [colX[c], 20]; grp.size = [colW[c], bottom[c] - 10];
-        app.graph.add(grp);
-      }
-      app.graph.setDirtyCanvas(true, true);
-      const wf = app.graph.serialize();
-      // the view it opens at, saved in the workflow: groups 1, 2 and the result, readable (below
-      // about 60 % ComfyUI stops drawing text)
-      wf.extra = { ...(wf.extra ?? {}), ds: { scale: 0.65, offset: [110, 95] } };
-      return JSON.stringify(wf);
-    })()`);
-    if (!saved) throw new Error(`the page could not build the workflow: ${b.errors.join(" | ")}`);
+        for (const [c, gdef] of groups.entries()) {
+          const grp = new LG.LGraphGroup(gdef.title, gdef.color);
+          grp.pos = [colX[c], 20]; grp.size = [colW[c], bottom[c] - 10];
+          app.graph.add(grp);
+        }
+        app.graph.setDirtyCanvas(true, true);
+        const wf = app.graph.serialize();
+        // the view it opens at, saved in the workflow: groups 1, 2 and the result, readable (below
+        // about 60 % ComfyUI stops drawing text)
+        wf.extra = { ...(wf.extra ?? {}), ds: { scale: 0.65, offset: [110, 95] } };
+        return JSON.stringify(wf);
+      })()`);
+      if (!saved) throw new Error(`the page could not build the workflow: ${b.errors.join(" | ")}`);
 
-    // the saved workflow must queue exactly the graph built here: reload it and compare
-    const back = await b.ev(`(async () => {
-      await window.app.loadGraphData(JSON.parse(${JSON.stringify(saved)}));
-      return JSON.stringify((await window.app.graphToPrompt()).output);
-    })()`);
-    const problems = compare(graph, JSON.parse(back));
-    if (problems.length) throw new Error(`the saved workflow differs from the graph built here:\n  ${problems.join("\n  ")}`);
+      // the saved workflow must queue exactly the graph built here: reload it and compare
+      const back = await b.ev(`(async () => {
+        await window.app.loadGraphData(JSON.parse(${JSON.stringify(saved)}));
+        return JSON.stringify((await window.app.graphToPrompt()).output);
+      })()`);
+      const problems = compare(graph, JSON.parse(back));
+      if (problems.length) throw new Error(`the saved workflow differs from the graph built here:\n  ${problems.join("\n  ")}`);
 
-    const res = await fetch(`${comfy.url}/api/userdata/${encodeURIComponent(`workflows/${WORKFLOW_NAME}.json`)}?overwrite=true`, { method: "POST", body: saved });
-    if (!res.ok) throw new Error(`ComfyUI refused to save the workflow: ${res.status}`);
+      const res = await fetch(`${comfy.url}/api/userdata/${encodeURIComponent(`workflows/${kind.name}.json`)}?overwrite=true`, { method: "POST", body: saved });
+      if (!res.ok) throw new Error(`ComfyUI refused to save the workflow: ${res.status}`);
 
-    // a picture of it, to see the layout
-    await b.ev(`(() => { const c = window.app.canvas; c.ds.scale = 0.65; c.ds.offset = [110, 95]; c.setDirty(true, true); return true; })()`);
-    await sleep(800);
-    const shot = await b.send("Page.captureScreenshot", { format: "png" });
-    writeFileSync("C:\\ai\\interya-workflow.png", Buffer.from(shot.data, "base64"));
+      // a picture of it, to see the layout
+      await b.ev(`(() => { const c = window.app.canvas; c.ds.scale = 0.65; c.ds.offset = [110, 95]; c.setDirty(true, true); return true; })()`);
+      await sleep(800);
+      const shot = await b.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(kind.picture, Buffer.from(shot.data, "base64"));
+      console.log(`saved "${kind.name}" in ComfyUI's workflows (checked: it queues the graph built here); picture of it: ${kind.picture}`);
+    }
   } finally {
     b.close?.();
   }
 
-  console.log(`saved "${WORKFLOW_NAME}" in ComfyUI's workflows (checked: it queues the graph built here)
-picture of it: C:\\ai\\interya-workflow.png
-ComfyUI opens on this workflow from now on`);
+  console.log(`ComfyUI opens on "${WORKFLOW_NAME}" from now on; the other is under Workflows`);
+}
+
+/**
+ * The angled-wall node (Python, in the extension) must bend a product exactly as the batch does
+ * (sizing.mjs quadFor, place.mjs layerOnWall): both run on the same test pictures, compared.
+ */
+async function checkWallNode(comfy) {
+  const [W, H] = SIZES["4:5"];
+  // a room of another shape than the picture, so the crop to 4:5 is part of the test
+  const room = await sharp({ create: { width: 1200, height: 1000, channels: 3, background: "#b0a898" } }).png().toBuffer();
+  // a detailed product (fine stripes and a gradient: a different resampler or a shift shows, as
+  // on a painting) with an empty border (so the trim shows too), large, so it is shrunk as a
+  // real product photo is
+  const pw = 900, ph = 1200, px = Buffer.alloc(pw * ph * 4);
+  for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+    const inside = x >= 40 && y >= 40 && x < pw - 40 && y < ph - 40;
+    const stripe = (Math.floor(x / 6) + Math.floor(y / 9)) % 2 ? 230 : 30;
+    px.set([stripe, (y * 255) / ph, (x * 255) / pw, inside ? 255 : 0], (y * pw + x) * 4);
+  }
+  const product = await sharp(px, { raw: { width: pw, height: ph, channels: 4 } }).png().toBuffer();
+  const wall = { photo: "room.png", wall: { corners: [[0.1, -0.05], [0.9, 0.1], [0.9, 0.8], [0.1, 0.95]], cm: [300, 260] }, hang: [0.45, 0.4] };
+
+  const t = (await sharp(product).trim().toBuffer({ resolveWithObject: true })).info;
+  const quad = quadFor(/** @type {any} */ (wall), 1200, 1000, "4:5", 60, t.width, t.height);
+  const js = await sharp((await layerOnWall({ bytes: new Uint8Array(product), mime: "image/png" }, quad, W, H)).layer).raw().toBuffer();
+
+  const roomName = await comfy.upload({ bytes: new Uint8Array(room), mime: "image/png" });
+  const productName = await comfy.upload({ bytes: new Uint8Array(product), mime: "image/png" });
+  const graph = {
+    1: { class_type: "LoadImage", inputs: { image: roomName } },
+    2: { class_type: "LoadImage", inputs: { image: productName } },
+    3: { class_type: "InvertMask", inputs: { mask: ["2", 1] } },
+    4: { class_type: "InteryaTrimToProduct", inputs: { image: ["2", 0], mask: ["3", 0], threshold: 10 / 255 } },
+    5: { class_type: "InteryaOnWall", inputs: { image: ["4", 0], mask: ["4", 1], room: ["1", 0], wall: JSON.stringify(wall), width_cm: 60, width: W, height: H } },
+    // JoinImageWithAlpha takes a LoadImage-style mask (1 = transparent)
+    6: { class_type: "InvertMask", inputs: { mask: ["5", 1] } },
+    7: { class_type: "JoinImageWithAlpha", inputs: { image: ["5", 0], alpha: ["6", 0] } },
+    8: { class_type: "PreviewImage", inputs: { images: ["7", 0] } },
+  };
+  const py = await sharp(Buffer.from((await comfy.run(graph)).bytes)).ensureAlpha().raw().toBuffer();
+
+  let both = 0, either = 0, rgb = 0, n = 0;
+  for (let i = 0; i < W * H * 4; i += 4) {
+    const a = js[i + 3] > 127, b = py[i + 3] > 127;
+    if (a || b) either++;
+    if (a && b) {
+      both++;
+      for (let c = 0; c < 3; c++) rgb += Math.abs(js[i + c] - py[i + c]);
+      n += 3;
+    }
+  }
+  const overlap = both / Math.max(1, either);
+  const colour = rgb / Math.max(1, n);
+  // measured on 21 Dec 2026, Lanczos on both sides: see the runbook
+  if (either < 1000 || overlap < 0.98 || colour > 4) {
+    throw new Error(`the angled-wall node does not bend the product as the batch does: overlap ${overlap.toFixed(3)}, colour ${colour.toFixed(2)} of 255`);
+  }
+  console.log(`angled-wall node matches the batch: overlap ${overlap.toFixed(3)}, colour difference ${colour.toFixed(2)} of 255`);
 }
 
 /** every node of `want` is in `got` with the same class and the same inputs */

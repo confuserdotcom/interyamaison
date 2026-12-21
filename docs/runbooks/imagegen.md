@@ -121,6 +121,21 @@ To judge a shoot, or two models on the same list, by eye: `npm run imagegen:revi
 
 Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
 
+## A wall seen at an angle
+
+More than one view per room: FLUX makes new angles of an empty room from one photo (`edit --ref room.png --prompt "The same room photographed from its left corner, at about 45 degrees to the main wall… nothing hangs on the walls"`, about 23 s). A product pasted flat on such a wall looks like a sticker, so it is bent onto the wall instead, still its own pixels.
+
+1. `npm run imagegen -- wall --room C:\ai\shoots\december\rooms\salon-45.png` opens a page beside the photo.
+2. Click the wall's four corners: top-left and top-right on the ceiling line, then bottom-right and bottom-left on the floor line (they snap straight below). A corner outside the photo: click where it would be, in the striped margin. Then click where the piece's centre goes.
+3. Type the left side's real height (floor to ceiling: about 260 cm) and the piece's size: the blue outline shows the piece at its real size. Too big or too small means the height is wrong.
+4. **Copy**, and paste the line into the shoot list's `rooms` (give it a name: `"salon-45": {…}`). It replaces `widthCm`; `hang` is then a share of the wall.
+
+In ComfyUI: the workflow **Interya - Place on an angled wall** (Workflows, on the left) takes the same line and the product's width in cm. Its node is checked against the batch each time `npm run imagegen:ui` runs.
+
+Measured on 21 December 2026, two FLUX rooms at about 45°, four products, four versions each: 10 of 16 ready (peony 4, Sable 3, Medina 3). The fourth, the round LED mirror, landed in `check/` 4 times out of 4 yet looked right by eye: its locked frame is a thin ring, and bent, a small difference along it reads as drift. Look at those rather than throwing them away. The ComfyUI workflow and the batch give the same product, within 1 of 255.
+
+The width is worked out from the height through the camera's field of view (65°: a phone's main camera and most renders). The limit: a flat photo has no side. Beyond about 35° a mirror's edge thickness is missing; those shots need a product photo taken at that angle.
+
 ## Settings (environment, or `.env.local`)
 
 | Variable | Default | Meaning |

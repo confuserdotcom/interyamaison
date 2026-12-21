@@ -4,10 +4,12 @@ import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
 import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
 import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
-import { catalogueSizes, Shoot } from "./batch.mjs";
+import { catalogueSizes, Shoot, visibleSize } from "./batch.mjs";
 import { readReport } from "./review.mjs";
 import { compare, placeWorkflow } from "./ui.mjs";
-import { boxFor, parseSize } from "./sizing.mjs";
+import { wallPage } from "./wallpick.mjs";
+import { boxFor, parseSize, quadFor } from "./sizing.mjs";
+import { homography, invert, isConvex, onWall, project, wallSize, warp } from "./perspective.mjs";
 import { FLUX_STEPS, GRAPHS, qwenCanvas } from "./graphs.mjs";
 import { driftOf, place, placePrompt } from "./place.mjs";
 import { makeServer } from "./server.mjs";
@@ -477,5 +479,133 @@ describe("the ComfyUI page workflow (ui.mjs)", () => {
     expect(compare(graph, got)).toEqual([]);
     got[ks].inputs.steps = 4;
     expect(compare(graph, got)[0]).toContain("steps");
+  });
+});
+
+describe("perspective: a product on a wall seen at an angle", () => {
+  const sq: [number, number][] = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const tilted: [number, number][] = [[10, 20], [90, 5], [95, 120], [5, 100]];
+  const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 6));
+
+  it("the homography takes each corner to its corner, and back", () => {
+    const H = homography(sq, tilted);
+    sq.forEach((p, i) => close(project(H, p), tilted[i]));
+    const back = invert(H);
+    tilted.forEach((p, i) => close(project(back, p), sq[i]));
+  });
+
+  it("refuses corners that cross or sit on a line", () => {
+    expect(isConvex(tilted)).toBe(true);
+    expect(isConvex([[0, 0], [100, 100], [100, 0], [0, 100]])).toBe(false);
+    expect(isConvex([[0, 0], [50, 0], [100, 0], [0, 100]])).toBe(false);
+    expect(() => homography(sq, [[0, 0], [0, 0], [0, 0], [0, 0]])).toThrow("quadrilateral");
+  });
+
+  it("warp onto its own outline gives the picture back", () => {
+    const w = 8, h = 6, data = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) data.set([i * 5, 255 - i * 5, 7, 255], i * 4);
+    const out = warp({ data, width: w, height: h }, [[0, 0], [w, 0], [w, h], [0, h]], w, h);
+    expect(Array.from(out)).toEqual(Array.from(data));
+  });
+
+  it("warp keeps outside the wall transparent, and edges never darken", () => {
+    // a white picture with a soft (half-transparent) border
+    const w = 20, h = 20, data = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set([255, 255, 255, x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 128 : 255], (y * w + x) * 4);
+    const out = warp({ data, width: w, height: h }, [[10, 10], [50, 15], [50, 45], [10, 50]], 60, 60);
+    expect(out[(2 * 60 + 2) * 4 + 3]).toBe(0);
+    for (let i = 0; i < out.length; i += 4) if (out[i + 3] > 0) expect(out[i]).toBe(255);
+  });
+
+  it("wallSize finds a wall's width from its height, for a camera of known lens", () => {
+    // a 300 x 250 cm wall, turned 30 degrees, 400 cm away; photographed 900 x 1100 at 65 degrees
+    const W = 900, Hp = 1100, f = W / 2 / Math.tan((65 * Math.PI) / 360);
+    const t = (30 * Math.PI) / 180;
+    const pt = (u: number, v: number): [number, number] => {
+      const X = -150 * Math.cos(t) + u * Math.cos(t), Y = -125 + v, Z = 400 + (-150 + u) * Math.sin(t);
+      return [W / 2 + (f * X) / Z, Hp / 2 + (f * Y) / Z];
+    };
+    const corners = [pt(0, 0), pt(300, 0), pt(300, 250), pt(0, 250)];
+    expect(wallSize(corners, 250, W, Hp, 65)).toEqual([300, 250]);
+    // the centre of the wall, clicked in the photo, is the middle of the rectangle
+    close(onWall(corners, pt(150, 125)), [0.5, 0.5]);
+  });
+
+  it("quadFor on a wall facing the camera matches boxFor", () => {
+    // a 912 x 1136 photo showing 200 x 249 cm of wall, facing the camera
+    const wall = { corners: [[0, 0], [1, 0], [1, 1], [0, 1]] as [number, number][], cm: [200, 249.12] as [number, number] };
+    const q = quadFor({ wall, hang: [0.5, 0.4] }, 912, 1136, "4:5", 60, 600, 900);
+    const b = boxFor({ widthCm: 200, hang: [0.5, 0.4] }, 912, 1136, "4:5", 60, 600, 900);
+    expect(q[0][0]).toBeCloseTo(b.x * 912, 0);
+    expect(q[0][1]).toBeCloseTo(b.y * 1136, 0);
+    expect(q[1][0] - q[0][0]).toBeCloseTo(b.w * 912, 0);
+    expect(() => quadFor({ wall, hang: [0.95, 0.4] }, 912, 1136, "4:5", 60, 600, 900)).toThrow("does not fit");
+  });
+
+  it("place bends the product onto the wall and still restores its pixels", async () => {
+    const room = { bytes: new Uint8Array(await sharp({ create: { width: 912, height: 1136, channels: 3, background: "#c8bfb0" } }).png().toBuffer()), mime: "image/png" };
+    const product = { bytes: new Uint8Array(await sharp({ create: { width: 100, height: 100, channels: 4, background: { r: 200, g: 20, b: 20, alpha: 1 } } }).png().toBuffer()), mime: "image/png" };
+    const blue: B = { id: "local", model: "fake", ready: async () => ({ ok: true }), edit: async () => ({ bytes: new Uint8Array(await sharp({ create: { width: 912, height: 1136, channels: 3, background: "#0000ff" } }).png().toBuffer()), mime: "image/png" }) };
+    const quad: [number, number][] = [[300, 300], [600, 360], [600, 640], [300, 700]];
+    const r = await place({ room, product, quad }, [blue]);
+    const { data, info } = await sharp(Buffer.from(r.picture.bytes)).raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => Array.from(data.subarray((y * 912 + x) * info.channels, (y * 912 + x) * info.channels + 3));
+    expect(at(450, 500)).toEqual([200, 20, 20]); // inside the bent product
+    expect(at(590, 320)).toEqual([0, 0, 255]); // inside its box, outside the wall's shape
+    await expect(place({ room, product, quad: [[300, 300], [600, 700], [600, 300], [300, 700]] }, [blue])).rejects.toThrow("cross");
+  });
+
+  it("a shoot list room gives widthCm or wall, never both", () => {
+    const shot = { product: "p", size: "60", photo: "p.jpg", rooms: ["r"], what: "mirror" };
+    const wall = { corners: [[0.1, 0.1], [0.9, 0.2], [0.9, 0.8], [0.1, 0.9]], cm: [300, 200] };
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall, hang: [0.5, 0.5] } }, shots: [shot] })).not.toThrow();
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall, widthCm: 200, hang: [0.5, 0.5] } }, shots: [shot] })).toThrow("not both");
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", hang: [0.5, 0.5] } }, shots: [shot] })).toThrow();
+    // a ceiling corner above the photo, as the wall page lets you click it; not further than its margin
+    const above = { corners: [[0.005, -0.064], [0.951, 0.105], [0.951, 0.649], [0.005, 0.777]], cm: [314, 260] };
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall: above, hang: [0.42, 0.458] } }, shots: [shot] })).not.toThrow();
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall: { ...above, corners: [[0, -0.5], ...above.corners.slice(1)] }, hang: [0.5, 0.5] } }, shots: [shot] })).toThrow();
+  });
+});
+
+describe("the wall page and the angled-wall workflow", () => {
+  it("the page runs the batch's own maths", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const file = join(mkdtempSync(join(tmpdir(), "wall-")), "room.png");
+    writeFileSync(file, await sharp({ create: { width: 4, height: 5, channels: 3, background: "#ccc" } }).png().toBuffer());
+    const html = wallPage(file);
+    expect(html).toContain("data:image/png;base64,");
+    // the functions inlined in the page give what the batch's give
+    const maths = html.slice(html.indexOf("<script>") + 8, html.indexOf("const NAME"));
+    const page = new Function(`${maths}; return { wallSize, onWall };`)();
+    const corners: [number, number][] = [[100, 80], [800, 200], [800, 900], [100, 1000]];
+    expect(page.wallSize(corners, 250, 912, 1136, 65)).toEqual(wallSize(corners, 250, 912, 1136, 65));
+    expect(page.onWall(corners, [400, 500])).toEqual(onWall(corners, [400, 500]));
+    expect(() => wallPage(file.replace(".png", ".gif"))).toThrow(".png");
+  });
+
+  it("the angled-wall workflow bends the product with the extension's node and puts that back", () => {
+    const { graph } = placeWorkflow("SYSTEM", { wall: true });
+    for (const [id, n] of Object.entries(graph)) for (const [k, v] of Object.entries(n.inputs)) {
+      if (Array.isArray(v)) expect(graph[v[0] as string], `${id}.${k} -> ${v[0]}`).toBeDefined();
+    }
+    const [bentId] = Object.entries(graph).find(([, n]) => n.class_type === "InteryaOnWall")!;
+    expect(graph[graph[bentId].inputs.room[0]]._meta.title).toBe("Room photo");
+    const final = Object.values(graph).find((n) => n._meta.title === "Product kept exact")!;
+    expect(final.inputs.source).toEqual([bentId, 0]);
+    expect([final.inputs.x, final.inputs.y]).toEqual([0, 0]);
+    // no pixel inputs: the wall page's line and the width in cm say where and how big
+    expect(Object.values(graph).some((n) => /\(px\)/.test(n._meta.title))).toBe(false);
+  });
+});
+
+describe("the batch sizes the product without its border", () => {
+  it("visibleSize is the trimmed size, not the file's", async () => {
+    const pic = await sharp({ create: { width: 100, height: 120, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: await sharp({ create: { width: 60, height: 90, channels: 4, background: { r: 200, g: 20, b: 20, alpha: 1 } } }).png().toBuffer(), left: 20, top: 15 }])
+      .png().toBuffer();
+    expect(await visibleSize(new Uint8Array(pic))).toEqual({ width: 60, height: 90 });
   });
 });
