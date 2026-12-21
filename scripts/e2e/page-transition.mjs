@@ -47,4 +47,15 @@ await sleep(1000);
 const n = await b.ev("window.__vt");
 check(n === 1, `${tag}: one page transition, not ${n}`);
 
+// inside the site a page's heading arrives with the fade, whole: no rise, no line drawn after it (CON-367)
+await b.send("Animation.setPlaybackRate", { playbackRate: 1 });
+await b.ev(`[...document.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/fr/catalogue")?.click()`);
+await b.wait("location.pathname === '/fr/catalogue' && !document.activeViewTransition", 8000);
+const head = await b.ev(`(() => {
+  const block = document.querySelector("main h1")?.closest("[data-reveal]");
+  const span = block?.querySelector(".t-line > span");
+  return { nav: document.documentElement.hasAttribute("data-nav"), moving: block ? block.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length : -1, rise: span ? getComputedStyle(span).transform : "none" };
+})()`);
+check(head.nav && head.moving === 0 && head.rise === "none", `${tag}: the catalogue's heading is whole when the fade ends (${JSON.stringify(head)})`);
+
 process.exit(done() ? 1 : 0);
