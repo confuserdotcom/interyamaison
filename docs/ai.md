@@ -109,7 +109,7 @@ The studio prompt (Réglages › IA › "Style des photos du studio") fixes the 
 
 ## Pictures made locally (not part of the admin)
 
-Catalogue pictures can also be made on a developer's own laptop with an open model (ComfyUI, `docs/runbooks/imagegen.md`), with a mode that keeps the product's own pixels. That laptop is not the atelier's, so nothing in the admin can send it work (ADR 0033): its pictures enter the catalogue through the normal photo pipeline. The admin's studio uses only the providers above.
+Catalogue pictures can also be made on a developer's own laptop with an open model (ComfyUI, `docs/runbooks/imagegen.md`), with a mode that keeps the product's own pixels. That laptop is not the atelier's, so nothing in the admin can send it work (ADR 0034): its pictures enter the catalogue through the normal photo pipeline. The admin's studio uses only the providers above.
 
 ## Testing
 
