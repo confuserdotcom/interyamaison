@@ -1,7 +1,10 @@
 // The checkout (CON-225): field errors that wait for the client, the card step that says only
-// what is true, the help next to the send button, the phone's bottom bar, and a returning client
-// who finds their details on this device and can clear them with "Not you?".
+// what is true, the help next to the send button, the phone's bottom bar, a returning client
+// who finds their details on this device and can clear them with "Not you?", and an order whose
+// answer is lost on the way, sent again, stored once (CON-393).
 // usage: node scripts/e2e/checkout.mjs http://localhost:3112 1440 900 [fr|en]
+import { createClient } from "@supabase/supabase-js";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { open, sleep, checker } from "./browser.mjs";
 
 const [base = "http://localhost:3112", w = "1440", h = "900", lang = "fr"] = process.argv.slice(2);
@@ -166,6 +169,39 @@ await b.click(other);
 await b.ev(`document.querySelector(${JSON.stringify(phone ? ".co-bar .btn" : ".co-send")}).click(); true`);
 check(await b.wait("/\\/commande\\/[A-Z0-9-]+/.test(location.pathname)", 15000), `${tag}: a second order is sent`);
 check((await b.ev("localStorage.getItem('interya-client')")) === null, `${tag}: with remember off, nothing is kept`);
+
+// the answer to the first send is lost (a weak phone network): the order reached the database, the
+// client sees "try again" and taps again; the same attempt is stored once, under one ref (CON-393)
+const st = await supabaseStatus();
+if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
+const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const twicePhone = `06${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
+check(await toCheckout(), `${tag}: back to the checkout for a send that is lost`);
+await b.fill("input[name=name]", name);
+await b.fill("input[name=phone]", twicePhone);
+await b.fill("input[name=address]", "12 rue de l'atelier");
+await b.click(other);
+let dropped = 0;
+b.on("Fetch.requestPaused", (p) => {
+  // the server action is a POST to this page: let it run on the server, then lose its answer once
+  const lose = p.request.method === "POST" && dropped === 0;
+  if (lose) dropped++;
+  b.send(lose ? "Fetch.failRequest" : "Fetch.continueRequest", lose ? { requestId: p.requestId, errorReason: "ConnectionReset" } : { requestId: p.requestId }).catch(() => {});
+});
+await b.send("Fetch.enable", { patterns: [{ urlPattern: `*/${lang}/commande*`, requestStage: "Response" }] });
+const sendNow = () => b.ev(`document.querySelector(${JSON.stringify(phone ? ".co-bar .btn" : ".co-send")}).click(); true`);
+await sendNow();
+check(await b.wait("!!document.querySelector('.checkout .form-error[role=alert]')", 15000) && dropped === 1, `${tag}: a lost answer leaves the client on the checkout with a message`);
+check(/\/commande$/.test(await b.url()), `${tag}: and no order page opens`);
+await b.wait(`!document.querySelector(${JSON.stringify(phone ? ".co-bar .btn" : ".co-send")}).disabled`, 5000);
+await sendNow();
+check(await b.wait("/\\/commande\\/[A-Z0-9-]+/.test(location.pathname)", 15000), `${tag}: the second tap opens the order's page`);
+await b.send("Fetch.disable");
+const shownRef = (await b.url()).split("/").pop();
+const { data: rows, error: rowsErr } = await svc.from("shop_orders").select("ref, idempotency_key").eq("phone", twicePhone);
+if (rowsErr) throw rowsErr;
+check(rows.length === 1, `${tag}: the order sent twice is stored once (${rows.length} rows)`);
+check(rows[0]?.ref === shownRef && !!rows[0]?.idempotency_key, `${tag}: under the ref the client sees (${shownRef}), with its key`);
 
 check(b.errors.length === 0, `${tag}: no script errors${b.errors.length ? ` (${b.errors[0]})` : ""}`);
 b.close();
