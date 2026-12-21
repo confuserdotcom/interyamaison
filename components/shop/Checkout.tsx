@@ -64,6 +64,9 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const kept = useSyncExternalStore(noSub, readKept, () => null);
   const known = forgot ? null : readReturning(kept);
   const started = useRef(false);
+  // one key per attempt, kept while the order is unchanged: a second tap after a lost answer is
+  // the same attempt, and the server stores it once (CON-393)
+  const attempt = useRef<{ sig: string; key?: string } | null>(null);
   const router = useRouter();
 
   if (!lines.length) {
@@ -90,8 +93,11 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const submit = async (v: Values, remember: boolean, website: string, note: string) => {
     if (gone) return showGone();
     const input = { lines, zone, payment: pay, lang, ...v, note, website: website || undefined };
+    const sig = JSON.stringify(input);
+    // randomUUID needs a secure page (https, localhost); elsewhere the order simply has no key
+    if (attempt.current?.sig !== sig) attempt.current = { sig, key: globalThis.crypto?.randomUUID?.() };
     setBusy(true);
-    const r = await placeOrder(input).catch(() => ({ ok: false as const, errors: { server: true as const } }));
+    const r = await placeOrder({ ...input, key: attempt.current.key }).catch(() => ({ ok: false as const, errors: { server: true as const } }));
     if (!r.ok) {
       setServerErr(r.errors);
       // sold when this page was opened, not any more: read the catalogue again so the line is marked
