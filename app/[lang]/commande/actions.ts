@@ -11,7 +11,7 @@ import { orderMoneyC } from "@/lib/shop/orderMoney";
 import { clientOrderEmail, orderEmail, storeOrder } from "@/lib/shop/storeOrder";
 import type { PaymentId } from "@/lib/shop/settings";
 import { serviceConfigured } from "@/lib/server/privileged/configured";
-import { insertShopOrder, saveLead } from "@/lib/server/privileged/shopOrders";
+import { insertShopOrder, saveLead, shopOrderRefByKey } from "@/lib/server/privileged/shopOrders";
 
 export type PlaceResult =
   | { ok: true; ref: string; stored: boolean; lines: CartLine[]; totals: Totals; payment: PaymentId; message: string }
@@ -47,14 +47,18 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
 
   let ref = orderRef();
   let stored = false;
+  let repeat = false;
   if (serviceConfigured()) {
     const insert = (r: string) => insertShopOrder({
       ref: r, payment_method: c.payment, lang: c.lang, customer_name: c.name, phone: c.phone, email: c.email || null,
       city: c.city, address: c.address || null, zone: c.zone, note: c.note || null,
       lines: lines as unknown as never, ...orderMoneyC(t),
       has_estimate: t.estimate, source: (h.get("referer") ?? "").slice(0, 200) || null,
+      idempotency_key: c.key ?? null,
     });
-    const out = await storeOrder(insert, orderRef).catch((e) => ({ stored: false as const, ref, reason: e instanceof Error ? e.message : String(e) }));
+    // the same attempt sent again (the first answer was lost on the way): the first order's ref (CON-393)
+    const first = c.key ? () => shopOrderRefByKey(c.key!) : undefined;
+    const out = await storeOrder(insert, orderRef, first).catch((e) => ({ stored: false as const, ref, reason: e instanceof Error ? e.message : String(e) }));
     ref = out.ref;
     if (!out.stored) {
       // an order the database refused is never "received": the client tries again with the cart
@@ -65,12 +69,16 @@ export async function placeOrder(input: unknown): Promise<PlaceResult> {
       return { ok: false, errors: { unsaved: true } };
     }
     stored = true;
+    repeat = "repeat" in out && !!out.repeat;
   }
 
   const message = orderMessage(ref, lines, t, c);
-  // the atelier hears about it even when the database is not set up yet (local work without Supabase)
-  await mailAtelier("order", ref, lines, t, c);
-  if (stored && c.email) await mailClient(ref, lines, t, c, c.email);
+  // a repeat was mailed when it was first stored: the atelier and the client hear about it once
+  if (!repeat) {
+    // the atelier hears about it even when the database is not set up yet (local work without Supabase)
+    await mailAtelier("order", ref, lines, t, c);
+    if (stored && c.email) await mailClient(ref, lines, t, c, c.email);
+  }
 
   return { ok: true, ref, stored, lines, totals: t, payment: c.payment, message };
 }
