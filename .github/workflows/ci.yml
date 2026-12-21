@@ -168,6 +168,8 @@ jobs:
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
           npm run e2e:checkout
+          # Back and Forward come from the browser's memory on every public page (CON-380)
+          npm run e2e:bfcache
       - name: Price, quote, request, web-to-atelier and payment checks
         if: matrix.part == 'quotes'
         run: |
