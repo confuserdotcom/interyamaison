@@ -555,7 +555,8 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .faq-item:last-child { border-bottom: 1px solid var(--line); }
 .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; padding-block: 12px; cursor: pointer; list-style: none; font-size: 1.125rem; color: var(--ink); }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: "+"; content: "+" / ""; flex: none; font: 300 1.75rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
+/* a thin plus drawn in lines, not the font's 300 weight, which the font file no longer carries (CON-380) */
+.faq-item summary::after { content: ""; flex: none; width: 1.75rem; height: 1.75rem; background: linear-gradient(currentColor, currentColor) center / 0.8rem 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 0.8rem no-repeat; color: var(--muted); transition: transform 0.3s var(--ease); }
 .faq-item[open] summary::after { transform: rotate(45deg); }
 .faq-item p { margin: 0; padding: 0 0 22px; max-width: 44em; color: var(--muted); }
 /* what a category or "create" page is, in words, and its questions (CON-283): text left, questions right */

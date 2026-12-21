@@ -59,6 +59,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:bfcache` | Back and Forward come from the browser's memory (bfcache) on the public pages, at 390 and 1440 (CON-380); fails only on a reason the page causes (an `unload` handler, `no-store`) |
 | `npm run e2e:seo-copy` | What buyers and answer engines read (CON-283): category, product, create and photo pages have titles of 45–60 characters and descriptions of 120–155, the essentials text with the from price, questions that open by keyboard and match the FAQPage data, 44 px questions on phone, no sideways scroll |
 | `npm run e2e:catalogue-down` | Cart and checkout when the catalogue cannot be read (CON-279): lines kept, no price, nothing marked gone, "try again" and WhatsApp. Needs its own build against a database that does not answer: `rm -rf .next` first (a cached catalogue hides the failure), then `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build` and `npx next start -p 3112` with the same two variables |
 | `npm run e2e:price` | The price shown equals the price the server charges |
