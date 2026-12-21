@@ -39,8 +39,14 @@ pixel sampling.
 
 ## Type
 
-- **Display: Bodoni Moda**, one static weight (500), latin subset, preloaded. Titles uppercase, tracked +0.02em.
-  Size clamp: h1 `clamp(2.75rem, 7vw, 5.5rem)`, h2 `clamp(2rem, 4.4vw, 3.75rem)`, h3 `1.5rem`.
+- **Display: Bodoni Moda**, one static weight (500), latin subset, preloaded. Titles in **sentence case**, tracked
+  -0.01em: capitals only where French or English need them (first word, proper nouns: Oujda, Interya). Uppercase
+  display titles read as shouting and as a template (CON-372); `pages.mjs` fails on an uppercase h1 or h2.
+  Size clamp: h1 `clamp(2.75rem, 7vw, 5.5rem)`, section titles (`h2.title-h`) `clamp(1.875rem, 3.4vw, 3rem)`, h3 `1.5rem`.
+- **No coloured word in a title.** Brass is kept for prices and the main action.
+- **The neon line is the page's signature: once per page**, under the title that matters (owner's decision
+  2026-12-20). Product and catalogue: under the h1. Home: under the atelier section's title. Other titles have
+  none. `<Title signature>` draws it; `pages.mjs` fails on a page with two.
 - **Text: Inter Tight**, 400/500. Body 17px (never under 16px), line-height 1.55.
 - Eyebrow (`.tag`): 12px, 500, uppercase, +0.16em, muted. Nothing on the public site is smaller than 11px, and
   text people read (details, cart lines, notes, help) is 16px or more (CON-293).
@@ -72,7 +78,7 @@ Hover: links draw their underline, photos zoom 1.03 in their frame, buttons dark
 
 ## Components
 
-- `<Title eyebrow lines as id>`: eyebrow, uppercase display title split into masked lines, the neon line.
+- `<Title eyebrow lines as id signature>`: eyebrow, display title in sentence case split into masked lines; the neon line only with `signature`.
 - `Pic`: every picture (shape `rect | arch | pebble`), AVIF/WebP.
 - `Btn`: `primary | secondary | text`; 52px tall; text buttons 44px tap.
 

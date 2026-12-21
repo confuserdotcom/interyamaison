@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { em } from "@/components/home/em";
 import { Pic } from "@/components/site/Pic";
 import { Btn } from "@/components/site/Btn";
 import { Shell, isLocale } from "@/components/shop/Shell";
@@ -18,8 +17,8 @@ import { FaqBlock } from "@/components/site/FaqBlock";
 type Props = { params: Promise<{ lang: string }> };
 
 const C = {
-  fr: { title: "Créer", h1: "Créez votre *pièce*", lede: "Choisissez ce que vous voulez faire fabriquer. Vous le voyez en 3D dans une pièce comme la vôtre, avec son prix, avant de commander.", start: "Commencer", from: "dès", photo: "Vous avez déjà une image ?", photoCta: "Partir d’une photo ou d’un dessin" },
-  en: { title: "Create", h1: "Design your *piece*", lede: "Pick what you want made. You see it in 3D in a room like yours, with its price, before you order.", start: "Start", from: "from", photo: "Already have an image?", photoCta: "Start from a photo or drawing" },
+  fr: { title: "Créer", h1: "Créez votre pièce", lede: "Choisissez ce que vous voulez faire fabriquer. Vous le voyez en 3D dans une pièce comme la vôtre, avec son prix, avant de commander.", start: "Commencer", from: "dès", photo: "Vous avez déjà une image ?", photoCta: "Partir d’une photo ou d’un dessin" },
+  en: { title: "Create", h1: "Design your piece", lede: "Pick what you want made. You see it in 3D in a room like yours, with its price, before you order.", start: "Start", from: "from", photo: "Already have an image?", photoCta: "Start from a photo or drawing" },
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -43,7 +42,7 @@ export default async function Page({ params }: Props) {
     <Shell lang={lang} path="/creer">
       <div className="wrap create-page">
         <header className="cat-head">
-          <h1>{em(c.h1)}</h1>
+          <h1>{c.h1}</h1>
           <p className="lede">{c.lede}</p>
         </header>
         <ol className="create-grid">
