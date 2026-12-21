@@ -38,7 +38,9 @@ const o = args(process.argv.slice(2));
 if (!/^[\x20-\x7e]+$/.test(o.home)) throw new Error(`--home must be a plain ASCII path, got ${o.home}`);
 const portable = join(o.home, "ComfyUI_windows_portable");
 const models = join(portable, "ComfyUI", "models");
-const token = process.env.HF_TOKEN?.trim();
+// HF_TOKEN, or the token saved in <home>\hf_token.txt (so it never sits in a chat or a shell history)
+const tokenFile = join(o.home, "hf_token.txt");
+const token = process.env.HF_TOKEN?.trim() || (existsSync(tokenFile) ? readFileSync(tokenFile, "utf8").trim() : "");
 
 await installComfy();
 for (const name of o.sets) await installSet(name);

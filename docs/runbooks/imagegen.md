@@ -21,7 +21,7 @@ This puts ComfyUI portable and the Qwen-Image-Edit-2511 model files in `C:\ai` (
 Optional, the second model (FLUX 3 Image Klein):
 1. On huggingface.co, sign in with the atelier's account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
 2. Settings › Access Tokens › create a "Read" token.
-3. `set HF_TOKEN=hf_...` then `npm run imagegen:install -- --set flux3-klein`.
+3. Save the token in Notepad as `C:\ai\hf_token.txt` (or set `HF_TOKEN`), then `npm run imagegen:install -- --set flux3-klein`.
 
 ## Run
 

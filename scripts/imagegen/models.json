@@ -13,7 +13,7 @@
       ]
     },
     "flux3-klein": {
-      "license": "FLUX Kommunity License v1.0: commercial output only under US$5M yearly revenue, outputs reviewed and marked as AI. Gated: accept it on huggingface.co/black-forest-labs/flux-3-image-klein-comfy, then set HF_TOKEN",
+      "license": "FLUX Kommunity License v1.0: commercial output only under US$5M yearly revenue, outputs reviewed and marked as AI. Gated: accept it on huggingface.co/black-forest-labs/flux-3-image-klein-comfy, then save a Read token in C:\\ai\\hf_token.txt (or set HF_TOKEN)",
       "gated": true,
       "files": [
         { "repo": "black-forest-labs/flux-3-image-klein-comfy", "path": "diffusion_models/flux3-image-klein-int8-convrot.safetensors", "dir": "diffusion_models" },
