@@ -3,7 +3,10 @@
  *
  *   node scripts/imagegen/cli.mjs health
  *   node scripts/imagegen/cli.mjs doctor                     check ComfyUI has every node and model file the graphs use
- *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --out product.png   transparent background (BiRefNet, on this GPU)
+ *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --out product.png [--fill hull]   transparent background (BiRefNet, on this GPU);
+ *                                                     --fill hull for organic mirrors: the remover sees through glass
+ *   node scripts/imagegen/cli.mjs cutout --in tight-crop.jpg --shape ellipse|capsule|rect --out product.png   no GPU: exact for known shapes
+ *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --mask mask.png --out product.png               a hand-made mask, white = product
  *   node scripts/imagegen/cli.mjs edit  --ref room.jpg --ref mirror.png --prompt "..." [--aspect 4:5] [--seed 1] [--backend auto|local|gemini] --out out.png
  *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--look whole-mirror.png] [--what "round brass mirror"] [--prompt "..."] --out out.png
  *
@@ -16,7 +19,7 @@ import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { backends, chain, settings } from "./config.mjs";
 import { comfyClient } from "./comfy.mjs";
-import { CUTOUT_MODEL, cutout, cutoutGraph } from "./cutout.mjs";
+import { CUTOUT_MODEL, cutout, cutoutBy, cutoutGraph } from "./cutout.mjs";
 import { checkAsk, generate } from "./engine.mjs";
 import { GRAPHS } from "./graphs.mjs";
 import { place } from "./place.mjs";
@@ -57,7 +60,9 @@ async function main() {
   if (cmd === "cutout") {
     if (!o.in || !o.out) throw new Error("--in and --out are required");
     const t0 = Date.now();
-    const r = await cutout(readPicture(o.in), comfyClient({ url: s.comfyUrl }));
+    const r = o.shape || o.mask
+      ? await cutoutBy(readPicture(o.in), { shape: o.shape, mask: o.mask ? readPicture(o.mask) : undefined })
+      : await cutout(readPicture(o.in), comfyClient({ url: s.comfyUrl }), { fill: o.fill === "hull" ? "hull" : undefined });
     writeFileSync(o.out, r.picture.bytes);
     console.log(`wrote   ${o.out} in ${((Date.now() - t0) / 1000).toFixed(1)} s, product covers ${(r.coverage * 100).toFixed(0)} % of the photo: check the edges before using it`);
     return;

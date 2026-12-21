@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
 import { comfyBackend, comfyClient } from "./comfy.mjs";
-import { applyMask, cutout, cutoutGraph, edgeOnly } from "./cutout.mjs";
+import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
 import { catalogueSizes, Shoot } from "./batch.mjs";
 import { readReport } from "./review.mjs";
 import { boxFor, parseSize } from "./sizing.mjs";
@@ -350,5 +350,50 @@ describe("review", () => {
       { product: "sable", file: "a, b.png", drift: "0.05", folder: "ready" },
       { product: "x", file: 'say "hi".png', drift: "", folder: "failed: no" },
     ]);
+  });
+});
+
+describe("mirror cutouts: fill to the outline", () => {
+  it("convexHull keeps the corners and drops the inside", () => {
+    expect(convexHull([[0, 0], [4, 0], [4, 4], [0, 4], [2, 2], [1, 3]])).toEqual([[0, 0], [4, 0], [4, 4], [0, 4]]);
+  });
+
+  it("a frame with a gap becomes the whole mirror, glass included", async () => {
+    // a 100 x 100 ring (the frame the remover found), broken on the left
+    const w = 100, h = 100;
+    const ring = Buffer.alloc(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const d = Math.hypot(x - 50, y - 50);
+      if (d > 40 && d < 45 && !(x < 20 && Math.abs(y - 50) < 15)) ring[y * w + x] = 255;
+    }
+    const filled = await fillHull(ring, w, h);
+    expect(filled[50 * w + 50]).toBe(255); // the glass, inside
+    expect(filled[50 * w + 8]).toBe(255); // across the gap in the frame
+    expect(filled[2 * w + 2]).toBe(0); // the corner, outside the mirror
+  });
+});
+
+describe("cutouts from a known shape", () => {
+  const photo = async (w: number, h: number) => ({ bytes: new Uint8Array(await sharp({ create: { width: w, height: h, channels: 3, background: "#3366aa" } }).png().toBuffer()), mime: "image/png" });
+  const alphaAt = async (p: { bytes: Uint8Array }, x: number, y: number) => {
+    const { data, info } = await sharp(Buffer.from(p.bytes)).raw().toBuffer({ resolveWithObject: true });
+    return data[(y * info.width + x) * 4 + 3];
+  };
+
+  it("ellipse: the corners go, the middle stays, with the margin around", async () => {
+    const r = await cutoutBy(await photo(200, 300), { shape: "ellipse", margin: 10 });
+    expect(await alphaAt(r.picture, 10 + 100, 10 + 150)).toBe(255);
+    expect(await alphaAt(r.picture, 10 + 3, 10 + 3)).toBe(0);
+  });
+
+  it("capsule: round ends, straight sides", async () => {
+    const r = await cutoutBy(await photo(100, 300), { shape: "capsule", margin: 0 });
+    expect(await alphaAt(r.picture, 1, 150)).toBe(255); // the straight side
+    expect(await alphaAt(r.picture, 2, 2)).toBe(0); // the rounded corner
+  });
+
+  it("rect: the whole crop is the product (a canvas photographed edge to edge)", async () => {
+    const r = await cutoutBy(await photo(120, 160), { shape: "rect", margin: 0 });
+    expect(r.coverage).toBe(1);
   });
 });

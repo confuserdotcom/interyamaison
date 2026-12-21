@@ -22,7 +22,8 @@
  *                "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge" } ]
  * }
  * "lock": "whole" (default) keeps every pixel of the product; "edge" only its frame, so a
- * mirror's glass reflects each room.
+ * mirror's glass reflects each room. "cut": "auto" (default, BiRefNet) or "rect", "ellipse",
+ * "capsule": the photo, cropped tightly to the product, cut to that shape (exact, no GPU).
  */
 import "../catalogue/ts.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,7 +34,7 @@ import { z } from "zod";
 import { readPicture } from "./cli.mjs";
 import { comfyClient } from "./comfy.mjs";
 import { backends, chain, settings } from "./config.mjs";
-import { cutout, edgeOnly } from "./cutout.mjs";
+import { cutout, cutoutBy, edgeOnly, SHAPES } from "./cutout.mjs";
 import { ASPECTS } from "./engine.mjs";
 import { place } from "./place.mjs";
 import { boxFor, parseSize } from "./sizing.mjs";
@@ -54,6 +55,8 @@ export const Shoot = z.object({
     rooms: z.array(z.string()).min(1),
     what: z.string().min(1).max(200),
     lock: z.enum(["whole", "edge"]).default("whole"),
+    // how the product is cut out: "auto" (BiRefNet on the GPU) or a known shape of a tight crop
+    cut: z.enum(["auto", ...SHAPES]).default("auto"),
     prompt: z.string().max(1000).optional(),
   })).min(1),
 });
@@ -106,7 +109,11 @@ async function main() {
     // 1. the cutout, made once and kept: check it by eye in <out>/cutouts
     const cutFile = join(out, "cutouts", `${shot.product}.png`);
     if (!existsSync(cutFile)) {
-      const c = await cutout(readPicture(at(shot.photo)), comfy);
+      // a known shape is exact; otherwise BiRefNet, and for a mirror (its glass reads as
+      // background to the remover) filled to the outline (fillHull)
+      const c = shot.cut !== "auto"
+        ? await cutoutBy(readPicture(at(shot.photo)), { shape: shot.cut })
+        : await cutout(readPicture(at(shot.photo)), comfy, { fill: shot.lock === "edge" ? "hull" : undefined });
       writeFileSync(cutFile, c.picture.bytes);
       console.log(`cutout  ${shot.product}: product is ${(c.coverage * 100).toFixed(0)} % of the photo`);
     }

@@ -58,7 +58,15 @@ Cut a product out of its photo (transparent background, the camera's own pixels 
 npm run imagegen -- cutout --in photo.jpg --out product.png
 ```
 
-Always look at the edges before using a cutout: glass, a mirror reflecting a busy room, or a product the colour of its background can fool any background remover.
+Always look at the edges before using a cutout. Measured on our own photos, the background remover (BiRefNet) is right for paintings and for an organic mirror filled to its outline, but **wrong for most mirrors**: it reads the glass as a window and cuts out what the mirror reflects (a plant, a shelf). For a product with a simple shape, crop the photo tightly to it and cut by shape instead. That is exact, and needs no GPU:
+
+```sh
+npm run imagegen -- cutout --in lune-tight.jpg --shape ellipse --out lune.png     # round and oval mirrors
+npm run imagegen -- cutout --in capsule-tight.jpg --shape capsule --out capsule.png
+npm run imagegen -- cutout --in medina-tight.jpg --shape rect --out medina.png     # a canvas photographed edge to edge
+npm run imagegen -- cutout --in sable.jpg --fill hull --out sable.png              # organic mirror: remover, filled to its outline
+npm run imagegen -- cutout --in photo.jpg --mask mask.png --out product.png       # anything else: a hand-made mask, white = product
+```
 
 ## Catalogue pictures in one command
 
@@ -80,8 +88,8 @@ The shoot list is a JSON file kept on this laptop, never in the repo. Paths are 
     "salon": { "photo": "rooms/salon.jpg", "widthCm": 380, "hang": [0.45, 0.35] }
   },
   "shots": [
-    { "product": "miroir-rond-led", "size": "60", "photo": "products/lune.jpg", "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge" },
-    { "product": "tableau-medina", "size": "60x90", "photo": "products/medina.jpg", "rooms": ["salon", "bain"], "what": "canvas painting, unframed" }
+    { "product": "miroir-rond-led", "size": "60", "photo": "products/lune-tight.jpg", "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge", "cut": "ellipse" },
+    { "product": "tableau-medina", "size": "60x80", "photo": "products/medina-tight.jpg", "rooms": ["salon", "bain"], "what": "canvas painting, unframed", "cut": "rect" }
   ]
 }
 ```
@@ -89,6 +97,7 @@ The shoot list is a JSON file kept on this laptop, never in the repo. Paths are 
 - **A room** is measured once on its photo. `widthCm` is how many centimetres of wall the photo's full width shows. Measure it on something of known size: a vanity is often 120 cm, a door leaf 80 cm. `hang` is where a piece's centre goes, as fractions of the photo (0.5, 0.3 = centred, a third from the top). Use rooms with a clear wall: real photos, the 3D room renders, or a room cleared first with `edit --prompt "Remove the mirror…"`.
 - **A shot** names the product and its size exactly as `catalogue/sizes.csv` has them (`size code` column), so a 60 cm mirror is 60 cm in every room. The batch checks every product, size, photo and room before the GPU starts.
 - `"lock": "edge"` keeps only the frame exact, for mirrors: the glass then reflects each room. The default, `"whole"`, keeps every pixel of the product.
+- `"cut"` says how the product is cut out: `"auto"` (the background remover; with `"lock": "edge"` it is filled to the outline) or `"ellipse"`, `"capsule"`, `"rect"` for a photo cropped tightly to a product of that shape. Use a shape for every round, capsule or rectangular piece.
 - The batch is **local only**: it never calls a cloud provider, whatever `.env.local` says.
 
 It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` (look before using) and `report.csv`. Nothing is uploaded. Kept pictures go through the catalogue's photo pipeline (`docs/catalogue/RENDERS.md`). They are AI-made, so say so wherever the licence of the model used asks it (FLUX: always; Qwen: no obligation).
@@ -128,3 +137,4 @@ Pictures, `results.json` and `summary.md` go to `C:\ai\bench\<date>`. Compare mo
 | `drift` high on every `place` | the box is too small or the prompt asks for changes | Make the product larger in the box; keep `--prompt` to light and mood |
 | batch: `does not fit in a 4:5 picture of this room` | the piece is too big for the slice of the room a portrait keeps | Hang it lower (`hang`), use a room photo showing more wall, or `"aspect": "1:1"` |
 | a cutout has a halo or a missing part | the background remover was unsure | Retake the photo on a plain contrasting background, or fix the PNG by hand: the batch reuses `cutouts/<product>.png` if it exists |
+| a mirror's cutout is a plant, a shelf or a sliver | the remover cut out the reflection, not the mirror | Crop the photo tightly and use `"cut": "ellipse"` / `"capsule"` / `"rect"`, or `--mask` |
