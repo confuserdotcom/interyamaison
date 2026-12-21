@@ -1,0 +1,93 @@
+/**
+ * The local backend: ComfyUI running on this laptop's GPU (installed by install.mjs).
+ *
+ * ComfyUI is driven through its own HTTP API: upload the reference pictures, queue a graph,
+ * poll the history until the picture is saved, download it. The graphs are built here in code
+ * (graphs.mjs), so a model change is one function and a review shows exactly what runs.
+ */
+import { GenError, SIZES } from "./engine.mjs";
+import { GRAPHS } from "./graphs.mjs";
+
+/**
+ * @param {{ url?: string, model?: string, timeoutMs?: number, fetchImpl?: typeof fetch }} [o]
+ * @returns {import("./engine.mjs").Backend}
+ */
+export function comfyBackend(o = {}) {
+  const url = (o.url ?? "http://127.0.0.1:8188").replace(/\/$/, "");
+  const modelId = o.model ?? "qwen-edit-2511";
+  const graph = GRAPHS[modelId];
+  if (!graph) throw new GenError("local", `unknown local model "${modelId}" (known: ${Object.keys(GRAPHS).join(", ")})`);
+  const timeoutMs = o.timeoutMs ?? 300_000;
+  const f = o.fetchImpl ?? fetch;
+
+  const call = async (path, init = {}, ms = 30_000) => {
+    let res;
+    try {
+      res = await f(`${url}${path}`, { ...init, signal: AbortSignal.timeout(ms) });
+    } catch (e) {
+      throw new GenError("local", e?.name === "TimeoutError" ? `no answer from ComfyUI in ${ms / 1000} s` : `ComfyUI not reachable at ${url}`, true);
+    }
+    if (!res.ok) {
+      const body = (await res.text().catch(() => "")).slice(0, 300);
+      // 400 from /prompt means the graph or a model file is wrong: retrying will not fix it,
+      // but Gemini can still make the picture, so the engine is told it may move on
+      throw new GenError("local", `ComfyUI ${res.status} on ${path}: ${body}`, true);
+    }
+    return res;
+  };
+
+  return {
+    id: "local",
+    model: graph.label,
+    async ready() {
+      try {
+        const s = await (await call("/system_stats", {}, 2_500)).json();
+        const dev = s?.devices?.[0];
+        if (!dev) return { ok: false, why: "ComfyUI sees no GPU" };
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, why: e.message.replace(/^local: /, "") };
+      }
+    },
+    async edit(ask) {
+      const names = [];
+      for (const [i, ref] of ask.refs.entries()) {
+        const form = new FormData();
+        const ext = ref.mime === "image/png" ? "png" : ref.mime === "image/webp" ? "webp" : "jpg";
+        form.append("image", new Blob([ref.bytes], { type: ref.mime }), `imagegen-ref-${Date.now()}-${i}.${ext}`);
+        form.append("overwrite", "true");
+        const up = await (await call("/upload/image", { method: "POST", body: form })).json();
+        names.push(up.subfolder ? `${up.subfolder}/${up.name}` : up.name);
+      }
+      const [width, height] = SIZES[ask.aspect];
+      const seed = ask.seed ?? Math.floor(Math.random() * 2 ** 32);
+      const prompt = graph.build({ prompt: ask.prompt, images: names, width, height, seed });
+      const q = await (await call("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) })).json();
+      if (!q.prompt_id) throw new GenError("local", `ComfyUI refused the graph: ${JSON.stringify(q.node_errors ?? q).slice(0, 300)}`, true);
+      const out = await waitFor(q.prompt_id);
+      const img = await call(`/view?${new URLSearchParams({ filename: out.filename, subfolder: out.subfolder ?? "", type: out.type ?? "output" })}`);
+      return { bytes: new Uint8Array(await img.arrayBuffer()), mime: img.headers.get("content-type")?.split(";")[0] || "image/png" };
+    },
+  };
+
+  async function waitFor(id) {
+    const end = Date.now() + timeoutMs;
+    for (let wait = 500; Date.now() < end; wait = Math.min(wait * 1.5, 2_000)) {
+      await new Promise((r) => setTimeout(r, wait));
+      const h = (await (await call(`/history/${id}`)).json())[id];
+      if (!h) continue;
+      if (h.status?.status_str === "error") {
+        const msg = h.status.messages?.find((m) => m[0] === "execution_error")?.[1];
+        const text = msg ? `${msg.node_type}: ${msg.exception_message}`.trim() : "the graph failed";
+        // out of GPU memory is the usual cause: another program holds VRAM; Gemini can take it
+        throw new GenError("local", text.slice(0, 300), true);
+      }
+      const pic = Object.values(h.outputs ?? {}).flatMap((o) => o.images ?? [])[0];
+      if (pic) return pic;
+      if (h.status?.completed) throw new GenError("local", "the graph finished without a picture", true);
+    }
+    // stop the job so the GPU is free for the next one
+    await call("/interrupt", { method: "POST" }).catch(() => {});
+    throw new GenError("local", `no picture after ${timeoutMs / 1000} s`, true);
+  }
+}

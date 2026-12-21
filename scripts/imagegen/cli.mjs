@@ -1,0 +1,113 @@
+/**
+ * The image studio from the terminal, without the service running:
+ *
+ *   node scripts/imagegen/cli.mjs health
+ *   node scripts/imagegen/cli.mjs doctor                     check ComfyUI has every node and model file the graphs use
+ *   node scripts/imagegen/cli.mjs edit  --ref room.jpg --ref mirror.png --prompt "..." [--aspect 4:5] [--seed 1] [--backend auto|local|gemini] --out out.png
+ *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--what "round brass mirror"] [--prompt "..."] --out out.png
+ *
+ * `--box x,y,w` is the product's top-left corner and width, as fractions of the room picture.
+ * `place` also writes <out>-raw.png (the model's picture before the product is put back) and
+ * <out>-comp.png (what the model was given), to see what the model did.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { extname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { backends, chain, settings } from "./config.mjs";
+import { checkAsk, generate } from "./engine.mjs";
+import { GRAPHS } from "./graphs.mjs";
+import { place } from "./place.mjs";
+
+const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+
+function parse(argv) {
+  const o = { _: [], ref: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) o._.push(a);
+    else if (a === "--ref") o.ref.push(argv[++i]);
+    else o[a.slice(2)] = argv[++i];
+  }
+  return o;
+}
+
+export function readPicture(file) {
+  const mime = MIME[extname(file).toLowerCase()];
+  if (!mime) throw new Error(`${file}: use a .png, .jpg or .webp picture`);
+  return { bytes: new Uint8Array(readFileSync(file)), mime };
+}
+
+async function main() {
+  const o = parse(process.argv.slice(2));
+  const s = settings();
+  const all = backends(s);
+  const cmd = o._[0];
+
+  if (cmd === "health") {
+    for (const b of all) console.log(`${b.id.padEnd(7)} ${b.model.padEnd(48)} ${JSON.stringify(await b.ready())}`);
+    if (!s.geminiKey) console.log("gemini  off: set GEMINI_API_KEY to turn the cloud fallback on");
+    return;
+  }
+
+  if (cmd === "doctor") return doctor(s);
+
+  if (cmd === "edit") {
+    if (!o.out) throw new Error("--out is required");
+    const ask = checkAsk({ prompt: o.prompt, refs: o.ref.map(readPicture), aspect: o.aspect, seed: o.seed === undefined ? undefined : Number(o.seed) });
+    const r = await generate(ask, chain(s, all, o.backend));
+    writeFileSync(o.out, r.picture.bytes);
+    report(r, o.out);
+    return;
+  }
+
+  if (cmd === "place") {
+    if (!o.out || !o.room || !o.product || !o.box) throw new Error("--room, --product, --box and --out are required");
+    const [x, y, w] = o.box.split(",").map(Number);
+    const r = await place({ room: readPicture(o.room), product: readPicture(o.product), box: { x, y, w }, what: o.what, prompt: o.prompt, aspect: o.aspect, seed: o.seed === undefined ? undefined : Number(o.seed) }, chain(s, all, o.backend));
+    const stem = o.out.replace(/\.png$/i, "");
+    writeFileSync(o.out, r.picture.bytes);
+    writeFileSync(`${stem}-raw.png`, r.raw);
+    writeFileSync(`${stem}-comp.png`, r.comp);
+    report(r, o.out);
+    console.log(`drift   ${r.drift}${r.driftWarn ? "  <- the model changed the product a lot: look before using it" : ""}`);
+    return;
+  }
+
+  console.log(readFileSync(new URL(import.meta.url), "utf8").split("*/")[0]);
+  process.exitCode = 1;
+}
+
+function report(r, out) {
+  console.log(`wrote   ${out}\nby      ${r.backend} (${r.model}) in ${(r.ms / 1000).toFixed(1)} s`);
+  for (const why of r.skipped) console.log(`skipped ${why}`);
+}
+
+/** asks the running ComfyUI whether it has every node class and model file our graphs use */
+async function doctor(s) {
+  const get = async (p) => (await fetch(`${s.comfyUrl}${p}`, { signal: AbortSignal.timeout(10_000) })).json();
+  const info = await get("/object_info");
+  let bad = 0;
+  for (const [id, g] of Object.entries(GRAPHS)) {
+    const graph = g.build({ prompt: "x", images: ["a.png"], width: 1024, height: 1024, seed: 1 });
+    const files = { UNETLoader: ["unet_name", "diffusion_models"], CLIPLoader: ["clip_name", "text_encoders"], VAELoader: ["vae_name", "vae"] };
+    const missing = [];
+    for (const n of Object.values(graph)) {
+      if (!info[n.class_type]) { missing.push(`node ${n.class_type}`); continue; }
+      const f = files[n.class_type];
+      if (f) {
+        const have = await get(`/models/${f[1]}`);
+        if (!have.includes(n.inputs[f[0]])) missing.push(`file ${f[1]}/${n.inputs[f[0]]}`);
+      }
+    }
+    console.log(`${id.padEnd(16)} ${missing.length ? `MISSING ${missing.join(", ")}` : "ready"}`);
+    bad += missing.length;
+  }
+  process.exitCode = bad ? 1 : 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e.message ?? e);
+    process.exitCode = 1;
+  });
+}
