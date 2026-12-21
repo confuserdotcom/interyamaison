@@ -37,7 +37,7 @@ Open them in the client's name, or move them to the client at step 6. The client
 | Service | Plan | Price | Why |
 |---|---|---|---|
 | Domain (.ma or .com) | yearly | about 150 to 300 MAD a year | The site's address, and the sender address for e-mail. CON-116. |
-| Vercel | Pro | 20 USD a month | The free Hobby plan does not allow commercial sites. |
+| Vercel | Pro | 20 USD a month | The free Hobby plan does not allow commercial sites. On Hobby, past 5,000 photo resizings a month, new photo sizes fail with 402; the `warm-photos` workflow turns red when that happens (CON-379). |
 | Supabase | Pro | 25 USD a month | Daily backups of the live database. |
 | Resend | Free | 0 | Up to 3,000 e-mails a month. |
 | Anthropic API | pay as you go | depends on use; set a monthly limit in the Console | The shop advisor and the photo reading. |

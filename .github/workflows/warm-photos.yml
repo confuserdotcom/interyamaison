@@ -1,0 +1,59 @@
+# Photos never wait for resizing (CON-379, docs/perf/2026-12-21-con-379.md).
+# Vercel resizes a photo size the first time it is asked for, and the first visitor waits 300 to
+# 400 ms more for it. A deploy does not empty that cache, but a size is new when a photo is added,
+# and a site photo's resized copy is kept up to 31 days. So this opens every French page as two
+# phones and two desktops, which asks for exactly the sizes visitors get:
+# - every Monday, so no copy reaches 31 days unasked;
+# - after a push to main that adds or changes a site photo, once the live site serves it.
+# Photos uploaded in the admin are warmed by the upload itself (lib/server/warmPhoto.ts).
+# A size already cached costs a cache read, not a transformation (Vercel's monthly allowance).
+name: warm-photos
+
+on:
+  schedule:
+    - cron: "40 3 * * 1" # Monday 03:40 UTC, after the nightly backup
+  push:
+    branches: [main]
+    paths: ["public/photos/**", "public/catalog/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-photos
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SITE: https://interyamaison.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Wait for the live site to serve the new photo
+        if: github.event_name == 'push'
+        run: |
+          photo=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- public/photos public/catalog | head -1)
+          [ -n "$photo" ] || exit 0
+          # Vercel builds main in a few minutes; a file it does not serve yet answers 404
+          for i in $(seq 1 40); do
+            curl -sfI "$SITE/${photo#public/}" >/dev/null && { echo "live after ~$((i * 30))s: $photo"; exit 0; }
+            sleep 30
+          done
+          echo "::warning::$photo not live after 20 min; warming anyway"
+      - name: Ask for every photo size visitors get
+        # bash with pipefail: a failed photo must fail the run, even piped into tee
+        shell: bash
+        run: node scripts/perf/warm-images.mjs "$SITE" | tee "$RUNNER_TEMP/warm.txt"
+      - if: always()
+        run: |
+          { echo '### Photos warmed'; echo '```'; cat "$RUNNER_TEMP/warm.txt" 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
