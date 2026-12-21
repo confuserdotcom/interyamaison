@@ -21,6 +21,8 @@ import { openingConfiguration } from "@/lib/shop/rules";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbLd, ldJson, productOffers } from "@/lib/ld";
 import { seoMeta } from "@/lib/seo";
+import { FavHeart } from "@/components/shop/FavHeart";
+import { RecentlySeen, SeenMark } from "@/components/shop/RecentlySeen";
 import { productDescription, productTitle } from "@/lib/seoCopy";
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
@@ -100,7 +102,9 @@ export default async function Page({ params }: Props) {
           <header className="product-head">
             <Title as="h1" lines={[p.name]} eyebrow={cat?.name[lang] ?? p.kind[lang]} signature />
             <p className="product-kind">{p.kind[lang]}{p.collection ? `, ${p.collection[lang]}` : ""}</p>
+            <FavHeart slug={p.slug} name={p.name} lang={lang} big />
           </header>
+          <SeenMark p={{ slug: p.slug, name: p.name, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h }} />
           <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} />
         </div>
       </div>
@@ -185,6 +189,7 @@ export default async function Page({ params }: Props) {
           <div className="cgrid cgrid--4">{similar.map((x) => <ProductCard key={x.slug} p={x} lang={lang} />)}</div>
         </section>
       )}
+      <RecentlySeen lang={lang} not={p.slug} />
     </Shell>
   );
 }
