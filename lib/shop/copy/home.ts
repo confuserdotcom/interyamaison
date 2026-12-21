@@ -33,7 +33,9 @@ const fr = {
   atelier: {
     h2: "Fait à la main, à Oujda",
     p: "Pas de sous-traitant entre vous et nous : ceux qui découpent votre miroir sont ceux qui viennent le poser. Si quelque chose ne va pas, c’est nous qui revenons.",
-    facts: (g: number, h: number, r: number) => [[`${g} ans`, "de garantie atelier, LED comprises"], [`${h} h`, "pour vous rappeler après chaque commande"], [`${r} jours`, "pour changer d’avis après la livraison"]] as [string, string][],
+    // the three promises in one plain sentence, not a row of big figures (CON-373). The return right is the
+    // law's (31-08, lib/legal.ts): ready-to-hang pieces bought at a distance, not pieces made to measure.
+    promise: (g: number, h: number, r: number) => `Garantie atelier de ${g} ans, LED comprises. Après chaque commande, nous vous rappelons sous ${h} h. Une pièce prête à poser achetée à distance peut être rendue dans les ${r} jours après la livraison.`,
     more: "Découvrir l’atelier",
   },
   reviews: { h2: "Ce qu’en disent nos clients" },
@@ -72,7 +74,7 @@ const en: HomeWords = {
   atelier: {
     h2: "Made by hand, in Oujda",
     p: "No subcontractor between you and us: the people who cut your mirror are the ones who come to hang it. If something is wrong, we are the ones who come back.",
-    facts: (g: number, h: number, r: number) => [[`${g} years`, "atelier guarantee, LEDs included"], [`${h} h`, "to call you back after every order"], [`${r} days`, "to change your mind after delivery"]],
+    promise: (g: number, h: number, r: number) => `A ${g}-year atelier guarantee, LEDs included. After every order, we call you back within ${h} hours. A ready-to-hang piece bought at a distance can be returned within ${r} days of delivery.`,
     more: "Discover the atelier",
   },
   reviews: { h2: "What our clients say" },

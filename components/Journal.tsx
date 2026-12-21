@@ -59,7 +59,7 @@ export function ArticleBody({ a, lang }: { a: Article; lang: Locale }) {
             <h1>{a.title[lang]}</h1>
           </header>
           <div className="article-pic" data-reveal data-enter>
-            <Pic src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:1025px) 36vw, 90vw" shape="arch" priority />
+            <Pic src={ph.src} alt={ph.alt[lang]} w={ph.w} h={ph.h} sizes="(min-width:1025px) 36vw, 90vw" priority />
           </div>
           <div className="prose">
             {a.body[lang].map((s, i) => (

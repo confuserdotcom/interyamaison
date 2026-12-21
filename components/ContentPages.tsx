@@ -15,8 +15,11 @@ import { proCopy } from "@/lib/proCopy";
 
 type Item = { t: string; d: string };
 
-/** The top of every content page: title and lede on the left, one arch photograph on the right when there is one. */
-export function Head({ h1, lede, photo, lang, children }: { h1: string; lede: string; photo?: Photo; lang: Locale; children?: ReactNode }) {
+/**
+ * The top of every content page: title and lede on the left, one photograph on the right when there is one.
+ * The arch is the atelier's signature, so only the atelier page asks for it (CON-373).
+ */
+export function Head({ h1, lede, photo, lang, arch = false, children }: { h1: string; lede: string; photo?: Photo; lang: Locale; arch?: boolean; children?: ReactNode }) {
   return (
     <header className="pg-head wrap" data-photo={photo ? "" : undefined}>
       <div className="pg-head-copy">
@@ -26,7 +29,7 @@ export function Head({ h1, lede, photo, lang, children }: { h1: string; lede: st
       </div>
       {photo && (
         <div className="pg-head-pic" data-reveal data-enter>
-          <Pic src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} sizes="(min-width:1025px) 36vw, 90vw" shape="arch" priority />
+          <Pic src={photo.src} alt={photo.alt[lang]} w={photo.w} h={photo.h} sizes="(min-width:1025px) 36vw, 90vw" shape={arch ? "arch" : "rect"} priority />
         </div>
       )}
     </header>
@@ -100,7 +103,7 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
   const c = p.pages.atelier;
   return (
     <>
-      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang} />
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang} arch />
       <Block h2={c.storyH} tint className="pg-story">
         {c.story.map((para) => <p key={para.slice(0, 24)}>{para}</p>)}
       </Block>

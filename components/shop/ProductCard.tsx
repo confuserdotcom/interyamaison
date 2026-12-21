@@ -23,7 +23,6 @@ export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Produ
         {/* no picture flies to the product page: shop pages cross-fade like every other page */}
         <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} bg={a.bg} />
         {b && <Pic className="pcard-b" src={b.src} alt="" w={b.w} h={b.h} sizes={sizes} bg={b.bg} />}
-        {p.madeToOrder && <span className="pcard-tag">{lang === "fr" ? "Sur commande" : "Made to order"}</span>}
       </span>
       <span className="pcard-row">
         <h3 className="pcard-name">{p.name}</h3>

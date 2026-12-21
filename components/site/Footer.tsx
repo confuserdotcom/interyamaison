@@ -20,13 +20,6 @@ export async function Footer({ lang }: { lang: Locale }) {
   const wa = whatsappLink(b, t.nav.hello);
   return (
     <footer className="site-footer">
-      <div className="marquee footer-marquee" aria-hidden="true">
-        {[0, 1].map((k) => (
-          <div key={k} className="marquee-track">
-            {t.footer.marquee.flatMap((w) => [<span key={w}>{w}</span>, <span key={w + "·"}>·</span>])}
-          </div>
-        ))}
-      </div>
       <div className="wrap">
         <div className="site-footer-lead">
           <h2 className="h2">{t.footer.talk}</h2>

@@ -3,7 +3,7 @@
 // of 120 to 155, the "essentials" text with the from price, and questions that open by keyboard
 // and are FAQPage data. Also: 44 px targets on phone and no sideways scroll. Then every other
 // address in the sitemap in this language, read as a search engine does (CON-285): the same
-// lengths on each page that is not noindex.
+// lengths on each page that is not noindex. And home keeps the guarantee, callback and return promises (CON-373).
 //   node scripts/e2e/seo-copy.mjs http://localhost:3112 1440 900 fr
 import { checker, open, sleep } from "./browser.mjs";
 
@@ -56,6 +56,13 @@ try {
     rating: [...document.querySelectorAll('script[type="application/ld+json"]')].some((s) => s.textContent.includes("AggregateRating")),
     shown: document.querySelectorAll(".product-reviews .review").length })`);
   check(!fake.text && (!fake.rating || fake.shown > 0), `${tag} product: no example reviews and no rating without real reviews (${JSON.stringify(fake)})`);
+
+  // the three promises stay on the site as a sentence once the figures row is gone (CON-373); the
+  // return right is the law's, for ready-to-hang pieces bought at a distance (lib/legal.ts)
+  await b.go(`${base}/${lang}`);
+  const promise = await b.ev(`document.querySelector("[data-promise]")?.textContent ?? ""`);
+  check((fr ? /Garantie atelier de \d+ ans.+rappelons sous \d+ h.+prête à poser.+\d+ jours/ : /\d+-year atelier guarantee.+call you back within \d+ hours.+ready-to-hang.+\d+ days/).test(promise),
+    `${tag} home: the guarantee, the callback and the return days, in one sentence (${promise.slice(0, 90)})`);
 
   // every page in the sitemap, without a browser: once per language is enough
   if (!phone) {
