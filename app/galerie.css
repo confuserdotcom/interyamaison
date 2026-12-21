@@ -229,6 +229,14 @@ html { scrollbar-gutter: stable; }
 /* ===== Pictures: Pic, product cards, product gallery ===== */
 .pic { display: block; position: relative; overflow: hidden; aspect-ratio: var(--ar, var(--r)); background: var(--surface); }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* a photo waits on its colour until it has loaded, then fades in; the page's main photo (high priority) never waits (CON-365) */
+.js .pic img:not([data-in]):not([fetchpriority="high"]) { opacity: 0; }
+.js .pic img[data-in]:not([fetchpriority="high"]) { animation: pic-in 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes pic-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .js .pic img:not([data-in]) { opacity: 1; }
+  .js .pic img[data-in] { animation: none; }
+}
 a .pic img { transition: transform 1.2s var(--ease); }
 a:hover .pic img { transform: scale(1.03); }
 
