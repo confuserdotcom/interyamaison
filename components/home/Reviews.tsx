@@ -93,7 +93,8 @@ export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopRev
         {said.map(card)}
       </CardRow>
       {messages.length > 0 && <>
-        <h3 className="wrap home-reviews-sub" id="messages-h">{h.messagesH}</h3>
+        {/* an h2, not an h3: the messages are a topic beside the reviews, and screen readers list them with the other sections */}
+        <h2 className="wrap home-reviews-sub" id="messages-h">{h.messagesH}</h2>
         <CardRow label={h.messagesList} prev={h.messagesPrev} next={h.messagesNext} pause={h.messagesPause} play={h.messagesPlay} endless={messages.length > 2}>
           {messages.map(card)}
         </CardRow>
