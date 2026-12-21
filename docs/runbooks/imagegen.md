@@ -1,3 +1,5 @@
+# Local image studio (a developer's laptop)
+
 Catalogue pictures made on this laptop's GPU, for free. The laptop is a developer's own, not the atelier's: nothing in the site or the admin can send it work, and pictures are made only when its owner runs these commands (ADR 0033). The code is in `scripts/imagegen/`.
 
 ```
@@ -14,10 +16,10 @@ Catalogue pictures made on this laptop's GPU, for free. The laptop is a develope
 npm run imagegen:install
 ```
 
-This puts ComfyUI portable and the Qwen-Image-Edit-2511 model files in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
+This puts ComfyUI portable, the Qwen-Image-Edit-2511 model files and the BiRefNet cutout model (MIT) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
 
 Optional, the second model (FLUX 3 Image Klein):
-1. On huggingface.co, sign in with the atelier's account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
+1. On huggingface.co, sign in with your own account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
 2. Settings › Access Tokens › create a "Read" token.
 3. Save the token in Notepad as `C:\ai\hf_token.txt` (or set `HF_TOKEN`), then `npm run imagegen:install -- --set flux3-klein`.
 
@@ -49,6 +51,47 @@ npm run imagegen -- place --room room.jpg --product mirror.png --box 0.35,0.18,0
 - `--product` must be a PNG with a transparent background. For a mirror, leave the glass transparent too: the frame stays exact and the model paints the room's reflection.
 - `--box x,y,w` is the top-left corner and the width, as fractions of the room picture (0.35 = 35 % from the left).
 - `drift` (0 to 1) says how much the model had changed the product before it was put back. Above 0.12 the picture is flagged: the model moved things, so look at `out-raw.png` before using it.
+
+Cut a product out of its photo (transparent background, the camera's own pixels kept):
+
+```sh
+npm run imagegen -- cutout --in photo.jpg --out product.png
+```
+
+Always look at the edges before using a cutout: glass, a mirror reflecting a busy room, or a product the colour of its background can fool any background remover.
+
+## Catalogue pictures in one command
+
+```sh
+C:\ai\start-comfy.bat                                  # once, in its own window
+npm run imagegen:batch -- C:\ai\shoots\december.json    # every shot in the list
+npm run imagegen:batch -- C:\ai\shoots\december.json --only miroir-rond-led
+```
+
+The shoot list is a JSON file kept on this laptop, never in the repo. Paths are relative to it:
+
+```json
+{
+  "out": "december",
+  "aspect": "4:5",
+  "variants": 2,
+  "rooms": {
+    "bain": { "photo": "rooms/bain.png", "widthCm": 250, "hang": [0.5, 0.3] },
+    "salon": { "photo": "rooms/salon.jpg", "widthCm": 380, "hang": [0.45, 0.35] }
+  },
+  "shots": [
+    { "product": "miroir-rond-led", "size": "60", "photo": "products/lune.jpg", "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge" },
+    { "product": "tableau-medina", "size": "60x90", "photo": "products/medina.jpg", "rooms": ["salon", "bain"], "what": "canvas painting, unframed" }
+  ]
+}
+```
+
+- **A room** is measured once on its photo. `widthCm` is how many centimetres of wall the photo's full width shows. Measure it on something of known size: a vanity is often 120 cm, a door leaf 80 cm. `hang` is where a piece's centre goes, as fractions of the photo (0.5, 0.3 = centred, a third from the top). Use rooms with a clear wall: real photos, the 3D room renders, or a room cleared first with `edit --prompt "Remove the mirror…"`.
+- **A shot** names the product and its size exactly as `catalogue/sizes.csv` has them (`size code` column), so a 60 cm mirror is 60 cm in every room. The batch checks every product, size, photo and room before the GPU starts.
+- `"lock": "edge"` keeps only the frame exact, for mirrors: the glass then reflects each room. The default, `"whole"`, keeps every pixel of the product.
+- The batch is **local only**: it never calls a cloud provider, whatever `.env.local` says.
+
+It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` (look before using) and `report.csv`. Nothing is uploaded. Kept pictures go through the catalogue's photo pipeline (`docs/catalogue/RENDERS.md`). They are AI-made, so say so wherever the licence of the model used asks it (FLUX: always; Qwen: no obligation).
 
 Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
 
@@ -83,3 +126,5 @@ Pictures, `results.json` and `summary.md` go to `C:\ai\bench\<date>`. Compare mo
 | `doctor` says `MISSING file …` | install not finished, or a file was moved | `npm run imagegen:install` |
 | the first picture takes a minute or more | the model is read from disk into RAM | Normal, once per ComfyUI start |
 | `drift` high on every `place` | the box is too small or the prompt asks for changes | Make the product larger in the box; keep `--prompt` to light and mood |
+| batch: `does not fit in a 4:5 picture of this room` | the piece is too big for the slice of the room a portrait keeps | Hang it lower (`hang`), use a room photo showing more wall, or `"aspect": "1:1"` |
+| a cutout has a halo or a missing part | the background remover was unsure | Retake the photo on a plain contrasting background, or fix the PNG by hand: the batch reuses `cutouts/<product>.png` if it exists |

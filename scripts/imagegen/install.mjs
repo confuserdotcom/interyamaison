@@ -2,7 +2,7 @@
  * Installs the local image studio: ComfyUI portable (its own Python, CUDA and PyTorch, so
  * nothing touches the system Python) and one or more model sets from models.json.
  *
- *   node scripts/imagegen/install.mjs                       ComfyUI + the default set (qwen-edit-2511)
+ *   node scripts/imagegen/install.mjs                       ComfyUI + the default sets (qwen-edit-2511, cutout)
  *   node scripts/imagegen/install.mjs --set flux3-klein     add a set (gated ones need HF_TOKEN)
  *   node scripts/imagegen/install.mjs --from C:\ai\dl       adopt files already downloaded there
  *   node scripts/imagegen/install.mjs --home D:\ai          install somewhere else (default C:\ai)
@@ -30,7 +30,7 @@ function args(argv) {
     else if (argv[i] === "--from") o.from = argv[++i];
     else throw new Error(`unknown option ${argv[i]}`);
   }
-  if (!o.sets.length) o.sets.push("qwen-edit-2511");
+  if (!o.sets.length) o.sets.push("qwen-edit-2511", "cutout");
   return o;
 }
 

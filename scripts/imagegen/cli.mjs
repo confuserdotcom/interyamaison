@@ -3,6 +3,7 @@
  *
  *   node scripts/imagegen/cli.mjs health
  *   node scripts/imagegen/cli.mjs doctor                     check ComfyUI has every node and model file the graphs use
+ *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --out product.png   transparent background (BiRefNet, on this GPU)
  *   node scripts/imagegen/cli.mjs edit  --ref room.jpg --ref mirror.png --prompt "..." [--aspect 4:5] [--seed 1] [--backend auto|local|gemini] --out out.png
  *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--look whole-mirror.png] [--what "round brass mirror"] [--prompt "..."] --out out.png
  *
@@ -14,6 +15,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { backends, chain, settings } from "./config.mjs";
+import { comfyClient } from "./comfy.mjs";
+import { CUTOUT_MODEL, cutout, cutoutGraph } from "./cutout.mjs";
 import { checkAsk, generate } from "./engine.mjs";
 import { GRAPHS } from "./graphs.mjs";
 import { place } from "./place.mjs";
@@ -50,6 +53,15 @@ async function main() {
   }
 
   if (cmd === "doctor") return doctor(s);
+
+  if (cmd === "cutout") {
+    if (!o.in || !o.out) throw new Error("--in and --out are required");
+    const t0 = Date.now();
+    const r = await cutout(readPicture(o.in), comfyClient({ url: s.comfyUrl }));
+    writeFileSync(o.out, r.picture.bytes);
+    console.log(`wrote   ${o.out} in ${((Date.now() - t0) / 1000).toFixed(1)} s, product covers ${(r.coverage * 100).toFixed(0)} % of the photo: check the edges before using it`);
+    return;
+  }
 
   if (cmd === "edit") {
     if (!o.out) throw new Error("--out is required");
@@ -111,6 +123,11 @@ async function doctor(s) {
     console.log(`${id.padEnd(16)} ${missing.length ? `MISSING ${missing.join(", ")}` : "ready"}`);
     bad += missing.length;
   }
+  const cut = [];
+  for (const n of Object.values(cutoutGraph("a.png"))) if (!info[n.class_type]) cut.push(`node ${n.class_type}`);
+  if (!(await get("/models/background_removal")).includes(CUTOUT_MODEL)) cut.push(`file background_removal/${CUTOUT_MODEL}`);
+  console.log(`${"cutout".padEnd(16)} ${cut.length ? `MISSING ${cut.join(", ")}` : "ready"}`);
+  bad += cut.length;
   process.exitCode = bad ? 1 : 0;
 }
 

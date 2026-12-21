@@ -49,6 +49,7 @@
     "imagegen": "node --env-file-if-exists=.env.local scripts/imagegen/cli.mjs",
     "imagegen:install": "node scripts/imagegen/install.mjs",
     "imagegen:serve": "node --env-file-if-exists=.env.local scripts/imagegen/server.mjs",
+    "imagegen:batch": "node scripts/imagegen/batch.mjs",
     "imagegen:bench": "node --env-file-if-exists=.env.local scripts/imagegen/bench.mjs",
     "gen:caps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-caps.mts",
     "e2e:admin-smoke": "npm run db:seed-users && node scripts/e2e/admin-smoke.mjs http://localhost:3112",

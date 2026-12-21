@@ -2,7 +2,10 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
-import { comfyBackend } from "./comfy.mjs";
+import { comfyBackend, comfyClient } from "./comfy.mjs";
+import { applyMask, cutout, cutoutGraph, edgeOnly } from "./cutout.mjs";
+import { catalogueSizes, Shoot } from "./batch.mjs";
+import { boxFor, parseSize } from "./sizing.mjs";
 import { GRAPHS } from "./graphs.mjs";
 import { driftOf, place } from "./place.mjs";
 import { makeServer } from "./server.mjs";
@@ -227,5 +230,114 @@ describe("server", () => {
     const ok = await fetch(`${s.url}/health`, { headers: { Authorization: "Bearer s3cret" } });
     expect(await ok.json()).toMatchObject({ mode: "auto", backends: { local: { ok: true } } });
     await s.close();
+  });
+});
+
+describe("cutout", () => {
+  // a 200x100 photo: grey background, a red block in the middle (the "product")
+  async function photo() {
+    const red = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#c81414" } }).png().toBuffer();
+    return sharp({ create: { width: 200, height: 100, channels: 3, background: "#808080" } }).composite([{ input: red, left: 70, top: 30 }]).png().toBuffer();
+  }
+  async function maskOf() {
+    const white = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#ffffff" } }).png().toBuffer();
+    return sharp({ create: { width: 200, height: 100, channels: 3, background: "#000000" } }).composite([{ input: white, left: 70, top: 30 }]).png().toBuffer();
+  }
+
+  it("keeps the camera's pixels, makes the rest transparent, trims with a margin", async () => {
+    const r = await applyMask(await photo(), await maskOf(), 10);
+    const { data, info } = await sharp(Buffer.from(r.picture.bytes)).raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height, info.channels]).toEqual([80, 60, 4]);
+    const px = (x: number, y: number) => Array.from(data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4));
+    expect(px(40, 30)).toEqual([200, 20, 20, 255]);
+    expect(px(2, 2)[3]).toBe(0);
+    expect(r.coverage).toBeCloseTo(0.12, 2);
+  });
+
+  it("says so when the remover found no product", async () => {
+    const black = await sharp({ create: { width: 200, height: 100, channels: 3, background: "#000000" } }).png().toBuffer();
+    await expect(applyMask(await photo(), black)).rejects.toThrow("no product found");
+  });
+
+  it("asks ComfyUI for the mask only, with the MIT BiRefNet model", async () => {
+    expect(cutoutGraph("a.png")).toMatchObject({ model: { inputs: { bg_removal_name: "birefnet.safetensors" } }, mask: { class_type: "RemoveBackground" }, img: { inputs: { image: "a.png" } } });
+    const mask = await maskOf();
+    const fake = { ...comfyClient(), ready: async () => ({ ok: true }), upload: async () => "x.png", run: async () => ({ bytes: new Uint8Array(mask), mime: "image/png" }) };
+    const r = await cutout({ bytes: new Uint8Array(await photo()), mime: "image/png" }, fake);
+    expect(r.coverage).toBeGreaterThan(0.1);
+  });
+
+  it("names uploads after their content, so ComfyUI stores a repeated picture once", async () => {
+    const names: string[] = [];
+    const f = (async (_u: string, init: RequestInit) => {
+      names.push(((init.body as FormData).get("image") as File).name);
+      return new Response(JSON.stringify({ name: "n.png", subfolder: "" }));
+    }) as unknown as typeof fetch;
+    const c = comfyClient({ fetchImpl: f });
+    await c.upload(png);
+    await c.upload(png);
+    await c.upload({ ...png, bytes: new Uint8Array([4]) });
+    expect(names[0]).toBe(names[1]);
+    expect(names[2]).not.toBe(names[0]);
+    expect(names[0]).toMatch(/^imagegen-[0-9a-f]{24}\.png$/);
+  });
+});
+
+describe("sizing: true to size", () => {
+  it("reads sizes.csv codes", () => {
+    expect(parseSize("60x90")).toEqual({ wCm: 60, hCm: 90 });
+    expect(parseSize("60")).toEqual({ wCm: 60, hCm: null });
+    expect(parseSize(" 80 × 120 ")).toEqual({ wCm: 80, hCm: 120 });
+    expect(() => parseSize("grand")).toThrow("neither");
+  });
+
+  // a 2000 x 1125 photo whose width shows 250 cm of wall: 8 px per cm
+  const room = { widthCm: 250, hang: [0.5, 0.3] as [number, number] };
+
+  it("a 60 cm mirror is 60 cm whatever the output's shape", () => {
+    const wide = boxFor(room, 2000, 1125, "16:9", 60, 500, 500);
+    expect(wide.w * 2000).toBeCloseTo(480, -1); // 60 cm x 8 px, give or take the rounding
+    // 4:5 keeps a 900 px wide slice of the photo: the mirror is the same 480 px of it
+    const tall = boxFor(room, 2000, 1125, "4:5", 60, 500, 500);
+    expect(tall.w * 900).toBeCloseTo(480, -1);
+    // centred where it hangs
+    expect(tall.x + tall.w / 2).toBeCloseTo(0.5, 2);
+  });
+
+  it("a larger size is larger by exactly its ratio", () => {
+    // a 2:3 piece needs room below its centre: hang it lower than the mirror
+    const low = { ...room, hang: [0.5, 0.5] as [number, number] };
+    const a = boxFor(low, 2000, 1125, "16:9", 60, 400, 600);
+    const b = boxFor(low, 2000, 1125, "16:9", 80, 400, 600);
+    expect(b.w / a.w).toBeCloseTo(80 / 60, 3);
+  });
+
+  it("refuses a piece that would leave the picture", () => {
+    expect(() => boxFor(room, 2000, 1125, "4:5", 160, 400, 600)).toThrow("does not fit");
+  });
+});
+
+describe("batch inputs", () => {
+  it("knows the catalogue's sizes, so a typo is caught before the GPU starts", () => {
+    const set = catalogueSizes('\ufeffproduct,size (fr),price (DH),size code\nmiroir-rond-led,Ø 60 cm,1490,60\nsable,"60 × 90 cm",1890,60x90\n');
+    expect(set.has("miroir-rond-led|60")).toBe(true);
+    expect(set.has("sable|60x90")).toBe(true);
+    expect(set.has("sable|60")).toBe(false);
+  });
+
+  it("checks the shoot list and fills in the defaults", () => {
+    const ok = Shoot.parse({ out: "x", rooms: { bain: { photo: "b.png", widthCm: 250, hang: [0.5, 0.3] } }, shots: [{ product: "p", size: "60", photo: "p.jpg", rooms: ["bain"], what: "mirror" }] });
+    expect(ok).toMatchObject({ aspect: "4:5", variants: 2, shots: [{ lock: "whole" }] });
+    expect(() => Shoot.parse({ ...ok, aspect: "5:4" })).toThrow();
+    expect(() => Shoot.parse({ ...ok, variants: 50 })).toThrow();
+  });
+
+  it("edgeOnly keeps the frame and opens the glass", async () => {
+    // a 200 px opaque disc
+    const disc = await sharp(Buffer.from('<svg width="200" height="200"><circle cx="100" cy="100" r="100" fill="#c0c0c0"/></svg>')).png().toBuffer();
+    const ring = await edgeOnly({ bytes: new Uint8Array(disc), mime: "image/png" }, 0.05);
+    const a = await sharp(Buffer.from(ring.bytes)).extractChannel(3).raw().toBuffer();
+    expect(a[100 * 200 + 100]).toBe(0); // centre: glass, open
+    expect(a[100 * 200 + 3]).toBeGreaterThan(200); // just inside the edge: frame, kept
   });
 });
