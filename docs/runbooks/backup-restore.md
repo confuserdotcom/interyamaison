@@ -9,7 +9,7 @@ and prove each one by restoring it.
 | What | How | How often | Kept |
 | --- | --- | --- | --- |
 | The database: every table, the staff accounts (`auth`), the file records (`storage`), roles and schema | `scripts/backup/dump.sh` (`supabase db dump`: roles.sql, schema.sql, data.sql, counts.txt) | every night at 02:17 UTC | 30 days |
-| Every Storage file except the 3D rooms (`invoices`, `work`, `request-files`, `receipts`, `products`, `gallery`, …) | `scripts/backup/files.mjs --skip=room-sets` (files, files.txt, manifest.tsv with each file's type) | every night | 30 days |
+| Every Storage file except the 3D rooms (`invoices`, `work`, `request-files`, `receipts`, `products`, `gallery`, …) | `scripts/backup/files.mjs --skip=room-sets` (files, files.txt, manifest.tsv with each file's type and sha256) | every night | 30 days |
 
 **Not copied: `room-sets`** (the 3D rooms, 287 MB). They are rebuilt rather than restored: every
 published file is named by its SHA-256 in `lib/roomFiles.json`, `node scripts/rooms/download.mjs`
@@ -22,9 +22,24 @@ Both go into one file, `interya-backup-<date>.tar.gz.gpg`, encrypted with AES-25
 a run, "Artifacts"). Nothing unencrypted is uploaded.
 
 Every night the same job restores the dump into a blank Supabase on the runner and checks that every
-table has exactly as many rows as the dump. The run's summary shows the encrypted size, the restore
-time, the rows of `orders`, `payments` and `shop_orders`, and the files per bucket. A failed backup
-or a failed restore turns the run red, and GitHub e-mails about a failed scheduled run.
+table has exactly as many rows as the dump. Then it puts every file back into that blank Supabase
+(`files-restore.mjs`) and reads each one back (`files-check.mjs`): same size, same sha256 as
+`manifest.tsv`, and five rows each of `order_photos`, `shop_receipts`, `gallery_photos`,
+`request_files` and `invoices` find their file (CON-392). A row whose file was already missing on
+live is a warning, not a failure: the restore cannot bring back what was never there.
+
+The run's summary shows the encrypted size, the restore time, the rows of `orders`, `payments` and
+`shop_orders`, the files per bucket, and per bucket the files in the backup, restored and matched. A
+failed backup, a failed restore or one file missing or different turns the run red, and GitHub
+e-mails about a failed scheduled run.
+
+**Testing the alarm:** run the workflow by hand (Actions, backup, Run workflow) with "Test the alarm"
+ticked. It deletes one restored file before the check, and the run must go red.
+
+**Time and disk:** on a local drill (159 files, 2.6 MB) putting the files back took 1 s and reading
+them back about as long. The runner keeps the files twice at most (the copy and the encrypted
+archive); at today's size that is a few MB of the runner's 14 GB. Egress: the check reads the drill
+on the runner, never live, so it costs nothing on the free plan.
 
 ## Setting it up (once)
 
@@ -105,7 +120,16 @@ SUPABASE_URL=<new project URL> SUPABASE_SERVICE_ROLE_KEY=<its key> \
   node scripts/backup/files-restore.mjs files
 ```
 
-It puts each file back with the type it had, and prints "n of n files put back" per bucket.
+It puts each file back with the type it had, and prints "n of n files put back" per bucket. Then:
+
+```bash
+SUPABASE_URL=<new project URL> SUPABASE_SERVICE_ROLE_KEY=<its key> \
+  node scripts/backup/files-check.mjs files
+```
+
+It reads each file back and compares its size and sha256 with `manifest.tsv`. It refuses any URL
+that is not `127.0.0.1` or `localhost`: on a real project, reading every file costs egress. To check
+a restore into a new hosted project, compare `files.txt` with the bucket listing in the dashboard.
 
 ### A drill on your own machine (no live data needed)
 
@@ -114,6 +138,9 @@ mkdir -p /tmp/drill && cd /tmp/drill && npx --prefix <repo> supabase init --forc
 sed -i '' 's/^project_id = .*/project_id = "drill"/' supabase/config.toml
 npx --prefix <repo> supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
 <repo>/scripts/backup/restore-check.sh <opened backup>/db supabase_db_drill
+eval "$(npx --prefix <repo> supabase status -o env | grep -E '^(API_URL|SERVICE_ROLE_KEY)=')"
+SUPABASE_URL=$API_URL SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY node <repo>/scripts/backup/files-restore.mjs <opened backup>/files
+SUPABASE_URL=$API_URL SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY node <repo>/scripts/backup/files-check.mjs <opened backup>/files
 npx --prefix <repo> supabase stop --no-backup        # throws the drill database away
 ```
 
@@ -133,3 +160,5 @@ before `supabase start`, as `supabase link` would. Do the same for a drill by ha
 | 2026-12-16 | local database (94 tables: 130 `orders`, 69 `payments`, 127 `shop_orders`, 81 staff accounts; 9 files) | blank local Supabase, under 1 s for the database | every table's row count; staff accounts, profiles and file records; every file read back byte for byte with its type; a wrong count is caught | pass |
 | 2026-12-16 | the live project, first run of the workflow (run 49916645195) | runner | dump and files copied (room-sets 176 files, 287 MB) | **fail**: the restore stopped on the auth version gap above, and the run still showed green because the step piped into `tee` without pipefail. Both fixed in CON-259; room-sets no longer copied |
 | 2026-12-16 | the live project, the workflow with the CON-259 fixes (run 49919587179, from its branch) | blank Supabase on the runner, auth v2.199.0 as live, under 1 s | every table's row count (91 tables: 5 `orders`, 8 `payments`, 2 `shop_orders`); room-sets skipped, the other 7 buckets hold no file yet | pass |
+| 2026-12-21 | local database (97 tables: 467 `orders`, 216 `payments`, 387 `shop_orders`; 159 files in 7 buckets, 2.6 MB), the nightly step's own commands (CON-392) | blank local Supabase "drill": database 1 s, files 1 s | every table's row count; every file put back and read back (size and sha256); rows that name a file find it; one file deleted after the restore turns the step red (exit 1) | pass |
+| 2026-12-21 | the live project, the workflow with the files step (runs 50699543290 and 50702592601, from the CON-392 branch) | blank Supabase on the runner | 94 tables match; uploads 10 of 10 files restored and matched (the other buckets hold no file on live yet); with "Test the alarm", 9 of 10 match and the run is red | pass |
