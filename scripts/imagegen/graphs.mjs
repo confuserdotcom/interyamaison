@@ -26,7 +26,8 @@ function qwenEdit({ prompt, images, width, height, seed }) {
     // 2511 was trained with the reference latents on timestep zero; without this it drifts
     posRef: node("FluxKontextMultiReferenceLatentMethod", { conditioning: ["pos", 0], reference_latents_method: "index_timestep_zero" }),
     neg: node("ConditioningZeroOut", { conditioning: ["pos", 0] }),
-    latent: node("EmptySD3LatentImage", { width, height, batch_size: 1 }),
+    // the canvas the reference is seen at (qwenCanvas): the answer lines up with the input
+    latent: node("EmptySD3LatentImage", { width: qwenCanvas(width, height)[0], height: qwenCanvas(width, height)[1], batch_size: 1 }),
     sample: node("KSampler", {
       model: ["norm", 0], positive: ["posRef", 0], negative: ["neg", 0], latent_image: ["latent", 0],
       seed, steps: 4, cfg: 1, sampler_name: "euler", scheduler: "simple", denoise: 1,
@@ -70,11 +71,12 @@ function fluxKlein({ prompt, images, width, height, seed, ctx }) {
     }),
     pos: node("CLIPTextEncode", { clip: ["clip", 0], text: ["up", 0] }),
     neg: node("CLIPTextEncode", { clip: ["clip", 0], text: "" }),
-    ref: node("ReferenceMultiLatent", { positive: ["pos", 0], negative: ["neg", 0], vae: ["vae", 0], resolution: "resize", "resolution.megapixels": 1 }),
-    shift: node("ModelSamplingFlux", { model: ["unet", 0], max_shift: Math.log(FLUX_STEPS), base_shift: Math.log(FLUX_STEPS), width: 1024, height: 1024 }),
-    latent: node("EmptyFlux2LatentImage", { width, height, batch_size: 1 }),
+    // references at their own size (comfy.mjs already sized them), and the output canvas is the
+    // first reference's own (output 2, empty_latent): the answer lines up with the input
+    ref: node("ReferenceMultiLatent", { positive: ["pos", 0], negative: ["neg", 0], vae: ["vae", 0], resolution: "keep resolution" }),
+    shift: node("ModelSamplingFlux", { model: ["unet", 0], max_shift: Math.log(FLUX_STEPS), base_shift: Math.log(FLUX_STEPS), width, height }),
     sample: node("KSampler", {
-      model: ["shift", 0], positive: ["ref", 0], negative: ["ref", 1], latent_image: ["latent", 0],
+      model: ["shift", 0], positive: ["ref", 0], negative: ["ref", 1], latent_image: ["ref", 2],
       seed, steps: FLUX_STEPS, cfg: 1, sampler_name: "euler", scheduler: "simple", denoise: 1,
     }),
     decode: node("VAEDecode", { samples: ["sample", 0], vae: ["vae", 0] }),
@@ -98,6 +100,17 @@ async function prepareFlux(getJson) {
 }
 
 const node = (class_type, inputs) => ({ class_type, inputs });
+
+/**
+ * The size TextEncodeQwenImageEditPlus scales a reference to (ComfyUI nodes_qwen.py: one
+ * megapixel, sides rounded to 8). The output canvas must be this same size: when it is not
+ * (912 x 1136 asked, 920 x 1144 seen), the model redraws the scene 1 % larger and a product
+ * put back on top shows a ghost of itself. Measured on our first 4:5 shoot.
+ */
+export function qwenCanvas(width, height) {
+  const s = Math.sqrt((1024 * 1024) / (width * height));
+  return [Math.round((width * s) / 8) * 8, Math.round((height * s) / 8) * 8];
+}
 
 export const GRAPHS = {
   "qwen-edit-2511": { label: "Qwen-Image-Edit-2511 FP8 + Lightning 4-step", maxRefs: QWEN_MAX_REFS, build: qwenEdit },

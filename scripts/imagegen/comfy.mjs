@@ -6,6 +6,7 @@
  * (graphs.mjs), so a model change is one function and a review shows exactly what runs.
  */
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { GenError, SIZES } from "./engine.mjs";
 import { GRAPHS } from "./graphs.mjs";
 
@@ -115,9 +116,9 @@ export function comfyBackend(o = {}) {
     model: graph.label,
     ready: c.ready,
     async edit(ask) {
-      const names = [];
-      for (const ref of ask.refs) names.push(await c.upload(ref));
       const [width, height] = SIZES[ask.aspect];
+      const names = [];
+      for (const [i, ref] of ask.refs.entries()) names.push(await c.upload(await fitRef(ref, i === 0 ? [width, height] : null)));
       const seed = ask.seed ?? Math.floor(Math.random() * 2 ** 32);
       // per-model setup read once from ComfyUI (FLUX: the upsampler's instructions)
       ctx ??= graph.prepare ? await graph.prepare(c.json).catch((e) => {
@@ -126,4 +127,21 @@ export function comfyBackend(o = {}) {
       return c.run(graph.build({ prompt: ask.prompt, images: names, width, height, seed, ctx }));
     },
   };
+}
+
+/**
+ * Sizes a reference before upload. The first one is the frame of the answer: it is cropped to
+ * the output's exact size, so the model's canvas and ours are the same. The others are only
+ * capped at about one megapixel (sides multiple of 16), so a 4000 px phone photo costs no
+ * extra time or memory.
+ * @param {import("./engine.mjs").Picture} ref @param {[number, number] | null} frame
+ */
+export async function fitRef(ref, frame) {
+  const img = sharp(ref.bytes).rotate();
+  if (frame) return { bytes: new Uint8Array(await img.resize(frame[0], frame[1], { fit: "cover" }).png().toBuffer()), mime: "image/png" };
+  const { width = 0, height = 0 } = await sharp(ref.bytes).rotate().metadata();
+  const s = Math.min(1, Math.sqrt((1024 * 1024) / (width * height)));
+  const w = Math.max(16, Math.floor((width * s) / 16) * 16);
+  const h = Math.max(16, Math.floor((height * s) / 16) * 16);
+  return { bytes: new Uint8Array(await img.resize(w, h, { fit: "cover" }).png().toBuffer()), mime: "image/png" };
 }

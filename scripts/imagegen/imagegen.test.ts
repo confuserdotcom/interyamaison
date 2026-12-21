@@ -2,16 +2,17 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
-import { comfyBackend, comfyClient } from "./comfy.mjs";
+import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
 import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
 import { catalogueSizes, Shoot } from "./batch.mjs";
 import { readReport } from "./review.mjs";
 import { boxFor, parseSize } from "./sizing.mjs";
-import { GRAPHS } from "./graphs.mjs";
+import { GRAPHS, qwenCanvas } from "./graphs.mjs";
 import { driftOf, place } from "./place.mjs";
 import { makeServer } from "./server.mjs";
 
 const png = { bytes: new Uint8Array([1, 2, 3]), mime: "image/png" };
+const realPng = async (w = 40, h = 30) => ({ bytes: new Uint8Array(await sharp({ create: { width: w, height: h, channels: 3, background: "#888" } }).png().toBuffer()), mime: "image/png" });
 const ask = { prompt: "put the mirror on the wall", refs: [png], aspect: "4:5" as const };
 
 type B = Backend;
@@ -115,10 +116,11 @@ describe("comfyBackend", () => {
     const { f, seen } = fakeComfy((n) => (n < 2 ? undefined : { status: { completed: true }, outputs: { save: { images: [{ filename: "o.png", subfolder: "imagegen", type: "output" }] } } }));
     const b = comfyBackend({ fetchImpl: f });
     expect(await b.ready()).toEqual({ ok: true });
-    const pic = await b.edit({ ...ask, seed: 42 });
+    const pic = await b.edit({ ...ask, refs: [await realPng()], seed: 42 });
     expect(Array.from(pic.bytes)).toEqual([7, 7]);
     const graph = (seen.find((s) => s.path === "/prompt")!.body as { prompt: Record<string, { class_type: string; inputs: Record<string, unknown> }> }).prompt;
-    expect(graph.latent.inputs).toMatchObject({ width: 912, height: 1136 });
+    // the canvas Qwen sees the 912 x 1136 reference at, not 912 x 1136 itself (qwenCanvas)
+    expect(graph.latent.inputs).toMatchObject({ width: 920, height: 1144 });
     expect(graph.sample.inputs).toMatchObject({ seed: 42, steps: 4, cfg: 1 });
     expect(graph.pos.inputs.image1).toEqual(["img1", 0]);
     expect(graph.img1.inputs.image).toBe("ref.png");
@@ -126,7 +128,7 @@ describe("comfyBackend", () => {
 
   it("turns a failed graph into a retryable error with ComfyUI's reason", async () => {
     const { f } = fakeComfy(() => ({ status: { status_str: "error", messages: [["execution_error", { node_type: "KSampler", exception_message: "CUDA out of memory" }]] } }));
-    await expect(comfyBackend({ fetchImpl: f }).edit(ask)).rejects.toMatchObject({ retry: true, message: expect.stringContaining("CUDA out of memory") });
+    await expect(comfyBackend({ fetchImpl: f }).edit({ ...ask, refs: [await realPng()] })).rejects.toMatchObject({ retry: true, message: expect.stringContaining("CUDA out of memory") });
   });
 
   it("is not ready when ComfyUI does not answer", async () => {
@@ -395,5 +397,28 @@ describe("cutouts from a known shape", () => {
   it("rect: the whole crop is the product (a canvas photographed edge to edge)", async () => {
     const r = await cutoutBy(await photo(120, 160), { shape: "rect", margin: 0 });
     expect(r.coverage).toBe(1);
+  });
+});
+
+describe("the answer lines up with the input (no ghost of the product)", () => {
+  it("qwenCanvas is Qwen's own rounding: 4:5 is seen at 920 x 1144, 16:9 is left as it is", () => {
+    expect(qwenCanvas(912, 1136)).toEqual([920, 1144]);
+    expect(qwenCanvas(1360, 768)).toEqual([1360, 768]);
+  });
+
+  it("the first reference is cropped to the output's exact size, the others capped near 1 MP", async () => {
+    const first = await fitRef(await realPng(2000, 1125), [912, 1136]);
+    expect(await sharp(Buffer.from(first.bytes)).metadata()).toMatchObject({ width: 912, height: 1136 });
+    const other = await fitRef(await realPng(1600, 1600), null);
+    const m = await sharp(Buffer.from(other.bytes)).metadata();
+    expect([m.width, m.height]).toEqual([1024, 1024]);
+    const small = await fitRef(await realPng(300, 200), null);
+    expect(await sharp(Buffer.from(small.bytes)).metadata()).toMatchObject({ width: 288, height: 192 });
+  });
+
+  it("FLUX draws on the first reference's own canvas", () => {
+    const g = GRAPHS["flux3-klein"].build({ prompt: "x", images: ["a.png"], width: 912, height: 1136, seed: 1, ctx: { upsamplerSystem: "s" } });
+    expect(g.sample.inputs.latent_image).toEqual(["ref", 2]);
+    expect(g.ref.inputs.resolution).toBe("keep resolution");
   });
 });
