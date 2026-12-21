@@ -37,12 +37,29 @@ async function pick(text) {
 }
 
 // from another page, a click on Catalogue: the list is there from the first moment of the fade
-await b.go(`${base}/fr/atelier`, { wait: 3000 });
-await b.ev(`(() => { const a = [...document.querySelectorAll("a")].find((x) => x.getAttribute("href") === "/fr/catalogue"); a.click(); })()`);
-let early = 0;
-for (let i = 0; i < 30 && !early; i++) { early = await cards(); if (!early) await sleep(50); }
-check(early === 15 || early > 0, `${tag}: after a click on Catalogue the pieces are on screen while it fades in (${early})`);
-check(!(await b.ev(`!!document.querySelector("[data-loading]")`)), `${tag}: no loading skeleton on the way`);
+await b.go(`${base}/fr/atelier`, { wait: 1000 });
+// click only once the link is live (a click before hydration reloads the whole page) and Next has
+// prefetched the catalogue (a click before that is meant to show loading.tsx). A busy CI runner
+// clicked too early now and then, and the old 1.5 s window was too short for it (CON-397).
+const live = `(() => { const a = [...document.querySelectorAll("a")].find((x) => x.getAttribute("href") === "/fr/catalogue"); return !!a && Object.keys(a).some((k) => k.startsWith("__reactProps")); })()`;
+// Next prefetches a page in two requests (its route tree, then its data): wait for both
+const fetched = `performance.getEntriesByType("resource").filter((e) => /\\/fr\\/catalogue\\?_rsc=/.test(e.name) && e.responseEnd > 0).length >= 2`;
+check(await b.wait(`${live} && ${fetched}`, 15000), `${tag}: the Catalogue link is live and prefetched before the click`);
+await sleep(200);
+// watch the whole way, not one moment: a skeleton at any point, and the pieces when the page changes
+await b.ev(`(() => {
+  window.__skel = false; window.__early = -1;
+  new MutationObserver(() => {
+    if (document.querySelector("[data-loading]")) window.__skel = true;
+    if (window.__early < 0 && location.pathname === "/fr/catalogue" && document.querySelector(".cat-hero, .cgrid")) window.__early = document.querySelectorAll(".cgrid > *").length;
+  }).observe(document.body, { childList: true, subtree: true });
+  [...document.querySelectorAll("a")].find((x) => x.getAttribute("href") === "/fr/catalogue").click();
+  return true;
+})()`);
+check(await b.wait("window.__early >= 0", 10000), `${tag}: the catalogue arrives after the click`);
+const early = await b.ev("window.__early");
+check(early > 0, `${tag}: after a click on Catalogue the pieces are on screen while it fades in (${early})`);
+check(!(await b.ev("window.__skel")), `${tag}: no loading skeleton on the way`);
 await sleep(800);
 
 check(await interactive(), `${tag}: the filters become interactive`);
