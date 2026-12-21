@@ -13,7 +13,7 @@ import "./home/home.css";
 
 /** The home page (decision 3A): hero, families, studio teaser, best sellers, atelier, reviews; the footer closes it. The rest slides up over the pinned hero like a curtain. */
 export async function Home({ lang }: { lang: Locale }) {
-  const [products, { reviews, sample }, settings, own] = await Promise.all([getProducts(), getReviews(), getShopSettings(), getOwnReviews()]);
+  const [products, reviews, settings, own] = await Promise.all([getProducts(), getReviews(), getShopSettings(), getOwnReviews()]);
   const from = mad(Math.min(...products.map(minPrice)), lang);
   return (
     <>
@@ -23,7 +23,7 @@ export async function Home({ lang }: { lang: Locale }) {
         <WallStory lang={lang} />
         <BestSellers lang={lang} products={products} />
         <Atelier lang={lang} promise={settings.promise} />
-        <Reviews lang={lang} reviews={reviews} sample={sample} own={own} />
+        <Reviews lang={lang} reviews={reviews} own={own} />
       </div>
     </>
   );
