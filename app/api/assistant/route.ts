@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { MODEL, claude } from "@/lib/ai/claude";
 import { allowShared } from "@/lib/ai/limit";
+import { advisorOffFor } from "@/lib/ai/offline";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
 import { CATEGORIES } from "@/lib/shop/catalog";
@@ -149,6 +150,8 @@ export async function POST(req: Request) {
     }
   } catch (e) {
     console.error("[assistant]", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+    // a dead key or an empty account: off for everyone, as without a key, not "try again" (CON-385)
+    if (e instanceof Anthropic.APIError && advisorOffFor(e.status, e.message)) return Response.json({ off: true }, { status: 503 });
     return Response.json({ error: "ai" }, { status: 502 });
   }
   return Response.json({ error: "ai" }, { status: 502 });

@@ -13,15 +13,17 @@
  *   one plays and the other is dropped, so a moment never sounds twice.
  */
 
-export type SoundName = "success" | "caution" | "celebration" | "toggle-on" | "toggle-off" | "open" | "close" | "disabled";
+export type SoundName = "success" | "caution" | "celebration" | "toggle-on" | "toggle-off" | "open" | "close" | "disabled" | "notification";
 
-export const SOUNDS: readonly SoundName[] = ["success", "caution", "celebration", "toggle-on", "toggle-off", "open", "close", "disabled"];
+export const SOUNDS: readonly SoundName[] = ["success", "caution", "celebration", "toggle-on", "toggle-off", "open", "close", "disabled", "notification"];
 
 /**
  * Each sound's loudness, so they sit together at one level. Measured with ffmpeg volumedetect
  * (mean dB): success -18.3, caution -22.8, celebration -23.6, toggles about -22, open -22.9,
  * close -21.0, disabled -24.0; each is brought near -24 dB, and the toggles, heard most often,
- * a little under.
+ * a little under. notification (CON-350) measured -30.2 over its 3 s, most of it a fading tail; its
+ * file is cut 2.9 dB louder (-27.3 mean, peak -6.7) and plays at 1, so an alert that comes unasked
+ * stays soft.
  */
 export const GAIN: Record<SoundName, number> = {
   success: 0.52,
@@ -32,6 +34,7 @@ export const GAIN: Record<SoundName, number> = {
   open: 0.7,
   close: 0.6,
   disabled: 1,
+  notification: 1,
 };
 
 /** the whole set's volume: under the system's own sounds */
@@ -42,6 +45,7 @@ export const RANK: Record<SoundName, number> = {
   celebration: 5,
   caution: 4,
   success: 3,
+  notification: 3,
   disabled: 2,
   open: 1,
   close: 1,

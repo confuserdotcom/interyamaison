@@ -79,7 +79,8 @@ body:has(.site-header:not([data-hidden])) .tab-list { top: var(--header-h, 73px)
 .group { border-top: 1px solid var(--line); }
 .group summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; font: 400 1.375rem/1.2 var(--font-display), Georgia, serif; color: var(--ink); }
 .group summary::-webkit-details-marker { display: none; }
-.group summary::after { content: "+"; content: "+" / ""; font: 300 1.5rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
+/* a thin plus drawn in lines, not the font's 300 weight (CON-380) */
+.group summary::after { content: ""; flex: none; width: 1.5rem; height: 1.5rem; background: linear-gradient(currentColor, currentColor) center / 0.75rem 1.75px no-repeat, linear-gradient(currentColor, currentColor) center / 1.75px 0.75rem no-repeat; color: var(--muted); transition: transform 0.3s var(--ease); }
 .group[open] summary::after { transform: rotate(45deg); }
 .group-body { display: grid; gap: 20px; padding: 4px 0 24px; }
 .gap-top { margin-top: 10px; }

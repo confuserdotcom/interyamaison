@@ -33,6 +33,28 @@ describe("storeOrder (CON-208)", () => {
   });
 });
 
+describe("storeOrder: the same attempt sent twice (CON-393)", () => {
+  const repeat = { code: "23505", message: 'duplicate key value violates unique constraint "shop_orders_idempotency_key_unique"' };
+
+  test("answers the first order's ref, marked as a repeat, and draws no new ref", async () => {
+    let calls = 0;
+    const r = await storeOrder(async () => { calls++; return { error: repeat }; }, refs(), async () => "INT-FIRST");
+    expect(r).toEqual({ stored: true, ref: "INT-FIRST", repeat: true });
+    expect(calls).toBe(1);
+  });
+
+  test("a repeat whose first order cannot be read is not called saved", async () => {
+    expect((await storeOrder(async () => ({ error: repeat }), refs(), async () => null)).stored).toBe(false);
+    expect((await storeOrder(async () => ({ error: repeat }), refs())).stored).toBe(false);
+  });
+
+  test("a ref collision still draws a new ref, even with a key", async () => {
+    let calls = 0;
+    const r = await storeOrder(async () => ({ error: ++calls < 2 ? { code: "23505", message: 'violates unique constraint "shop_orders_ref_key"' } : null }), refs(), async () => "INT-FIRST");
+    expect(r).toEqual({ stored: true, ref: "INT-2" });
+  });
+});
+
 describe("orderEmail", () => {
   const line = { qty: 2, title: "Miroir Lune", detail: "80 cm", unit: 1200, estimate: false } as CartLine;
   const t: Totals = { subtotal: 2400, delivery: 50, total: 2450, deposit: 0, balance: 2450, custom: false, estimate: false };
@@ -40,7 +62,7 @@ describe("orderEmail", () => {
 
   test("a saved order sends the order", () => {
     const m = orderEmail("order", "INT-AB12", [line], t, c);
-    expect(m.subject).toMatch(/^Commande INT-AB12 — 2[\s ]450 DH — Salma/);
+    expect(m.subject).toMatch(/^Commande INT-AB12 — 2\s450\sDH — Salma/);
     expect(m.text).toMatch(/^Nouvelle commande INT-AB12/);
     expect(m.text).toContain("2 × Miroir Lune — 80 cm");
   });

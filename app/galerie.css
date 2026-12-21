@@ -59,6 +59,12 @@ html.js [data-reveal="lines"] .t-line > span { transform: translateY(105%); tran
 html.js [data-reveal="lines"].is-in .t-line > span { transform: none; }
 html.js [data-reveal="lines"] .neon-line path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-3) var(--ease-out-expo) 0.25s; }
 html.js [data-reveal="lines"].is-in .neon-line path { stroke-dashoffset: 0; animation: tube-on 1.4s steps(1, end) 0.9s both; }
+/* inside the site the page's heading arrives with the page fade, whole: no rise, no draw, the tube
+   already lit (CON-367). html[data-nav] is set by PageFade after the first page change. */
+html.js[data-nav] [data-reveal="lines"]:has(h1), html.js[data-nav] [data-reveal="lines"].is-in:has(h1) { clip-path: none; transition: none; }
+html.js[data-nav] [data-reveal="lines"]:has(h1) .t-line > span { transform: none; transition: none; }
+html.js[data-nav] [data-reveal="lines"]:has(h1) .neon-line path, html.js[data-nav] [data-reveal="lines"].is-in:has(h1) .neon-line path { stroke-dashoffset: 0; transition: none; animation: none; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow) 60%, transparent)); }
+html[data-nav] .enter-line > span { transform: none; animation: none; }
 @keyframes tube-on {
   0% { filter: none; } 8% { filter: drop-shadow(0 0 4px var(--glow)); } 14% { filter: none; }
   22% { filter: drop-shadow(0 0 5px var(--glow)); } 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--glow) 60%, transparent)); }
@@ -223,6 +229,14 @@ html { scrollbar-gutter: stable; }
 /* ===== Pictures: Pic, product cards, product gallery ===== */
 .pic { display: block; position: relative; overflow: hidden; aspect-ratio: var(--ar, var(--r)); background: var(--surface); }
 .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* a photo waits on its colour until it has loaded, then fades in; the page's main photo (high priority) never waits (CON-365) */
+.js .pic img:not([data-in]):not([fetchpriority="high"]) { opacity: 0; }
+.js .pic img[data-in]:not([fetchpriority="high"]) { animation: pic-in 240ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes pic-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .js .pic img:not([data-in]) { opacity: 1; }
+  .js .pic img[data-in] { animation: none; }
+}
 a .pic img { transition: transform 1.2s var(--ease); }
 a:hover .pic img { transform: scale(1.03); }
 
@@ -541,7 +555,8 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .faq-item:last-child { border-bottom: 1px solid var(--line); }
 .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; padding-block: 12px; cursor: pointer; list-style: none; font-size: 1.125rem; color: var(--ink); }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item summary::after { content: "+"; content: "+" / ""; flex: none; font: 300 1.75rem/1 var(--font-text), system-ui, sans-serif; color: var(--muted); transition: transform 0.3s var(--ease); }
+/* a thin plus drawn in lines, not the font's 300 weight, which the font file no longer carries (CON-380) */
+.faq-item summary::after { content: ""; flex: none; width: 1.75rem; height: 1.75rem; background: linear-gradient(currentColor, currentColor) center / 0.8rem 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 0.8rem no-repeat; color: var(--muted); transition: transform 0.3s var(--ease); }
 .faq-item[open] summary::after { transform: rotate(45deg); }
 .faq-item p { margin: 0; padding: 0 0 22px; max-width: 44em; color: var(--muted); }
 /* what a category or "create" page is, in words, and its questions (CON-283): text left, questions right */
@@ -711,6 +726,12 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .cat-hero-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(42 32 26 / 0.25) 0%, rgb(42 32 26 / 0.35) 45%, rgb(42 32 26 / 0.82) 100%); }
 .cat-hero-in { position: relative; width: 100%; display: grid; gap: 16px; padding-top: 120px; padding-bottom: clamp(32px, 5vw, 64px); }
 .cat-hero .lede { margin: 0; max-width: 52ch; color: color-mix(in srgb, var(--tadelakt) 86%, transparent); }
+/* on a phone the opening is only as tall as its words, so a full row of pieces (photo, name, price)
+   is on the first screen: a shop's first screen shows products (CON-370) */
+@media (max-width: 600px) {
+  .cat-hero { min-height: 0; }
+  .cat-hero-in { gap: 12px; padding-top: 56px; padding-bottom: 24px; }
+}
 /* tabs and filters stay at hand while the grid scrolls; under the header, which hides on the way down */
 .cat-bar { position: sticky; top: 0; z-index: 20; background: var(--bg); transition: top var(--dur-1) var(--ease-out-expo); }
 .cat-bar .cat-tabs { margin-top: 0; }

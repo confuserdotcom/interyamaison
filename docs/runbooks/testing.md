@@ -59,8 +59,10 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:bfcache` | Back and Forward come from the browser's memory (bfcache) on the public pages, at 390 and 1440 (CON-380); fails only on a reason the page causes (an `unload` handler, `no-store`) |
 | `npm run e2e:seo-copy` | What buyers and answer engines read (CON-283): category, product, create and photo pages have titles of 45–60 characters and descriptions of 120–155, the essentials text with the from price, questions that open by keyboard and match the FAQPage data, 44 px questions on phone, no sideways scroll |
 | `npm run e2e:catalogue-down` | Cart and checkout when the catalogue cannot be read (CON-279): lines kept, no price, nothing marked gone, "try again" and WhatsApp. Needs its own build against a database that does not answer: `rm -rf .next` first (a cached catalogue hides the failure), then `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build` and `npx next start -p 3112` with the same two variables |
+| `node scripts/e2e/drills.mjs <base> db-down\|photos-down\|ai-down [shots]` | Failure drills at 390 (CON-385, `load.md` section 2): what a visitor sees when the database, the photo optimizer (402) or the AI provider fails. Each needs its own build; the script's header gives the commands. `photos-down` fails until CON-395 |
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
@@ -106,6 +108,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:quotes-view` | The Quotes list (CON-174): one section per state with its count and total, filters, sort, reload, a client's own quotes, old links; desk in French, phone in English |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
+| `npm run e2e:notification-sound` | A phone alert that arrives while the admin is open plays the soft "notification" sound once (a real push delivered to the service worker through DevTools); a page opened later stays silent; "Sons : Coupés" silences it (CON-350) |
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
 | `npm run e2e:record-layout` | The record page of the admin kit (CON-182) at `/admin/preview/record`, both sizes, fr and en: Tab order, the facts rail staying in view, save and undo, a click right after an undo, refusal, offline. Start the server with `ADMIN_PREVIEW=1`, or the page is a 404 |
 | `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
@@ -180,3 +183,15 @@ process.exit(done() ? 1 : 0);
 ```
 
 A bare `done();` prints "N FAILED" but exits 0, so CI stays green on a failure. An open websocket or timer can also keep the script running after its last check. `lib/e2e/exitRule.test.ts` runs inside `npm run check` and fails if any script forgets this (CON-59).
+
+## How a page arrives (the arrival film)
+
+`scripts/perf/arrival.mjs` clicks into a page the way a visitor does, films it, and prints when each part became final: the fade, the main photo, the first row of product photos, the title and its label, layout shift, and the number of visual steps. The routes are atelier → catalogue, home → a category, and a card → its product. Each runs at 1440 and 390, as is and with a 4× slower CPU on 4G. Frames and a contact sheet (needs ffmpeg) go to `scripts/perf/out/arrival/`.
+
+```sh
+node scripts/perf/arrival.mjs                                        # against a build on :3112
+node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app  # the live site
+node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue
+```
+
+Compare against the baseline in `docs/perf/2026-12-21-arrival-baseline.md`. The times are for before/after comparisons: headless Chrome paints on the CPU, so a real phone is the acceptance check (CON-363).

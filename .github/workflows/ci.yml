@@ -53,6 +53,8 @@ jobs:
             "node scripts/e2e/pages.mjs $U 1440 900
              node scripts/e2e/studio-phone.mjs $U" \
             "node scripts/e2e/seo.mjs $U
+             node scripts/e2e/catalogue-filters.mjs $U 1440 900
+             node scripts/e2e/catalogue-filters.mjs $U 390 844
              node scripts/e2e/keyboard.mjs $U 390 844
              node scripts/e2e/keyboard.mjs $U 1440 900
              node scripts/e2e/screen-reader.mjs $U 390 844
@@ -166,6 +168,8 @@ jobs:
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
           npm run e2e:checkout
+          # Back and Forward come from the browser's memory on every public page (CON-380)
+          npm run e2e:bfcache
       - name: Price, quote, request, web-to-atelier and payment checks
         if: matrix.part == 'quotes'
         run: |

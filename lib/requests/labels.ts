@@ -71,7 +71,7 @@ export function searchFilter(q: string): string | null {
 
 /** the pro form's brief, in French for the atelier */
 export const BUSINESS = {
-  hotel: "Hôtel ou riad", salon: "Salon (coiffure, beauté)", restaurant: "Café ou restaurant",
+  hotel: "Hôtel ou riad", salon: "Salon (coiffure, beauté)", clinic: "Cabinet dentaire ou clinique", restaurant: "Café ou restaurant",
   office: "Bureau ou commerce", architect: "Architecte ou décorateur", other: "Autre",
 } as const;
 export const DEADLINE = { month: "Moins d'un mois", quarter: "1 à 3 mois", later: "Plus de 3 mois", none: "Pas pressé" } as const;
