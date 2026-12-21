@@ -4,11 +4,10 @@ import { Pic } from "@/components/site/Pic";
 import { PHOTOS } from "@/lib/photos";
 import { shopCopy } from "@/lib/shop/copy";
 import type { Locale } from "@/lib/site";
-import { em } from "./em";
 
 /**
  * Full-bleed atelier photo, the light on the right 40%, a cedar scrim under the words on the left.
- * Three stepped uppercase lines rise on load; the glow layer flickers on like a neon tube (CSS only).
+ * Three stepped lines, in sentence case, rise on load; the glow layer flickers on like a neon tube (CSS only).
  * A client-funded video loop can later replace the still in `.hero-media` (keep the still as its poster).
  */
 export function Hero({ lang, from }: { lang: Locale; from: string }) {
@@ -25,7 +24,7 @@ export function Hero({ lang, from }: { lang: Locale; from: string }) {
         <h1 id="hero-h" className="hero-h">
           {c.lines.map((line, i) => (
             <span key={i} className="enter-line hero-step" style={{ "--step": i } as CSSProperties}>
-              <span style={{ "--i": i } as CSSProperties}>{em(line)}</span>
+              <span style={{ "--i": i } as CSSProperties}>{line}</span>
             </span>
           ))}
         </h1>

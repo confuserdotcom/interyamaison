@@ -1,0 +1,430 @@
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
+import { chain, settings } from "./config.mjs";
+import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
+import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
+import { catalogueSizes, Shoot } from "./batch.mjs";
+import { readReport } from "./review.mjs";
+import { boxFor, parseSize } from "./sizing.mjs";
+import { GRAPHS, qwenCanvas } from "./graphs.mjs";
+import { driftOf, place } from "./place.mjs";
+import { makeServer } from "./server.mjs";
+
+const png = { bytes: new Uint8Array([1, 2, 3]), mime: "image/png" };
+const realPng = async (w = 40, h = 30) => ({ bytes: new Uint8Array(await sharp({ create: { width: w, height: h, channels: 3, background: "#888" } }).png().toBuffer()), mime: "image/png" });
+const ask = { prompt: "put the mirror on the wall", refs: [png], aspect: "4:5" as const };
+
+type B = Backend;
+const backend = (id: "local" | "gemini", o: { up?: boolean; fail?: Error; calls?: string[] } = {}): B => ({
+  id,
+  model: `${id}-model`,
+  ready: async () => (o.up === false ? { ok: false, why: "down" } : { ok: true }),
+  edit: async () => {
+    o.calls?.push(id);
+    if (o.fail) throw o.fail;
+    return { bytes: new Uint8Array([9]), mime: "image/png" };
+  },
+});
+
+describe("checkAsk", () => {
+  it("accepts a good request and defaults the aspect", () => {
+    expect(checkAsk({ prompt: " hi ", refs: [png] })).toMatchObject({ prompt: "hi", aspect: "4:5" });
+  });
+  it.each([
+    [{ refs: [png] }, "prompt is required"],
+    [{ prompt: "x", refs: [] }, "at least one"],
+    [{ prompt: "x", refs: [png, png, png, png] }, "at most 3"],
+    [{ prompt: "x", refs: [{ ...png, mime: "image/gif" }] }, "unsupported"],
+    [{ prompt: "x", refs: [png], aspect: "5:4" }, "aspect"],
+    [{ prompt: "x", refs: [png], seed: -1 }, "seed"],
+    [{ prompt: "x".repeat(4001), refs: [png] }, "longer"],
+  ])("refuses %j", (a, msg) => {
+    expect(() => checkAsk(a)).toThrow(msg);
+  });
+});
+
+describe("plan and chain", () => {
+  const all = [backend("local"), backend("gemini")];
+  it("auto tries the GPU first, then Gemini", () => {
+    expect(plan("auto", all).map((b: B) => b.id)).toEqual(["local", "gemini"]);
+    expect(plan("local", all).map((b: B) => b.id)).toEqual(["local"]);
+  });
+  it("a request can narrow the configured mode but never widen it", () => {
+    const auto = settings({});
+    expect(chain(auto, all, "gemini").map((b: B) => b.id)).toEqual(["gemini"]);
+    const localOnly = settings({ IMAGEGEN_BACKEND: "local" });
+    expect(chain(localOnly, all, "gemini").map((b: B) => b.id)).toEqual(["local"]);
+    expect(chain(localOnly, all, "auto").map((b: B) => b.id)).toEqual(["local"]);
+  });
+  it("refuses an unknown mode in the environment", () => {
+    expect(() => settings({ IMAGEGEN_BACKEND: "cloud" })).toThrow("IMAGEGEN_BACKEND");
+  });
+});
+
+describe("generate: fallback", () => {
+  it("uses the GPU when it is up", async () => {
+    const r = await generate(ask, [backend("local"), backend("gemini")]);
+    expect(r).toMatchObject({ backend: "local", skipped: [] });
+  });
+  it("goes to Gemini when ComfyUI is not running, and says so", async () => {
+    const r = await generate(ask, [backend("local", { up: false }), backend("gemini")]);
+    expect(r.backend).toBe("gemini");
+    expect(r.skipped).toEqual(["local: down"]);
+  });
+  it("goes to Gemini when the local job fails (out of memory, time-out)", async () => {
+    const calls: string[] = [];
+    const r = await generate(ask, [backend("local", { calls, fail: new GenError("local", "CUDA out of memory", true) }), backend("gemini", { calls })]);
+    expect(calls).toEqual(["local", "gemini"]);
+    expect(r.skipped[0]).toContain("out of memory");
+  });
+  it("a refusal stops the chain: no credits spent to hear it twice", async () => {
+    const calls: string[] = [];
+    await expect(generate(ask, [backend("local", { calls, fail: new GenError("local", "refused", false) }), backend("gemini", { calls })])).rejects.toThrow("refused");
+    expect(calls).toEqual(["local"]);
+  });
+  it("an unexpected error counts as one that another backend may not hit", async () => {
+    const r = await generate(ask, [backend("local", { fail: new Error("boom") }), backend("gemini")]);
+    expect(r.backend).toBe("gemini");
+  });
+  it("says what to do when nothing is configured or nothing is up", async () => {
+    await expect(generate(ask, [])).rejects.toThrow("start ComfyUI, or set GEMINI_API_KEY");
+    await expect(generate(ask, [backend("local", { up: false })])).rejects.toThrow("local: down");
+  });
+});
+
+describe("comfyBackend", () => {
+  function fakeComfy(history: (n: number) => unknown) {
+    const seen: { path: string; body?: unknown }[] = [];
+    let polls = 0;
+    const f = async (url: string, init: RequestInit = {}) => {
+      const path = new URL(url).pathname;
+      seen.push({ path, body: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
+      const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200 });
+      if (path === "/system_stats") return json({ devices: [{ name: "cuda:0" }] });
+      if (path === "/upload/image") return json({ name: "ref.png", subfolder: "" });
+      if (path === "/prompt") return json({ prompt_id: "p1" });
+      if (path === "/history/p1") return json({ p1: history(++polls) });
+      if (path === "/view") return new Response(new Uint8Array([7, 7]), { headers: { "content-type": "image/png" } });
+      if (path === "/interrupt") return json({});
+      return new Response("no", { status: 404 });
+    };
+    return { f: f as unknown as typeof fetch, seen };
+  }
+
+  it("uploads, queues the Qwen graph at the aspect's size, waits and downloads", async () => {
+    const { f, seen } = fakeComfy((n) => (n < 2 ? undefined : { status: { completed: true }, outputs: { save: { images: [{ filename: "o.png", subfolder: "imagegen", type: "output" }] } } }));
+    const b = comfyBackend({ fetchImpl: f, model: "qwen-edit-2511" });
+    expect(await b.ready()).toEqual({ ok: true });
+    const pic = await b.edit({ ...ask, refs: [await realPng()], seed: 42 });
+    expect(Array.from(pic.bytes)).toEqual([7, 7]);
+    const graph = (seen.find((s) => s.path === "/prompt")!.body as { prompt: Record<string, { class_type: string; inputs: Record<string, unknown> }> }).prompt;
+    // the canvas Qwen sees the 912 x 1136 reference at, not 912 x 1136 itself (qwenCanvas)
+    expect(graph.latent.inputs).toMatchObject({ width: 920, height: 1144 });
+    expect(graph.sample.inputs).toMatchObject({ seed: 42, steps: 4, cfg: 1 });
+    expect(graph.pos.inputs.image1).toEqual(["img1", 0]);
+    expect(graph.img1.inputs.image).toBe("ref.png");
+  });
+
+  it("turns a failed graph into a retryable error with ComfyUI's reason", async () => {
+    const { f } = fakeComfy(() => ({ status: { status_str: "error", messages: [["execution_error", { node_type: "KSampler", exception_message: "CUDA out of memory" }]] } }));
+    await expect(comfyBackend({ fetchImpl: f, model: "qwen-edit-2511" }).edit({ ...ask, refs: [await realPng()] })).rejects.toMatchObject({ retry: true, message: expect.stringContaining("CUDA out of memory") });
+  });
+
+  it("is not ready when ComfyUI does not answer", async () => {
+    const f = (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
+    expect(await comfyBackend({ fetchImpl: f }).ready()).toMatchObject({ ok: false, why: expect.stringContaining("not reachable") });
+  });
+
+  it("FLUX 3 Klein is the default local model (ADR 0033), Qwen the other", () => {
+    expect(settings({}).localModel).toBe("flux3-klein");
+    expect(comfyBackend().model).toMatch(/FLUX 3/);
+    expect(comfyBackend({ model: "qwen-edit-2511" }).model).toMatch(/Qwen/);
+  });
+
+  it("refuses an unknown local model at start, not at the first picture", () => {
+    expect(() => comfyBackend({ model: "sd15" })).toThrow("unknown local model");
+    expect(Object.keys(GRAPHS)).toContain("qwen-edit-2511");
+  });
+});
+
+describe("place: the product's pixels survive the model", () => {
+  async function scene() {
+    const room = await sharp({ create: { width: 600, height: 750, channels: 3, background: "#c8bfb0" } }).jpeg().toBuffer();
+    // a red square "product" with a transparent border
+    const product = await sharp({ create: { width: 120, height: 120, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: await sharp({ create: { width: 80, height: 80, channels: 4, background: { r: 200, g: 20, b: 20, alpha: 1 } } }).png().toBuffer(), left: 20, top: 20 }])
+      .png().toBuffer();
+    return { room: { bytes: new Uint8Array(room), mime: "image/jpeg" }, product: { bytes: new Uint8Array(product), mime: "image/png" } };
+  }
+  // a "model" that repaints the whole picture blue: worst case for the product
+  const repaint: B = { id: "local", model: "fake", ready: async () => ({ ok: true }), edit: async () => ({ bytes: new Uint8Array(await sharp({ create: { width: 912, height: 1136, channels: 3, background: "#0000ff" } }).png().toBuffer()), mime: "image/png" }) };
+  const echo: B = { id: "local", model: "fake", ready: async () => ({ ok: true }), edit: async (a) => a.refs[0] };
+
+  it("restores the product exactly and reports the drift", async () => {
+    const { room, product } = await scene();
+    const r = await place({ room, product, box: { x: 0.4, y: 0.3, w: 0.2 } }, [repaint]);
+    const { data, info } = await sharp(Buffer.from(r.picture.bytes)).raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([912, 1136]);
+    const at = (x: number, y: number) => Array.from(data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3));
+    // centre of the product: back to the real red, not the model's blue
+    expect(at(Math.round(0.4 * 912 + 91), Math.round(0.3 * 1136 + 91))).toEqual([200, 20, 20]);
+    // the room keeps the model's work
+    expect(at(10, 10)).toEqual([0, 0, 255]);
+    expect(r.drift).toBeGreaterThan(0.3);
+    expect(r.driftWarn).toBe(true);
+  });
+
+  it("a model that leaves the product alone has no drift", async () => {
+    const { room, product } = await scene();
+    const r = await place({ room, product, box: { x: 0.1, y: 0.1, w: 0.3 } }, [echo]);
+    expect(r.drift).toBe(0);
+    expect(r.driftWarn).toBe(false);
+  });
+
+  it("shows the model the whole product (look) while locking only part of it", async () => {
+    const { room, product } = await scene();
+    const look = { bytes: new Uint8Array(await sharp({ create: { width: 50, height: 50, channels: 3, background: "#00ff00" } }).png().toBuffer()), mime: "image/png" };
+    const seen: Uint8Array[] = [];
+    const spy: B = { ...echo, edit: async (a) => { seen.push(a.refs[1].bytes); return a.refs[0]; } };
+    await place({ room, product, look, box: { x: 0.1, y: 0.1, w: 0.3 } }, [spy]);
+    const { data } = await sharp(Buffer.from(seen[0])).raw().toBuffer({ resolveWithObject: true });
+    expect(Array.from(data.subarray(0, 3))).toEqual([0, 255, 0]);
+  });
+
+  it("refuses a product without transparency and a box that does not fit", async () => {
+    const { room, product } = await scene();
+    await expect(place({ room, product: room, box: { x: 0, y: 0, w: 0.2 } }, [echo])).rejects.toThrow("transparent");
+    await expect(place({ room, product, box: { x: 0.9, y: 0.9, w: 0.5 } }, [echo])).rejects.toThrow("does not fit");
+  });
+
+  it("driftOf ignores everything outside the product", async () => {
+    const a = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#000000" } }).png().toBuffer();
+    const b = await sharp({ create: { width: 4, height: 4, channels: 3, background: "#ffffff" } }).png().toBuffer();
+    const none = await sharp({ create: { width: 4, height: 4, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+    const all = await sharp({ create: { width: 4, height: 4, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }).png().toBuffer();
+    expect(await driftOf(a, b, none)).toBe(0);
+    expect(await driftOf(a, b, all)).toBe(1);
+  });
+});
+
+describe("server", () => {
+  async function start(env: Record<string, string>, all: B[]) {
+    const srv = makeServer(settings(env), all);
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    const port = (srv.address() as { port: number }).port;
+    return { url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => srv.close(r)) };
+  }
+  const body = JSON.stringify({ prompt: "x", refs: [{ mime: "image/png", data: "AQID" }] });
+
+  it("answers an edit with the backend used and the fallback reason", async () => {
+    const s = await start({}, [backend("local", { up: false }), backend("gemini")]);
+    const r = await fetch(`${s.url}/v1/edit`, { method: "POST", body });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ backend: "gemini", skipped: ["local: down"], image: { mime: "image/png", data: "CQ==" } });
+    await s.close();
+  });
+
+  it("400 on a bad request, 503 when no backend is up", async () => {
+    const s = await start({}, [backend("local", { up: false })]);
+    expect((await fetch(`${s.url}/v1/edit`, { method: "POST", body: "{}" })).status).toBe(400);
+    expect((await fetch(`${s.url}/v1/edit`, { method: "POST", body })).status).toBe(503);
+    await s.close();
+  });
+
+  it("checks the token when one is set, and needs one to listen on the network", async () => {
+    expect(() => makeServer(settings({ IMAGEGEN_HOST: "0.0.0.0" }), [])).toThrow("IMAGEGEN_TOKEN");
+    const s = await start({ IMAGEGEN_TOKEN: "s3cret" }, [backend("local")]);
+    expect((await fetch(`${s.url}/health`)).status).toBe(401);
+    const ok = await fetch(`${s.url}/health`, { headers: { Authorization: "Bearer s3cret" } });
+    expect(await ok.json()).toMatchObject({ mode: "auto", backends: { local: { ok: true } } });
+    await s.close();
+  });
+});
+
+describe("cutout", () => {
+  // a 200x100 photo: grey background, a red block in the middle (the "product")
+  async function photo() {
+    const red = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#c81414" } }).png().toBuffer();
+    return sharp({ create: { width: 200, height: 100, channels: 3, background: "#808080" } }).composite([{ input: red, left: 70, top: 30 }]).png().toBuffer();
+  }
+  async function maskOf() {
+    const white = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#ffffff" } }).png().toBuffer();
+    return sharp({ create: { width: 200, height: 100, channels: 3, background: "#000000" } }).composite([{ input: white, left: 70, top: 30 }]).png().toBuffer();
+  }
+
+  it("keeps the camera's pixels, makes the rest transparent, trims with a margin", async () => {
+    const r = await applyMask(await photo(), await maskOf(), 10);
+    const { data, info } = await sharp(Buffer.from(r.picture.bytes)).raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height, info.channels]).toEqual([80, 60, 4]);
+    const px = (x: number, y: number) => Array.from(data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4));
+    expect(px(40, 30)).toEqual([200, 20, 20, 255]);
+    expect(px(2, 2)[3]).toBe(0);
+    expect(r.coverage).toBeCloseTo(0.12, 2);
+  });
+
+  it("says so when the remover found no product", async () => {
+    const black = await sharp({ create: { width: 200, height: 100, channels: 3, background: "#000000" } }).png().toBuffer();
+    await expect(applyMask(await photo(), black)).rejects.toThrow("no product found");
+  });
+
+  it("asks ComfyUI for the mask only, with the MIT BiRefNet model", async () => {
+    expect(cutoutGraph("a.png")).toMatchObject({ model: { inputs: { bg_removal_name: "birefnet.safetensors" } }, mask: { class_type: "RemoveBackground" }, img: { inputs: { image: "a.png" } } });
+    const mask = await maskOf();
+    const fake = { ...comfyClient(), ready: async () => ({ ok: true }), upload: async () => "x.png", run: async () => ({ bytes: new Uint8Array(mask), mime: "image/png" }) };
+    const r = await cutout({ bytes: new Uint8Array(await photo()), mime: "image/png" }, fake);
+    expect(r.coverage).toBeGreaterThan(0.1);
+  });
+
+  it("names uploads after their content, so ComfyUI stores a repeated picture once", async () => {
+    const names: string[] = [];
+    const f = (async (_u: string, init: RequestInit) => {
+      names.push(((init.body as FormData).get("image") as File).name);
+      return new Response(JSON.stringify({ name: "n.png", subfolder: "" }));
+    }) as unknown as typeof fetch;
+    const c = comfyClient({ fetchImpl: f });
+    await c.upload(png);
+    await c.upload(png);
+    await c.upload({ ...png, bytes: new Uint8Array([4]) });
+    expect(names[0]).toBe(names[1]);
+    expect(names[2]).not.toBe(names[0]);
+    expect(names[0]).toMatch(/^imagegen-[0-9a-f]{24}\.png$/);
+  });
+});
+
+describe("sizing: true to size", () => {
+  it("reads sizes.csv codes", () => {
+    expect(parseSize("60x90")).toEqual({ wCm: 60, hCm: 90 });
+    expect(parseSize("60")).toEqual({ wCm: 60, hCm: null });
+    expect(parseSize(" 80 × 120 ")).toEqual({ wCm: 80, hCm: 120 });
+    expect(() => parseSize("grand")).toThrow("neither");
+  });
+
+  // a 2000 x 1125 photo whose width shows 250 cm of wall: 8 px per cm
+  const room = { widthCm: 250, hang: [0.5, 0.3] as [number, number] };
+
+  it("a 60 cm mirror is 60 cm whatever the output's shape", () => {
+    const wide = boxFor(room, 2000, 1125, "16:9", 60, 500, 500);
+    expect(wide.w * 2000).toBeCloseTo(480, -1); // 60 cm x 8 px, give or take the rounding
+    // 4:5 keeps a 900 px wide slice of the photo: the mirror is the same 480 px of it
+    const tall = boxFor(room, 2000, 1125, "4:5", 60, 500, 500);
+    expect(tall.w * 900).toBeCloseTo(480, -1);
+    // centred where it hangs
+    expect(tall.x + tall.w / 2).toBeCloseTo(0.5, 2);
+  });
+
+  it("a larger size is larger by exactly its ratio", () => {
+    // a 2:3 piece needs room below its centre: hang it lower than the mirror
+    const low = { ...room, hang: [0.5, 0.5] as [number, number] };
+    const a = boxFor(low, 2000, 1125, "16:9", 60, 400, 600);
+    const b = boxFor(low, 2000, 1125, "16:9", 80, 400, 600);
+    expect(b.w / a.w).toBeCloseTo(80 / 60, 3);
+  });
+
+  it("refuses a piece that would leave the picture", () => {
+    expect(() => boxFor(room, 2000, 1125, "4:5", 160, 400, 600)).toThrow("does not fit");
+  });
+});
+
+describe("batch inputs", () => {
+  it("knows the catalogue's sizes, so a typo is caught before the GPU starts", () => {
+    const set = catalogueSizes('\ufeffproduct,size (fr),price (DH),size code\nmiroir-rond-led,Ø 60 cm,1490,60\nsable,"60 × 90 cm",1890,60x90\n');
+    expect(set.has("miroir-rond-led|60")).toBe(true);
+    expect(set.has("sable|60x90")).toBe(true);
+    expect(set.has("sable|60")).toBe(false);
+  });
+
+  it("checks the shoot list and fills in the defaults", () => {
+    const ok = Shoot.parse({ out: "x", rooms: { bain: { photo: "b.png", widthCm: 250, hang: [0.5, 0.3] } }, shots: [{ product: "p", size: "60", photo: "p.jpg", rooms: ["bain"], what: "mirror" }] });
+    expect(ok).toMatchObject({ aspect: "4:5", variants: 2, shots: [{ lock: "whole" }] });
+    expect(() => Shoot.parse({ ...ok, aspect: "5:4" })).toThrow();
+    expect(() => Shoot.parse({ ...ok, variants: 50 })).toThrow();
+  });
+
+  it("edgeOnly keeps the frame and opens the glass", async () => {
+    // a 200 px opaque disc
+    const disc = await sharp(Buffer.from('<svg width="200" height="200"><circle cx="100" cy="100" r="100" fill="#c0c0c0"/></svg>')).png().toBuffer();
+    const ring = await edgeOnly({ bytes: new Uint8Array(disc), mime: "image/png" }, 0.05);
+    const a = await sharp(Buffer.from(ring.bytes)).extractChannel(3).raw().toBuffer();
+    expect(a[100 * 200 + 100]).toBe(0); // centre: glass, open
+    expect(a[100 * 200 + 3]).toBeGreaterThan(200); // just inside the edge: frame, kept
+  });
+});
+
+describe("review", () => {
+  it("reads the batch's report, quotes and commas included", () => {
+    const rows = readReport('"product","file","drift","folder"\n"sable","a, b.png","0.05","ready"\n"x","say ""hi"".png","","failed: no"\n');
+    expect(rows).toEqual([
+      { product: "sable", file: "a, b.png", drift: "0.05", folder: "ready" },
+      { product: "x", file: 'say "hi".png', drift: "", folder: "failed: no" },
+    ]);
+  });
+});
+
+describe("mirror cutouts: fill to the outline", () => {
+  it("convexHull keeps the corners and drops the inside", () => {
+    expect(convexHull([[0, 0], [4, 0], [4, 4], [0, 4], [2, 2], [1, 3]])).toEqual([[0, 0], [4, 0], [4, 4], [0, 4]]);
+  });
+
+  it("a frame with a gap becomes the whole mirror, glass included", async () => {
+    // a 100 x 100 ring (the frame the remover found), broken on the left
+    const w = 100, h = 100;
+    const ring = Buffer.alloc(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const d = Math.hypot(x - 50, y - 50);
+      if (d > 40 && d < 45 && !(x < 20 && Math.abs(y - 50) < 15)) ring[y * w + x] = 255;
+    }
+    const filled = await fillHull(ring, w, h);
+    expect(filled[50 * w + 50]).toBe(255); // the glass, inside
+    expect(filled[50 * w + 8]).toBe(255); // across the gap in the frame
+    expect(filled[2 * w + 2]).toBe(0); // the corner, outside the mirror
+  });
+});
+
+describe("cutouts from a known shape", () => {
+  const photo = async (w: number, h: number) => ({ bytes: new Uint8Array(await sharp({ create: { width: w, height: h, channels: 3, background: "#3366aa" } }).png().toBuffer()), mime: "image/png" });
+  const alphaAt = async (p: { bytes: Uint8Array }, x: number, y: number) => {
+    const { data, info } = await sharp(Buffer.from(p.bytes)).raw().toBuffer({ resolveWithObject: true });
+    return data[(y * info.width + x) * 4 + 3];
+  };
+
+  it("ellipse: the corners go, the middle stays, with the margin around", async () => {
+    const r = await cutoutBy(await photo(200, 300), { shape: "ellipse", margin: 10 });
+    expect(await alphaAt(r.picture, 10 + 100, 10 + 150)).toBe(255);
+    expect(await alphaAt(r.picture, 10 + 3, 10 + 3)).toBe(0);
+  });
+
+  it("capsule: round ends, straight sides", async () => {
+    const r = await cutoutBy(await photo(100, 300), { shape: "capsule", margin: 0 });
+    expect(await alphaAt(r.picture, 1, 150)).toBe(255); // the straight side
+    expect(await alphaAt(r.picture, 2, 2)).toBe(0); // the rounded corner
+  });
+
+  it("rect: the whole crop is the product (a canvas photographed edge to edge)", async () => {
+    const r = await cutoutBy(await photo(120, 160), { shape: "rect", margin: 0 });
+    expect(r.coverage).toBe(1);
+  });
+});
+
+describe("the answer lines up with the input (no ghost of the product)", () => {
+  it("qwenCanvas is Qwen's own rounding: 4:5 is seen at 920 x 1144, 16:9 is left as it is", () => {
+    expect(qwenCanvas(912, 1136)).toEqual([920, 1144]);
+    expect(qwenCanvas(1360, 768)).toEqual([1360, 768]);
+  });
+
+  it("the first reference is cropped to the output's exact size, the others capped near 1 MP", async () => {
+    const first = await fitRef(await realPng(2000, 1125), [912, 1136]);
+    expect(await sharp(Buffer.from(first.bytes)).metadata()).toMatchObject({ width: 912, height: 1136 });
+    const other = await fitRef(await realPng(1600, 1600), null);
+    const m = await sharp(Buffer.from(other.bytes)).metadata();
+    expect([m.width, m.height]).toEqual([1024, 1024]);
+    const small = await fitRef(await realPng(300, 200), null);
+    expect(await sharp(Buffer.from(small.bytes)).metadata()).toMatchObject({ width: 288, height: 192 });
+  });
+
+  it("FLUX draws on the first reference's own canvas", () => {
+    const g = GRAPHS["flux3-klein"].build({ prompt: "x", images: ["a.png"], width: 912, height: 1136, seed: 1, ctx: { upsamplerSystem: "s" } });
+    expect(g.sample.inputs.latent_image).toEqual(["ref", 2]);
+    expect(g.ref.inputs.resolution).toBe("keep resolution");
+  });
+});

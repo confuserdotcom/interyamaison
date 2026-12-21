@@ -81,6 +81,8 @@ Pictures: `proof/2026-12-21-before/`. Counts on those pages, from `proof-shots.m
 
 Click-through numbers: not yet recorded. They need the PostHog read-only key, or the owner pasting the query (see above). Due before CON-372 or CON-373 merges.
 
+- 2026-12-21: the owner saw the before/after of CON-372 (titles) and said yes. It is the first redesign change, so the "before" period is **2026-12-07 to 2026-12-20**. PostHog keeps past events, so these numbers can still be read after the merge: `node scripts/quality/proof-numbers.mjs 2026-12-07 2026-12-20 --print`.
+
 ### After
 
 Not yet.

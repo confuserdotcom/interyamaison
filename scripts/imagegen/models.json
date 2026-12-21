@@ -1,0 +1,33 @@
+{
+  "comfyui": {
+    "version": "v0.49.0",
+    "url": "https://github.com/Comfy-Org/ComfyUI/releases/download/v0.49.0/ComfyUI_windows_portable_nvidia.7z"
+  },
+  "sets": {
+    "qwen-edit-2511": {
+      "license": "Apache-2.0, commercial use allowed",
+      "files": [
+        { "repo": "lightx2v/Qwen-Image-Edit-2511-Lightning", "path": "qwen_image_edit_2511_fp8_e4m3fn_scaled_lightning_comfyui_4steps_v1.0.safetensors", "dir": "diffusion_models", "as": "qwen_edit_2511_fp8_lightning4.safetensors" },
+        { "repo": "Comfy-Org/Qwen-Image_ComfyUI", "path": "split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors", "dir": "text_encoders" },
+        { "repo": "Comfy-Org/Qwen-Image_ComfyUI", "path": "split_files/vae/qwen_image_vae.safetensors", "dir": "vae" }
+      ]
+    },
+    "cutout": {
+      "license": "MIT, commercial use allowed (BiRefNet, repackaged for ComfyUI by Comfy-Org)",
+      "files": [
+        { "repo": "Comfy-Org/BiRefNet", "path": "background_removal/birefnet.safetensors", "dir": "background_removal" }
+      ]
+    },
+    "flux3-klein": {
+      "license": "FLUX Kommunity License v1.0: commercial output only under US$5M yearly revenue, outputs reviewed and marked as AI. Gated: accept it on huggingface.co/black-forest-labs/flux-3-image-klein-comfy, then save a Read token in C:\\ai\\hf_token.txt (or set HF_TOKEN)",
+      "gated": true,
+      "files": [
+        { "repo": "black-forest-labs/flux-3-image-klein-comfy", "path": "diffusion_models/flux3-image-klein-int8-convrot.safetensors", "dir": "diffusion_models" },
+        { "repo": "black-forest-labs/flux-3-image-klein-comfy", "path": "text_encoders/qwen3vl_4b_int8_convrot.safetensors", "dir": "text_encoders" },
+        { "repo": "black-forest-labs/flux-3-image-klein-comfy", "path": "text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors", "dir": "text_encoders" },
+        { "repo": "black-forest-labs/flux-3-image-klein-comfy", "path": "vae/flux2-vae.safetensors", "dir": "vae" },
+        { "repo": "black-forest-labs/flux-3-image-klein-comfy", "path": "workflows/flux3_klein_int8_mi2i.json", "dir": "../user/default/workflows" }
+      ]
+    }
+  }
+}

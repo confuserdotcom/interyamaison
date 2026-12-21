@@ -37,13 +37,16 @@ body {
 h1, h2, h3, .h1, .h2 { font-family: var(--font-display), Georgia, serif; font-weight: 500; color: var(--ink); text-wrap: balance; }
 h1, .h1 { font-size: clamp(2.75rem, 7vw, 5.5rem); line-height: 1; letter-spacing: -0.01em; }
 h2, .h2 { font-size: clamp(2rem, 4.4vw, 3.75rem); line-height: 1.04; letter-spacing: -0.005em; }
-/* the one marked word of a heading: brass, upright (no italic file is loaded) */
-:is(h1, h2, h3, .h1, .h2) em { font-style: normal; color: var(--brass); }
+/* emphasis inside a heading stays upright and in the heading's colour: no italic file is loaded, and
+   brass is kept for prices and the main action (CON-372) */
+:is(h1, h2, h3, .h1, .h2) em { font-style: normal; }
 
-/* ---- <Title>: eyebrow, uppercase display title in masked lines, the neon tube line ---- */
+/* ---- <Title>: eyebrow, display title in sentence case in masked lines; the neon tube line on the page's signature title only ---- */
 .title { margin: 0; }
 .title .tag { display: block; margin: 0 0 clamp(14px, 1.4vw, 20px); }
-.title-h { margin: 0; text-transform: uppercase; letter-spacing: 0.02em; }
+.title-h { margin: 0; letter-spacing: -0.01em; }
+/* a section title reads as editorial, a step under the page's h1 (CON-372) */
+h2.title-h { font-size: clamp(1.875rem, 3.4vw, 3rem); line-height: 1.08; }
 .t-line { display: block; overflow: hidden; padding-block: 0.14em 0.06em; margin-block: -0.14em -0.06em; }
 .t-line > span { display: block; }
 .neon-line { display: block; width: clamp(96px, 12vw, 168px); height: 6px; margin-top: clamp(18px, 1.8vw, 26px); overflow: visible; color: var(--brass); }
@@ -319,6 +322,11 @@ a:hover .pic img { transform: scale(1.03); }
 /* only the page fades: the header and footer around it are the same on both pages, and the
    browser's own root cross-fade ran a second fade next to this one (CON-274) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* the new page starts at its top, so the page's box moves between the two pictures: no glide
+   up the old page (CON-398). The old picture stays where the visitor saw it, shifted by the scroll
+   it had (--page-was, set by PageFade), while the new one fades in at the top. */
+::view-transition-group(.page) { animation: none; }
+::view-transition-old(.page) { translate: 0 var(--page-was, 0px); }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes arch-in { from { opacity: 0; } to { opacity: 1; } }
 
@@ -327,6 +335,7 @@ a:hover .pic img { transform: scale(1.03); }
   ::view-transition-old(.page), ::view-transition-old(root) { animation: fade-out 150ms linear both; }
   ::view-transition-new(.page), ::view-transition-new(root) { animation: arch-in 150ms linear both; }
   ::view-transition-group(*) { animation-duration: 150ms; }
+  ::view-transition-group(.page) { animation: none; }
   @keyframes fade-out { to { opacity: 0; } }
 }
 
@@ -1176,20 +1185,13 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .promo-banner-link { color: var(--brass-light); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width: 1025px) { .promo-banner-link { min-height: 0; } }
 
-/* Loading shapes for the public pages (CON-197): plaster blocks where photos and text will be.
-   Hidden for the first 300 ms so a fast page never flashes them; no shimmer, so nothing moves. */
-.page-skel { min-height: 100svh; animation: page-skel-in 0.2s var(--ease) 0.3s both; }
-@keyframes page-skel-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .page-skel { animation-duration: 0.01s; } }
-.page-skel-head { height: 72px; border-bottom: 1px solid var(--line); }
-.page-skel-block, .page-skel-line { display: block; background: var(--surface); }
-.page-skel-line { height: 14px; margin-top: 12px; width: 100%; }
-.page-skel-line--short { width: 55%; }
-.page-skel-line--title { height: 40px; width: 70%; margin-top: 0; margin-bottom: 24px; }
-.page-skel-hero { min-height: clamp(380px, 58svh, 620px); background: var(--surface); }
-.page-skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 40px var(--gutter); padding-block: 48px var(--section); }
-.page-skel-card { aspect-ratio: 4 / 5; }
-.page-skel-split { display: grid; gap: 32px; padding-block: 32px var(--section); }
-@media (min-width: 1025px) { .page-skel-split { grid-template-columns: 7fr 5fr; gap: var(--gutter); } }
-.page-skel-photo { aspect-ratio: 1; }
-.page-skel-buy { height: 52px; margin-top: 32px; }
+/* A page that is not ready yet (CON-398): the page the visitor is on stays, and after 150 ms a
+   hairline at the top says the press was heard (components/motion/NavPending.tsx). It replaces the
+   loading shapes of CON-197, which put a blank page between two pages on a slow line. */
+html[data-going]::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: 2px; z-index: 100; pointer-events: none;
+  background: var(--brass); transform-origin: left; animation: going 2.4s var(--ease-out-expo) both;
+}
+@keyframes going { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
+html[data-going] { cursor: progress; }
+@media (prefers-reduced-motion: reduce) { html[data-going]::before { animation: none; transform: scaleX(0.5); } }
