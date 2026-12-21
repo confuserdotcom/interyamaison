@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { deviceKey } from "@/lib/requests/device";
 import { ipHash, clientIp } from "@/lib/requests/submit";
 import { checkFormRate } from "@/lib/server/privileged/rateLimit";
 
@@ -16,6 +18,8 @@ export function rateVerdict(error: { message?: string } | null): "allowed" | "li
  * static e2e job) nothing is stored, so there is nothing to protect: the form
  * still works. With a database, any failure of the check counts as limited and
  * is logged, so Sentry sees it.
+ * The browser's own key is counted first (CON-394), so phones sharing one mobile
+ * address are not held back by each other.
  */
 export async function overLimit(fn: "order_rate" | "lead_rate", forwarded: string | null): Promise<boolean> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -23,7 +27,8 @@ export async function overLimit(fn: "order_rate" | "lead_rate", forwarded: strin
   const ip = clientIp(forwarded);
   let error: { message?: string } | null;
   try {
-    error = await checkFormRate(fn, ip ? ipHash(ip, key) : undefined);
+    const device = ipHash(deviceKey(await cookies()), key);
+    error = await checkFormRate(fn, ip ? ipHash(ip, key) : undefined, device);
   } catch (e) {
     error = { message: e instanceof Error ? e.message : String(e) };
   }
