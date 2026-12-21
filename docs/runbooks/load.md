@@ -78,11 +78,15 @@ minutes, not hours.
 These are correct behaviour, not failures. They live in the database (`take_rate_limit`), so
 every server instance shares them.
 
+Orders and leads count the browser first (an httpOnly cookie `iy_dev` with a random key, stored
+only hashed), then the address, then the whole site (CON-394). Phones that share one mobile
+address no longer hold each other back; a script that drops its cookie is held by the address.
+
 | What | Per visitor (hashed IP) | Whole site | Where |
 | --- | --- | --- | --- |
-| Orders | 5 an hour | 300 an hour | `20261222000001_shop_forms_rate.sql` (CON-100, CON-211) |
-| Call-back and lead forms | 10 an hour | 2,000 an hour | same |
-| Quote requests | 5 an hour | — | `20261209000001_pro_requests.sql`, `20261229000002_design_versions.sql` |
+| Orders | 5 an hour per browser, 30 per address | 300 an hour | `20261231000051_forms_rate_per_device.sql` (CON-100, CON-211, CON-394) |
+| Call-back and lead forms | 10 an hour per browser, 60 per address | 2,000 an hour | same |
+| Quote requests | 5 an hour per browser, 30 per address | 500 an hour | `submit_request` (browser), `20261231000061_request_rate_per_device.sql` (address, site; CON-402) |
 | Saved designs | 30 an hour | 2,000 an hour | `20261215000002_designs.sql` |
 | Advisor | 40 an hour | 1,000 an hour | `app/api/assistant/route.ts` (CON-205) |
 | Photo advice (`/api/vision`) | 15 an hour | 200 an hour | `app/api/vision/route.ts` |
@@ -97,12 +101,13 @@ every server instance shares them.
 3. **Orders are few and the database is far from its limits.** 10 orders in 10 minutes is a few
    requests a minute through PostgREST, which pools its own connections. Supabase is not the
    bottleneck at this peak.
-4. **A risk this model found: the per-visitor limits count an IP address, and mobile networks
-   commonly put many phones behind one address (carrier-grade NAT; to be confirmed for Moroccan
-   carriers, CON-394).** During a viral peak, the
-   sixth client on the same Maroc Telecom, Orange or inwi address in an hour would be refused an
-   order. CON-394 decides the fix (for example, count the
-   address together with a per-device key, or raise the order limit per address).
+4. **A risk this model found, now fixed: the per-visitor limits counted only an IP address, and
+   mobile networks commonly put many phones behind one address (carrier-grade NAT).** The sixth
+   client on the same Maroc Telecom, Orange or inwi address in an hour would have been refused an
+   order. CON-394 chose to count each browser (5 orders an hour) and to raise the address limit to
+   30, keeping the site-wide 300. Raising only the address limit was rejected: one phone could then
+   send 30 orders. `tests/db/shop_forms_rate.test.ts` proves six phones on one address each order
+   five times and the sixth try of one phone is refused.
 5. **The site-wide order cap (300 an hour) is above this peak** (about 60 an hour at its rate).
    A campaign ten times bigger would reach it; the owner should know the number.
 

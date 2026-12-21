@@ -204,6 +204,7 @@ const fr: Record<LegalDocId, LegalDoc> = {
         p: [
           "Le site compte ses visites avec Vercel Web Analytics et mesure sa vitesse avec Vercel Speed Insights. Ces outils ne déposent aucun cookie et ne nous permettent pas de savoir qui vous êtes : nous voyons des totaux (pages vues, pays, type d’appareil), jamais une personne.",
           ...AUDIENCE.fr,
+          "Quand vous envoyez une commande ou un formulaire, le site dépose un seul cookie technique, « iy_dev » : un numéro tiré au hasard, gardé un an, qui sert uniquement à limiter le nombre d’envois par appareil pour bloquer les robots. Il ne contient rien sur vous et n’est lu que par notre serveur.",
           "Le site ne dépose aucun cookie publicitaire ni de suivi. C’est pourquoi il ne vous demande pas votre accord à l’arrivée.",
         ],
       },
@@ -370,6 +371,7 @@ const en: Record<LegalDocId, LegalDoc> = {
         p: [
           "The site counts visits with Vercel Web Analytics and measures its speed with Vercel Speed Insights. Neither sets a cookie or tells us who you are: we see totals (pages viewed, country, type of device), never a person.",
           ...AUDIENCE.en,
+          "When you send an order or a form, the site sets one technical cookie, “iy_dev”: a random number, kept for a year, used only to limit how many sends come from one device, to stop bots. It holds nothing about you and only our server reads it.",
           "The site sets no advertising or tracking cookies. That is why it does not ask for your consent when you arrive.",
         ],
       },
