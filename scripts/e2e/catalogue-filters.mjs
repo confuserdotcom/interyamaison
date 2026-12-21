@@ -63,6 +63,10 @@ check(!(await b.ev("window.__skel")), `${tag}: never a blank page on the way, on
 await sleep(800);
 
 check(await interactive(), `${tag}: the filters become interactive`);
+// React holds new commits while a page fade runs, so a chip pressed inside it applies when the fade
+// ends. The fade is 300 ms; on a busy CI runner it ran for seconds and the test read the list early.
+const t0 = Date.now();
+check(await b.wait("!document.activeViewTransition", 15000), `${tag}: the page fade ends (${Date.now() - t0} ms after the filters were live)`);
 // the list follows the address only once React has drawn it from there: #cat-grid marks the
 // fallback the built page carries (CatalogueBody's \`pre\`), and must be gone by now
 const drawn = await b.wait(`!document.getElementById("cat-grid")`, 10000);
