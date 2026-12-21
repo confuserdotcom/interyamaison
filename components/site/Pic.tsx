@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { skipOptimizer } from "@/lib/imageSrc";
+import COLOURS from "@/lib/photoColours.json";
 
 type Props = {
   src: string;
@@ -13,12 +14,14 @@ type Props = {
   priority?: boolean;
   ripple?: boolean;
   className?: string;
-  /** the picture's average colour (#rrggbb, set at import): painted under it while it loads, so a swap never flashes */
+  /** the picture's average colour (#rrggbb, set at import): painted under it while it loads, so a swap never flashes.
+   *  Pictures shipped in public/ get theirs from lib/photoColours.json (scripts/photos/colours.mjs, CON-365). */
   bg?: string;
 };
 
 /** The one image: next/image with a reserved box (aspect-ratio from w/h), so nothing jumps. */
 export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, ripple, className = "", bg }: Props) {
+  bg ??= (COLOURS as Record<string, string>)[src];
   const cls = ["pic", shape !== "rect" && `shape-${shape}`, className].filter(Boolean).join(" ");
   return (
     <span

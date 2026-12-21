@@ -41,6 +41,9 @@ const audit = `(() => {
     h1: document.querySelectorAll("h1").length,
     overflow: document.documentElement.scrollWidth - innerWidth,
     noAlt: [...document.querySelectorAll("img:not([alt])")].map((i) => i.src.split("/").pop()).slice(0, 5),
+    // CON-365: a card's photos sit on their colour while they load, and no loaded photo stays hidden
+    noBg: [...document.querySelectorAll(".pcard-img .pic")].filter((x) => !x.style.backgroundColor).map((x) => x.querySelector("img")?.src.split("/").pop()).slice(0, 5),
+    stuck: [...document.querySelectorAll(".pic img:not([data-in])")].filter((i) => i.complete && i.naturalWidth > 0).map((i) => i.src.split("/").pop()).slice(0, 5),
     unnamedFields: [...document.querySelectorAll("input:not([type=hidden]),select,textarea")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     unnamedButtons: [...document.querySelectorAll("button,[role=button]")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     dupIds, anchors, links, anchorsElsewhere,
@@ -74,6 +77,8 @@ for (const p of paths) {
   if (r.h1 !== 1) problems.push(`${r.h1} h1`);
   if (r.overflow > 1) problems.push(`scrolls sideways by ${r.overflow}px`);
   if (r.noAlt.length) problems.push(`img without alt: ${r.noAlt.join(", ")}`);
+  if (r.noBg.length) problems.push(`card photo without its colour: ${r.noBg.join(", ")}`);
+  if (r.stuck.length) problems.push(`loaded photo still hidden: ${r.stuck.join(", ")}`);
   if (r.unnamedFields.length) problems.push(`field without a name: ${r.unnamedFields.join(" | ")}`);
   if (r.unnamedButtons.length) problems.push(`button without a name: ${r.unnamedButtons.join(" | ")}`);
   if (r.dupIds.length) problems.push(`duplicate ids: ${r.dupIds.join(", ")}`);
