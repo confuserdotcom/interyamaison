@@ -1,4 +1,4 @@
-# 0032. No loading shapes between two pages: the page stays, a hairline says the press was heard
+# 0033. No loading shapes between two pages: the page stays, a hairline says the press was heard
 
 - Status: Accepted
 - Date: 2026-12-21
