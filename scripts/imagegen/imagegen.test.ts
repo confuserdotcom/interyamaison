@@ -5,6 +5,7 @@ import { chain, settings } from "./config.mjs";
 import { comfyBackend, comfyClient } from "./comfy.mjs";
 import { applyMask, cutout, cutoutGraph, edgeOnly } from "./cutout.mjs";
 import { catalogueSizes, Shoot } from "./batch.mjs";
+import { readReport } from "./review.mjs";
 import { boxFor, parseSize } from "./sizing.mjs";
 import { GRAPHS } from "./graphs.mjs";
 import { driftOf, place } from "./place.mjs";
@@ -339,5 +340,15 @@ describe("batch inputs", () => {
     const a = await sharp(Buffer.from(ring.bytes)).extractChannel(3).raw().toBuffer();
     expect(a[100 * 200 + 100]).toBe(0); // centre: glass, open
     expect(a[100 * 200 + 3]).toBeGreaterThan(200); // just inside the edge: frame, kept
+  });
+});
+
+describe("review", () => {
+  it("reads the batch's report, quotes and commas included", () => {
+    const rows = readReport('"product","file","drift","folder"\n"sable","a, b.png","0.05","ready"\n"x","say ""hi"".png","","failed: no"\n');
+    expect(rows).toEqual([
+      { product: "sable", file: "a, b.png", drift: "0.05", folder: "ready" },
+      { product: "x", file: 'say "hi".png', drift: "", folder: "failed: no" },
+    ]);
   });
 });

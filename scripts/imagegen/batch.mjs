@@ -3,6 +3,7 @@
  *
  *   npm run imagegen:batch -- C:\ai\shoots\december.json
  *   npm run imagegen:batch -- C:\ai\shoots\december.json --only miroir-rond-led   one product
+ *   IMAGEGEN_LOCAL_MODEL=flux3-klein npm run imagegen:batch -- list.json --out flux   same list, other model
  *
  * The shoot list (a JSON file kept on this laptop, never in the repo) says which product photo
  * goes in which room at which catalogue size. For each shot the batch:
@@ -69,8 +70,10 @@ export function catalogueSizes(csvText) {
 async function main() {
   const args = process.argv.slice(2);
   const file = args.find((a) => !a.startsWith("--"));
-  if (!file) throw new Error("usage: npm run imagegen:batch -- <shoot list.json> [--only <product>]");
+  if (!file) throw new Error("usage: npm run imagegen:batch -- <shoot list.json> [--only <product>] [--out <folder>]");
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
+  // the same list into another folder, e.g. one per model to compare them
+  const outArg = args.includes("--out") ? args[args.indexOf("--out") + 1] : null;
   const shoot = Shoot.parse(JSON.parse(readFileSync(file, "utf8")));
   const base = dirname(resolve(file));
   const at = (p) => resolve(base, p);
@@ -93,7 +96,7 @@ async function main() {
   const ready = await comfy.ready();
   if (!ready.ok) throw new Error(`start C:\\ai\\start-comfy.bat first (${ready.why})`);
 
-  const out = at(shoot.out);
+  const out = at(outArg ?? shoot.out);
   for (const d of ["ready", "check", "cutouts"]) mkdirSync(join(out, d), { recursive: true });
   const report = [["product", "size", "room", "variant", "file", "seconds", "drift", "folder"]];
   const t0 = Date.now();
