@@ -12,13 +12,6 @@ import { DEFAULT_SETTINGS, type ShopSettings, mergeDeep } from "./settings";
 
 export type Review = { author: string; city: string | null; rating: number; body: string; product: string | null; photo: string | null };
 
-/** test reviews, shown until the team enters real ones (flagged on the page as examples) */
-export const SEED_REVIEWS: Review[] = [
-  { author: "Salma B.", city: "Oujda", rating: 5, body: "Miroir organique posé en une heure, exactement comme dans le configurateur. L’équipe a même réglé la hauteur avec nous.", product: "miroir-organique-laiton", photo: null },
-  { author: "Youssef E.", city: "Berkane", rating: 5, body: "Néon pour mon café, livré en 5 jours. Le rendu est encore plus beau qu’en photo.", product: "neon-logo", photo: null },
-  { author: "Imane K.", city: "Nador", rating: 4, body: "Tasseaux de chêne dans le salon, très bon conseil sur les dimensions. Livraison un jour plus tard que prévu.", product: "tasseaux-chene", photo: null },
-];
-
 const TIMEOUT = AbortSignal.timeout.bind(AbortSignal);
 
 const productsFromDb = unstable_cache(
@@ -133,12 +126,11 @@ const reviewsFromDb = unstable_cache(
   { tags: ["shop"], revalidate: 600 },
 );
 
-/** real reviews, or the examples (sample: true) while there are none */
-export async function getReviews(): Promise<{ reviews: Review[]; sample: boolean }> {
+/** real reviews only; none at all while there are none. Invented examples read as fake (CON-371). */
+export async function getReviews(): Promise<Review[]> {
   try {
-    const r = await reviewsFromDb();
-    return r ? { reviews: r, sample: false } : { reviews: SEED_REVIEWS, sample: true };
+    return (await reviewsFromDb()) ?? [];
   } catch {
-    return { reviews: SEED_REVIEWS, sample: true };
+    return [];
   }
 }

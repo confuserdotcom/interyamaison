@@ -36,7 +36,7 @@ const fr = {
     facts: (g: number, h: number, r: number) => [[`${g} ans`, "de garantie atelier, LED comprises"], [`${h} h`, "pour vous rappeler après chaque commande"], [`${r} jours`, "pour changer d’avis après la livraison"]] as [string, string][],
     more: "Découvrir l’atelier",
   },
-  reviews: { h2: "Ce qu’en disent nos clients", sample: "Exemples" },
+  reviews: { h2: "Ce qu’en disent nos clients" },
 };
 
 export type HomeWords = typeof fr;
@@ -75,7 +75,7 @@ const en: HomeWords = {
     facts: (g: number, h: number, r: number) => [[`${g} years`, "atelier guarantee, LEDs included"], [`${h} h`, "to call you back after every order"], [`${r} days`, "to change your mind after delivery"]],
     more: "Discover the atelier",
   },
-  reviews: { h2: "What our clients say", sample: "Examples" },
+  reviews: { h2: "What our clients say" },
 };
 
 export const homeWords = { fr, en };

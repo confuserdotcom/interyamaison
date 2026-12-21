@@ -51,6 +51,11 @@ try {
   const m = await meta();
   check(new RegExp(`^${fr ? "Miroir organique" : "Organic mirror"} Sable — .+, Oujda( \\| Interya)?$`).test(m.title), `${tag} product: title leads with the kind and ends in Oujda (${m.title})`);
   check(m.desc.length >= 120 && m.desc.length <= 155, `${tag} product: description ${m.desc.length} characters`);
+  // no invented reviews, and no rating in the data without real ones behind it (CON-371)
+  const fake = await b.ev(`({ text: /Exemples d.avis|Sample reviews|Salma B\\.|Youssef E\\.|Imane K\\./.test(document.body.innerText),
+    rating: [...document.querySelectorAll('script[type="application/ld+json"]')].some((s) => s.textContent.includes("AggregateRating")),
+    shown: document.querySelectorAll(".product-reviews .review").length })`);
+  check(!fake.text && (!fake.rating || fake.shown > 0), `${tag} product: no example reviews and no rating without real reviews (${JSON.stringify(fake)})`);
 
   // every page in the sitemap, without a browser: once per language is enough
   if (!phone) {
