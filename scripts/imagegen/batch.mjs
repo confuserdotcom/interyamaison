@@ -22,8 +22,9 @@
  *                "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge" } ]
  * }
  * "lock": "whole" (default) keeps every pixel of the product; "edge" only its frame, so a
- * mirror's glass reflects each room. "cut": "auto" (default, BiRefNet) or "rect", "ellipse",
- * "capsule": the photo, cropped tightly to the product, cut to that shape (exact, no GPU).
+ * mirror's glass reflects each room. "cut": "auto" (default, BiRefNet), "outline" (BiRefNet
+ * filled to the outline: organic mirrors) or "rect", "ellipse", "capsule": the photo, cropped
+ * tightly to the product, cut to that shape (exact, no GPU).
  */
 import "../catalogue/ts.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -55,8 +56,13 @@ export const Shoot = z.object({
     rooms: z.array(z.string()).min(1),
     what: z.string().min(1).max(200),
     lock: z.enum(["whole", "edge"]).default("whole"),
+    // with lock "edge": the frame's width as a share of the product's width. Match the real
+    // frame: a wider band takes in a strip of glass, and the model draws a second frame there
+    edge: z.number().min(0.003).max(0.15).default(0.025),
     // how the product is cut out: "auto" (BiRefNet on the GPU) or a known shape of a tight crop
-    cut: z.enum(["auto", ...SHAPES]).default("auto"),
+    // "outline": BiRefNet filled to the product's outline, for organic mirrors (the remover
+    // sees through glass and keeps only the frame)
+    cut: z.enum(["auto", "outline", ...SHAPES]).default("auto"),
     prompt: z.string().max(1000).optional(),
   })).min(1),
 });
@@ -111,14 +117,17 @@ async function main() {
     if (!existsSync(cutFile)) {
       // a known shape is exact; otherwise BiRefNet, and for a mirror (its glass reads as
       // background to the remover) filled to the outline (fillHull)
-      const c = shot.cut !== "auto"
+      const c = SHAPES.includes(shot.cut)
         ? await cutoutBy(readPicture(at(shot.photo)), { shape: shot.cut })
-        : await cutout(readPicture(at(shot.photo)), comfy, { fill: shot.lock === "edge" ? "hull" : undefined });
+        : await cutout(readPicture(at(shot.photo)), comfy, { fill: shot.cut === "outline" || shot.lock === "edge" ? "hull" : undefined });
       writeFileSync(cutFile, c.picture.bytes);
-      console.log(`cutout  ${shot.product}: product is ${(c.coverage * 100).toFixed(0)} % of the photo`);
+      // a cropped product photo is mostly product: a small share means the remover kept a
+      // part (a mirror's frame, a reflection), and every picture from it would be wrong
+      const low = c.coverage < 0.1 ? `  <- LOOK AT ${cutFile}: probably only part of the product (a mirror? use "cut": "outline" or a shape)` : "";
+      console.log(`cutout  ${shot.product}: product is ${(c.coverage * 100).toFixed(0)} % of the photo${low}`);
     }
     const whole = readPicture(cutFile);
-    const lock = shot.lock === "edge" ? await edgeOnly(whole) : whole;
+    const lock = shot.lock === "edge" ? await edgeOnly(whole, shot.edge) : whole;
     const meta = await sharp(whole.bytes).trim().metadata();
     const { wCm } = parseSize(shot.size);
 
