@@ -144,7 +144,7 @@ export function convexHull(points) {
 }
 
 /** shapes a product can be cut to without a background remover: exact for a tight crop */
-export const SHAPES = ["rect", "ellipse", "capsule"];
+export const SHAPES = ["rect", "ellipse", "capsule", "frame"];
 
 /**
  * A mask from a known shape filling the photo: crop the photo tightly to the product first.
@@ -171,6 +171,67 @@ export async function shapeMask(width, height, shape) {
 export async function cutoutBy(photo, o) {
   const upright = await sharp(photo.bytes).rotate().removeAlpha().png().toBuffer();
   const { width, height } = await sharp(upright).metadata();
-  const mask = o.mask ? o.mask.bytes : await shapeMask(width, height, o.shape);
+  const mask = o.mask ? o.mask.bytes : o.shape === "frame" ? await frameMask(upright) : await shapeMask(width, height, o.shape);
   return applyMask(upright, mask, o.margin ?? 24);
+}
+
+/**
+ * An organic mirror with a brass or gold frame: its outline is the outermost brass pixel in
+ * every direction from its centre, smoothed. Neither the background remover (it sees through
+ * glass) nor filling its outline (straight lines across the gaps: Sable lost a corner) gets
+ * this shape right; the frame itself does. Warm frames only: `warm` is red minus blue, 46 to
+ * 64 on Sable's brass against at most 27 on a wall in warm shade.
+ * @param {Buffer} photo  upright RGB
+ * @returns {Promise<Buffer>} a mask picture, white = product
+ */
+export async function frameMask(photo, { warm = 42, rays = 720, smooth = 7 } = {}) {
+  const { data, info } = await sharp(photo).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const brass = (x, y) => { const i = (y * w + x) * 3; return data[i] - data[i + 2] >= warm; };
+  // the centre: the middle of the brass pixels
+  let sx = 0, sy = 0, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (brass(x, y)) { sx += x; sy += y; n++; }
+  if (n < 50) throw new GenError("cutout", "no brass or gold frame found: this cut is for warm metal frames on a plain wall");
+  const cx = sx / n, cy = sy / n;
+  // the outermost brass pixel along each ray
+  const far = Math.hypot(w, h);
+  const r = new Float64Array(rays);
+  for (let k = 0; k < rays; k++) {
+    const a = (k / rays) * 2 * Math.PI, dx = Math.cos(a), dy = Math.sin(a);
+    for (let d = 0; d < far; d += 0.5) {
+      const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d);
+      if (x < 0 || y < 0 || x >= w || y >= h) break;
+      if (brass(x, y)) r[k] = d;
+    }
+  }
+  // a ray that met no brass (glare on the frame): the outline between its nearest neighbours
+  const found = [...r.keys()].filter((k) => r[k] > 0);
+  if (found.length < rays / 2) throw new GenError("cutout", "the frame was found in under half the directions: give a hand-made --mask");
+  for (let k = 0; k < rays; k++) {
+    if (r[k] > 0) continue;
+    let a = k, b = k;
+    while (r[(a - 1 + rays) % rays] === 0) a--;
+    while (r[(b + 1) % rays] === 0) b++;
+    const ra = r[(a - 1 + rays) % rays], rb = r[(b + 1) % rays];
+    r[k] = ra + ((rb - ra) * (k - a + 1)) / (b - a + 2);
+  }
+  // a median over neighbouring rays (a stray warm speck does not count), then a short average
+  // (a frame is a smooth curve: no bumps from glare)
+  const med = new Float64Array(rays);
+  for (let k = 0; k < rays; k++) {
+    const near = [];
+    for (let j = -smooth; j <= smooth; j++) near.push(r[(k + j + rays) % rays]);
+    near.sort((p, q) => p - q);
+    med[k] = near[smooth];
+  }
+  const outline = [];
+  for (let k = 0; k < rays; k++) {
+    let sum = 0;
+    for (let j = -3; j <= 3; j++) sum += med[(k + j + rays) % rays];
+    const d = sum / 7 + 0.5;
+    const a = (k / rays) * 2 * Math.PI;
+    outline.push(`${(cx + Math.cos(a) * d).toFixed(1)},${(cy + Math.sin(a) * d).toFixed(1)}`);
+  }
+  const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#000"/><polygon points="${outline.join(" ")}" fill="#fff"/></svg>`;
+  return sharp(Buffer.from(svg)).blur(0.6).png().toBuffer();
 }

@@ -5,7 +5,7 @@
  *   node scripts/imagegen/cli.mjs doctor                     check ComfyUI has every node and model file the graphs use
  *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --out product.png [--fill hull]   transparent background (BiRefNet, on this GPU);
  *                                                     --fill hull for organic mirrors: the remover sees through glass
- *   node scripts/imagegen/cli.mjs cutout --in tight-crop.jpg --shape ellipse|capsule|rect --out product.png   no GPU: exact for known shapes
+ *   node scripts/imagegen/cli.mjs cutout --in tight-crop.jpg --shape ellipse|capsule|rect|frame --out product.png   no GPU: exact for known shapes; frame: an organic brass-framed mirror
  *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --mask mask.png --out product.png               a hand-made mask, white = product
  *   node scripts/imagegen/cli.mjs edit  --ref room.jpg --ref mirror.png --prompt "..." [--aspect 4:5] [--seed 1] [--backend auto|local|gemini] --out out.png
  *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--look whole-mirror.png] [--what "round brass mirror"] [--prompt "..."] --out out.png

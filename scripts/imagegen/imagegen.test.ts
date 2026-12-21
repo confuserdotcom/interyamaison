@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
 import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
-import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
+import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull, frameMask } from "./cutout.mjs";
 import { catalogueSizes, Shoot, visibleSize } from "./batch.mjs";
 import { readReport } from "./review.mjs";
 import { compare, placeWorkflow } from "./ui.mjs";
@@ -607,5 +607,31 @@ describe("the batch sizes the product without its border", () => {
       .composite([{ input: await sharp({ create: { width: 60, height: 90, channels: 4, background: { r: 200, g: 20, b: 20, alpha: 1 } } }).png().toBuffer(), left: 20, top: 15 }])
       .png().toBuffer();
     expect(await visibleSize(new Uint8Array(pic))).toEqual({ width: 60, height: 90 });
+  });
+});
+
+describe("an organic mirror cut along its brass frame", () => {
+  it("keeps the whole mirror, glass and all, even where glare breaks the frame", async () => {
+    // a wall shading from cool grey to warm, a brass ring with a gap (glare), glass reflecting
+    // something the wall's colour
+    const svg = `<svg width="300" height="400" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="w"><stop offset="0" stop-color="#c0c4c8"/><stop offset="1" stop-color="#b09c88"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#w)"/>
+      <ellipse cx="150" cy="200" rx="100" ry="150" fill="#c2c4c6"/>
+      <ellipse cx="150" cy="200" rx="100" ry="150" fill="none" stroke="#c8a050" stroke-width="5"/>
+      <rect x="205" y="75" width="35" height="40" fill="#c2c4c6"/>
+    </svg>`;
+    const photo = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
+    const mask = await sharp(await frameMask(photo)).greyscale().raw().toBuffer();
+    const at = (x: number, y: number) => mask[y * 300 + x];
+    expect(at(150, 200)).toBe(255); // the glass, the wall's colour, kept
+    expect(at(210, 105)).toBe(255); // where glare broke the frame: still inside
+    expect(at(238, 78)).toBe(0); // the glare patch outside the frame line: wall
+    expect(at(20, 20)).toBe(0); // the wall
+    expect(at(280, 380)).toBe(0); // the warm wall
+    expect(at(150, 360)).toBe(0); // just below the frame
+    // a photo without a warm frame is refused rather than cut wrong
+    const grey = await sharp({ create: { width: 50, height: 50, channels: 3, background: "#aaaaaa" } }).png().toBuffer();
+    await expect(frameMask(grey)).rejects.toThrow("no brass");
   });
 });

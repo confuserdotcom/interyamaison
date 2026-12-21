@@ -28,8 +28,9 @@
  * --room photo.png` opens a page to click the corners.
  * "lock": "whole" (default) keeps every pixel of the product; "edge" only its frame, so a
  * mirror's glass reflects each room. "cut": "auto" (default, BiRefNet), "outline" (BiRefNet
- * filled to the outline: organic mirrors) or "rect", "ellipse", "capsule": the photo, cropped
- * tightly to the product, cut to that shape (exact, no GPU).
+ * filled to the outline), "rect", "ellipse", "capsule": the photo, cropped tightly to the
+ * product, cut to that shape (exact, no GPU), or "frame": an organic mirror with a brass or gold
+ * frame, its outline traced along the frame (no GPU; "outline" cut Sable's corner off).
  */
 import "../catalogue/ts.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
