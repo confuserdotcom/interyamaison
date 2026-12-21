@@ -6,9 +6,10 @@ import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
 import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
 import { catalogueSizes, Shoot } from "./batch.mjs";
 import { readReport } from "./review.mjs";
+import { compare, placeWorkflow } from "./ui.mjs";
 import { boxFor, parseSize } from "./sizing.mjs";
-import { GRAPHS, qwenCanvas } from "./graphs.mjs";
-import { driftOf, place } from "./place.mjs";
+import { FLUX_STEPS, GRAPHS, qwenCanvas } from "./graphs.mjs";
+import { driftOf, place, placePrompt } from "./place.mjs";
 import { makeServer } from "./server.mjs";
 
 const png = { bytes: new Uint8Array([1, 2, 3]), mime: "image/png" };
@@ -136,7 +137,7 @@ describe("comfyBackend", () => {
     expect(await comfyBackend({ fetchImpl: f }).ready()).toMatchObject({ ok: false, why: expect.stringContaining("not reachable") });
   });
 
-  it("FLUX 3 Klein is the default local model (ADR 0033), Qwen the other", () => {
+  it("FLUX 3 Klein is the default local model (ADR 0034), Qwen the other", () => {
     expect(settings({}).localModel).toBe("flux3-klein");
     expect(comfyBackend().model).toMatch(/FLUX 3/);
     expect(comfyBackend({ model: "qwen-edit-2511" }).model).toMatch(/Qwen/);
@@ -426,5 +427,55 @@ describe("the answer lines up with the input (no ghost of the product)", () => {
     const g = GRAPHS["flux3-klein"].build({ prompt: "x", images: ["a.png"], width: 912, height: 1136, seed: 1, ctx: { upsamplerSystem: "s" } });
     expect(g.sample.inputs.latent_image).toEqual(["ref", 2]);
     expect(g.ref.inputs.resolution).toBe("keep resolution");
+  });
+});
+
+describe("the ComfyUI page workflow (ui.mjs)", () => {
+  const { graph } = placeWorkflow("SYSTEM");
+  const nodes = Object.values(graph);
+  const byType = (t: string) => nodes.filter((n) => n.class_type === t);
+
+  it("every wire ends at a node that exists", () => {
+    for (const [id, n] of Object.entries(graph)) for (const [k, v] of Object.entries(n.inputs)) {
+      if (Array.isArray(v)) expect(graph[v[0] as string], `${id}.${k} -> ${v[0]}`).toBeDefined();
+    }
+  });
+
+  it("makes the picture as the batch does: same model files, steps, instruction and canvas", () => {
+    const batch = GRAPHS["flux3-klein"].build({ prompt: "x", images: ["a.png"], width: 912, height: 1136, seed: 1, ctx: { upsamplerSystem: "s" } });
+    for (const t of ["UNETLoader", "VAELoader"]) expect(byType(t)[0].inputs).toMatchObject(Object.values(batch).find((n) => n.class_type === t)!.inputs);
+    expect(byType("CLIPLoader").map((n) => n.inputs.clip_name).sort()).toEqual(Object.values(batch).filter((n) => n.class_type === "CLIPLoader").map((n) => n.inputs.clip_name).sort());
+    expect(byType("KSampler")[0].inputs).toMatchObject({ steps: FLUX_STEPS, cfg: 1, sampler_name: "euler", scheduler: "simple" });
+    expect(byType("ReferenceMultiLatent")[0].inputs.resolution).toBe("keep resolution");
+    expect(nodes.some((n) => n.class_type === "PrimitiveStringMultiline" && n.inputs.value === placePrompt("product"))).toBe(true);
+    expect(byType("TextGenerateV2")).toHaveLength(1);
+    expect(byType("TextGenerate")).toHaveLength(0);
+  });
+
+  it("sizes the product without its cutout's empty border, as the batch trims it", () => {
+    const [trimId] = Object.entries(graph).find(([, n]) => n.class_type === "InteryaTrimToProduct")!;
+    const load = graph[graph[trimId].inputs.image[0]];
+    expect(load._meta.title).toMatch(/^Product/);
+    // the scaled product and its mask both come from the trimmed picture
+    const scaled = nodes.find((n) => n._meta.title === "Product at its width")!;
+    expect(scaled.inputs.image).toEqual([trimId, 0]);
+    expect(nodes.find((n) => n._meta.title === "Mask as picture")!.inputs.mask).toEqual([trimId, 1]);
+  });
+
+  it("puts the product's own pixels back last, on the model's picture", () => {
+    const save = byType("SaveImage")[0];
+    const final = graph[save.inputs.images[0]];
+    expect(final.class_type).toBe("ImageCompositeMasked");
+    expect(graph[final.inputs.destination[0]]._meta.title).toBe("What the model drew");
+    expect(graph[final.inputs.source[0]]._meta.title).toBe("Product at its width");
+  });
+
+  it("compare() names what differs, and ignores the seed ComfyUI randomises", () => {
+    const got = JSON.parse(JSON.stringify(graph));
+    const ks = Object.keys(got).find((k) => got[k].class_type === "KSampler")!;
+    got[ks].inputs.seed = 987654;
+    expect(compare(graph, got)).toEqual([]);
+    got[ks].inputs.steps = 4;
+    expect(compare(graph, got)[0]).toContain("steps");
   });
 });
