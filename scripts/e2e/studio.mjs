@@ -660,8 +660,8 @@ await sleep(1500);
 const tapped = await shot("closeup-tapped");
 check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${differ(room, tapped).toFixed(1)} from the room)`);
 // let the swing die out before the next pictures: a mirror still moving after "back" reads as a camera
-// that did not come back (the random "back to the room view" failure). The swing only advances 0.05 s
-// per drawn frame, so on a slow software renderer it can take most of a minute.
+// that did not come back (the random "back to the room view" failure). The swing runs on real time
+// (swingDt in lib/pendulum.ts, CON-281): about 12 s on any device, a slow software renderer included.
 const settled = await b.still({ max: 60000 });
 console.log(`(the tapped mirror came to rest after ${(settled / 1000).toFixed(1)} s)`);
 // the button sits on the view, which is always on screen: no scrolling to reach it
