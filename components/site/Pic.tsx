@@ -1,5 +1,6 @@
-import Image, { getImageProps } from "next/image";
+import Image from "next/image";
 import { preload } from "react-dom";
+import { mainImgProps } from "@/lib/arrivalPhoto";
 import { skipOptimizer } from "@/lib/imageSrc";
 import COLOURS from "@/lib/photoColours.json";
 
@@ -53,9 +54,11 @@ export function Pic({ src, alt, w, h, sizes, shape = "rect", reveal, priority, r
  * plain <img>, React waits for this photo before swapping pages (up to about 800 ms when it expects
  * it soon, 50 ms when it does not), so the fade shows it instead of an empty banner (CON-364).
  * preload() keeps the high-priority preload in the head on a first load, as next/image's `preload` did.
+ * The props come from mainImgProps, which the early fetch on touch or hover uses too (CON-366): the
+ * same address and srcset, so the photo downloads once.
  */
 function MainImg({ src, alt, w, h, sizes }: { src: string; alt: string; w: number; h: number; sizes: string }) {
-  const { props } = getImageProps({ src, alt, width: w, height: h, sizes, quality: 78, loading: "eager", fetchPriority: "high", unoptimized: skipOptimizer(src) });
+  const props = mainImgProps({ src, w, h, sizes }, alt);
   preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: "high" });
   // eslint-disable-next-line @next/next/no-img-element -- next/image's props, without its onLoad (see above)
   return <img {...props} alt={alt} />;

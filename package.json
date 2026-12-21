@@ -20,6 +20,7 @@
     "e2e:export": "node scripts/e2e/export.mjs http://localhost:3112 1440 900 && node scripts/e2e/export.mjs http://localhost:3112 390 844",
     "e2e:shop": "node scripts/e2e/shop.mjs http://localhost:3112 1440 900 && node scripts/e2e/shop.mjs http://localhost:3112 390 844",
     "e2e:top": "node scripts/e2e/open-at-top.mjs http://localhost:3112 1440 900 && node scripts/e2e/open-at-top.mjs http://localhost:3112 390 844",
+    "e2e:early-photo": "node scripts/e2e/early-photo.mjs http://localhost:3112 390 844 && node scripts/e2e/early-photo.mjs http://localhost:3112 1440 900",
     "e2e:fade": "node scripts/e2e/page-transition.mjs http://localhost:3112 1440 900 && node scripts/e2e/page-transition.mjs http://localhost:3112 390 844",
     "e2e:pictures": "node scripts/e2e/product-pictures.mjs http://localhost:3112 1440 900 && node scripts/e2e/product-pictures.mjs http://localhost:3112 390 844",
     "e2e:catalogue-down": "node scripts/e2e/catalogue-down.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/catalogue-down.mjs http://localhost:3112 390 844 fr && node scripts/e2e/catalogue-down.mjs http://localhost:3112 390 844 en",
