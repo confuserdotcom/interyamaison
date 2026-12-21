@@ -7,7 +7,7 @@ const fr = {
   company: "Société ou établissement",
   business: "Type d’établissement",
   businesses: {
-    hotel: "Hôtel ou riad", salon: "Salon de coiffure ou de beauté", restaurant: "Café ou restaurant",
+    hotel: "Hôtel ou riad", salon: "Salon de coiffure ou de beauté", clinic: "Cabinet dentaire ou clinique", restaurant: "Café ou restaurant",
     office: "Bureau ou commerce", architect: "Architecte ou décorateur", other: "Autre",
   },
   choose: "Choisir…",
@@ -45,7 +45,7 @@ const en: ProCopy = {
   company: "Company or venue",
   business: "Type of business",
   businesses: {
-    hotel: "Hotel or riad", salon: "Hair or beauty salon", restaurant: "Café or restaurant",
+    hotel: "Hotel or riad", salon: "Hair or beauty salon", clinic: "Dental practice or clinic", restaurant: "Café or restaurant",
     office: "Office or shop", architect: "Architect or designer", other: "Other",
   },
   choose: "Choose…",

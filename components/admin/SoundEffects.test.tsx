@@ -49,4 +49,22 @@ describe("SoundEffects", () => {
     act(() => getByRole("button", { name: "Envoyer" }).click());
     expect(play).toHaveBeenLastCalledWith("disabled");
   });
+
+  test("a phone alert that arrives while the admin is open plays once; other messages say nothing (CON-350)", () => {
+    const sw = new EventTarget();
+    Object.defineProperty(navigator, "serviceWorker", { value: sw, configurable: true });
+    const tell = (data: unknown) => act(() => { sw.dispatchEvent(new MessageEvent("message", { data })); });
+    const { unmount } = render(<SoundEffects />);
+    tell({ type: "admin-notification" });
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(play).toHaveBeenLastCalledWith("notification");
+    tell({ type: "something-else" });
+    tell(null);
+    expect(play).toHaveBeenCalledTimes(1);
+    // once the admin is gone, nothing listens
+    unmount();
+    tell({ type: "admin-notification" });
+    expect(play).toHaveBeenCalledTimes(1);
+    Reflect.deleteProperty(navigator, "serviceWorker");
+  });
 });

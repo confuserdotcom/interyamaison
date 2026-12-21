@@ -1,6 +1,6 @@
 # Metrics
 
-Numbers we have measured, and numbers we still need. A target is only set once there is a measured baseline. The dated reports with their method are in `../perf/`.
+Numbers we have measured, and numbers we still need. A target is only set once there is a measured baseline. The dated reports with their method are in `../perf/`. Photo resizing on first ask (300 to 400 ms extra, measured) and the warm-up that removes it: `../perf/2026-12-21-con-379.md`.
 
 ## Measured
 

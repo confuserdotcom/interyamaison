@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/site";
 type Quote = {
   key: string;
   /** where it comes from: a client's order page, the shop, Google, a message */
-  from: "own" | "shop" | "google" | "message" | "sample";
+  from: "own" | "shop" | "google" | "message";
   text: string;
   /** the language it was written in, when known */
   lang?: string;
@@ -30,18 +30,17 @@ const ONE = (lang: Locale) => new Intl.NumberFormat(lang, { minimumFractionDigit
  * Real reviews only, in the order they carry weight: what clients left on their
  * order page after delivery (approved by the atelier), the reviews the team
  * entered for the shop, the Google review in its own words, then clients' own
- * messages shared on Instagram. The shop's example reviews show only when none
- * of these exist.
+ * messages shared on Instagram. Never invented examples (CON-371).
  */
-export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews: ShopReview[]; sample: boolean; own: OwnReviews }) {
+export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopReview[]; own: OwnReviews }) {
   const c = shopCopy[lang].home.reviews;
   const h = pages[lang].home;
   const quote = (o: string) => (lang === "fr" ? `« ${o} »` : `“${o}”`);
-  const real: Quote[] = [
+  const items: Quote[] = [
     ...own.items.map((r) => ({
       from: "own" as const, key: `own-${r.at}-${r.author}`, text: r.text, lang: r.lang, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.stars, reply: r.reply,
     })),
-    ...(sample ? [] : reviews).map((r) => ({
+    ...reviews.map((r) => ({
       from: "shop" as const, key: `shop-${r.author}-${r.body.slice(0, 12)}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating,
     })),
     ...REVIEWS.map((r) => ({
@@ -53,9 +52,6 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
       tr: m.lang !== lang ? { text: lang === "fr" ? m.fr : m.en, note: h.reviewsFrom[m.lang] } : undefined,
     })),
   ];
-  const items: Quote[] = real.length
-    ? real
-    : reviews.map((r) => ({ from: "sample" as const, key: `s-${r.author}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating }));
   // what Interya wrote: its own bubble, on the other side, said in the page's language under it
   const ours = (s: Said | undefined) => s && (
     <p className="chat-ours">
@@ -68,7 +64,6 @@ export function Reviews({ lang, reviews, sample, own }: { lang: Locale; reviews:
     <section className="home-reviews" aria-labelledby="reviews-h">
       <div className="wrap home-head">
         <Title id="reviews-h" lines={[c.h2]} />
-        {!real.length && <span className="tag">{c.sample}</span>}
         <p className="home-reviews-score">
           <span aria-hidden="true">{"★".repeat(Math.round(GOOGLE.rating))}</span> {h.reviewsScore(score, GOOGLE.count)}
           {own.count > 0 && <span data-own-reviews={own.count}> · {h.ownSub(ONE(lang).format(own.avg ?? 5), own.count)}</span>}

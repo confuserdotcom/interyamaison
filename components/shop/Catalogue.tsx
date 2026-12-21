@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
 import { PHOTOS } from "@/lib/photos";
@@ -10,48 +9,24 @@ import { categoryFacts, categorySeo } from "@/lib/seoCopy";
 import { FaqBlock } from "@/components/site/FaqBlock";
 import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
-import { FilterSheet } from "./FilterSheet";
+import { CatalogueBody } from "./CatalogueBody";
 import { ProductCard } from "./ProductCard";
 import { ArrowLink } from "./ui";
 
-const extra = {
-  fr: { empty: "Rien dans cette combinaison", clear: "Effacer les filtres", filters: "Filtres", see: "Voir", close: "Fermer les filtres" },
-  en: { empty: "Nothing in this combination", clear: "Clear filters", filters: "Filters", see: "See", close: "Close the filters" },
-};
-
-export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat: CategoryId | null; room?: string; budget?: string }) {
+/**
+ * A catalogue page: the whole category, built once and cached (CON-356). The filters are applied
+ * in the browser (CatalogueBody), from the address.
+ */
+export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId | null }) {
   const t = shopCopy[lang];
-  const x = extra[lang];
   const home = `/${lang}`;
   const [all, settings, promotions] = await Promise.all([getProducts(), getShopSettings(), getPromotions()]);
   // the category in words, with its from price, lead time and delivery, and its questions (CON-283)
   const seo = cat ? categorySeo(cat, categoryFacts(cat, all, promotions.length ? { promotions, now: new Date() } : undefined), settings, lang) : null;
-  const [lo, hi] = (budget ?? "").split("-").map((n) => (n ? Number(n) : null));
-  const list = all.filter((p) =>
-    (!cat || p.category === cat) &&
-    (!room || p.rooms.includes(room as never)) &&
-    (lo == null || minPrice(p) >= lo) && (hi == null || minPrice(p) < hi));
+  const list = all.filter((p) => !cat || p.category === cat);
   const here = cat ? CATEGORIES.find((c) => c.id === cat)! : null;
   const cover = here?.cover ?? PHOTOS.hero;
   const base = cat ? `${home}/catalogue/${cat}` : `${home}/catalogue`;
-  const filtered = Boolean(room || budget);
-  // every chip is a link: the same query with its own parameter toggled, the other one kept
-  const qs = (patch: Record<string, string | undefined>) => {
-    const q = new URLSearchParams();
-    const next = { room, budget, ...patch };
-    for (const [k, v] of Object.entries(next)) if (v) q.set(k, v);
-    const s = q.toString();
-    return s ? `?${s}` : "";
-  };
-  const chip = (key: "room" | "budget", value: string, label: string) => {
-    const on = (key === "room" ? room : budget) === value;
-    return (
-      <Link key={value} className="chip" href={`${base}${qs({ [key]: on ? undefined : value })}`} scroll={false} aria-current={on ? "true" : undefined}>
-        {label}
-      </Link>
-    );
-  };
-
   return (
     <div className="cat-page">
       {/* the category's place in the site and the pieces it lists, for search results (CON-206) */}
@@ -74,53 +49,18 @@ export async function Catalogue({ lang, cat, room, budget }: { lang: Locale; cat
         </div>
       </header>
 
-      <div className="cat-bar">
-        <nav className="wrap cat-tabs" aria-label={t.shop.title}>
-        <ul>
-          <li><Link href={`${home}/catalogue${qs({})}`} scroll={false} aria-current={!cat ? "page" : undefined}>{t.shop.all}<sup>{all.length}</sup></Link></li>
-          {CATEGORIES.map((c) => (
-            <li key={c.id}>
-              <Link href={`${home}/catalogue/${c.id}${qs({})}`} scroll={false} aria-current={cat === c.id ? "page" : undefined}>
-                {c.name[lang]}<sup>{all.filter((p) => p.category === c.id).length}</sup>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      </div>
-
-      <section className="wrap cat-filters" aria-label={x.filters}>
-        <FilterSheet label={x.filters} active={[room, budget].filter(Boolean).length} done={`${x.see} ${t.shop.count(list.length)}`} close={x.close}>
-          <div className="cat-group">
-            <span className="tag">{t.shop.room}</span>
-            <div className="chips">{roomSlugs.map((r) => chip("room", r, ROOM_LABELS[r][lang]))}</div>
-          </div>
-          <div className="cat-group">
-            <span className="tag">{t.shop.budget}</span>
-            <div className="chips">{t.shop.budgets.filter(([v]) => v).map(([v, l]) => chip("budget", v, l))}</div>
-          </div>
-        </FilterSheet>
-        <div className="cat-count">
-          <p aria-live="polite">{t.shop.count(list.length)}</p>
-          {filtered && <Link className="link" href={base} scroll={false}>{x.clear}</Link>}
-        </div>
-      </section>
-
-      <section className="wrap cat-list">
-        {list.length ? (
-          <div className="cgrid">
-            {list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
-          </div>
-        ) : (
-          <div className="cat-empty">
-            <p className="h2">{x.empty}</p>
-            <div className="row-links">
-              <Link className="btn btn--secondary" href={base} scroll={false}>{x.clear}</Link>
-              <ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>
-            </div>
-          </div>
-        )}
-      </section>
+      <CatalogueBody
+        lang={lang}
+        base={base}
+        tabs={[
+          { href: `${home}/catalogue`, label: t.shop.all, n: all.length, current: !cat },
+          ...CATEGORIES.map((c) => ({ href: `${home}/catalogue/${c.id}`, label: c.name[lang], n: all.filter((p) => p.category === c.id).length, current: cat === c.id })),
+        ]}
+        rooms={roomSlugs.map((r) => ({ value: r, label: ROOM_LABELS[r][lang] }))}
+        items={list.map((p) => ({ slug: p.slug, rooms: p.rooms, min: minPrice(p) }))}
+        cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
+        emptyCta={<ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>}
+      />
 
       {seo && here && (
         <FaqBlock

@@ -7,9 +7,11 @@ import { commandCtx } from "@/lib/admin/commands/ctx";
 import { execute } from "@/lib/admin/commands/execute";
 import { screenMessage } from "@/lib/admin/commands/screen";
 import type { ProductValues } from "@/lib/admin/productForm";
+import { after } from "next/server";
 import { requireCan } from "@/lib/auth/session";
 import { hashedName } from "@/lib/shop/images";
 import type { PriceChange } from "@/lib/shop/priceChanges";
+import { warmPhoto } from "@/lib/server/warmPhoto";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export type ProductReply =
@@ -60,5 +62,8 @@ export async function uploadProductPhoto(form: FormData): Promise<{ url?: string
   // same name means same bytes: a file already there is this one (the bucket allows insert, not update)
   const { error } = await sb.storage.from("products").upload(path, bytes, { contentType: file.type, cacheControl: "31536000" });
   if (error && !/exists|duplicate/i.test(error.message)) { console.error("uploadPhoto", error.message); return { error: fr("Envoi impossible. Réessayez.") }; }
-  return { url: sb.storage.from("products").getPublicUrl(path).data.publicUrl, sha256, bytes: bytes.byteLength };
+  const url = sb.storage.from("products").getPublicUrl(path).data.publicUrl;
+  // resized now, while the owner fills in the product, so the first visitor waits for nothing (CON-379)
+  after(() => warmPhoto(url));
+  return { url, sha256, bytes: bytes.byteLength };
 }

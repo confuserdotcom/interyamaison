@@ -326,6 +326,10 @@ export const pageSeo: Record<SeoPage, L<{ title: string; description: string }>>
     fr: { title: "Miroirs pour hôtels, salons de coiffure et cafés | Interya", description: "Miroirs et décoration pour hôtels, salons de coiffure, cafés, bureaux et architectes : séries identiques, prise de mesures et pose par l’atelier." },
     en: { title: "Mirrors for hotels, hair salons and cafés | Interya", description: "Mirrors and decor for hotels, hair salons, cafés, offices and architects: identical series, on-site measuring and fitting by the Oujda atelier." },
   },
+  cliniques: {
+    fr: { title: "Miroirs pour cabinets dentaires et instituts | Interya", description: "Miroirs éclairés LED, option anti-buée et enseignes pour cabinets dentaires, instituts de beauté et spas : faits en série à Oujda, posés par l’atelier." },
+    en: { title: "Mirrors for dental practices and beauty salons | Interya", description: "LED-lit mirrors, an anti-fog option and signs for dental practices, beauty salons and spas: made in series in Oujda and fitted by the atelier." },
+  },
   showroom: {
     fr: { title: "Showroom miroirs, cadres et néons à Oujda | Interya", description: "Le showroom Interya à Oujda : voyez les cadres, les verres et les lumières en vrai, et préparez votre projet de miroir ou de déco avec l’atelier." },
     en: { title: "Mirror, frame and neon showroom in Oujda | Interya", description: "The Interya showroom in Oujda: see the frames, the glass and the light in person, and plan your mirror or wall decor project with the atelier." },
