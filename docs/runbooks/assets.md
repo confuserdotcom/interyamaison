@@ -124,3 +124,22 @@ node scripts/catalogue/check-images.mjs                               # read-onl
 ```
 
 `import-batch.mjs` says "changed by someone else meanwhile" when someone saved the product during the import: run it again, files already sent are kept.
+
+## The catalogue's mirror film (CON-368)
+
+The film behind `?opening=film` on the catalogue (CON-369): 12 of our mirror outlines (`lib/sketch.ts`, the studio's shapes) on a drum that turns half a turn in a dark plaster room, lit warm. The drum looks the same after half a turn, so the 8 s loop has no seam. Seeded: every run makes the same film.
+
+```sh
+CHROME=… FFMPEG=… node scripts/opening/render.mjs   # about 30 s on a laptop; --keep <dir> keeps the frames
+```
+
+It writes `public/opening/`, committed and served from Vercel's static files, never from Supabase storage (CON-259):
+
+| File | What | Budget | Now |
+|---|---|---|---|
+| `mirrors-16x9.mp4` | the film, wide, 1280×720, H.264 CRF 32 | 400 KB | 382 KB |
+| `mirrors-4x5.mp4` | the film, phone crop, 720×900 | 400 KB | 283 KB |
+| `mirrors-16x9.webp` | the poster: the film's first frame, 1920×1080 | 60 KB | 23 KB |
+| `mirrors-4x5.webp` | the phone's poster, 1080×1350 | 60 KB | 15 KB |
+
+H.264 only: it plays on every phone and fits the budget. AV1 waits until it measurably wins on a mid-range Android (the issue's rule).
