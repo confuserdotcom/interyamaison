@@ -32,13 +32,17 @@ for (const [name, path] of [["home", "/fr"], ["catalogue", "/fr/catalogue"], ["p
   await sleep(500);
   check(!(await crashed()), `${drill} ${name}: the page shows, no error page`);
   check(await noSideways(), `${drill} ${name}: no sideways scroll`);
-  const pics = await b.ev(`[...document.querySelectorAll("main img")].filter((i) => i.checkVisibility()).map((i) => { const r = i.getBoundingClientRect(); return { w: r.width, h: r.height, ok: i.complete && i.naturalWidth > 0 }; })`);
+  // a card further along a sideways row (the reviews) is lazy and not asked for until it scrolls in, healthy or not:
+  // count the photos within the screen's width, as a visitor scrolling down sees them
+  const pics = await b.ev(`[...document.querySelectorAll("main img")].filter((i) => { const r = i.getBoundingClientRect(); return i.checkVisibility() && r.right > 0 && r.left < innerWidth; }).map((i) => { const r = i.getBoundingClientRect(); return { w: r.width, h: r.height, ok: i.complete && i.naturalWidth > 0, orig: i.hasAttribute("data-orig") }; })`);
   check(pics.length > 0, `${drill} ${name}: photos are on the page (${pics.length})`);
   // a photo that cannot load still keeps its box, so nothing below it jumps
   check(pics.every((p) => p.w > 0 && p.h > 0), `${drill} ${name}: every photo keeps its size (${pics.filter((p) => !(p.w > 0 && p.h > 0)).length} collapsed)`);
   if (drill === "photos-down") {
     const shown = pics.filter((p) => p.ok).length;
-    check(shown === pics.length, `${drill} ${name}: every photo still shows, from the original file (${shown} of ${pics.length})`);
+    check(shown === pics.length, `${drill} ${name}: every photo still shows (${shown} of ${pics.length})`);
+    // proof the photo is the original, not a size the optimizer kept: the fallback marks it (CON-395)
+    check(pics.every((p) => !p.ok || p.orig), `${drill} ${name}: each shown photo came from the original file (${pics.filter((p) => p.ok && !p.orig).length} did not)`);
   }
   await shot(name);
 }

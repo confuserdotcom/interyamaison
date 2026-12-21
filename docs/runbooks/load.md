@@ -122,7 +122,7 @@ server; the script's header gives the build command for each.
 | Drill | Home, catalogue, product | Cart and checkout | Result |
 | --- | --- | --- | --- |
 | **The database does not answer** (`db-down`) | All three show, from the build's stand-in catalogue; no error page, no sideways scroll | The cart is kept; no order form; "Nous n'arrivons pas à vérifier les prix pour le moment. Votre commande est gardée", "Réessayer" and WhatsApp (CON-279) | pass |
-| **The photo optimizer refuses** (`photos-down`, every `/_next/image` answers 402, as on Hobby past the month's allowance) | The layout holds: every photo keeps its box, no sideways scroll. But **no photo shows**: a broken-image icon and its alt text, over the "Sur commande" badge | not affected | **gap: CON-395** (fall back to the original file; waits on CON-365) |
+| **The photo optimizer refuses** (`photos-down`, every `/_next/image` answers 402, as on Hobby past the month's allowance) | Every photo still shows: the browser asks once for the original file instead (`lib/picFallback.ts`). Home 17 of 17, catalogue 25 of 25, product 12 of 12 at 390. Heavier pages until the optimizer is back | not affected | fixed: CON-395 |
 | **The AI provider fails** (`ai-down`, a wrong key) | not affected | not affected | pass after this change: a dead key or an account out of credit now answers like a site without a key: "Le conseiller n'est pas disponible pour le moment", WhatsApp, no box to type into (`lib/ai/offline.ts`). A busy provider (429, 5xx) still says "try again" |
 
 Not drilled here: the order path under load (CON-384, needs an isolated database and the owner's
@@ -140,9 +140,10 @@ yes) and Vercel itself being down (nothing on our side can answer then).
 2. **Database down (Supabase):** the shop still shows and the checkout keeps each client's cart
    and points to WhatsApp. Nothing to switch. Watch WhatsApp: orders arrive there. If the project
    was **paused** (Free plan, a week without activity), restore it from the Supabase dashboard.
-3. **Photos broken (402 in the browser's network tab, or "Image Optimization" in Vercel's Usage
-   page):** the month's transformations are used up. Moving the project to Pro ends it at once
-   (`launch.md`); until then, photos already cached keep showing.
+3. **Photos slow and heavy (402 in the browser's network tab, or "Image Optimization" in Vercel's
+   Usage page):** the month's transformations are used up. Photos still show: the site falls back to
+   the original files, which are heavier and, for admin photos, count against Supabase egress.
+   Moving the project to Pro ends it at once (`launch.md`).
 4. **Advisor down:** nothing to do. It says it is unavailable and offers WhatsApp. Check the
    Anthropic key and credit when the rush is over.
 5. **The whole site misbehaves, or a change must not be seen:** set `MAINTENANCE_MODE=1` in the
@@ -164,10 +165,11 @@ yes) and Vercel itself being down (nothing on our side can answer then).
    panier du client et propose WhatsApp. Rien à basculer. Surveiller WhatsApp : les commandes y
    arrivent. Si le projet a été **mis en pause** (plan gratuit, une semaine sans activité), le
    relancer depuis le tableau de bord Supabase.
-3. **Photos cassées (402 dans l'onglet réseau du navigateur, ou « Image Optimization » dans la
-   page Usage de Vercel) :** les transformations du mois sont épuisées. Passer le projet en Pro
-   règle le problème tout de suite (`launch.md`) ; en attendant, les photos déjà en cache
-   s'affichent toujours.
+3. **Photos lentes et lourdes (402 dans l'onglet réseau du navigateur, ou « Image Optimization »
+   dans la page Usage de Vercel) :** les transformations du mois sont épuisées. Les photos
+   s'affichent quand même : le site charge les fichiers d'origine, plus lourds et, pour les photos
+   de l'admin, comptés dans le trafic Supabase. Passer le projet en Pro règle le problème tout de
+   suite (`launch.md`).
 4. **Conseiller en panne :** rien à faire. Il dit qu'il n'est pas disponible et propose WhatsApp.
    Vérifier la clé Anthropic et le crédit une fois le pic passé.
 5. **Tout le site va mal, ou un changement ne doit pas être vu :** mettre `MAINTENANCE_MODE=1` dans
