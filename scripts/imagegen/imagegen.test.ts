@@ -170,6 +170,16 @@ describe("place: the product's pixels survive the model", () => {
     expect(r.driftWarn).toBe(false);
   });
 
+  it("shows the model the whole product (look) while locking only part of it", async () => {
+    const { room, product } = await scene();
+    const look = { bytes: new Uint8Array(await sharp({ create: { width: 50, height: 50, channels: 3, background: "#00ff00" } }).png().toBuffer()), mime: "image/png" };
+    const seen: Uint8Array[] = [];
+    const spy: B = { ...echo, edit: async (a) => { seen.push(a.refs[1].bytes); return a.refs[0]; } };
+    await place({ room, product, look, box: { x: 0.1, y: 0.1, w: 0.3 } }, [spy]);
+    const { data } = await sharp(Buffer.from(seen[0])).raw().toBuffer({ resolveWithObject: true });
+    expect(Array.from(data.subarray(0, 3))).toEqual([0, 255, 0]);
+  });
+
   it("refuses a product without transparency and a box that does not fit", async () => {
     const { room, product } = await scene();
     await expect(place({ room, product: room, box: { x: 0, y: 0, w: 0.2 } }, [echo])).rejects.toThrow("transparent");

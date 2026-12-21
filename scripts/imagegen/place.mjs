@@ -11,7 +11,8 @@
  *    picture before using it, and the caller may reject it automatically.
  *
  * A mirror: leave the glass transparent in the cutout, so only the frame is locked and the
- * model paints a reflection of the room.
+ * model paints a reflection of the room. Pass the whole mirror as `look`: the model then sees
+ * the real product, while only the frame's pixels are locked.
  */
 import sharp from "sharp";
 import { SIZES, GenError, generate } from "./engine.mjs";
@@ -21,8 +22,8 @@ export const DRIFT_WARN = 0.12;
 
 /**
  * @param {{ room: import("./engine.mjs").Picture, product: import("./engine.mjs").Picture,
- *   box: { x: number, y: number, w: number }, aspect?: import("./engine.mjs").Aspect,
- *   what?: string, prompt?: string, seed?: number }} ask
+ *   look?: import("./engine.mjs").Picture, box: { x: number, y: number, w: number },
+ *   aspect?: import("./engine.mjs").Aspect, what?: string, prompt?: string, seed?: number }} ask
  * @param {import("./engine.mjs").Backend[]} backends
  */
 export async function place(ask, backends) {
@@ -46,12 +47,14 @@ export async function place(ask, backends) {
   const layer = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite([{ input: cut, left, top }]).png().toBuffer();
   const comp = await sharp(room).composite([{ input: layer }]).png().toBuffer();
-  const productOnWhite = await sharp(cut).flatten({ background: "#ffffff" }).png().toBuffer();
+  // what the model studies: the whole product when the lock is only part of it (a mirror's frame)
+  const productOnWhite = await sharp(ask.look?.bytes ?? cut).flatten({ background: "#ffffff" }).png().toBuffer();
 
   const what = ask.what?.trim() || "product";
   const prompt = [
     `The first picture shows a ${what} placed in a room. Make it look like a real photograph of the ${what} hanging in this room.`,
-    `Keep the ${what} exactly as it is: same shape, size, position, colours, materials and details (the second picture shows it alone).`,
+    `Keep the ${what} exactly as it is: same shape, size, position, colours, materials and details.`,
+    "The second picture shows the product as photographed elsewhere: take only its shape, materials and colours from it, never its background or what its surfaces reflect there; anything shiny reflects this room.",
     "Add only what a camera would see: a soft, realistic contact shadow on the wall, the room's light falling on it, matching colour temperature, matching grain and focus.",
     "Change nothing else in the room.",
     ask.prompt?.trim() ?? "",
@@ -61,19 +64,22 @@ export async function place(ask, backends) {
 
   // a cloud model may answer at another size: bring it back to the canvas the layer was made on
   const raw = await sharp(r.picture.bytes).resize(W, H, { fit: "fill" }).removeAlpha().png().toBuffer();
-  const drift = await driftOf(comp, raw, layer);
-  const final = await sharp(raw).composite([{ input: await softEdge(layer) }]).png().toBuffer();
+  const lock = await softEdge(layer);
+  const drift = await driftOf(comp, raw, lock);
+  const final = await sharp(raw).composite([{ input: lock }]).png().toBuffer();
   return { ...r, picture: { bytes: new Uint8Array(final), mime: "image/png" }, raw: new Uint8Array(raw), comp: new Uint8Array(comp), drift, driftWarn: drift > DRIFT_WARN };
 }
 
 /**
  * Mean colour difference inside the product, weighted by its transparency, 0..1.
+ * Both pictures are softened first (σ 1.5 px): a thin part such as a mirror's 3 px rim moved
+ * by half a pixel is not a change a person would see, but a redrawn product still is.
  * @param {Buffer} before @param {Buffer} after  same size, RGB @param {Buffer} layer  RGBA
  */
 export async function driftOf(before, after, layer) {
   const [a, b, m] = await Promise.all([
-    sharp(before).removeAlpha().raw().toBuffer(),
-    sharp(after).removeAlpha().raw().toBuffer(),
+    sharp(before).removeAlpha().blur(1.5).raw().toBuffer(),
+    sharp(after).removeAlpha().blur(1.5).raw().toBuffer(),
     sharp(layer).extractChannel(3).raw().toBuffer(),
   ]);
   let sum = 0;

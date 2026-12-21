@@ -19,6 +19,8 @@ export function comfyBackend(o = {}) {
   if (!graph) throw new GenError("local", `unknown local model "${modelId}" (known: ${Object.keys(GRAPHS).join(", ")})`);
   const timeoutMs = o.timeoutMs ?? 300_000;
   const f = o.fetchImpl ?? fetch;
+  /** @type {any} */
+  let ctx;
 
   const call = async (path, init = {}, ms = 30_000) => {
     let res;
@@ -61,7 +63,11 @@ export function comfyBackend(o = {}) {
       }
       const [width, height] = SIZES[ask.aspect];
       const seed = ask.seed ?? Math.floor(Math.random() * 2 ** 32);
-      const prompt = graph.build({ prompt: ask.prompt, images: names, width, height, seed });
+      // per-model setup read once from ComfyUI (FLUX: the upsampler's instructions)
+      ctx ??= graph.prepare ? await graph.prepare(async (p) => (await call(p)).json()).catch((e) => {
+        throw new GenError("local", String(e.message ?? e).replace(/^local: /, ""), true);
+      }) : {};
+      const prompt = graph.build({ prompt: ask.prompt, images: names, width, height, seed, ctx });
       const q = await (await call("/prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) })).json();
       if (!q.prompt_id) throw new GenError("local", `ComfyUI refused the graph: ${JSON.stringify(q.node_errors ?? q).slice(0, 300)}`, true);
       const out = await waitFor(q.prompt_id);
@@ -72,8 +78,10 @@ export function comfyBackend(o = {}) {
 
   async function waitFor(id) {
     const end = Date.now() + timeoutMs;
-    for (let wait = 500; Date.now() < end; wait = Math.min(wait * 1.5, 2_000)) {
-      await new Promise((r) => setTimeout(r, wait));
+    // ComfyUI is on this computer: asking every 250 ms costs nothing, and a longer, growing
+    // wait added up to 2 s to every picture (and made bench timings round to the same value)
+    while (Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 250));
       const h = (await (await call(`/history/${id}`)).json())[id];
       if (!h) continue;
       if (h.status?.status_str === "error") {

@@ -4,7 +4,8 @@
  *
  *   GET  /health     which backends can answer right now
  *   POST /v1/edit    { prompt, refs: [{ mime, data (base64) }], aspect?, seed?, backend? }
- *   POST /v1/place   { room, product (PNG with transparency), box: { x, y, w }, what?, prompt?, aspect?, seed?, backend? }
+ *   POST /v1/place   { room, product (PNG with transparency: the part kept exact), look? (the whole product, when
+ *                      only part of it is locked), box: { x, y, w }, what?, prompt?, aspect?, seed?, backend? }
  *
  * Both answer { image: { mime, data }, backend, model, ms, skipped[] } and /v1/place adds
  * { drift, driftWarn }. `skipped` lists the backends passed over and why, so a fallback to
@@ -46,7 +47,7 @@ export function makeServer(s = settings(), all = backends(s)) {
         const r = await generate(ask, list);
         return send(200, { image: out(r.picture), backend: r.backend, model: r.model, ms: r.ms, skipped: r.skipped });
       }
-      const r = await place({ ...body, room: pic(body.room), product: pic(body.product) }, list);
+      const r = await place({ ...body, room: pic(body.room), product: pic(body.product), look: body.look ? pic(body.look) : undefined }, list);
       return send(200, { image: out(r.picture), backend: r.backend, model: r.model, ms: r.ms, skipped: r.skipped, drift: r.drift, driftWarn: r.driftWarn });
     } catch (e) {
       const err = e instanceof GenError ? e : null;

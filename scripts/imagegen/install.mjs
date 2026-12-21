@@ -51,7 +51,10 @@ async function installComfy() {
   if (existsSync(join(portable, "ComfyUI", "main.py"))) return console.log(`ComfyUI already in ${portable}`);
   const archive = join(o.home, "dl", "comfy.7z");
   mkdirSync(dirname(archive), { recursive: true });
-  await download(manifest.comfyui.url, archive);
+  // a finished archive from an earlier run is reused: GitHub's file server can be very slow
+  const head = await fetch(manifest.comfyui.url, { method: "HEAD", redirect: "follow" });
+  const size = Number(head.headers.get("content-length") ?? 0);
+  if (!(size && existsSync(archive) && statSync(archive).size === size)) await download(manifest.comfyui.url, archive);
   console.log("extracting ComfyUI (2 GB, about a minute)…");
   // Windows' own tar.exe is libarchive and reads .7z; Git's GNU tar does not
   execFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-xf", archive, "-C", o.home], { stdio: "inherit" });

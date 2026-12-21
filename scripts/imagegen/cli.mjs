@@ -4,7 +4,7 @@
  *   node scripts/imagegen/cli.mjs health
  *   node scripts/imagegen/cli.mjs doctor                     check ComfyUI has every node and model file the graphs use
  *   node scripts/imagegen/cli.mjs edit  --ref room.jpg --ref mirror.png --prompt "..." [--aspect 4:5] [--seed 1] [--backend auto|local|gemini] --out out.png
- *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--what "round brass mirror"] [--prompt "..."] --out out.png
+ *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--look whole-mirror.png] [--what "round brass mirror"] [--prompt "..."] --out out.png
  *
  * `--box x,y,w` is the product's top-left corner and width, as fractions of the room picture.
  * `place` also writes <out>-raw.png (the model's picture before the product is put back) and
@@ -63,7 +63,7 @@ async function main() {
   if (cmd === "place") {
     if (!o.out || !o.room || !o.product || !o.box) throw new Error("--room, --product, --box and --out are required");
     const [x, y, w] = o.box.split(",").map(Number);
-    const r = await place({ room: readPicture(o.room), product: readPicture(o.product), box: { x, y, w }, what: o.what, prompt: o.prompt, aspect: o.aspect, seed: o.seed === undefined ? undefined : Number(o.seed) }, chain(s, all, o.backend));
+    const r = await place({ room: readPicture(o.room), product: readPicture(o.product), look: o.look ? readPicture(o.look) : undefined, box: { x, y, w }, what: o.what, prompt: o.prompt, aspect: o.aspect, seed: o.seed === undefined ? undefined : Number(o.seed) }, chain(s, all, o.backend));
     const stem = o.out.replace(/\.png$/i, "");
     writeFileSync(o.out, r.picture.bytes);
     writeFileSync(`${stem}-raw.png`, r.raw);
@@ -88,9 +88,18 @@ async function doctor(s) {
   const info = await get("/object_info");
   let bad = 0;
   for (const [id, g] of Object.entries(GRAPHS)) {
-    const graph = g.build({ prompt: "x", images: ["a.png"], width: 1024, height: 1024, seed: 1 });
-    const files = { UNETLoader: ["unet_name", "diffusion_models"], CLIPLoader: ["clip_name", "text_encoders"], VAELoader: ["vae_name", "vae"] };
     const missing = [];
+    let ctx = {};
+    if (g.prepare) {
+      try {
+        ctx = await g.prepare(get);
+      } catch (e) {
+        missing.push(String(e.message ?? e));
+        ctx = { upsamplerSystem: "-" };
+      }
+    }
+    const graph = g.build({ prompt: "x", images: ["a.png"], width: 1024, height: 1024, seed: 1, ctx });
+    const files = { UNETLoader: ["unet_name", "diffusion_models"], CLIPLoader: ["clip_name", "text_encoders"], VAELoader: ["vae_name", "vae"] };
     for (const n of Object.values(graph)) {
       if (!info[n.class_type]) { missing.push(`node ${n.class_type}`); continue; }
       const f = files[n.class_type];
