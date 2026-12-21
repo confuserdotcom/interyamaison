@@ -29,6 +29,7 @@ Then read whatever the Linear issue you picked up points to.
 | `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |
 | `quality/RELEASE_GATES.md` | The checks that must pass before a merge and before a deploy. |
 | `quality/METRICS.md` | The numbers we have measured, and the ones we still need to measure. |
+| `quality/redesign-proof.md` | How we prove the "Real, not template" redesign works: the blind 5-second test, the click-through numbers, and the results (CON-376). |
 | `quality/TESTING_AUDIT.md` | What each part of the system is checked by today, measured, with the gaps and known bugs. |
 | `quality/TESTING_STRATEGY.md` | Which level a test goes at, how known bugs are pinned, and when each check runs. |
 | `../catalogue/` (repo root) | The catalogue as three spreadsheets anyone can edit, and their plain-words guide (`README.md`). |
