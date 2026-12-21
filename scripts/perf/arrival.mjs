@@ -5,6 +5,7 @@
 //   node scripts/perf/arrival.mjs                                   # http://localhost:3112, 1440 and 390, as is and 4× CPU on 4G
 //   node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app
 //   node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue --out /tmp/film
+//   node scripts/perf/arrival.mjs --routes far --intent touch   (a touch held 90 ms before the click; hover: a mouse resting 250 ms)
 //
 // For each route it reports, in ms from the click:
 //   url     the address changed
@@ -34,12 +35,18 @@ const modes = flag("--modes", "fast,slow").split(",");
 const pick = flag("--routes", "catalogue,category,product").split(",");
 const out = flag("--out", join(process.cwd(), "scripts/perf/out/arrival"));
 const json = args.includes("--json");
+// what comes before the click, as a visitor does it (CON-366): none, a touch held 90 ms, or a mouse resting 250 ms
+const intent = flag("--intent", "none");
+const LEAD = { none: null, touch: { type: "touch", ms: 90 }, hover: { type: "mouse", ms: 250 } }[intent];
+if (LEAD === undefined) throw new Error(`--intent: none, touch or hover, not ${intent}`);
 
 // where the click starts, and how to find the link; the link is clicked like a visitor would
 const ROUTES = {
   catalogue: { from: "/fr/atelier", link: `[...document.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/fr/catalogue")` },
   category: { from: "/fr", link: `[...document.querySelectorAll("a")].find((a) => /^\\/fr\\/catalogue\\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))` },
   product: { from: "/fr/catalogue", link: `document.querySelector("a.pcard")` },
+  // the last card, scrolled to just before the click: Next has had no time to prefetch its page
+  far: { from: "/fr/catalogue", link: `[...document.querySelectorAll("a.pcard")].at(-1)` },
 };
 // 4G as Lighthouse models it, and a mid-range phone's CPU
 const MODES = {
@@ -113,7 +120,15 @@ for (const [w, h] of sizes) {
         await sleep(300);
         await b.ev(PROBE);
         const t0 = Date.now() / 1000;
-        const found = await b.ev(`(() => { const a = ${r.link}; if (!a) return false; a.scrollIntoView({ block: "center" }); a.click(); return true; })()`);
+        const found = await b.ev(`(async () => {
+          const a = ${r.link};
+          if (!a) return false;
+          a.scrollIntoView({ block: "center" });
+          ${LEAD ? `a.dispatchEvent(new PointerEvent(${LEAD.type === "touch" ? '"pointerdown"' : '"pointerover"'}, { bubbles: true, pointerType: "${LEAD.type}" }));
+          await new Promise((r) => setTimeout(r, ${LEAD.ms}));` : ""}
+          a.click();
+          return true;
+        })()`);
         if (!found) throw new Error(`${name}: no link to click on ${r.from}`);
         await sleep(md.cpu > 1 ? 6000 : 4000);
         await b.send("Page.stopScreencast");

@@ -11,6 +11,8 @@ import { PressThrough } from "@/components/motion/PressThrough";
 import { Reveal } from "@/components/motion/Reveal";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { TrackClicks } from "@/components/TrackClicks";
+import { EarlyPhoto } from "@/components/motion/EarlyPhoto";
+import { covers } from "@/lib/shop/arrival";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import { notFound } from "next/navigation";
@@ -57,6 +59,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <Reveal />
         <Analytics />
         <TrackClicks />
+        <EarlyPhoto covers={covers()} />
         <SiteAnalytics />
         <SpeedInsights />
       </body>

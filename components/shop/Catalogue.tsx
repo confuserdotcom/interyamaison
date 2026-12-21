@@ -1,6 +1,6 @@
 import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
-import { PHOTOS } from "@/lib/photos";
+import { coverPhoto } from "@/lib/shop/arrival";
 import { roomSlugs } from "@/lib/roomPages";
 import { CATEGORIES, type CategoryId, ROOM_LABELS, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
@@ -25,7 +25,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
   const seo = cat ? categorySeo(cat, categoryFacts(cat, all, promotions.length ? { promotions, now: new Date() } : undefined), settings, lang) : null;
   const list = all.filter((p) => !cat || p.category === cat);
   const here = cat ? CATEGORIES.find((c) => c.id === cat)! : null;
-  const cover = here?.cover ?? PHOTOS.hero;
+  const cover = coverPhoto(cat);
   const base = cat ? `${home}/catalogue/${cat}` : `${home}/catalogue`;
   return (
     <div className="cat-page">
@@ -40,7 +40,7 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
       ]) }} />
       <header className="cat-hero">
         <span className="cat-hero-pic" data-parallax="0.15">
-          <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes="100vw" priority />
+          <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes={cover.sizes} priority />
         </span>
         <span className="cat-hero-scrim" aria-hidden="true" />
         <div className="wrap cat-hero-in">

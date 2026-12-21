@@ -74,6 +74,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:enter-request` | A request written down for a client who phones or walks in (CON-313): from the Inbox's "Nouvelle demande", empty fields refused, a new card, the request opened with its channel and sizes, the same number on the same card (needs the database) |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
+| `npm run e2e:early-photo` | The next page's photo starts downloading on touch, an 80 ms mouse rest or keyboard focus (CON-366): one preload per card, none twice, none under Save-Data or on 2G (with Next's prefetch blocked); then, with it on, the product page shows the photo fetched ahead and no photo downloads twice. In CI |
 | `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
@@ -190,6 +191,9 @@ A bare `done();` prints "N FAILED" but exits 0, so CI stays green on a failure. 
 node scripts/perf/arrival.mjs                                        # against a build on :3112
 node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app  # the live site
 node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue
+node scripts/perf/arrival.mjs --routes far --intent touch            # the last card, a touch held 90 ms first (hover: a mouse resting 250 ms)
 ```
+
+`--intent` replays what comes before a visitor's click, so the early photo fetch (CON-366) has its head start; times then count from the touch or hover. The `far` route clicks the last card right after scrolling to it, before Next has prefetched its page.
 
 Compare against the baseline in `docs/perf/2026-12-21-arrival-baseline.md`. The times are for before/after comparisons: headless Chrome paints on the CPU, so a real phone is the acceptance check (CON-363).

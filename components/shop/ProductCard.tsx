@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Pic } from "@/components/site/Pic";
+import { arriveAttr } from "@/lib/arrivalPhoto";
+import { productPhoto } from "@/lib/shop/arrival";
 import { type Product, productUrl } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
 import { priced } from "@/lib/shop/pricing";
@@ -16,7 +18,7 @@ export function ProductCard({ p, lang, priority = false, index = 0 }: { p: Produ
   const dots = (p.finishes ?? []).slice(0, 5);
   const sizes = "(min-width:1025px) 30vw, 50vw";
   return (
-    <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view" style={{ "--i": index % 4 } as CSSProperties}>
+    <Link className="pcard" href={productUrl(lang, p.slug)} data-cursor="view" data-arrive={arriveAttr(productPhoto(p))} style={{ "--i": index % 4 } as CSSProperties}>
       <span className="pcard-img" data-ripple data-reveal="clip">
         {/* no picture flies to the product page: shop pages cross-fade like every other page */}
         <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} sizes={sizes} priority={priority} bg={a.bg} />
