@@ -1,0 +1,145 @@
+# Local image studio (a developer's laptop)
+
+Catalogue pictures made on this laptop's GPU, for free. The laptop is a developer's own, not the atelier's: nothing in the site or the admin can send it work, and pictures are made only when its owner runs these commands (ADR 0033). The code is in `scripts/imagegen/`.
+
+```
+ CLI / bench / batch (run by this laptop's owner)
+                 │  HTTP, this computer only
+                 ▼
+     imagegen service :8790  ── local ──►  ComfyUI :8188  ─► RTX 4000 Ada
+     (scripts/imagegen)       └─ only if this laptop's .env.local has GEMINI_API_KEY ─►  Gemini
+```
+
+## Install (once, about 40 GB of downloads)
+
+```sh
+npm run imagegen:install
+```
+
+This puts ComfyUI portable, the FLUX 3 Image Klein model files (the default, see below for its token) and the BiRefNet cutout model (MIT) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
+
+FLUX 3 Image Klein is gated, so install it once with a token. It is the default because it made 13 of 14 catalogue pictures usable on our first shoot, against 10 of 14 for Qwen (ADR 0033):
+1. On huggingface.co, sign in with your own account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
+2. Settings › Access Tokens › create a "Read" token.
+3. Save the token in Notepad as `C:\ai\hf_token.txt` (or set `HF_TOKEN`), then `npm run imagegen:install`.
+
+The other model, Qwen-Image-Edit-2511 (Apache-2.0, no token, a little faster, warmer colours, reframes more often): `npm run imagegen:install -- --set qwen-edit-2511`, then `IMAGEGEN_LOCAL_MODEL=qwen-edit-2511` for a run.
+
+## Run
+
+Two windows:
+
+```sh
+C:\ai\start-comfy.bat          # the GPU side; first picture loads the model (slow), then it stays warm
+npm run imagegen:serve         # the service on http://127.0.0.1:8790
+```
+
+Check: `npm run imagegen -- health` (who can answer), `npm run imagegen -- doctor` (ComfyUI has every node and file our graphs need).
+
+## Use
+
+Edit from reference pictures (the first is the base picture):
+
+```sh
+npm run imagegen -- edit --ref room.jpg --ref painting.jpg --prompt "Hang the painting from the second picture above the sofa" --aspect 4:5 --out out.png
+```
+
+Product kept exact: the product's own pixels are put back, and the model adds only light and shadow.
+
+```sh
+npm run imagegen -- place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 --what "round brass mirror" --out out.png
+```
+
+- `--product` must be a PNG with a transparent background. For a mirror, leave the glass transparent too: the frame stays exact and the model paints the room's reflection.
+- `--box x,y,w` is the top-left corner and the width, as fractions of the room picture (0.35 = 35 % from the left).
+- `drift` (0 to 1) says how much the model had changed the product before it was put back. Above 0.12 the picture is flagged: the model moved things, so look at `out-raw.png` before using it.
+
+Cut a product out of its photo (transparent background, the camera's own pixels kept):
+
+```sh
+npm run imagegen -- cutout --in photo.jpg --out product.png
+```
+
+Always look at the edges before using a cutout. Measured on our own photos, the background remover (BiRefNet) is right for paintings and for an organic mirror filled to its outline, but **wrong for most mirrors**: it reads the glass as a window and cuts out what the mirror reflects (a plant, a shelf). For a product with a simple shape, crop the photo tightly to it and cut by shape instead. That is exact, and needs no GPU:
+
+```sh
+npm run imagegen -- cutout --in lune-tight.jpg --shape ellipse --out lune.png     # round and oval mirrors
+npm run imagegen -- cutout --in capsule-tight.jpg --shape capsule --out capsule.png
+npm run imagegen -- cutout --in medina-tight.jpg --shape rect --out medina.png     # a canvas photographed edge to edge
+npm run imagegen -- cutout --in sable.jpg --fill hull --out sable.png              # organic mirror: remover, filled to its outline
+npm run imagegen -- cutout --in photo.jpg --mask mask.png --out product.png       # anything else: a hand-made mask, white = product
+```
+
+## Catalogue pictures in one command
+
+```sh
+C:\ai\start-comfy.bat                                  # once, in its own window
+npm run imagegen:batch -- C:\ai\shoots\december.json    # every shot in the list
+npm run imagegen:batch -- C:\ai\shoots\december.json --only miroir-rond-led
+```
+
+The shoot list is a JSON file kept on this laptop, never in the repo. Paths are relative to it:
+
+```json
+{
+  "out": "december",
+  "aspect": "4:5",
+  "variants": 2,
+  "rooms": {
+    "bain": { "photo": "rooms/bain.png", "widthCm": 250, "hang": [0.5, 0.3] },
+    "salon": { "photo": "rooms/salon.jpg", "widthCm": 380, "hang": [0.45, 0.35] }
+  },
+  "shots": [
+    { "product": "miroir-rond-led", "size": "60", "photo": "products/lune-tight.jpg", "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge", "cut": "ellipse" },
+    { "product": "tableau-medina", "size": "60x80", "photo": "products/medina-tight.jpg", "rooms": ["salon", "bain"], "what": "canvas painting, unframed", "cut": "rect" }
+  ]
+}
+```
+
+- **A room** is measured once on its photo. `widthCm` is how many centimetres of wall the photo's full width shows. Measure it on something of known size: a vanity is often 120 cm, a door leaf 80 cm. `hang` is where a piece's centre goes, as fractions of the photo (0.5, 0.3 = centred, a third from the top). Use rooms with a clear wall: real photos, the 3D room renders, or a room cleared first with `edit --prompt "Remove the mirror…"`.
+- **A shot** names the product and its size exactly as `catalogue/sizes.csv` has them (`size code` column), so a 60 cm mirror is 60 cm in every room. The batch checks every product, size, photo and room before the GPU starts.
+- `"lock": "edge"` keeps only the frame exact, for mirrors: the glass then reflects each room. The default, `"whole"`, keeps every pixel of the product. `"edge"` sets the frame's width as a share of the product's width (default 0.025, right for our LED mirrors' glass edge). Match the real frame: Sable's thin brass frame needs about 0.012. Too wide a band takes in a strip of glass, and the model draws a second frame inside the real one.
+- `"cut"` says how the product is cut out: `"auto"` (the background remover), `"outline"` (the remover, filled to the product's outline: organic mirrors, whose glass the remover sees through), or `"ellipse"`, `"capsule"`, `"rect"` for a photo cropped tightly to a product of that shape. Use a shape for every round, capsule or rectangular piece. The batch warns when a cutout covers under 10 % of its photo: look at it before trusting any picture made from it.
+- **Mirrors, measured on our first shoot:** LED mirrors (Lune, Capsule) work with `"lock": "edge"`, and the glass then reflects each room. A thin-framed mirror (Sable) does not: the models draw a second frame inside the real one. Lock it whole (`"cut": "outline"`, `"lock": "whole"`), which keeps the real reflection from its photo.
+- The batch is **local only**: it never calls a cloud provider, whatever `.env.local` says.
+
+It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` (look before using) and `report.csv`. Nothing is uploaded. Kept pictures go through the catalogue's photo pipeline (`docs/catalogue/RENDERS.md`) with `source: "ai"`: the shop then labels them as illustrations in the gallery and as AI-generated in the footer, which FLUX's licence requires (reviewed, and marked as AI-made).
+
+To judge a shoot, or two models on the same list, by eye: `npm run imagegen:review -- C:\ai\shoots\december flux qwen` opens a page with each shot side by side.
+
+Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
+
+## Settings (environment, or `.env.local`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `IMAGEGEN_BACKEND` | `auto` | `auto` = GPU then Gemini; `local` = GPU only; `gemini` = cloud only |
+| `GEMINI_API_KEY` | – | turns the cloud fallback on. Off by default: leave it unset to make every picture on this GPU |
+| `GEMINI_IMAGE_MODEL` | `gemini-nano-banana-2.1` | the cloud model |
+| `IMAGEGEN_LOCAL_MODEL` | `flux3-klein` | the local graph (`scripts/imagegen/graphs.mjs`); `qwen-edit-2511` is the other |
+| `IMAGEGEN_LOCAL_TIMEOUT_MS` | `300000` | give up on the GPU after this, then fall back |
+| `COMFY_URL` | `http://127.0.0.1:8188` | where ComfyUI listens |
+| `IMAGEGEN_HOST`, `IMAGEGEN_PORT` | `127.0.0.1`, `8790` | where the service listens; any address other than this computer requires `IMAGEGEN_TOKEN` |
+
+## Measure
+
+```sh
+npm run imagegen:bench                    # every backend that is up, 2 runs of 4 jobs
+npm run imagegen:bench -- --backend local --runs 3
+```
+
+Pictures, `results.json` and `summary.md` go to `C:\ai\bench\<date>`. Compare models on the same bench before changing the default.
+
+## When something goes wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `skipped local: ComfyUI not reachable` | `start-comfy.bat` is not running | Start it. Meanwhile Gemini answers, if a key is set |
+| `CUDA out of memory` then Gemini answers | another program holds the GPU (a game, Blender, a 3D studio tab) | Close it. Or lower the load: `start-comfy.bat --lowvram` |
+| `doctor` says `MISSING node …` after a ComfyUI update | a node was renamed | Fix `graphs.mjs`, run `npx vitest run scripts/imagegen` |
+| `doctor` says `MISSING file …` | install not finished, or a file was moved | `npm run imagegen:install` |
+| the first picture takes a minute or more | the model is read from disk into RAM | Normal, once per ComfyUI start |
+| `drift` high on every `place` | the box is too small or the prompt asks for changes | Make the product larger in the box; keep `--prompt` to light and mood |
+| batch: `does not fit in a 4:5 picture of this room` | the piece is too big for the slice of the room a portrait keeps | Hang it lower (`hang`), use a room photo showing more wall, or `"aspect": "1:1"` |
+| a cutout has a halo or a missing part | the background remover was unsure | Retake the photo on a plain contrasting background, or fix the PNG by hand: the batch reuses `cutouts/<product>.png` if it exists |
+| a mirror's cutout is a plant, a shelf or a sliver | the remover cut out the reflection, not the mirror | Crop the photo tightly and use `"cut": "ellipse"` / `"capsule"` / `"rect"`, or `--mask` |
