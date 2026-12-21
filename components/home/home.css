@@ -166,7 +166,9 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .card-row-nav button:disabled { opacity: 0.35; cursor: default; }
 .card-row-nav button svg { width: 20px; height: 20px; }
 /* each card as tall as its own words: a short review next to a chat with a photo no longer shows a block of empty space */
-.home-reviews .card-row { align-items: flex-start; }
+/* cards of a row are as tall as each other (CON-404): a review keeps its name at the bottom, a
+   message reads as one chat screen. Reviews and messages are in two rows, so heights stay close. */
+.home-reviews-sub { margin-top: clamp(48px, 6vw, 80px); margin-bottom: clamp(16px, 2vw, 24px); font: 400 clamp(1.375rem, 2vw, 1.75rem)/1.2 var(--font-display), Georgia, serif; }
 /* the endless row (CON-296): the script moves it, so cards do not snap back; the edges fade so the
    loop has no hard start or end. The copy's wrapper only carries the card. */
 .card-row[data-loop] { scroll-snap-type: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(6vw, 80px), #000 calc(100% - min(6vw, 80px)), transparent); mask-image: linear-gradient(90deg, transparent, #000 min(6vw, 80px), #000 calc(100% - min(6vw, 80px)), transparent); }
