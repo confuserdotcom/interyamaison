@@ -16,6 +16,7 @@ import { covers } from "@/lib/shop/arrival";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import { notFound } from "next/navigation";
+import { PIC_FALLBACK } from "@/lib/picFallback";
 import "../globals.css";
 import "../galerie.css";
 
@@ -49,6 +50,8 @@ export default async function Layout({ children, params }: { children: ReactNode
       <head>
         {/* content only starts hidden (html.js) when scripts can reveal it */}
         <script dangerouslySetInnerHTML={{ __html: PIC_IN }} />
+        {/* a photo the optimizer refuses (402 on Hobby past its monthly limit) asks for the original file once (CON-395) */}
+        <script dangerouslySetInnerHTML={{ __html: PIC_FALLBACK }} />
         <BusinessLd lang={(locales.includes(lang as Locale) ? lang : "fr") as Locale} />
       </head>
       <body>
