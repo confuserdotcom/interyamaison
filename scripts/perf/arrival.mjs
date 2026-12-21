@@ -8,6 +8,7 @@
 //
 // For each route it reports, in ms from the click:
 //   url     the address changed
+//   ready   whether the main photo is already loaded when the fade starts (else the fade shows an empty banner)
 //   fade    the page fade (view transition) is over: before it, nothing of the new page is final
 //   photo   the largest photo in view is loaded, fully opaque and no longer animating
 //   cards   the first row of product photos, the same way (n/a when the page has no cards)
@@ -62,6 +63,12 @@ const PROBE = `(() => {
     if (window.__arrTok !== tok) return;
     if (location.pathname !== from) {
       mark("url");
+      if (fading() && !("start" in m)) {
+        mark("start");
+        // is the new page's main photo already there when the fade starts? (CON-364)
+        const big = [...document.querySelectorAll("main img")].filter(inView).sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0];
+        m.ready = !!(big && big.complete && big.naturalWidth > 0);
+      }
       if (!fading()) mark("fade");
       if ("fade" in m) {
         const imgs = [...document.querySelectorAll("main img")].filter(inView);
@@ -111,7 +118,7 @@ for (const [w, h] of sizes) {
         await sleep(md.cpu > 1 ? 6000 : 4000);
         await b.send("Page.stopScreencast");
         const m = await b.ev("({ ...window.__arr.m, cls: Math.round(window.__arr.cls * 1000) / 1000, to: location.pathname })");
-        const row = { route: `${r.from} → ${m.to}`, size: `${w}x${h}`, mode, url: m.url ?? null, fade: m.fade ?? null, photo: m.photo ?? null, cards: m.cards ?? null, title: m.title ?? null, label: m.label ?? null, cls: m.cls, steps: steps(m) };
+        const row = { route: `${r.from} → ${m.to}`, size: `${w}x${h}`, mode, url: m.url ?? null, ready: m.ready ?? null, fade: m.fade ?? null, photo: m.photo ?? null, cards: m.cards ?? null, title: m.title ?? null, label: m.label ?? null, cls: m.cls, steps: steps(m) };
         rows.push(row);
         const dir = join(out, `${name}-${w}-${mode}`);
         rmSync(dir, { recursive: true, force: true });
@@ -119,7 +126,7 @@ for (const [w, h] of sizes) {
         frames.forEach((f) => writeFileSync(join(dir, `${String(Math.max(0, Math.round((f.t - t0) * 1000))).padStart(5, "0")}ms.jpg`), Buffer.from(f.d, "base64")));
         const tile = w > 800 ? "6x5" : "10x3";
         spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-pattern_type", "glob", "-i", join(dir, "*ms.jpg"), "-frames:v", "1", "-vf", `scale=${w > 800 ? 320 : 160}:-1,tile=${tile}`, join(dir, "sheet.jpg")]);
-        if (!json) console.log(`${row.size} ${mode.padEnd(4)} ${row.route.padEnd(34)} url ${row.url} · fade ${row.fade} · photo ${row.photo} · cards ${row.cards ?? "n/a"} · title ${row.title} · label ${row.label} · cls ${row.cls} · steps ${row.steps}`);
+        if (!json) console.log(`${row.size} ${mode.padEnd(4)} ${row.route.padEnd(34)} url ${row.url} · photo at fade start ${row.ready ? "yes" : "no"} · fade ${row.fade} · photo ${row.photo} · cards ${row.cards ?? "n/a"} · title ${row.title} · label ${row.label} · cls ${row.cls} · steps ${row.steps}`);
       } finally {
         b.close();
       }
