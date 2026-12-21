@@ -116,3 +116,70 @@ address no longer hold each other back; a script that drops its cookie is held b
 The peak is the owner's to correct. The targets are the developer's, from what each path does.
 After two weeks of real traffic, the field numbers (CON-377) replace the guesses about pages per
 visit and photos per page.
+
+## 2. In a spike or an outage (CON-385, 2026-12-21)
+
+### What the visitor sees (drills, 390 px, French)
+
+Run with `node scripts/e2e/drills.mjs <base> <drill> [screenshot dir]`. Each drill needs its own
+server; the script's header gives the build command for each.
+
+| Drill | Home, catalogue, product | Cart and checkout | Result |
+| --- | --- | --- | --- |
+| **The database does not answer** (`db-down`) | All three show, from the build's stand-in catalogue; no error page, no sideways scroll | The cart is kept; no order form; "Nous n'arrivons pas à vérifier les prix pour le moment. Votre commande est gardée", "Réessayer" and WhatsApp (CON-279) | pass |
+| **The photo optimizer refuses** (`photos-down`, every `/_next/image` answers 402, as on Hobby past the month's allowance) | Every photo still shows: the browser asks once for the original file instead (`lib/picFallback.ts`). Home 17 of 17, catalogue 25 of 25, product 12 of 12 at 390. Heavier pages until the optimizer is back | not affected | fixed: CON-395 |
+| **The AI provider fails** (`ai-down`, a wrong key) | not affected | not affected | pass after this change: a dead key or an account out of credit now answers like a site without a key: "Le conseiller n'est pas disponible pour le moment", WhatsApp, no box to type into (`lib/ai/offline.ts`). A busy provider (429, 5xx) still says "try again" |
+
+Not drilled here: the order path under load (CON-384, needs an isolated database and the owner's
+yes) and Vercel itself being down (nothing on our side can answer then).
+
+### First 10 minutes / Les 10 premières minutes
+
+**English.**
+
+1. **What is broken?** Open the live site on a phone: home, catalogue, one product, the cart.
+   Then the status pages: [vercel-status.com](https://www.vercel-status.com),
+   [status.supabase.com](https://status.supabase.com),
+   [status.anthropic.com](https://status.anthropic.com). Then Sentry (`sentry.md`) for the errors
+   of the last hour.
+2. **Database down (Supabase):** the shop still shows and the checkout keeps each client's cart
+   and points to WhatsApp. Nothing to switch. Watch WhatsApp: orders arrive there. If the project
+   was **paused** (Free plan, a week without activity), restore it from the Supabase dashboard.
+3. **Photos slow and heavy (402 in the browser's network tab, or "Image Optimization" in Vercel's
+   Usage page):** the month's transformations are used up. Photos still show: the site falls back to
+   the original files, which are heavier and, for admin photos, count against Supabase egress.
+   Moving the project to Pro ends it at once (`launch.md`).
+4. **Advisor down:** nothing to do. It says it is unavailable and offers WhatsApp. Check the
+   Anthropic key and credit when the rush is over.
+5. **The whole site misbehaves, or a change must not be seen:** set `MAINTENANCE_MODE=1` in the
+   Vercel project (Settings, Environment Variables, Production) and redeploy. Every public page then
+   shows the maintenance page, with the e-mail address and the atelier's phone numbers, until the
+   variable is removed and the site redeployed (`next.config.ts`). The admin, client links and
+   card payment returns keep working.
+6. Write what happened and when in the Linear issue for it, or open one.
+
+**Français.**
+
+1. **Qu'est-ce qui ne marche pas ?** Ouvrir le site sur un téléphone : accueil, catalogue, un
+   produit, le panier. Puis les pages d'état :
+   [vercel-status.com](https://www.vercel-status.com),
+   [status.supabase.com](https://status.supabase.com),
+   [status.anthropic.com](https://status.anthropic.com). Puis Sentry (`sentry.md`) pour les erreurs
+   de la dernière heure.
+2. **Base de données en panne (Supabase) :** la boutique s'affiche toujours, la commande garde le
+   panier du client et propose WhatsApp. Rien à basculer. Surveiller WhatsApp : les commandes y
+   arrivent. Si le projet a été **mis en pause** (plan gratuit, une semaine sans activité), le
+   relancer depuis le tableau de bord Supabase.
+3. **Photos lentes et lourdes (402 dans l'onglet réseau du navigateur, ou « Image Optimization »
+   dans la page Usage de Vercel) :** les transformations du mois sont épuisées. Les photos
+   s'affichent quand même : le site charge les fichiers d'origine, plus lourds et, pour les photos
+   de l'admin, comptés dans le trafic Supabase. Passer le projet en Pro règle le problème tout de
+   suite (`launch.md`).
+4. **Conseiller en panne :** rien à faire. Il dit qu'il n'est pas disponible et propose WhatsApp.
+   Vérifier la clé Anthropic et le crédit une fois le pic passé.
+5. **Tout le site va mal, ou un changement ne doit pas être vu :** mettre `MAINTENANCE_MODE=1` dans
+   le projet Vercel (Settings, Environment Variables, Production) et redéployer. Chaque page publique
+   affiche alors la page de maintenance, avec l'adresse e-mail et les numéros de l'atelier,
+   jusqu'à ce que la variable soit retirée et le site redéployé (`next.config.ts`). L'admin, les
+   liens clients et les retours de paiement par carte continuent de fonctionner.
+6. Noter ce qui s'est passé et quand dans l'issue Linear correspondante, ou en ouvrir une.

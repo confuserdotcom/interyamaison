@@ -118,7 +118,7 @@ function Body({ lang, base, tabs, rooms, items, cards, emptyCta, f, pre = false 
           <ul>
             {tabs.map((tab) => (
               <li key={tab.href}>
-                <Link href={`${tab.href}${qs}`} scroll={false} aria-current={tab.current ? "page" : undefined}>
+                <Link href={`${tab.href}${qs}`} scroll={false} data-keep-scroll aria-current={tab.current ? "page" : undefined}>
                   {tab.label}<sup>{tab.n}</sup>
                 </Link>
               </li>

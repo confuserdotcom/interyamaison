@@ -11,9 +11,13 @@ import { PressThrough } from "@/components/motion/PressThrough";
 import { Reveal } from "@/components/motion/Reveal";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { TrackClicks } from "@/components/TrackClicks";
+import { EarlyPhoto } from "@/components/motion/EarlyPhoto";
+import { NavPending } from "@/components/motion/NavPending";
+import { covers } from "@/lib/shop/arrival";
 import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import { notFound } from "next/navigation";
+import { PIC_FALLBACK } from "@/lib/picFallback";
 import "../globals.css";
 import "../galerie.css";
 
@@ -47,6 +51,8 @@ export default async function Layout({ children, params }: { children: ReactNode
       <head>
         {/* content only starts hidden (html.js) when scripts can reveal it */}
         <script dangerouslySetInnerHTML={{ __html: PIC_IN }} />
+        {/* a photo the optimizer refuses (402 on Hobby past its monthly limit) asks for the original file once (CON-395) */}
+        <script dangerouslySetInnerHTML={{ __html: PIC_FALLBACK }} />
         <BusinessLd lang={(locales.includes(lang as Locale) ? lang : "fr") as Locale} />
       </head>
       <body>
@@ -57,6 +63,8 @@ export default async function Layout({ children, params }: { children: ReactNode
         <Reveal />
         <Analytics />
         <TrackClicks />
+        <EarlyPhoto covers={covers()} />
+        <NavPending />
         <SiteAnalytics />
         <SpeedInsights />
       </body>

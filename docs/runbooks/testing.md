@@ -62,6 +62,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:bfcache` | Back and Forward come from the browser's memory (bfcache) on the public pages, at 390 and 1440 (CON-380); fails only on a reason the page causes (an `unload` handler, `no-store`) |
 | `npm run e2e:seo-copy` | What buyers and answer engines read (CON-283): category, product, create and photo pages have titles of 45–60 characters and descriptions of 120–155, the essentials text with the from price, questions that open by keyboard and match the FAQPage data, 44 px questions on phone, no sideways scroll |
 | `npm run e2e:catalogue-down` | Cart and checkout when the catalogue cannot be read (CON-279): lines kept, no price, nothing marked gone, "try again" and WhatsApp. Needs its own build against a database that does not answer: `rm -rf .next` first (a cached catalogue hides the failure), then `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build` and `npx next start -p 3112` with the same two variables |
+| `node scripts/e2e/drills.mjs <base> db-down\|photos-down\|ai-down [shots]` | Failure drills at 390 (CON-385, `load.md` section 2): what a visitor sees when the database, the photo optimizer (402) or the AI provider fails. Each needs its own build; the script's header gives the commands. `photos-down` fails until CON-395 |
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
@@ -74,6 +75,8 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:enter-request` | A request written down for a client who phones or walks in (CON-313): from the Inbox's "Nouvelle demande", empty fields refused, a new card, the request opened with its channel and sizes, the same number on the same card (needs the database) |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
+| `npm run e2e:early-photo` | The next page's photo starts downloading on touch, an 80 ms mouse rest or keyboard focus (CON-366): one preload per card, none twice, none under Save-Data or on 2G (with Next's prefetch blocked); then, with it on, the product page shows the photo fetched ahead and no photo downloads twice. In CI |
+| `npm run e2e:slow-arrival` | A tap before the catalogue could be prefetched, on a 1.2 s line (CON-398, ADR 0033): the page stays, a hairline shows after 150 ms, then the catalogue arrives whole, never a blank page or loading shapes. In CI |
 | `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
@@ -167,6 +170,7 @@ metrics line per page. The redesign spec uses it for before and after.
 - **Vitest:** it prints "expected … received …" and the test's name. Read the test first: it says what should happen.
 - **e2e:** the script prints the step that failed and the page address. Most also save screenshots into `shots/` (not in git). Open the page yourself at that size to see it.
 - **"connect ECONNREFUSED 127.0.0.1:3112":** the build is not running. Start it (see above).
+- **"Chrome not found":** the tests look in the usual places on a Mac, Windows and Linux. Elsewhere, set `CHROME=/path/to/chrome`.
 - **Database tests fail on login or "rate limit":** run `npm run db:seed-users`, which also clears the shared rate limit.
 - **Budget fails:** a room set got too heavy. See `assets.md`.
 
@@ -190,6 +194,9 @@ A bare `done();` prints "N FAILED" but exits 0, so CI stays green on a failure. 
 node scripts/perf/arrival.mjs                                        # against a build on :3112
 node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app  # the live site
 node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue
+node scripts/perf/arrival.mjs --routes far --intent touch            # the last card, a touch held 90 ms first (hover: a mouse resting 250 ms)
 ```
+
+`--intent` replays what comes before a visitor's click, so the early photo fetch (CON-366) has its head start; times then count from the touch or hover. The `far` route clicks the last card right after scrolling to it, before Next has prefetched its page.
 
 Compare against the baseline in `docs/perf/2026-12-21-arrival-baseline.md`. The times are for before/after comparisons: headless Chrome paints on the CPU, so a real phone is the acceptance check (CON-363).
