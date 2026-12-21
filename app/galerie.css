@@ -1195,3 +1195,32 @@ html[data-going]::before {
 @keyframes going { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
 html[data-going] { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { html[data-going]::before { animation: none; transform: scaleX(0.5); } }
+
+/* ---- favourites and recently seen, kept on the phone (CON-389) ---- */
+/* the heart sits over the card's photo, beside its link in the same cell */
+.pcard-cell { position: relative; min-width: 0; }
+.fav-heart { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--bg) 84%, transparent); color: var(--ink); cursor: pointer; transition: transform 0.2s var(--ease); }
+.fav-heart svg { width: 20px; height: 20px; }
+.fav-heart:active { transform: scale(0.92); }
+.fav-heart:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.fav-heart--big { position: static; display: inline-flex; justify-self: start; gap: 8px; width: auto; min-height: 44px; margin-top: 14px; padding: 0 16px; border: 1px solid var(--line); border-radius: 0; background: none; font: 500 0.9375rem/1 var(--font-text), system-ui, sans-serif; }
+.fav-heart--big:hover { border-color: var(--ink); }
+.fav-link svg { width: 20px; height: 20px; }
+.fav-page { padding-block: clamp(40px, 6vw, 88px); }
+.fav-page h1 { margin: 0 0 16px; }
+.fav-page .lede { max-width: 60ch; margin-bottom: clamp(24px, 3vw, 40px); color: var(--muted); }
+.fav-count { margin: 0 0 16px; color: var(--muted); }
+.fav-wait { min-height: 40vh; }
+.fav-empty { display: grid; justify-items: start; gap: 20px; }
+.fav-empty p { margin: 0; max-width: 52ch; }
+.fav-cell { min-width: 0; }
+.fav-gone { display: grid; align-content: start; justify-items: start; gap: 8px; padding: 20px; border: 1px solid var(--line); }
+.fav-gone p { margin: 0; color: var(--muted); }
+.recent { padding-block: clamp(40px, 5vw, 72px); }
+.recent-h { margin: 0 0 16px; font: 400 clamp(1.375rem, 2vw, 1.75rem)/1.2 var(--font-display), Georgia, serif; }
+.recent-row { display: flex; gap: 16px; margin: 0; padding: 0 0 8px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.recent-row li { flex: 0 0 clamp(120px, 14vw, 160px); scroll-snap-align: start; }
+.recent-item { display: grid; gap: 8px; color: var(--ink); text-decoration: none; font-size: 0.9375rem; }
+.recent-item .pic { width: 100%; }
+.recent-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.fav-drop { padding-inline: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }

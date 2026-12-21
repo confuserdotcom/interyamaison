@@ -11,6 +11,7 @@ import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
 import { CatalogueBody } from "./CatalogueBody";
 import { ProductCard } from "./ProductCard";
+import { RecentlySeen } from "./RecentlySeen";
 import { ArrowLink } from "./ui";
 
 /**
@@ -61,6 +62,8 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
         cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
         emptyCta={<ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>}
       />
+
+      <RecentlySeen lang={lang} />
 
       {seo && here && (
         <FaqBlock
