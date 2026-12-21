@@ -1,13 +1,11 @@
-# Local image studio (the atelier laptop)
-
-Studio pictures made on the laptop's GPU for free, with Gemini taking over when the laptop cannot answer. The choices and the reasons are in ADR 0033. The code is in `scripts/imagegen/`.
+Catalogue pictures made on this laptop's GPU, for free. The laptop is a developer's own, not the atelier's: nothing in the site or the admin can send it work, and pictures are made only when its owner runs these commands (ADR 0033). The code is in `scripts/imagegen/`.
 
 ```
- CLI / bench / (later) the admin's worker
+ CLI / bench / batch (run by this laptop's owner)
                  │  HTTP, this computer only
                  ▼
-     imagegen service :8790  ── auto: local first ──►  ComfyUI :8188  ─► RTX 4000 Ada
-     (scripts/imagegen)       └─ off, busy, failed ─►  Gemini (GEMINI_API_KEY)
+     imagegen service :8790  ── local ──►  ComfyUI :8188  ─► RTX 4000 Ada
+     (scripts/imagegen)       └─ only if this laptop's .env.local has GEMINI_API_KEY ─►  Gemini
 ```
 
 ## Install (once, about 40 GB of downloads)
@@ -52,14 +50,14 @@ npm run imagegen -- place --room room.jpg --product mirror.png --box 0.35,0.18,0
 - `--box x,y,w` is the top-left corner and the width, as fractions of the room picture (0.35 = 35 % from the left).
 - `drift` (0 to 1) says how much the model had changed the product before it was put back. Above 0.12 the picture is flagged: the model moved things, so look at `out-raw.png` before using it.
 
-Over HTTP (what the admin will call): `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
+Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
 
 ## Settings (environment, or `.env.local`)
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `IMAGEGEN_BACKEND` | `auto` | `auto` = GPU then Gemini; `local` = GPU only; `gemini` = cloud only |
-| `GEMINI_API_KEY` | – | turns the fallback on (same key as the site, docs/ai.md) |
+| `GEMINI_API_KEY` | – | turns the cloud fallback on. Off by default: leave it unset to make every picture on this GPU |
 | `GEMINI_IMAGE_MODEL` | `gemini-nano-banana-2.1` | the cloud model |
 | `IMAGEGEN_LOCAL_MODEL` | `qwen-edit-2511` | the local graph (`scripts/imagegen/graphs.mjs`) |
 | `IMAGEGEN_LOCAL_TIMEOUT_MS` | `300000` | give up on the GPU after this, then fall back |

@@ -1,6 +1,7 @@
 /**
- * The image service on the atelier laptop: one HTTP door for every caller (the CLI, the
- * benchmark, and later the admin's studio worker). Start it with `npm run imagegen:serve`.
+ * The image service on a developer's laptop: one HTTP door for the scripts that run there (the
+ * CLI, the benchmark, the batch). Nothing in the site or the admin calls it (ADR 0033).
+ * Start it with `npm run imagegen:serve`.
  *
  *   GET  /health     which backends can answer right now
  *   POST /v1/edit    { prompt, refs: [{ mime, data (base64) }], aspect?, seed?, backend? }

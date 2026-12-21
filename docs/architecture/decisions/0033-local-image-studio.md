@@ -1,21 +1,21 @@
-# 0033. Studio pictures on the atelier laptop: ComfyUI and Qwen-Image-Edit-2511 locally, Gemini when the laptop cannot answer
+# 0033. Catalogue pictures made locally on a personal laptop: ComfyUI with an open model, no link to the admin
 
 - Status: Accepted
 - Date: 2026-12-21
-- Decided by: the owner's request "the best local setup for this laptop, Gemini when local is out of reach", on research and on measurements made on the laptop
+- Decided by: the laptop's owner (a developer, not the atelier), on research and on measurements made on the laptop
 - Linear: CON-401
 
 ## Context
 
-Studio pictures (docs/ai.md) are made by a cloud provider, which costs credits on every shot. Cloud models also redraw our products: a mirror's frame or a neon's lettering comes back slightly changed, and the piece shown is then not the piece sold.
+The admin's studio pictures (docs/ai.md) are made by a cloud provider, which costs credits on every shot. Cloud models also redraw our products: a mirror's frame or a neon's lettering comes back slightly changed, and the piece shown is then not the piece sold.
 
-The atelier laptop is a Dell with an **RTX 4000 Ada Laptop GPU (12 GB, FP8 in hardware, no NVFP4)**, 64 GB of DDR5 and an i9-13950HX, on Windows 11. The user folder holds a non-ASCII letter (`C:\Users\DELLÎ9`), which breaks many Python tools. The system Python is 3.15, for which PyTorch publishes no wheels.
+The laptop is a developer's own machine, **not the atelier's**. It makes catalogue pictures when its owner chooses to, and it is not a service the atelier can call. It is a Dell with an **RTX 4000 Ada Laptop GPU (12 GB, FP8 in hardware, no NVFP4)**, 64 GB of DDR5 and an i9-13950HX, on Windows 11. The user folder holds a non-ASCII letter (`C:\Users\DELLÎ9`), which breaks many Python tools. The system Python is 3.15, for which PyTorch publishes no wheels.
 
 What has to work:
 1. **Product consistency first.** The product in the picture must be the product sold.
 2. **Photo quality** for product pages: a real-looking room and real-looking light.
 3. **Automation:** callable without a person at the screen, and later from the admin.
-4. **A fallback:** when the laptop is off or busy, Gemini makes the picture.
+4. **Local first:** pictures are made on this laptop. A Gemini fallback exists for its owner, off unless they set a key.
 
 ## Options
 
@@ -46,7 +46,8 @@ The best closed models (GPT Image 2.6, Nano Banana 3, MAI-Image-2.7) still lead 
 3. **FLUX 3 Image Klein (int8) is the planned second model,** to be measured against Qwen on the same bench as soon as the owner accepts its licence on Hugging Face. The graph and the install set (`--set flux3-klein`) are ready to be added. The owner chooses the default on the two benches' pictures. Its licence obliges us to review outputs and to mark them as AI-made; the admin's "keep or set aside" step already does the review.
 4. **Product kept exact (`place`).** The real product cutout is put on the room, and the model is asked for light and shadow only. Then the product's own pixels are put back on top, so frame, lettering and colour are the real ones. `drift` measures how much the model had changed the product (0 to 1). Above 0.12 it is flagged for a person. A mirror's glass can be left transparent in the cutout, so the model paints the room's reflection while the frame stays locked.
 5. **One door, with a fallback:** `scripts/imagegen/server.mjs` (`npm run imagegen:serve`, 127.0.0.1:8790) has the same shape as the site's `ImageAI.edit` (prompt, references, aspect). In `auto` mode it tries the GPU first. It moves to Gemini (`GEMINI_API_KEY`) when ComfyUI does not answer, runs out of memory, fails or takes over 5 minutes. A refusal is not passed on to Gemini, so credits are not spent to hear it twice. Every answer lists the backends it skipped and why, so a fallback is never silent.
-6. **The admin, later (not built here):** Vercel cannot reach a laptop behind a home router, and opening a port on it is a security cost. The plan is a pull worker on the laptop. It asks the site for queued studio jobs through one narrow route with its own token, makes them through this service, and sends the picture back. When no worker takes a job within a few minutes, the site's own Gemini path makes it, as today. That needs a change to `ai_jobs` and a route, so it gets its own issue and ADR.
+6. **No link to the admin, on purpose.** The laptop belongs to a developer, not to the atelier, so nothing in the site or the admin can send it work: there is no worker, no open port, and no queue it reads. The service listens on this computer only. The laptop's owner runs it by hand to make catalogue pictures, and the pictures enter the catalogue through the normal photo pipeline (picture checks, hashed uploads, ADR 0013). The admin's own studio keeps its cloud providers (docs/ai.md). If the atelier wants pictures made on its own machine one day, that is a new decision, with its own ADR.
+7. **Gemini only on the laptop owner's say-so.** The fallback runs only when a `GEMINI_API_KEY` is set in this laptop's own `.env.local`, which is off by default. With no key, or with `IMAGEGEN_BACKEND=local`, every picture is made on the GPU or not at all.
 
 ## Measured on the laptop
 
@@ -54,7 +55,7 @@ Filled in from `npm run imagegen:bench` (see the CON-401 hand-over for the run a
 
 ## Consequences
 
-- Studio pictures made on the laptop cost nothing per shot. Gemini is paid only when the laptop cannot answer.
+- Pictures made on the laptop cost nothing per shot. Nothing reaches a cloud provider unless the laptop's owner sets a key.
 - About 31 GB of models and 6 GB of ComfyUI live in `C:\ai`. Neither is in the repo, and both are rebuilt by one command.
 - A ComfyUI update can rename nodes. `npm run imagegen -- doctor` checks every node and model file our graphs use against the running ComfyUI, and `imagegen.test.ts` pins the graph's shape.
 - Changing model is a new graph in `graphs.mjs` plus a set in `models.json`. Callers do not change.

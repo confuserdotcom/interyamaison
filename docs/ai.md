@@ -107,9 +107,9 @@ One image key is enough for the photo studio. One text key is enough for the dra
 
 The studio prompt (Réglages › IA › "Style des photos du studio") fixes the light, background, framing and colour for every shot. That is what makes pictures from different days, and even from different providers, look like one catalogue. Change it there. The built-in version is `HOUSE_STYLE` in `lib/ai/photoStudio.ts`. Every generated picture is shown first: the team keeps or sets aside each one, and only kept pictures are listed for the product page. A manager still approves the product page before it goes live.
 
-## Pictures made on the atelier laptop
+## Pictures made locally (not part of the admin)
 
-The laptop's GPU can make studio pictures for free with an open model (Qwen-Image-Edit-2511 in ComfyUI). Gemini takes over when the laptop is off or busy. It also has a mode that keeps the product's own pixels, so the piece shown is the piece sold. Today it runs from the terminal and as a local service (`docs/runbooks/imagegen.md`). Connecting it to the admin's studio queue is planned in ADR 0033, and until then the admin uses the providers above.
+Catalogue pictures can also be made on a developer's own laptop with an open model (ComfyUI, `docs/runbooks/imagegen.md`), with a mode that keeps the product's own pixels. That laptop is not the atelier's, so nothing in the admin can send it work (ADR 0033): its pictures enter the catalogue through the normal photo pipeline. The admin's studio uses only the providers above.
 
 ## Testing
 
