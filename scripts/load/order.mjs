@@ -160,9 +160,12 @@ if (ids.length) {
   const delC = await sb.from("clients").delete().in("id", ids);
   if (delC.error) console.log("  clients clean-up:", delC.error.message);
 }
+// the run's counters go too, so the local db tests that run next start under every limit
+await sb.from("rate_limits").delete().or("key.like.order:%,key.like.request:%");
+const { count: leftK } = await sb.from("rate_limits").select("key", { count: "exact", head: true }).or("key.like.order:%,key.like.request:%");
 const { count: leftO } = await sb.from("shop_orders").select("id", { count: "exact", head: true }).like("customer_name", `${NAME}%`);
 const { count: leftR } = await sb.from("clients").select("id", { count: "exact", head: true }).like("name", `${NAME}%`);
-check(leftO === 0 && leftR === 0, `clean-up: ${leftO} orders and ${leftR} request clients left`);
+check(leftO === 0 && leftR === 0 && leftK === 0, `clean-up: ${leftO} orders, ${leftR} request clients and ${leftK} rate counters left`);
 
 console.log(failures.length ? `${failures.length} FAILED` : "ALL PASSED");
 process.exit(failures.length ? 1 : 0);
