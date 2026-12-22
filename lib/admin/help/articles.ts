@@ -384,6 +384,35 @@ export const ARTICLES: HelpArticle[] = [
     words: "équipe team inviter invite rôle role accès access employé staff",
   },
   {
+    id: "film-accueil",
+    topic: "catalogue",
+    title: { fr: "Changer le film de la page d'accueil", en: "Change the home page's film" },
+    summary: { fr: "Choisir le film qui passe en haut du site.", en: "Choose the film that plays at the top of the site." },
+    steps: [
+      { fr: "«Réglages», «Page d'accueil». Chaque film se regarde avant de choisir.", en: "“Settings”, “Home page”. Watch each film before choosing.", href: "/admin/settings/home" },
+      { fr: "Cochez le film voulu, puis «Mettre ce film sur le site». Les visiteurs suivants le voient tout de suite.", en: "Tick the film you want, then “Put this film on the site”. The next visitors see it right away." },
+    ],
+    tips: [
+      { fr: "Un nouveau film se prépare d'abord : poids léger, première image, et textes lisibles par-dessus. Il apparaît ensuite dans cette liste.", en: "A new film is prepared first: light file, first picture, and words readable over it. It then appears in this list." },
+    ],
+    pages: ["/admin/settings/home"],
+    cap: "company.manage",
+    words: "vidéo video film hero accueil home page site changer change",
+    },
+    {
+    id: "historique",
+    topic: "team",
+    title: { fr: "Voir qui a changé quoi", en: "See who changed what" },
+    summary: { fr: "Chaque ajout, modification et suppression, avec la personne et l'heure.", en: "Every addition, change and deletion, with the person and the time." },
+    steps: [
+      { fr: "«Réglages», «Historique» : le plus récent est en haut. Touchez un numéro ou un nom pour ouvrir la fiche.", en: "“Settings”, “History”: the newest is at the top. Tap a number or a name to open the record.", href: "/admin/settings/history" },
+      { fr: "Un changement fait par l'assistant porte «via l'assistant», à côté du nom de la personne qui le lui a demandé. «Assistant» ne montre que ceux-là.", en: "A change the assistant made says “via the assistant”, next to the name of the person who asked for it. “Assistant” shows only those." },
+    ],
+    pages: ["/admin/settings/history"],
+    cap: "automations",
+    words: "historique history journal qui who changement change modifié supprimé deleted assistant trace",
+  },
+  {
     id: "mot-de-passe",
     topic: "team",
     title: { fr: "Mot de passe oublié, téléphone perdu", en: "Forgot the password, lost the phone" },

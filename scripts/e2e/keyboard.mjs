@@ -156,7 +156,10 @@ await b.ev(`document.querySelector("dialog.lightbox").focus()`);
 // every count the page says on the way: it must go straight to the next photo, never back and forth
 await b.ev(`(() => { const c = document.querySelector(".lightbox-count"); window.__counts = []; new MutationObserver(() => window.__counts.push(c.textContent)).observe(c, { childList: true, characterData: true, subtree: true }); return true; })()`);
 await b.key("ArrowRight");
-await sleep(700);
+// waited for, not timed: on a loaded runner the photo glides for longer, and until it is past halfway
+// the count still names the first one
+await b.wait(`(() => { const t = document.querySelector(".lightbox-track"); return Math.abs(t.scrollLeft - t.clientWidth) < 2; })()`);
+await sleep(100);
 const count1 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
 const said = await b.ev("window.__counts");
 check(count0 !== count1 && said.length === 1, `an arrow key shows the next photo and says so once (${count0} → ${said.join(", ")})`);

@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "activity": {
                   Row: {
-                    "action": string,"actor": string | null,"after": Json | null,"at": string,"before": Json | null,"id": number,"row_id": string,"table_name": string
+                    "action": string,"actor": string | null,"after": Json | null,"at": string,"before": Json | null,"id": number,"row_id": string,"table_name": string,"via": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action": string,"actor"?: string | null,"after"?: Json | null,"at"?: string,"before"?: Json | null,"id"?: never,"row_id": string,"table_name": string
+                    "action": string,"actor"?: string | null,"after"?: Json | null,"at"?: string,"before"?: Json | null,"id"?: never,"row_id": string,"table_name": string,"via"?: string
                   }
                   Update: {
-                    "action"?: string,"actor"?: string | null,"after"?: Json | null,"at"?: string,"before"?: Json | null,"id"?: never,"row_id"?: string,"table_name"?: string
+                    "action"?: string,"actor"?: string | null,"after"?: Json | null,"at"?: string,"before"?: Json | null,"id"?: never,"row_id"?: string,"table_name"?: string,"via"?: string
                   }
                   Relationships: [
                     
@@ -341,14 +341,14 @@ isOneToOne: false
                   ]
                 },"business_facts": {
                   Row: {
-                    "city": string,"email": string,"facebook": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
+                    "city": string,"email": string,"facebook": string | null,"hero_film": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city": string,"email": string,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name": string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week": NonNullable<Json>,"whatsapp"?: string | null
+                    "city": string,"email": string,"facebook"?: string | null,"hero_film"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name": string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week": NonNullable<Json>,"whatsapp"?: string | null
                   }
                   Update: {
-                    "city"?: string,"email"?: string,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name"?: string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week"?: NonNullable<Json>,"whatsapp"?: string | null
+                    "city"?: string,"email"?: string,"facebook"?: string | null,"hero_film"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name"?: string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week"?: NonNullable<Json>,"whatsapp"?: string | null
                   }
                   Relationships: [
                     

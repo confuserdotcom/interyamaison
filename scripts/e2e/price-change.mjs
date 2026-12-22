@@ -3,7 +3,8 @@
 // reloading used to read the old price while the order was stored at the new one. Checks that:
 //   - the cart and the checkout, reached by a tap from a page opened before the change, show the new price;
 //   - a checkout left open shows it when the client comes back to the tab, with what they typed still there;
-//   - the order is stored at the price the checkout shows.
+//   - a price raised while the client looks at the checkout and never leaves it: the order is not sent, the
+//     new total is shown, and only the client's second tap stores it, at that total.
 // The change goes through the product editor, which is what refreshes the shop cache; prices are put back
 // the same way. Local Supabase only; the server needs SUPABASE_SERVICE_ROLE_KEY or no order is stored.
 //   DEV_ROOT=con-418 node scripts/db/dev-root.mjs
@@ -16,7 +17,7 @@ import { loginAs, signedIn } from "./login.mjs";
 const [base = "http://localhost:3112", W = "390", H = "844"] = process.argv.slice(2);
 const w = Number(W), h = Number(H), tag = `${w}px`;
 const { check, done } = checker();
-const SLUG = "miroir-organique-laiton";
+const SLUG = "miroir-organique-laiton", NAME = `Test Prix ${process.pid}`;
 
 const st = await supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
@@ -38,6 +39,8 @@ let changed = false;
 /** what one line, or the checkout's subtotal, says now, in DH */
 const CART = "(document.querySelector('.line-price .sr-only') ?? document.querySelector('.line-price'))?.textContent ?? ''";
 const SUBTOTAL = "document.querySelector('.checkout-sum dl dd')?.textContent ?? ''";
+// the phone sends from its bottom bar, a wide screen from the summary
+const SEND = w <= 900 ? ".co-bar .btn" : ".checkout-sum .btn";
 /** waits for `js` to read `want`; returns what it reads in the end */
 async function reads(js, want, max = 10000) {
   for (let t = 0; t < max && digits(await c.ev(js)) !== want; t += 100) await sleep(100);
@@ -104,23 +107,39 @@ try {
   check(atCheckout === up, `${tag}: the checkout shows the new price (${atCheckout}, wanted ${up})`);
 
   // the price moves again with the checkout open; the client comes back to the tab
-  await c.fill("input[name=name]", "Test Prix");
+  await c.fill("input[name=name]", NAME);
   const again = up + 100;
   check(await setPrices(was.map((p) => p + 200)), `${tag}: the admin raises them once more, the checkout is open`);
   await c.ev("document.dispatchEvent(new Event('visibilitychange'))");
   const left = await reads(SUBTOTAL, again);
   check(left === again, `${tag}: back on the tab, the open checkout shows the new price (${left}, wanted ${again})`);
-  check((await c.ev("document.querySelector('input[name=name]').value")) === "Test Prix", `${tag}: and keeps what the client typed`);
+  check((await c.ev("document.querySelector('input[name=name]').value")) === NAME, `${tag}: and keeps what the client typed`);
 
   await c.fill("input[name=phone]", "0612345678");
   await c.fill("input[name=address]", "Rue des tests");
   await c.click("input[name=payment][value=transfer]");
-  const shown = digits(await c.ev(SUBTOTAL));
-  await c.click(".checkout-sum .btn");
+  // once more, and this time nothing tells the open page: only the order's own answer can
+  const before = digits(await c.ev("document.querySelector('[data-total]').dataset.total"));
+  check(await setPrices(was.map((p) => p + 300)), `${tag}: the admin raises them a third time, the client stays on the page`);
+  check(digits(await c.ev(SUBTOTAL)) === again, `${tag}: the page still shows the price before it (${again})`);
+  await c.click(SEND);
+  check(await c.wait("!!document.querySelector('[data-raised]')", 15000), `${tag}: the order is held and the client told`);
+  const raised = Number(await c.ev("document.querySelector('[data-raised]')?.dataset.raised"));
+  check(raised === before + 100, `${tag}: with the new total (${raised}, wanted ${before + 100})`);
+  const orders = async () => ok(await svc.from("shop_orders").select("ref, subtotal_c, total_c").eq("customer_name", NAME));
+  check((await orders()).length === 0, `${tag}: nothing is stored yet`);
+  // the sentence is on screen, above the phone's bottom bar, and holds the focus for a screen reader
+  await sleep(600);
+  check(await c.ev("(() => { const n = document.querySelector('[data-raised]'), r = n.getBoundingClientRect(), bar = document.querySelector('.co-bar').getBoundingClientRect(); return r.top >= 0 && r.bottom <= (bar.height ? bar.top : innerHeight) && document.activeElement === n; })()"), `${tag}: the sentence is in view and focused`);
+  check(digits(await c.ev(`document.querySelector("${SEND}").textContent`)) === raised, `${tag}: the button names the total it confirms`);
+  const shown = await reads(SUBTOTAL, again + 100);
+  check(shown === again + 100, `${tag}: the summary follows (${shown})`);
+  if (process.env.SHOT) await c.shot(`${process.env.SHOT}-${w}.png`);
+  await c.click(SEND);
   await c.wait("/^\\/fr\\/commande\\/INT-/.test(location.pathname)", 15000);
   ref = (await c.url()).split("/").pop();
-  const stored = ok(await svc.from("shop_orders").select("subtotal_c").eq("ref", ref).maybeSingle());
-  check(!!stored && stored.subtotal_c / 100 === shown, `${tag}: the order is stored at the price shown (${stored && stored.subtotal_c / 100}, shown ${shown})`);
+  const stored = await orders();
+  check(stored.length === 1 && stored[0].ref === ref && stored[0].subtotal_c / 100 === shown && stored[0].total_c / 100 === raised, `${tag}: one order, stored at the total confirmed (${stored.map((o) => o.total_c / 100)}, wanted ${raised})`);
 } finally {
   if (changed) {
     const back = await setPrices(was).catch((e) => { console.log(`  ${e.message}`); return false; });
