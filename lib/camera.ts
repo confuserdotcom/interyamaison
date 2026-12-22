@@ -124,3 +124,23 @@ export function cameraPose(view: CameraView, box: Box | null, aspect: number, wa
   }
   return pose;
 }
+
+/**
+ * How fast the room turns under the hand (OrbitControls' `rotateSpeed`, which counts a full circle
+ * per view height). Left alone, a phone's low view ran through the whole turn in 60 px and then hit
+ * a dead stop. Here a slide over a little under half the view's width goes from the middle to the
+ * limit (`turn`, in radians), on any screen (CON-421).
+ */
+export function turnSpeed(width: number, height: number, turn: number): number {
+  if (!(width > 0) || !(height > 0)) return 1;
+  return (turn * height) / (2 * Math.PI * TURN_SPAN * Math.min(width, 1200));
+}
+/** the share of the view's width a hand slides to turn from the middle to the limit */
+const TURN_SPAN = 0.45;
+
+/**
+ * The share of the way still to go that the view covers in a frame of `dt` seconds. OrbitControls
+ * takes a fixed share per frame, so the slower the phone, the further the room trailed behind the
+ * finger; this one takes the same time (about a tenth of a second) at any frame rate (CON-421).
+ */
+export const follow = (dt: number) => 1 - Math.exp(-12 * Math.min(Math.max(dt, 0), 0.05));

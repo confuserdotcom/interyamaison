@@ -15,6 +15,7 @@
     "e2e:facts": "node scripts/e2e/site-facts.mjs http://localhost:3112",
     "e2e:glow": "node scripts/e2e/glow-edge.mjs http://localhost:3112 1440 900 && node scripts/e2e/glow-edge.mjs http://localhost:3112 390 844",
     "e2e:studio": "node scripts/e2e/studio.mjs http://localhost:3112 1440 900 && node scripts/e2e/studio.mjs http://localhost:3112 390 844",
+    "e2e:hand": "node scripts/e2e/studio-hand.mjs http://localhost:3112 1440 900 && node scripts/e2e/studio-hand.mjs http://localhost:3112 390 844",
     "e2e:several": "node scripts/e2e/several.mjs http://localhost:3112 1440 900 && node scripts/e2e/several.mjs http://localhost:3112 390 844",
     "e2e:people": "node scripts/e2e/people.mjs http://localhost:3112 1440 900 && node scripts/e2e/people.mjs http://localhost:3112 390 844 && node scripts/e2e/people.mjs http://localhost:3112 1440 900 \"\" reduce",
     "e2e:export": "node scripts/e2e/export.mjs http://localhost:3112 1440 900 && node scripts/e2e/export.mjs http://localhost:3112 390 844",

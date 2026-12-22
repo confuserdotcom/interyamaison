@@ -179,6 +179,8 @@ const top = r.y - (await b.ev("scrollY"));
 const mx = r.x + r.w * 0.5, my = top + r.h * (w < 600 ? 0.25 : 0.42);
 const before = await query();
 const mouse = (type, x, y, buttons = 1) => b.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
+// a tap picks the mirror up, and only then does a drag move it (CON-421)
+await mouse("mousePressed", mx, my); await mouse("mouseReleased", mx, my, 0); await sleep(500);
 await mouse("mousePressed", mx, my);
 for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", mx + i * 8, my); await sleep(30); }
 await mouse("mouseReleased", mx + 96, my, 0);
@@ -213,6 +215,7 @@ check(turned > 3, `turning the room changes the view (${turned.toFixed(1)} grey 
   const pt = pr.y - (await b.ev("scrollY"));
   const px = pr.x + pr.w * 0.5, py = pt + pr.h * 0.42;
   const p0 = await query();
+  await mouse("mousePressed", px, py); await mouse("mouseReleased", px, py, 0); await sleep(500);
   await mouse("mousePressed", px, py);
   for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", px + i * 8, py); await sleep(30); }
   await mouse("mouseReleased", px + 96, py, 0);
@@ -647,6 +650,8 @@ check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse"
 await b.still();
 // compare the same part of the view: the tab click scrolled the page, and a sticky view scrolled
 // under the header shows less of its top, which reads as a camera that moved (as before "back" above)
+// the position step picks the mirror up (CON-421): put it down, or its outline is part of the picture
+await b.ev("document.querySelector('[data-move-done]')?.click()"); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
