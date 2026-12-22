@@ -1,8 +1,11 @@
 import "server-only";
 import { supabaseService } from "@/lib/supabase/service";
 
-/** the private buckets that take uploads straight from a phone or a visitor */
-export const SWEPT = ["work", "request-files", "receipts"] as const;
+/**
+ * the buckets that take uploads straight from a phone or a visitor, and the review photos' two
+ * (CON-411: a demo purge or a replaced photo may leave one behind)
+ */
+export const SWEPT = ["work", "request-files", "receipts", "review-photos", "review-photos-public"] as const;
 
 /*
  * The gate: only the cron calls this, after its secret was checked. It takes no path from anyone:

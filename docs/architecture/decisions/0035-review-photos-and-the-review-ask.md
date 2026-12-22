@@ -43,7 +43,7 @@ The automation that asks for a review (`review_request`) was switched on by defa
 
 - **Protected:** no photo of a client's home is public before the manager approves it and the client agreed. No GPS or phone details are kept, even privately. A stranger cannot read unapproved reviews or photos, nor write without a link (`tests/db/reviews.test.ts`). Nothing is sent to real clients from this change.
 - **Not changed:** an approved photo is public to whoever has its address, like the "Our work" photos (ADR 0019 applies the same rule to the studio photos). Hiding the review removes it.
-- **Left behind on purpose:** files of reviews removed with the demo are not deleted from storage yet (CON-411).
+- **Removed with the demo (CON-411):** `purge_demo()` and `end_expired_demo()` return the names of the demo reviews' photos and public copies (`review_photos`, `review_photos_public`), and the server deletes them right after the rows (`lib/server/privileged/demo.ts`). The hourly `orphan_files` sweep also covers both review buckets, a day after upload, for anything a failed removal leaves behind (`20261231000088_review_photos_purge.sql`).
 - **Code before the migration:** `reviewPhotosReady()` checks the columns exist; until then every page works as before, without photos, typo fixes or the asks list.
 
 ## Options not taken

@@ -2,6 +2,7 @@ import "server-only";
 import { requireCan } from "@/lib/auth/session";
 import { type DemoResult, loadDemo } from "@/lib/demo/load";
 import { BUCKET } from "@/lib/production/photos";
+import { REVIEW_PHOTO_PUBLIC_BUCKET, REVIEW_PHOTO_RE } from "@/lib/reviewPhoto";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 
@@ -20,7 +21,8 @@ export async function loadDemoWeek(): Promise<DemoResult> {
   return loadDemo(await supabaseServer(), supabaseService(), me);
 }
 
-type Removed = { order_ids: string[]; visit_ids: string[] };
+/** review_photos* come from 20261231000088_review_photos_purge.sql: absent before it, hence optional */
+type Removed = { order_ids: string[]; visit_ids: string[]; review_photos?: string[]; review_photos_public?: string[] };
 
 /** photos and signatures live in storage, outside purge_demo()'s transaction; the ids are the ones it removed */
 export async function removeDemoFiles(removed: Removed): Promise<void> {
@@ -46,5 +48,11 @@ async function clearFiles(removed: Removed): Promise<void> {
   for (const folder of [...removed.order_ids.map((id) => `orders/${id}`), ...removed.visit_ids.map((id) => `visits/${id}`)]) {
     const { data: list } = await files.list(folder, { limit: 1000 });
     if (list?.length) await files.remove(list.map((f) => `${folder}/${f.name}`));
+  }
+  // the demo reviews' photos, private and public copy (CON-411); the hourly orphan sweep catches a miss
+  const storage = supabaseService().storage;
+  for (const [bucket, names] of [["review-photos", removed.review_photos], [REVIEW_PHOTO_PUBLIC_BUCKET, removed.review_photos_public]] as const) {
+    const list = (names ?? []).filter((n) => REVIEW_PHOTO_RE.test(n));
+    for (let i = 0; i < list.length; i += 100) await storage.from(bucket).remove(list.slice(i, i + 100));
   }
 }
