@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Checkout } from "@/components/shop/Checkout";
+import { FreshPrices } from "@/components/shop/FreshPrices";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
@@ -24,6 +25,7 @@ export default async function Page({ params }: Props) {
     <Shell lang={lang} path="/commande" advisor={false}>
       <div className="wrap buy-page">
         <h1>{shopCopy[lang].checkout.title}</h1>
+        <FreshPrices />
         <Checkout lang={lang} s={s} products={products.map(priced)} unreadable={unreadable} whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")} phone={b.phones[0] ?? null} slot={slotLine(s.slot, lang, new Date(), true)} />
       </div>
     </Shell>
