@@ -3,7 +3,9 @@
 // The film is the main catalogue's default (owner, 2026-12-22): its first frame is the page's main
 // photo (LCP), the video comes after load, plays over it and fades in once playing, pauses off
 // screen, and is never asked for under reduced motion or Save-Data. The old switch links
-// (?opening=film, ?opening=wall) show the same page. A category keeps its own photo and no film.
+// (?opening=film, ?opening=wall) show the same page. A category opened from its address has the same
+// film, and picking categories one after the other keeps the very same video playing: not restarted,
+// not hidden, not downloaded again, through its loop as well (CON-425).
 import { checker, open, sleep } from "./browser.mjs";
 
 const [base, W = "1440", H = "900", lang = "fr"] = process.argv.slice(2);
@@ -26,8 +28,8 @@ async function page(q, { reduce = false, saveData = false } = {}) {
   return { b, videos };
 }
 
-// the film, and the same page behind the old switch links
-for (const q of ["", "?opening=wall"]) {
+// the film, the same page behind an old switch link, and a category opened from its address
+for (const q of ["", "?opening=wall", "/neons"]) {
   const { b, videos } = await page(q);
   await sleep(1500);
   const r = await b.ev(`(() => { const v = document.querySelector('[data-film]'); const img = document.querySelector('.cat-hero-pic img'); return { pic: getComputedStyle(document.querySelector('.cat-hero-pic')).visibility, first: img?.currentSrc ?? '', muted: v?.muted, inline: v?.playsInline, loop: v?.loop, preload: v?.getAttribute('preload'), playing: !!v && !v.paused, shown: v?.hasAttribute('data-playing'), lcp: window.__lcp, wall: !!document.querySelector('[data-wall]') }; })()`);
@@ -51,12 +53,60 @@ for (const [name, o] of [["reduced motion", { reduce: true }], ["Save-Data", { s
   check(r.first && !r.src && !r.shown && videos.length === 0, `${tag} film, ${name}: the first frame only, no video asked for (${videos.length})`);
   b.close();
 }
-// a category keeps its own photo: it says which family the visitor is in
+// picking categories: the same video element plays on (CON-425)
 {
-  const b = await open(+W, +H);
-  await b.go(`${base}/${lang}/catalogue/miroirs`, { wait: 3000 });
-  const r = await b.ev(`({ film: !!document.querySelector('[data-film]'), first: document.querySelector('.cat-hero-pic img')?.currentSrc ?? '' })`);
-  check(!r.film && r.first && !/mirrors-16x9/.test(r.first), `${tag} category: its own photo, no film`);
+  const { b, videos } = await page("");
+  const what = `${tag} categories`;
+  await b.wait("document.querySelector('[data-film]')?.hasAttribute('data-playing')", 10000);
+  await sleep(700); // its fade-in
+  // watched on every frame: is it the first video, still there, playing and fully shown, and did its
+  // time ever go back other than from its last half second to its first (the loop)?
+  await b.ev(`(() => {
+    const v = document.querySelector('[data-film]');
+    const w = window.__watch = { v, frames: 0, bad: [], loops: 0, reloads: 0, fades: 0, last: v.currentTime, box: '' };
+    const box = () => { const r = v.getBoundingClientRect(), o = document.querySelector('.cat-opening').getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.width, r.height].map(Math.round).join(','); };
+    w.box = box();
+    for (const e of ['emptied', 'loadstart', 'ended', 'pause']) v.addEventListener(e, () => { w.reloads++; w.bad.push(e); });
+    const start = document.startViewTransition?.bind(document);
+    if (start) document.startViewTransition = (...a) => { w.fades++; return start(...a); };
+    const say = (x) => { if (w.bad.length < 8) w.bad.push(x + ' at ' + location.pathname); };
+    const step = () => {
+      const now = v.currentTime;
+      if (now < w.last) { if (w.last > v.duration - 0.5 && now < 0.5) w.loops++; else say('time went from ' + w.last.toFixed(2) + ' to ' + now.toFixed(2)); }
+      w.last = now; w.frames++;
+      if (!v.isConnected || document.querySelector('[data-film]') !== v || document.querySelectorAll('[data-film]').length !== 1) say('another video');
+      if (v.paused) say('paused');
+      if (box() !== w.box) say('moved or resized from ' + w.box + ' to ' + box());
+      if (getComputedStyle(v).opacity !== '1') say('not fully shown');
+      requestAnimationFrame(step);
+    };
+    step();
+    return true;
+  })()`);
+  const seen = [];
+  const began = Date.now(), t0 = await b.ev("window.__watch.v.currentTime");
+  for (const to of ["/miroirs", "/neons", "/bois", "", "/miroirs", ""]) {
+    const path = `/${lang}/catalogue${to}`;
+    await b.ev(`document.querySelector('.cat-tabs a[href="${path}"]').click(); true`);
+    const there = await b.wait(`location.pathname === ${JSON.stringify(path)} && document.querySelector('.cat-tabs a[aria-current]')?.getAttribute('href') === ${JSON.stringify(path)}`, 10000);
+    await sleep(600);
+    const r = await b.ev(`({ h1: document.querySelector('.cat-hero h1').innerText.trim(), n: document.querySelectorAll('.cat-hero h1').length, title: document.title, desc: document.querySelector('meta[name=description]')?.content, canonical: document.querySelector('link[rel=canonical]')?.href ?? '', other: document.querySelector('.site-header-end .lang a:not([aria-current])')?.getAttribute('href') })`);
+    seen.push({ to, ...r });
+    check(there && r.n === 1 && r.canonical.endsWith(path), `${what}: ${path} opens, with its own address for search engines (${r.canonical})`);
+    check(r.other === `/${lang === "fr" ? "en" : "fr"}/catalogue${to}`, `${what}: the language switch follows to the same category (${r.other})`);
+    const hit = await b.ev(onTop); check(hit === "", `${what}: ${r.h1}: the title is drawn over the film${hit ? ` (${hit})` : ""}`);
+  }
+  const four = seen.slice(0, 4);
+  for (const k of ["h1", "title", "desc"]) check(four.every((x) => x[k]) && new Set(four.map((x) => x[k])).size === 4, `${what}: each has its own ${k} (${four.map((x) => String(x[k]).slice(0, 30)).join(" | ")})`);
+  // long enough to pass the end of the 8 s film at least once
+  await b.wait("window.__watch.loops >= 1", 10000);
+  const w = await b.ev("(({ v, ...w }) => ({ ...w, now: v.currentTime, dur: v.duration }))(window.__watch)");
+  const played = w.loops * w.dur + w.now - t0, passed = (Date.now() - began) / 1000;
+  check(w.bad.length === 0 && w.frames > 60, `${what}: one video plays on through ${seen.length} picks, never restarted, paused, hidden or resized (${w.frames} frames${w.bad.length ? `: ${w.bad.join(", ")}` : ""})`);
+  check(w.loops >= 1 && Math.abs(played - passed) < 1, `${what}: its time carries on, through the loop too (${played.toFixed(1)} s of film in ${passed.toFixed(1)} s)`);
+  check(w.fades === 0, `${what}: no page fade over the film (${w.fades})`);
+  check(videos.length === 1, `${what}: the video is downloaded once (${videos.length})`);
+  check(b.errors.length === 0, `${what}: no script errors${b.errors.length ? ` (${b.errors[0]})` : ""}`);
   b.close();
 }
 

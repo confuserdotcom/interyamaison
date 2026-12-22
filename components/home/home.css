@@ -17,7 +17,7 @@
 /* the film and its first frame under it: the same crop, or the picture jumps when the film starts */
 .hero-media img, .hero-film { object-position: 72% 50%; }
 .hero-scrim { position: absolute; inset: 0; }
-/* about 2 s of the film are full sunlight (lib/heroFilm.ts, sun): a second shade eases in for them
+/* part of the film is very bright (lib/heroFilm.ts, sun): a second shade eases in for that stretch
    only, so the words and the menu hold there and the rest of the film keeps its light.
    scripts/e2e/hero-film.mjs measures every word */
 .hero-scrim::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s linear; }

@@ -83,6 +83,17 @@ async function shot(name, crop) {
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), png);
   return { ...spread(png, at, crop), png, at, drawn };
 }
+/** Waits until the camera has stood still for 3 s (40 s at most). Where a frame takes a second (3D drawn in
+ * software on a CI runner), `still` can take the gap between two frames of a flight for its end (CON-281). */
+async function landed() {
+  const camera = () => b.ev("(window.__studioCost?.().camera ?? []).join()");
+  let last = await camera(), since = Date.now();
+  for (const t0 = Date.now(); Date.now() - since < 3000 && Date.now() - t0 < 40_000;) {
+    await sleep(250);
+    const now = await camera();
+    if (now !== last) { last = now; since = Date.now(); }
+  }
+}
 /**
  * Waits until the view has drawn again since `since` (a shot's `drawn`). An animation runs on the
  * clock, but a computer drawing in software may take seconds a frame: without a new frame, two
@@ -674,7 +685,7 @@ check(await clickEl(backBtn, false), "the back button can be clicked");
 // flight back has drawn its first frame: where a frame takes a second (software drawing on the CI
 // runner) the picture was then taken mid-flight, 11 from the start instead of under 1 (CON-140)
 for (let t = 0; t < 10000 && (await b.ev("window.__studioDrawn?.last ?? 0")) <= drawnBefore; t += 100) await sleep(100);
-await b.still();
+await landed(); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home = await shot("closeup-home");
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
@@ -689,7 +700,7 @@ await b.still();
 // compare the same part of the view: the tab click scrolled the page, and a sticky view scrolled
 // under the header shows less of its top, which reads as a camera that moved (as before "back" above)
 // the position step picks the mirror up (CON-421): put it down, or its outline is part of the picture
-await b.ev("document.querySelector('[data-move-done]')?.click()"); await b.still();
+await b.ev("document.querySelector('[data-move-done]')?.click()"); await landed(); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);

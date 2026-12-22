@@ -35,7 +35,7 @@ function SupplierSheet({ v, onClose }: { v: SupplierValues; onClose: () => void 
   const [state, action, pending] = useActionState<SupplierState, FormData>(async (prev, f) => {
     const r = await saveSupplier(prev, f);
     if (r.ok) {
-      toast(r.ok);
+      toast(t(r.ok));
       router.refresh();
       onClose();
     }

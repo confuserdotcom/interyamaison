@@ -127,7 +127,7 @@ node scripts/catalogue/check-images.mjs                               # read-onl
 
 ## The catalogue's mirror film (CON-368)
 
-The film at the top of the catalogue, for every visitor since the owner approved it on 2026-12-22 (CON-369). Category pages keep their own cover photo. The film: 12 of our mirror outlines (`lib/sketch.ts`, the studio's shapes) on a drum that turns half a turn in a dark plaster room, lit warm. The drum looks the same after half a turn, so the 8 s loop has no seam. Seeded: every run makes the same film.
+The film at the top of the catalogue, for every visitor since the owner approved it on 2026-12-22 (CON-369). Category pages show it too since CON-425 (the owner's request): it belongs to `app/[lang]/catalogue/layout.tsx`, which stays while the category changes, so picking a filter never restarts it. Each category's own photo (`cover` in `lib/shop/catalog.ts`) is still used on the home and "create" pages. The film: 12 of our mirror outlines (`lib/sketch.ts`, the studio's shapes) on a drum that turns half a turn in a dark plaster room, lit warm. The drum looks the same after half a turn, so the 8 s loop has no seam. Seeded: every run makes the same film.
 
 ```sh
 CHROME=… FFMPEG=… node scripts/opening/render.mjs   # about 30 s on a laptop; --keep <dir> keeps the frames
@@ -138,7 +138,7 @@ It writes `public/opening/`, committed and served from Vercel's static files, ne
 | File | What | Budget | Now |
 |---|---|---|---|
 | `mirrors-16x9.mp4` | the film, wide, 1280×720, H.264 CRF 32 | 400 KB | 382 KB |
-| `mirrors-16x9.webp` | the film's first frame, 1920×1080: the catalogue's main photo, shown before the video and instead of it under reduced motion, Save-Data or a slow link | 60 KB | 23 KB |
+| `mirrors-16x9.webp` | the film's first frame, 1920×1080: the main photo of the catalogue and its categories, shown before the video and instead of it under reduced motion, Save-Data or a slow link | 60 KB | 23 KB |
 
 H.264 only: it plays on every phone and fits the budget. AV1 waits until it measurably wins on a mid-range Android (the issue's rule). One wide film serves phones too: the catalogue banner is wider than tall on a 390 px screen, so a 4:5 crop was cut off anyway.
 
@@ -146,9 +146,18 @@ The other opening the owner saw, a wall of real product photos drifting sideways
 
 ## The home hero's film (CON-412)
 
-A mirror being made, 25 s, a seamless loop, modelled and rendered in Blender, in two cuts: wide (approved by the owner on 2026-12-22) and upright, for phones (CON-415). The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-fullhd.mp4`, `interya-hero-film-phone.mp4`, `hero-film/`). The site's copies are cut from the masters:
+A mirror being made, a seamless loop, modelled and rendered in Blender. Version 7 (21 s) has a wide and a vertical cut (CON-423, CON-427), version 5 (25 s) too (CON-412, CON-415). The site plays version 7; version 5's files (`film-16x9*`, `film-9x16*`) stay in the repo for the coming choice of film in the admin (CON-424). The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-v7-fullhd.mp4`, `interya-hero-film-v7-phone.mp4`, `interya-hero-film-fullhd.mp4` and `interya-hero-film-phone.mp4` for version 5, `hero-film/`). The site's copies are cut from the masters:
 
 ```sh
+# version 7, wide. A new film gets a new file name: browsers keep the old file for a day
+ffmpeg -i v7.mp4 -an -c:v libsvtav1 -preset 4 -crf 42 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-v7-16x9-av1.mp4
+ffmpeg -i v7.mp4 -an -vf scale=1600:900:flags=lanczos -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart public/hero/film-v7-16x9-h264.mp4
+ffmpeg -i v7.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-v7-16x9.webp
+# version 7, upright
+ffmpeg -i v7-phone.mp4 -an -c:v libsvtav1 -preset 4 -crf 42 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-v7-9x16-av1.mp4
+ffmpeg -i v7-phone.mp4 -an -vf scale=810:1440:flags=lanczos -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -movflags +faststart public/hero/film-v7-9x16-h264.mp4
+ffmpeg -i v7-phone.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-v7-9x16.webp
+# version 5, wide
 ffmpeg -i master.mp4 -an -c:v libsvtav1 -preset 4 -crf 38 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-16x9-av1.mp4
 ffmpeg -i master.mp4 -an -vf scale=1600:900:flags=lanczos -c:v libx264 -preset veryslow -crf 27 -pix_fmt yuv420p -movflags +faststart public/hero/film-16x9-h264.mp4
 ffmpeg -i master.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-16x9.webp   # the still: the first frame, no other
@@ -160,6 +169,12 @@ ffmpeg -i phone.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-9x16.webp
 
 | File | What | Budget | Now |
 |---|---|---|---|
+| `film-v7-16x9-av1.mp4` | 1920×1080, for browsers sure they play AV1 | 2.2 MB | 1.9 MB |
+| `film-v7-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 2.8 MB |
+| `film-v7-16x9.webp` | the still | none | 135 KB |
+| `film-v7-9x16-av1.mp4` | 1080×1920, for browsers sure they play AV1 | 2.2 MB | 1.7 MB |
+| `film-v7-9x16-h264.mp4` | 810×1440, for the others | 3.6 MB | 2.8 MB |
+| `film-v7-9x16.webp` | the still, upright | none | 140 KB |
 | `film-16x9-av1.mp4` | 1920×1080, for browsers sure they play AV1 | 2.2 MB | 1.9 MB |
 | `film-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 3.5 MB |
 | `film-16x9.webp` | the still; next/image makes the sizes sent | none | 71 KB |
