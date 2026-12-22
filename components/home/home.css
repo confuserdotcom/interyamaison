@@ -57,15 +57,24 @@ html.js .hero-foot { animation: hero-rise 0.7s var(--ease-out-expo) 0.4s both; }
     linear-gradient(90deg, color-mix(in srgb, var(--cedar) 58%, transparent) 0, color-mix(in srgb, var(--cedar) 58%, transparent) 55%, transparent 88%); }
 }
 @media (orientation: portrait) {
-  .hero-media img, .hero-film { object-position: 50% 50%; }
+  .hero-media img, .hero-film { object-position: 62% 50%; }
   /* the words low on the screen, the menu at the top; the scene shows between them. In px, because
      the words take the same height on a short phone as on a tall one */
   .hero-scrim { background:
     linear-gradient(180deg, color-mix(in srgb, var(--cedar) 72%, transparent) 0, color-mix(in srgb, var(--cedar) 66%, transparent) 60px, transparent 150px),
-    linear-gradient(0deg, color-mix(in srgb, var(--cedar) 90%, transparent) 0, color-mix(in srgb, var(--cedar) 76%, transparent) 320px, color-mix(in srgb, var(--cedar) 62%, transparent) 470px, color-mix(in srgb, var(--cedar) 10%, transparent) 620px); }
+    linear-gradient(0deg, color-mix(in srgb, var(--cedar) 90%, transparent) 0, color-mix(in srgb, var(--cedar) 76%, transparent) 320px, color-mix(in srgb, var(--cedar) 62%, transparent) 460px, color-mix(in srgb, var(--cedar) 10%, transparent) 570px); }
   .hero-scrim::after { background:
     linear-gradient(180deg, color-mix(in srgb, var(--cedar) 66%, transparent) 0, color-mix(in srgb, var(--cedar) 62%, transparent) 60px, transparent 190px),
-    linear-gradient(0deg, color-mix(in srgb, var(--cedar) 50%, transparent) 0, color-mix(in srgb, var(--cedar) 50%, transparent) 470px, transparent 620px); }
+    linear-gradient(0deg, color-mix(in srgb, var(--cedar) 50%, transparent) 0, color-mix(in srgb, var(--cedar) 50%, transparent) 460px, transparent 590px); }
+  /* a phone's words take half the screen: the film sits higher, so the mirror and the neon clear the
+     headline. The strip this leaves at the bottom is the ground's own colour, and the shade closes over it */
+  @media (max-width: 699px) {
+    .hero-media .pic, .hero-film { translate: 0 -13%; }
+    .hero-scrim { background:
+      linear-gradient(180deg, color-mix(in srgb, var(--cedar) 72%, transparent) 0, color-mix(in srgb, var(--cedar) 66%, transparent) 60px, transparent 150px),
+      linear-gradient(0deg, var(--cedar) 13%, transparent 40%),
+      linear-gradient(0deg, color-mix(in srgb, var(--cedar) 76%, transparent) 0, color-mix(in srgb, var(--cedar) 72%, transparent) 320px, color-mix(in srgb, var(--cedar) 62%, transparent) 460px, color-mix(in srgb, var(--cedar) 10%, transparent) 570px); }
+  }
 }
 /* the rest of the page slides up over the pinned hero */
 .curtain { position: relative; z-index: 1; background: var(--bg); padding-bottom: 1px; }
