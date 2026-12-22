@@ -5,7 +5,8 @@
 // build again afterwards.
 import { spawn, spawnSync } from "node:child_process";
 
-const PORT = 3187, PH = 3199;
+// ports of their own, so another session's server can stay up: ANALYTICS_PORT, POSTHOG_PORT
+const PORT = Number(process.env.ANALYTICS_PORT ?? 3187), PH = Number(process.env.POSTHOG_PORT ?? 3199);
 const base = `http://localhost:${PORT}`, ph = `http://localhost:${PH}`;
 const env = {
   ...process.env,

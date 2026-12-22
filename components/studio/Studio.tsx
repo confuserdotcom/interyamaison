@@ -176,17 +176,33 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     return () => window.removeEventListener("keydown", onUndoKey);
   }, [undo, redo]);
 
-  // what the visitor changes, for the dashboard (PostHog, no cookie): shape and finishes at
-  // once, the size once the sliders have rested for a second and a half
-  const reported = useRef(spec);
+  // what the visitor changes, for the dashboard (PostHog, no cookie): shape and finishes at once.
+  // Counting starts from the design the visitor arrived with: the page wakes up on the default
+  // mirror, then reads the link (and moves off choices the atelier has switched off), and neither
+  // is a choice the visitor made (CON-241)
+  const reported = useRef<typeof spec | null>(null);
   useEffect(() => {
+    if (!linkRead) return;
     const before = reported.current;
+    if (!before && Object.keys(offPatch(spec, off)).length) return;
     reported.current = spec;
-    for (const e of specEvents(before, spec)) capture(e);
-    if (before.width === spec.width && before.height === spec.height) return;
-    const id = setTimeout(() => capture({ name: "configurator_size", props: { band: sizeBand(spec.width, spec.height), width: spec.width, height: spec.height } }), 1500);
+    if (before) for (const e of specEvents(before, spec)) capture(e);
+  }, [linkRead, spec, off]);
+  // the size once the sliders have rested for a second and a half. It waits on the size alone, so
+  // picking a finish meanwhile does not lose it
+  const sized = useRef<string | null>(null);
+  const { width, height } = spec;
+  useEffect(() => {
+    if (!linkRead) return;
+    const now = `${width}x${height}`;
+    sized.current ??= now;
+    if (sized.current === now) return;
+    const id = setTimeout(() => {
+      sized.current = now;
+      capture({ name: "configurator_size", props: { band: sizeBand(width, height), width, height } });
+    }, 1500);
     return () => clearTimeout(id);
-  }, [spec]);
+  }, [linkRead, width, height]);
 
   // field numbers (CON-9): one "studio_perf" event per visit, sent when the visitor leaves.
   // A layout effect, so it starts before the scene's own effects can report anything.
