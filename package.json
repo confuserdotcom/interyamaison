@@ -108,6 +108,7 @@
     "e2e:photo-sheet": "npm run db:seed-users && node scripts/e2e/photo-sheet.mjs http://localhost:3112 1440 900 && node scripts/e2e/photo-sheet.mjs http://localhost:3112 390 844",
     "e2e:product-editor": "npm run db:seed-users && node scripts/e2e/product-editor.mjs http://localhost:3112 1440 900 && node scripts/e2e/product-editor.mjs http://localhost:3112 390 844",
     "e2e:product-3d": "npm run db:seed-users && node scripts/e2e/product-3d.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/product-3d.mjs http://localhost:3112 390 844",
+    "e2e:admin-nav": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3112 1440 900 && node -e \"setTimeout(()=>{},30000)\" && node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3112 390 844",
     "e2e:dashboard": "npm run db:seed-users && node scripts/e2e/dashboard.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/dashboard.mjs http://localhost:3112 390 844",
     "e2e:stock": "npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 1440 900 && npm run db:seed-users && node scripts/e2e/stock.mjs http://localhost:3112 390 844",
     "e2e:stock-view": "npm run db:seed-users && node scripts/e2e/stock-view.mjs http://localhost:3112 1440 900 fr && node scripts/e2e/stock-view.mjs http://localhost:3112 390 844 en",

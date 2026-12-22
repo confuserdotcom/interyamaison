@@ -509,12 +509,13 @@ export function Shell({
             table) widens the one column past the screen, and the shell clips it out of sight */}
         <div key={path} className="page grid-cols-[minmax(0,1fr)] pb-24 md:pb-0" id="contenu" data-page>
           {tabs && <SubNav className="pb-0 sm:pb-0" label={lang === "en" ? tabs.en : tabs.label} items={tabs.items.map((i) => ({ href: i.href, label: lang === "en" ? i.en : i.label }))} here={path} />}
+          {/* a div, not a p: the page caps every paragraph at 72ch (shared.css), and the banner spans the page like the tip and the list (CON-362) */}
           {demoEnds && (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-element)] border border-[var(--color-border-warning)] bg-[var(--color-warning-muted)] px-3 py-2 text-sm text-[var(--color-on-warning-muted)]" role="status" data-demo-banner>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-element)] border border-[var(--color-border-warning)] bg-[var(--color-warning-muted)] px-3 py-2 text-sm text-[var(--color-on-warning-muted)]" role="status" data-demo-banner>
               <FlaskConical aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0" />
               <span className="min-w-0 flex-1">{t.demo(formatDateTime(demoEnds))}</span>
               {can(role, "practice.wipe") && <Link className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 md:min-h-8" href="/admin/settings/demo">{t.demoManage}</Link>}
-            </p>
+            </div>
           )}
           <FirstHint path={path} role={role} seen={marks} />
           {children}
