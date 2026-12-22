@@ -11,6 +11,8 @@ import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
 import { CatalogueBody } from "./CatalogueBody";
 import { ProductCard } from "./ProductCard";
+import { CatOpening, type WallTile } from "./CatOpening";
+import { OPENING_SCRIPT } from "@/lib/shop/opening";
 import { RecentlySeen } from "./RecentlySeen";
 import { ArrowLink } from "./ui";
 
@@ -28,6 +30,9 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
   const here = cat ? CATEGORIES.find((c) => c.id === cat)! : null;
   const cover = coverPhoto(cat);
   const base = cat ? `${home}/catalogue/${cat}` : `${home}/catalogue`;
+  // the product wall's photos (CON-369): the pieces listed here, repeated to fill three rows on a small category
+  const own = list.map((p) => ({ slug: p.slug, name: p.name, href: `${home}/produit/${p.slug}`, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h, bg: p.images[0].bg }));
+  const tiles: WallTile[] = own.length ? Array.from({ length: Math.max(own.length, 18) }, (_, i) => own[i % own.length]) : [];
   return (
     <div className="cat-page">
       {/* the category's place in the site and the pieces it lists, for search results (CON-206) */}
@@ -48,6 +53,9 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
           <Title as="h1" lines={[here ? here.name[lang] : t.shop.title]} eyebrow={here ? t.shop.title : "Interya"} tone="light" signature />
           <p className="lede">{here ? here.line[lang] : t.shop.lede}</p>
         </div>
+        {/* the opening the owner picks from (CON-369): marked before the first paint, drawn once live */}
+        <script dangerouslySetInnerHTML={{ __html: OPENING_SCRIPT }} />
+        <CatOpening tiles={tiles} lang={lang} />
       </header>
 
       <CatalogueBody
