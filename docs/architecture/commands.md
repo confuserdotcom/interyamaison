@@ -1,6 +1,6 @@
 # Admin commands
 
-An admin action is written once, as a **command** in `lib/admin/commands/`, and every caller runs that same code: the screens today, the admin assistant and the MCP server later (project "Admin assistant", CON-328). A screen's server action only reads its form, calls the command and turns the answer into its message.
+An admin action is written once, as a **command** in `lib/admin/commands/`, and every caller runs that same code: the screens today, the admin assistant and the MCP server later (project "Admin assistant", CON-328; decided in ADR 0030). A screen's server action only reads its form, calls the command and turns the answer into its message.
 
 ```
 screen form ──> server action (reads the form) ──┐
