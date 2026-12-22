@@ -229,6 +229,8 @@ jobs:
           # the admin shell at both sizes: nine places, folding, the rail, the phone's bar and drawer, theme,
           # search and Cmd+K. It ran only by hand and had a check gone wrong for days unseen (CON-362).
           npm run e2e:admin-nav
+          # the owner switches the home page's film and back, at both sizes (CON-424)
+          npm run e2e:hero-choice
           # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
           npm run e2e:history
       # the dashboard's tabs when one does not fit a screen (CON-322)

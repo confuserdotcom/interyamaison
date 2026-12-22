@@ -1,10 +1,10 @@
 import type { Locale } from "@/lib/site";
 
 /**
- * The home hero's film (CON-412): a mirror being made, looping with no jump. Version 7 (21 s), in a wide
- * cut (CON-423) and an upright one (CON-427). 3D renders the owner approved on 2026-12-22, made in Blender;
- * the files are cut from those masters, see docs/runbooks/assets.md.
+ * The home hero's films (CON-412): a mirror being made, looping with no jump. 3D renders the owner approved
+ * on 2026-12-22, made in Blender; the files are cut from those masters, see docs/runbooks/assets.md.
  * Files in public/hero, Vercel's static files, never Supabase storage (CON-259).
+ * The owner picks one of them in the admin, Réglages, "Page d'accueil" (CON-424, ADR 0037).
  *
  * The poster is the film's first frame: it is the page's main picture, and the film starts from it.
  * Two encodes of the same film: AV1 is lighter and cleaner, H.264 plays where AV1 does not (most Safari).
@@ -13,11 +13,32 @@ import type { Locale } from "@/lib/site";
  */
 export type HeroFilm = { poster: string; w: number; h: number; av1: string; h264: string; sun: [number, number] };
 
-export const HERO_FILM: { wide: HeroFilm; tall: HeroFilm } = {
-  wide: { poster: "/hero/film-v7-16x9.webp", w: 1920, h: 1080, av1: "/hero/film-v7-16x9-av1.mp4", h264: "/hero/film-v7-16x9-h264.mp4", sun: [2.5, 12.2] },
-  // its own render, framed for upright screens: the wide film cropped to a phone would show a quarter of each scene
-  tall: { poster: "/hero/film-v7-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-v7-9x16-av1.mp4", h264: "/hero/film-v7-9x16-h264.mp4", sun: [1.5, 16] },
-};
+// upright screens get their own render: the wide film cropped to a phone would show a quarter of each scene
+const V5_TALL: HeroFilm = { poster: "/hero/film-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-9x16-av1.mp4", h264: "/hero/film-9x16-h264.mp4", sun: [1.9, 4] };
+
+/** a wide and an upright cut; `ownTall` is false while the upright one is borrowed from another film */
+export type HeroFilmPair = { wide: HeroFilm; tall: HeroFilm; ownTall: boolean };
+
+/** every film prepared for the hero, newest first. The keys are stored in the database: never rename one. */
+export const HERO_FILMS = {
+  v7: {
+    wide: { poster: "/hero/film-v7-16x9.webp", w: 1920, h: 1080, av1: "/hero/film-v7-16x9-av1.mp4", h264: "/hero/film-v7-16x9-h264.mp4", sun: [2.5, 12.2] },
+    tall: { poster: "/hero/film-v7-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-v7-9x16-av1.mp4", h264: "/hero/film-v7-9x16-h264.mp4", sun: [1.5, 16] },
+    ownTall: true,
+  },
+  v5: {
+    wide: { poster: "/hero/film-16x9.webp", w: 1920, h: 1080, av1: "/hero/film-16x9-av1.mp4", h264: "/hero/film-16x9-h264.mp4", sun: [1.9, 4] },
+    tall: V5_TALL,
+    ownTall: true,
+  },
+} satisfies Record<string, HeroFilmPair>;
+
+export type HeroFilmId = keyof typeof HERO_FILMS;
+
+/** what the site plays until the owner picks, and whenever the choice cannot be read */
+export const DEFAULT_HERO_FILM: HeroFilmId = "v7";
+
+export const isHeroFilm = (id: unknown): id is HeroFilmId => typeof id === "string" && Object.hasOwn(HERO_FILMS, id);
 
 /** the most one file may weigh (heroFilm.test.ts): it loads after the page, but it is still the visitor's data */
 export const HERO_FILM_BUDGET = { av1: 2.2 * 1024 * 1024, h264: 3.6 * 1024 * 1024 };
