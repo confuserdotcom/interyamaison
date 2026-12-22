@@ -78,7 +78,7 @@ npm run imagegen -- cutout --in photo.jpg --mask mask.png --out product.png     
 2. **Where and how big**: the product's width, left edge and top edge, in pixels of the 912 × 1136 result. The width is the product's own: the empty border a cutout keeps is trimmed first, as the batch does (the node *Trim to the product*, from the Interya extension).
 3. **Run**. About 35 s. **Run** again for another version (the seed changes each time).
 
-The result pane shows what the model was given, what it drew, and the result with the product's own pixels put back, saved in `C:\ai\ComfyUI_windows_portable\ComfyUI\output\interya`. Same model, settings and instruction as the batch: on 21 December 2026 the same shot made from the page and from the batch differed inside the product by 1.9 of 255 (resizing), and the page took about 29 s. Two groups on the right, *Placing* and *FLUX 3 Klein*, are the machinery, folded: open a box to look inside.
+Left to right, one colour each: **1 · Your pictures** (blue), **2 · Where and how big** (yellow), **Automatic** (three folded boxes: cut out and place, FLUX, put the product's own pixels back; double-click one to see inside) and **3 · Result** (green): the picture, saved in `C:\ai\ComfyUI_windows_portable\ComfyUI\output\interya`, with what the model was given and what it drew below it. Each part has a note. Same model, settings and instruction as the batch: on 21 December 2026 the same shot made from the page and from the batch differed inside the product by 1.9 of 255 (resizing), and the page took about 29 s. The *Version (seed)* field on the FLUX box is what *Run* again changes.
 
 It opens only on an empty canvas or ComfyUI's own example: a workflow you have open stays open. It is saved by `npm run imagegen:ui` (with ComfyUI running), which also checks that the saved workflow runs exactly what the code builds. Run it again after a ComfyUI update. To start ComfyUI without opening the browser (for the batch only): `C:\ai\start-comfy.bat --disable-auto-launch`.
 
@@ -111,8 +111,8 @@ The shoot list is a JSON file kept on this laptop, never in the repo. Paths are 
 - **A room** is measured once on its photo. `widthCm` is how many centimetres of wall the photo's full width shows. Measure it on something of known size: a vanity is often 120 cm, a door leaf 80 cm. `hang` is where a piece's centre goes, as fractions of the photo (0.5, 0.3 = centred, a third from the top). Use rooms with a clear wall: real photos, the 3D room renders, or a room cleared first with `edit --prompt "Remove the mirror…"`.
 - **A shot** names the product and its size exactly as `catalogue/sizes.csv` has them (`size code` column), so a 60 cm mirror is 60 cm in every room. The batch checks every product, size, photo and room before the GPU starts.
 - `"lock": "edge"` keeps only the frame exact, for mirrors: the glass then reflects each room. The default, `"whole"`, keeps every pixel of the product. `"edge"` sets the frame's width as a share of the product's width (default 0.025, right for our LED mirrors' glass edge). Match the real frame: Sable's thin brass frame needs about 0.012. Too wide a band takes in a strip of glass, and the model draws a second frame inside the real one.
-- `"cut"` says how the product is cut out: `"auto"` (the background remover), `"outline"` (the remover, filled to the product's outline: organic mirrors, whose glass the remover sees through), or `"ellipse"`, `"capsule"`, `"rect"` for a photo cropped tightly to a product of that shape. Use a shape for every round, capsule or rectangular piece. The batch warns when a cutout covers under 10 % of its photo: look at it before trusting any picture made from it.
-- **Mirrors, measured on our first shoot:** LED mirrors (Lune, Capsule) work with `"lock": "edge"`, and the glass then reflects each room. A thin-framed mirror (Sable) does not: the models draw a second frame inside the real one. Lock it whole (`"cut": "outline"`, `"lock": "whole"`), which keeps the real reflection from its photo.
+- `"cut"` says how the product is cut out: `"auto"` (the background remover), `"outline"` (the remover, filled to the product's outline: organic mirrors, whose glass the remover sees through), `"ellipse"`, `"capsule"`, `"rect"` for a photo cropped tightly to a product of that shape, or `"frame"` for an organic mirror with a brass or gold frame on a plain wall (its outline is traced along the frame; no GPU). Use a shape for every round, capsule or rectangular piece. The batch warns when a cutout covers under 10 % of its photo: look at it before trusting any picture made from it.
+- **Mirrors, measured on our first shoot:** LED mirrors (Lune, Capsule) work with `"lock": "edge"`, and the glass then reflects each room. A thin-framed mirror (Sable) does not: the models draw a second frame inside the real one. Lock it whole (`"cut": "frame"`, `"lock": "whole"`), which keeps the real reflection from its photo. Until 21 December 2026 it was cut with `"outline"`, which joined the remover's gaps with straight lines: every Sable picture before then has its bottom-right corner cut off. Remake them.
 - The batch is **local only**: it never calls a cloud provider, whatever `.env.local` says.
 
 It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` (look before using) and `report.csv`. Nothing is uploaded. Kept pictures go through the catalogue's photo pipeline (`docs/catalogue/RENDERS.md`) with `source: "ai"`: the shop then labels them as illustrations in the gallery and as AI-generated in the footer, which FLUX's licence requires (reviewed, and marked as AI-made).
@@ -120,6 +120,21 @@ It writes `cutouts/` (check these first), `ready/` (drift under 0.12), `check/` 
 To judge a shoot, or two models on the same list, by eye: `npm run imagegen:review -- C:\ai\shoots\december flux qwen` opens a page with each shot side by side.
 
 Over HTTP, from scripts on this computer: `POST /v1/edit` and `POST /v1/place` with base64 pictures. The shapes are at the top of `scripts/imagegen/server.mjs`.
+
+## A wall seen at an angle
+
+More than one view per room: FLUX makes new angles of an empty room from one photo (`edit --ref room.png --prompt "The same room photographed from its left corner, at about 45 degrees to the main wall… nothing hangs on the walls"`, about 23 s). A product pasted flat on such a wall looks like a sticker, so it is bent onto the wall instead, still its own pixels.
+
+1. `npm run imagegen -- wall --room C:\ai\shoots\december\rooms\salon-45.png` opens a page beside the photo.
+2. Click the wall's four corners: top-left and top-right on the ceiling line, then bottom-right and bottom-left on the floor line (they snap straight below). A corner outside the photo: click where it would be, in the striped margin. Then click where the piece's centre goes.
+3. Type the left side's real height (floor to ceiling: about 260 cm) and the piece's size: the blue outline shows the piece at its real size. Too big or too small means the height is wrong.
+4. **Copy**, and paste the line into the shoot list's `rooms` (give it a name: `"salon-45": {…}`). It replaces `widthCm`; `hang` is then a share of the wall.
+
+In ComfyUI: the workflow **Interya - Place on an angled wall** (Workflows, on the left) takes the same line and the product's width in cm. Its node is checked against the batch each time `npm run imagegen:ui` runs.
+
+Measured on 21 December 2026, two FLUX rooms at about 45°, four products, four versions each: 10 of 16 ready (peony 4, Sable 3, Medina 3). The fourth, the round LED mirror, landed in `check/` 4 times out of 4 yet looked right by eye: its locked frame is a thin ring, and bent, a small difference along it reads as drift. Look at those rather than throwing them away. The ComfyUI workflow and the batch give the same product, within 1 of 255.
+
+The width is worked out from the height through the camera's field of view (65°: a phone's main camera and most renders). The limit: a flat photo has no side. Beyond about 35° a mirror's edge thickness is missing; those shots need a product photo taken at that angle.
 
 ## Settings (environment, or `.env.local`)
 
