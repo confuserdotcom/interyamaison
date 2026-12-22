@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Send, X } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";

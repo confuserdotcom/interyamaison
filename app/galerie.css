@@ -4,12 +4,13 @@
  */
 :root {
   /* « Plâtre et laiton » (CON-374): sampled from the atelier's own photos (lib/photos.ts), not a
-     "luxury" preset. The ground is Oujda plaster, the dark bands plaster in shade, the accent the
-     frames' brass, the glow the LED's real warm white. Names kept from the first palette, so no
-     component changed: --tadelakt is the light plaster, --cedar the dark. AA: lib/palette.test.ts. */
+     "luxury" preset. The ground is Oujda plaster, the dark bands walnut (the owner's pick on
+     2026-12-22: "I don't want gray"), the accent the frames' brass, the glow the LED's real warm
+     white. Names kept from the first palette, so no component changed: --tadelakt is the light
+     plaster, --cedar the dark. AA: lib/palette.test.ts. */
   --tadelakt: #eeebe6;
   --paper: #f8f6f2;
-  --cedar: #262421;
+  --cedar: #34241a;
   --zellige: #1f4a3f;
   --brass: #8d6c3b;
   --brass-light: #c4a26c;

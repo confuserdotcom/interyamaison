@@ -1,6 +1,6 @@
 "use client";
 import { Heart } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useFavs } from "./favStore";
 
 /** « Mes favoris » in the header, once there is one (CON-389): no empty icon for most visitors. The footer always links there. */

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import type { CSSProperties } from "react";
 import { Pic } from "@/components/site/Pic";
 import { arriveAttr } from "@/lib/arrivalPhoto";

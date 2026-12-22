@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { LegalLinks } from "@/components/Legal";
 import { whatsappLink, mailto } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";

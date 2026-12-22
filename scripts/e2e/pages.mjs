@@ -1,6 +1,6 @@
 // Opens every page of the sitemap in headless Chrome, the way a visitor would,
 // and checks the basics a person or a screen reader runs into first.
-// usage: node scripts/e2e/pages.mjs http://localhost:3112 [width] [height]
+// usage: [CPU=4] node scripts/e2e/pages.mjs http://localhost:3112 [width] [height]
 // Needs a running build. Chrome is found automatically, or set CHROME=/path.
 //
 // On every page: no script error, no sideways scrolling, exactly one h1, a
@@ -44,9 +44,10 @@ const audit = `(() => {
     noAlt: [...document.querySelectorAll("img:not([alt])")].map((i) => i.src.split("/").pop()).slice(0, 5),
     // CON-370: on a phone, a catalogue page shows a full row of pieces (photo, name, price) on its first screen
     fold: innerWidth <= 600 && document.querySelector(".cat-hero") && document.querySelector(".cgrid .pcard") && scrollY === 0 ? Math.round(document.querySelector(".cgrid .pcard").getBoundingClientRect().bottom - innerHeight) : null,
-    // CON-365: a card's photos sit on their colour while they load, and no loaded photo stays hidden
+    // CON-365: a card's photos sit on their colour while they load, and no loaded photo stays hidden;
+    // a hidden one says how it was loaded and where it sits, so a rare failure tells why (CON-403)
     noBg: [...document.querySelectorAll(".pcard-img .pic")].filter((x) => !x.style.backgroundColor).map((x) => x.querySelector("img")?.src.split("/").pop()).slice(0, 5),
-    stuck: [...document.querySelectorAll(".pic img:not([data-in])")].filter((i) => i.complete && i.naturalWidth > 0).map((i) => (i.currentSrc || i.src).split("/").pop()).slice(0, 5),
+    stuck: [...document.querySelectorAll(".pic img:not([data-in])")].filter((i) => i.complete && i.naturalWidth > 0).map((i) => (i.currentSrc || i.src).split("/").pop() + " (" + [i.currentSrc ? "" : "no currentSrc", i.loading, i.closest(".pcard-b") ? "hover photo" : "", Math.round(i.getBoundingClientRect().top) + "px from top"].filter(Boolean).join(", ") + ")").slice(0, 5),
     unnamedFields: [...document.querySelectorAll("input:not([type=hidden]),select,textarea")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     unnamedButtons: [...document.querySelectorAll("button,[role=button]")].filter((e) => visible(e) && !name(e)).map((e) => e.outerHTML.slice(0, 80)).slice(0, 5),
     // CON-372: the neon line is the page's signature, once at most; page and section titles are in sentence case
@@ -57,6 +58,8 @@ const audit = `(() => {
 })()`;
 
 const b = await open(+W, +H);
+// CPU=4 runs the pages on a CPU four times slower, as on a busy CI runner or a mid-range phone (CON-403)
+if (process.env.CPU) await b.send("Emulation.setCPUThrottlingRate", { rate: +process.env.CPU });
 const linked = new Set();
 const crossAnchors = new Set();
 for (const p of paths) {
