@@ -384,6 +384,22 @@ export const ARTICLES: HelpArticle[] = [
     words: "équipe team inviter invite rôle role accès access employé staff",
   },
   {
+    id: "film-accueil",
+    topic: "catalogue",
+    title: { fr: "Changer le film de la page d'accueil", en: "Change the home page's film" },
+    summary: { fr: "Choisir le film qui passe en haut du site.", en: "Choose the film that plays at the top of the site." },
+    steps: [
+      { fr: "«Réglages», «Page d'accueil». Chaque film se regarde avant de choisir.", en: "“Settings”, “Home page”. Watch each film before choosing.", href: "/admin/settings/home" },
+      { fr: "Cochez le film voulu, puis «Mettre ce film sur le site». Les visiteurs suivants le voient tout de suite.", en: "Tick the film you want, then “Put this film on the site”. The next visitors see it right away." },
+    ],
+    tips: [
+      { fr: "Un nouveau film se prépare d'abord : poids léger, première image, et textes lisibles par-dessus. Il apparaît ensuite dans cette liste.", en: "A new film is prepared first: light file, first picture, and words readable over it. It then appears in this list." },
+    ],
+    pages: ["/admin/settings/home"],
+    cap: "company.manage",
+    words: "vidéo video film hero accueil home page site changer change",
+  },
+  {
     id: "mot-de-passe",
     topic: "team",
     title: { fr: "Mot de passe oublié, téléphone perdu", en: "Forgot the password, lost the phone" },

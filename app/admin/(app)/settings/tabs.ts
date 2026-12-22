@@ -4,6 +4,7 @@ import type { Cap } from "@/lib/admin/permissions/matrix";
 /** each tab names the capabilities its page asks for, so a role only sees the tabs it can open */
 export const SETTINGS_TABS: { href: string; label: string; caps: Cap[] }[] = [
   { href: "/admin/settings", label: fr("L'atelier"), caps: ["automations", "users.manage", "company.manage"] },
+  { href: "/admin/settings/home", label: fr("Page d'accueil"), caps: ["company.manage"] },
   { href: "/admin/settings/users", label: fr("Équipe"), caps: ["users.manage"] },
   { href: "/admin/settings/billing", label: fr("Facturation"), caps: ["invoices.write"] },
   { href: "/admin/settings/automations", label: fr("Automatisations"), caps: ["automations"] },
