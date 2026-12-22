@@ -3,6 +3,7 @@ import { Title } from "@/components/site/Title";
 import { CardRow } from "./CardRow";
 import { pages } from "@/lib/pages";
 import type { OwnReviews } from "@/lib/publicReviews";
+import { reviewPhotoUrl } from "@/lib/reviewPhoto";
 import { GOOGLE, INSTAGRAM_HIGHLIGHT, MESSAGES, type Message, REVIEWS, type Said } from "@/lib/reviews";
 import type { Review as ShopReview } from "@/lib/shop/data";
 import { shopCopy } from "@/lib/shop/copy";
@@ -20,6 +21,8 @@ type Quote = {
   by: string[];
   stars?: number;
   reply?: string | null;
+  /** the client's own photo with their review, approved by the atelier (ADR 0035) */
+  photo?: { src: string; w: number; h: number; alt: string };
   /** the conversation around a message: what Interya asked and answered, the picture the client sent */
   chat?: Pick<Message, "asked" | "reply" | "photo">;
 };
@@ -39,9 +42,13 @@ export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopRev
   // two rows, not one (CON-404): reviews are a few lines, a client's message is a whole chat with
   // a photo, up to five times as tall. In one row the short cards left a wide empty band under them.
   const said: Quote[] = [
-    ...own.items.map((r) => ({
-      from: "own" as const, key: `own-${r.at}-${r.author}`, text: r.text, lang: r.lang, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.stars, reply: r.reply,
-    })),
+    ...own.items.map((r) => {
+      const src = reviewPhotoUrl(r.photo?.path);
+      return {
+        from: "own" as const, key: `own-${r.at}-${r.author}`, text: r.text, lang: r.lang, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.stars, reply: r.reply,
+        photo: src && r.photo ? { src, w: r.photo.w, h: r.photo.h, alt: h.ownPhoto(r.author) } : undefined,
+      };
+    }),
     ...reviews.map((r) => ({
       from: "shop" as const, key: `shop-${r.author}-${r.body.slice(0, 12)}`, text: r.body, by: [r.author, ...(r.city ? [r.city] : [])], stars: r.rating,
     })),
@@ -67,6 +74,7 @@ export function Reviews({ lang, reviews, own }: { lang: Locale; reviews: ShopRev
     <figure key={r.key} className="home-quote" data-quote={r.from}>
       <div>
         {ours(r.chat?.asked)}
+        {r.photo && <Pic className="chat-photo" src={r.photo.src} alt={r.photo.alt} w={r.photo.w} h={r.photo.h} sizes="260px" />}
         {r.chat?.photo && <Pic className="chat-photo" src={r.chat.photo.src} alt={r.chat.photo[lang]} w={r.chat.photo.w} h={r.chat.photo.h} sizes="260px" bg={r.chat.photo.bg} />}
         <blockquote lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined}>{r.text}</blockquote>
         {r.tr && <p className="home-quote-tr">{quote(r.tr.text)}<span>{r.tr.note}</span></p>}

@@ -35,6 +35,11 @@ type Deps = {
   atelier: { name: string; email: string; place?: string | null };
   /** phone alerts to the team (null without keys); resolves with how many devices got it */
   notify?: ((alert: Alert, p: PushPayload, user?: string) => Promise<{ sent: number }>) | null;
+  /**
+   * The review ask goes to real clients only when the owner said yes (REVIEW_ASK_SEND=on, ADR 0035).
+   * Off, its list is left alone: nothing claimed, and the admin shows it under "Avis à demander".
+   */
+  reviewAsk?: boolean;
 };
 
 /**
@@ -141,7 +146,7 @@ export async function runAutomations(d: Deps): Promise<Report> {
       wa: (q, url) => followUpWhatsApp({ lang: q.lang, client: q.client, atelier, number: q.number, url: url! }),
       template: (q) => TEMPLATES.quote_followup(q.client, q.number), on: (q) => ({ quote: q.subject }),
     });
-    await toClients("review_request", due.review_request ?? [], {
+    if (d.reviewAsk) await toClients("review_request", due.review_request ?? [], {
       link: (r) => ofQuote(r.quote), needsLink: true,
       mail: (r, url) => reviewMessage({ lang: r.lang, client: r.client, atelier, number: r.number, url: url! }),
       wa: (r, url) => reviewWhatsApp({ lang: r.lang, client: r.client, atelier, number: r.number, url: url! }),

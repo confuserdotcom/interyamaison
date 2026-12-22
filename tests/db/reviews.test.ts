@@ -77,8 +77,8 @@ describe("reviews", () => {
     expect((await anon().from("reviews").select("id")).error).toBeTruthy();
     // staff cannot decide
     expect(ok(await s.from("reviews").update({ status: "approved" }).eq("id", r.id).select("id"))).toEqual([]);
-    // nor can anyone change the words
-    expect((await m.from("reviews").update({ text: "autre" }).eq("id", r.id)).error).toBeTruthy();
+    // staff cannot change the words either (the manager may, below)
+    expect(ok(await s.from("reviews").update({ text: "autre" }).eq("id", r.id).select("id"))).toEqual([]);
     expect((await m.from("reviews").update({ status: "shown" }).eq("id", r.id)).error).toBeTruthy();
     const a = ok(await m.from("reviews").update({ status: "approved", reply: "  Merci Salma !  " }).eq("id", r.id).select("status, decided_at, reply, replied_at, updated_by").single());
     expect(a).toMatchObject({ status: "approved", reply: "Merci Salma !", updated_by: boss.id });
@@ -107,7 +107,7 @@ describe("reviews", () => {
     expect(pub.items.find((i) => i.text === "Publié, merci.")).toMatchObject({ author: "Salma", city: "Oujda" });
     expect(pub.count).toBeGreaterThanOrEqual(1);
     // no ids, no client, no order on the public side
-    expect(Object.keys(pub.items[0]).sort()).toEqual(["at", "author", "city", "lang", "reply", "stars", "text"]);
+    expect(Object.keys(pub.items[0]).sort()).toEqual(["at", "author", "city", "lang", "photo", "reply", "stars", "text"]);
   });
 
   test("the review request is due N days after delivery, once, and never after a review", async () => {
@@ -133,5 +133,94 @@ describe("reviews", () => {
     expect((await m.rpc("automation_due", { p_now: new Date().toISOString() })).error).toBeTruthy();
     expect((await anon().rpc("automation_due_core", { p_now: new Date().toISOString() })).error).toBeTruthy();
     expect((await anon().rpc("client_view_core", { p_token: ready.token })).error).toBeTruthy();
+  });
+  // ---- CON-387: a typo fixed by the atelier, the client's photo, a product's reviews, who to ask
+  test("the manager corrects a typo; the client's words are kept, and theirs again if they rewrite it", async () => {
+    const o = await order({}, 3);
+    ok(await write(o.token, 5, "Tres beau mirroir."));
+    const r = ok(await m.from("reviews").select("id").eq("order_id", o.id).single());
+    const fixed = ok(await m.from("reviews").update({ text: "  Très beau miroir.  " }).eq("id", r.id).select("text, client_text, status").single());
+    expect(fixed).toEqual({ text: "Très beau miroir.", client_text: "Tres beau mirroir.", status: "new" });
+    // a second correction keeps the first words, not the atelier's
+    ok(await m.from("reviews").update({ text: "Très beau miroir !" }).eq("id", r.id).select("id"));
+    expect(ok(await service().from("reviews").select("client_text").eq("id", r.id).single()).client_text).toBe("Tres beau mirroir.");
+    // an empty text is refused: hiding is how a review leaves the site
+    expect((await m.from("reviews").update({ text: "   " }).eq("id", r.id)).error?.message).toBe("empty_text");
+    // the client rewrites it while it waits: the words are theirs again
+    ok(await write(o.token, 4, "Mes propres mots."));
+    expect(ok(await service().from("reviews").select("text, client_text").eq("id", r.id).single())).toEqual({ text: "Mes propres mots.", client_text: null });
+    // every change is in the history
+    const log = ok(await service().from("activity").select("action").eq("table_name", "reviews").eq("row_id", r.id));
+    expect(log.length).toBeGreaterThanOrEqual(4);
+  });
+
+  test("a review's photo: set only by the server from a valid link while the review waits; private until approved", async () => {
+    const o = await order({}, 3);
+    const name = `${crypto.randomUUID()}.webp`, other = `${crypto.randomUUID()}.webp`;
+    const photo = (token: string, p: string | null, as = service()) => as.rpc("client_review_photo", { p_token: token, p_photo: p });
+    // no review yet
+    expect((await photo(o.token, name)).error?.message).toBe("no_review");
+    ok(await write(o.token, 5, "Avec une photo."));
+    // the browser cannot call it, a wrong link or a name that is not ours is refused
+    expect((await photo(o.token, name, anon())).error).toBeTruthy();
+    expect((await photo(o.token, name, m)).error).toBeTruthy();
+    expect((await photo("0".repeat(64), name)).error?.message).toBe("not_found");
+    expect((await photo(o.token, "../secret.webp")).error?.message).toBe("bad_photo");
+    expect(ok(await photo(o.token, name))).toBeNull();
+    // replacing gives back the old name, so the server deletes that file
+    expect(ok(await photo(o.token, other))).toBe(name);
+    // the manager reads it; a stranger reads no review at all, nor the private bucket
+    expect(ok(await m.from("reviews").select("photo").eq("order_id", o.id).single()).photo).toBe(other);
+    expect((await anon().from("reviews").select("photo")).error).toBeTruthy();
+    ok(await service().storage.from("review-photos").upload(other, new Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" }), { contentType: "image/webp" }));
+    expect((await anon().storage.from("review-photos").download(other)).error).toBeTruthy();
+    expect(ok(await anon().storage.from("review-photos").list())).toEqual([]);
+    expect((await m.storage.from("review-photos").download(other)).error).toBeTruthy();
+    // nobody but the server may set the public copy
+    expect((await m.from("reviews").update({ photo_public: other }).eq("order_id", o.id)).error).toBeTruthy();
+    // not on the site while it waits
+    const pub = ok(await anon().rpc("public_reviews")) as { items: { text: string; photo: unknown }[] };
+    expect(pub.items.map((i) => i.text)).not.toContain("Avec une photo.");
+    // approved, with its public copy: the site shows the copy's name only
+    ok(await m.from("reviews").update({ status: "approved" }).eq("order_id", o.id).select("id"));
+    const copy = `${crypto.randomUUID()}.webp`;
+    ok(await service().from("reviews").update({ photo_public: copy, photo_w: 1600, photo_h: 1200 }).eq("order_id", o.id).select("id"));
+    const shown = (ok(await anon().rpc("public_reviews")) as { items: { text: string; photo: unknown }[] }).items.find((i) => i.text === "Avec une photo.");
+    expect(shown?.photo).toEqual({ path: copy, w: 1600, h: 1200 });
+    expect(JSON.stringify(shown)).not.toContain(other);
+    // once decided, the client can no longer change the photo
+    expect((await photo(o.token, null)).error?.message).toBe("review_locked");
+    // leave the shared local site clean: no public copy pointing at a file that was never made
+    ok(await service().from("reviews").update({ status: "hidden", photo_public: null, photo_w: null, photo_h: null }).eq("order_id", o.id).select("id"));
+    await service().storage.from("review-photos").remove([other]);
+  });
+
+  test("a product's page shows that product's approved reviews only", async () => {
+    const slug = `miroir-test-${Math.floor(Math.random() * 1e6)}`;
+    const a = await order({}, 3), b = await order({}, 3), c = await order({}, 3);
+    for (const x of [a, b]) ok(await service().from("order_items").update({ design: { slug } }).eq("order_id", x.id).eq("kind", "item").select("id"));
+    ok(await write(a.token, 5, "Ce miroir-là."));
+    ok(await write(b.token, 2, "Pas encore lu."));
+    ok(await write(c.token, 4, "Un autre produit."));
+    for (const x of [a, c]) ok(await m.from("reviews").update({ status: "approved" }).eq("order_id", x.id).select("id"));
+    const got = ok(await anon().rpc("product_reviews", { p_slug: slug })) as { count: number; avg: number; items: { text: string }[] };
+    expect(got.count).toBe(1);
+    expect(Number(got.avg)).toBe(5);
+    expect(got.items.map((i) => i.text)).toEqual(["Ce miroir-là."]);
+    expect((ok(await anon().rpc("product_reviews", { p_slug: "x'; drop table reviews; --" })) as { count: number }).count).toBe(0);
+  });
+
+  test("the team sees who waits to be asked; a stranger does not", async () => {
+    const waiting = await order({}, 8), early = await order({}, 1), done = await order({}, 8), asked = await order({}, 8);
+    ok(await write(done.token, 5, "Déjà donné."));
+    ok(await service().from("order_events").insert({ order_id: asked.id, kind: "whatsapp", body: "Avis demandé sur WhatsApp" }).select("id"));
+    const list = ok(await s.rpc("review_asks")) as { number: string; asked: boolean }[];
+    const numbers = list.map((x) => x.number);
+    expect(numbers).toContain(waiting.number);
+    expect(numbers).not.toContain(early.number);
+    expect(numbers).not.toContain(done.number);
+    expect(list.find((x) => x.number === asked.number)?.asked).toBe(true);
+    expect(list.find((x) => x.number === waiting.number)?.asked).toBe(false);
+    expect((await anon().rpc("review_asks")).error).toBeTruthy();
   });
 });
