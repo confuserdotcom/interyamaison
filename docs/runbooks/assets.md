@@ -160,4 +160,4 @@ ffmpeg -i master.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-16x9.webp
 | `film-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 3.5 MB |
 | `film-16x9.webp` | the still; next/image makes the sizes sent | none | 71 KB |
 
-Only landscape screens get it, after the page has loaded. For the vertical film: add its three files, fill `tall` in `lib/heroFilm.ts` (with `sun`, the seconds when it is too bright for the words), give upright screens their shade in `components/home/home.css`, drop `.hero-glow`, and extend `scripts/e2e/hero-film.mjs`.
+Each screen gets the cut of its shape, after the page has loaded (`lib/heroFilm.ts`). When a film changes, set its `sun` there (the seconds when it is too bright for the words) and run `scripts/e2e/hero-film.mjs` at 1440×900, 390×844, 360×640 and 768×1024: it measures every word against the shade in `components/home/home.css`.
