@@ -7,7 +7,7 @@ import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { studioQuery } from "@/lib/shop/pricing";
 import { toGlb } from "./glb";
 import { arModel, linear } from "./mesh";
-import { AR_VERSION, NO_AR, arFile, arWay, fallbackOf, quickLookHref, sceneViewerIntent } from "./open";
+import { AR_VERSION, NO_AR, arFile, arWallOn, arWay, fallbackOf, quickLookHref, sceneViewerIntent } from "./open";
 import { toUsda, toUsdz } from "./usdz";
 
 const GALAXY_A = "Mozilla/5.0 (Linux; Android 14; SM-A256B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -15,6 +15,16 @@ const SAMSUNG_INTERNET = "Mozilla/5.0 (Linux; Android 13; SAMSUNG SM-A146B) Appl
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
 const QUEST = "Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/35.0 Chrome/128.0 VR Safari/537.36 Android";
+
+describe("arWallOn", () => {
+  it("is off unless the deployment says on, exactly", () => {
+    expect(arWallOn(undefined)).toBe(false);
+    expect(arWallOn("")).toBe(false);
+    expect(arWallOn("1")).toBe(false);
+    expect(arWallOn("off")).toBe(false);
+    expect(arWallOn("on")).toBe(true);
+  });
+});
 
 describe("arWay", () => {
   it("opens Scene Viewer on an Android phone, in Chrome or Samsung Internet", () => {

@@ -1,4 +1,4 @@
-// The mirror a phone opens in augmented reality (CON-386, ADR 0035): /ar/mirror.glb for Android's
+// The mirror a phone opens in augmented reality (CON-386, ADR 0036): /ar/mirror.glb for Android's
 // Scene Viewer, /ar/mirror.usdz for an iPhone's Quick Look, the mirror read from the studio's link
 // (lib/mirror.ts fromQuery, which clamps every value). Made on request, a few milliseconds, then
 // kept by the browser and Vercel's CDN for a year: the address names the whole mirror and

@@ -1,6 +1,6 @@
 // A mirror's solid parts as plain three.js geometry, with no React and no renderer, so the same
 // shapes can be written to a file: the GLB and USDZ a phone opens in augmented reality (CON-386,
-// ADR 0035). The studio's MirrorModel.tsx draws the same parts with its own lights, glow and
+// ADR 0036). The studio's MirrorModel.tsx draws the same parts with its own lights, glow and
 // reflections; the looks and measures both read are here, so the file and the studio never drift.
 import * as THREE from "three";
 import { bevelStrip } from "@/lib/bevel";

@@ -1,5 +1,5 @@
 // Writes a mirror's parts (lib/mirrorParts.ts) as one binary glTF, the file Android's Scene Viewer
-// opens (ADR 0035). Written by hand rather than with three's GLTFExporter: that one needs a
+// opens (ADR 0036). Written by hand rather than with three's GLTFExporter: that one needs a
 // browser (FileReader, a canvas for every texture), and this runs on the server. glTF 2.0:
 // https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
 import type { Part, Scan } from "@/lib/mirrorParts";

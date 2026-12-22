@@ -1,5 +1,12 @@
-// How a product page opens a mirror in augmented reality (CON-386, ADR 0035): which phone can,
+// How a product page opens a mirror in augmented reality (CON-386, ADR 0036): which phone can,
 // and the address that asks it to. Pure, so it is tested without a phone.
+
+/**
+ * The button ships off (CON-386): no phone in hand has yet confirmed the mirror's size and
+ * orientation on a wall. NEXT_PUBLIC_AR_WALL=on in Vercel, then a redeploy, turns it on, once the
+ * check in ADR 0036 has passed on a Galaxy A and an iPhone. The /ar/ files answer either way.
+ */
+export const arWallOn = (flag: string | undefined) => flag === "on";
 
 /** bump when lib/mirrorParts.ts or the writers change what a file holds: the files are cached for a year */
 export const AR_VERSION = "1";

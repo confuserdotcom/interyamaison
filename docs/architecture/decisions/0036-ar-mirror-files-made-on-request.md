@@ -1,4 +1,4 @@
-# 0035. "Voir sur mon mur": the AR mirror files are made on request from the studio's own geometry
+# 0036. "Voir sur mon mur": the AR mirror files are made on request from the studio's own geometry
 
 - Status: Accepted
 - Date: 2026-12-22
@@ -34,4 +34,20 @@ Option 3.
 - A file is 0.2 to 0.9 MB (GLB about 0.17 to 0.45 MB with scans; USDZ larger, as USDA is text) and takes a few milliseconds to make; after the first request the CDN answers.
 - No new dependency. `next.config.ts` traces the scans into the route.
 - What a file does not show: the back-lit LED's glow on the wall, steam, the pendulum swing, the studio's own light. The phone lights the mirror from the room it sees.
-- Real-device checks (Galaxy A with Scene Viewer, iPhone with Quick Look) cannot be done from a laptop: they are the first step after merge.
+- Real-device checks (Galaxy A with Scene Viewer, iPhone with Quick Look) cannot be done from a laptop. Until they pass, the button ships **off**.
+
+## Switching the button on
+
+The button shows only when the build has `NEXT_PUBLIC_AR_WALL=on` (`lib/ar/open.ts` `arWallOn`; anything else, or nothing, is off). The `/ar/` files answer either way, so the check below can be done on production or a preview before the flag is set.
+
+The check, on a Galaxy A (Chrome, then Samsung Internet) and on an iPhone (Safari):
+
+1. Open the file for the 80 × 80 cm round brass mirror directly:
+   - Android: `intent://arvr.google.com/scene-viewer/1.2?file=https%3A%2F%2F<host>%2Far%2Fmirror.glb%3Fs%3Dround%26w%3D80%26h%3D80%26f%3Dbrass%26v%3D1&mode=ar_preferred&resizable=false&enable_vertical_placement=true#Intent;scheme=https;package=com.google.ar.core;action=android.intent.action.VIEW;end;` (paste it in a page as a link, or set the flag on a preview and tap the button).
+   - iPhone: `https://<host>/ar/mirror.usdz?s=round&w=80&h=80&f=brass&v=1#allowsContentScaling=0`.
+2. Point the phone at a wall: the mirror must stick **flat on the wall**, face out, upright, not lying on it or behind it.
+3. Hold a tape measure against the wall next to it: the glass must be **80 cm across**, within 2 cm.
+4. Repeat with the oak organic mirror (`s=organic&w=80&h=120&f=oak`): the frame reads as wood, the glass reflects the room.
+5. Repeat with the floor mirror (`r=bedroom&s=wavy&w=70&h=170&m=floor&f=oak`, without `enable_vertical_placement` on Android): it stands on the floor, 170 cm tall, leaning back.
+
+If all pass on both phones: set `NEXT_PUBLIC_AR_WALL=on` in Vercel (production) and redeploy. If one fails: fix `lib/ar/`, bump `AR_VERSION`, check again.

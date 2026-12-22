@@ -3,10 +3,12 @@
 // an iPhone gets one that opens the USDZ in Quick Look; a phone Scene Viewer sent back is told
 // AR could not open. Each file the button asks for is fetched and must be a real model file.
 // Real AR cannot be checked here: that needs a Galaxy A and an iPhone in hand.
-// Usage: node scripts/e2e/ar-button.mjs http://localhost:3112 390 844
+// The button ships off (NEXT_PUBLIC_AR_WALL, ADR 0036): pass "off" for a build without the flag,
+// and the script checks no phone gets a button while the files still answer.
+// Usage: node scripts/e2e/ar-button.mjs http://localhost:3112 390 844 [on|off]
 import { open, sleep } from "./browser.mjs";
 
-const [base = "http://localhost:3112", w = "390", h = "844"] = process.argv.slice(2);
+const [base = "http://localhost:3112", w = "390", h = "844", state = "on"] = process.argv.slice(2);
 const SLUG = "miroir-organique-laiton";
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; SM-A256B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -20,6 +22,22 @@ async function file(url, type) {
   const bytes = new Uint8Array(await r.arrayBuffer());
   const magic = type === "glb" ? bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46 : bytes[0] === 0x50 && bytes[1] === 0x4b;
   return r.ok && magic && r.headers.get("cache-control")?.includes("immutable") ? bytes.length : 0;
+}
+
+if (state === "off") {
+  for (const lang of ["fr", "en"]) {
+    for (const [name, ua] of [["Android", ANDROID], ["iPhone", IPHONE]]) {
+      const b = await open(+w, +h);
+      await b.send("Emulation.setUserAgentOverride", { userAgent: ua });
+      if (name === "iPhone") await b.init("(()=>{const s=DOMTokenList.prototype.supports;DOMTokenList.prototype.supports=function(t){return t==='ar'||s.call(this,t)}})()");
+      await b.go(`${base}/${lang}/produit/${SLUG}${name === "Android" ? "#ar-indisponible" : ""}`);
+      check(await b.ev("document.querySelectorAll('.ar-open, .ar-failed').length === 0"), `${lang} ${name}, flag off: no AR button, no note`);
+      check(b.errors.length === 0, `${lang} ${name}, flag off: no console error ${b.errors.join(" | ")}`);
+      b.close();
+    }
+  }
+  check((await file("/ar/mirror.glb?s=round&w=60&h=60&f=oak&v=1", "glb")) > 0 && (await file("/ar/mirror.usdz?s=round&w=60&h=60&f=oak&v=1", "usdz")) > 0, "flag off: the files still answer");
+  process.exit(bad ? 1 : 0);
 }
 
 for (const lang of ["fr", "en"]) {

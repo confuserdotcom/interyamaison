@@ -1,5 +1,5 @@
 // Writes a mirror's parts (lib/mirrorParts.ts) as a USDZ, the file an iPhone's AR Quick Look opens
-// (ADR 0035). Written by hand rather than with three's USDZExporter: that one draws every texture
+// (ADR 0036). Written by hand rather than with three's USDZExporter: that one draws every texture
 // on a browser canvas, and this runs on the server. One USDA layer, the scans beside it, in an
 // uncompressed zip whose files each start on a 64-byte boundary, as USDZ requires:
 // https://openusd.org/release/spec_usdz.html

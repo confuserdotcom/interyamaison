@@ -1,13 +1,13 @@
 "use client";
 
-// "Voir sur mon mur" (CON-386, ADR 0035): the chosen mirror, at its real size, on the client's own
+// "Voir sur mon mur" (CON-386, ADR 0036): the chosen mirror, at its real size, on the client's own
 // wall, through the phone's camera. Android opens Google's Scene Viewer, an iPhone opens AR Quick
 // Look; both are part of the phone, so nothing loads here until the tap, and the file is made for
 // the size and finish chosen in the buy box. Anywhere else (a computer) there is no button at all.
 import { ScanEye } from "lucide-react";
 import { useEffect, useId, useSyncExternalStore } from "react";
 import { capture } from "@/lib/analytics/send";
-import { type ArWay, NO_AR, arFile, arWay, fallbackOf, quickLookHref, sceneViewerIntent } from "@/lib/ar/open";
+import { type ArWay, NO_AR, arFile, arWallOn, arWay, fallbackOf, quickLookHref, sceneViewerIntent } from "@/lib/ar/open";
 import type { Locale } from "@/lib/site";
 
 const WORDS = {
@@ -22,6 +22,9 @@ const WORDS = {
     failed: "Augmented reality could not open on this phone. The 3D studio shows the mirror in a room.",
   },
 } satisfies Record<Locale, Record<string, string>>;
+
+// read at build time: off unless the deployment says on (lib/ar/open.ts arWallOn)
+const ON = arWallOn(process.env.NEXT_PUBLIC_AR_WALL);
 
 const still = () => () => {};
 function readWay(): ArWay | "failed" {
@@ -40,11 +43,12 @@ export function ArButton({ studio, title, slug, lang }: Props) {
   useEffect(() => {
     // Scene Viewer sent the phone back here: it has no AR. The mark stays for the visit, so no
     // mirror page offers a button that would fail again; the address loses its hash.
-    if (location.hash !== `#${NO_AR}`) return;
+    if (!ON || location.hash !== `#${NO_AR}`) return;
     sessionStorage.setItem(NO_AR, "1");
     history.replaceState(history.state, "", location.href.split("#")[0]);
   }, []);
 
+  if (!ON) return null;
   if (way === "failed") return <p className="buy-note ar-failed" role="status">{t.failed}</p>;
   if (!way) return null;
 

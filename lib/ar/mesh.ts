@@ -1,5 +1,5 @@
 // What both AR files need from a part: plain triangles, its colours in linear light, and the
-// mirror set up as a phone places it (ADR 0035).
+// mirror set up as a phone places it (ADR 0036).
 import * as THREE from "three";
 import { LEAN, type MirrorSpec } from "@/lib/mirror";
 import { type Part, mirrorParts } from "@/lib/mirrorParts";
