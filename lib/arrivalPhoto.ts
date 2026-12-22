@@ -12,8 +12,11 @@ export type Arrival = { src: string; w: number; h: number; sizes: string };
 /** the catalogue's banner under "", each category's under its id */
 export type Covers = Record<string, Arrival>;
 
-/** the catalogue's and a category's banner: full width */
+/** a category's banner: full width */
 export const COVER_SIZES = "100vw";
+/** the catalogue's banner, the film's wide first frame: a phone's banner is about 300 px tall, so the
+ *  16:9 picture that covers it is drawn some 580 px wide, more than the screen */
+export const FILM_COVER_SIZES = "max(100vw, 580px)";
 /** the product gallery's main photo: half the page on a desktop, full width on a phone */
 export const GALLERY_SIZES = "(min-width:901px) 52vw, 100vw";
 

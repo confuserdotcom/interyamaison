@@ -1,9 +1,9 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { filmSrc, HERO_FILM, HERO_FILM_BUDGET, type HeroFilm, inSun } from "./heroFilm";
+import { filmSrc, HERO_FILM, HERO_FILM_BUDGET, inSun } from "./heroFilm";
 
-const films = Object.entries(HERO_FILM).filter((e): e is [string, HeroFilm] => e[1] !== null);
+const films = Object.entries(HERO_FILM);
 const size = (src: string) => statSync(join(process.cwd(), "public", src)).size;
 
 describe("the hero's film (CON-412)", () => {

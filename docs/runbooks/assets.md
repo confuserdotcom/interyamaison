@@ -146,12 +146,16 @@ The other opening the owner saw, a wall of real product photos drifting sideways
 
 ## The home hero's film (CON-412)
 
-A mirror being made, 25 s, a seamless loop, modelled and rendered in Blender and approved by the owner on 2026-12-22. The full HD master (14 MB) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-fullhd.mp4`, `hero-film/`). The site's copies are cut from the master:
+A mirror being made, 25 s, a seamless loop, modelled and rendered in Blender, in two cuts: wide (approved by the owner on 2026-12-22) and upright, for phones (CON-415). The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-fullhd.mp4`, `interya-hero-film-phone.mp4`, `hero-film/`). The site's copies are cut from the masters:
 
 ```sh
 ffmpeg -i master.mp4 -an -c:v libsvtav1 -preset 4 -crf 38 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-16x9-av1.mp4
 ffmpeg -i master.mp4 -an -vf scale=1600:900:flags=lanczos -c:v libx264 -preset veryslow -crf 27 -pix_fmt yuv420p -movflags +faststart public/hero/film-16x9-h264.mp4
 ffmpeg -i master.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-16x9.webp   # the still: the first frame, no other
+# the upright cut: lighter, for phones on mobile data
+ffmpeg -i phone.mp4 -an -c:v libsvtav1 -preset 4 -crf 42 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-9x16-av1.mp4
+ffmpeg -i phone.mp4 -an -vf scale=810:1440:flags=lanczos -c:v libx264 -preset veryslow -crf 28 -pix_fmt yuv420p -movflags +faststart public/hero/film-9x16-h264.mp4
+ffmpeg -i phone.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-9x16.webp
 ```
 
 | File | What | Budget | Now |
@@ -159,5 +163,8 @@ ffmpeg -i master.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-16x9.webp
 | `film-16x9-av1.mp4` | 1920×1080, for browsers sure they play AV1 | 2.2 MB | 1.9 MB |
 | `film-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 3.5 MB |
 | `film-16x9.webp` | the still; next/image makes the sizes sent | none | 71 KB |
+| `film-9x16-av1.mp4` | 1080×1920, for browsers sure they play AV1 | 2.2 MB | 1.8 MB |
+| `film-9x16-h264.mp4` | 810×1440, for the others | 3.6 MB | 2.7 MB |
+| `film-9x16.webp` | the still, upright | none | 96 KB |
 
-Only landscape screens get it, after the page has loaded. For the vertical film: add its three files, fill `tall` in `lib/heroFilm.ts` (with `sun`, the seconds when it is too bright for the words), give upright screens their shade in `components/home/home.css`, drop `.hero-glow`, and extend `scripts/e2e/hero-film.mjs`.
+Each screen gets the cut of its shape, after the page has loaded (`lib/heroFilm.ts`). When a film changes, set its `sun` there (the seconds when it is too bright for the words) and run `scripts/e2e/hero-film.mjs` at 1440×900, 390×844, 360×640 and 768×1024: it measures every word against the shade in `components/home/home.css`.
