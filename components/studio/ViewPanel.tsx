@@ -8,11 +8,12 @@ import { PL } from "./studioCopy";
 import type { StudioState } from "./useStudioState";
 
 /** what sits on the 3D view itself: the hint, the way back from the close-up, the quick toggles */
-export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
+export function ViewPanel({ lang, st, moving, onDone }: { lang: Locale; st: StudioState; moving: boolean; onDone: () => void }) {
   const s = dicts[lang].studio;
   const p = PL[lang].pos;
   const q = PL[lang].quick;
-  const { close, setClose, piece, view, show, spec, people, lookThrough, undo, redo, canUndo, canRedo, box, resetPlace, atHome } = st;
+  const h = PL[lang].hand;
+  const { close, setClose, piece, view, show, people, wallItems, lookThrough, undo, redo, canUndo, canRedo, box, resetPlace, atHome } = st;
   // away from the room: the finish close-up, or someone's own eyes
   const away = close || people.eye;
   return (
@@ -37,7 +38,16 @@ export function ViewPanel({ lang, st }: { lang: Locale; st: StudioState }) {
       </div>
       {/* the tip and the quick controls share the bottom row, so they never cover each other (CON-323) */}
       <div className="studio-foot">
-        {!away && !piece && <p className="studio-hint" aria-hidden="true">{spec.mount === "wall" ? s.hintWall : s.hint}</p>}
+        {moving ? (
+          <div className="studio-moving">
+            <p>{h.moving}</p>
+            <button type="button" onClick={onDone} data-move-done>{h.done}</button>
+          </div>
+        ) : !away && (
+          <p className="studio-hint" aria-hidden="true">
+            {box || wallItems.length > 1 ? <><span className="t-mouse">{h.mouse}</span><span className="t-touch">{h.touch}</span></> : h.look}
+          </p>
+        )}
         <div className="studio-quick">
           {/* the time of day: the sun through the window, then the lamps and the LEDs */}
           <label className="chip chip-select">

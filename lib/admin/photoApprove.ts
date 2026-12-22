@@ -23,6 +23,8 @@ export function isOwnPhotoUrl(url: string, supabaseUrl: string | undefined, slug
 /**
  * A proposed picture as a catalogue image (ADR 0013): what it shows, where it comes from, and an
  * alt text that names the choices it shows and, for an AI picture or a render, says it is an illustration.
+ * An AI picture's alt names AI as well (CON-416): the gallery caption says it for the whole set, the
+ * alt says which picture, and a screen reader hears it on the picture itself, in the lightbox too.
  */
 export function approvedImage(
   p: Product, url: string, w: number, h: number, shot: string,
@@ -39,7 +41,9 @@ export function approvedImage(
     src: url, w, h, shot, ...(Object.keys(shows).length ? { shows } : {}), source,
     ...(meta.sha256 ? { sha256: meta.sha256 } : {}), ...(meta.bytes ? { bytes: meta.bytes } : {}),
     ...(meta.bg && BG.test(meta.bg) ? { bg: meta.bg } : {}),
-    alt: { fr: alt("fr", "visuel d’illustration"), en: alt("en", "illustration") },
+    alt: source === "ai"
+      ? { fr: alt("fr", "illustration générée par IA"), en: alt("en", "AI-generated illustration") }
+      : { fr: alt("fr", "visuel d’illustration"), en: alt("en", "illustration") },
   };
 }
 

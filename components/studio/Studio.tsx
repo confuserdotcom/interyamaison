@@ -22,11 +22,14 @@ import { ViewPanel } from "./ViewPanel";
 import { OrderPanel } from "./OrderPanel";
 import { WallPieces } from "./WallPieces";
 import { type SheetSize, SheetHandle } from "./SheetHandle";
+import { type MenuItem, StudioMenu } from "./StudioMenu";
+import type { Hand } from "./hand";
+import { itemName } from "@/lib/design/words";
 import { ModelIcon, PositionIcon, ViewIcon, WallIcon } from "./icons";
 import type { Capture } from "./exportImage";
 import { fieldStats } from "./fieldStats";
 import { until } from "@/lib/until";
-import { type Box, type Guide, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
+import { type Box, type Guide, align, furnitureOf, guides as wallGuides, nudge, pieceSize, setBox, snap, wallOf } from "@/lib/placement";
 import "./studio.css";
 
 /** the width where the panel becomes a bottom sheet; galerie.css uses the same */
@@ -92,9 +95,38 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     setPlace(b.x, b.y);
   };
 
+  // the hand on the view (./hand.tsx): a tap picks the piece up, and only then does a drag move it
+  const [pickedUp, setPickedUp] = useState(false);
+  // up close, or through someone's eyes, the camera is held: nothing to move there
+  const away = close || st.people.eye;
+  const moving = pickedUp && !!box && !away;
+  // the tip over a phone's view goes with the first touch: it has been read, and the view is small
+  const [used, setUsed] = useState(false);
+  const [menu, setMenu] = useState<{ on: "piece" | "room"; x: number; y: number } | null>(null);
+  const hand: Hand = {
+    moving,
+    onTap: (t) => {
+      if (away) return;
+      if (t === "held") { if (box) setPickedUp(true); return; }
+      const paper = st.wallItems[t]?.piece.kind === "wallpaper";
+      // wallpaper is all the bare wall there is: a tap on it beside the piece being moved puts that piece down
+      if (paper && moving) { setPickedUp(false); return; }
+      st.select(t);
+      setPickedUp(!paper);
+    },
+    onAway: () => setPickedUp(false),
+    onMenu: (t, x, y) => {
+      if (away) return;
+      if (typeof t === "number") st.select(t);
+      setMenu({ on: t === "room" ? "room" : "piece", x, y });
+    },
+  };
+
   // the keyboard: with the 3D view focused, arrows move the piece 1 cm, 10 with Shift
   const onKey = (e: globalThis.KeyboardEvent) => {
-    if (!box || e.target !== e.currentTarget) return;
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Escape") { setPickedUp(false); return; }
+    if (!box) return;
     const step = e.shiftKey ? 10 : 1;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
     if (!move) return;
@@ -106,13 +138,28 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   // drops a key pressed in the same moment. The DOM listener always gets it.
   const viewRef = useRef<HTMLDivElement>(null);
   const keyRef = useRef(onKey);
-  useLayoutEffect(() => { keyRef.current = onKey; });
+  const menuRef = useRef(hand.onMenu);
+  useLayoutEffect(() => { keyRef.current = onKey; menuRef.current = hand.onMenu; });
   useEffect(() => {
     const el = viewRef.current;
     if (!el) return;
     const on = (e: globalThis.KeyboardEvent) => keyRef.current(e);
+    // the keyboard's menu key (or Shift + F10) asks for the menu of the piece in hand, in the middle of the view
+    const menuKey = (e: MouseEvent) => {
+      if (e.target !== el) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      menuRef.current("held", r.left + r.width / 2, r.top + r.height / 3);
+    };
+    const touched = (e: PointerEvent) => { if (e.target instanceof HTMLCanvasElement) setUsed(true); };
     el.addEventListener("keydown", on);
-    return () => el.removeEventListener("keydown", on);
+    el.addEventListener("contextmenu", menuKey);
+    el.addEventListener("pointerdown", touched);
+    return () => {
+      el.removeEventListener("keydown", on);
+      el.removeEventListener("contextmenu", menuKey);
+      el.removeEventListener("pointerdown", touched);
+    };
   }, []);
 
   // Ctrl/Cmd + Z undoes, with Shift (or Ctrl + Y) redoes; a text field keeps its own undo
@@ -153,18 +200,19 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   const loading = useRef(false);
   useEffect(() => { loading.current = refining; }, [refining]);
 
-  const scene = awake && (
+  const sceneWith = (h: Hand) => awake && (
     <Scene
       spec={spec} view={view} piece={piece} pieceImage={pieceImage}
       onPlace={placeMirror} close={close && !piece} onCapture={onCapture}
       place={place} onPlacePiece={placePiece} guides={shown} aim={st.aim} focus={box} rot={st.rot}
       people={st.people}
       onRefine={setRefining}
-      others={st.otherViews} onPick={st.select}
+      others={st.otherViews} hand={h}
       label={piece ? s.view3dPiece(s.rooms[spec.room], sc.types[kind]) : s.view3d(s.rooms[spec.room], shapeName(dicts[lang], spec.shape), isRound(spec.shape) ? s.diameter(spec.width) : s.size(spec.width, spec.height))}
       fallback={<FlatView spec={spec} piece={piece} box={box} rot={st.rot} others={st.otherBoxes} note={s.noWebgl} />} retry={pl.pos.retry}
     />
   );
+  const scene = sceneWith(hand);
   // While the photo is made (a few seconds) the 3D view stays on the design it was asked for: the same
   // element, so React leaves it alone. What is changed meanwhile shows as soon as the photo is done.
   const [held, setHeld] = useState<ReactNode>(null);
@@ -172,9 +220,39 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
     // a click before the room's furniture has come waits for it, or the picture shows the simple
     // stand-ins; but not for ever, as on a slow line or with a missing file it may never come (CON-247)
     await until(() => !loading.current, FURNITURE_WAIT_MS);
-    setHeld(scene);
+    // (without the outline of a piece being moved: it is no part of the picture)
+    setHeld(sceneWith({ ...hand, moving: false }));
     try { return await shoot(o); } finally { setHeld(null); }
   });
+
+  /** opens a step of the panel from the view's menu, scrolled to where it starts */
+  const openTab = (id: "piece" | "wall") => {
+    setTab(id);
+    setPickedUp(false);
+    if (sheet === "peek") setSheet("half");
+    // once the step is on the page
+    requestAnimationFrame(() => {
+      const button = document.getElementById(`tab-${id}`);
+      button?.closest(".tabs")?.scrollIntoView({ block: "start", behavior: "instant" });
+      button?.focus({ preventScroll: true });
+    });
+  };
+  const m = pl.hand.menu;
+  const inHand = st.wallItems[st.activeAt];
+  // short on purpose: what a visitor does most, each with its place in the panel too
+  const menuItems: MenuItem[] = menu?.on === "piece" ? [
+    ...(box && !moving ? [{ id: "move", label: m.move, onPick: () => setPickedUp(true) }] : []),
+    { id: "settings", label: m.settings, onPick: () => openTab("piece") },
+    ...(box ? [
+      { id: "centre", label: m.centre, onPick: () => moveTo(align(box, "centre", furnitureOf(spec.room, wallOf(spec)), wallOf(spec))) },
+      { id: "fit", label: pl.cam.views.fit, onPick: () => st.look("fit") },
+    ] : []),
+    ...(st.wallItems.length > 1 ? [{ id: "remove", label: m.remove, apart: true, onPick: () => { setPickedUp(false); st.remove(st.activeAt); } }] : []),
+  ] : [
+    { id: "reset", label: pl.cam.views.reset, onPick: () => st.look("reset") },
+    { id: "wall", label: m.wall, onPick: () => openTab("wall") },
+    ...(box ? [{ id: "dims", label: view.dims ? m.dimsOff : m.dimsOn, onPick: () => st.show({ dims: !view.dims }) }] : []),
+  ];
 
   const phone = usePhone();
   const shownTab = box || tab !== "position" ? tab : "piece";
@@ -200,13 +278,19 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
   return (
     <div className="studio" data-sheet={sheet}>
       <div
-        className="studio-view" data-lenis-prevent ref={viewRef}
+        className="studio-view" data-lenis-prevent ref={viewRef} data-moving={moving || undefined} data-used={used || undefined}
         tabIndex={box ? 0 : undefined} aria-label={box ? pl.pos.view : undefined}
       >
         {held ?? scene}
         {/* for the eyes only: the room is already described in text, and its furniture changes nothing in the order */}
         {awake && refining && <p className="studio-refine" aria-hidden="true">{s.refining}</p>}
-        <ViewPanel lang={lang} st={st} />
+        <ViewPanel lang={lang} st={st} moving={moving} onDone={() => setPickedUp(false)} />
+        {menu && (
+          <StudioMenu
+            x={menu.x} y={menu.y} title={menu.on === "piece" ? itemName(inHand, lang) : m.room} items={menuItems}
+            onClose={(refocus) => { setMenu(null); if (refocus) viewRef.current?.focus({ preventScroll: true }); }}
+          />
+        )}
         {box && <p className="sr-only" aria-live="polite" data-where>{pl.pos.say(Math.round(box.x), Math.round(box.y))}</p>}
       </div>
 
@@ -223,6 +307,8 @@ export function Studio({ lang, rates = DEFAULT_RATES, depositPct = 0.3, whatsapp
           onPick={(t) => {
             setTab(t);
             if (t !== "piece") setClose(false);
+            // the position step is about moving the piece: it is picked up at once, and put down on leaving
+            setPickedUp(t === "position");
             // the view tab holds the people in front of the mirror: opening it shows them in the room
             if (t === "view" && !piece) st.show({ figure: true });
             if (sheet === "peek") setSheet("half");
