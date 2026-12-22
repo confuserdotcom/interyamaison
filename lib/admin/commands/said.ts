@@ -25,3 +25,7 @@ export function refusedBy(e: { message?: string; code?: string; details?: string
   const r = said((t) => refusal(e, formatMAD, e?.details, t));
   return r.text === RETRY ? { ok: false, failed: r.text } : { ok: false, invalid: r.text, vars: r.vars };
 }
+
+/** `invalid` naming the one field to correct, with the same message on the field */
+export const invalidField = (field: string, message: string): { ok: false; invalid: string; fields: Record<string, string> } =>
+  ({ ok: false, invalid: message, fields: { [field]: message } });

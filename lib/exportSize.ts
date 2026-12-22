@@ -13,6 +13,22 @@ export const EXPORT_MAX = 3000;
 export const EXPORT_MIN = 800;
 /** frames averaged, each nudged by a fraction of a pixel, for smooth edges */
 export const JITTER_FRAMES = 8;
+/**
+ * ms the averaged frames may take together. On a graphics card all eight fit with room to spare.
+ * Where 3D is drawn in software one frame at export size takes about 5 s, and eight held the page
+ * for 43 s (CON-307): there the picture keeps its size and gets one frame, so its edges are a
+ * little less smooth, and the file lands in seconds.
+ */
+export const EXPORT_BUDGET_MS = 4000;
+
+/**
+ * Whether to draw one more averaged frame, after `done` frames took `elapsedMs` in all: only if
+ * another one, at the average time so far, still ends within the budget. The first is always drawn.
+ */
+export function anotherFrame(done: number, elapsedMs: number, max = JITTER_FRAMES, budgetMs = EXPORT_BUDGET_MS): boolean {
+  if (done >= max) return false;
+  return elapsedMs + elapsedMs / done <= budgetMs;
+}
 
 /**
  * Width and height in px for a view of `w` x `h` CSS px, on a card whose

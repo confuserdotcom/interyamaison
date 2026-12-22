@@ -252,7 +252,7 @@ export function OrderPanel({ lang, st, rates, depositPct, whatsapp, products, sh
         <div className="studio-actions">
           <Btn variant="secondary" onClick={() => addToOrder(false)}>{sc.add}</Btn>
           {whatsapp && <Btn variant="text" onClick={openWhatsApp}>{sc.whatsapp}</Btn>}
-          {!asking && req.state.phase !== "sent" && <Btn variant="text" onClick={() => setAsking(true)}>{many ? pl.many.quote : t.config.cta}</Btn>}
+          {!asking && req.state.phase !== "sent" && <Btn variant="text" className="quote-open" onClick={() => setAsking(true)}>{many ? pl.many.quote : t.config.cta}</Btn>}
         </div>
 
         {req.state.phase === "sent" ? (

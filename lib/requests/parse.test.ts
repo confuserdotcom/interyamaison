@@ -94,6 +94,11 @@ describe("the pro form", () => {
   const F = "0b8f2c1e-3a4d-4e5f-8a9b-0c1d2e3f4a5b";
   const pro = { ...base, source: "pro", brief: { business: "hotel", company: " Riad Nour ", pieces: "12", deadline: "quarter", budget: "unknown" } };
 
+  test("a dental practice or clinic is a business the form knows (CON-120)", () => {
+    const r = parseRequest({ ...pro, brief: { ...pro.brief, business: "clinic" } });
+    expect(r.ok && "value" in r && r.value).toMatchObject({ brief: { business: "clinic" } });
+  });
+
   test("a brief comes out clean, with its files", () => {
     const r = parseRequest({ ...pro, files: [{ path: `req/${F}/0.dxf`, name: "C:\\plans\\salle.dxf" }, { path: `req/${F}/0.dxf`, name: "again" }] });
     expect(r.ok && "value" in r && r.value).toMatchObject({

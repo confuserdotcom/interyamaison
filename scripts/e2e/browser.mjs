@@ -6,9 +6,10 @@ import { join } from "node:path";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Chrome on a Mac, or on a Linux CI runner; CHROME=/path overrides both */
+/** Chrome on a Mac, a Windows machine or a Linux CI runner; CHROME=/path overrides them */
 export const CHROME = process.env.CHROME ?? [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "/usr/bin/google-chrome",
   "/usr/bin/google-chrome-stable",
   "/usr/bin/chromium",
@@ -43,13 +44,14 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => process.exit(1));
   let stderr = "";
   chrome.stderr.on("data", (d) => { stderr = (stderr + d).slice(-2000); });
+  // Chrome picks a free port itself and writes it in the profile. A port picked at random here could be
+  // one a browser of the same test already held: the new browser then reached the first one's page and
+  // took it to another address, and the test failed on a button that "was not there" (CON-360).
+  const devtoolsPort = () => { try { return Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]) || 0; } catch { return 0; } };
   // a cold start on a CI runner can take well over 10 s; wait for a page target, not just the port
-  // Chrome picks a free port and writes it in the profile. A random one of 400 could be the port of a
-  // browser the same test already had open (code-reset opens two): this Chrome then failed to listen,
-  // and the test drove the other one, signed in as someone else (CON-281)
-  let page, port;
+  let page, port = 0;
   for (let i = 0; i < 120 && !page; i++) {
-    try { port ??= Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]) || undefined; } catch { /* not written yet */ }
+    port ||= devtoolsPort();
     if (port) try { page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((x) => x.type === "page"); } catch { /* not up yet */ }
     if (!page) await sleep(250);
   }
@@ -85,6 +87,9 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   }
   // a DOM node can't be returned by value: ask for !!el, never el (it would come back undefined)
   const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true }))?.result?.value;
+  // where the page is, for a "not found" error: "no field input[name=email]" alone hid for days that the
+  // page was /admin, a signed-in page another browser had reached on a shared port (CON-360, CON-399)
+  const at = async () => ` (the page is at ${(await ev("location.pathname + location.search").catch(() => null)) ?? "an unknown address"})`;
   return {
     send, ev, errors,
     /** call cb with the params of every DevTools event named method */
@@ -134,7 +139,7 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       // a page that is still loading gets 5 s to show the element
       let box = await find();
       for (let t = 0; !box && t < 5000; t += 250) { await sleep(250); box = await find(); }
-      if (!box) throw new Error(`no element ${selector}`);
+      if (!box) throw new Error(`no element ${selector}${await at()}`);
       // while a new page fades in (300 ms, longer on a slow runner) the transition lies over it and a click
       // lands on <html>: wait for the fade, as a person does, and only for that. Anything else that covers
       // the element is clicked as before, so a test still fails on it.
@@ -172,8 +177,7 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
       let found = await focus();
       // 15 s: the sign-in page took more than 5 on a busy runner
       for (let t = 0; !found && t < 15000; t += 250) { await sleep(250); found = await focus(); }
-      // say which page it was: a field gone because the page itself went away reads differently (CON-281)
-      if (!found) throw new Error(`no field ${selector} on ${await ev("location.pathname + location.search")}`);
+      if (!found) throw new Error(`no field ${selector}${await at()}`);
       if (clear) for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Backspace", code: "Backspace", windowsVirtualKeyCode: 8 });
       await send("Input.insertText", { text });
     },

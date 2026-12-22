@@ -1,6 +1,10 @@
 "use server";
 import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { execute } from "@/lib/admin/commands/execute";
+import { showOrderPhoto } from "@/lib/admin/commands/orders/workshop";
+import { screenMessage } from "@/lib/admin/commands/screen";
 import { requireCan } from "@/lib/auth/session";
 import { formatMAD } from "@/lib/money";
 import { photoPath } from "@/lib/production/photos";
@@ -18,6 +22,11 @@ async function order(id: unknown) {
   const { data } = await sb.from("orders").select("id, number, status").eq("id", id).maybeSingle();
   return data ? { sb, o: data } : null;
 }
+
+/*
+ * Adding a photo takes a file, so it stays a screen action, like the catalogue's uploadProductPhoto:
+ * the assistant does not upload files. Showing or hiding one runs orders.show_photo.
+ */
 
 /** step 1: a one-time upload link for a new photo of this order */
 export async function startPhoto(orderId: string): Promise<{ error?: string; url?: string; path?: string }> {
@@ -44,13 +53,9 @@ export async function savePhoto(orderId: string, path: string, step: string | nu
   return {};
 }
 
-/** hide a photo from the client's link, or show it again */
+/** hide a photo from the client's link, or show it again (orders.show_photo) */
 export async function showPhoto(photoId: string, shown: boolean, number: string): Promise<{ error?: string }> {
   await requireCan("production.work");
-  if (typeof photoId !== "string" || !UUID.test(photoId) || typeof shown !== "boolean") return { error: fr("Cette photo n'existe plus.") };
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("show_order_photo", { p_photo: photoId, p_shown: shown });
-  if (error) return { error: refusal(error, formatMAD) };
-  if (/^C-\d{4}-\d{4,}$/.test(number)) revalidatePath(`/admin/orders/${number}`);
-  return {};
+  const o = await execute(showOrderPhoto, { photo: photoId, shown, number: /^C-\d{4}-\d{4,}$/.test(number) ? number : undefined }, await commandCtx());
+  return o.ok ? {} : { error: screenMessage(o, fr("Cette photo n'existe plus.")) };
 }

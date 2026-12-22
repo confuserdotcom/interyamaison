@@ -127,7 +127,11 @@ const visit = async (path) => {
   if (w < 640) {
     const bar = await b.ev(`(()=>{const seen=(s)=>!!document.querySelector(s)?.checkVisibility();const a=document.querySelector('[data-record-actions],[data-sticky-action],.savebar');const r=a?.getBoundingClientRect();
       return {tabs:seen('[data-nav="bar"]'),low:!!r&&r.left===0&&Math.round(r.width)===innerWidth&&Math.round(r.bottom)===innerHeight}})()`);
-    if (ONE_BAR.test(path)) check(!bar.tabs && bar.low, `${path} (${lang}): one bar at the bottom, the record's`);
+    // the product editor shows its bar only when there is something to save, to fix, or a new product:
+    // a clean product rightly has none, so which product comes first must not decide the check (CON-349)
+    const quiet = ONE_BAR.test(path) && path.startsWith("/produits/") && !(await b.ev("!!document.querySelector('[data-product-save]')"));
+    if (quiet) check(!bar.low, `${path} (${lang}): nothing to save, so no bar at the bottom`);
+    else if (ONE_BAR.test(path)) check(!bar.tabs && bar.low, `${path} (${lang}): one bar at the bottom, the record's`);
     else if (path === "") check(bar.tabs && !bar.low, `/ (${lang}): one bar at the bottom, the tabs`);
     const small = await b.ev(SMALL);
     check(small.length === 0, `${path || "/"} at ${w}×${h} (${lang}): every target is 44 px or more${small.length ? "\n      " + small.join("\n      ") : ""}`);

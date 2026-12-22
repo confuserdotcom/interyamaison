@@ -45,7 +45,7 @@ function memoryDb(due = DUE()) {
 }
 const deps = (db: AutomationDb, sender = fakeSender()) => ({
   db, sender, now: new Date("2026-11-23T09:30:00Z"), atelier: { name: "Interya", email: "atelier@example.com" },
-  admin: "https://interya.ma", track: (t: string) => `https://interya.ma/suivi/${t}`,
+  admin: "https://interya.ma", track: (t: string) => `https://interya.ma/suivi/${t}`, reviewAsk: true,
 });
 
 describe("runAutomations", () => {
@@ -62,6 +62,19 @@ describe("runAutomations", () => {
     expect(wa[0].template).toEqual({ name: "quote_followup", params: ["Omar", "V-2026-0006"] });
     expect(r.quote_followup).toEqual({ due: 2, sent: 2, failed: 0 });
     expect(sender.sent.filter((m) => m.to === "sara@example.com")).toHaveLength(1);
+  });
+
+  test("the review ask stays off until the owner switches it on: nothing sent, nothing claimed (ADR 0035)", async () => {
+    const db = memoryDb(), sender = fakeSender();
+    const wa: unknown[] = [];
+    db.token = async () => "a".repeat(64);
+    db.whatsapp = async (p) => { wa.push(p); return true; };
+    const r = await runAutomations({ ...deps(db, sender), reviewAsk: undefined });
+    expect(r.review_request).toBeUndefined();
+    expect(sender.sent.some((m) => m.to === "hind@example.com")).toBe(false);
+    expect([...db.ledger.keys()].some((k) => k.startsWith("review_request:"))).toBe(false);
+    // the other client messages are not touched by this switch
+    expect(r.quote_followup?.sent).toBeGreaterThan(0);
   });
 
   test("a phone-only client outside the window is given back, not counted as a failure", async () => {

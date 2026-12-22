@@ -1,6 +1,6 @@
 # Metrics
 
-Numbers we have measured, and numbers we still need. A target is only set once there is a measured baseline. The dated reports with their method are in `../perf/`.
+Numbers we have measured, and numbers we still need. A target is only set once there is a measured baseline. The dated reports with their method are in `../perf/`. Photo resizing on first ask (300 to 400 ms extra, measured) and the warm-up that removes it: `../perf/2026-12-21-con-379.md`.
 
 ## Measured
 
@@ -80,6 +80,8 @@ Times are the green jobs of the last 50 finished runs. The re-run figure leaves 
 | Studio: frames per second per device tier | Smoothness on phones | `studio_perf` event, `fps` and `slow` by `start_tier` |
 | Studio: how often it falls back to the flat view | WebGL failures in the field | `studio_perf` event, share with `flat = true`, split by `flat_reason` |
 | Studio to cart, studio to request | Does the studio sell? | PostHog events |
+| Favourites saved, removed, list opened | Do visitors come back to a short list? (CON-389) | PostHog `favourite_add`, `favourite_remove` (slug), `favourites_open` (count) |
+| Catalogue to product, product to "order now", WhatsApp taps, one-page visits | Does the shop's design sell? (redesign proof) | PostHog `$pageview`, `buy_now`, `add_to_cart`, `whatsapp_click`; `scripts/quality/proof-numbers.mjs`, `redesign-proof.md` (CON-376) |
 | Request to first reply time | Atelier speed | From the `requests` table |
 | Quote to accepted | Commercial health | From `quotes` |
 | Order to delivered | Production speed | From `orders` and `deliveries` |

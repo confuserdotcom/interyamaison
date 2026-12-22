@@ -24,6 +24,17 @@ import { createQuote } from "./quotes/createQuote";
 import { acceptQuote, declineQuote, reviseQuote } from "./quotes/decideQuote";
 import { saveQuoteDraft } from "./quotes/saveQuoteDraft";
 import { emailQuote, markQuoteSent } from "./quotes/sendQuote";
+import { addOrderNote, cancelOrder, changeOrderPrice, logOrderReply, moveOrderStep, setOrderDue } from "./orders/order";
+import { cancelPayLink, courierPaid, createPayLink, recordPayment, voidPayment } from "./orders/payments";
+import { publishGalleryPhoto, setGalleryOk, unpublishGalleryPhoto } from "./orders/gallery";
+import { cancelInvoice, emailInvoice, issueInvoice } from "./orders/invoices";
+import { planDeliveries } from "./orders/planDeliveries";
+import { setItemSteps, showOrderPhoto, tickStep } from "./orders/workshop";
+import { openCase, saveCase } from "./aftersales/cases";
+import { markReminderSent } from "./reminders/markReminderSent";
+import { decideReview } from "./reviews/reviews";
+import { convertShopOrder, decideReceipt, recordShopPayment, saveShopOrder } from "./shop/orders";
+import { saveVisit, stepVisit } from "./visits/visits";
 import type { AnyCommand } from "./types";
 
 /**
@@ -40,6 +51,12 @@ export const COMMANDS: readonly AnyCommand[] = [
   markLead,
   createQuote, saveQuoteDraft, markQuoteSent, emailQuote, acceptQuote, declineQuote, reviseQuote,
   saveClient, setClientBlocked,
+  moveOrderStep, setOrderDue, changeOrderPrice, cancelOrder, logOrderReply, addOrderNote,
+  recordPayment, courierPaid, voidPayment, createPayLink, cancelPayLink,
+  tickStep, setItemSteps, showOrderPhoto, setGalleryOk, publishGalleryPhoto, unpublishGalleryPhoto, planDeliveries,
+  issueInvoice, cancelInvoice, emailInvoice,
+  saveShopOrder, convertShopOrder, recordShopPayment, decideReceipt,
+  saveVisit, stepVisit, decideReview, markReminderSent, openCase, saveCase,
 ];
 
 export const commandNamed = (name: string): AnyCommand | undefined => COMMANDS.find((c) => c.name === name);

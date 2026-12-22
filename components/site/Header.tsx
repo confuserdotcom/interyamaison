@@ -1,6 +1,7 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { CartLink } from "@/components/shop/CartLink";
+import { FavLink } from "@/components/shop/FavLink";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { shopCopy } from "@/lib/shop/copy";
@@ -40,6 +41,7 @@ export async function Header({ lang, path = "", tone = "plain" }: { lang: Locale
         </nav>
         <div className="site-header-end">
           <LangSwitch lang={lang} label={t.footer.lang} path={path} />
+          <FavLink href={`${home}/favoris`} label={shopCopy[lang].fav.title} />
           <CartLink href={`${home}/panier`} label={c.cart} />
           <MobileMenu items={items} lang={lang} path={path} langLabel={t.footer.lang} openLabel="Menu" whatsapp={wa} />
         </div>

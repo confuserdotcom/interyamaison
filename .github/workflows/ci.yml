@@ -51,8 +51,20 @@ jobs:
           for i in $(seq 1 30); do curl -sf $U/fr >/dev/null && break; sleep 1; done
           node scripts/e2e/lanes.mjs \
             "node scripts/e2e/pages.mjs $U 1440 900
-             node scripts/e2e/studio-phone.mjs $U" \
+             node scripts/e2e/studio-phone.mjs $U
+             node scripts/e2e/favourites.mjs $U 390 844 fr
+             node scripts/e2e/favourites.mjs $U 1440 900 en
+             node scripts/e2e/openings.mjs $U 390 844 fr
+             node scripts/e2e/openings.mjs $U 1440 900 en
+             node scripts/e2e/prefetch.mjs $U 390 844
+             node scripts/e2e/prefetch.mjs $U 1440 900" \
             "node scripts/e2e/seo.mjs $U
+             node scripts/e2e/catalogue-filters.mjs $U 1440 900
+             node scripts/e2e/catalogue-filters.mjs $U 390 844
+             node scripts/e2e/early-photo.mjs $U 390 844
+             node scripts/e2e/early-photo.mjs $U 1440 900
+             node scripts/e2e/slow-arrival.mjs $U 390 844
+             node scripts/e2e/slow-arrival.mjs $U 1440 900
              node scripts/e2e/keyboard.mjs $U 390 844
              node scripts/e2e/keyboard.mjs $U 1440 900
              node scripts/e2e/screen-reader.mjs $U 390 844
@@ -60,6 +72,8 @@ jobs:
             "node scripts/e2e/pages.mjs $U 390 844
              node scripts/e2e/neon-letters.mjs
              node scripts/neon-metrics.mjs --check
+             node scripts/e2e/hero-film.mjs $U 1440 900 fr
+             node scripts/e2e/hero-film.mjs $U 390 844 en
              node scripts/e2e/studio-link.mjs $U 390 844
              node scripts/e2e/studio-link.mjs $U 1440 900
              node scripts/e2e/studio-comeback.mjs $U 390 844
@@ -136,6 +150,8 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon"
             echo "SUPABASE_SERVICE_ROLE_KEY=$service"
             echo "SITE_URL=http://localhost:3112"
+            # links the app makes (client follow-up, payment) must open this build, not the live site (CON-358)
+            echo "NEXT_PUBLIC_SITE_URL=http://localhost:3112"
             # made-up CMI keys and CMI's test gateway, so the card Pay button is drawn and pressed
             # (CON-213). Not a secret: the e2e stops the post in the page, nothing reaches CMI.
             echo "CMI_CLIENT_ID=600000000"
@@ -164,6 +180,8 @@ jobs:
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
           npm run e2e:checkout
+          # Back and Forward come from the browser's memory on every public page (CON-380)
+          npm run e2e:bfcache
       - name: Price, quote, request, web-to-atelier and payment checks
         if: matrix.part == 'quotes'
         run: |

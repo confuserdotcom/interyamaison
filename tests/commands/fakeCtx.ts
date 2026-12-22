@@ -2,7 +2,7 @@ import type { Ctx } from "@/lib/admin/commands/types";
 import type { Role } from "@/lib/admin/permissions/matrix";
 
 /** what one awaited query answers, in the order the command awaits them */
-export type Answer = { data?: unknown; error?: { message: string; code?: string } | null };
+export type Answer = { data?: unknown; error?: { message: string; code?: string; details?: string } | null };
 
 /**
  * A command context with no database: each `sb.from(...)` or `sb.rpc(...)` chain records its calls and, when awaited,
@@ -42,7 +42,7 @@ export function fakeCtx(opts: { role?: Role | null; aal2?: boolean; answers?: An
     staff: role ? { id: "00000000-0000-4000-8000-000000000001", role } : null,
     aal: opts.aal2 === false ? { current: "aal1", next: "aal2" } : { current: "aal2", next: "aal2" },
     sb: { from, rpc, storage } as unknown as Ctx["sb"],
-    refresh: { tag: (n) => refreshed.push(`tag:${n}`), path: (p) => refreshed.push(`path:${p}`) },
+    refresh: { tag: (n) => refreshed.push(`tag:${n}`), path: (p, type) => refreshed.push(type ? `path:${p}:${type}` : `path:${p}`) },
     after: (work) => { deferred.push(work); },
   };
   const later = async () => { for (const w of deferred.splice(0)) await w(); };

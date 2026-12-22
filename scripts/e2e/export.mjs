@@ -82,6 +82,9 @@ const name = await landed([]);
 check(name === "interya-arch-80x160.jpg", `a JPEG named after the mirror lands (${name}, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 // the many-light photo (CON-245), or, on a machine too slow for it (a CI runner draws without a graphics card), the plain export
 const made = await b.ev(`window.__studioPhoto ?? null`);
+// the plain export averages as many frames as fit in about 4 s: all eight on a graphics card, fewer
+// where 3D is drawn in software, so the file lands in seconds there too (CON-307)
+if (made?.failed) console.log(`(plain export: frames ${JSON.stringify(await b.ev("window.__studioFrames ?? null"))}, ms ${JSON.stringify(await b.ev("window.__studioExportMs ?? null"))})`);
 check(!!made && (made.samples >= 48 || /too slow/.test(made.failed)), `the photo was made, or given up only for being too slow (${JSON.stringify(made)})`);
 if (name) {
   const file = join(dir, name), p = probe(file);

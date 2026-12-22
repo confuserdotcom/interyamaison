@@ -5,7 +5,10 @@ import { Shell, isLocale } from "@/components/shop/Shell";
 import { seoMeta } from "@/lib/seo";
 import { pageSeo } from "@/lib/seoCopy";
 
-type Props = { params: Promise<{ lang: string }>; searchParams: Promise<{ room?: string; budget?: string }> };
+type Props = { params: Promise<{ lang: string }> };
+
+// built once and refreshed in the background like the product pages; the filters are applied in the browser (CON-356)
+export const revalidate = 600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
@@ -13,13 +16,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return seoMeta({ lang: l, path: "/catalogue", ...pageSeo.catalogue[l] });
 }
 
-export default async function Page({ params, searchParams }: Props) {
+export default async function Page({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const { room, budget } = await searchParams;
   return (
     <Shell lang={lang} path="/catalogue">
-      <Catalogue lang={lang} cat={null} room={room} budget={budget} />
+      <Catalogue lang={lang} cat={null} />
     </Shell>
   );
 }

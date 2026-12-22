@@ -16,8 +16,20 @@ export async function takeRate(key: string, max: number): Promise<boolean> {
   return data === true;
 }
 
-/** the checkout's and the forms' limits; the error is "rate_limited" over the limit, anything else is a failed check */
-export async function checkFormRate(fn: "order_rate" | "lead_rate", ipHash: string | undefined): Promise<{ message?: string } | null> {
-  const { error } = await supabaseService().rpc(fn, { p_ip_hash: ipHash });
+/**
+ * The checkout's and the forms' limits; the error is "rate_limited" over the limit, anything else is a failed check.
+ * `device` is the hashed browser key (CON-394). Until the live database has the two-argument functions
+ * (migration 20261231000051), PostgREST answers PGRST202 "function not found": then we ask again
+ * with the address only, so a deploy before the migration never refuses every order.
+ */
+export async function checkFormRate(
+  fn: "order_rate" | "lead_rate", ipHash: string | undefined, device?: string,
+): Promise<{ message?: string } | null> {
+  const sb = supabaseService();
+  const { error } = await sb.rpc(fn, { p_ip_hash: ipHash, p_device: device });
+  if (error && device && (error as { code?: string }).code === "PGRST202") {
+    console.warn(`[${fn}] no p_device argument on this database yet, counting by address only`);
+    return (await sb.rpc(fn, { p_ip_hash: ipHash })).error;
+  }
   return error;
 }

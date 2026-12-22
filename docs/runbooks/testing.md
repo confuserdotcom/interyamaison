@@ -53,17 +53,25 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `node scripts/e2e/seo.mjs http://localhost:3112` | Titles, descriptions, sitemap, language links |
 | `node scripts/e2e/pages.mjs http://localhost:3112 1440 900` | Every sitemap page loads with no error (also run at `390 844`) |
 | `node scripts/e2e/studio-comeback.mjs http://localhost:3112 390 844` | The studio gives back the last design after browsing and coming back with nothing in the address; a link to a design wins; "Repartir de zéro" forgets it (CON-125) |
+| `node scripts/e2e/openings.mjs http://localhost:3112 390 844 fr` | The catalogue's opening (CON-368, CON-369): the film's first frame is the main photo (the LCP), the video fades in after load, never under reduced motion or Save-Data, and pauses off screen; category pages show no film; the old `?opening=` links show the same film; the title stays on top. Also at `1440 900 en`; both run in CI |
+| `node scripts/e2e/next-slot.mjs http://localhost:3112 390 844` | The next free atelier slot (CON-388): set in Réglages boutique, shown under the lead time on a made-to-order product page and at checkout in fr and en; "Cette semaine", "Ne rien afficher", and a slot not updated for 14 days shown as hidden. Needs `npm run db:seed-users`; also at `1440 900`. `SHOTS_DIR=<folder>` keeps screenshots |
+| `node scripts/e2e/slot-suggestion.mjs http://localhost:3112 390 844` | The suggested next free slot (CON-409): Réglages boutique says "Suggéré : semaine du …" from the board's "À lancer" and "En fabrication" orders, the week matches the rule worked out again from the database, nothing reaches the site before "Utiliser cette semaine", then the product page shows it; fr and en. Reads the board, writes no order; the shop settings are put back. Needs `npm run db:seed-users`; also at `1440 900`. `SHOTS_DIR=<folder>` keeps screenshots |
+| `node scripts/e2e/favourites.mjs http://localhost:3112 390 844 fr` | Favourites and « Vus récemment » kept on the phone (CON-389): save, reload, list at today's price (never a price planted in storage), a piece no longer sold, remove, recently seen; 44 px hearts that work by keyboard. Also at `1440 900 en`; both run in CI |
+| `node scripts/e2e/reply-promise.mjs http://localhost:3112 390 844 fr` | The WhatsApp reply promise under the order button (CON-390): with the browser clock set to moments in Oujda (open, the midday break, Thursday night before the closed Friday) the line says what `lib/shop/replyPromise.ts` promises, describes the WhatsApp link, comes from the server empty and shifts nothing; with no atelier clip filmed, no clips slot. Also at `1440 900 en`; pass a folder as 5th argument for screenshots |
 | `node scripts/e2e/keyboard.mjs http://localhost:3112 390 844` | Everything can be reached and used with the keyboard |
 | `node scripts/e2e/studio-link.mjs http://localhost:3112 390 844` | A studio link opens the same piece |
 | `node scripts/e2e/frame-outline.mjs http://localhost:3112 390 844` | A frame with its own shape, and its extras (open on spacers, raised glass, double line): picked, kept in the link, taken away again (also at `1440 900`) |
 | `node scripts/e2e/studio-perf.mjs http://localhost:3112 390 844` | The studio's field numbers: one `studio_perf` event per visit, nothing personal in it, and the studio still works without WebGL |
 | `node scripts/e2e/screen-reader.mjs http://localhost:3112 390 844` | Names and roles a screen reader needs |
 | `npm run e2e:shop` | Cart and checkout |
+| `npm run e2e:bfcache` | Back and Forward come from the browser's memory (bfcache) on the public pages, at 390 and 1440 (CON-380); fails only on a reason the page causes (an `unload` handler, `no-store`) |
 | `npm run e2e:seo-copy` | What buyers and answer engines read (CON-283): category, product, create and photo pages have titles of 45–60 characters and descriptions of 120–155, the essentials text with the from price, questions that open by keyboard and match the FAQPage data, 44 px questions on phone, no sideways scroll |
 | `npm run e2e:catalogue-down` | Cart and checkout when the catalogue cannot be read (CON-279): lines kept, no price, nothing marked gone, "try again" and WhatsApp. Needs its own build against a database that does not answer: `rm -rf .next` first (a cached catalogue hides the failure), then `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x npm run build` and `npx next start -p 3112` with the same two variables |
+| `node scripts/e2e/drills.mjs <base> db-down\|photos-down\|ai-down [shots]` | Failure drills at 390 (CON-385, `load.md` section 2): what a visitor sees when the database, the photo optimizer (402) or the AI provider fails. Each needs its own build; the script's header gives the commands. `photos-down` fails until CON-395 |
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
+| `npm run e2e:prefetch` | Prefetch fits the connection (CON-378): under Save-Data, 3g or a weak 4G no link prefetches for being on screen; a touch, hover or keyboard focus prefetches that one page and the tap opens it; a good connection and a browser without `navigator.connection` (iPhone) prefetch as before. Runs in CI |
 | `npm run e2e:top` | A link opens the next page at its top, Back returns to where you were, catalogue filters keep their place (CON-289) |
 | `npm run e2e:glow` | A back-lit mirror's light on the wall fades out with no visible edge (needs ffmpeg, CON-288) |
 | `npm run e2e:buying` | Typing a quantity, taking a line out and undoing it, own dimensions into the 3D studio, payment at the showroom for Oujda only, the two sides of the contact page (CON-290 to CON-295) |
@@ -73,6 +81,9 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:enter-request` | A request written down for a client who phones or walks in (CON-313): from the Inbox's "Nouvelle demande", empty fields refused, a new card, the request opened with its channel and sizes, the same number on the same card (needs the database) |
 | `npm run e2e:custom` | Made-to-measure request from the studio |
 | `npm run e2e:motion` | Animations respect "reduce motion" |
+| `npm run e2e:hero-film` | The home hero's film (CON-412): the still is its first frame and the only picture downloaded; one film, after load, playing, waiting while the page covers it, paused by its 44 px button; every word over it readable at every second of the film; no film under reduced motion or Save-Data; upright screens keep the photo. `SHOTS_DIR=<folder>` keeps a picture per second. In CI |
+| `npm run e2e:early-photo` | The next page's photo starts downloading on touch, an 80 ms mouse rest or keyboard focus (CON-366): one preload per card, none twice, none under Save-Data or on 2G (with Next's prefetch blocked); then, with it on, the product page shows the photo fetched ahead and no photo downloads twice. In CI |
+| `npm run e2e:slow-arrival` | A tap before the catalogue could be prefetched, on a 1.2 s line (CON-398, ADR 0033): the page stays, a hairline shows after 150 ms, then the catalogue arrives whole, never a blank page or loading shapes. In CI |
 | `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
@@ -93,7 +104,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:design-quote` | A price asked for a wall made in the studio: the request shows it as it was sent, lists the design's versions, and a quote starts with one line per piece |
 | `npm run e2e:design` | "Save and share" in the studio: the private link opens, in a new browser, the same address, summary and price; a change offers "Save again"; an unknown link is a 404 |
 | `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
-| `npm run e2e:clientlink` | The client's follow-up page |
+| `npm run e2e:clientlink` | The client's follow-up page. Build with `NEXT_PUBLIC_SITE_URL=http://localhost:3112`: the link takes its address from the build, and without it the link opens the live site (the script then stops and says so) |
 | `npm run e2e:production` | Workshop steps and the production board |
 | `npm run e2e:production-view` | The workshop list as a view (CON-173): filter, group, reload, old `?col=` links, moving one on from the list |
 | `npm run e2e:deliveries` | Trips, signature, delivery note |
@@ -106,6 +117,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:quotes-view` | The Quotes list (CON-174): one section per state with its count and total, filters, sort, reload, a client's own quotes, old links; desk in French, phone in English |
 | `npm run e2e:pro` | Professional clients |
 | `npm run e2e:aftersales` | After-sales cases |
+| `npm run e2e:notification-sound` | A phone alert that arrives while the admin is open plays the soft "notification" sound once (a real push delivered to the service worker through DevTools); a page opened later stays silent; "Sons : Coupés" silences it (CON-350) |
 | `npm run e2e:nav-prefs` | Each person's sidebar (CON-91): hide, reorder, kept after a reload, "Rétablir" |
 | `npm run e2e:record-layout` | The record page of the admin kit (CON-182) at `/admin/preview/record`, both sizes, fr and en: Tab order, the facts rail staying in view, save and undo, a click right after an undo, refusal, offline. Start the server with `ADMIN_PREVIEW=1`, or the page is a 404 |
 | `npm run e2e:rowclick` | Admin tables (CON-132): clicking a plain cell of a row opens the record; the tick box keeps its own click. Both sizes. Signs in as the dev root twice, and leaves 30 s between the two runs so the second two-step code is a fresh window |
@@ -165,6 +177,7 @@ metrics line per page. The redesign spec uses it for before and after.
 - **Vitest:** it prints "expected … received …" and the test's name. Read the test first: it says what should happen.
 - **e2e:** the script prints the step that failed and the page address. Most also save screenshots into `shots/` (not in git). Open the page yourself at that size to see it.
 - **"connect ECONNREFUSED 127.0.0.1:3112":** the build is not running. Start it (see above).
+- **"Chrome not found":** the tests look in the usual places on a Mac, Windows and Linux. Elsewhere, set `CHROME=/path/to/chrome`.
 - **Database tests fail on login or "rate limit":** run `npm run db:seed-users`, which also clears the shared rate limit.
 - **Budget fails:** a room set got too heavy. See `assets.md`.
 
@@ -179,3 +192,18 @@ process.exit(done() ? 1 : 0);
 ```
 
 A bare `done();` prints "N FAILED" but exits 0, so CI stays green on a failure. An open websocket or timer can also keep the script running after its last check. `lib/e2e/exitRule.test.ts` runs inside `npm run check` and fails if any script forgets this (CON-59).
+
+## How a page arrives (the arrival film)
+
+`scripts/perf/arrival.mjs` clicks into a page the way a visitor does, films it, and prints when each part became final: the fade, the main photo, the first row of product photos, the title and its label, layout shift, and the number of visual steps. The routes are atelier → catalogue, home → a category, and a card → its product. Each runs at 1440 and 390, as is and with a 4× slower CPU on 4G. Frames and a contact sheet (needs ffmpeg) go to `scripts/perf/out/arrival/`.
+
+```sh
+node scripts/perf/arrival.mjs                                        # against a build on :3112
+node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app  # the live site
+node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue
+node scripts/perf/arrival.mjs --routes far --intent touch            # the last card, a touch held 90 ms first (hover: a mouse resting 250 ms)
+```
+
+`--intent` replays what comes before a visitor's click, so the early photo fetch (CON-366) has its head start; times then count from the touch or hover. The `far` route clicks the last card right after scrolling to it, before Next has prefetched its page.
+
+Compare against the baseline in `docs/perf/2026-12-21-arrival-baseline.md`. The times are for before/after comparisons: headless Chrome paints on the CPU, so a real phone is the acceptance check (CON-363).

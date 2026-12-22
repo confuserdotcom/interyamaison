@@ -1,10 +1,11 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pic } from "@/components/site/Pic";
 import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
 import { productWords } from "@/lib/shop/copy/product";
+import { GALLERY_SIZES } from "@/lib/arrivalPhoto";
 import { PLACEHOLDER, galleryFor, isIllustration, keepView } from "@/lib/shop/images";
 import type { Configuration } from "@/lib/shop/rules";
 import type { Locale } from "@/lib/site";
@@ -43,7 +44,7 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   const target = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const n = images.length;
-  const sizes = "(min-width:901px) 52vw, 100vw";
+  const sizes = GALLERY_SIZES;
   // AI pictures and renders are labelled as illustrations (decision 14A, ADR 0013)
   const illustrative = images.some(isIllustration);
 

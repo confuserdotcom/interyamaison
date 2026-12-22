@@ -1,7 +1,7 @@
 import type { Locale } from "./site";
 
 /** The content pages, by their address. The same address serves every language. */
-export const pageIds = ["atelier", "sur-mesure", "professionnels", "showroom", "faq", "livraison", "entretien", "contact"] as const;
+export const pageIds = ["atelier", "sur-mesure", "professionnels", "cliniques", "showroom", "faq", "livraison", "entretien", "contact"] as const;
 export type PageId = (typeof pageIds)[number];
 
 type Item = { t: string; d: string };
@@ -49,7 +49,12 @@ const fr = {
     messagesH: "Et dans nos messages",
     messagesBy: "Une cliente, message partagé sur Instagram",
     messagesAll: "Voir les messages sur Instagram",
-    reviewsList: "Avis et messages de clients",
+    reviewsList: "Avis de clients",
+    messagesList: "Messages de clients",
+    messagesPrev: "Messages précédents",
+    messagesNext: "Messages suivants",
+    messagesPause: "Arrêter le défilement des messages",
+    messagesPlay: "Reprendre le défilement des messages",
     reviewsPrev: "Avis précédents",
     reviewsNext: "Avis suivants",
     reviewsPause: "Arrêter le défilement des avis",
@@ -60,6 +65,7 @@ const fr = {
     ownH: "Après la livraison",
     ownSub: (r: string, n: number) => `${r} sur 5, ${n} avis laissé${n > 1 ? "s" : ""} par nos clients sur leur page de suivi`,
     ownReply: "Réponse de l’atelier",
+    ownPhoto: (who: string) => `La pièce chez ${who}, photo envoyée avec son avis`,
     prosH: "Vous aménagez un lieu ?",
     prosSub: "Hôtels, cafés, salons de coiffure, cabinets, bureaux : des séries identiques, des formes à votre image, posées sur place.",
     prosCta: "L’offre professionnels",
@@ -146,6 +152,27 @@ const fr = {
       ask: "Demander un devis projet",
       subject: "Projet professionnel",
       body: "Type d’établissement :\nVille :\nNombre de pièces :\nDélai souhaité :\n",
+      clinics: "Cabinet dentaire, institut de beauté ? Voir l’offre cliniques",
+    },
+    cliniques: {
+      title: "Cliniques et instituts",
+      h1: "Pour les cabinets dentaires et les instituts de beauté",
+      lede: "Un miroir éclairé à chaque poste, un mur d’accueil, une enseigne : l’atelier fabrique en série, à vos mesures, et vient poser en dehors de vos consultations.",
+      forH: "Pour qui",
+      for: [
+        { t: "Cabinets dentaires", d: "Salles de soins, sanitaires, accueil et enseigne lumineuse." },
+        { t: "Instituts de beauté et spas", d: "Postes de maquillage et de soin éclairés, ambiance au néon." },
+        { t: "Centres d’esthétique et de dermatologie", d: "Grands miroirs pour montrer le résultat sous une lumière franche." },
+        { t: "Salles d’attente", d: "Art mural, panneaux décoratifs et néons, pour une attente plus calme." },
+      ] as Item[],
+      whyH: "Ce qui compte dans un cabinet",
+      why: [
+        { t: "Une lumière qui ne trompe pas", d: "LED intégrée, en blanc neutre ou chaud, pour voir les teintes telles qu’elles sont." },
+        { t: "L’option anti-buée", d: "Près d’un lavabo ou d’une douche, le miroir reste clair." },
+        { t: "Le même miroir à chaque poste", d: "La découpe à la machine donne la même forme, pièce après pièce." },
+        { t: "La pose sans fermer", d: "Prise de mesures sur place, puis pose aux heures qui vous arrangent." },
+      ] as Item[],
+      ask: "Demander un devis pour votre cabinet",
     },
     showroom: {
       title: "Showroom",
@@ -317,7 +344,12 @@ const en: PagesDict = {
     messagesH: "And in our messages",
     messagesBy: "A client, message shared on Instagram",
     messagesAll: "See the messages on Instagram",
-    reviewsList: "Reviews and messages from clients",
+    reviewsList: "Client reviews",
+    messagesList: "Messages from clients",
+    messagesPrev: "Previous messages",
+    messagesNext: "Next messages",
+    messagesPause: "Stop the messages scrolling",
+    messagesPlay: "Resume the messages scrolling",
     reviewsPrev: "Previous reviews",
     reviewsNext: "Next reviews",
     reviewsPause: "Stop the reviews moving",
@@ -328,6 +360,7 @@ const en: PagesDict = {
     ownH: "After delivery",
     ownSub: (r: string, n: number) => `${r} out of 5, ${n} review${n > 1 ? "s" : ""} left by our clients on their order page`,
     ownReply: "The workshop’s reply",
+    ownPhoto: (who: string) => `The piece at ${who}’s home, a photo sent with the review`,
     prosH: "Fitting out a place?",
     prosSub: "Hotels, cafés, hair salons, clinics, offices: matching series, shapes in your image, fitted on site.",
     prosCta: "For business",
@@ -414,6 +447,27 @@ const en: PagesDict = {
       ask: "Request a project quote",
       subject: "Business project",
       body: "Type of business:\nCity:\nNumber of pieces:\nWanted by:\n",
+      clinics: "A dental practice or a beauty salon? See the clinic offer",
+    },
+    cliniques: {
+      title: "Clinics and salons",
+      h1: "For dental practices and beauty salons",
+      lede: "A lit mirror at every chair, a reception wall, a sign: the atelier makes them in series, to your measurements, and fits them outside your opening hours.",
+      forH: "Who it is for",
+      for: [
+        { t: "Dental practices", d: "Treatment rooms, washrooms, reception and a lit sign." },
+        { t: "Beauty salons and spas", d: "Lit make-up and treatment stations, neon for the mood." },
+        { t: "Aesthetic and dermatology centres", d: "Large mirrors to show the result under honest light." },
+        { t: "Waiting rooms", d: "Wall art, decorative panels and neon, for a calmer wait." },
+      ],
+      whyH: "What matters in a practice",
+      why: [
+        { t: "Light that tells the truth", d: "Built-in LED, neutral or warm white, so shades look as they are." },
+        { t: "The anti-fog option", d: "Next to a basin or a shower, the mirror stays clear." },
+        { t: "The same mirror at every chair", d: "Machine cutting gives the same shape, piece after piece." },
+        { t: "Fitting without closing", d: "We measure on site, then fit at the hours that suit you." },
+      ],
+      ask: "Request a quote for your practice",
     },
     showroom: {
       title: "Showroom",
