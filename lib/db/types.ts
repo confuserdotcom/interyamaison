@@ -231,6 +231,80 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"assistant_attachments": {
+                  Row: {
+                    "conversation_id": string,"created_at": string,"height": number,"id": string,"path": string,"reading": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"created_at"?: string,"height": number,"id"?: string,"path": string,"reading"?: string | null,"width": number
+                  }
+                  Update: {
+                    "conversation_id"?: string,"created_at"?: string,"height"?: number,"id"?: string,"path"?: string,"reading"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_attachments_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "assistant_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assistant_conversations": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"id": string,"model": string,"owner_id": string,"prompt_version": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: string,"model": string,"owner_id": string,"prompt_version": string,"title": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: string,"model"?: string,"owner_id"?: string,"prompt_version"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"assistant_messages": {
+                  Row: {
+                    "content": NonNullable<Json>,"conversation_id": string,"created_at": string,"id": number,"role": string,"seq": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": NonNullable<Json>,"conversation_id": string,"created_at"?: string,"id"?: never,"role": string,"seq": number
+                  }
+                  Update: {
+                    "content"?: NonNullable<Json>,"conversation_id"?: string,"created_at"?: string,"id"?: never,"role"?: string,"seq"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "assistant_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assistant_usage": {
+                  Row: {
+                    "at": string,"cache_read_tokens": number,"cache_write_tokens": number,"conversation_id": string | null,"cost_microusd": number,"id": string,"input_tokens": number,"latency_ms": number | null,"model": string,"output_tokens": number,"person_id": string | null,"state": string,"stop_reason": string | null,"tools": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"cache_read_tokens"?: number,"cache_write_tokens"?: number,"conversation_id"?: string | null,"cost_microusd": number,"id"?: string,"input_tokens"?: number,"latency_ms"?: number | null,"model": string,"output_tokens"?: number,"person_id"?: string | null,"state"?: string,"stop_reason"?: string | null,"tools"?: (string)[]
+                  }
+                  Update: {
+                    "at"?: string,"cache_read_tokens"?: number,"cache_write_tokens"?: number,"conversation_id"?: string | null,"cost_microusd"?: number,"id"?: string,"input_tokens"?: number,"latency_ms"?: number | null,"model"?: string,"output_tokens"?: number,"person_id"?: string | null,"state"?: string,"stop_reason"?: string | null,"tools"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_usage_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "assistant_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"automation_sends": {
                   Row: {
                     "at": string,"detail": Json | null,"id": number,"key": string,"ok": boolean | null,"subject": string
@@ -2022,6 +2096,15 @@ isOneToOne: false
                            },
 "appointment_step":
 { Args: { "p": Json,"p_id": string,"p_to": Database["public"]['Enums']["appointment_status"],"p_version": number }; Returns: Json
+                           },
+"assistant_append":
+{ Args: { "p_after": number,"p_conversation": string,"p_messages": Json,"p_person": string }; Returns: number
+                           },
+"assistant_hold":
+{ Args: { "p_company_cap": number,"p_conversation": string,"p_max_cost": number,"p_model": string,"p_person": string,"p_person_cap": number }; Returns: Json
+                           },
+"assistant_settle":
+{ Args: { "p_cache_read": number,"p_cache_write": number,"p_cost": number,"p_id": string,"p_input": number,"p_latency_ms": number,"p_output": number,"p_stop_reason": string,"p_tools": (string)[] }; Returns: boolean
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]

@@ -1,4 +1,5 @@
 import { SHARED } from "./en/shared";
+import { ASSISTANT } from "./en/assistant";
 import { AUTH } from "./en/auth";
 import { CATALOGUE } from "./en/catalogue";
 import { CLIENTS } from "./en/clients";
@@ -24,6 +25,7 @@ import { STOCK } from "./en/stock";
  */
 export const EN: Record<string, string> = {
   ...SHARED,
+  ...ASSISTANT,
   ...AUTH,
   ...CATALOGUE,
   ...CLIENTS,
