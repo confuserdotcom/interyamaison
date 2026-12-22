@@ -1,7 +1,7 @@
 "use client";
 
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Component, type ComponentType, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -28,6 +28,7 @@ import type { Look } from "./postLook";
 import { PAINTED_SHADOW } from "./lightPhoto";
 import { OnWood, Straight } from "./addedLight";
 import { applyFrame } from "./frameView";
+import { type Hand, HeldOutline, Steer, TapAway, useTap, useWallDrag } from "./hand";
 import { type Kick, MirrorModel } from "./MirrorModel";
 import { Box, Room, RoomSize, moodOf, useRoomSize } from "./rooms";
 import { LightCtx, SignsOff } from "./roomLight";
@@ -52,59 +53,6 @@ type Eye = { x: number; z: number; height: number };
 const ONE_ADULT: People = { heights: [170], active: 0, eye: false };
 
 /**
- * The hand on the wall: press on a piece and drag it, in cm from where it started.
- * While it moves the room must not turn with it. `onEnd` says whether it slid
- * (and which way) or was only tapped, and where.
- */
-function useWallDrag(start: () => { x: number; y: number }, onPlace: Place, onEnd?: (moved: boolean, dir: number, hx: number) => void) {
-  const get = useThree((s) => s.get);
-  const orbit = (on: boolean) => {
-    const { controls, camera } = get();
-    const c = controls as { enabled: boolean } | null;
-    // during the close-up the camera rig holds the view: the orbit stays off
-    if (c) c.enabled = on && !camera.userData.held;
-  };
-  const wall = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), []);
-  /** where the pointer meets the wall, in metres */
-  const onWall = (e: ThreeEvent<PointerEvent>) => e.ray.intersectPlane(wall, new THREE.Vector3());
-  const drag = useRef<{ x0: number; y0: number; hx: number; hy: number; moved: boolean; dir: number; last: [number, number] } | null>(null);
-
-  const down = (e: ThreeEvent<PointerEvent>) => {
-    const hit = onWall(e);
-    if (!hit) return;
-    e.stopPropagation();
-    (e.target as unknown as Element).setPointerCapture(e.pointerId);
-    orbit(false);
-    const { x, y } = start();
-    drag.current = { x0: x, y0: y, hx: hit.x, hy: hit.y, moved: false, dir: 0, last: [x, y] };
-  };
-
-  const move = (e: ThreeEvent<PointerEvent>) => {
-    const d = drag.current;
-    const hit = d && onWall(e);
-    if (!d || !hit) return;
-    const dx = hit.x - d.hx, dy = hit.y - d.hy;
-    if (!d.moved && Math.hypot(dx, dy) < 0.02) return;
-    d.moved = true;
-    d.dir = Math.sign(dx) || d.dir;
-    d.last = [d.x0 + dx * 100, d.y0 + dy * 100];
-    onPlace(d.last[0], d.last[1]);
-  };
-
-  const up = (e: ThreeEvent<PointerEvent>) => {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    (e.target as unknown as Element).releasePointerCapture(e.pointerId);
-    orbit(true);
-    if (d.moved) onPlace(d.last[0], d.last[1], true);
-    onEnd?.(d.moved, d.dir, d.hx);
-  };
-
-  return { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
-}
-
-/**
  * What hangs at `box`, brought out to the face of the wood wall under it (CON-300, CON-305), where
  * its light knows what it lands on (addedLight.ts).
  */
@@ -113,18 +61,17 @@ function Hung({ box, woods, children }: { box: WallBox | null; woods: WoodOnWall
   return <OnWood.Provider value={wood}><group position={[0, 0, wood ? WOOD_FACE[wood.style] : 0]}>{children}</group></OnWood.Provider>;
 }
 
-/** The mirrors, and the hand that moves them: drag to place, tap to swing. */
-function MirrorRow({ spec, view, onPlace, resolution, woods }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number; woods: WoodOnWall[] }) {
+/** The mirrors, and the hand on them: a tap picks them up (and swings them), a drag then moves them. */
+function MirrorRow({ spec, view, onPlace, resolution, woods, hand }: { spec: MirrorSpec; view: View; onPlace: Place; resolution: number; woods: WoodOnWall[]; hand: Hand }) {
   const [kick, setKick] = useState<Kick>({ id: 0, push: 0 });
   const at = spots(spec);
-  const hand = useWallDrag(() => ({ x: spec.x, y: spec.y }), onPlace, (moved, dir, hx) => {
-    // let go after a slide and it keeps a little of the movement; a tap pushes the side you touched
-    const push = moved ? dir * 0.22 : (hx >= spec.x / 100 ? -1 : 1) * 0.3;
-    setKick((k) => ({ id: k.id + 1, push }));
-  });
+  const swing = (push: number) => setKick((k) => ({ id: k.id + 1, push }));
+  // let go after a slide and it keeps a little of the movement; a tap pushes the side you touched
+  const drag = useWallDrag(hand.moving, () => ({ x: spec.x, y: spec.y }), onPlace, (dir) => swing(dir * 0.22));
+  const tap = useTap("held", hand, (x) => swing((x >= spec.x / 100 ? -1 : 1) * 0.3));
 
   return (
-    <group {...hand}>
+    <group {...tap} {...drag}>
       {at.map((p, i) => (
         <Hung key={i} box={mirrorBox(spec, p)} woods={woods}>
           <MirrorModel spec={spec} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={daylight(view.hour).evening} night={daylight(view.hour).night} kick={kick} resolution={resolution} />
@@ -134,16 +81,17 @@ function MirrorRow({ spec, view, onPlace, resolution, woods }: { spec: MirrorSpe
   );
 }
 
-/** A piece other than a mirror, and the hand that moves it. */
-function PieceOnWall({ p, image, at, rot = 0, onPlace }: { p: PieceSpec; image?: string; at: At | null; rot?: number; onPlace: Place }) {
-  const hand = useWallDrag(() => at ?? { x: 0, y: 0 }, onPlace);
-  // wallpaper covers the wall: nothing to move
-  if (!at) return <PieceModel p={p} image={image} at={null} />;
+/** A piece other than a mirror, and the hand on it. */
+function PieceOnWall({ p, image, at, rot = 0, onPlace, hand }: { p: PieceSpec; image?: string; at: At | null; rot?: number; onPlace: Place; hand: Hand }) {
+  const drag = useWallDrag(hand.moving, () => at ?? { x: 0, y: 0 }, onPlace);
+  const tap = useTap("held", hand);
+  // wallpaper covers the wall: nothing to move, but its menu opens
+  if (!at) return <group {...tap}><PieceModel p={p} image={image} at={null} /></group>;
   // the tilt turns the piece round its own middle, clockwise for a positive angle
   const size = pieceSize(p);
   const cx = at.x / 100, cy = (at.y + (size?.h ?? 0) / 2) / 100;
   return (
-    <group {...hand}>
+    <group {...tap} {...drag}>
       <group position={[cx, cy, 0]} rotation-z={(-rot * Math.PI) / 180}>
         <group position={[-cx, -cy, 0]}><PieceModel p={p} image={image} at={at} /></group>
       </group>
@@ -156,15 +104,15 @@ export type OtherView = { item: DesignItem; index: number; mirror: MirrorSpec | 
 const STILL: Kick = { id: 0, push: 0 };
 
 /**
- * A piece on the wall that is not in hand: drawn as it is, with no hand on it. A tap (not a
- * drag, which turns the room) puts it in hand.
+ * A piece on the wall that is not in hand: drawn as it is. A tap (not a drag, which turns the
+ * room: useTap tells them apart) puts it in hand.
  */
-function OtherOnWall({ o, view, resolution, woods, onPick }: { o: OtherView; view: View; resolution: number; woods: WoodOnWall[]; onPick: () => void }) {
-  const pick = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onPick(); };
+function OtherOnWall({ o, view, resolution, woods, hand }: { o: OtherView; view: View; resolution: number; woods: WoodOnWall[]; hand: Hand }) {
+  const tap = useTap(o.index, hand);
   if (o.mirror) {
     const m = o.mirror, d = daylight(view.hour);
     return (
-      <group onClick={pick}>
+      <group {...tap}>
         {spots(m).map((p, i) => (
           <Hung key={i} box={mirrorBox(m, p)} woods={woods}>
             <MirrorModel spec={m} x={p.x / 100} dy={p.dy / 100} steam={view.steam} evening={d.evening} night={d.night} kick={STILL} resolution={resolution} />
@@ -174,11 +122,11 @@ function OtherOnWall({ o, view, resolution, woods, onPick }: { o: OtherView; vie
     );
   }
   const p = o.item.piece as PieceSpec, at = o.item.at;
-  if (!at) return <PieceModel p={p} image={o.image} at={null} />;
+  if (!at) return <group {...tap}><PieceModel p={p} image={o.image} at={null} /></group>;
   const size = pieceSize(p);
   const cx = at.x / 100, cy = (at.y + (size?.h ?? 0) / 2) / 100;
   return (
-    <group onClick={pick}>
+    <group {...tap}>
       <Hung box={itemBox(o.item)} woods={p.kind === "neon" ? woods : []}>
         <group position={[cx, cy, 0]} rotation-z={(-o.item.rot * Math.PI) / 180}>
           <group position={[-cx, -cy, 0]}><PieceModel p={p} image={o.image} at={at} /></group>
@@ -373,8 +321,8 @@ function Described({ label }: { label: string }) {
   return null;
 }
 /**
- * What the last frame cost (renderer.info) and the step it ran on, for the browser test that
- * holds every room to its tier's budget (lib/quality.ts). Read-only, nothing else uses it.
+ * What the last frame cost (renderer.info), the step it ran on and where the camera stands, for the
+ * browser tests (budget.mjs holds every room to its tier's budget, lib/quality.ts). Read-only, nothing else uses it.
  */
 function Budget({ tier }: { tier: number }) {
   const get = useThree((s) => s.get);
@@ -389,7 +337,7 @@ function Budget({ tier }: { tier: number }) {
     const w = window as unknown as { __studioCost?: () => object };
     w.__studioCost = () => {
       const { gl, camera } = get(), { render, memory } = gl.info;
-      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, reflections: drawnReflections.n, fov: (camera as THREE.PerspectiveCamera).fov };
+      return { tier, calls: render.calls, triangles: render.triangles, textures: memory.textures, geometries: memory.geometries, reflections: drawnReflections.n, fov: (camera as THREE.PerspectiveCamera).fov, camera: camera.position.toArray() };
     };
     return () => { delete w.__studioCost; };
   }, [get, tier]);
@@ -555,11 +503,13 @@ type Props = {
   onRefine?: (busy: boolean) => void;
   /** the other pieces on the wall (CON-32), each with its place in the panel's list */
   others?: OtherView[];
-  /** a tap on another piece puts it in hand */
-  onPick?: (index: number) => void;
+  /** whether the piece in hand follows a drag, and what a tap or a right-click asks for (hand.tsx) */
+  hand?: Hand;
 };
 
-export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label, onRefine, others = [], onPick }: Props) {
+const NO_HAND: Hand = { moving: false, onTap: () => {}, onAway: () => {}, onMenu: () => {} };
+
+export default function Scene({ spec, view, onPlace, fallback, close, onCapture, piece, pieceImage, place = null, onPlacePiece, guides = [], aim = null, focus = null, rot = 0, retry, people = ONE_ADULT, label, onRefine, others = [], hand = NO_HAND }: Props) {
   // the mirrors on the wall, in hand or waiting beside the piece in hand: the room makes way for them
   const mirrors = [...(piece ? [] : [spec]), ...others.flatMap((o) => o.mirror ?? [])];
   // the wood walls: a neon or a mirror over one hangs on its face (CON-300, CON-305)
@@ -746,14 +696,14 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {/* every sign on the wall, the one in hand and the others, knows the hour and the switch */}
         <LightCtx.Provider value={light}>
         <SignsOff.Provider value={view.off}>
-        {piece ? <Hung box={held} woods={woods}><PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} /></Hung> : (
+        {piece ? <Hung box={held} woods={woods}><PieceOnWall p={piece} image={pieceImage} at={place} rot={rot} onPlace={onPlacePiece ?? (() => {})} hand={hand} /></Hung> : (
           <>
-            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} woods={woods} />
+            <MirrorRow spec={spec} view={view} onPlace={onPlace} resolution={resolution} woods={woods} hand={hand} />
             <Shots spec={spec} close={close} eye={eye} lift={lift} />
           </>
         )}
         {others.map((o) => (
-          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} woods={woods} onPick={() => onPick?.(o.index)} />
+          <OtherOnWall key={o.index} o={o} view={view} resolution={resolution} woods={woods} hand={hand} />
         ))}
         </SignsOff.Provider>
         </LightCtx.Provider>
@@ -765,6 +715,9 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         {label && <Described label={label} />}
         {/* the close-up is about the finish: the plan marks would only cut across it */}
         {view.dims && !close && !eye && (piece ? focus && <Dimensions b={focus} onWall lift={lift} /> : <Dimensions b={mirrorBox(spec)} onWall={spec.mount === "wall"} lift={lift} />)}
+        {hand.moving && focus && <HeldOutline b={focus} rot={piece ? rot : 0} lift={lift} />}
+        <TapAway hand={hand} />
+        <Steer turn={turn} />
         {guides.length > 0 && <Guides lines={guides} />}
         {showPeople && stand.map((at, i) => <Person key={i} height={people.heights[i]} x={at.x} z={at.z} />)}
         <KeepInside room={spec.room} />

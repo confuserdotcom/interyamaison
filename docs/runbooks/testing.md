@@ -87,6 +87,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:slow-arrival` | A tap before the catalogue could be prefetched, on a 1.2 s line (CON-398, ADR 0033): the page stays, a hairline shows after 150 ms, then the catalogue arrives whole, never a blank page or loading shapes. In CI |
 | `npm run e2e:fade` | The page cross-fade (CON-274): one transition from "Buy now" to the checkout, and a real press during the fade ends it and reaches the field under it. Plays animations 10 times slower so the press lands inside the fade |
 | `npm run e2e:budget` | Draw calls and triangles of every room at every quality step. CI runs it on a pull request that changes what the studio draws: `git diff --name-only origin/main | node scripts/e2e/studio-touched.mjs` says whether yours does |
+| `npm run e2e:hand` | The hand on the 3D view (CON-421): a drag looks around wherever it starts, a tap picks a piece up and only then does a drag move it, two fingers always zoom, "Done" and Escape put it down; the right-click menu with mouse and keyboard. Real touches at 390. In CI |
 | `npm run e2e:several` | Several pieces on one wall in the studio: add, pick, keyboard, no overlap, undo, cart lines (CON-32) |
 | `npm run e2e:people`, `e2e:facts`, `e2e:reviews` | Other public pages and facts |
 
