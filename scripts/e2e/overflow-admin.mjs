@@ -41,7 +41,7 @@ if (await b.ev("document.querySelector('[data-demo]')?.dataset.demo === 'empty'"
 const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/orders?f=source:site", "/production", "/deliveries", "/calendar",
   "/invoices", "/sav", "/reviews", "/clients", "/stock", "/stock/commandes", "/stock/suppliers", "/stock/inventaire",
   "/produits", "/produits/studio", "/boutique", "/journal", "/dashboard", "/menu", "/search", "/notifications", "/settings", "/settings/users",
-  "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai",
+  "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai", "/settings/history",
   // the kit's record page (CON-182): only there when the server runs with ADMIN_PREVIEW=1
   ...(process.env.ADMIN_PREVIEW === "1" ? ["/preview/record"] : [])];
 const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/orders?f=source:site": "/admin/commandes/",
