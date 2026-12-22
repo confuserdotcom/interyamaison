@@ -68,6 +68,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:price` | The price shown equals the price the server charges |
 | `node scripts/e2e/option-rules.mjs http://localhost:3112 390 844` | Options that do not go together (ADR 0014): the buy box keeps the choice picked, moves the clashing one, says why in fr and en; price, cart and 3D link follow (also at `1440 900`) |
 | `npm run e2e:studio` | The 3D studio (needs ffmpeg) |
+| `npm run e2e:prefetch` | Prefetch fits the connection (CON-378): under Save-Data, 3g or a weak 4G no link prefetches for being on screen; a touch, hover or keyboard focus prefetches that one page and the tap opens it; a good connection and a browser without `navigator.connection` (iPhone) prefetch as before. Runs in CI |
 | `npm run e2e:top` | A link opens the next page at its top, Back returns to where you were, catalogue filters keep their place (CON-289) |
 | `npm run e2e:glow` | A back-lit mirror's light on the wall fades out with no visible edge (needs ffmpeg, CON-288) |
 | `npm run e2e:buying` | Typing a quantity, taking a line out and undoing it, own dimensions into the 3D studio, payment at the showroom for Oujda only, the two sides of the contact page (CON-290 to CON-295) |

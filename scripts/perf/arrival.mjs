@@ -5,6 +5,7 @@
 //   node scripts/perf/arrival.mjs                                   # http://localhost:3112, 1440 and 390, as is and 4× CPU on 4G
 //   node scripts/perf/arrival.mjs --base https://interyamaison.vercel.app
 //   node scripts/perf/arrival.mjs --sizes 390x844 --modes slow --routes catalogue --out /tmp/film
+//   node scripts/perf/arrival.mjs --sizes 390x844 --modes weak --intent touch   (slow 4G, 1.6 Mbps: links prefetch on intent only, CON-378)
 //   node scripts/perf/arrival.mjs --routes far --intent touch   (a touch held 90 ms before the click; hover: a mouse resting 250 ms)
 //
 // For each route it reports, in ms from the click:
@@ -52,6 +53,8 @@ const ROUTES = {
 const MODES = {
   fast: { cpu: 1, net: null },
   slow: { cpu: 4, net: { offline: false, latency: 150, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (1.5 * 1024 * 1024) / 8 } },
+  // Lighthouse's slow 4G (CON-378): a crowded cell, where the site prefetches only on intent. Not in the default run.
+  weak: { cpu: 4, net: { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 } },
 };
 
 // runs in the page before the click; one rAF loop, stopped by its own token (a second run ends the first)

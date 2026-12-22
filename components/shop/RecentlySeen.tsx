@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useEffect } from "react";
 import { Pic } from "@/components/site/Pic";
 import { productUrl } from "@/lib/shop/catalog";
