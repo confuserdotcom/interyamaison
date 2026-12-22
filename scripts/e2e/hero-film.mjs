@@ -14,7 +14,7 @@ const tag = `${W}px ${lang}`;
 const wide = +W > +H;
 const { check, done } = checker();
 
-async function page({ reduce = false, saveData = false } = {}) {
+async function page({ reduce = false, saveData = false, slowStart = false } = {}) {
   const b = await open(+W, +H, { reduce });
   await b.send("Network.enable");
   const films = new Set(), stills = new Set();
@@ -23,6 +23,7 @@ async function page({ reduce = false, saveData = false } = {}) {
     if (/hero%2Ffilm|bain-organique-led.*w=(1080|1440|1920|2400|390|640|828)/.test(url)) stills.add(url);
   });
   if (saveData) await b.init("Object.defineProperty(navigator, 'connection', { value: { saveData: true, effectiveType: '4g' } })");
+  if (slowStart) await b.init("{ const c = new EventTarget(); c.effectiveType = '3g'; c.saveData = false; window.__net = c; Object.defineProperty(navigator, 'connection', { value: c }); }");
   await b.init("window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true });");
   await b.go(`${base}/${lang}`, { wait: 1500 });
   return { b, films, stills };
@@ -101,6 +102,15 @@ for (const [name, o] of [["reduced motion", { reduce: true }], ["Save-Data", { s
   const { b, films } = await page(o);
   await sleep(1500);
   check(films.size === 0 && !(await b.ev("!!document.querySelector('.hero-film-toggle')")), `${tag}, ${name}: the still only, no film, no button`);
+  b.close();
+}
+// the browser first takes the line for a slow one, then sees it is not: the film comes then
+if (wide) {
+  const { b, films } = await page({ slowStart: true });
+  await sleep(1000);
+  const before = films.size;
+  await b.ev("window.__net.effectiveType = '4g'; window.__net.dispatchEvent(new Event('change')); true");
+  check(before === 0 && await b.wait(`${FILM} && !${FILM}.paused && ${FILM}.currentTime > 0.3`), `${tag}: no film while the line looks slow, then it plays once it is not`);
   b.close();
 }
 process.exit(done() ? 1 : 0);
