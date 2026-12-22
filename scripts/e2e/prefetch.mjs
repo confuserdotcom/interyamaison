@@ -13,7 +13,9 @@ const { check, done } = checker();
 // navigator.connection as each kind of phone reports it; "none" is a browser without the API
 const CONN = {
   "save-data": { saveData: true, effectiveType: "4g", downlink: 10 },
-  "weak 4G": { saveData: false, effectiveType: "4g", downlink: 1.45 },
+  "weak 4G": { saveData: false, effectiveType: "4g", downlink: 0.8 },
+  // what Chrome reports before it has measured the network (and on CI): must keep viewport prefetch
+  unmeasured: { saveData: false, effectiveType: "4g", downlink: 1.5 },
   "3g": { saveData: false, effectiveType: "3g", downlink: 0.7 },
   good: { saveData: false, effectiveType: "4g", downlink: 10 },
   none: null,
@@ -93,7 +95,7 @@ for (const conn of ["save-data", "weak 4G", "3g"]) {
 }
 
 // 2. good connections and browsers without the API: today's viewport prefetch, untouched
-for (const conn of ["good", "none"]) {
+for (const conn of ["good", "unmeasured", "none"]) {
   for (const path of ["/fr", "/fr/catalogue"]) {
     const { b, prefetched } = await page(conn, path);
     check(prefetched.length > 0, `${conn}, ${w}px: visible links on ${path} prefetch as before (${prefetched.length} requests)`);

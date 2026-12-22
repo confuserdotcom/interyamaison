@@ -14,10 +14,11 @@ export type PrefetchPolicy = "viewport" | "intent";
 export type ConnectionHints = { saveData?: boolean; effectiveType?: string; downlink?: number };
 
 const SLOW_TYPES = new Set(["slow-2g", "2g", "3g"]);
-// Mbps. Chrome calls a weak 4G "4g" all the same, so it only shows in downlink: under Lighthouse's slow-4G
-// throttling (1.6 Mbps) Chrome reports 1.45 to 1.5. A normal 4G reports 2 to 10 (10 is the cap).
-// A wrong guess either way costs little: "intent" still prefetches on touch, ~100 ms before the tap.
-const WEAK_DOWNLINK = 1.6;
+// Mbps. Only a clearly slow line counts: a Chrome that has not measured the network yet reports a
+// default of about 1.5 (headless Chrome on a fast line said 1.45 to 1.75), the same as a slow 4G
+// (1.6 Mbps throttled: 1.55 to 1.7). A 1.6 line stopped prefetch on good connections and broke CI (PR #464).
+// Below 1 Mbps the reading is real and the line is too slow to share with other pages' downloads.
+const WEAK_DOWNLINK = 1;
 
 export function prefetchPolicy(c: ConnectionHints | null | undefined): PrefetchPolicy {
   if (!c) return "viewport";

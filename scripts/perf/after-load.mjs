@@ -38,10 +38,10 @@ const NETS = {
   weak: { cpu: 4, net: { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 } },
   good: { cpu: 1, net: null },
 };
-// navigator.connection is pinned to what Chrome reports on each network, so a run never depends on what
-// headless Chrome happens to estimate (unthrottled, it has said 1.6 to 1.75 Mbps). Under the weak
-// throttling a real Chrome says "4g", 1.45 to 1.5 Mbps (measured 2026-12-22).
-const CONN = { weak: { effectiveType: "4g", downlink: 1.45, rtt: 150 }, good: { effectiveType: "4g", downlink: 10, rtt: 50 } };
+// navigator.connection is pinned, so a run never depends on what headless Chrome happens to estimate
+// (it reports about 1.5 Mbps throttled or not). "weak" is pinned under 1 Mbps, a line the site treats
+// as weak (lib/prefetchPolicy.ts); the throttle is still 1.6 Mbps, so the bytes are what such a phone sees.
+const CONN = { weak: { effectiveType: "4g", downlink: 0.9, rtt: 150 }, good: { effectiveType: "4g", downlink: 10, rtt: 50 } };
 const pinConnection = (c) => `(() => {
   const fake = { ...${JSON.stringify(c)}, addEventListener() {}, removeEventListener() {} };
   Object.defineProperty(Navigator.prototype, "connection", { configurable: true, get: () => fake });

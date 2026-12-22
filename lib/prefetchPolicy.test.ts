@@ -11,6 +11,10 @@ describe("prefetchPolicy", () => {
   it("keeps viewport prefetch on a good connection", () => {
     expect(prefetchPolicy({ effectiveType: "4g", downlink: 10, saveData: false })).toBe("viewport");
     expect(prefetchPolicy({ effectiveType: "4g", downlink: 1.6 })).toBe("viewport");
+    // what a Chrome that has not measured its network yet reports, fast line or not (CI's runner, PR #464)
+    expect(prefetchPolicy({ effectiveType: "4g", downlink: 1.45 })).toBe("viewport");
+    expect(prefetchPolicy({ effectiveType: "4g", downlink: 1.55 })).toBe("viewport");
+    expect(prefetchPolicy({ effectiveType: "4g", downlink: 1 })).toBe("viewport");
   });
 
   it("waits for intent when the visitor asked to save data, whatever the speed", () => {
@@ -22,10 +26,8 @@ describe("prefetchPolicy", () => {
     for (const effectiveType of ["3g", "2g", "slow-2g"]) expect(prefetchPolicy({ effectiveType })).toBe("intent");
   });
 
-  it("waits for intent on a weak 4G the browser still calls 4g (downlink under 1.6 Mbps)", () => {
-    // what Chrome reports under Lighthouse's slow-4G throttling (1.6 Mbps): "4g", 1.45 to 1.5
-    expect(prefetchPolicy({ effectiveType: "4g", downlink: 1.45 })).toBe("intent");
-    expect(prefetchPolicy({ effectiveType: "4g", downlink: 1.5 })).toBe("intent");
+  it("waits for intent on a line under 1 Mbps the browser still calls 4g", () => {
+    expect(prefetchPolicy({ effectiveType: "4g", downlink: 0.9 })).toBe("intent");
     expect(prefetchPolicy({ downlink: 0.4 })).toBe("intent");
   });
 
