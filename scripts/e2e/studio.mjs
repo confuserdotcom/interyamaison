@@ -665,7 +665,12 @@ check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${di
 const settled = await b.still({ max: 60000 });
 console.log(`(the tapped mirror came to rest after ${(settled / 1000).toFixed(1)} s)`);
 // the button sits on the view, which is always on screen: no scrolling to reach it
+const drawnBefore = await b.ev("window.__studioDrawn?.last ?? 0");
 check(await clickEl(backBtn, false), "the back button can be clicked");
+// the view has been still for a while (the swing died out), so `still` alone can return before the
+// flight back has drawn its first frame: where a frame takes a second (software drawing on the CI
+// runner) the picture was then taken mid-flight, 11 from the start instead of under 1 (CON-140)
+for (let t = 0; t < 10000 && (await b.ev("window.__studioDrawn?.last ?? 0")) <= drawnBefore; t += 100) await sleep(100);
 await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home = await shot("closeup-home");
