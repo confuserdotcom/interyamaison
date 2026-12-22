@@ -42,6 +42,16 @@ async function drag(x, y, dx, dy = 0) {
 const query = () => b.ev("Object.fromEntries(new URLSearchParams(location.search))");
 const moving = () => b.ev("!!document.querySelector('.studio-view[data-moving]')");
 const camera = () => b.ev("window.__studioCost().camera");
+/** The camera has stopped: the end of a turn glides over about ten frames, and where a frame takes a
+ * second (3D drawn in software on a CI runner) `still` takes the gap between two of them for the end. */
+async function settled() {
+  let last = await camera(), since = Date.now();
+  for (const t0 = Date.now(); Date.now() - since < 3000 && Date.now() - t0 < 40_000;) {
+    await sleep(250);
+    const now = await camera();
+    if (now.join() !== last.join()) { last = now; since = Date.now(); }
+  }
+}
 const distance = ([x, y, z]) => Math.hypot(x, y - 1.35, z);
 const turned = (p, q) => Math.abs(Math.atan2(p[0], p[2]) - Math.atan2(q[0], q[2]));
 const menu = () => b.ev("[...document.querySelectorAll('.studio-menu [role=menuitem]')].map(e=>e.dataset.menu)");
@@ -77,7 +87,7 @@ await tap(x, y);
 check(await moving(), "a tap picks the piece up");
 check(await b.ev("!!document.querySelector('[data-move-done]')"), "the view says so, with a way out");
 await shot("moving");
-await b.still(); // the turn above has to finish first, or its last bit counts as this drag's
+await settled();
 c0 = await camera();
 await drag(x, y, phone ? 40 : 90);
 q1 = await query(); c1 = await camera();
