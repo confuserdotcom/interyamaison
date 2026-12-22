@@ -21,7 +21,7 @@ export function OnlineButton({ id, name, active }: { id: string; name: string; a
     start(async () => {
       const r = await setProductOnline(id, on);
       if (r.error) {
-        toast(t(r.error));
+        toast.error(t(r.error));
         return;
       }
       router.refresh();

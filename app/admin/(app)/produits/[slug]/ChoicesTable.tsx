@@ -6,7 +6,7 @@ import { MoneyInput, RowCell, RowTable, SwatchInput, fieldLook, invalidLook, qui
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/admin/ui/menu";
 import { cn } from "@/lib/admin/cn";
 import type { ChoiceRow, GroupRow } from "@/lib/admin/productRows";
-import { type Change, type ChoiceDraft, type ErrorAt, blankChoice, newKey } from "./draft";
+import { type Change, type ChoiceDraft, type ErrorAt, type Guard, blankChoice, newKey } from "./draft";
 
 const input = cn(fieldLook, invalidLook);
 /** what the studio gets for a value: its own code unless it says otherwise; null is "nothing" */
@@ -40,13 +40,15 @@ export function AddMenu<P extends { id: string; fr: string; en: string }>({ labe
  * Finishes, or the values of one option: a colour, a name in both languages, what it adds to the
  * price, and, when the option is shown in the 3D studio, what the studio draws for it.
  */
-export function ChoicesTable({ path, label, rows, onChange, error, colours, studio, presets = [], addLabel, min = 0, empty }: {
+export function ChoicesTable({ path, label, rows, onChange, error, colours, studio, presets = [], addLabel, min = 0, empty, guard }: {
   /** where the rows are in the product, for their messages: "finishes", "options.<key>.values" */
   path: string;
   label: string; rows: ChoiceDraft[]; onChange: Change<ChoiceDraft>; error: ErrorAt; colours: boolean;
   /** the option as the studio knows it: the list each value picks from */
   studio?: GroupRow;
   presets?: ChoiceRow[]; addLabel: string; min?: number; empty?: ReactNode;
+  /** asked before a value goes, with what photos call it: "finish", or the option's key */
+  guard?: { on: string; ask: Guard; prefix?: string };
 }) {
   const t = useT();
   const set = (key: string, x: Partial<ChoiceDraft>) => onChange((now) => now.map((r) => (r.key === key ? { ...r, ...x } : r)));
@@ -56,6 +58,7 @@ export function ChoicesTable({ path, label, rows, onChange, error, colours, stud
   return (
     <RowTable
       name={path === "finishes" ? "finishes" : "values"} label={label} rows={rows} onChange={onChange} min={min} empty={empty}
+      onRemoving={guard && ((r, go) => guard.ask({ on: guard.on, v: r.key, name: `${guard.prefix ?? ""}${(t.lang === "en" ? r.en.trim() || r.fr.trim() : r.fr.trim()) || t("ce choix")}` }, go))}
       columns={[
         ...(colours ? [{ label: t("Couleur"), width: "3.75rem" }] : []),
         { label: t("Nom (français)"), width: "minmax(0,1fr)" }, { label: t("Nom (anglais)"), width: "minmax(0,1fr)" },

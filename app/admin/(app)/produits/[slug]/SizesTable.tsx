@@ -4,12 +4,12 @@ import { useT } from "@/app/admin/Providers";
 import { MoneyInput, RowCell, RowTable, fieldLook, invalidLook } from "@/components/admin/ui";
 import { cn } from "@/lib/admin/cn";
 import { retitleSize } from "@/lib/admin/productRows";
-import { type Change, type ErrorAt, type SizeDraft, newKey } from "./draft";
+import { type Change, type ErrorAt, type Guard, type SizeDraft, newKey } from "./draft";
 
 const input = cn(fieldLook, invalidLook);
 
 /** The sizes sold and their prices. A measure is typed once: "60x90" fills in the rest. */
-export function SizesTable({ rows, onChange, error }: { rows: SizeDraft[]; onChange: Change<SizeDraft>; error: ErrorAt }) {
+export function SizesTable({ rows, onChange, error, guard }: { rows: SizeDraft[]; onChange: Change<SizeDraft>; error: ErrorAt; guard?: Guard }) {
   const t = useT();
   /** the size as it was when its field was entered: what followed the old measure follows the new one */
   const was = useRef("");
@@ -21,6 +21,7 @@ export function SizesTable({ rows, onChange, error }: { rows: SizeDraft[]; onCha
   return (
     <RowTable
       name="sizes" label={t("Tailles")} rows={rows} onChange={onChange} min={1}
+      onRemoving={guard && ((r, go) => guard({ on: "size", v: r.key, name: r.fr.trim() || t("cette taille") }, go))}
       columns={[
         { label: t("Taille"), width: "minmax(0,1.1fr)" }, { label: t("En anglais"), width: "minmax(0,1.1fr)" },
         { label: t("Détail (FR)"), width: "minmax(0,1.4fr)" }, { label: t("Détail (EN)"), width: "minmax(0,1.4fr)" },

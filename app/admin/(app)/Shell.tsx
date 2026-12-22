@@ -53,6 +53,7 @@ import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
 import { signOut } from "./signout/actions";
 import { LANG_CHOICES, ROLE_TEXT, SHELL_TEXT } from "./shellText";
 import { THEME_CHOICES } from "./ThemeSwitch";
+import { SOUND_CHOICES, type SoundChoice, useSoundChoice } from "./SoundSwitch";
 
 const INBOX = "/admin/requests";
 
@@ -164,7 +165,7 @@ function Section({
         aria-disabled={holdsHere || undefined}
         aria-controls={`nav-${group.key}`}
         title={holdsHere ? t.holdsHere : shown ? t.fold(title) : t.unfold(title)}
-        className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
+        className="group/sec flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-element)] px-2 text-left text-sm text-[var(--color-text-primary)] transition-colors duration-150 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-accent)] aria-disabled:cursor-default aria-disabled:hover:bg-transparent motion-reduce:transition-none md:min-h-8"
         data-section-toggle={group.key}
       >
         <span className="nav-ic"><I aria-hidden="true" strokeWidth={1.75} size={18} /></span>
@@ -231,11 +232,12 @@ function UserMenu({ name, role, places, here, onCustomise }: {
 }) {
   const router = useRouter();
   const { theme, setTheme } = useThemeChoice();
+  const [sound, setSound] = useSoundChoice();
   const { lang, setLang } = useAdminLang();
   const t = SHELL_TEXT[lang];
   const roleLabel = ROLE_TEXT[lang][role];
   const pickLang = async (l: AdminLang) => {
-    if (l !== lang && !(await setLang(l))) toast(SHELL_TEXT[l].langFailed);
+    if (l !== lang && !(await setLang(l))) toast.error(SHELL_TEXT[l].langFailed);
   };
   // a UI SDK menu (ADR 0005): arrows, typeahead and Esc built in; a sheet on a phone
   return (
@@ -269,6 +271,18 @@ function UserMenu({ name, role, places, here, onCustomise }: {
           <MenuRadioGroup<Theme> name={t.theme} value={theme} onValueChange={(v) => v && setTheme(v)}>
             {THEME_CHOICES.map(({ v, label, en, I }) => (
               <MenuRadioItem key={v} value={v} label={lang === "en" ? en : label} closeOnSelect={false} data-theme-choice={v}>
+                <I aria-hidden="true" strokeWidth={1.75} size={16} />
+                {lang === "en" ? en : label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        <MenuGroup>
+          <MenuGroupLabel>{t.sounds}</MenuGroupLabel>
+          <MenuRadioGroup<SoundChoice> name={t.sounds} value={sound} onValueChange={(v) => v && setSound(v)}>
+            {SOUND_CHOICES.map(({ v, label, en, I }) => (
+              <MenuRadioItem key={v} value={v} label={lang === "en" ? en : label} closeOnSelect={false} data-sound-choice={v}>
                 <I aria-hidden="true" strokeWidth={1.75} size={16} />
                 {lang === "en" ? en : label}
               </MenuRadioItem>
@@ -388,14 +402,14 @@ export function Shell({
     if (pending.current) clearTimeout(pending.current);
     pending.current = setTimeout(async () => {
       pending.current = null;
-      if (!(await savePrefs(p)).ok) toast(saveFailed);
+      if (!(await savePrefs(p)).ok) toast.error(saveFailed);
     }, 400);
   }, [saveFailed]);
   const reset = useCallback(async () => {
     if (pending.current) clearTimeout(pending.current);
     pending.current = null;
     setPrefs(DEFAULT_PREFS);
-    if (!(await resetPrefs()).ok) toast(resetFailed);
+    if (!(await resetPrefs()).ok) toast.error(resetFailed);
   }, [resetFailed]);
   const defaults = useMemo(() => sidebarFor(role), [role]);
   const { top, rest, account } = applyPrefs(defaults, prefs, here);

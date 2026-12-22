@@ -1,25 +1,30 @@
 # Metrics
 
-Numbers we have measured, and numbers we still need. A target is only set once there is a measured baseline. The dated reports with their method are in `../perf/`.
+Numbers we have measured, and numbers we still need. A target is only set once there is a measured baseline. The dated reports with their method are in `../perf/`. Photo resizing on first ask (300 to 400 ms extra, measured) and the warm-up that removes it: `../perf/2026-12-21-con-379.md`.
 
 ## Measured
 
-From `../perf/2026-11-26-redesign.md`:
+Target device: our clients browse mostly on mid-range Samsung phones (Galaxy A series), some on iPhones (owner, 2026-12-20). Lighthouse's mobile preset (4× slower CPU, slow 4G) stands in for a Galaxy A15/A25.
+
+From `../perf/2026-12-20-con-352.md` (method there; weight from `node scripts/perf/weight.mjs`):
 - Lighthouse 12, mobile preset, on a production build.
-- Median of the runs.
+- Three runs per page; the range is shown.
 
 | Page | First-load JS (gzip) | CSS (gzip) | Perf score | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|
-| `/fr` | 184.8 KB | 18.9 KB | 0.98–0.99 | 1.66–1.80 s | 0 | 28–33 ms |
-| `/fr/catalogue` | 188.4 KB | 20.0 KB | 0.98–0.99 | 1.76 s | 0 | 42–53 ms |
-| `/fr/produit/…` | 248.7 KB | 20.0 KB | 0.99 | 1.67–1.79 s | 0 | 23–28 ms |
+| `/fr` | 163 KB | 19.5 KB | 1.00 | 1.67–1.80 s | 0 | 24–41 ms |
+| `/fr/catalogue` | 164 KB | 15.5 KB | 0.99 | 1.75–1.90 s | 0 | 24–31 ms |
+| `/fr/produit/…` | 212 KB | 17.6 KB | 0.99 | 1.67–1.77 s | 0 | 21–31 ms |
+
+The 2026-11-26 numbers are in `../perf/2026-11-26-redesign.md`; by 2026-12-20 the pages had grown past three budgets unnoticed (CON-352).
 
 ### Budgets already in force
 
 | Budget | Limit | Where it is checked |
 |---|---|---|
-| First-load JS on `/fr` | 190 KB gzip | by hand, per `../perf/` method |
-| CSS | 20 KB gzip | by hand |
+| First-load JS on `/fr` and `/fr/catalogue` | 190 KB gzip | `node scripts/perf/weight.mjs --budget` against a production build (CI gate: CON-10) |
+| First-load JS on a product page | 249 KB gzip | same |
+| CSS | 20 KB gzip | same; inlined styles count |
 | LCP, mobile | 2.0 s | by hand |
 | CLS | 0.05 | by hand |
 | Lighthouse performance | 0.90 | by hand |
@@ -75,6 +80,8 @@ Times are the green jobs of the last 50 finished runs. The re-run figure leaves 
 | Studio: frames per second per device tier | Smoothness on phones | `studio_perf` event, `fps` and `slow` by `start_tier` |
 | Studio: how often it falls back to the flat view | WebGL failures in the field | `studio_perf` event, share with `flat = true`, split by `flat_reason` |
 | Studio to cart, studio to request | Does the studio sell? | PostHog events |
+| Favourites saved, removed, list opened | Do visitors come back to a short list? (CON-389) | PostHog `favourite_add`, `favourite_remove` (slug), `favourites_open` (count) |
+| Catalogue to product, product to "order now", WhatsApp taps, one-page visits | Does the shop's design sell? (redesign proof) | PostHog `$pageview`, `buy_now`, `add_to_cart`, `whatsapp_click`; `scripts/quality/proof-numbers.mjs`, `redesign-proof.md` (CON-376) |
 | Request to first reply time | Atelier speed | From the `requests` table |
 | Quote to accepted | Commercial health | From `quotes` |
 | Order to delivered | Production speed | From `orders` and `deliveries` |
@@ -101,6 +108,19 @@ Every event the site sends also carries `env`: `production`, `preview` or `devel
 Record the production collection start date after confirming the first event from the live release. CON-62 uses the following 14 days of production visits for the baselines. Exclude preview and local test traffic.
 
 Once two weeks of numbers exist for a metric, write its baseline here with the date, and decide its target in a Linear issue.
+
+### Studio first load in the lab (CON-355)
+
+This is a first visit to the studio on an emulated mid-range phone: 390×844 with touch, CPU slowed 4×, 150 ms latency, 1.6 Mbit/s. Measured with `node scripts/perf/studio-load.mjs <url> --tier <n>` on a production build. The full report is `docs/perf/2026-12-20-con-355.md`.
+
+| Phone (start step) | First frame | Furniture shown | Bytes until the furniture |
+|---|---|---|---|
+| Galaxy A25 class (1), before | 8.8 s | 37.1 s | 6.7 MB |
+| Galaxy A25 class (1), after | 9.3 s | 21.3 s | 3.4 MB |
+| Galaxy A15 class (0), before | 8.8 s | 23.1 s | 3.9 MB |
+| Galaxy A15 class (0), after | 8.8 s | 20.9 s | 3.2 MB |
+
+The field numbers below (`ready_ms`, `set_ms`) are the ones that count. These lab numbers say whether a change moved things.
 
 ### Studio baselines (CON-62)
 

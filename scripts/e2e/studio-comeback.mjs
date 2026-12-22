@@ -32,7 +32,8 @@ try {
   check(await b.wait(`(localStorage.getItem("interya.design.last") ?? "").includes("type=neon")`, 8000), `${tag} the design is kept in this browser`);
 
   // browsing the shop, then the studio from the menu (an address with nothing in it)
-  await b.go(`${root}/fr/boutique`);
+  // the shop's real address (it was /fr/boutique, a page not found, until CON-346)
+  await b.go(`${root}/fr/catalogue`);
   await sleep(400);
   await b.go(`${root}/fr/configurateur`);
   check(await b.wait("new URLSearchParams(location.search).get('type') === 'neon'", 8000), `${tag} coming back to the studio finds the neon again (${await q("location.search")})`);
@@ -61,7 +62,9 @@ try {
 
   // from scratch: back to the bare studio, the kept design forgotten
   await b.go(`${root}/fr/configurateur`);
-  await b.wait(note, 6000);
+  // checked, not only awaited: without the note there is nothing to click, and the three checks
+  // below would fail for a reason they do not name (CON-346)
+  check(await b.wait(note, 15000), `${tag} the kept design is back before starting from scratch`);
   await b.click("[data-start-fresh]");
   check(await b.wait("location.pathname.endsWith('/configurateur') && new URLSearchParams(location.search).get('type') !== 'neon'", 10000), `${tag} "Repartir de zéro" opens the studio from scratch`);
   await sleep(600);

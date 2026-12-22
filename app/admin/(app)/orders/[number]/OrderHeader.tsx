@@ -6,6 +6,7 @@ import { type ActionMenuItem, ConfirmDialog, InlineInput, RecordLayout, type Rec
 import type { NextStep } from "@/lib/orders/next";
 import { ORDER_STATUS, ORDER_STEPS, type OrderStatus } from "@/lib/quotes/labels";
 import { isMailed } from "@/lib/track/messages";
+import { play } from "@/lib/admin/sound";
 import { Alert } from "../../../Alert";
 import { ClientLink } from "../../ClientLink";
 import { logOrderReply, moveOrderStep, saveOrderDue } from "../actions";
@@ -47,7 +48,10 @@ function StepField({ id, version, status }: { id: string; version: number; statu
           if (!want) return;
           const r = await moveOrderStep(id, version, want);
           setError(r.error);
-          if (!r.error) toast(`${t("Étape")} → ${label(want)}`);
+          if (r.error) return;
+          // the order reaches the client: the one step that earns the celebration (CON-348)
+          if (want === "delivered") play("celebration");
+          toast(`${t("Étape")} → ${label(want)}`);
         }}
       />
     </div>
@@ -99,6 +103,7 @@ export function OrderRecord({ id, version, title, status, badges, next, due, del
     const r = await moveOrderStep(id, version, to);
     setError(r.error);
     if (r.error) return;
+    if (to === "delivered") play("celebration");
     const said = `${t("Étape")} → ${t(ORDER_STATUS[to])}`;
     // beside the list, the next order comes up (spec D9); on its own page the person sees what they did
     if (pane) pane.advance(said);

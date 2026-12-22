@@ -1,0 +1,54 @@
+/*
+ * The admin's micro-animations (CON-348, ADR 0029). They are feedback, never decoration: a
+ * control answers the hand that touched it, and what changed is easy to follow. Short (150–260
+ * ms), on transform, opacity and colour only. Nothing here moves on page load, on scroll, or for
+ * a keyboard shortcut. Movement sits behind prefers-reduced-motion: no-preference, and the
+ * admin's own reduced-motion rule (shared.css) turns every transition off.
+ *
+ * Kept in @layer motion, which astryx.css puts under Astryx's layers, the legacy components and
+ * Tailwind: whatever those set on an element (Astryx's own springs, a utility) wins over these defaults.
+ */
+
+@layer motion {
+  .adm {
+    /* a strong ease-out: movement starts at once, so the answer feels instant */
+    --m-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --m-colour: 150ms ease;
+    --m-press: 160ms var(--m-out);
+  }
+
+  /* colours ease on every control: hover and selection no longer snap */
+  .adm :is(button, [role="button"], [role="tab"], a[class*="min-h-"], summary, .btn, .row-link, .astryx-side-nav-item, tbody tr) {
+    transition: background-color var(--m-colour), border-color var(--m-colour), color var(--m-colour), box-shadow var(--m-colour), opacity var(--m-colour);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* a press sinks a little: the interface heard the hand (buttons; a side-nav row, less) */
+    .adm :is(button, [role="button"], a[class*="min-h-"], .btn) {
+      transition: background-color var(--m-colour), border-color var(--m-colour), color var(--m-colour), box-shadow var(--m-colour), opacity var(--m-colour), scale var(--m-press);
+    }
+    .adm :is(button, [role="button"], a[class*="min-h-"], .btn):not(:disabled, [aria-disabled="true"]):active { scale: 0.97; }
+    .adm .astryx-side-nav-item { transition: background-color var(--m-colour), color var(--m-colour), scale var(--m-press); }
+    .adm .astryx-side-nav-item:active { scale: 0.985; }
+
+    /* a control that is switched off says no with a small shake (and its sound, SoundEffects) */
+    .adm [aria-disabled="true"]:active { animation: adm-nope 240ms var(--m-out); }
+
+    /* a checkbox sinks under the finger and comes back as it ticks */
+    .adm input[type="checkbox"] { transition: scale var(--m-press); }
+    .adm input[type="checkbox"]:active { scale: 0.85; }
+
+    /* a field that is refused shakes once, so the eye finds it (the message under it says why) */
+    .adm :is(input, select, textarea)[aria-invalid="true"] { animation: adm-nope 280ms var(--m-out); }
+
+    /* icons in a pressed button nudge with it (the save, add, send icons) */
+    .adm button:not(:disabled):active > svg:first-child { transition: translate var(--m-press); translate: 0 0.5px; }
+  }
+
+  @keyframes adm-nope {
+    0%, 100% { translate: 0; }
+    20% { translate: -4px 0; }
+    45% { translate: 3px 0; }
+    70% { translate: -2px 0; }
+  }
+}

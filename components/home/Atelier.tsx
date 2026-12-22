@@ -18,7 +18,7 @@ export function Atelier({ lang, promise }: { lang: Locale; promise: ShopSettings
           <Pic src={a.src} alt={a.alt[lang]} w={a.w} h={a.h} shape="arch" sizes="(min-width:1025px) 34vw, 60vw" />
         </div>
         <div className="atelier-copy">
-          <Title id="atelier-h" eyebrow={c.eyebrow} lines={[c.h2]} tone="light" />
+          <Title id="atelier-h" lines={[c.h2]} tone="light" signature />
           <p className="lede">{c.p}</p>
           <dl className="atelier-facts">
             {c.facts(promise.guaranteeYears, promise.callbackHours, promise.returnDays).map(([n, d]) => (

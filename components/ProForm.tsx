@@ -16,7 +16,8 @@ import { useRequest } from "./request/useRequest";
  * when, what budget, and up to five files (plans, photos, cutting files).
  * Files go straight to storage on one-time links, then the request names them.
  */
-export function ProForm({ email, lang, whatsapp = null }: { email: string; lang: Locale; whatsapp?: string | null }) {
+/** `business` picks the type of establishment in advance: the clinic page opens on "clinic" (CON-120) */
+export function ProForm({ email, lang, whatsapp = null, business = "" }: { email: string; lang: Locale; whatsapp?: string | null; business?: (typeof BUSINESSES)[number] | "" }) {
   const r = requestCopy[lang], c = proCopy[lang];
   const form = useRef<HTMLFormElement>(null);
   const { state, send, reset, bad } = useRequest(form);
@@ -71,7 +72,7 @@ export function ProForm({ email, lang, whatsapp = null }: { email: string; lang:
         <label>
           <span>{c.business}</span>
           <FieldBox icon={Store} select>
-            <select name="business" defaultValue="" aria-invalid={bad("business") || undefined} aria-describedby={bad("business") ? businessId : undefined}>
+            <select name="business" defaultValue={business} aria-invalid={bad("business") || undefined} aria-describedby={bad("business") ? businessId : undefined}>
               <option value="" disabled>{c.choose}</option>
               {BUSINESSES.map((k) => <option key={k} value={k}>{c.businesses[k]}</option>)}
             </select>

@@ -5,7 +5,7 @@
 import { supabaseStatus } from "../db/local-status.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
-import { loginAs } from "./login.mjs";
+import { loginAs, signedIn } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H), phone = w < 768;
@@ -29,7 +29,7 @@ const value = async (b, v) => { await b.fill("[data-promo-value]", v, { clear: t
 await clean();
 const b = await open(w, h);
 try {
-  check(!(await loginAs(b, base)).startsWith("/admin/login"), `${tag}: dev root signs in`);
+  check(signedIn(await loginAs(b, base)), `${tag}: dev root signs in`);
   await b.go(`${base}/admin/boutique/promotions`);
   check(await b.wait("!!document.querySelector('[data-promotions]')"), `${tag}: the Promotions page opens`);
   check(await b.ev("!!document.querySelector('[data-promo-cap]')"), `${tag}: the owner sees the discount cap`);

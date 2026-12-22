@@ -211,7 +211,7 @@ export function ViewBoard<T extends BoardItem>({
                             onPointerUp={() => onGripUp(it)}
                             onPointerCancel={() => { start.current = null; setLift(null); }}
                             onBlur={() => lift?.id === it.id && lift.by === "key" && !refocus.current && setLift(null)}
-                            className="relative z-10 hidden size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] active:cursor-grabbing md:inline-flex"
+                            className="relative z-10 hidden size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-[var(--radius-element)] text-[var(--color-icon-secondary)] hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] active:cursor-grabbing md:inline-flex"
                           >
                             <GripVertical aria-hidden="true" size={16} strokeWidth={1.75} />
                           </button>

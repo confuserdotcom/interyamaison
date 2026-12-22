@@ -1,9 +1,9 @@
 "use client";
 
 import { type FormEvent, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { proCopy } from "@/lib/proCopy";
-import { shopCopy } from "@/lib/shop/copy";
+import { findWords } from "@/lib/shop/copy/find";
 import { requestCopy } from "@/lib/requestCopy";
 import { siteMessage } from "@/lib/whatsapp/messages";
 import type { Locale } from "@/lib/site";
@@ -66,7 +66,7 @@ export function ContactForm({ c, email, lang, whatsapp = null }: { c: Copy; emai
   return (
     <form ref={form} className="contact-form" onSubmit={submit} noValidate>
       <h2>{c.formH}</h2>
-      <p><Link className="link link--tap" href={`/${lang}/commande/retrouver`}>{shopCopy[lang].find.link}</Link></p>
+      <p><Link className="link link--tap" href={`/${lang}/commande/retrouver`}>{findWords[lang].link}</Link></p>
       <ContactFields c={r} bad={bad} city="Oujda" />
       <label>
         <span>{c.order}<em className="field-optional"> ({r.optional})</em></span>

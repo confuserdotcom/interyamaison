@@ -51,5 +51,7 @@ const db: AutomationDb = {
 export async function runNow(now = new Date()): Promise<Report> {
   const b = await getBusiness();
   const place = [b.street, b.city].filter(Boolean).join(", ") || null;
-  return runAutomations({ db, sender: emailSender(), notify: pushSender() ? notifyNow : null, now, atelier: { name: b.name, email: b.email, place }, admin: SITE_URL, track: trackUrl });
+  return runAutomations({ db, sender: emailSender(), notify: pushSender() ? notifyNow : null, now, atelier: { name: b.name, email: b.email, place }, admin: SITE_URL, track: trackUrl,
+    // off until the owner says yes to asking real clients for a review (ADR 0035)
+    reviewAsk: process.env.REVIEW_ASK_SEND === "on" });
 }

@@ -1,10 +1,10 @@
 import { Title } from "@/components/site/Title";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { CATEGORIES, type Product, minPrice } from "@/lib/shop/catalog";
 import { shopCopy } from "@/lib/shop/copy";
-import { mad } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import type { Locale } from "@/lib/site";
 
 /**
@@ -23,7 +23,7 @@ export function Families({ lang, products }: { lang: Locale; products: Product[]
     <section className="home-families" data-scene="families" aria-labelledby="fam-h">
       <div className="scene-pin">
         <div className="wrap home-head">
-          <Title id="fam-h" eyebrow={c.eyebrow} lines={[c.h2]} />
+          <Title id="fam-h" lines={[c.h2]} />
           <Btn href={`/${lang}/catalogue`} variant="text">{c.all}</Btn>
         </div>
         <div className="wrap">

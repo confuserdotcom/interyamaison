@@ -50,7 +50,7 @@ export function Segmented<T extends string>({
           className={cn(
             "relative z-10 inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-element)-2px)] px-3 text-sm font-medium whitespace-nowrap text-[var(--color-text-secondary)] transition-colors select-none",
             "hover:text-[var(--color-text-primary)] data-[checked]:text-[var(--color-text-primary)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)]",
+            "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-[var(--color-accent)]",
             // 44 px on a phone (AGENTS.md), denser on a desk
             size === "sm" ? "min-h-11 md:min-h-7" : "min-h-11 md:min-h-8",
           )}

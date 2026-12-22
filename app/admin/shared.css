@@ -665,6 +665,12 @@
   .adm .stars-off { color: var(--line); }
   .adm .review-text { margin: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); white-space: pre-line; overflow-wrap: anywhere; max-width: 68ch; }
   .adm .review-actions textarea { max-width: 68ch; }
+  .adm .review-photo { display: block; width: min(100%, 280px); }
+  .adm .review-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r); background: var(--line); }
+  .adm .review-edit summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; }
+  .adm .review-edit[open] summary { margin-bottom: 8px; }
+  .adm .review-asks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .adm .review-asks li { flex-wrap: wrap; gap: 4px 12px; min-height: 44px; align-items: center; }
 
   .hint { display: flex; gap: 12px; align-items: center; }
   .hint svg { flex: none; width: 20px; height: 20px; color: var(--brass-ink); }
@@ -783,6 +789,10 @@
   .adm:has([data-record-layout], [data-sticky-action], .savebar) { --adm-tabbar-h: 0px; }
   .adm:has([data-record-actions], [data-sticky-action], .savebar) { --adm-tabbar-h: 69px; }
   .adm:has([data-record-layout], [data-sticky-action], .savebar) [data-nav="bar"] { display: none; }
+  /* and the page keeps room for that bar only (the shell's pb-24 is for the tab bar). Otherwise a
+     sticky save bar, at the very end of the page, rested 96 px up, under the toasts, and a toast
+     took the press meant for "Enregistrer" (CON-354). Unlayered, so it wins over the utility. */
+  .adm:has([data-record-layout], [data-sticky-action], .savebar) [data-page] { padding-bottom: calc(var(--adm-tabbar-h) + 0.75rem); }
 }
 
 /* Toasts sit above the phone's tab bar, and above a selection bar while one is open, so a toast
@@ -792,6 +802,10 @@
 .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 8.5rem); }
 /* a long form's save bar (CON-170): a notice over "Enregistrer" took the next press */
 .adm:has([data-savebar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 7.5rem); }
+/* while a dialog asks something, it comes first: the toasts step aside until it closes (their timers
+   run on). On a phone the dialog is a sheet at the bottom, and a toast lay over its confirm button and
+   took the press (CON-311). Not by z-index: the dialog's layer sits inside the page's own. */
+body:has([role="alertdialog"], [role="dialog"][aria-modal="true"]) .adm-toasts { visibility: hidden; }
 @media (width >= 40rem) {
   .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 1rem); }
   .adm:has([data-selection-bar]) .adm-toasts { bottom: calc(var(--adm-tabbar-h, 0px) + 5rem); }

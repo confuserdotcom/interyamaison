@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { advisorOn } from "@/lib/ai/claude";
 import { getBusiness } from "@/lib/businessFacts";
 import { whatsappLink } from "@/lib/business";
 import { shopCopy } from "@/lib/shop/copy";
@@ -28,7 +29,8 @@ export async function Shell({ lang, path, children, className = "", advisor = tr
       <Header lang={lang} path={path} />
       <main id="main" className={`shop-main ${className}`}>{children}</main>
       <Footer lang={lang} />
-      {advisor && <Assistant lang={lang} copy={shopCopy[lang].assistant} whatsapp={wa} page={path} />}
+      {/* no key, no button: an advisor that only answers "unavailable" is worse than none (CON-326) */}
+      {advisor && advisorOn() && <Assistant lang={lang} copy={shopCopy[lang].assistant} whatsapp={wa} page={path} />}
     </DealProvider>
   );
 }

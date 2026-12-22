@@ -1,17 +1,15 @@
 "use client";
 
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Bloom, EffectComposer, LUT, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { LookupTexture, ToneMappingMode } from "postprocessing";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { Component, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, type ComponentType, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { posed } from "@/lib/scenePose";
 import { type V3, closeup, lensFov } from "@/lib/closeup";
 import { ORBIT, STAND_MAX, keepInside, openingPose, sideClear, widen } from "@/lib/camera";
 import { daylight } from "@/lib/daylight";
-import { gradeAt, lutData } from "@/lib/grade";
+import { gradeAt } from "@/lib/grade";
 import { eyeShot, standDistance, standings } from "@/lib/visibility";
 import { WOOD_FACE, type WoodOnWall, woodUnder } from "@/lib/placement";
 import { type MirrorSpec, floorStand, placement, spots } from "@/lib/mirror";
@@ -19,12 +17,14 @@ import { type FlatReason } from "@/lib/analytics/studioPerf";
 import { drawnReflections } from "./MirrorGlass";
 import { fieldStats } from "./fieldStats";
 import { EXPORT_QUALITY, QUALITY, type Quality, START_TIER, reflectorSize } from "@/lib/quality";
-import { type Network, roomSetUrl } from "@/lib/roomSet";
+import { type Network, REFINE_AFTER_MS, roomSetUrl, setSteps } from "@/lib/roomSet";
 import { readDevice, startTier } from "@/lib/deviceTier";
 import { FrameRate } from "@/lib/frameRate";
 import { type RoomId, roomBox, wallHex } from "@/lib/rooms";
 import { type Aim, CameraRig, ViewMove } from "./CameraRig";
-import { type Capture, type Look, POST, capture } from "./exportImage";
+import type { Capture } from "./exportImage";
+import type { PostProps } from "./Post";
+import type { Look } from "./postLook";
 import { PAINTED_SHADOW } from "./lightPhoto";
 import { OnWood, Straight } from "./addedLight";
 import { applyFrame } from "./frameView";
@@ -353,7 +353,8 @@ function Shots({ spec, close, eye, lift }: { spec: MirrorSpec; close: boolean; e
 function Exporter({ onReady, setHigh, look }: { onReady: (c: Capture | null) => void; setHigh: (on: boolean) => void; look: Look }) {
   const get = useThree((s) => s.get);
   useEffect(() => {
-    onReady(({ strip }) => capture(get, setHigh, strip, look));
+    // the export code (and its effect chain) comes when a picture is asked for, not with the view
+    onReady(({ strip }) => import("./exportImage").then((m) => m.capture(get, setHigh, strip, look)));
     return () => onReady(null);
   }, [get, onReady, setHigh, look]);
   return null;
@@ -531,36 +532,14 @@ function Lens() {
   return null;
 }
 
-/** The room's colour grade as a lookup table, rebuilt only when the room or the light changes. */
-export function useGradeLut(room: MirrorSpec["room"], evening: boolean) {
-  const lut = useMemo(() => {
-    const t = new LookupTexture(lutData(gradeAt(room, evening)), 16);
-    t.name = `${room}${evening ? "-evening" : ""}`;
-    return t;
-  }, [room, evening]);
-  useEffect(() => () => lut.dispose(), [lut]);
-  return lut;
-}
-
 /**
- * What a photographer does after the shot: shade where surfaces meet (N8AO, half size on
- * the middle step), the glow of lights brighter than white, the tone curve, the room's grade,
- * a soft vignette, and edge smoothing. exportImage.ts builds the same chain for the download.
+ * The finishing effects (Post.tsx) in their own chunk (CON-355): a step that draws them fetches
+ * it, the lowest step (most mid-range phones) never does. Kept once here, so a later step up draws
+ * them at once.
  */
-function Post({ ao, msaa, room, evening }: { ao: "off" | "half" | "full"; msaa: boolean; room: MirrorSpec["room"]; evening: boolean }) {
-  const lut = useGradeLut(room, evening);
-  return (
-    <EffectComposer multisampling={msaa ? 4 : 0}>
-      {ao !== "off" && <N8AO halfRes={ao === "half"} quality={ao === "half" ? "low" : "medium"} {...POST.ao} />}
-      {/* only colours brighter than white glow: lamps and LEDs, never the walls */}
-      <Bloom {...POST.bloom} />
-      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-      <LUT lut={lut} />
-      <Vignette {...POST.vignette} />
-      {!msaa && <SMAA />}
-    </EffectComposer>
-  );
-}
+let PostView: ComponentType<PostProps> | null = null;
+let postLoad: Promise<void> | null = null;
+const loadPost = () => (postLoad ??= import("./Post").then((m) => { PostView = m.Post; }, (e) => { postLoad = null; throw e; }));
 
 type Props = {
   spec: MirrorSpec; view: View; onPlace: Place; fallback: ReactNode; close: boolean; onCapture: (c: Capture | null) => void;
@@ -610,17 +589,57 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   const showPeople = !piece && (view.figure || people.eye);
   const eye: Eye | null = !piece && people.eye ? { ...stand[people.active], height: people.heights[people.active] } : null;
   const sun = useRef<THREE.DirectionalLight>(null);
-  const [tier, setTier] = useState(START_TIER);
+  // null until the graphics context says what the device can hold (onCreated, before the first frame)
+  const [tier, setTier] = useState<number | null>(null);
+  const step = tier ?? START_TIER;
   // a step pinned from the link holds still: the frame-rate monitor leaves it alone
   const [pinned, setPinned] = useState(false);
   // while the image is being made the view runs at export quality
   const [high, setHigh] = useState(false);
-  const q = high ? EXPORT_QUALITY : QUALITY[tier];
+  const q = high ? EXPORT_QUALITY : QUALITY[step];
+  // the finishing effects, once their code is here; a step that draws them holds the room back until
+  // then the first time, so the picture never changes its colours in front of the visitor
+  const wantsPost = tier !== null && q.post;
+  const [postReady, setPostReady] = useState(PostView !== null);
+  useEffect(() => {
+    if (!wantsPost || postReady) return;
+    let live = true;
+    loadPost().then(() => { if (live) setPostReady(true); }, () => { /* drawn without them */ });
+    return () => { live = false; };
+  }, [wantsPost, postReady]);
+  const [opened, setOpened] = useState(false);
+  const holding = !opened && (tier === null || (wantsPost && !postReady));
+  // once open it stays open: a later step up brings its effects when they are here
+  if (!holding && !opened) setOpened(true);
   // the real furniture set: its size is chosen once, from the step the device starts on, so the
-  // frame-rate monitor stepping up or down never downloads the room again
-  const [setLod, setSetLod] = useState<Quality["setLod"] | null>(null);
-  const setUrl = setLod && roomSetUrl(spec.room, { setLod }, (navigator as Navigator & { connection?: Network }).connection, false, spec.style);
+  // frame-rate monitor stepping up or down never downloads the room again. A phone opens each room
+  // on the lite set and moves up to the full one (`refineTo`) only once its step has held (CON-355).
+  const [firstLod, setFirstLod] = useState<Quality["setLod"] | null>(null);
+  const [refineTo, setRefineTo] = useState<Quality["setLod"] | null>(null);
+  const setKey = `${spec.room}/${spec.style}`;
+  const [refinedFor, setRefinedFor] = useState<string | null>(null);
+  const refined = !!refineTo && refinedFor === setKey;
+  const setLod = refined ? refineTo : firstLod;
+  const net = (navigator as Navigator & { connection?: Network }).connection;
+  const setUrl = setLod && roomSetUrl(spec.room, { setLod }, net, false, spec.style);
+  // the lite set stays on screen while the full one downloads, then gives it its place
+  const standUrl = refined && firstLod ? roomSetUrl(spec.room, { setLod: firstLod }, net, false, spec.style) : null;
   const [setShown, setSetShown] = useState(false);
+  // the full set is fetched when the page is idle, once the lite one has shown for a while on a step
+  // that draws the full one; a step down (the monitor) or the image being made holds it back
+  const canRefine = !!refineTo && !refined && setShown && QUALITY[step].setLod === refineTo && !high;
+  useEffect(() => {
+    if (!canRefine) return;
+    let idle: number | undefined;
+    const go = () => setRefinedFor(setKey);
+    const wait = window.setTimeout(() => {
+      idle = typeof requestIdleCallback === "function" ? requestIdleCallback(go, { timeout: 3000 }) : window.setTimeout(go, 0);
+    }, REFINE_AFTER_MS);
+    return () => {
+      clearTimeout(wait);
+      if (idle !== undefined) { if (typeof cancelIdleCallback === "function") cancelIdleCallback(idle); else clearTimeout(idle); }
+    };
+  }, [canRefine, setKey]);
   // an empty room draws no set, and a room with no set file (or a slow line) stays on the plain room
   const refining = !outside && !!setUrl && !setShown && spec.decor !== "bare";
   useEffect(() => { onRefine?.(refining); }, [refining, onRefine]);
@@ -643,7 +662,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
   // show the flat drawing, and a button that starts a fresh view
   const [lost, setLost] = useState(false);
   const [life, setLife] = useState(0);
-  useEffect(() => { fieldStats.tier(tier); }, [tier]);
+  useEffect(() => { if (tier !== null) fieldStats.tier(tier); }, [tier]);
   useEffect(() => { if (setShown) fieldStats.set(); }, [setShown]);
   if (lost) return (
     <>
@@ -662,11 +681,14 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           // start on the step this device can hold, before the first frame; the monitor moves it from there
           // a test can pin a step before the page loads (window.__studioTier, scripts/e2e/budget.mjs)
           const pin = (window as unknown as { __studioTier?: number }).__studioTier;
-          const start = pin === 0 || pin === 1 || pin === 2 ? pin : startTier(readDevice(gl.getContext()));
+          const device = readDevice(gl.getContext());
+          const start = pin === 0 || pin === 1 || pin === 2 ? pin : startTier(device);
           if (start === pin) setPinned(true);
           setTier(start);
           fieldStats.tier(start, true);
-          setSetLod(QUALITY[start].setLod);
+          const steps = setSteps(QUALITY[start].setLod, device.touch);
+          setFirstLod(steps.first);
+          setRefineTo(steps.then);
           const c = gl.domElement;
           c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); setLost(true); }, { once: true });
         }}
@@ -676,8 +698,9 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
       >
         <RoomSize.Provider value={roomM}>
         {/* the frame rate decides how hard the view works: fewer pixels and smaller shadows on a slow device */}
-        {!pinned && <StepMonitor tier={tier} paused={high} onStep={setTier} />}
         <color attach="background" args={[outside ? facadeSky(day) : wallHex(spec.wall)]} />
+        {!holding && (<>
+        {!pinned && <StepMonitor tier={step} paused={high} onStep={setTier} />}
         <Lens />
         {/* a bare room, or a room without a baked set, has no set to wait for */}
         <DrawnMark set={outside || setShown || spec.decor === "bare" || (setLod !== null && !setUrl)} />
@@ -708,7 +731,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           <Lightformer form="rect" intensity={0.7} color="#dfeaf2" position={[4, 1.6, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 3, 1]} />
         </Environment>
 
-        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={Math.max(0, ...mirrors.map((m) => (m.mount === "floor" ? m.width / 200 : 0)))} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} onSet={setSetShown} />}
+        {outside ? <Facade day={day} half={(piece?.kind === "neon" ? piece.width : 100) / 200} x={(place?.x ?? 0) / 100} /> : <Room room={spec.room} wall={wallHex(spec.wall)} floor={spec.floor} decor={spec.decor} style={spec.style} light={light} xs={xs.length ? xs : [0]} clear={Math.max(0, ...mirrors.map((m) => (m.mount === "floor" ? m.width / 200 : 0)))} half={piece && !others.length ? 0.5 : widest / 200} setUrl={setUrl} standUrl={standUrl} onSet={setSetShown} />}
         {/* soft dark where things touch the floor; drawn once per arrangement, not every frame */}
         <group name={PAINTED_SHADOW}>
         <ContactShadows
@@ -719,7 +742,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           blur={2.6} far={setShown ? 0.5 : 0.9} opacity={setShown ? 0.14 : 0.45} color="#3b2c20"
         />
         </group>
-        <Straight.Provider value={!q.post}>
+        <Straight.Provider value={!(q.post && postReady)}>
         {/* every sign on the wall, the one in hand and the others, knows the hour and the switch */}
         <LightCtx.Provider value={light}>
         <SignsOff.Provider value={view.off}>
@@ -737,7 +760,7 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
         </Straight.Provider>
         <ViewMove aim={aim} box={focus} home={home} side={sideClear(spec.room)} />
         <Exporter onReady={onCapture} setHigh={setHigh} look={look} />
-        <Budget tier={tier} />
+        <Budget tier={step} />
         <FieldProbe high={high} />
         {label && <Described label={label} />}
         {/* the close-up is about the finish: the plan marks would only cut across it */}
@@ -754,7 +777,8 @@ export default function Scene({ spec, view, onPlace, fallback, close, onCapture,
           minPolarAngle={ORBIT.minPolar} maxPolarAngle={ORBIT.maxPolar}
         />
 
-        {q.post && <Post ao={q.ao} msaa={q.ao === "full"} room={spec.room} evening={day.evening} />}
+        {q.post && postReady && PostView && <PostView ao={q.ao} msaa={q.ao === "full"} room={spec.room} evening={day.evening} />}
+        </>)}
         </RoomSize.Provider>
       </Canvas>
     </SceneGuard>

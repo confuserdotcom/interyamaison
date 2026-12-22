@@ -4,10 +4,18 @@ Latin subsets only (French and English), taken from Google Fonts so the site
 declares one file per face instead of one per character set (CSS budget,
 docs/perf/2026-11-26-redesign.md).
 
+Inter Tight is cut to the weights the site uses, so a weight outside 400–700 shows as 400 or 700.
+To cut it again from Google's full file (fontTools):
+
+```bash
+python3 -m fontTools.varLib.instancer InterTight-latin.woff2 wght=400:700 -o cut.ttf
+python3 -c "from fontTools.ttLib import TTFont; f=TTFont('cut.ttf'); f.flavor='woff2'; f.save('inter-tight-latin.woff2')"
+```
+
 | File | Family | Licence |
 |---|---|---|
 | bodoni-moda-500-latin.woff2 | Bodoni Moda, weight 500 | SIL Open Font License 1.1 |
-| inter-tight-latin.woff2 | Inter Tight, variable 100–900 | SIL Open Font License 1.1 |
+| inter-tight-latin.woff2 | Inter Tight, variable, cut to 400–700 (the weights the site uses; CON-380) | SIL Open Font License 1.1 |
 
 The neon sign's letterings (`neon/`, CON-260). Each is loaded only when a sign uses it
 (`components/neon/faces.ts`, `preload: false`); the Arabic ones carry the Arabic subset.

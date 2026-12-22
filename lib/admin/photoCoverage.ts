@@ -64,6 +64,32 @@ export function photoCoverage(p: Covered, cap = 300): Coverage | null {
   return { dims, rows, general, capped };
 }
 
+/** one cell of the grid by shot: the look's own picture of that shot, or a general one, or nothing yet */
+export type ShotCell = { own: number } | { general: number } | null;
+
+/**
+ * The same coverage, by shot (CON-311): for each look, the shot each column names, as the render
+ * worklist counts them (lib/shop/coverage.ts) but without loading the shot plan's prompts. `shots`
+ * is the columns: the shots the pipeline makes, then any other shot a picture of this product names.
+ * A look's own picture fills its cell; else a general picture of that shot (no particular choice)
+ * stands in, and says so. Pictures with no shot (a photo uploaded by hand) are in `unshot`.
+ */
+export function byShot(c: Coverage, images: { shot?: string }[], shots: readonly string[]): { shots: string[]; cells: ShotCell[][]; unshot: number[][] } {
+  const extra = [...new Set(images.map((im) => im.shot ?? "").filter((s) => s && !shots.includes(s)))];
+  const cols = [...shots, ...extra];
+  const first = (places: number[], shot: string) => places.find((i) => images[i]?.shot === shot);
+  return {
+    shots: cols,
+    cells: c.rows.map((r) => cols.map((shot) => {
+      const own = first(r.own, shot);
+      if (own !== undefined) return { own };
+      const general = first(c.general, shot);
+      return general !== undefined ? { general } : null;
+    })),
+    unshot: c.rows.map((r) => r.own.filter((i) => !images[i]?.shot)),
+  };
+}
+
 const cell = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 /**

@@ -3,7 +3,8 @@
 // These were known bugs, pinned with `it.fails` until CON-99 fixed them.
 
 import { describe, expect, it } from "vitest";
-import { type Product, SEED_PRODUCTS, finishOf } from "./catalog";
+import { type Product, finishOf } from "./catalog";
+import { SEED_PRODUCTS } from "./seed";
 import { type CartLine, catalogueLine, liveLines, priceLine, totals } from "./order";
 import { fromAddress } from "@/lib/design/document";
 import { fromQuery } from "@/lib/mirror";

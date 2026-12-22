@@ -1,7 +1,7 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import { shopCopy } from "@/lib/shop/copy";
+import { productWords } from "@/lib/shop/copy/product";
 import { MAX_QTY, readQty } from "@/lib/shop/qty";
 import type { Locale } from "@/lib/site";
 
@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/site";
  * `onRemove`, the minus button at 1 takes the line out of the order.
  */
 export function Qty({ value, onChange, onRemove, name, lang }: { value: number; onChange: (n: number) => void; onRemove?: () => void; name: string; lang: Locale }) {
-  const t = shopCopy[lang].product;
+  const t = productWords[lang];
   const [text, setText] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const note = useId();

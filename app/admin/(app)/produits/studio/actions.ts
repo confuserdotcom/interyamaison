@@ -1,11 +1,13 @@
 "use server";
-import { after } from "next/server";
 import { getPrompt } from "@/lib/ai/getPrompt";
 import { AIError, imageAI, textAI } from "@/lib/ai/index";
-import { runJob } from "@/lib/ai/jobs";
 import { Plan, type Shot, planPrompt, shotPrompt, templateShots } from "@/lib/ai/photoStudio";
 import { fr } from "@/lib/admin/i18n/core";
 import { requireCan } from "@/lib/auth/session";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { execute } from "@/lib/admin/commands/execute";
+import { screenMessage } from "@/lib/admin/commands/screen";
+import { type ShotStatus, queueShot as queueShotCommand, shotStatus as shotStatusCommand } from "@/lib/admin/commands/studio/shots";
 import { type CategoryId, categoryIds } from "@/lib/shop/catalog";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -69,34 +71,22 @@ export async function planShots(form: FormData): Promise<StudioPlan> {
 export type QueuedShot = { job?: string; error?: string };
 
 /**
- * Queues one picture and returns at once; the picture is made after the answer is sent
- * (and by the hourly sweep if this server is stopped first). The page polls `shotStatus`.
+ * Queues one picture through the `studio.queue_shot` command (CON-351) and returns at once; the
+ * picture is made after the answer is sent (and by the hourly sweep if this server is stopped
+ * first). The page polls `shotStatus`.
  */
 export async function queueShot(source: string, prompt: string, angle: string): Promise<QueuedShot> {
-  const me = await requireCan("sales.write");
-  if (!imageAI()) return { error: fr("Aucune clé d’images : copiez le prompt dans votre outil d’images.") };
-  if (!source.startsWith("https://") && !source.startsWith("http://")) return { error: fr("La photo de départ n’a pas été enregistrée : rechargez-la.") };
-  const p = prompt.trim().slice(0, 6000);
-  if (!p) return { error: fr("Prompt vide.") };
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from("ai_jobs").insert({ kind: "studio_shot", input: { prompt: p, source, angle: angle.slice(0, 120) }, created_by: me.id }).select("id").single();
-  if (error || !data) {
-    console.error("queueShot", error?.message);
-    return { error: fr("File d’attente indisponible. Réessayez dans un moment.") };
-  }
-
-  after(() => runJob(data.id));
-  return { job: data.id };
+  await requireCan("sales.write");
+  const o = await execute(queueShotCommand, { source, prompt, angle }, await commandCtx());
+  if (!o.ok) return { error: screenMessage(o) };
+  return { job: o.value.job };
 }
 
-export type ShotStatus = { id: string; status: "queued" | "running" | "done" | "failed"; url?: string; error?: string; provider?: string };
+export type { ShotStatus } from "@/lib/admin/commands/studio/shots";
 
 /** the state of a few jobs, for the page's poll; cheap: one indexed read */
 export async function shotStatus(ids: string[]): Promise<ShotStatus[]> {
   await requireCan("sales.write");
-  const list = ids.filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 20);
-  if (!list.length) return [];
-  const sb = await supabaseServer();
-  const { data } = await sb.from("ai_jobs").select("id, status, result_url, error, provider").in("id", list);
-  return (data ?? []).map((j) => ({ id: j.id, status: j.status as ShotStatus["status"], url: j.result_url ?? undefined, error: j.error ?? undefined, provider: j.provider ?? undefined }));
+  const o = await execute(shotStatusCommand, { ids }, await commandCtx());
+  return o.ok ? o.value : [];
 }

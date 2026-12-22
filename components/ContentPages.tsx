@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import type { ReactNode } from "react";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
@@ -101,11 +101,10 @@ function Atelier({ p, lang }: { p: PagesDict; lang: Locale }) {
   return (
     <>
       <Head h1={c.h1} lede={c.lede} photo={PHOTOS.showroom} lang={lang} />
-      <Cards h2={c.valuesH} items={c.values} />
-      <Cards h2={c.dayH} items={c.day} numbered tint />
-      <Cards h2={p.process.h2} items={p.process.steps} numbered />
+      <Block h2={c.storyH} tint className="pg-story">
+        {c.story.map((para) => <p key={para.slice(0, 24)}>{para}</p>)}
+      </Block>
       <Strip photos={[PHOTOS.showroomLadder, PHOTOS.prayerCorner, PHOTOS.artGoldFlowers, PHOTOS.bathRound]} lang={lang} />
-      <Cards h2={c.toolsH} items={c.tools} tint />
       <Cta p={p} lang={lang} />
     </>
   );
@@ -125,12 +124,14 @@ async function Custom({ p, lang }: { p: PagesDict; lang: Locale }) {
       <Block h2={c.cutH}>
         <p className="lede">{c.cutSub}</p>
         <ol className="pg-steps">
-          {c.cutSteps.map((s, i) => <li key={s}><span className="tag">{`0${i + 1}`}</span>{s}</li>)}
+          {c.cutSteps.map((s) => <li key={s}>{s}</li>)}
         </ol>
       </Block>
       <Cards h2={c.makeH} items={c.make} tint />
       <Strip photos={[PHOTOS.prayerCorner, PHOTOS.organicBrass, PHOTOS.wavyStanding]} lang={lang} />
-      <Cards h2={c.howH} items={c.how} numbered />
+      <Block h2={c.howH}>
+        <p className="lede">{c.how}</p>
+      </Block>
       <Block h2={c.filesH} tint className="files">
         <dl className="files-list">
           {c.files.map((f) => (
@@ -157,12 +158,40 @@ async function Pros({ p, lang }: { p: PagesDict; lang: Locale }) {
         </div>
       </Head>
       <Cards h2={c.forH} items={c.for} />
+      <Block>
+        <p><Link className="link link--tap" href={`/${lang}/cliniques`}>{c.clinics}</Link></p>
+      </Block>
       <Cards h2={c.whyH} items={c.why} numbered tint />
       <section className="pg-block" id="devis" aria-labelledby="devis-h">
         <div className="wrap pro-form-wrap">
           <h2 id="devis-h">{f.formH}</h2>
           <p className="lede">{f.formLede}</p>
           <ProForm email={b.email} lang={lang} whatsapp={b.whatsapp} />
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Dental practices and beauty salons (CON-120): the same offer as Professionnels, told for a practice. */
+async function Clinics({ p, lang }: { p: PagesDict; lang: Locale }) {
+  const b = await getBusiness();
+  const c = p.pages.cliniques;
+  const f = proCopy[lang];
+  return (
+    <>
+      <Head h1={c.h1} lede={c.lede} photo={PHOTOS.bathDouble} lang={lang}>
+        <div className="actions">
+          <Btn href="#devis">{c.ask}</Btn>
+        </div>
+      </Head>
+      <Cards h2={c.forH} items={c.for} />
+      <Cards h2={c.whyH} items={c.why} numbered tint />
+      <section className="pg-block" id="devis" aria-labelledby="devis-h">
+        <div className="wrap pro-form-wrap">
+          <h2 id="devis-h">{f.formH}</h2>
+          <p className="lede">{f.formLede}</p>
+          <ProForm email={b.email} lang={lang} whatsapp={b.whatsapp} business="clinic" />
         </div>
       </section>
     </>
@@ -344,6 +373,7 @@ const bodies: Record<PageId, (props: { p: PagesDict; lang: Locale }) => ReactNod
   atelier: Atelier,
   "sur-mesure": Custom,
   professionnels: Pros,
+  cliniques: Clinics,
   showroom: Showroom,
   faq: Faq,
   livraison: Delivery,

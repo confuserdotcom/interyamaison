@@ -1,21 +1,24 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Box, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
+import { capture } from "@/lib/analytics/send";
 import { type Product, finishOf } from "@/lib/shop/catalog";
 import { type Choices, choiceLabels, defaultChoices, unseenInStudio } from "@/lib/shop/choices";
 import type { NeonColor } from "@/lib/neon/spectrum";
 import { neonFonts } from "@/lib/neon/fonts";
 import { NeonPicker } from "@/components/neon/NeonPicker";
-import { shopCopy } from "@/lib/shop/copy";
-import { mad, productLineText } from "@/lib/shop/order";
+import { productWords } from "@/lib/shop/copy/product";
+import { productLineText } from "@/lib/shop/lineText";
+import { mad } from "@/lib/shop/money";
 import { type Rates, priceFor, studioQuery } from "@/lib/shop/pricing";
 import { largeFee, productSide } from "@/lib/shop/delivery";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
+import { ArButton } from "@/components/shop/ArButton";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { galleryFor } from "@/lib/shop/images";
@@ -27,10 +30,12 @@ import { useDeal } from "./Deal";
 import { Price } from "./Price";
 import { OwnSize } from "./OwnSize";
 import { Qty } from "./Qty";
+import { ReplyPromise } from "./ReplyPromise";
+import type { Business } from "@/lib/business";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
-export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"] }) {
-  const t = shopCopy[lang].product;
+export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Product; lang: Locale; whatsapp: string | null; hours?: Business["openingHours"]; rates: Rates; large: ShopSettings["large"] }) {
+  const t = productWords[lang];
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
   const [choices, setChoices] = useState<Choices>(() => defaultChoices(p));
@@ -57,13 +62,15 @@ export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: 
   // "Order now" right after "Add" must not put the same piece in twice
   const lastAdded = useRef<string | null>(null);
   const key = `${variant}|${finish}|${JSON.stringify(choices)}|${qty}`;
-  const add = () => {
+  // via: which button put it in the cart, so the redesign proof can count "order now" apart (CON-376)
+  const add = (via: "add" | "buy_now") => {
     lastAdded.current = key;
     cart.add({
       kind: "product", slug: p.slug, variant, finish, ...(hasChoices ? { choices } : {}), ...productLineText(p, v, f, lang, choices), image: (galleryFor(p.images, { size: variant, finish, choices }).images[0] ?? p.images[0])?.src,
       qty, unit, ...(promotion ? { was, promo: promotion } : {}), estimate: false, madeToOrder: p.madeToOrder, fragile: !!p.fragile,
     });
     track("add_to_cart", { slug: p.slug, value: unit * qty });
+    capture({ name: "add_to_cart", props: { slug: p.slug, value: unit * qty, via } });
   };
 
   const onAdd = () => {
@@ -71,7 +78,7 @@ export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: 
     const imgs = [...document.querySelectorAll<HTMLImageElement>(".gal-track img")];
     const img = imgs.find((i) => { const r = i.getBoundingClientRect(); return r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }) ?? imgs[0];
     if (img) void flyToCart(img);
-    add();
+    add("add");
     setAdded(true);
     setTimeout(() => setAdded(false), 2200);
   };
@@ -191,7 +198,12 @@ export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: 
         {moved.map((m) => <span key={m.key}>{movedText(m)}</span>)}
       </p>
 
-      <Btn className="buy-now" onClick={() => { if (lastAdded.current !== key) add(); router.push(`/${lang}/commande`); }}>{t.buy}</Btn>
+      <Btn className="buy-now" onClick={() => {
+        // counted on every tap, also when "Ajouter" already put the piece in the cart
+        capture({ name: "buy_now", props: { slug: p.slug } });
+        if (lastAdded.current !== key) add("buy_now");
+        router.push(`/${lang}/commande`);
+      }}>{t.buy}</Btn>
       <div className="buy-row">
         <Qty value={qty} onChange={setQty} name={t.qty} lang={lang} />
         <Btn variant="secondary" className="buy-add" onClick={onAdd}>
@@ -205,8 +217,10 @@ export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: 
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}
-        {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
+        {studio && p.config?.type === "mirror" && <ArButton studio={studio} title={p.name} slug={p.slug} lang={lang} />}
+        {wa && <a className="link" href={wa} aria-describedby={hours.length ? "buy-reply" : undefined}>{t.whatsapp}</a>}
       </div>
+      {wa && hours.length > 0 && <ReplyPromise hours={hours} lang={lang} />}
       {studio && unseen && <p id="buy-unseen-3d" className="buy-note buy-unseen-3d">{t.unseen3d(unseen)}</p>}
       <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
       <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />

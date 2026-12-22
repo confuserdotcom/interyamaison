@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JOBS } from "../../scripts/photos/products.mjs";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { KEEP, RECIPE, plan, shotPrompt, type PhotoJob } from "./shotPlan";
 
 const mirror: PhotoJob = { slug: "m", category: "miroirs", product: "a round mirror", ref: "photos/x.jpg", finishes: [{ id: "oak", desc: "an oak frame" }] };

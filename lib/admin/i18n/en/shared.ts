@@ -140,6 +140,7 @@ export const SHARED: Record<string, string> = {
   "Café ou restaurant": "Café or restaurant",
   "Bureau ou commerce": "Office or shop",
   "Architecte ou décorateur": "Architect or decorator",
+  "Cabinet dentaire ou clinique": "Dental practice or clinic",
   "Moins d'un mois": "Less than a month",
   "1 à 3 mois": "1 to 3 months",
   "Plus de 3 mois": "More than 3 months",
@@ -221,4 +222,8 @@ export const SHARED: Record<string, string> = {
   "Thème": "Theme",
   "Fiche {n} introuvable.": "Record {n} not found.",
   "Voir les commandes": "See the orders",
+  // commands layer (CON-328): what a screen shows when a command answers instead of redirecting
+  "Session expirée. Reconnectez-vous.": "Your session has expired. Sign in again.",
+  "Vous n’avez pas accès à cette action.": "You don’t have access to this action.",
+  "Confirmation nécessaire.": "Confirmation needed.",
 };

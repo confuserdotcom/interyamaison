@@ -77,7 +77,7 @@ const GRAIN_TILE = 0.6;
  * own scale and turn; the caller's `per` is how many grain tiles one unit of its UVs spans.
  */
 function useGrain(wood: Extract<PieceSpec, { kind: "wood" }>["wood"], per: [number, number]) {
-  const real = useReal();
+  const real = useReal(wood === "walnut" ? "walnut" : "oak");
   const [px, py] = per;
   const maps = useMemo(() => {
     const scan = wood === "walnut" ? real?.walnut : real?.oak;

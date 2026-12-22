@@ -34,7 +34,7 @@ export type RecordAction = {
   | { onSelect: () => void; href?: never; external?: never }
 );
 
-const paneLink = "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-element)] text-sm text-[var(--color-text-secondary)] no-underline outline-none hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]";
+const paneLink = "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-element)] text-sm text-[var(--color-text-secondary)] no-underline outline-none hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)]";
 
 const dataAttrs = (data?: Record<string, string>) => Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
 
@@ -243,7 +243,7 @@ export function RecordLayout({
         ) : (
         <Link
           href={back.href}
-          className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-[var(--radius-element)] text-sm text-[var(--color-text-secondary)] no-underline outline-none hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] md:min-h-9"
+          className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-[var(--radius-element)] text-sm text-[var(--color-text-secondary)] no-underline outline-none hover:text-[var(--color-text-primary)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] md:min-h-9"
           data-record-back
         >
           <ArrowLeft aria-hidden size={16} className="shrink-0" />

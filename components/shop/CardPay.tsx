@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef } from "react";
 import { type CardPayState, startCardPay } from "@/app/[lang]/commande/[ref]/actions";
-import { shopCopy } from "@/lib/shop/copy";
+import { payInfoWords } from "@/lib/shop/copy/payInfo";
 import type { Locale } from "@/lib/site";
 
 /**
@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/site";
  * sends it.
  */
 export function CardPay({ lang, refId, label }: { lang: Locale; refId: string; label: string }) {
-  const pi = shopCopy[lang].payInfo;
+  const pi = payInfoWords[lang];
   const [state, ask, asking] = useActionState<CardPayState, FormData>(startCardPay, null);
   const cmi = useRef<HTMLFormElement>(null);
   useEffect(() => { if (state?.ok) cmi.current?.submit(); }, [state]);

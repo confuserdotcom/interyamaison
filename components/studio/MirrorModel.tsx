@@ -1,41 +1,34 @@
 "use client";
 
-import { bevelStrip } from "@/lib/bevel";
-import { TEXTURE_SPAN, along, unwrap } from "@/lib/frameUV";
+import { BEVEL_DROP, bevelStrip } from "@/lib/bevel";
 import { FRONT_GLOW, FRONT_STRIP, fair, glowBand, ledLevels, lightColors, ringBand } from "@/lib/glow";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, type ToneId, glassDepth, hasPanel, isOpen, offset, outerOutline, perimeter, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
+import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, glassDepth, hasPanel, isOpen, offset, outerOutline, perimeter, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
 import { RAIL_DEPTH, RAIL_HEIGHT, SHADOW_DROP, SHADOW_REACH, hanger, standoffShade } from "@/lib/hanger";
+import { isMitred, mitres } from "@/lib/mitre";
 import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
-import type { FrameId, GlassId } from "@/lib/site";
-import { type Real, useReal } from "./materials";
+import type { FrameId } from "@/lib/site";
+import { FRAME, FRAME_BEVEL, LINE_DEPTH, LINE_WIDTH, PANEL_FRONT, PANE_INSET, SILVER_EDGE, SPACER, TINT, TONE, mouldingUV, toShape, v2 } from "@/lib/mirrorParts";
+import { type FinishId, type Real, useReal } from "./materials";
 import { MirrorGlass } from "./MirrorGlass";
 import { useAddedLight } from "./addedLight";
 
-const FRAME: Record<FrameId, { color: string; metalness: number; roughness: number }> = {
-  brass: { color: "#b8935a", metalness: 1, roughness: 0.32 },
-  oak: { color: "#c9a77c", metalness: 0, roughness: 0.7 },
-  walnut: { color: "#6f4a33", metalness: 0, roughness: 0.62 },
-  // powder coat: a satin paint on metal, not a polished metal
-  black: { color: "#1f1c1a", metalness: 0.15, roughness: 0.62 },
-};
 /** m: how far in front of the glass the front LEDs' room light sits; further out, its pool on the wall and counter is wider and softer */
 const FRONT_THROW = 0.6;
 /** candela per metre of LED at full `room` level */
 const ROOM_LIGHT = 0.4;
-const TINT: Record<GlassId, string> = { clear: "#ffffff", bronze: "#e0b98c", smoked: "#8f8a86" };
-export const TONE: Record<ToneId, string> = { warm: "#ffd49a", neutral: "#fff0dc", cool: "#dfeeff" };
 
 /** points round a drawn outline */
 const SMOOTH = 240;
-/** m: the frame opening is 2 mm inside the outline; the pane stops a little further in */
-const PANE_INSET = 0.003;
 
 /** A colour brighter than white, so the glow pass treats it as a light. */
 const hot = (color: string, k: number) => new THREE.Color(color).multiplyScalar(k);
+
+/** the scanned finish a frame wears, fetched with the studio light (materials.ts) */
+const finishOf = (frame: FrameId): FinishId | null => (frame === "brass" ? "brushed" : frame === "oak" || frame === "walnut" ? frame : null);
 
 /** How each frame wears its real finish once it has arrived; black stays a plain powder coat. */
 function frameMaterial(frame: FrameId, real: Real | null) {
@@ -48,27 +41,7 @@ function frameMaterial(frame: FrameId, real: Real | null) {
   return { ...base, envMap: real.studio, envMapIntensity: 0.7 };
 }
 
-/** Texture coordinates that run along the moulding, so grain and brushing turn the corners with it. */
-function mouldingUV(o: Pt[]): THREE.UVGenerator {
-  const { at, length } = along(o);
-  const k = 1 / TEXTURE_SPAN;
-  const uv = (u: number, v: number) => new THREE.Vector2(u * k, v * k);
-  return {
-    generateTopUV(_g, v, a, b, c) {
-      const pts = [a, b, c].map((i) => at(v[i * 3], v[i * 3 + 1]));
-      const us = unwrap(pts.map((p) => p[0]), length);
-      return pts.map((p, i) => uv(us[i], p[1]));
-    },
-    generateSideWallUV(_g, v, a, b, c, d) {
-      const pts = [a, b, c, d].map((i) => [at(v[i * 3], v[i * 3 + 1])[0], v[i * 3 + 2]]);
-      const us = unwrap(pts.map((p) => p[0]), length);
-      return pts.map((p, i) => uv(us[i], p[1]));
-    },
-  };
-}
 
-const v2 = (pts: Pt[]) => pts.map(([x, y]) => new THREE.Vector2(x, y));
-const toShape = (pts: Pt[]) => new THREE.Shape(v2(pts));
 /** The band between two outlines. */
 /** a band of rings round an outline, its strength as vertex colours */
 const band = (o: Pt[], rings: [number, number][]) => {
@@ -105,12 +78,23 @@ type Props = {
   resolution: number;
 };
 
-/** m from the wall to the panel's face: just behind the glass, which sits on it (CON-71) */
-const PANEL_FRONT = glassDepth(true) - 0.0015;
-/** the second line of a double frame (CON-84): a thinner moulding, a little lower than the first */
-const LINE_WIDTH = 0.008, LINE_DEPTH = FRAME_DEPTH * 0.7;
-/** an open frame's spacer (CON-84): a small bar from the glass's edge to the frame, m */
-const SPACER = 0.012;
+/** m: a mitre joint's line on the frame's face (CON-27): a hairline, seen from the close-up */
+const MITRE_LINE = 0.0006;
+
+/** one flat quad per joint, merged: a hairline from the inside corner to the outside one, at z */
+function mitreLines(joints: [Pt, Pt][], z: number) {
+  const pos: number[] = [];
+  for (const [[x0, y0], [x1, y1]] of joints) {
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const vx = (-(y1 - y0) / l) * (MITRE_LINE / 2), vy = ((x1 - x0) / l) * (MITRE_LINE / 2);
+    const a = [x0 - vx, y0 - vy, z], b = [x0 + vx, y0 + vy, z], c = [x1 + vx, y1 + vy, z], d = [x1 - vx, y1 - vy, z];
+    pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
 
 export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, resolution }: Props) {
   const h = spec.height / 100;
@@ -146,6 +130,12 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
     board.holes.push(new THREE.Path(v2(o)));
     const extrude = { bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2 };
     const visible = framed ? offset(o, -PANE_INSET) : o;
+    // the silvering at a bevelled edge: a thin ring where the chamfer meets the frame
+    const silverRing = toShape(visible);
+    silverRing.holes.push(new THREE.Path(v2(offset(visible, -SILVER_EDGE))));
+    // a wood frame of straight lengths shows its joints (CON-27); brass, black and curved frames do not
+    const wood = spec.frame === "oak" || spec.frame === "walnut";
+    const joints = wood && !open && isMitred(dims) ? mitres(offset(edge, -0.002), frameOut) : [];
     const strip = bevelStrip(visible);
     const chamfer = new THREE.BufferGeometry();
     chamfer.setAttribute("position", new THREE.BufferAttribute(strip.positions, 3));
@@ -182,6 +172,8 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       // with a bevel, the flat face stops where the chamfer starts
       face: new THREE.ShapeGeometry(toShape(strip.inner)),
       chamfer,
+      silver: spec.bevel ? new THREE.ShapeGeometry(silverRing) : null,
+      mitre: joints.length ? mitreLines(joints, FRAME_DEPTH + FRAME_BEVEL + 0.0002) : null,
       frame: new THREE.ExtrudeGeometry(ring, { ...extrude, depth: FRAME_DEPTH, UVGenerator: mouldingUV(edge) }),
       line: spec.double && framed ? new THREE.ExtrudeGeometry(line, { bevelEnabled: true, bevelSize: 0.0015, bevelThickness: 0.0015, bevelSegments: 2, depth: LINE_DEPTH, UVGenerator: mouldingUV(lineAt) }) : null,
       // a bar per spacer, from the glass to the frame, behind the glass's face
@@ -201,7 +193,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
       ledLength: perimeter(o),
       halo,
     };
-  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, framed]);
+  }, [spec.shape, spec.width, spec.height, spec.custom, spec.thickness, spec.frame, spec.fo, spec.pm, spec.fill, spec.double, spec.mount, spec.bevel, framed]);
 
   useEffect(() => () => {
     for (const g of Object.values(geo)) if (g instanceof THREE.BufferGeometry) g.dispose();
@@ -216,7 +208,7 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
   const misty = steam && !spec.antifog;
   // the steam fades in or out over frames: start them
   useEffect(() => { invalidate(); }, [misty, invalidate]);
-  const real = useReal();
+  const real = useReal(finishOf(spec.frame as FrameId));
 
   useFrame((state, dt) => {
     const t = Math.min(dt, 0.05);
@@ -306,6 +298,13 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
             </mesh>
           )}
 
+          {/* where the lengths of a wood moulding meet: a fine dark joint across the frame's face */}
+          {geo.mitre && (
+            <mesh geometry={geo.mitre} renderOrder={1}>
+              <meshBasicMaterial color="#1b130d" transparent opacity={0.45} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+            </mesh>
+          )}
+
           {framed ? (
             <mesh geometry={geo.frame} castShadow>
               {/* keyed so the material is rebuilt when maps arrive or go: three compiles a shader per map set */}
@@ -326,6 +325,13 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
           {spec.bevel && (
             <mesh geometry={geo.chamfer} position={[0, 0, glassZ]}>
               <meshStandardMaterial color={TINT[spec.glass]} metalness={1} roughness={0.06} envMapIntensity={1.6} />
+            </mesh>
+          )}
+
+          {/* the silvering, seen where the chamfer cuts through the glass to its back */}
+          {geo.silver && (
+            <mesh geometry={geo.silver} position={[0, 0, glassZ - BEVEL_DROP + 0.0003]}>
+              <meshStandardMaterial color="#9aa0a3" metalness={1} roughness={0.35} envMap={real?.studio ?? null} />
             </mesh>
           )}
 

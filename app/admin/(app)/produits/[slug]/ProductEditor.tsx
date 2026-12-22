@@ -26,7 +26,7 @@ import { PhotoCoverage, PhotosEditor, blankImage } from "./PhotosEditor";
 import { type RuleNote, RulesEditor } from "./RulesEditor";
 import { PriceConfirm } from "./PriceConfirm";
 import { SizesTable } from "./SizesTable";
-import { type Change, type Draft, byKey, newKey, ruleTargets, toDraft, toValues } from "./draft";
+import { type Change, type Draft, type Guard, byKey, newKey, ruleTargets, toDraft, toValues } from "./draft";
 import { useUnsaved } from "./useUnsaved";
 
 const input = cn(fieldLook, invalidLook);
@@ -100,6 +100,47 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
   };
   const error = (path: string) => (errors[path] ? t(errors[path]) : undefined);
 
+  // CON-311: a size, finish or option that photos name is not removed behind the person's back.
+  // They choose: the photos go with it, or they stay and say again what they show. "Annuler" in the
+  // toast puts back the row and the photos as they were.
+  type Prune = { on: string; v?: string; name: string; photos: string[]; remove: Parameters<Guard>[1] };
+  const [prune, setPrune] = useState<Prune | null>(null);
+  const [dropPhotos, setDropPhotos] = useState(false);
+  const names = (on: string, v?: string) => (p: { on: string; v: string }) => p.on === on && (v === undefined || p.v === v);
+  const guard: Guard = (at, remove) => {
+    const photos = d.images.filter((im) => im.shows.some(names(at.on, at.v))).map((im) => im.key);
+    if (!photos.length) return false;
+    setDropPhotos(false);
+    setPrune({ ...at, photos, remove });
+    return true;
+  };
+  const pruneNow = () => {
+    if (!prune) return;
+    const { on, v, photos, remove } = prune;
+    const hit = names(on, v);
+    setPrune(null);
+    if (dropPhotos) {
+      // each photo with its place, so "Annuler" puts it back where it was
+      const gone = d.images.map((im, i) => [i, im] as const).filter(([, im]) => photos.includes(im.key));
+      list("images")((x) => x.filter((im) => !photos.includes(im.key)));
+      remove({ undo: () => list("images")((x) => { const next = [...x]; for (const [i, im] of gone) if (!next.some((y) => y.key === im.key)) next.splice(Math.min(i, next.length), 0, im); return next; }) });
+      return;
+    }
+    // the photos stay; what they showed is to be picked again ("Choisir…", and saving asks for it)
+    const was = new Map(d.images.filter((im) => photos.includes(im.key)).map((im) => [im.key, im.shows]));
+    list("images")((x) => x.map((im) => (was.has(im.key) ? { ...im, shows: im.shows.map((p) => (hit(p) ? { ...p, on: v === undefined ? "" : p.on, v: "" } : p)) } : im)));
+    remove({ undo: () => list("images")((x) => x.map((im) => (was.has(im.key) ? { ...im, shows: was.get(im.key)! } : im))) });
+    // the cursor goes to the first photo to tell again, once the dialog is gone: closing, it gives the
+    // focus back to where it was, and that would undo this
+    const to = `[data-photo="${photos[0]}"] [data-pair] [data-pair-${v === undefined ? "on" : "v"}]`;
+    const until = performance.now() + 1500;
+    const focus = () => {
+      if (document.querySelector("[data-prune]") && performance.now() < until) { requestAnimationFrame(focus); return; }
+      requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(to)?.focus());
+    };
+    requestAnimationFrame(focus);
+  };
+
   const refuse = (found: Record<string, string>, message: string) => { setErrors(byKey(found, d)); setProblem(message); goToError.current = true; };
   useEffect(() => {
     if (!goToError.current) return;
@@ -109,8 +150,11 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
     at?.scrollIntoView({ block: "center" });
   }, [errors]);
 
+  // a press while the last save is still running (its refresh of the page outlives the bar) is kept
+  // and made when it ends; before, it was dropped without a word (CON-354)
+  const again = useRef(false);
   const save = (confirmed?: string) => {
-    if (pending) return;
+    if (pending) { again.current = !confirmed; return; }
     const values = toValues(d);
     setProblem("");
     // the same check the server makes, so a typing mistake is answered at once
@@ -144,6 +188,8 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
   // Ctrl/⌘ S saves, as in any other work tool
   const latest = useRef(() => {});
   useEffect(() => { latest.current = () => { if (dirty && !ask && !leave) save(); }; });
+  // the kept press, once the save before it is over, if there is still something to save
+  useEffect(() => { if (!pending && again.current) { again.current = false; latest.current(); } }, [pending]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") return;
@@ -286,12 +332,12 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
         </FormSection>
 
         <FormSection title={t("Tailles et prix")} hint={t("Tapez 60x90 : la taille s’écrit toute seule, en français et en anglais. La première est proposée d’abord au client.")} data-section="sizes">
-          <SizesTable rows={d.variants} onChange={list("variants")} error={error} />
+          <SizesTable rows={d.variants} onChange={list("variants")} error={error} guard={guard} />
           {errors.variants && <p className={errorLook} role="alert">{error("variants")}</p>}
         </FormSection>
 
         <FormSection title={t("Finitions")} hint={t("Le cadre, la couleur ou le bois. Le supplément s’ajoute au prix de la taille.")} data-section="finishes">
-          <ChoicesTable path="finishes" label={t("Finitions")} rows={d.finishes} onChange={list("finishes")} error={error} colours presets={finishes} addLabel={t("Ajouter une finition")} empty={t("Aucune finition. La pièce n’existe que d’une seule façon.")} />
+          <ChoicesTable path="finishes" label={t("Finitions")} rows={d.finishes} onChange={list("finishes")} error={error} colours presets={finishes} addLabel={t("Ajouter une finition")} empty={t("Aucune finition. La pièce n’existe que d’une seule façon.")} guard={{ on: "finish", ask: guard }} />
         </FormSection>
 
         <FormSection title={t("Autres options")} hint={t("Anti-buée, fixation, coffret… Le premier choix de chaque option est proposé d’abord.")} data-section="options">
@@ -300,7 +346,7 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
               <Alert kind="warn">{t("Le 3D ne montre pas : {options}. La fiche le dit au client à côté de « Voir en 3D ».", { options: unseen.map((g) => g.label[t.lang] || g.label.fr).join(", ") })}</Alert>
             </div>
           )}
-          <OptionsEditor rows={d.options} onChange={list("options")} error={error} presets={options} />
+          <OptionsEditor rows={d.options} onChange={list("options")} error={error} presets={options} guard={guard} />
           {errors.options && <p className={errorLook} role="alert">{error("options")}</p>}
         </FormSection>
 
@@ -331,7 +377,7 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
         <FormSection
           data-section="photos" title={t("Photos")} hint={t("La première est la photo principale. Dites ce que chaque photo montre : la fiche ne montre jamais une photo d’un autre choix que celui du client.")}
           action={
-            <label className={cn(quietLook, "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--color-accent)]")}>
+            <label className={cn(quietLook, "focus-within:outline-2 focus-within:outline-solid focus-within:outline-offset-2 focus-within:outline-[var(--color-accent)]")}>
               <ImagePlus aria-hidden size={16} strokeWidth={1.75} />{t("Ajouter des photos")}
               <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={async (e) => { const el = e.currentTarget; await upload(el.files); el.value = ""; }} />
             </label>
@@ -375,6 +421,24 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
         </SaveBar>
       )}
 
+      <ConfirmDialog
+        open={prune !== null} onOpenChange={(o) => { if (!o) setPrune(null); }} tone={dropPhotos ? "danger" : "default"}
+        title={t("Retirer « {name} » ?", { name: prune?.name ?? "" })}
+        description={prune?.photos.length === 1 ? t("Une photo montre ce choix.") : t("{n} photos montrent ce choix.", { n: prune?.photos.length ?? 0 })}
+        confirmLabel={t("Retirer")} cancelLabel={t("Garder")} onConfirm={pruneNow} confirmProps={{ "data-prune-confirm": true }}
+      >
+        <fieldset className="flex flex-col" data-prune>
+          <legend className="sr-only">{t("Et les photos ?")}</legend>
+          <label className={cn(checkLook, "-mx-2 items-start py-2")}>
+            <input type="radio" name="prune" checked={!dropPhotos} onChange={() => setDropPhotos(false)} data-prune-keep />
+            <span>{t("Garder les photos")}<span className="block text-sm text-[var(--color-text-secondary)]">{t("Vous choisirez à nouveau ce qu’elles montrent.")}</span></span>
+          </label>
+          <label className={cn(checkLook, "-mx-2 items-start py-2")}>
+            <input type="radio" name="prune" checked={dropPhotos} onChange={() => setDropPhotos(true)} data-prune-drop />
+            <span>{prune?.photos.length === 1 ? t("Retirer aussi cette photo") : t("Retirer aussi ces photos")}<span className="block text-sm text-[var(--color-text-secondary)]">{t("« Annuler » les remet, avec le choix.")}</span></span>
+          </label>
+        </fieldset>
+      </ConfirmDialog>
       <PriceConfirm changes={ask?.changes ?? null} live={d.active} onClose={() => setAsk(null)} onConfirm={() => { const key = ask?.key; setAsk(null); save(key); }} />
       <ConfirmDialog
         open={leave !== null} onOpenChange={(o) => { if (!o) setLeave(null); }} tone="danger"

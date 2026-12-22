@@ -215,7 +215,7 @@ export const SETTINGS: Record<string, string> = {
   "Commandes en retard": "Late orders",
   "L'atelier est prévenu quand une commande livrée n'est pas payée en entier.": "The workshop is told when a delivered order is not fully paid.",
   "Solde à encaisser": "Balance to collect",
-  "Après la livraison, le client reçoit un e-mail qui l'invite à laisser un avis sur son lien. Sans e-mail, la page de la commande propose un message WhatsApp tout prêt. Les avis attendent votre accord avant d'aller sur le site.": "After delivery, the client gets an e-mail inviting them to leave a review on their link. With no e-mail, the order page offers a ready WhatsApp message. Reviews wait for your approval before going on the website.",
+  "Après la livraison, le client est invité à laisser un avis, avec une photo s'il le souhaite, sur son lien. L'envoi automatique reste coupé tant que vous n'avez pas dit oui : en attendant, « Avis à demander » liste les commandes, et la page de chaque commande propose un message WhatsApp tout prêt. Les avis attendent votre accord avant d'aller sur le site.": "After delivery, the client is invited to leave a review on their link, with a photo if they like. Automatic sending stays off until you say yes: meanwhile, “Reviews to ask for” lists the orders, and each order's page offers a ready WhatsApp message. Reviews wait for your approval before they go on the site.",
   "Demande d'avis": "Review request",
   "E-mails (Resend)": "E-mails (Resend)",
   "Erreurs (Sentry)": "Errors (Sentry)",
@@ -264,4 +264,8 @@ export const SETTINGS: Record<string, string> = {
   "Commande de démo : pas de lien de paiement par carte, aucun argent réel ne doit passer.": "Demo order: no card payment link, no real money must go through.",
   "Remplit le panneau avec une semaine de travail inventée pour le montrer : neuf demandes du site, des devis, quatre commandes à des étapes différentes, un paiement, une livraison, une visite de métrage et un stock de douze matériaux. Les numéros de téléphone et e-mails sont fictifs : aucun message n'est envoyé.": "Fills the panel with a made-up week of work to show it: nine website requests, quotes, four orders at different steps, a payment, a delivery, a measuring visit and a stock of twelve materials. The phone numbers and e-mails are made up: no message is sent.",
   "Choisissez quand elle se termine : à ce moment, tout ce qu'elle a créé s'efface tout seul, et la numérotation reprend après le dernier document réel. Une commande de démo ne se facture pas et n'a pas de lien de paiement par carte.": "Choose when it ends: then everything it created deletes itself, and numbering carries on after the last real document. A demo order gets no invoice and no card payment link.",
+  // the sounds switch (CON-348)
+  "Sons": "Sounds",
+  "Activés": "On",
+  "Coupés": "Off",
 };

@@ -167,7 +167,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                       <li key={i.key}>
                         <Link
                           href={i.href}
-                          className={`flex min-h-11 min-w-0 flex-col rounded-[var(--radius-element)] border border-l-4 border-[var(--color-border)] px-2.5 py-2 text-sm [overflow-wrap:anywhere] no-underline hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-9 ${TINT[i.kind]} ${i.done ? "opacity-60" : ""}`}
+                          className={`flex min-h-11 min-w-0 flex-col rounded-[var(--radius-element)] border border-l-4 border-[var(--color-border)] px-2.5 py-2 text-sm [overflow-wrap:anywhere] no-underline hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 md:min-h-9 ${TINT[i.kind]} ${i.done ? "opacity-60" : ""}`}
                           data-cal={i.kind} data-cal-done={i.done ? "1" : undefined}
                         >
                           <span className="font-semibold tabular-nums">{i.when}</span>

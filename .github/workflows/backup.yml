@@ -2,7 +2,8 @@
 # The live project is on Supabase's Free plan, which keeps no backups at all.
 # 1. dumps the database (roles, schema, data) and copies every Storage file;
 # 2. restores the dump into a blank Supabase on the runner and checks every table's row count,
-#    so each night proves the backup can be restored, not only that it was taken;
+#    then puts the Storage files back into it and reads each one back (size and sha256), so each
+#    night proves the backup can be restored, not only that it was taken (CON-392);
 # 3. encrypts all of it with BACKUP_PASSPHRASE and keeps it 30 days as an artifact.
 # Needs four repository secrets: SUPABASE_DB_URL (session pooler URI, with the database password),
 # BACKUP_SUPABASE_URL, BACKUP_SERVICE_ROLE_KEY (the live project's), BACKUP_PASSPHRASE.
@@ -13,6 +14,11 @@ on:
   schedule:
     - cron: "17 2 * * *" # 02:17 UTC, 03:17 in Oujda: after the day's work, before the hourly cron's busy hours
   workflow_dispatch:
+    inputs:
+      drop_one:
+        description: "Test the alarm: delete one restored file before the check (the run must go red)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -83,6 +89,25 @@ jobs:
           case "$v" in v[0-9]*) mkdir -p supabase/.temp && echo "$v" > supabase/.temp/gotrue-version && echo "auth $v, as live" ;; *) echo "::warning::could not read the live auth version" ;; esac
           npx --prefix "$GITHUB_WORKSPACE" supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
           "$GITHUB_WORKSPACE/scripts/backup/restore-check.sh" "$RUNNER_TEMP/backup/db" supabase_db_drill | tee "$RUNNER_TEMP/restore.txt"
+      - name: Put the files back into the blank Supabase and read each one back
+        if: steps.ready.outputs.ok == 'true'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/drill"
+          # the drill's own address and key, never live's: these scripts write and read every file
+          eval "$(npx --prefix "$GITHUB_WORKSPACE" supabase status -o env | grep -E '^(API_URL|SERVICE_ROLE_KEY)=')"
+          case "$API_URL" in http://127.0.0.1:*) ;; *) echo "refusing: $API_URL is not the drill"; exit 1 ;; esac
+          export SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          start=$(date +%s)
+          node "$GITHUB_WORKSPACE/scripts/backup/files-restore.mjs" "$RUNNER_TEMP/backup/files" | tee "$RUNNER_TEMP/files-restore.txt"
+          echo "put back in $(( $(date +%s) - start ))s; files on the runner: $(du -sh "$RUNNER_TEMP/backup/files" | cut -f1)" | tee -a "$RUNNER_TEMP/files-restore.txt"
+          if [ "${{ inputs.drop_one }}" = "true" ]; then
+            # the alarm test: one restored file goes missing, and the check below must fail the run
+            first=$(awk -F'\t' 'NR == 1 { print $1 "/" $2 }' "$RUNNER_TEMP/backup/files/manifest.tsv")
+            echo "drop_one: removing $first"
+            NODE_PATH="$GITHUB_WORKSPACE/node_modules" node -e 'const [b,...p]=process.argv[1].split("/");require("@supabase/supabase-js").createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY).storage.from(b).remove([p.join("/")]).then(r=>{if(r.error)throw r.error})' "$first"
+          fi
+          node "$GITHUB_WORKSPACE/scripts/backup/files-check.mjs" "$RUNNER_TEMP/backup/files" | tee -a "$RUNNER_TEMP/files-restore.txt"
       - name: Encrypt
         id: pack
         if: steps.ready.outputs.ok == 'true'
@@ -100,6 +125,7 @@ jobs:
             echo "Encrypted size: $(du -h "$RUNNER_TEMP/$name.tar.gz.gpg" | cut -f1)"
             echo; echo '```'; cat "$RUNNER_TEMP/restore.txt"; echo '```'
             echo; echo "Files per bucket (bucket, files, bytes):"; echo '```'; cat "$RUNNER_TEMP/files.txt"; echo '```'
+            echo; echo "Files put back into the blank Supabase and read back:"; echo '```'; cat "$RUNNER_TEMP/files-restore.txt"; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - if: steps.ready.outputs.ok == 'true'
         uses: actions/upload-artifact@v4

@@ -1,22 +1,38 @@
-import { type CartLine, type Checkout, type Totals, mad } from "./order";
+import { type CartLine, type Checkout, type Totals } from "./order";
+import { mad } from "./money";
 import { studioQuery } from "@/lib/design/orderLine";
 import { SITE_URL } from "@/lib/site";
 
 type InsertError = { code?: string; message: string } | null;
 
-export type StoreOutcome = { stored: true; ref: string } | { stored: false; ref: string; reason: string };
+export type StoreOutcome = { stored: true; ref: string; repeat?: true } | { stored: false; ref: string; reason: string };
+
+/** the constraint that says this attempt was already stored (CON-393) */
+const REPEAT = "shop_orders_idempotency_key_unique";
 
 /**
  * Saves the order, drawing a new reference when one is already taken (three tries). Any other
  * error stops at once: the client is told the order was not saved, never "order received"
  * for an order that exists only in an inbox (CON-208, audit F03).
+ *
+ * A send that already reached the database (same idempotency key: the client tapped again after
+ * the first answer was lost) is not an error and not a new order: `firstRef` reads the ref the
+ * first send got, and the outcome says `repeat`, so nothing is mailed twice (CON-393).
  */
-export async function storeOrder(insert: (ref: string) => PromiseLike<{ error: InsertError }>, newRef: () => string): Promise<StoreOutcome> {
+export async function storeOrder(
+  insert: (ref: string) => PromiseLike<{ error: InsertError }>,
+  newRef: () => string,
+  firstRef?: () => PromiseLike<string | null>,
+): Promise<StoreOutcome> {
   let ref = newRef();
   for (let attempt = 0; attempt < 3; attempt++) {
     const { error } = await insert(ref);
     if (!error) return { stored: true, ref };
     if (error.code !== "23505") return { stored: false, ref, reason: error.message };
+    if (error.message.includes(REPEAT)) {
+      const first = firstRef ? await firstRef() : null;
+      return first ? { stored: true, ref: first, repeat: true } : { stored: false, ref, reason: "repeat whose first order cannot be read" };
+    }
     ref = newRef();
   }
   return { stored: false, ref, reason: "reference taken three times" };

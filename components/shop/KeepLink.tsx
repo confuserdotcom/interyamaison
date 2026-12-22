@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { shopCopy } from "@/lib/shop/copy";
+import { keepWords } from "@/lib/shop/copy/keep";
 import { type Locale, SITE_URL } from "@/lib/site";
 
 /** the order's own address, to keep (CON-297): copy it, or send it to oneself on WhatsApp */
 export function KeepLink({ lang, refId, mailed }: { lang: Locale; refId: string; mailed: boolean }) {
-  const c = shopCopy[lang].keep;
+  const c = keepWords[lang];
   const url = `${SITE_URL}/${lang}/commande/${refId}`;
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   useEffect(() => {

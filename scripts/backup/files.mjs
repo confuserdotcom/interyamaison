@@ -2,9 +2,11 @@
 // them, on any plan (ADR 0023). Needs the project URL and its service-role key in the environment.
 //   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/backup/files.mjs <out dir> [bucket …]
 // Without buckets, every bucket of the project. Writes <out dir>/<bucket>/<path>, files.txt
-// (bucket, files, bytes) and manifest.tsv (bucket, path, content type: a bucket refuses an upload
-// without its allowed type, so files-restore.mjs needs it). Exits non-zero if any file could not be read.
+// (bucket, files, bytes) and manifest.tsv (bucket, path, content type, sha256: a bucket refuses an
+// upload without its allowed type, so files-restore.mjs needs it; files-check.mjs compares the
+// sha256 after a restore, CON-392). Exits non-zero if any file could not be read.
 import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -48,7 +50,7 @@ for (const bucket of buckets) {
     const to = join(out, bucket, p);
     mkdirSync(dirname(to), { recursive: true });
     writeFileSync(to, buf);
-    manifest.push(`${bucket}\t${p}\t${type}`);
+    manifest.push(`${bucket}\t${p}\t${type}\t${createHash("sha256").update(buf).digest("hex")}`);
     files++; bytes += buf.length;
   }
   lines.push(`${bucket} ${files} ${bytes}`);

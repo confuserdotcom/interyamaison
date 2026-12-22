@@ -18,7 +18,7 @@ sources.json ─fetch.mjs─▶ .cache/ ─build.py (Blender)─▶ out/<room>.g
 | 1. Layouts | `node scripts/rooms/gen.mjs [room…]` | Writes `layouts/<room>-<style>.json`: where each thing goes (from `slots/`) and what it is in each style (from `kits.json`). |
 | 2. Sources | `node scripts/rooms/fetch.mjs [id…]` | Downloads every model and surface scan in `sources.json` into `scripts/rooms/.cache/` (not in git). Skips what is already there. |
 | 3. Build and bake | `blender -b --factory-startup -P scripts/rooms/build.py -- <room>` | Places the furniture, bakes shadows and ambient light in Blender, renders the light probe, writes `scripts/rooms/out/<room>.glb`. Add `--preview` for a quick low-quality pass. |
-| 4. Pack | `node scripts/rooms/pack.mjs [room…]` | Compresses for the web into `public/rooms/`: `<room>.glb` (full), `<room>-lite.glb` (weak phones) and `<room>-probe.hdr`. |
+| 4. Pack | `node scripts/rooms/pack.mjs [room…]` | Compresses for the web into `public/rooms/`: `<room>.glb` (full), `<room>-lite.glb` (what every phone opens on; weak phones keep it, CON-355) and `<room>-probe.hdr`. |
 | 5. Budget | `node scripts/rooms/budget.mjs` | Fails if a set is too heavy. Also runs inside `npm run check`. |
 | 6. Publish | `node scripts/rooms/publish.mjs …` | Uploads to the `room-sets` bucket under hashed names and updates `lib/roomFiles.json`. See below. Commit only `lib/roomFiles.json`: git ignores the packed files. |
 
@@ -124,3 +124,40 @@ node scripts/catalogue/check-images.mjs                               # read-onl
 ```
 
 `import-batch.mjs` says "changed by someone else meanwhile" when someone saved the product during the import: run it again, files already sent are kept.
+
+## The catalogue's mirror film (CON-368)
+
+The film at the top of the catalogue, for every visitor since the owner approved it on 2026-12-22 (CON-369). Category pages keep their own cover photo. The film: 12 of our mirror outlines (`lib/sketch.ts`, the studio's shapes) on a drum that turns half a turn in a dark plaster room, lit warm. The drum looks the same after half a turn, so the 8 s loop has no seam. Seeded: every run makes the same film.
+
+```sh
+CHROME=… FFMPEG=… node scripts/opening/render.mjs   # about 30 s on a laptop; --keep <dir> keeps the frames
+```
+
+It writes `public/opening/`, committed and served from Vercel's static files, never from Supabase storage (CON-259):
+
+| File | What | Budget | Now |
+|---|---|---|---|
+| `mirrors-16x9.mp4` | the film, wide, 1280×720, H.264 CRF 32 | 400 KB | 382 KB |
+| `mirrors-16x9.webp` | the film's first frame, 1920×1080: the catalogue's main photo, shown before the video and instead of it under reduced motion, Save-Data or a slow link | 60 KB | 23 KB |
+
+H.264 only: it plays on every phone and fits the budget. AV1 waits until it measurably wins on a mid-range Android (the issue's rule). One wide film serves phones too: the catalogue banner is wider than tall on a 390 px screen, so a 4:5 crop was cut off anyway.
+
+The other opening the owner saw, a wall of real product photos drifting sideways, was taken off the site on 2026-12-22. It is kept, working, on the branch `archive/catalogue-product-wall` (`components/shop/CatOpening.tsx`, its CSS in `app/galerie.css`, its e2e in `scripts/e2e/openings.mjs`, behind `?opening=wall`). To bring it back, start from that branch's files, not from memory.
+
+## The home hero's film (CON-412)
+
+A mirror being made, 25 s, a seamless loop, modelled and rendered in Blender and approved by the owner on 2026-12-22. The full HD master (14 MB) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-fullhd.mp4`, `hero-film/`). The site's copies are cut from the master:
+
+```sh
+ffmpeg -i master.mp4 -an -c:v libsvtav1 -preset 4 -crf 38 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-16x9-av1.mp4
+ffmpeg -i master.mp4 -an -vf scale=1600:900:flags=lanczos -c:v libx264 -preset veryslow -crf 27 -pix_fmt yuv420p -movflags +faststart public/hero/film-16x9-h264.mp4
+ffmpeg -i master.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-16x9.webp   # the still: the first frame, no other
+```
+
+| File | What | Budget | Now |
+|---|---|---|---|
+| `film-16x9-av1.mp4` | 1920×1080, for browsers sure they play AV1 | 2.2 MB | 1.9 MB |
+| `film-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 3.5 MB |
+| `film-16x9.webp` | the still; next/image makes the sizes sent | none | 71 KB |
+
+Only landscape screens get it, after the page has loaded. For the vertical film: add its three files, fill `tall` in `lib/heroFilm.ts` (with `sun`, the seconds when it is too bright for the words), give upright screens their shade in `components/home/home.css`, drop `.hero-glow`, and extend `scripts/e2e/hero-film.mjs`.

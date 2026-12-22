@@ -19,7 +19,7 @@ const outAt = args.indexOf("--out");
 const out = outAt >= 0 ? args[outAt + 1] : "worklist.json";
 const slugs = args.filter((a, i) => !a.startsWith("--") && i !== outAt + 1);
 
-const { SEED_PRODUCTS } = await import("@/lib/shop/catalog");
+const { SEED_PRODUCTS } = await import("@/lib/shop/seed");
 const { coverage, worklistItem } = await import("@/lib/shop/coverage");
 const { studioQuery } = await import("@/lib/shop/pricing");
 const { defaultChoices } = await import("@/lib/shop/choices");
@@ -67,6 +67,6 @@ for (const p of products) {
   lines.push(`  ${p.slug}: ${c.total} picture${c.total === 1 ? "" : "s"} missing across ${c.configurations} look${c.configurations === 1 ? "" : "s"}${more}`);
 }
 
-writeFileSync(out, `${JSON.stringify({ worklist: 1, at: new Date().toISOString(), source: test ? "test catalogue (lib/shop/catalog.ts)" : "live products", items }, null, 2)}\n`);
+writeFileSync(out, `${JSON.stringify({ worklist: 1, at: new Date().toISOString(), source: test ? "test catalogue (lib/shop/seed.ts)" : "live products", items }, null, 2)}\n`);
 console.log(lines.join("\n"));
 console.log(`${items.length} item${items.length === 1 ? "" : "s"} written to ${out}`);

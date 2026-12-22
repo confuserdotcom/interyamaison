@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { checker, open, sleep } from "./browser.mjs";
 import { formState } from "./formState.mjs";
-import { freshCode } from "./login.mjs";
+import { loginAs, signedIn } from "./login.mjs";
 import { confirmStep, draftSaved, handOver, inMore, pickMore, pickStep, sendLink } from "./record.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
@@ -30,18 +30,9 @@ const screenRules = async (b, name, scope = w < 768 ? "main, nav" : "main") => {
   check(small.length === 0, `${tag} ${name}: every control is 44px tall (${small.join(", ")})`);
 };
 
-const login = async (b, who) => {
-  await b.go(`${base}/admin/login`);
-  await b.fill('input[name="email"]', who.email);
-  await b.fill('input[name="password"]', who.password);
-  await b.click("[data-login]");
-  await b.wait("!location.pathname.startsWith('/admin/login')");
-  if (who.totpSecret) {
-    await b.fill('input[name="code"]', await freshCode(who.totpSecret));
-    await b.click("[data-verify]");
-    await b.wait("location.pathname === '/admin'");
-  }
-};
+// the shared sign-in (it waits for the form, then for a settled page, CON-361), and a line that says
+// whether it got past the two-step code, so a failed sign-in is named here and not later (CON-399)
+const login = async (b, who) => check(signedIn(await loginAs(b, base, who)), `${tag} sign-in: ${who.email}`);
 const data = (b, sel, key) => b.ev(`document.querySelector(${JSON.stringify(sel)})?.dataset[${JSON.stringify(key)}] ?? null`);
 
 // ---- a configurator request, sent by a visitor

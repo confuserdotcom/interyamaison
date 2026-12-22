@@ -16,7 +16,7 @@ export type Quality = {
   post: boolean;
   /** screen-space shading where surfaces meet: off on the lowest step, where the baked shading is enough */
   ao: "off" | "half" | "full";
-  /** which download of a room's furniture set: the lite one has lighter meshes and 512 px textures */
+  /** which download of a room's furniture set: the lite one has lighter meshes and 512 px textures. A phone opens on the lite one whatever its step and moves up later (lib/roomSet.ts setSteps) */
   setLod: "lite" | "full";
   /** what the scene may cost per frame (renderer.info), checked by the browser test */
   maxTris: number;

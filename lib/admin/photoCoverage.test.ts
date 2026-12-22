@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Img, OptionRule, Product } from "@/lib/shop/catalog";
-import { lookDims, missingSheet, photoCoverage } from "./photoCoverage";
+import { byShot, lookDims, missingSheet, photoCoverage } from "./photoCoverage";
 
 const pic = (shows?: Record<string, string>): Img => ({ src: "/a.jpg", w: 1, h: 1, alt: { fr: "a", en: "a" }, ...(shows ? { shows } : {}) });
 const label = (fr: string) => ({ fr, en: fr });
@@ -51,5 +51,34 @@ describe("the sheet of looks still to photograph", () => {
     const p = { ...base, images: [pic({ finish: "laiton" })] };
     const sheet = missingSheet(p, photoCoverage(p)!, "fr", { choice: (k) => (k === "finish" ? "Finition" : "LED"), codes: "Codes" });
     expect(sheet).toBe("﻿Finition;LED;Codes\r\n\"Noir; mat\";Chaude;finish=noir, led=chaude\r\n\"Noir; mat\";Froide;finish=noir, led=froide\r\n");
+  });
+});
+
+describe("the same coverage by shot (CON-311)", () => {
+  const SHOTS = ["packshot", "angle", "room"] as const;
+  const shot = (s: string | undefined, shows?: Record<string, string>): Img => ({ ...pic(shows), ...(s ? { shot: s } : {}) });
+  it("fills a look's cell with its own picture of that shot, else a general one, else nothing", () => {
+    const images = [
+      shot("packshot", { finish: "laiton", led: "chaude" }), // 0: own packshot of the first look
+      shot("room"), // 1: a general room picture
+      shot("angle", { finish: "noir" }), // 2: an angle of both black looks
+      shot(undefined, { finish: "laiton", led: "froide" }), // 3: a hand photo, no shot
+    ];
+    const c = photoCoverage({ ...base, images })!;
+    const g = byShot(c, images, SHOTS);
+    expect(g.shots).toEqual(["packshot", "angle", "room"]);
+    expect(g.cells).toEqual([
+      [{ own: 0 }, null, { general: 1 }],
+      [null, null, { general: 1 }],
+      [null, { own: 2 }, { general: 1 }],
+      [null, { own: 2 }, { general: 1 }],
+    ]);
+    expect(g.unshot).toEqual([[], [3], [], []]);
+  });
+  it("adds a column for a shot the product's pictures name that the list does not", () => {
+    const images = [shot("macro", { finish: "noir", led: "chaude" })];
+    const g = byShot(photoCoverage({ ...base, images })!, images, SHOTS);
+    expect(g.shots).toEqual(["packshot", "angle", "room", "macro"]);
+    expect(g.cells[2][3]).toEqual({ own: 0 });
   });
 });

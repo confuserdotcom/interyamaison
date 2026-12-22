@@ -8,12 +8,16 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
 import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
-import { shopCopy } from "@/lib/shop/copy";
+import { cartWords } from "@/lib/shop/copy/cart";
+import { checkoutWords } from "@/lib/shop/copy/checkout";
+import { payWords } from "@/lib/shop/copy/pay";
 import { PayGuide } from "./PayGuide";
 import { deliveryFor } from "@/lib/shop/delivery";
-import { allowedPayments, mad, totals } from "@/lib/shop/order";
+import { allowedPayments, totals } from "@/lib/shop/order";
+import { mad } from "@/lib/shop/money";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
+import { cartSlotLine } from "@/lib/shop/nextSlot";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import type { Priced } from "@/lib/shop/pricing";
@@ -42,8 +46,8 @@ const readKept = () => { try { return localStorage.getItem(RETURNING); } catch {
  * filled in (this device only); the card choice says plainly what happens at the CMI. Prices come
  * from useLivePrices and totals(), never computed here.
  */
-export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null }) {
-  const t = shopCopy[lang];
+export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone, slot = null }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null; /** the slot sentence for made-to-order pieces, worked out on the server (CON-388) */ slot?: string | null }) {
+  const t = { cart: cartWords[lang], checkout: checkoutWords[lang], pay: payWords[lang] };
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
   const lines = useLivePrices(useCart(), products, s.rates, lang);
@@ -53,6 +57,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const gone = lines.length - sold.length;
   const tot = useMemo(() => totals(sold, zone, s), [sold, zone, s]);
   const allowed = allowedPayments(s, tot.custom, zone);
+  const slotNote = cartSlotLine(slot, sold);
   const [payment, setPayment] = useState<PaymentId>("cod");
   const pay = allowed.includes(payment) ? payment : allowed[0];
   const [busy, setBusy] = useState(false);
@@ -61,6 +66,9 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const kept = useSyncExternalStore(noSub, readKept, () => null);
   const known = forgot ? null : readReturning(kept);
   const started = useRef(false);
+  // one key per attempt, kept while the order is unchanged: a second tap after a lost answer is
+  // the same attempt, and the server stores it once (CON-393)
+  const attempt = useRef<{ sig: string; key?: string } | null>(null);
   const router = useRouter();
 
   if (!lines.length) {
@@ -87,8 +95,11 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const submit = async (v: Values, remember: boolean, website: string, note: string) => {
     if (gone) return showGone();
     const input = { lines, zone, payment: pay, lang, ...v, note, website: website || undefined };
+    const sig = JSON.stringify(input);
+    // randomUUID needs a secure page (https, localhost); elsewhere the order simply has no key
+    if (attempt.current?.sig !== sig) attempt.current = { sig, key: globalThis.crypto?.randomUUID?.() };
     setBusy(true);
-    const r = await placeOrder(input).catch(() => ({ ok: false as const, errors: { server: true as const } }));
+    const r = await placeOrder({ ...input, key: attempt.current.key }).catch(() => ({ ok: false as const, errors: { server: true as const } }));
     if (!r.ok) {
       setServerErr(r.errors);
       // sold when this page was opened, not any more: read the catalogue again so the line is marked
@@ -110,6 +121,8 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const shownErr = serverErr.rate || serverErr.server || serverErr.lines || (serverErr.gone && !gone) || serverErr.unsaved;
 
   return (
+    <>
+    {slotNote && <p className="buy-note next-slot" data-next-slot>{slotNote}</p>}
     <Form key={known ? "known" : "new"} initial={known ? { ...known, email: "" } : BLANK} known={!!known} lang={lang} busy={busy} onSend={submit}
       onStart={() => { if (!started.current) { started.current = true; track("checkout_start", { value: tot.total }); } }}
       onPhone={(p, name) => saveAbandoned({ phone: p, name, summary: sold.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {})}
@@ -202,6 +215,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
           : <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : card ? c.submitCard : c.submit}</button>}
       </>}
     />
+    </>
   );
 }
 
@@ -216,7 +230,7 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
   onStart: () => void; onPhone: (phone: string, name: string) => void; notYou: () => void;
   middle: React.ReactNode; aside: React.ReactNode; bar: React.ReactNode;
 }) {
-  const c = shopCopy[lang].checkout;
+  const c = checkoutWords[lang];
   const [v, setV] = useState<Values>(initial);
   const [seen, setSeen] = useState<Partial<Record<ContactField, true>>>({});
   const savedPhone = useRef("");
@@ -291,7 +305,7 @@ function Form({ initial, known, lang, busy, card, onSend, onStart, onPhone, notY
  * card, then the confirmation. Without a card there is no payment page, so no such step.
  */
 function Steps({ lang, card }: { lang: Locale; card: boolean }) {
-  const c = shopCopy[lang].checkout.steps;
+  const c = checkoutWords[lang].steps;
   const steps = card ? [c.here, c.card, c.done] : [c.here, c.done];
   return (
     <ol className="co-steps" aria-label={c.label} data-steps={steps.length}>
@@ -325,7 +339,7 @@ function CardMarks({ label }: { label: string }) {
 
 /** a real person nearby: the atelier's WhatsApp and phone, next to the send button */
 function Help({ lang, whatsapp, phone }: { lang: Locale; whatsapp: string | null; phone: string | null }) {
-  const c = shopCopy[lang].checkout;
+  const c = checkoutWords[lang];
   if (!whatsapp && !phone) return null;
   return (
     <div className="co-help">

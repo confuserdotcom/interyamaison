@@ -2,14 +2,14 @@
 // the account menu (theme, sign-out), global search and the Cmd+K palette.
 //   node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3113 1440 900
 import { checker, open, sleep } from "./browser.mjs";
-import { loginAs } from "./login.mjs";
+import { loginAs, signedIn } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H), phone = w < 768;
 const { check, done } = checker();
 const tag = `${w}px`;
 const b = await open(w, h);
-check(!(await loginAs(b, base)).startsWith("/admin/login"), `${tag}: dev root signs in`);
+check(signedIn(await loginAs(b, base)), `${tag}: dev root signs in`);
 
 // a client to look for
 const client = await b.ev(`(async () => {

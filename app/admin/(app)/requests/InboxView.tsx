@@ -168,7 +168,7 @@ function Who({ it, now, t }: { it: InboxRowItem; now: Date; t: T }) {
   );
 }
 
-const act = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-icon-secondary)] transition hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-icon-primary)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] active:scale-95";
+const act = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--color-icon-secondary)] transition hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-icon-primary)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] active:scale-95";
 
 /** the row's quick actions; above the row's own link, which covers the whole row */
 function Quick({ it, t }: { it: InboxRowItem; t: T }) {

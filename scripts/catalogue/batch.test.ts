@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MIN } from "@/lib/ai/shotPlan";
-import { SEED_PRODUCTS } from "@/lib/shop/catalog";
+import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { checkBatch } from "./batch.mjs";
 
 const oak = SEED_PRODUCTS.find((p) => p.slug === "tasseaux-chene")!;

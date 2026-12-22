@@ -1459,14 +1459,14 @@ isOneToOne: false
                   ]
                 },"reviews": {
                   Row: {
-                    "author": string,"city": string | null,"client_id": string,"created_at": string,"decided_at": string | null,"id": string,"lang": string,"order_id": string,"publish": boolean,"replied_at": string | null,"reply": string | null,"stars": number,"status": string,"text": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                    "author": string,"city": string | null,"client_id": string,"client_text": string | null,"created_at": string,"decided_at": string | null,"id": string,"lang": string,"order_id": string,"photo": string | null,"photo_h": number | null,"photo_public": string | null,"photo_w": number | null,"publish": boolean,"replied_at": string | null,"reply": string | null,"stars": number,"status": string,"text": string | null,"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "author": string,"city"?: string | null,"client_id": string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang": string,"order_id": string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars": number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "author": string,"city"?: string | null,"client_id": string,"client_text"?: string | null,"photo"?: string | null,"photo_h"?: number | null,"photo_public"?: string | null,"photo_w"?: number | null,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang": string,"order_id": string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars": number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "author"?: string,"city"?: string | null,"client_id"?: string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"order_id"?: string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars"?: number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "author"?: string,"city"?: string | null,"client_id"?: string,"client_text"?: string | null,"photo"?: string | null,"photo_h"?: number | null,"photo_public"?: string | null,"photo_w"?: number | null,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"order_id"?: string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars"?: number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -1529,14 +1529,14 @@ isOneToOne: true
                   ]
                 },"shop_orders": {
                   Row: {
-                    "address": string | null,"city": string,"created_at": string,"customer_name": string,"delivery_c": number,"deposit_c": number,"email": string | null,"has_estimate": boolean,"id": string,"lang": string,"lines": NonNullable<Json>,"note": string | null,"paid_c": number,"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source": string | null,"staff_note": string | null,"status": Database["public"]['Enums']["shop_order_status"],"subtotal_c": number,"total_c": number,"updated_at": string,"updated_by": string | null,"version": number,"zone": string
+                    "address": string | null,"city": string,"created_at": string,"customer_name": string,"delivery_c": number,"deposit_c": number,"email": string | null,"has_estimate": boolean,"id": string,"idempotency_key": string | null,"lang": string,"lines": NonNullable<Json>,"note": string | null,"paid_c": number,"payment_method": string,"payment_status": Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source": string | null,"staff_note": string | null,"status": Database["public"]['Enums']["shop_order_status"],"subtotal_c": number,"total_c": number,"updated_at": string,"updated_by": string | null,"version": number,"zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city": string,"created_at"?: string,"customer_name": string,"delivery_c": number,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines": NonNullable<Json>,"note"?: string | null,"paid_c"?: number,"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal_c": number,"total_c": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone": string
+                    "address"?: string | null,"city": string,"created_at"?: string,"customer_name": string,"delivery_c": number,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"idempotency_key"?: string | null,"lang"?: string,"lines": NonNullable<Json>,"note"?: string | null,"paid_c"?: number,"payment_method": string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone": string,"ref": string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal_c": number,"total_c": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone": string
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string,"created_at"?: string,"customer_name"?: string,"delivery_c"?: number,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"lang"?: string,"lines"?: NonNullable<Json>,"note"?: string | null,"paid_c"?: number,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone"?: string,"ref"?: string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal_c"?: number,"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone"?: string
+                    "address"?: string | null,"city"?: string,"created_at"?: string,"customer_name"?: string,"delivery_c"?: number,"deposit_c"?: number,"email"?: string | null,"has_estimate"?: boolean,"id"?: string,"idempotency_key"?: string | null,"lang"?: string,"lines"?: NonNullable<Json>,"note"?: string | null,"paid_c"?: number,"payment_method"?: string,"payment_status"?: Database["public"]['Enums']["shop_payment_status"],"phone"?: string,"ref"?: string,"source"?: string | null,"staff_note"?: string | null,"status"?: Database["public"]['Enums']["shop_order_status"],"subtotal_c"?: number,"total_c"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"zone"?: string
                   }
                   Relationships: [
                     
@@ -2182,7 +2182,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "lead_rate":
-{ Args: { "p_ip_hash"?: string }; Returns: undefined
+{ Args: { "p_device"?: string,"p_ip_hash"?: string }; Returns: undefined
                            },
 "items_free":
 { Args: { "p_order": string,"p_skip": string }; Returns: (string)[]
@@ -2290,7 +2290,7 @@ isOneToOne: false
 { Args: { "p_order": string }; Returns: Record<string, unknown>
                            },
 "order_rate":
-{ Args: { "p_ip_hash"?: string }; Returns: undefined
+{ Args: { "p_device"?: string,"p_ip_hash"?: string }; Returns: undefined
                            },
 "order_work":
 { Args: { "p_client": boolean,"p_order": string }; Returns: Json
@@ -2302,6 +2302,15 @@ isOneToOne: false
                            },
 "public_reviews":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"product_reviews":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"review_asks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"client_review_photo":
+{ Args: { "p_photo": string | null,"p_token": string }; Returns: string
                            },
 "purchase_costs":
 { Args: { "p_id": string }; Returns: {
@@ -2419,6 +2428,9 @@ isOneToOne: false
                            },
 "steps_for":
 { Args: { "p_design": Json }; Returns: (Database["public"]['Enums']["step_kind"])[]
+                           },
+"request_rate":
+{ Args: { "p_ip_hash"?: string }; Returns: undefined
                            },
 "submit_request":
 { Args: { "p": Json }; Returns: {

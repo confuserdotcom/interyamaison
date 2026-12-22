@@ -85,7 +85,7 @@ check(/−20 % sur le papier peint, jusqu’au 8 janvier/.test(await b.ev("docum
 
 await b.go(`${base}/fr/produit/${PIECE}`);
 const pdp = await sr(".buy-price-wrap");
-check(await deal(".buy-price-wrap") && /^avant [\d\s]+ DH, maintenant [\d\s]+ DH$/.test(pdp), `${tag}: product page: struck price, new price, said as "avant X, maintenant Y" (${pdp})`);
+check(await deal(".buy-price-wrap") && /^avant [\d\s]+\sDH, maintenant [\d\s]+\sDH$/.test(pdp), `${tag}: product page: struck price, new price, said as "avant X, maintenant Y" (${pdp})`);
 const was = Number(await b.ev("document.querySelector('.buy-price-wrap .price--deal').dataset.was"));
 const now = num(pdp.split("maintenant")[1]);
 check(now === was - Math.round(was * 0.15), `${tag}: the new price is 15 % off, to the dirham (${was} → ${now})`);
@@ -112,7 +112,7 @@ check(await deal(`.pcard[href$="/produit/${PAPER}"]`), `${tag}: a wallpaper card
 check(!(await deal(`.pcard[href$="/produit/${MIRROR}"]`)), `${tag}: a card without a promotion shows its list price only`);
 
 await b.go(`${base}/en/produit/${PIECE}`);
-check(/^was [\d,]+ DH, now [\d,]+ DH$/.test(await sr(".buy-price-wrap")), `${tag}: English readers hear "was X, now Y"`);
+check(/^was [\d,]+\sDH, now [\d,]+\sDH$/.test(await sr(".buy-price-wrap")), `${tag}: English readers hear "was X, now Y"`);
 check(/20% off wallpaper, until 8 January/.test(await b.ev("document.querySelector('.promo-banner')?.textContent ?? ''")), `${tag}: the banner speaks English`);
 
 // the cart, the checkout, the order the server stores, and the WhatsApp message
@@ -139,7 +139,7 @@ check(/^INT-[2-9A-HJ-NP-Z]{10}$/.test(ref), `${tag}: the order went through (${r
   check(l?.unit === now && l?.was === was && l?.promo?.id === RUNNING, `${tag}: the server stored the new price, the list price and the promotion (${l?.unit} / ${l?.was})`);
 }
 const wa = await b.ev("decodeURIComponent(document.querySelector('.done-wa a')?.href ?? '')");
-check(/au lieu de [\d\s]+ DH, promotion « Test e2e claustra »/.test(wa), `${tag}: the WhatsApp message names the old price and the promotion`);
+check(/au lieu de [\d\s]+\sDH, promotion « Test e2e claustra »/.test(wa), `${tag}: the WhatsApp message names the old price and the promotion`);
 
 // ---- the same cached pages once the wallpaper promotion ended: it goes, the other stays
 await clock(BETWEEN);

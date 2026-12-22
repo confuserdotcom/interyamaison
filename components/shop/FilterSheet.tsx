@@ -5,8 +5,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 /**
  * The catalogue filters. On a wide screen they sit in the page; on a phone they
  * fold behind one "Filters" button and open as a sheet from the bottom, so the
- * pieces come straight after the category tabs. The chips are links: picking one
- * reloads the list behind the sheet, and the sheet stays open to pick another.
+ * pieces come straight after the category tabs. Picking a chip rewrites the address and
+ * filters the list behind the sheet in place (CatalogueBody, CON-356), and the sheet stays
+ * open to pick another.
  */
 export function FilterSheet({ label, active, done, close, children }: {
   label: string;

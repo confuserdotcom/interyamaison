@@ -164,7 +164,7 @@ function GroupRows({ label, rows, open }: { label: string; rows: Client[]; open:
           data-row
           onClick={() => open(c)}
           onKeyDown={(e) => e.key === "Enter" && open(c)}
-          className="cursor-pointer border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+          className="cursor-pointer border-b border-[var(--color-border)] last:border-0 hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-accent)]"
         >
           <td className="py-2 pr-3 pl-4">
             <span className="flex items-center gap-2.5">
@@ -194,7 +194,7 @@ function BoardCard({ c, open }: { c: Client; open: (c: Client) => void }) {
       <button
         type="button"
         onClick={() => open(c)}
-        className="group w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background-card)] p-3 text-left shadow-[var(--shadow-low)] transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-[var(--shadow-med,var(--shadow-low))] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none"
+        className="group w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-background-card)] p-3 text-left shadow-[var(--shadow-low)] transition-[transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-[var(--shadow-med,var(--shadow-low))] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none"
         data-card
       >
         <span className="flex items-start gap-2.5">
@@ -282,7 +282,7 @@ function CardsView({ rows, open }: { rows: Client[]; open: (c: Client) => void }
           <button
             type="button"
             onClick={() => open(c)}
-            className="group block w-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-background-card)] text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-low)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none"
+            className="group block w-full overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-background-card)] text-left transition-[transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-low)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-[var(--color-accent)] motion-reduce:transition-none"
             data-card
           >
             <span className="relative block aspect-[16/9] overflow-hidden bg-[var(--color-background-muted)] sm:aspect-[4/3]">

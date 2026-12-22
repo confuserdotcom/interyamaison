@@ -91,9 +91,9 @@ try {
   check((await b.ev("document.querySelector('.keep-link-url').value")).endsWith(`/fr/commande/${o.ref}`), `${tag} order: its link is there to keep`);
   check((await b.ev("document.querySelector('[data-keep-link] a').href")).startsWith("https://wa.me/?text="), `${tag} order: and can be sent on WhatsApp`);
   const guide = await b.ev("document.querySelector('[data-pay-guide=cashplus]')?.innerText ?? ''");
-  check(guide.includes("Salma Benali") && /1\s000 DH/.test(guide), `${tag} order: CashPlus step by step, with the amount and the name (${guide.slice(0, 60)})`);
+  check(guide.includes("Salma Benali") && /1\s000\sDH/.test(guide), `${tag} order: CashPlus step by step, with the amount and the name (${guide.slice(0, 60)})`);
   check(!!(await b.ev("document.querySelector('[data-open-3d]')?.href.includes('/fr/configurateur?')")), `${tag} order: the piece opens in 3D`);
-  check((await b.ev("document.querySelector('[data-delivery]').innerText")).includes("300 DH"), `${tag} order: the delivery is written`);
+  check((await b.ev("document.querySelector('[data-delivery]').innerText")).match(/300\sDH/), `${tag} order: the delivery is written`);
   await screen(b, "order page");
   await shot(b, "order");
 

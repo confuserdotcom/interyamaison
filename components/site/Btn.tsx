@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import type { MouseEventHandler, ReactNode } from "react";
 
 type Props = {
@@ -15,7 +15,7 @@ type Props = {
   plain?: boolean;
 };
 
-/** The one button: next/link for internal paths, <a> for everything else, <button> without an href. */
+/** The one button: the site Link (next/link, prefetch fitted to the connection) for internal paths, <a> for everything else, <button> without an href. */
 export function Btn({ href, type = "button", variant = "primary", magnetic, onClick, className = "", children, target, rel, plain }: Props) {
   const cls = `${variant === "text" ? "link link--tap" : `btn btn--${variant}`} ${className}`.trim();
   const magnet = magnetic ? { "data-magnetic": "" } : {};

@@ -17,7 +17,7 @@ A client can also skip the shop entirely: a request (contact form, studio, Whats
 
 | # | System | Where in the code | State today |
 |---|---|---|---|
-| 1 | **Catalogue**: products, variants, photos | `lib/shop/catalog.ts`, table `products` | Works. Products and options are partly in code, partly in the database. |
+| 1 | **Catalogue**: products, variants, photos | `lib/shop/catalog.ts` (types, helpers), `lib/shop/seed.ts` (test catalogue), table `products` | Works. Products and options are partly in code, partly in the database. |
 | 2 | **Configuration model**: the spec of one piece | `lib/mirror.ts`, `lib/shop/pieces.ts` | Works for one piece: mirror, neon, art, wood, wallpaper. Encoded in the page address (URL). Has no version number yet. |
 | 3 | **Design document**: a whole saved scene | `lib/design/`, table `designs` | Works: a client saves a design and returns to it, or shares it, through a private link (CON-18, ADR 0001). Earlier versions are not kept yet (CON-215). |
 | 4 | **Pricing** | `lib/shop/pricing.ts` (`priceFor`) | Works. The only price function, used by both the page and the server. The server prices every line again when the order is placed. |
