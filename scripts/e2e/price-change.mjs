@@ -22,9 +22,8 @@ const st = await supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
-const row = ok(await svc.from("products").select("id, data").eq("slug", SLUG).single());
-const original = row.data;
-const was = original.variants.map((v) => v.price);
+const find = async () => ok(await svc.from("products").select("id, data").eq("slug", SLUG).maybeSingle());
+let row = null, original = null, was = [];
 
 const digits = (s) => Number(String(s ?? "").replace(/\D/g, ""));
 const admin = await open(1440, 900);
@@ -65,6 +64,18 @@ async function setPrices(prices) {
 let ref = null;
 try {
   check(signedIn(await loginAs(admin, base)), `${tag}: the admin signs in`);
+
+  // a new database (CI's) has no products and the shop shows the built-in ones: import those first
+  if (!ok(await svc.from("products").select("id").limit(1)).length) {
+    await admin.go(`${base}/admin/produits`);
+    await admin.wait("!!document.querySelector('[data-catalogue-empty]')", 15000);
+    await admin.click("[data-catalogue-empty] button");
+    await admin.wait("!!document.querySelector('[data-product]')", 15000);
+  }
+  row = await find();
+  if (!row) throw new Error(`${SLUG} is not in the catalogue`);
+  original = row.data;
+  was = original.variants.map((v) => v.price);
 
   // the client puts the piece in the cart, has seen the cart and the checkout, and is back on the product
   await c.go(`${base}/fr/produit/${SLUG}`);
