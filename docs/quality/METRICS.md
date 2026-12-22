@@ -124,27 +124,29 @@ The field numbers below (`ready_ms`, `set_ms`) are the ones that count. These la
 
 ### Studio baselines (CON-62)
 
-**Status: counting.** Collection start: **2026-12-09**. Window: 2026-12-09 to 2026-12-23 (exclusive). Run the queries below on **2026-12-23**, with `START` = `2026-12-09`.
+**Status: measured on 2026-12-22. Too few visits for any baseline yet.** The queries below ran on 2026-12-22 (PostHog EU, project 272440, `env = 'production'`). The first `studio_perf` event arrived on 2026-12-10, so `START` is `2026-12-10` and the full window ends on 2026-12-24. This run covers 2026-12-10 15:33 to 2026-12-22 13:20 UTC: 30 studio visits from 25 visitors, 27 in Morocco and 3 in France. At about 2.5 visits a day, the two days left in the window cannot bring any group to 30 visits, so the result below would be the same.
 
-How the start was set: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production, and a `$pageview` with `env = production` arrived on 2026-12-09 (PostHog EU, project 272440). No `studio_perf` event had been seen yet at that point. Whoever runs the queries first checks that `studio_perf` events with `env = 'production'` exist in the window. If the first one is later than 2026-12-09, use its day as `START` and move the window with it.
-
-The start is the day of the first `studio_perf` event with `env = 'production'`. Both must be true first: `NEXT_PUBLIC_POSTHOG_KEY` is set in Vercel production (owner), and the release that adds `env` is live. Events from before that have no `env` and do not count.
+The start is the day of the first `studio_perf` event with `env = 'production'`. Events from before the release that adds `env` have no `env` and do not count.
 
 | Metric | Group | Visits | Median | 75th percentile | Target |
 |---|---|---|---|---|---|
-| `ready_ms` | all | | | | |
-| `ready_ms` | `start_tier` 0 / 1 / 2 | | | | |
-| `ready_ms` | `nav` load / app | | | | |
-| `set_ms` | all | | | | |
-| `fps` | `start_tier` 0 / 1 / 2 | | | | |
-| `slow` | `start_tier` 0 / 1 / 2 | | | | |
+| `ready_ms` | all | 29 | too few visits | too few visits | none yet: too few visits |
+| `ready_ms` | `start_tier` 0 / 1 / 2 | 15 / 7 / 7 | too few visits | too few visits | none yet: too few visits |
+| `ready_ms` | `nav` load / app | 24 / 5 | too few visits | too few visits | none yet: too few visits |
+| `set_ms` | all | 22 | too few visits | too few visits | none yet: too few visits |
+| `fps` | `start_tier` 0 / 1 / 2 | 6 / 6 / 1, and 17 more under 30 frames | too few visits | too few visits | none yet: too few visits |
+| `slow` | `start_tier` 0 / 1 / 2 | 6 / 6 / 1, and 17 more under 30 frames | too few visits | too few visits | none yet: too few visits |
 
 | Flat drawing | Visits | Share of all studio visits | Target |
 |---|---|---|---|
-| any reason | | | |
-| `no_webgl` | | | |
-| `context_lost` | | | |
-| `scene_error` | | | |
+| any reason | 0 | 0 of 30 | none of its own: the sum of the three below |
+| `no_webgl` | 0 | 0 of 30 | none (depends on the visitor's device, see the rules) |
+| `context_lost` | 0 | 0 of 30 | the baseline share, once there are enough visits; 0 so far |
+| `scene_error` | 0 | 0 of 30 | zero: each one is a bug, also in Sentry |
+
+For reference only, **not baselines**: the groups are too small, and one visit moves them. All visits: `ready_ms` median 2029 ms, 75th percentile 3274 ms. `set_ms` median 3181 ms, 75th percentile 5384 ms. `nav = app`: `ready_ms` median 707 ms. Visits with 30 frames or more: `fps` median 47.9, 25th percentile 35.2; `slow` median 0.03. These field times are well below the lab's emulated slow phone (CON-355, 8.8 s to the first frame): the lab setup is harsher than these visitors' phones and network.
+
+Next: CON-417 runs the same queries again once every group has 30 visits, and only then sets the targets. Until then no studio speed target is enforced. The lab run above (CON-355) is the guard against regressions.
 
 Rules, decided before seeing the numbers so the numbers cannot bend them:
 - A group with fewer than 30 visits gets "too few visits" instead of a number.
