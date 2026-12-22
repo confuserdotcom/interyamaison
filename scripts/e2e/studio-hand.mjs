@@ -42,20 +42,15 @@ async function drag(x, y, dx, dy = 0) {
 const query = () => b.ev("Object.fromEntries(new URLSearchParams(location.search))");
 const moving = () => b.ev("!!document.querySelector('.studio-view[data-moving]')");
 const camera = () => b.ev("window.__studioCost().camera");
-/**
- * the camera once it has really stopped. Where 3D is drawn in software a frame can take longer than the
- * half second still() waits for, so still() may answer in the middle of a glide; the same place twice,
- * 3 s apart, is the end of it
- */
-async function rested() {
-  let c = await camera();
-  for (let t = 0; t < 30000; t += 3000) {
-    await sleep(3000);
+/** The camera has stopped: the end of a turn glides over about ten frames, and where a frame takes a
+ * second (3D drawn in software on a CI runner) `still` takes the gap between two of them for the end. */
+async function settled() {
+  let last = await camera(), since = Date.now();
+  for (const t0 = Date.now(); Date.now() - since < 3000 && Date.now() - t0 < 40_000;) {
+    await sleep(250);
     const now = await camera();
-    if (now.every((v, i) => Math.abs(v - c[i]) < 1e-4)) return now;
-    c = now;
+    if (now.join() !== last.join()) { last = now; since = Date.now(); }
   }
-  return c;
 }
 const distance = ([x, y, z]) => Math.hypot(x, y - 1.35, z);
 const turned = (p, q) => Math.abs(Math.atan2(p[0], p[2]) - Math.atan2(q[0], q[2]));
@@ -92,11 +87,12 @@ await tap(x, y);
 check(await moving(), "a tap picks the piece up");
 check(await b.ev("!!document.querySelector('[data-move-done]')"), "the view says so, with a way out");
 await shot("moving");
-c0 = await rested(); // the glide of the drag before is over
+await settled();
+c0 = await camera();
 await drag(x, y, phone ? 40 : 90);
-q1 = await query(); c1 = await rested();
+q1 = await query(); c1 = await camera();
 check(+q1.x > +(q0.x ?? 0) + 5, `now a drag moves it (x ${q0.x} to ${q1.x})`);
-check(turned(c0, c1) < 0.001, `and the room does not turn with it (${turned(c0, c1).toFixed(4)} rad)`);
+check(turned(c0, c1) < 0.001, "and the room does not turn with it");
 
 if (phone) {
   await b.click("[data-move-done]");
@@ -174,9 +170,8 @@ if (!phone) {
   await b.click("#tab-view"); await sleep(300);
   await right(x, y);
   await b.click(".studio-menu [data-menu=settings]");
-  // the focus moves with the next frame, which took 2 s where 3D is drawn in software
-  await b.wait("document.activeElement?.id === 'tab-piece'", 10000);
-  check((await b.ev("document.activeElement?.id")) === "tab-piece" && (await b.ev("document.querySelector('#tab-piece').getAttribute('aria-selected')")) === "true", "\"Size and finish\" opens the first step");
+  // waited for, not timed: on a runner that draws the 3D in software the step can open after half a second
+  check(await b.wait("document.activeElement?.id === 'tab-piece' && document.activeElement.getAttribute('aria-selected') === 'true'"), "\"Size and finish\" opens the first step");
   await right(x, y);
   await b.click(".studio-menu [data-menu=remove]");
   await sleep(500);
