@@ -18,6 +18,7 @@ import { seoMeta } from "@/lib/seo";
 import { type Locale, SITE_URL, dicts, locales } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { PIC_FALLBACK } from "@/lib/picFallback";
+import { PublicWorker } from "@/components/PublicWorker";
 // a photo shows once it has loaded, with a fade over its colour: every way it can load ends in data-in (CON-365, CON-403)
 import { PIC_IN } from "@/lib/picIn";
 import "../globals.css";
@@ -63,6 +64,8 @@ export default async function Layout({ children, params }: { children: ReactNode
         <NavPending />
         <SiteAnalytics />
         <SpeedInsights />
+        {/* keeps code and photos on the phone, never a page or a price; off unless NEXT_PUBLIC_SW_ENABLED=1 (ADR 0032) */}
+        <PublicWorker />
       </body>
     </html>
   );

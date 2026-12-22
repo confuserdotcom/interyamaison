@@ -53,6 +53,11 @@ const config: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }],
       },
       {
+        // the public service worker (ADR 0032): a prerendered file would be cached a year; a new deploy must reach phones at once
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+      {
         // the admin app's manifest and icons: re-read by the browser on page changes, so they come from its cache
         source: "/:file(admin-manifest\\.webmanifest|admin-icon-.*\\.png)",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
