@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MODEL, claude } from "@/lib/ai/claude";
 import { allowShared } from "@/lib/ai/limit";
 import { advisorOffFor } from "@/lib/ai/offline";
+import { schemaFailed } from "@/lib/ai/stop";
 import { getBusiness } from "@/lib/businessFacts";
 import { fromQuery, toQuery } from "@/lib/mirror";
 import { CATEGORIES } from "@/lib/shop/catalog";
@@ -135,6 +136,8 @@ export async function POST(req: Request) {
         messages: convo,
       });
       if (r.stop_reason === "refusal") break;
+      // a half-written tool call: drop it and ask again; the turn limit still applies
+      if (schemaFailed(r.stop_reason)) continue;
       if (r.stop_reason !== "tool_use") {
         const text = r.content.filter((c): c is Anthropic.Beta.BetaTextBlock => c.type === "text").map((c) => c.text).join("\n").trim();
         return Response.json({ text, cards: cards.slice(-3) });
