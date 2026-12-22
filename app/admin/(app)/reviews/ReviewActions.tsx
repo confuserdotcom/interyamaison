@@ -6,8 +6,8 @@ import type { FormState } from "@/lib/auth/session";
 import { Alert } from "../../Alert";
 import { decideReview } from "./actions";
 
-/** what the manager can do with one review: publish it (if the client agreed), hide it, reopen it, answer it */
-export function ReviewActions({ id, version, status, publish, reply }: { id: string; version: number; status: string; publish: boolean; reply: string | null }) {
+/** what the manager can do with one review: publish it (if the client agreed), hide it, reopen it, correct a typo, answer it */
+export function ReviewActions({ id, version, status, publish, reply, text }: { id: string; version: number; status: string; publish: boolean; reply: string | null; text: string | null }) {
   const t = useT();
   const [state, act, busy] = useActionState<FormState, FormData>(decideReview, {});
   return (
@@ -36,6 +36,21 @@ export function ReviewActions({ id, version, status, publish, reply }: { id: str
           </button>
         )}
       </form>
+      {text && (
+        <details className="review-edit" data-review-edit>
+          <summary className="link">{t("Corriger une faute de frappe")}</summary>
+          <form action={act} className="stack">
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="version" value={version} />
+            <input type="hidden" name="do" value="edit" />
+            <label className="field">
+              <span>{t("Le texte de l'avis. Les mots du client restent gardés dans l'historique.")}</span>
+              <textarea name="text" maxLength={1500} rows={4} required defaultValue={text} data-review-text />
+            </label>
+            <div><button className="btn btn-quiet btn-small" disabled={busy} data-review-text-save>{busy ? t("Enregistrement…") : t("Enregistrer la correction")}</button></div>
+          </form>
+        </details>
+      )}
       <form action={act} className="stack">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="version" value={version} />

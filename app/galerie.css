@@ -954,6 +954,10 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .review figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 1rem; color: var(--muted); }
 .stars { color: var(--brass); letter-spacing: 0.1em; }
 .stars-off { opacity: 0.3; }
+.review .review-photo { display: block; border-radius: 4px; overflow: hidden; }
+.review-reply { margin: 0; font-size: 1rem; color: var(--ink); }
+.review-reply span { display: block; font-size: 0.875rem; color: var(--muted); }
+.review-verified { font-size: 0.875rem; }
 .product-reviews .note { margin-top: 24px; font-size: 1rem; color: var(--muted); }
 
 /* phone bar: name, price and "order" once the main button has scrolled up out of sight */
@@ -1216,35 +1220,10 @@ html[data-going]::before {
 html[data-going] { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { html[data-going]::before { animation: none; transform: scaleX(0.5); } }
 
-/* ---- the catalogue's opening, behind ?opening= while the owner picks (CON-369) ---- */
-/* the pre-paint script marks <html data-opening="wall">: the film's first frame is never drawn, and the scrim
-   and title let pointers through to the wall's links */
-html[data-opening] .cat-hero-pic { visibility: hidden; }
-html[data-opening] .cat-hero-scrim, html[data-opening] .cat-hero-in { pointer-events: none; }
-html[data-opening] .cat-hero-in > * { pointer-events: auto; }
-/* the opening under the scrim and the title, as the banner photo was: the title must stay readable */
-.cat-wall, .cat-film { z-index: 0; }
-html[data-opening] .cat-hero-scrim { z-index: 1; }
-html[data-opening] .cat-hero-in { z-index: 2; }
-/* a wall of bright photos needs more shade under the words than the banner did */
-html[data-opening="wall"] .cat-hero-scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--cedar) 35%, transparent) 0%, color-mix(in srgb, var(--cedar) 55%, transparent) 45%, color-mix(in srgb, var(--cedar) 90%, transparent) 100%); }
-/* the product wall: rows of real photos drifting sideways, transforms only */
-.cat-wall { position: absolute; inset: 0; display: grid; align-content: center; gap: clamp(8px, 1vw, 14px); overflow: hidden; }
-.cat-wall-row { display: flex; width: max-content; animation: wall-drift 70s linear infinite; }
-.cat-wall-row[data-row="1"] { animation-direction: reverse; animation-duration: 85s; }
-.cat-wall-row[data-row="2"] { animation-duration: 95s; }
-.cat-wall-track { display: flex; gap: clamp(8px, 1vw, 14px); padding-right: clamp(8px, 1vw, 14px); }
-.cat-wall-tile { display: block; flex: none; width: clamp(120px, 15vw, 230px); }
-.cat-wall-tile .pic { --ar: 4 / 5; width: 100%; }
-.cat-wall-tile:focus-visible { outline: 2px solid var(--tadelakt); outline-offset: 2px; }
-/* a pointer, a finger or the keyboard on the wall: it waits */
-.cat-wall:hover .cat-wall-row, .cat-wall:active .cat-wall-row, .cat-wall:focus-within .cat-wall-row { animation-play-state: paused; }
-@keyframes wall-drift { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .cat-wall-row { animation: none; } }
-@media (max-width: 760px) { .cat-wall-row[data-row="2"] { display: none; } }
-/* the film: poster first, video over the banner's place */
-/* the film over its own first frame (the banner photo): it fades in only once it really plays */
-.cat-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s var(--ease); }
+/* ---- the catalogue's opening: the mirror film (CON-368, CON-369) ---- */
+/* the film over its own first frame (the banner photo), under the scrim and the title: it fades in
+   only once it really plays */
+.cat-film { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s var(--ease); }
 .cat-film[data-playing] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .cat-film { transition: none; } }
 

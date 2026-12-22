@@ -142,6 +142,8 @@ It writes `public/opening/`, committed and served from Vercel's static files, ne
 
 H.264 only: it plays on every phone and fits the budget. AV1 waits until it measurably wins on a mid-range Android (the issue's rule). One wide film serves phones too: the catalogue banner is wider than tall on a 390 px screen, so a 4:5 crop was cut off anyway.
 
+The other opening the owner saw, a wall of real product photos drifting sideways, was taken off the site on 2026-12-22. It is kept, working, on the branch `archive/catalogue-product-wall` (`components/shop/CatOpening.tsx`, its CSS in `app/galerie.css`, its e2e in `scripts/e2e/openings.mjs`, behind `?opening=wall`). To bring it back, start from that branch's files, not from memory.
+
 ## The home hero's film (CON-412)
 
 A mirror being made, 25 s, a seamless loop, modelled and rendered in Blender and approved by the owner on 2026-12-22. The full HD master (14 MB) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-fullhd.mp4`, `hero-film/`). The site's copies are cut from the master:

@@ -8,7 +8,9 @@ import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { Title } from "@/components/site/Title";
 import { Shell, isLocale } from "@/components/shop/Shell";
-import { ProductCard, Stars, TrustList } from "@/components/shop/ui";
+import { ProductCard, TrustList } from "@/components/shop/ui";
+import { ProductReviews, productRating } from "@/components/shop/ProductReviews";
+import { getProductReviews } from "@/lib/publicReviews";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
 import { category } from "@/lib/shop/catalog";
@@ -55,7 +57,7 @@ export default async function Page({ params }: Props) {
   if (!p) notFound();
   const t = shopCopy[lang];
   const slim = priced(p);
-  const [all, settings, b, reviews, promotions] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews(), getPromotions()]);
+  const [all, settings, b, reviews, promotions, own] = await Promise.all([getProducts(), getShopSettings(), getBusiness(), getReviews(), getPromotions(), getProductReviews(p.slug)]);
   const cat = category(p.category);
   const similar = all.filter((x) => x.slug !== p.slug && (x.category === p.category || x.rooms.some((r) => p.rooms.includes(r)))).slice(0, 4);
   const mine = reviews.filter((r) => r.product === p.slug);
@@ -77,7 +79,8 @@ export default async function Page({ params }: Props) {
     image: p.images.map((i) => abs(i.src)), brand: { "@type": "Brand", name: "Interya" }, sku: p.slug,
     // the price the buy box shows, promotion included, so Google sees no mismatch (CON-284)
     offers: productOffers(slim, `${home}/produit/${p.slug}`, lang, promotions.length ? { promotions, now: new Date() } : undefined),
-    ...(mine.length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: (mine.reduce((n, r) => n + r.rating, 0) / mine.length).toFixed(1), reviewCount: mine.length } } : {}),
+    // this product's reviews only, the clients' approved ones and the team's (CON-387)
+    ...(productRating(own, mine) ? { aggregateRating: productRating(own, mine) } : {}),
   };
 
   // where the piece sits in the site, for search results (CON-206)
@@ -170,19 +173,7 @@ export default async function Page({ params }: Props) {
         </div>
       </div>
 
-      {(mine.length > 0 || reviews.length > 0) && (
-        <section className="wrap product-more product-reviews">
-          <Title lines={[t.product.reviews]} />
-          <div className="review-row">
-            {(mine.length ? mine : reviews.slice(0, 3)).map((r) => (
-              <figure key={r.author + r.body.slice(0, 8)} className="review">
-                <blockquote>“{r.body}”</blockquote>
-                <figcaption>{r.author}{r.city ? `, ${r.city}` : ""} <Stars n={r.rating} label={`${r.rating} / 5`} /></figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
+      <ProductReviews lang={lang} title={t.product.reviews} own={own} mine={mine} others={reviews} />
 
       {similar.length > 0 && (
         <section className="wrap product-more">
