@@ -81,7 +81,7 @@ c0 = await camera();
 await drag(x, y, phone ? 40 : 90);
 q1 = await query(); c1 = await camera();
 check(+q1.x > +(q0.x ?? 0) + 5, `now a drag moves it (x ${q0.x} to ${q1.x})`);
-check(turned(c0, c1) < 0.001, "and the room does not turn with it");
+check(turned(c0, c1) < 0.001, `and the room does not turn with it (${turned(c0, c1).toFixed(4)} rad)`);
 
 if (phone) {
   await b.click("[data-move-done]");
@@ -159,8 +159,11 @@ if (!phone) {
   await b.click("#tab-view"); await sleep(300);
   await right(x, y);
   await b.click(".studio-menu [data-menu=settings]");
-  await sleep(500);
-  check((await b.ev("document.activeElement?.id")) === "tab-piece" && (await b.ev("document.querySelector('#tab-piece').getAttribute('aria-selected')")) === "true", "\"Size and finish\" opens the first step");
+  // the focus moves on the next drawn frame, which can be late on a runner that draws 3D in software:
+  // wait for it, and say how long it took or what has the focus instead
+  const picked = Date.now();
+  const opened = await b.wait("document.activeElement?.id === 'tab-piece' && document.activeElement.getAttribute('aria-selected') === 'true'");
+  check(opened, `"Size and finish" opens the first step (${opened ? `${Date.now() - picked} ms` : `the focus is on ${await b.ev("document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName")}`})`);
   await right(x, y);
   await b.click(".studio-menu [data-menu=remove]");
   await sleep(500);
