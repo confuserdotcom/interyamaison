@@ -29,7 +29,8 @@ const config: NextConfig = {
   experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" }, inlineCss: true },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer", "web-push"],
-  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"] },
+  // the AR mirror files (CON-386) wear the studio's wood and brass scans
+  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"], "/ar/**": ["./public/materials/{oak,walnut,brushed}-*.webp"] },
   async headers() {
     return [
       {

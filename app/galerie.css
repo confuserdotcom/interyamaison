@@ -899,6 +899,8 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .buy-links { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .buy-links .link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1rem; }
 .buy-links .link svg { width: 18px; height: 18px; }
+/* AR did not open (CON-386): the note takes the row's whole width, under the links */
+.buy-links .ar-failed { flex-basis: 100%; }
 /* the reply promise reads with the WhatsApp link above it, and holds its line before it fills in */
 .buy-reply { margin-top: -20px; min-height: 1lh; }
 
