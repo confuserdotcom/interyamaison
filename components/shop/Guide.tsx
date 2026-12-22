@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Bath, BedDouble, Briefcase, Coffee, DoorOpen, Expand, Flame, type LucideIcon, Scissors, Sofa, Sparkles, Sun } from "lucide-react";
 import { useState } from "react";
 import { track } from "@vercel/analytics";

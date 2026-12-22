@@ -19,14 +19,14 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 
 ## Colour
 
-« Plâtre et laiton » (owner's go-ahead 2026-12-22, CON-374). Each colour was sampled from the atelier's own photos (`lib/photos.ts`, from its Facebook page, confirmed real), not from AI pictures: plaster #bebbb6 (showroom walls), brass #ae8a52 (frames), LED glow #ead4ad (backlit mirrors), walnut #563a1d and oak #bf9566 (the wood pieces). The ground is the plaster lightened, the dark bands are plaster in shade (charcoal, not brown), the accent is the brass, darkened enough for lines on the ground. Two other options were shown and set aside: today's cream and brown, and the same plaster with walnut bands (kept a brown band: too close to the "luxury" preset).
+« Plâtre et laiton » (owner's go-ahead 2026-12-22, CON-374). Each colour was sampled from the atelier's own photos (`lib/photos.ts`, from its Facebook page, confirmed real), not from AI pictures: plaster #bebbb6 (showroom walls), brass #ae8a52 (frames), LED glow #ead4ad (backlit mirrors), walnut #563a1d and oak #bf9566 (the wood pieces). The ground is the plaster lightened, the dark bands are dark walnut (the owner's pick, 2026-12-22: "I don't want gray"), the accent is the brass, darkened enough for lines on the ground. Three options were shown: the first palette (cream and brown), the plaster with charcoal bands (shipped first), and the plaster with walnut bands. The owner chose walnut on 2026-12-22: no grey.
 
 | Token | Value | Use |
 |---|---|---|
 | `--tadelakt` (= `--bg`) | `#eeebe6` | page ground: light plaster |
 | `--paper` | `#f8f6f2` | raised panels, cart drawer, lightbox UI |
 | `--surface` | `#e1ddd6` | image placeholder, quiet fills |
-| `--cedar` | `#262421` | the dark bands, photo scrims, footer: plaster in shade |
+| `--cedar` | `#34241a` | the dark bands, photo scrims, footer: dark walnut |
 | `--ink` | `#1b1a18` | text, primary button |
 | `--muted` | `#5d5851` | secondary text |
 | `--line` | `#cbc5bc` | hairlines |
@@ -38,7 +38,7 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 
 The token names are the first palette's (`--tadelakt`, `--cedar`): the values changed, no component did. A component never carries a raw colour: scrims, glows and shadows are `color-mix()` of these tokens, so a palette change reaches them too. Exceptions, each commented: plain white and black, the glass in the home illustration, Visa's own blue.
 
-Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails below AA): ink on the ground 14.6:1; muted on the ground 5.9:1 and on a card 5.2:1; light text on the dark bands 13.0:1; brass-light on the dark bands 6.4:1; brass on the ground 4.1:1 (lines and marks, 3:1 needed); error 5.5:1; success 8.0:1. Hero text sits on a dark scrim (70% to 0% from the left), checked ≥ 4.5:1 by pixel sampling.
+Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails below AA): ink on the ground 14.6:1; muted on the ground 5.9:1 and on a card 5.2:1; light text on the dark bands 12.5:1; brass-light on the dark bands 6.2:1; brass on the ground 4.1:1 (lines and marks, 3:1 needed); error 5.5:1; success 8.0:1. Hero text sits on a dark scrim (70% to 0% from the left), checked ≥ 4.5:1 by pixel sampling.
 
 ## Type
 
