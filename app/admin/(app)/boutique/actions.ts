@@ -1,4 +1,5 @@
 "use server";
+import { refresh } from "next/cache";
 import { commandCtx } from "@/lib/admin/commands/ctx";
 import { execute } from "@/lib/admin/commands/execute";
 import { screenMessage } from "@/lib/admin/commands/screen";
@@ -39,4 +40,19 @@ export async function saveShop(prev: ShopState, f: FormData): Promise<ShopState>
     promise: { callbackHours: num(f.get("callback"), 2), guaranteeYears: num(f.get("guarantee"), 2), returnDays: num(f.get("returns"), 7) },
   }, await commandCtx());
   return o.ok ? { seq, ok: fr("Enregistré. Le site est à jour.") } : { seq, error: screenMessage(o) };
+}
+
+export type SlotState = { seq: number; ok?: string; error?: string };
+
+/**
+ * Prochain créneau (CON-388): its own small form, so saving it stamps "updated on" without
+ * touching the rest. The `shop.save_settings` command checks the date and stamps the time.
+ */
+export async function saveSlot(prev: SlotState, f: FormData): Promise<SlotState> {
+  await requireCan("catalogue.write");
+  const seq = prev.seq + 1;
+  const o = await execute(saveShopSettings, { slot: { week: str(f.get("week")) } }, await commandCtx());
+  if (!o.ok) return { seq, error: screenMessage(o) };
+  refresh();
+  return { seq, ok: fr("Enregistré. Le site est à jour.") };
 }
