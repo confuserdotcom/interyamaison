@@ -47,7 +47,9 @@ export function Hero({ lang, from }: { lang: Locale; from: string }) {
  * A plain <img>, like Pic's main photo: React then holds a page change until it is ready (ADR 0031).
  */
 function Still({ alt }: { alt: string }) {
-  const still = (f: Film) => mainImgProps({ src: f.poster, w: f.w, h: f.h, sizes: "100vw" }, alt);
+  // the picture covers the screen, so on a screen narrower than its shape it is drawn wider than the
+  // screen: asked for at that width, else the first frame is blurred and sharpens when the film starts
+  const still = (f: Film) => mainImgProps({ src: f.poster, w: f.w, h: f.h, sizes: `max(100vw, ${Math.round((f.w / f.h) * 100)}vh)` }, alt);
   const wide = still(HERO_FILM.wide), tall = still(HERO_FILM.tall);
   return (
     <>
