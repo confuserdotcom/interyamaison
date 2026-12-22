@@ -12,7 +12,8 @@ const tag = `${W}px ${lang}`;
 const { check, done } = checker();
 const url = (q) => `${base}/${lang}/catalogue${q}`;
 // the opening stays under the title: what is drawn at the title's middle is the title itself
-const onTop = `(() => { const h = document.querySelector('.cat-hero h1'); const r = h.getBoundingClientRect(); return !!document.elementFromPoint(r.left + Math.min(r.width / 2, 60), r.top + r.height / 2)?.closest('.cat-hero-in'); })()`;
+// what sits on top at the title's middle: "" when it is the title block, else what covers it and where, so a rare failure says why (CON-410)
+const onTop = `(() => { const h = document.querySelector('.cat-hero h1'); const r = h.getBoundingClientRect(); const x = r.left + Math.min(r.width / 2, 60), y = r.top + r.height / 2; const e = document.elementFromPoint(x, y); if (e?.closest('.cat-hero-in')) return ''; return (e ? e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : '') : 'nothing') + ' at ' + Math.round(x) + ',' + Math.round(y) + ', scrollY ' + Math.round(scrollY) + ', opening ' + document.documentElement.dataset.opening; })()`;
 
 async function page(q, { reduce = false, saveData = false } = {}) {
   const b = await open(+W, +H, { reduce });
@@ -37,7 +38,7 @@ for (const q of ["", "?opening=film"]) {
   check(/^IMG/.test(r.lcp ?? "") && /mirrors-16x9/.test(r.lcp ?? ""), `${what}: the first frame is the page's main picture (${r.lcp})`);
   check(r.muted && r.inline && r.loop && r.preload === "none", `${what}: muted, inline, looping, nothing loaded until asked`);
   check(videos.length === 1 && videos[0].includes("mirrors-16x9.mp4") && r.playing && r.shown, `${what}: one video, after load, playing and shown (${videos.length}, ${r.playing}, ${r.shown})`);
-  check(await b.ev(onTop), `${what}: the title is drawn over the film, not under it`);
+  { const hit = await b.ev(onTop); check(hit === "", `${what}: the title is drawn over the film, not under it${hit ? ` (${hit})` : ""}`); }
   await b.ev("scrollTo(0, document.body.scrollHeight); true");
   await sleep(800);
   check(await b.ev("document.querySelector('[data-film]').paused"), `${what}: paused once scrolled away`);
@@ -68,7 +69,7 @@ for (const [name, o] of [["reduced motion", { reduce: true }], ["Save-Data", { s
   check(r.rows === (+W <= 760 ? 2 : 3) && r.moving, `${tag} wall: ${r.rows} rows drifting`);
   check(r.copies, `${tag} wall: the loop's copies are hidden from screen readers and the keyboard`);
   check(videos.length === 0 && !(await b.ev("!!document.querySelector('[data-film]')")), `${tag} wall: the film is neither drawn nor downloaded (${videos.length})`);
-  check(await b.ev(onTop), `${tag} wall: the title is drawn over the photos, not under them`);
+  { const hit = await b.ev(onTop); check(hit === "", `${tag} wall: the title is drawn over the photos, not under them${hit ? ` (${hit})` : ""}`); }
   // by keyboard: the first tile takes the focus and the drift waits
   await b.ev("document.querySelector('[data-wall-tile]').focus(); true");
   await sleep(200);

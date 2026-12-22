@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useSyncExternalStore } from "react";
 import { Pic } from "@/components/site/Pic";
 import { openingFrom } from "@/lib/shop/opening";

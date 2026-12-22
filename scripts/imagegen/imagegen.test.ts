@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
 import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
-import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull, frameMask } from "./cutout.mjs";
-import { catalogueSizes, Shoot, visibleSize } from "./batch.mjs";
+import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull, fillMask, frameMask, glowMask } from "./cutout.mjs";
+import { alreadyCut, catalogueSizes, Shoot, visibleSize } from "./batch.mjs";
+import { describe as describeFile, showsOf } from "./deliver.mjs";
+import { hex, metal, refinish } from "./finish.mjs";
 import { readReport } from "./review.mjs";
 import { compare, placeWorkflow } from "./ui.mjs";
 import { wallPage } from "./wallpick.mjs";
@@ -647,5 +649,108 @@ describe("an organic mirror cut along its brass frame", () => {
     // a photo without a warm frame is refused rather than cut wrong
     const grey = await sharp({ create: { width: 50, height: 50, channels: 3, background: "#aaaaaa" } }).png().toBuffer();
     await expect(frameMask(grey)).rejects.toThrow("no brass");
+  });
+});
+
+describe("glowMask: a backlit mirror's outline, along its halo", () => {
+  it("follows the edge, not a bright window reflected in the glass", async () => {
+    // a dark ellipse of glass ringed by a bright halo, saturated near the edge as an LED's is,
+    // then fading out on a mid wall; a bright window
+    // reflected in the glass, striped like curtains, touching the glass's right edge
+    const svg = `<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="92%" stop-color="#fff"/><stop offset="100%" stop-color="#777"/></radialGradient></defs>
+      <rect width="400" height="300" fill="#777"/>
+      <ellipse cx="200" cy="150" rx="190" ry="140" fill="url(#halo)"/>
+      <ellipse cx="200" cy="150" rx="150" ry="110" fill="#333"/>
+      <rect x="250" y="120" width="96" height="60" fill="#e8e8e8"/>
+      <rect x="262" y="120" width="6" height="60" fill="#b0b0b0"/><rect x="290" y="120" width="6" height="60" fill="#b0b0b0"/>
+    </svg>`;
+    const photo = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
+    const mask = await sharp(await glowMask(photo)).greyscale().raw().toBuffer();
+    const at = (x: number, y: number) => mask[y * 400 + x];
+    expect(at(200, 150)).toBe(255); // the glass
+    expect(at(330, 150)).toBe(255); // the window reflected in it, near the edge
+    expect(at(60, 150)).toBe(255); // just inside the left edge (x 50)
+    expect(at(42, 150)).toBe(0); // the halo just outside it
+    expect(at(358, 150)).toBe(0); // the halo beside the window, outside the right edge (x 350)
+    expect(at(200, 30)).toBe(0); // the halo above the top edge (y 40)
+    const grey = await sharp({ create: { width: 60, height: 60, channels: 3, background: "#777777" } }).png().toBuffer();
+    await expect(glowMask(grey)).rejects.toThrow("no glowing edge");
+  });
+});
+
+describe("fillMask: a bare-edged mirror on a plain wall", () => {
+  it("keeps the wavy outline, troughs included, and the wall reflected inside", async () => {
+    // a wavy-sided mirror drawn as a thin dark line, filled with the wall's own colour (it
+    // reflects the wall), on that wall; a gap in the line lets the flood in, rows close it
+    const wave = (x0: number, dir: number) => Array.from({ length: 41 }, (_, i) => `${x0 + dir * 12 * Math.sin(i / 3)},${20 + i * 6}`).join(" ");
+    const svg = `<svg width="200" height="280" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="280" fill="#d8d0c4"/>
+      <polygon points="${wave(50, 1)} ${wave(150, -1).split(" ").reverse().join(" ")}" fill="#d8d0c4" stroke="#222" stroke-width="2"/>
+      <rect x="80" y="100" width="40" height="40" fill="#5a4a3a"/>
+    </svg>`;
+    const photo = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
+    const mask = await sharp(await fillMask(photo)).greyscale().raw().toBuffer();
+    const at = (x: number, y: number) => mask[y * 200 + x];
+    expect(at(100, 50)).toBe(255); // glass reflecting the wall
+    expect(at(100, 120)).toBe(255); // something reflected in it
+    expect(at(10, 150)).toBe(0); // the wall
+    // the left edge is x = 50 + 12 sin(i/3) at y = 20 + 6i: 62 at y 50 (a trough of wall reaching
+    // in), 38 at y 104 (a crest of glass reaching out)
+    expect(at(56, 50)).toBe(0);
+    expect(at(68, 50)).toBe(255);
+    expect(at(44, 104)).toBe(255);
+    expect(at(32, 104)).toBe(0);
+    expect(at(100, 270)).toBe(0); // under the mirror
+  });
+});
+
+describe("refinish: the same frame in another finish", () => {
+  it("repaints warm metal at the edge in the swatch, keeping its light, and leaves the glass", async () => {
+    expect(hex("#2b2420")).toEqual([43, 36, 32]);
+    expect(() => hex("black")).toThrow("#rrggbb");
+    expect(metal(200, 150)).toBe(1); // brass
+    expect(metal(200, 180)).toBe(0); // glass, a white wall
+    // a brass ring (two shades: lit and shaded) around glass with a warm-ish curtain reflected
+    // in its middle, on transparency
+    const svg = `<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="90" fill="#c8a060"/><rect x="0" y="100" width="200" height="100" fill="#a07840" mask="url(#m)"/>
+      <circle cx="100" cy="100" r="84" fill="#9a9488"/><rect x="80" y="60" width="40" height="80" fill="#c0a080"/>
+    </svg>`;
+    const cut = await sharp(Buffer.from(svg)).ensureAlpha().png().toBuffer();
+    const out = await sharp(await refinish(cut, "#2b2420")).raw().toBuffer();
+    const src = await sharp(cut).ensureAlpha().raw().toBuffer();
+    const px = (b: Buffer, x: number, y: number) => [...b.subarray((y * 200 + x) * 4, (y * 200 + x) * 4 + 4)];
+    const frame = px(out, 100, 12);
+    expect(frame[0]).toBeLessThan(70); // brass became dark
+    expect(frame[3]).toBe(255);
+    expect(px(out, 100, 100)).toEqual(px(src, 100, 100)); // the reflection in the middle: untouched
+    expect(px(out, 100, 40)).toEqual(px(src, 100, 40)); // the glass
+    const plain = await sharp({ create: { width: 50, height: 50, channels: 4, background: "#9a9488ff" } }).png().toBuffer();
+    await expect(refinish(plain, "#2b2420")).rejects.toThrow("no warm metal");
+  });
+});
+
+describe("cut none: a photo that is already a cutout", () => {
+  it("keeps it and says how much is product; refuses a photo without transparency", async () => {
+    const half = await sharp({ create: { width: 10, height: 10, channels: 4, background: "#00000000" } })
+      .composite([{ input: { create: { width: 5, height: 10, channels: 4, background: "#ff0000ff" } }, left: 0, top: 0 }]).png().toBuffer();
+    const r = await alreadyCut({ bytes: new Uint8Array(half), mime: "image/png" });
+    expect(r.coverage).toBeCloseTo(0.5);
+    await expect(alreadyCut(await realPng())).rejects.toThrow("transparency");
+  });
+});
+
+describe("deliver: batch files to catalogue items", () => {
+  it("reads the shot, the look and the size from the folder and file names", () => {
+    expect(describeFile("sable-walnut-45", "miroir-organique-laiton-60x90-studio-2.png")).toEqual({
+      draft: false, product: "miroir-organique-laiton", size: "60x90", shot: "packshot", look: "walnut", version: 2, aspect: "4:5" });
+    const room = describeFile("lune-neutral-169", "miroir-rond-led-100-room-100-1.png");
+    expect(room).toMatchObject({ product: "miroir-rond-led", shot: "room", look: "neutral", aspect: "16:9" });
+    expect(showsOf(room!)).toEqual({ size: "100", finish: "neutral" });
+    // a packshot cannot tell sizes apart: it shows the look only
+    expect(showsOf(describeFile("capsule-45", "miroir-capsule-led-50x90-studio-1.png")!)).toEqual({});
+    expect(describeFile("galet-45", "draft-galet-90x59-angle-1.png")).toMatchObject({ draft: true, product: "galet", shot: "angle" });
+    expect(describeFile("galet-45", "report.csv")).toBeNull();
   });
 });
