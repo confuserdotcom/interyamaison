@@ -5,7 +5,7 @@
 // Seamless loop: six shapes, each twice, so the drum looks the same after half a turn. The film turns
 // it half a turn, so its last frame meets its first. Everything is seeded: the same film every time.
 import * as THREE from "three";
-import { type Pt, arch, blob, capsule, ellipse, rect, sun, wavy } from "../../lib/sketch";
+import { type Pt, arch, blob, capsule, ellipse, sun, wavy } from "../../lib/sketch";
 
 type Look = { w: number; h: number; tall: boolean };
 declare global { interface Window { setup: (l: Look) => void; frame: (t: number) => string } }

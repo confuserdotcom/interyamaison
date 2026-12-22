@@ -141,3 +141,5 @@ It writes `public/opening/`, committed and served from Vercel's static files, ne
 | `mirrors-16x9.webp` | the film's first frame, 1920×1080: the catalogue's main photo, shown before the video and instead of it under reduced motion, Save-Data or a slow link | 60 KB | 23 KB |
 
 H.264 only: it plays on every phone and fits the budget. AV1 waits until it measurably wins on a mid-range Android (the issue's rule). One wide film serves phones too: the catalogue banner is wider than tall on a 390 px screen, so a 4:5 crop was cut off anyway.
+
+The other opening the owner saw, a wall of real product photos drifting sideways, was taken off the site on 2026-12-22. It is kept, working, on the branch `archive/catalogue-product-wall` (`components/shop/CatOpening.tsx`, its CSS in `app/galerie.css`, its e2e in `scripts/e2e/openings.mjs`, behind `?opening=wall`). To bring it back, start from that branch's files, not from memory.
