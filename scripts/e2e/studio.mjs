@@ -723,7 +723,9 @@ if (w < 900) {
   const s0 = await size();
   check(s0.s === "half" && s0.p > 300, `the panel opens as a half-height sheet (${s0.p} px)`);
   const hb = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0); await sleep(700);
+  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0);
+  // the sheet animates open: on the CI runner a fixed 700 ms read it before it had grown (386 px, CON-140)
+  await b.wait(`document.querySelector('.studio')?.dataset.sheet === 'full' && document.querySelector('.studio-panel').getBoundingClientRect().height > ${s0.p + 200}`, 10000);
   const s1 = await size();
   check(s1.s === "full" && s1.p > s0.p + 200, `a tap on the bar opens the sheet to full height (${s1.p} px)`);
   const hb2 = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
