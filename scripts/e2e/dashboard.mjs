@@ -8,7 +8,7 @@ import { supabaseStatus } from "../db/local-status.mjs";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open } from "./browser.mjs";
-import { freshCode } from "./login.mjs";
+import { loginAs, signedIn } from "./login.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -69,20 +69,9 @@ const screen = async (b, name, scope = "main") => {
 };
 // figures group thousands with a narrow no-break space: read them as plain spaces
 const text = async (b, sel) => String(await b.ev(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`)).replace(/[\u202f\u00a0]/g, " ");
-const login = async (b, who) => {
-  await b.go(`${base}/admin/login`);
-  await b.wait(`!!document.querySelector('input[name="email"]')`, 15000);
-  await b.fill('input[name="email"]', who.email);
-  await b.fill('input[name="password"]', who.password);
-  await b.click("[data-login]");
-  await b.wait("!location.pathname.startsWith('/admin/login')", 15000);
-  if (who.totpSecret) {
-    await b.wait(`!!document.querySelector('input[name="code"]')`, 15000);
-    await b.fill('input[name="code"]', await freshCode(who.totpSecret));
-    await b.click("[data-verify]");
-    await b.wait("location.pathname === '/admin'", 15000);
-  }
-};
+// the shared sign-in (it waits for the form, then for a settled page, CON-361), and a line that says
+// whether it got past the two-step code, so a failed sign-in is named here and not later (CON-399)
+const login = async (b, who) => check(signedIn(await loginAs(b, base, who)), `${tag} sign-in: ${who.email}`);
 const fetchText = (b, url) => b.ev(`fetch(${JSON.stringify(url)}, { redirect: "manual" }).then(async (r) => ({ status: r.status, type: r.headers.get("content-type") ?? "", disp: r.headers.get("content-disposition") ?? "", ...(r.type === "opaqueredirect" ? { body: "", bom: false } : await r.arrayBuffer().then((a) => { const u = new Uint8Array(a); return { bom: u[0] === 0xef && u[1] === 0xbb && u[2] === 0xbf, body: new TextDecoder().decode(u) }; })) }))`);
 
 // ---- the manager: from home to the dashboard (this month by default)
