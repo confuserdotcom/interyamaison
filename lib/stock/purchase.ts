@@ -38,7 +38,7 @@ export function parseLines(rows: LineIn[]): { lines: LineOut[] } | { error: stri
     out.push({ material: r.material, qty: q, cost_c: c });
   }
   if (!out.length) return { error: fr("Ajoutez au moins une ligne.") };
-  if (out.length > 100) return { error: "100 lignes au plus par bon." };
+  if (out.length > 100) return { error: fr("100 lignes au plus par bon.") };
   return { lines: out };
 }
 

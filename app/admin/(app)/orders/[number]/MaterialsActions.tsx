@@ -21,7 +21,7 @@ export function MaterialsActions({ number, materials, drop }: { number: string; 
   if (drop) {
     return (
       <button type="button" className="link-btn" disabled={pending} data-reservation-drop onClick={() => run(() => dropReservation(number, drop))}>
-        {t("Retirer")}{msg.error ? ` : ${msg.error}` : ""}
+        {t("Retirer")}{msg.error ? ` : ${t(msg.error)}` : ""}
       </button>
     );
   }
@@ -52,8 +52,8 @@ export function MaterialsActions({ number, materials, drop }: { number: string; 
           <div className="row"><button className="btn btn-small" disabled={pending} data-materials-add-save>{t("Réserver")}</button></div>
         </form>
       )}
-      {msg.error && <Alert kind="bad">{msg.error}</Alert>}
-      {msg.ok && <Alert kind="ok">{msg.ok}</Alert>}
+      {msg.error && <Alert kind="bad">{t(msg.error)}</Alert>}
+      {msg.ok && <Alert kind="ok">{t(msg.ok)}</Alert>}
     </div>
   );
 }

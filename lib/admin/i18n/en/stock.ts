@@ -236,4 +236,5 @@ export const STOCK: Record<string, string> = {
   "La liste est trop longue pour être lue en entier : les nombres peuvent être en dessous de la réalité.": "The list is too long to read in full: the numbers may be lower than the real ones.",
   "Aucun bon de commande.": "No purchase orders yet.",
   "Un bon dit à un fournisseur ce qu'il faut livrer. Préparez-le quand un matériau passe sous son minimum, puis notez ce qui arrive : le stock se met à jour.": "A purchase order tells a supplier what to deliver. Prepare one when a material falls below its minimum, then note what arrives: the stock updates itself.",
+  "100 lignes au plus par bon.": "100 lines at most per order.",
 };

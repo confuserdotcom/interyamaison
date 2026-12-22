@@ -33,6 +33,8 @@ const SAMPLES: Record<string, { input: unknown; answers: { data?: unknown }[] }>
   "invoices.email": { input: { number: "F-2026-0001", subject: "Votre facture", body: "Bonjour" }, answers: [{ data: { id: ORDER, order_id: ORDER, orders: { number: "C-0100", clients: { email: "client@example.com" } } } }] },
   "visits.save": { input: { id: ORDER, version: 1, day: "2030-01-15", time: "10:00", minutes: 60 }, answers: [{ data: { starts_at: "2030-01-14T09:00:00Z" } }] },
   "orders.move_step": { input: { id: ORDER, version: 2, status: "ready" }, answers: [{ data: order }] },
+  "production.advance": { input: { cards: [{ id: ORDER, version: 2, from: "confirmed" }] }, answers: [{ data: { ...order, status: "confirmed" } }] },
+  "deliveries.move": { input: { id: ORDER, to: "out" }, answers: [{ data: { status: "planned", mode: "van", cod_c: 0, orders: { number: "C-0100", status: "ready" } } }] },
 };
 
 const SENDS = COMMANDS.filter((c) => c.sends);
