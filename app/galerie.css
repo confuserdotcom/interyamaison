@@ -1214,7 +1214,7 @@ html[data-going] { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { html[data-going]::before { animation: none; transform: scaleX(0.5); } }
 
 /* ---- the catalogue's opening, behind ?opening= while the owner picks (CON-369) ---- */
-/* the pre-paint script marks <html data-opening>: the banner photo is never drawn, and the scrim
+/* the pre-paint script marks <html data-opening="wall">: the film's first frame is never drawn, and the scrim
    and title let pointers through to the wall's links */
 html[data-opening] .cat-hero-pic { visibility: hidden; }
 html[data-opening] .cat-hero-scrim, html[data-opening] .cat-hero-in { pointer-events: none; }
@@ -1240,7 +1240,10 @@ html[data-opening="wall"] .cat-hero-scrim { background: linear-gradient(180deg, 
 @media (prefers-reduced-motion: reduce) { .cat-wall-row { animation: none; } }
 @media (max-width: 760px) { .cat-wall-row[data-row="2"] { display: none; } }
 /* the film: poster first, video over the banner's place */
-.cat-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--cedar); }
+/* the film over its own first frame (the banner photo): it fades in only once it really plays */
+.cat-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s var(--ease); }
+.cat-film[data-playing] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .cat-film { transition: none; } }
 
 /* ---- favourites and recently seen, kept on the phone (CON-389) ---- */
 /* the heart sits over the card's photo, beside its link in the same cell */
