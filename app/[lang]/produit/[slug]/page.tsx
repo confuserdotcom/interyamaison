@@ -22,6 +22,7 @@ import { SITE_URL } from "@/lib/site";
 import { breadcrumbLd, ldJson, productOffers } from "@/lib/ld";
 import { seoMeta } from "@/lib/seo";
 import { FavHeart } from "@/components/shop/FavHeart";
+import { NextSlotNote } from "@/components/shop/NextSlotNote";
 import { RecentlySeen, SeenMark } from "@/components/shop/RecentlySeen";
 import { productDescription, productTitle } from "@/lib/seoCopy";
 
@@ -106,6 +107,7 @@ export default async function Page({ params }: Props) {
           </header>
           <SeenMark p={{ slug: p.slug, name: p.name, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h }} />
           <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} />
+          {p.madeToOrder && <NextSlotNote slot={settings.slot} lang={lang} />}
         </div>
       </div>
 

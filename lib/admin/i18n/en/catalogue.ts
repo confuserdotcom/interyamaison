@@ -1,5 +1,17 @@
 /** Catalogue and shop: products, the photo studio, shop settings, prices, promotions and website orders. */
 export const CATALOGUE: Record<string, string> = {
+  "Prochain créneau : la date n’est pas lisible.": "Next slot: the date cannot be read.",
+  "Prochain créneau : cette semaine est déjà passée.": "Next slot: that week is already over.",
+  "Prochain créneau à l’atelier": "Next free slot at the atelier",
+  "La semaine où l’atelier peut commencer une nouvelle pièce sur commande. Affiché sur les fiches produit et à la commande, et caché tout seul si la semaine est passée ou s’il n’est pas mis à jour pendant 14 jours.": "The week the atelier can start a new made-to-order piece. Shown on product pages and at checkout, and hidden by itself once the week is over or if it is not updated for 14 days.",
+  "Semaine libre (n’importe quel jour de la semaine)": "Free week (any day of that week)",
+  "Sur le site :": "On the website:",
+  "Caché sur le site : pas mis à jour depuis 14 jours. Enregistrez pour le remettre.": "Hidden on the website: not updated for 14 days. Save to show it again.",
+  "Caché sur le site : cette semaine est passée.": "Hidden on the website: that week is over.",
+  "Rien n’est affiché sur le site.": "Nothing shows on the website.",
+  "Mis à jour le {when}": "Updated {when}",
+  "Ne rien afficher": "Show nothing",
+  "Enregistrer le créneau": "Save the slot",
   "Le supplément fragile est un nombre positif ou zéro.": "The fragile surcharge is a positive number or zero.",
   "L’acompte est un pourcentage entre 0 et 100.": "The deposit is a percentage between 0 and 100.",
   "Configurateur : gardez au moins un choix dans chaque groupe.": "Configurator: keep at least one choice in each group.",

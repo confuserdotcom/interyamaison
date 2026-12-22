@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fr } from "@/lib/admin/i18n/core";
 import { OPTION_GROUPS, type OptionGroup, cleanOff, optionGroups } from "@/lib/shop/options";
+import { NO_SLOT, mondayOf, oujdaDay } from "@/lib/shop/nextSlot";
 import { type ShopSettings, DEFAULT_SETTINGS, mergeDeep, paymentIds } from "@/lib/shop/settings";
 import { command } from "../types";
 
@@ -31,22 +32,29 @@ const input = z.object({
   promise: z.object({ callbackHours: z.number(), guaranteeYears: z.number(), returnDays: z.number() }).optional(),
   /** configurator choices switched off, per group */
   off: z.object(Object.fromEntries(optionGroups.map((g) => [g, z.array(z.string())])) as Record<OptionGroup, z.ZodArray<z.ZodString>>).optional(),
+  /** the next free atelier slot: any day of that week, or "" for none; the time it was saved is stamped here (CON-388) */
+  slot: z.object({ week: z.string().trim() }).optional(),
 });
 type Input = z.infer<typeof input>;
 
 /**
  * The shop's settings: deposit, delivery zones, payments, bank details, promises and the
- * configurator choices switched off (CON-177, CON-299). Rung "tap": payments and money (D1).
+ * configurator choices switched off (CON-177, CON-299), and the next free atelier slot (CON-388). Rung "tap": payments and money (D1).
  * Saved only if nothing changed since it was read, so a price published in between is not put back.
  */
 export const saveShopSettings = command<Input, { version: number }>({
   name: "shop.save_settings",
   cap: "catalogue.write",
   rung: "tap",
-  label: { fr: "Changer les réglages de la boutique (acompte, livraison, paiements)", en: "Change the shop settings (deposit, delivery, payments)" },
+  label: { fr: "Changer les réglages de la boutique (acompte, livraison, paiements, prochain créneau)", en: "Change the shop settings (deposit, delivery, payments, next free slot)" },
   input,
   async run(ctx, sent) {
-    const { fragileExtra, large, depositPct, off: offSent, ...rest } = sent;
+    const { fragileExtra, large, depositPct, off: offSent, slot: slotSent, ...rest } = sent;
+    if (slotSent?.week) {
+      const monday = mondayOf(slotSent.week);
+      if (!monday) return { ok: false, invalid: fr("Prochain créneau : la date n’est pas lisible.") };
+      if (monday < mondayOf(oujdaDay(new Date()))!) return { ok: false, invalid: fr("Prochain créneau : cette semaine est déjà passée.") };
+    }
     if (fragileExtra !== undefined && !(fragileExtra >= 0)) return { ok: false, invalid: fr("Le supplément fragile est un nombre positif ou zéro.") };
     if (large && !(large.over > 0 && large.overMore > large.over)) return { ok: false, invalid: fr("Grandes pièces : la deuxième taille doit être plus grande que la première.") };
     if (large && ![large.pct, large.pctMore].every((x) => x >= 0 && x <= 1)) return { ok: false, invalid: fr("Grandes pièces : le supplément est un pourcentage entre 0 et 100.") };
@@ -72,6 +80,7 @@ export const saveShopSettings = command<Input, { version: number }>({
       ...(large ? { large } : {}),
       ...(depositPct !== undefined ? { depositPct } : {}),
       ...(offSent ? { off: cleanOff(offSent) } : {}),
+      ...(slotSent ? { slot: slotSent.week ? { week: slotSent.week, setAt: new Date().toISOString() } : NO_SLOT } : {}),
     };
     if (data.paypal.link && !/^https:\/\/(www\.)?paypal\.me\//.test(data.paypal.link)) return { ok: false, invalid: fr("Le lien PayPal doit commencer par https://paypal.me/") };
     if (!Object.values(data.payments).some(Boolean)) return { ok: false, invalid: fr("Gardez au moins un moyen de paiement.") };

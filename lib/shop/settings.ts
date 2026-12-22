@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { NO_OPTIONS_OFF, type OptionsOff } from "./options";
+import { NO_SLOT, type NextSlot } from "./nextSlot";
 import { DEFAULT_RATES, type Rates } from "./pricing";
 
 export const paymentIds = ["cod", "card", "transfer", "cashplus", "wafacash", "paypal", "showroom"] as const;
@@ -29,6 +30,8 @@ export type ShopSettings = {
   promise: { callbackHours: number; guaranteeYears: number; returnDays: number };
   /** configurator choices switched off (out of stock, can't be made for now) */
   off: OptionsOff;
+  /** the next free atelier slot, shown on product pages while it is true (CON-388, lib/shop/nextSlot.ts) */
+  slot: NextSlot;
 };
 
 export const DEFAULT_SETTINGS: ShopSettings = {
@@ -48,6 +51,7 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   paypal: { link: "", eurRate: 10.9 },
   promise: { callbackHours: 2, guaranteeYears: 2, returnDays: 7 },
   off: NO_OPTIONS_OFF,
+  slot: NO_SLOT,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
