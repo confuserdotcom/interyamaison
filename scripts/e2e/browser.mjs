@@ -39,6 +39,9 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
   };
   chrome.on("exit", () => { kill(); clean(); });
   process.on("exit", () => { kill(); clean(); });
+  // stopped from outside (the nightly's time limit, Ctrl + C): Node then skips "exit", and Chrome, in a
+  // group of its own, would keep drawing and slow down every test after this one (CON-281)
+  for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => process.exit(1));
   let stderr = "";
   chrome.stderr.on("data", (d) => { stderr = (stderr + d).slice(-2000); });
   // Chrome picks a free port itself and writes it in the profile. A port picked at random here could be
@@ -111,11 +114,14 @@ export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
      * `set`: also wait until the room's furniture set has faded in. `min` ms first, so a change
      * just asked for has begun. Gives up after `max` ms and says so in the log; returns the ms
      * waited. Replaces fixed sleeps: fast on a quick machine, patient on a loaded one (CON-108).
+     * Both waits grow with the page's own frame time: where one frame takes a second (3D drawn in
+     * software on a CI runner) a camera flight can begin later than 700 ms after the click (CON-281).
      */
     still: async ({ set = false, quiet = 500, min = 200, max = 15000 } = {}) => {
       const t0 = Date.now();
-      await sleep(min);
-      const js = `(()=>{const d=window.__studioDrawn;return !!d&&d.last>0&&performance.now()-d.last>${quiet}&&(${!set}||d.set)})()`;
+      const frame = (await ev("window.__studioDrawn?.frame ?? 0")) || 0;
+      await sleep(Math.max(min, 2 * frame));
+      const js = `(()=>{const d=window.__studioDrawn;return !!d&&d.last>0&&performance.now()-d.last>Math.max(${quiet},4*(d.frame||0))&&(${!set}||d.set)})()`;
       while (Date.now() - t0 < max) { if (await ev(js)) return Date.now() - t0; await sleep(100); }
       const at = new Error().stack.split("\n")[2]?.trim().replace(/^at .*\//, "") ?? "";
       console.log(`(the 3D view was not still after ${max} ms${set ? ", or its set did not show" : ""}, at ${at}: going on)`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REST, type Swing, nudge, pendulumLength, period, step } from "./pendulum";
+import { REST, type Swing, nudge, pendulumLength, period, step, swingDt } from "./pendulum";
 
 const run = (start: Swing, length: number, seconds: number, damping?: number) => {
   let s = start;
@@ -49,5 +49,30 @@ describe("pendulum", () => {
   it("caps a push", () => {
     expect(nudge(REST, 50).velocity).toBe(0.45);
     expect(nudge(REST, -50).velocity).toBe(-0.45);
+  });
+
+  it("runs on real time: a slow device sees the same seconds of swing, not slow motion (CON-281)", () => {
+    const L = pendulumLength(0.8);
+    // how many seconds until the swing is out of sight, frames `fps` a second
+    const settle = (fps: number) => {
+      let s: Swing = nudge(REST, 0.3);
+      let t = 0;
+      let fresh = true;
+      while (Math.abs(s.angle) > 1e-4 || Math.abs(s.velocity) > 1e-4) {
+        s = step(s, L, swingDt(1 / fps, fresh));
+        fresh = false;
+        t += 1 / fps;
+        if (t > 600) break;
+      }
+      return t;
+    };
+    expect(Math.abs(settle(1) - settle(60))).toBeLessThan(2);
+    expect(settle(60)).toBeLessThan(20);
+  });
+
+  it("the first frame after a tap does not carry the pause before it", () => {
+    expect(swingDt(30, true)).toBe(1 / 60);
+    expect(swingDt(30, false)).toBe(1);
+    expect(swingDt(0.016, false)).toBe(0.016);
   });
 });

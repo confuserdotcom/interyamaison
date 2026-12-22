@@ -2,25 +2,12 @@
 // running build: npx next build && npx next start -p 3112, then
 //   node scripts/e2e/lights-on.mjs http://localhost:3112/fr/pieces/salle-de-bain 1440 900
 //   node scripts/e2e/lights-on.mjs http://localhost:3112/en/pieces/salle-de-bain 390 844
-import { CHROME } from "./browser.mjs";
-import { spawn } from "node:child_process"; import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+import { open, sleep } from "./browser.mjs";
 const [url, W = "1440", H = "900"] = process.argv.slice(2); const w = +W, h = +H;
-const port = 9500 + Math.floor(Math.random() * 150);
-if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
-const c = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "e-"))}`, `--window-size=${w},${h}`, "about:blank"], { stdio: "ignore" });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let t;
-for (let i = 0; i < 40; i++) { try { t = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(250); } }
-const ws = new WebSocket(t.find((x) => x.type === "page").webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
-let id = 0; const p = new Map(); const errs = [];
-ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) p.get(d.id)?.(d.result);
-  if (d.method === "Runtime.exceptionThrown") errs.push(d.params.exceptionDetails.text);
-  if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") errs.push(d.params.args.map((a) => a.value ?? a.description).join(" ")); };
-const send = (method, params = {}) => new Promise((r) => { p.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
-const ev = async (e) => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result.value;
+const chrome = await open(w, h);
+const { send, ev, errors: errs } = chrome;
 const ready = async () => { for (let i = 0; i < 100; i++) { if (await ev("!!document.querySelector('.lights')?.style.getPropertyValue('--glow')")) return; await sleep(200); } };
 let fails = 0; const check = (ok, msg) => { console.log((ok ? "PASS " : "FAIL ") + msg); if (!ok) fails++; };
-await send("Runtime.enable"); await send("Page.enable");
-await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 });
 if (w < 600) await send("Emulation.setTouchEmulationEnabled", { enabled: false });
 await send("Page.navigate", { url }); await sleep(1000); await ready();
 const state = () => ev(`(()=>{const s=document.querySelector('.lights'),g=s.querySelector('.lights-svg').getBoundingClientRect(),cs=getComputedStyle(s);
@@ -103,4 +90,4 @@ const cfg = await ev(`(()=>{const pick=(n,ids)=>{const r=[...document.querySelec
 console.log("  configurator controls:", JSON.stringify(cfg));
 check(cfg.led === "back" && cfg.tone === "cool", "configurator opens backlit with Cool selected");
 check(errs.length === 0, `no console errors${errs.length ? ": " + errs.join(" | ") : ""}`);
-console.log(fails ? `${fails} FAILED` : "ALL PASSED"); c.kill(); process.exit(fails ? 1 : 0);
+console.log(fails ? `${fails} FAILED` : "ALL PASSED"); chrome.close(); process.exit(fails ? 1 : 0);

@@ -140,7 +140,7 @@ const visit = async (path) => {
 for (const p of lists) {
   await visit(p);
   if (details[p]) {
-    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!/\\/(new|nouveau)$/.test(x)&&!${JSON.stringify(lists)}.includes(x.replace('/admin','')))`);
+    const href = await b.ev(`[...document.querySelectorAll(':is(main, [role=main]) a')].map(a=>a.getAttribute('href')).find(x=>x&&x.startsWith(${JSON.stringify(details[p])})&&!/\\/(new|nouveau|nouvelle)$/.test(x)&&!${JSON.stringify(lists)}.includes(x.replace('/admin','')))`);
     if (href) await visit(href.replace("/admin", ""));
   }
 }
