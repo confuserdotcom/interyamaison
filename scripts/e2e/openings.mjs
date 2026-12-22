@@ -2,9 +2,8 @@
 //   node scripts/e2e/openings.mjs http://localhost:3112 390 844 fr
 // The film is the main catalogue's default (owner, 2026-12-22): its first frame is the page's main
 // photo (LCP), the video comes after load, plays over it and fades in once playing, pauses off
-// screen, and is never asked for under reduced motion or Save-Data. ?opening=film is the same page.
-// A category keeps its own photo and no film. ?opening=wall: real product photos drifting, each a
-// link that works by keyboard, the drift waiting while the keyboard is on it, still under reduced motion.
+// screen, and is never asked for under reduced motion or Save-Data. The old switch links
+// (?opening=film, ?opening=wall) show the same page. A category keeps its own photo and no film.
 import { checker, open, sleep } from "./browser.mjs";
 
 const [base, W = "1440", H = "900", lang = "fr"] = process.argv.slice(2);
@@ -26,13 +25,13 @@ async function page(q, { reduce = false, saveData = false } = {}) {
   return { b, videos };
 }
 
-// the film, without any switch and with ?opening=film: the same page
-for (const q of ["", "?opening=film"]) {
+// the film, and the same page behind the old switch links
+for (const q of ["", "?opening=wall"]) {
   const { b, videos } = await page(q);
   await sleep(1500);
-  const r = await b.ev(`(() => { const v = document.querySelector('[data-film]'); const img = document.querySelector('.cat-hero-pic img'); return { mark: document.documentElement.dataset.opening ?? null, pic: getComputedStyle(document.querySelector('.cat-hero-pic')).visibility, first: img?.currentSrc ?? '', muted: v?.muted, inline: v?.playsInline, loop: v?.loop, preload: v?.getAttribute('preload'), playing: !!v && !v.paused, shown: v?.hasAttribute('data-playing'), lcp: window.__lcp, wall: !!document.querySelector('[data-wall]') }; })()`);
-  const what = `${tag} film${q ? " (?opening=film)" : " (default)"}`;
-  check(r.mark === null && r.pic === "visible" && !r.wall, `${what}: no switch mark, no wall`);
+  const r = await b.ev(`(() => { const v = document.querySelector('[data-film]'); const img = document.querySelector('.cat-hero-pic img'); return { pic: getComputedStyle(document.querySelector('.cat-hero-pic')).visibility, first: img?.currentSrc ?? '', muted: v?.muted, inline: v?.playsInline, loop: v?.loop, preload: v?.getAttribute('preload'), playing: !!v && !v.paused, shown: v?.hasAttribute('data-playing'), lcp: window.__lcp, wall: !!document.querySelector('[data-wall]') }; })()`);
+  const what = `${tag} film${q ? ` (${q})` : ""}`;
+  check(r.pic === "visible" && !r.wall, `${what}: the banner's place is drawn, no wall`);
   check(/opening%2Fmirrors-16x9\.webp|\/opening\/mirrors-16x9\.webp/.test(r.first), `${what}: the main photo is the film's first frame (${r.first.slice(-60)})`);
   check(/^IMG/.test(r.lcp ?? "") && /mirrors-16x9/.test(r.lcp ?? ""), `${what}: the first frame is the page's main picture (${r.lcp})`);
   check(r.muted && r.inline && r.loop && r.preload === "none", `${what}: muted, inline, looping, nothing loaded until asked`);
@@ -60,31 +59,4 @@ for (const [name, o] of [["reduced motion", { reduce: true }], ["Save-Data", { s
   b.close();
 }
 
-// the wall
-{
-  const { b, videos } = await page("?opening=wall");
-  const r = await b.ev(`(() => { const w = document.querySelector('[data-wall]'); const tiles = [...w.querySelectorAll('[data-wall-tile]')]; const rows = [...w.querySelectorAll('.cat-wall-row')].filter((e) => e.checkVisibility()); return { pic: getComputedStyle(document.querySelector('.cat-hero-pic')).visibility, tiles: tiles.length, hrefs: tiles.every((a) => /\\/produit\\/[a-z0-9-]+$/.test(a.getAttribute('href'))), named: tiles.every((a) => a.getAttribute('aria-label')), rows: rows.length, moving: rows.every((e) => getComputedStyle(e).animationName === 'wall-drift'), copies: [...w.querySelectorAll('.cat-wall-track[aria-hidden="true"]')].every((t) => t.inert) }; })()`);
-  check(r.pic === "hidden" && r.tiles >= 18 && r.hrefs && r.named, `${tag} wall: ${r.tiles} named photos, each a link to its piece`);
-  check(r.rows === (+W <= 760 ? 2 : 3) && r.moving, `${tag} wall: ${r.rows} rows drifting`);
-  check(r.copies, `${tag} wall: the loop's copies are hidden from screen readers and the keyboard`);
-  check(videos.length === 0 && !(await b.ev("!!document.querySelector('[data-film]')")), `${tag} wall: the film is neither drawn nor downloaded (${videos.length})`);
-  check(await b.ev(onTop), `${tag} wall: the title is drawn over the photos, not under them`);
-  // by keyboard: the first tile takes the focus and the drift waits
-  await b.ev("document.querySelector('[data-wall-tile]').focus(); true");
-  await sleep(200);
-  const k = await b.ev(`({ focused: document.activeElement?.hasAttribute('data-wall-tile'), paused: getComputedStyle(document.querySelector('.cat-wall-row')).animationPlayState })`);
-  check(k.focused && k.paused === "paused", `${tag} wall: a tile takes the keyboard's focus, and the drift waits (${k.paused})`);
-  const href = await b.ev("document.activeElement.getAttribute('href')");
-  await b.key("Enter");
-  await sleep(2500);
-  check((await b.ev("location.pathname")) === href, `${tag} wall: Enter opens the piece (${href})`);
-  check(b.errors.length === 0, `${tag} wall: no script errors${b.errors.length ? ` (${b.errors[0]})` : ""}`);
-  b.close();
-}
-{
-  const { b } = await page("?opening=wall", { reduce: true });
-  check((await b.ev("getComputedStyle(document.querySelector('.cat-wall-row')).animationName")) === "none", `${tag} wall, reduced motion: still`);
-  check(await b.ev("document.documentElement.scrollWidth <= innerWidth"), `${tag} wall: no sideways scroll`);
-  b.close();
-}
 process.exit(done() ? 1 : 0);
