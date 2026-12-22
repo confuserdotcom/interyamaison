@@ -3,6 +3,9 @@
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, ViewTransition } from "react";
 
+/** the catalogue or one of its categories: /fr/catalogue, /en/catalogue/miroirs */
+const CATALOGUE = /^\/[a-z]{2}\/catalogue(\/|$)/;
+
 /**
  * The cross-fade between pages (`page` in app/galerie.css). It runs when the page changes, and not
  * when only the address's query does: Next applies any address change (a catalogue filter, back or
@@ -12,6 +15,10 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, ViewTrans
  * React reads the class from the props this boundary last rendered with, and a query change does
  * not re-render it. So it asks for the fade only while a new page is being drawn, and goes back
  * to none once that page is on screen.
+ *
+ * Nor does it run between two catalogue pages (CON-425): the film at their top plays on, and a fade
+ * works on pictures of the page, so it would freeze the film and dim it halfway. The title and the
+ * pieces change without it, as they do for a room or a budget.
  *
  * After the first page change it also marks <html data-nav>: from then on, a page's heading arrives
  * with the fade, in one move, instead of rising and drawing its line on three clocks after it
@@ -68,5 +75,6 @@ export function PageFade({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the reset has to follow the commit
     setShown(path);
   }, [path]);
-  return <ViewTransition default={path === shown ? "none" : "page"}>{children}</ViewTransition>;
+  const still = path === shown || (CATALOGUE.test(path) && CATALOGUE.test(shown) && path.slice(0, 3) === shown.slice(0, 3));
+  return <ViewTransition default={still ? "none" : "page"}>{children}</ViewTransition>;
 }

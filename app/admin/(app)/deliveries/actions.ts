@@ -1,65 +1,52 @@
 "use server";
-import { adminT } from "@/lib/admin/lang-server";
 import { fr } from "@/lib/admin/i18n/core";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
+import { commandCtx } from "@/lib/admin/commands/ctx";
+import { moveDelivery as moveCmd, saveDelivery as saveCmd } from "@/lib/admin/commands/deliveries/deliveries";
+import { execute } from "@/lib/admin/commands/execute";
+import { screenMessage } from "@/lib/admin/commands/screen";
+import { spoken } from "@/lib/admin/commands/spoken";
 import { requireCan } from "@/lib/auth/session";
-import { parseDelivery } from "@/lib/deliveries/plan";
 import { formatMAD } from "@/lib/money";
 import { photoPath, signaturePath } from "@/lib/production/photos";
 import { uploadLink } from "@/lib/server/privileged/workFiles";
 import { refusal } from "@/lib/quotes/labels";
 import { supabaseServer } from "@/lib/supabase/server";
-import { sendStageUpdate } from "@/lib/track/send";
+
+/*
+ * Planning and moving a delivery run deliveries.save and deliveries.move (CON-331). The signature
+ * and the arrival photo are files, so their two actions stay here.
+ */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NUMBER = /^C-\d{4}-\d{4,}$/;
 
-const refresh = (number?: string) => {
-  if (number && NUMBER.test(number)) revalidatePath(`/admin/orders/${number}`);
-  revalidatePath("/admin/deliveries");
-  revalidatePath("/admin/orders");
-  revalidatePath("/admin/production");
-  revalidatePath("/admin");
-};
-
 export type DeliveryState = { seq: number; ok?: string; error?: string };
 
-/** plan a delivery, or change one not yet delivered */
+/** plan a delivery, or change one not yet delivered; the message comes back in the person's language */
 export async function saveDelivery(_: DeliveryState, f: FormData): Promise<DeliveryState> {
   await requireCan("deliveries.write");
   const seq = Number(f.get("seq") ?? 0) + 1;
-  const id = String(f.get("id") ?? ""), order = String(f.get("order") ?? ""), number = String(f.get("number") ?? "");
-  if ((id && !UUID.test(id)) || (!id && !UUID.test(order))) return { seq, error: fr("Cette commande n'existe plus.") };
-  const r = parseDelivery((k) => f.get(k), f.getAll("items"));
-  if ("error" in r) return { seq, error: r.error };
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("save_delivery", {
-    p_id: (id || null) as string, p_version: Number(f.get("version") ?? 0), p_order: (id ? null : order) as string, p: r.p,
-  });
-  if (error) return { seq, error: refusal(error, formatMAD, error.details, await adminT()) };
-  refresh(number);
-  return { seq, ok: id ? fr("Livraison modifiée.") : fr("Livraison prévue.") };
+  const s = (k: string) => String(f.get(k) ?? "");
+  const id = s("id") || undefined, number = s("number");
+  const o = await execute(saveCmd, {
+    id, version: Number(f.get("version") ?? 0), order: id ? undefined : s("order"), number: NUMBER.test(number) ? number : undefined,
+    mode: s("mode"), plannedOn: s("planned_on"), slot: s("slot"), address: s("address"), city: s("city"), driver: s("driver_id"),
+    install: f.get("install") === "on", courier: s("courier"), tracking: s("tracking"), trackingUrl: s("tracking_url"),
+    fee: s("fee"), cod: s("cod"), note: s("note"), items: f.getAll("items"),
+  }, await commandCtx());
+  if (o.ok) return { seq, ok: o.value.created ? fr("Livraison prévue.") : fr("Livraison modifiée.") };
+  const noMode = "malformed" in o && o.malformed.some((m) => m.startsWith("mode"));
+  return { seq, error: await spoken(o, noMode ? fr("Choisissez la camionnette ou un coursier.") : fr("Cette commande n'existe plus.")) };
 }
 
 /** on its way, delivered (with or without a signature) or cancelled; the order and the client follow */
 export async function moveDelivery(id: string, to: "out" | "delivered" | "cancelled", sign?: { by: string; path: string } | null): Promise<{ error?: string; moved?: string }> {
   await requireCan("deliveries.write");
-  if (typeof id !== "string" || !UUID.test(id) || !["out", "delivered", "cancelled"].includes(to)) return { error: fr("Cette livraison n'existe plus.") };
-  const by = typeof sign?.by === "string" ? sign.by.trim().slice(0, 80) : "";
-  const path = typeof sign?.path === "string" ? sign.path : null;
-  const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("delivery_step", {
-    p_id: id, p_to: to, p_signed_by: (to === "delivered" && path ? by || null : null) as string, p_signature: (to === "delivered" ? path : null) as string,
-  });
-  if (error || !data) return { error: refusal(error, formatMAD) };
-  const r = data as { number: string; from: string; to: string };
-  refresh(r.number);
-  if (r.from !== r.to) {
-    after(() => sendStageUpdate(r.number, r.to));
-    return { moved: r.to };
-  }
-  return {};
+  const signature = sign ? { by: String(sign.by ?? "").trim().slice(0, 80), path: sign.path } : undefined;
+  const o = await execute(moveCmd, { id, to, signature }, await commandCtx());
+  if (!o.ok) return { error: screenMessage(o, fr("Cette livraison n'existe plus.")) };
+  return o.value.moved ? { moved: o.value.moved } : {};
 }
 
 /** the delivery, as this person may see it */
@@ -88,8 +75,8 @@ export async function saveDeliveryPhoto(deliveryId: string, path: string): Promi
   const x = await delivery(deliveryId);
   if (!x) return { error: fr("Cette livraison n'existe plus.") };
   const { error } = await x.sb.rpc("add_delivery_photo", { p_delivery: x.d.id, p_path: String(path ?? "") });
-  if (error) return { error: error.message === "bad_photo" ? fr("La photo n'est pas arrivée. Réessayez.") :
- refusal(error, formatMAD) };
-  refresh(x.d.orders?.number);
+  if (error) return { error: error.message === "bad_photo" ? fr("La photo n'est pas arrivée. Réessayez.") : refusal(error, formatMAD) };
+  if (x.d.orders) revalidatePath(`/admin/orders/${x.d.orders.number}`);
+  for (const p of ["/admin/deliveries", "/admin/orders", "/admin/production", "/admin"]) revalidatePath(p);
   return {};
 }

@@ -35,6 +35,12 @@ import { markReminderSent } from "./reminders/markReminderSent";
 import { decideReview } from "./reviews/reviews";
 import { convertShopOrder, decideReceipt, recordShopPayment, saveShopOrder } from "./shop/orders";
 import { saveVisit, stepVisit } from "./visits/visits";
+import { moveDelivery, saveDelivery } from "./deliveries/deliveries";
+import { advanceOrders } from "./production/advance";
+import { cancelPurchase, receivePurchase, savePurchase, sendPurchase } from "./purchases/purchases";
+import { countStock, moveStock, saveMaterial } from "./stock/materials";
+import { dropReservation, recalcOrder, reserveByHand } from "./stock/reservations";
+import { saveSupplier } from "./stock/suppliers";
 import type { AnyCommand } from "./types";
 
 /**
@@ -57,6 +63,9 @@ export const COMMANDS: readonly AnyCommand[] = [
   issueInvoice, cancelInvoice, emailInvoice,
   saveShopOrder, convertShopOrder, recordShopPayment, decideReceipt,
   saveVisit, stepVisit, decideReview, markReminderSent, openCase, saveCase,
+  advanceOrders, saveDelivery, moveDelivery,
+  saveMaterial, moveStock, countStock, saveSupplier, recalcOrder, reserveByHand, dropReservation,
+  savePurchase, sendPurchase, cancelPurchase, receivePurchase,
 ];
 
 export const commandNamed = (name: string): AnyCommand | undefined => COMMANDS.find((c) => c.name === name);

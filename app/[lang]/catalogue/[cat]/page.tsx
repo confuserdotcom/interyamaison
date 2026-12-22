@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Catalogue } from "@/components/shop/Catalogue";
-import { Shell, isLocale } from "@/components/shop/Shell";
+import { isLocale } from "@/components/shop/Shell";
 import { CATEGORIES, type CategoryId, category } from "@/lib/shop/catalog";
 import { seoMeta } from "@/lib/seo";
 import { categoryMeta } from "@/lib/seoCopy";
@@ -24,9 +24,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { lang, cat } = await params;
   if (!isLocale(lang) || !category(cat)) notFound();
-  return (
-    <Shell lang={lang} path={`/catalogue/${cat}`}>
-      <Catalogue lang={lang} cat={cat as CategoryId} />
-    </Shell>
-  );
+  return <Catalogue lang={lang} cat={cat as CategoryId} />;
 }
