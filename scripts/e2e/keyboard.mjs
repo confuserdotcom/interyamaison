@@ -154,7 +154,10 @@ check(inside && back >= 6, `Tab stays in the open lightbox (never the page behin
 const count0 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
 await b.ev(`document.querySelector("dialog.lightbox").focus()`);
 await b.key("ArrowRight");
-await sleep(700);
+// waited for, not timed: on a loaded runner the photo glides for longer, and until it is past halfway
+// the count still names the first one
+await b.wait(`(() => { const t = document.querySelector(".lightbox-track"); return Math.abs(t.scrollLeft - t.clientWidth) < 2; })()`);
+await sleep(100);
 const count1 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
 check(count0 !== count1, `an arrow key shows the next photo and says so (${count0} → ${count1})`);
 await b.key("Escape");
