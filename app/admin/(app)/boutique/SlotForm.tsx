@@ -16,6 +16,23 @@ export type SlotView = {
   line: string | null;
   /** why nothing shows: nothing set, not updated for 14 days, or the week is over */
   hidden: "none" | "stale" | "past" | null;
+  /** the week worked out from the production board (CON-409); "failed" when the board could not be read */
+  suggested: SlotSuggested | "failed" | null;
+};
+
+export type SlotSuggested = {
+  /** Monday of the suggested week, YYYY-MM-DD: what "Utiliser" saves */
+  monday: string;
+  thisWeek: boolean;
+  /** "4 janvier" / "4 January", in the admin's language */
+  day: string;
+  /** orders counted, and those left out because their dates cannot be read */
+  counted: number;
+  skipped: number;
+  /** orders the atelier makes at once */
+  atOnce: number;
+  /** the site already shows this week */
+  same: boolean;
 };
 
 /**
@@ -50,6 +67,10 @@ export function SlotForm({ v }: { v: SlotView }) {
         <input key={v.week} name="week" type="date" min={v.today} defaultValue={v.week} className={fieldLook} />
       </FormField>
 
+      {v.suggested === "failed"
+        ? <p className="text-sm text-[var(--color-text-secondary)]" data-slot-suggestion>{t("Pas de suggestion : l’atelier n’a pas pu être lu. Rechargez la page.")}</p>
+        : v.suggested && <Suggested s={v.suggested} pending={pending} />}
+
       <p className="text-sm" data-slot-status>
         {v.line
           ? <>{t("Sur le site :")} <span className="font-medium">« {v.line} »</span></>
@@ -65,5 +86,30 @@ export function SlotForm({ v }: { v: SlotView }) {
         {state.ok && !pending && <Alert kind="ok">{t(state.ok)}</Alert>}
       </div>
     </form>
+  );
+}
+
+/**
+ * The week worked out from the orders in the workshop (CON-409). Only a suggestion: "Utiliser"
+ * saves it like any week the owner picks, and nothing reaches the site before that.
+ */
+function Suggested({ s, pending }: { s: SlotSuggested; pending: boolean }) {
+  const t = useT();
+  const from = s.counted === 0
+    ? t("Aucune commande à lancer ou en fabrication.")
+    : t(s.counted === 1 ? "D’après {n} commande à lancer ou en fabrication ; l’atelier en fait {at} à la fois, environ une semaine chacune." : "D’après {n} commandes à lancer ou en fabrication ; l’atelier en fait {at} à la fois, environ une semaine chacune.", { n: s.counted, at: s.atOnce });
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-[var(--color-background-muted)] p-3 sm:flex-row sm:items-center sm:justify-between" data-slot-suggestion>
+      <p className="text-sm">
+        <span className="font-medium">{s.thisWeek ? t("Suggéré : cette semaine") : t("Suggéré : semaine du {day}", { day: s.day })}</span>
+        <span className="block text-[var(--color-text-secondary)]">
+          {from}
+          {s.skipped > 0 && <> {t(s.skipped === 1 ? "{n} commande sans date lisible n’est pas comptée." : "{n} commandes sans date lisible ne sont pas comptées.", { n: s.skipped })}</>}
+        </span>
+      </p>
+      {s.same
+        ? <span className="text-sm text-[var(--color-text-secondary)]">{t("C’est déjà la semaine affichée.")}</span>
+        : <button className={`${quietLook} max-sm:w-full shrink-0`} disabled={pending} data-week={s.monday} data-slot-use>{t("Utiliser cette semaine")}</button>}
+    </div>
   );
 }
