@@ -77,6 +77,7 @@ await tap(x, y);
 check(await moving(), "a tap picks the piece up");
 check(await b.ev("!!document.querySelector('[data-move-done]')"), "the view says so, with a way out");
 await shot("moving");
+await b.still(); // the turn above has to finish first, or its last bit counts as this drag's
 c0 = await camera();
 await drag(x, y, phone ? 40 : 90);
 q1 = await query(); c1 = await camera();
@@ -159,8 +160,8 @@ if (!phone) {
   await b.click("#tab-view"); await sleep(300);
   await right(x, y);
   await b.click(".studio-menu [data-menu=settings]");
-  await sleep(500);
-  check((await b.ev("document.activeElement?.id")) === "tab-piece" && (await b.ev("document.querySelector('#tab-piece').getAttribute('aria-selected')")) === "true", "\"Size and finish\" opens the first step");
+  // waited for, not timed: on a runner that draws the 3D in software the step can open after half a second
+  check(await b.wait("document.activeElement?.id === 'tab-piece' && document.activeElement.getAttribute('aria-selected') === 'true'"), "\"Size and finish\" opens the first step");
   await right(x, y);
   await b.click(".studio-menu [data-menu=remove]");
   await sleep(500);
