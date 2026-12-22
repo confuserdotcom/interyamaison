@@ -10,5 +10,7 @@ export const SETTINGS_TABS: { href: string; label: string; caps: Cap[] }[] = [
   { href: "/admin/settings/automations", label: fr("Automatisations"), caps: ["automations"] },
   { href: "/admin/settings/services", label: fr("Services externes"), caps: ["catalogue.write"] },
   { href: "/admin/settings/ai", label: fr("IA"), caps: ["automations"] },
+  // owner and manager, the two roles the database lets read `activity`
+  { href: "/admin/settings/history", label: fr("Historique"), caps: ["automations"] },
   { href: "/admin/settings/demo", label: fr("Démo"), caps: ["practice.wipe"] },
 ];

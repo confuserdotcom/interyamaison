@@ -191,6 +191,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           npm run e2e:price
           npm run e2e:prices
+          # a price raised while a client has the cart or the checkout open (CON-418)
+          npm run e2e:price-change
           npm run e2e:quotes
           # a studio request through to the admin inbox, both sizes; catches studio selector changes (CON-44)
           npm run e2e:requests
@@ -229,6 +231,8 @@ jobs:
           npm run e2e:admin-nav
           # the owner switches the home page's film and back, at both sizes (CON-424)
           npm run e2e:hero-choice
+          # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
+          npm run e2e:history
       # the dashboard's tabs when one does not fit a screen (CON-322)
       - uses: actions/upload-artifact@v4
         if: failure() && matrix.part == 'studio-admin'

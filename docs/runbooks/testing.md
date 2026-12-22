@@ -97,6 +97,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | Command | Checks |
 |---|---|
 | `npm run e2e:admin` | Login with authenticator, the admin at both sizes |
+| `npm run e2e:price-change` | A price raised while a client has the shop open (CON-418): the cart and the checkout, reached without reloading, show the new price; a checkout left open shows it on coming back to the tab and keeps what was typed; the order is stored at the price shown. Puts the prices back through the product editor and removes its own order. Both sizes |
 | `npm run e2e:promotions-admin` | Promotions admin (CON-80): plan a sale, live preview, warning from 30 %, refused above the owner's cap, saved under "À venir" in Oujda's time, stopped after a confirm, both in the history. Removes the rows it made |
 | `npm run e2e:promo` | Promotions on the site: struck price, badge, banner, the product's schema.org `Offer` (same price, `priceValidUntil` the end day; CON-284), cart, checkout, stored order and WhatsApp message, then list prices once they end. The server needs `SUPABASE_SERVICE_ROLE_KEY` (local) or the order is not stored. Run `node scripts/e2e/promotions.mjs seed` **before** `npm run build` (the cached pages must carry the test promotions); it switches off any other promotion in the local database. `node scripts/e2e/promotions.mjs off` switches the two test ones off |
 | `npm run e2e:requests` | Public forms to the admin inbox and replies |

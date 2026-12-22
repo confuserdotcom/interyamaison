@@ -153,13 +153,25 @@ for (let i = 0; i < 10; i++) {
 check(inside && back >= 6, `Tab stays in the open lightbox (never the page behind; ${back} of 10 in the dialog)`);
 const count0 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
 await b.ev(`document.querySelector("dialog.lightbox").focus()`);
+// every count the page says on the way: it must go straight to the next photo, never back and forth
+await b.ev(`(() => { const c = document.querySelector(".lightbox-count"); window.__counts = []; new MutationObserver(() => window.__counts.push(c.textContent)).observe(c, { childList: true, characterData: true, subtree: true }); return true; })()`);
 await b.key("ArrowRight");
 // waited for, not timed: on a loaded runner the photo glides for longer, and until it is past halfway
 // the count still names the first one
 await b.wait(`(() => { const t = document.querySelector(".lightbox-track"); return Math.abs(t.scrollLeft - t.clientWidth) < 2; })()`);
 await sleep(100);
 const count1 = await b.ev(`document.querySelector(".lightbox-count").textContent`);
-check(count0 !== count1, `an arrow key shows the next photo and says so (${count0} → ${count1})`);
+const said = await b.ev("window.__counts");
+check(count0 !== count1 && said.length === 1, `an arrow key shows the next photo and says so once (${count0} → ${said.join(", ")})`);
+// two quick presses, the second while the first still glides: two photos further
+await b.key("ArrowLeft");
+await sleep(1200);
+await b.key("ArrowRight");
+await b.key("ArrowRight");
+await sleep(1500);
+const at2 = await b.ev(`(() => { const t = document.querySelector(".lightbox-track"); return { shown: Math.round(t.scrollLeft / t.clientWidth) + 1, n: t.children.length, count: document.querySelector(".lightbox-count").textContent }; })()`);
+const want = at2.n >= 3 ? 3 : 1; // past the last photo it starts again
+check(at2.shown === want && Number(at2.count.match(/\d+/)?.[0]) === want, `two quick presses go two photos on, and the count matches the photo (${JSON.stringify(at2)})`);
 await b.key("Escape");
 await sleep(500);
 check(await b.ev(`!document.querySelector("dialog.lightbox")?.open`), "Escape closes the lightbox");

@@ -398,6 +398,19 @@ export const ARTICLES: HelpArticle[] = [
     pages: ["/admin/settings/home"],
     cap: "company.manage",
     words: "vidéo video film hero accueil home page site changer change",
+    },
+    {
+    id: "historique",
+    topic: "team",
+    title: { fr: "Voir qui a changé quoi", en: "See who changed what" },
+    summary: { fr: "Chaque ajout, modification et suppression, avec la personne et l'heure.", en: "Every addition, change and deletion, with the person and the time." },
+    steps: [
+      { fr: "«Réglages», «Historique» : le plus récent est en haut. Touchez un numéro ou un nom pour ouvrir la fiche.", en: "“Settings”, “History”: the newest is at the top. Tap a number or a name to open the record.", href: "/admin/settings/history" },
+      { fr: "Un changement fait par l'assistant porte «via l'assistant», à côté du nom de la personne qui le lui a demandé. «Assistant» ne montre que ceux-là.", en: "A change the assistant made says “via the assistant”, next to the name of the person who asked for it. “Assistant” shows only those." },
+    ],
+    pages: ["/admin/settings/history"],
+    cap: "automations",
+    words: "historique history journal qui who changement change modifié supprimé deleted assistant trace",
   },
   {
     id: "mot-de-passe",
