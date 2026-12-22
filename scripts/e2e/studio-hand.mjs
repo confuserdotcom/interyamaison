@@ -42,6 +42,17 @@ async function drag(x, y, dx, dy = 0) {
 const query = () => b.ev("Object.fromEntries(new URLSearchParams(location.search))");
 const moving = () => b.ev("!!document.querySelector('.studio-view[data-moving]')");
 const camera = () => b.ev("window.__studioCost().camera");
+/** wait until the camera has stopped: the same place over 3 drawn frames, not over a time */
+async function stopped(max = 40000) {
+  const frames = "new Promise((done)=>{let n=3;const next=()=>n--?requestAnimationFrame(next):done(window.__studioCost().camera);next()})";
+  let last = await camera();
+  for (const t0 = Date.now(); Date.now() - t0 < max;) {
+    const now = await b.ev(frames);
+    if (Math.hypot(...now.map((v, i) => v - last[i])) < 1e-5) return;
+    last = now;
+  }
+  console.log(`(the camera was still moving after ${max} ms: going on)`);
+}
 const distance = ([x, y, z]) => Math.hypot(x, y - 1.35, z);
 const turned = (p, q) => Math.abs(Math.atan2(p[0], p[2]) - Math.atan2(q[0], q[2]));
 const menu = () => b.ev("[...document.querySelectorAll('.studio-menu [role=menuitem]')].map(e=>e.dataset.menu)");
@@ -77,6 +88,9 @@ await tap(x, y);
 check(await moving(), "a tap picks the piece up");
 check(await b.ev("!!document.querySelector('[data-move-done]')"), "the view says so, with a way out");
 await shot("moving");
+// the view glides to a stop after the turn above, a little on each drawn frame. On a runner whose frames
+// come seconds apart `still` takes the gap between two of them for the end: wait until it has really stopped
+await stopped();
 c0 = await camera();
 await drag(x, y, phone ? 40 : 90);
 q1 = await query(); c1 = await camera();
