@@ -731,8 +731,14 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
    Catalogue and category pages
    --------------------------------------------------------------- */
 .cat-head, .cat-tabs { width: 100%; }
-/* category hero band: the family's photograph, dark scrim, light title (same rhythm as the home hero) */
-.cat-hero { position: relative; display: grid; align-items: end; min-height: clamp(380px, 58svh, 620px); overflow: hidden; background: var(--cedar); color: var(--tadelakt); }
+/* hero band: the film, dark scrim, light title (same rhythm as the home hero). The film belongs to the
+   layout and the title to the page (CON-425), so the grid lays them in the same cell: the title
+   gives the band its height and the film fills it */
+.cat-page { display: grid; grid-template-columns: minmax(0, 1fr); }
+.cat-opening, .cat-hero { grid-area: 1 / 1; }
+.cat-rest { grid-area: 2 / 1; min-width: 0; }
+.cat-opening { position: relative; overflow: hidden; background: var(--cedar); }
+.cat-hero { position: relative; display: grid; align-items: end; min-height: clamp(380px, 58svh, 620px); color: var(--tadelakt); }
 .cat-hero-pic { position: absolute; inset: 0; display: block; }
 .cat-hero-pic .pic { --ar: auto; height: 100%; }
 .cat-hero-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--cedar) 25%, transparent) 0%, color-mix(in srgb, var(--cedar) 35%, transparent) 45%, color-mix(in srgb, var(--cedar) 82%, transparent) 100%); }
@@ -742,6 +748,9 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
    is on the first screen: a shop's first screen shows products (CON-370) */
 @media (max-width: 600px) {
   .cat-hero { min-height: 0; }
+  /* the catalogue's words are longer than a category's, so the band's height changes from one to the
+     other: the film keeps one size, held at the top, and only its foot is cut (CON-425) */
+  .cat-hero-pic { bottom: auto; height: max(100%, 320px); }
   .cat-hero-in { gap: 12px; padding-top: 56px; padding-bottom: 24px; }
 }
 /* tabs and filters stay at hand while the grid scrolls; under the header, which hides on the way down */

@@ -1,7 +1,7 @@
 // The catalogue's opening (CON-368, CON-369): the mirror film, approved by the owner on 2026-12-22.
-// Its first frame is the main catalogue's main photo (lib/shop/arrival.ts, coverPhoto) and the video
-// plays over it (components/shop/CatFilm.tsx). The categories keep their own photo, which says which
-// family the visitor is in.
+// Its first frame is the main photo of the catalogue and of every category (lib/shop/arrival.ts,
+// coverPhoto) and the video plays over it (components/shop/CatFilm.tsx). One film for all of them,
+// kept playing while the visitor goes from one category to another (CON-425, the owner's request).
 //
 // The other candidate, a wall of real product photos drifting sideways, was taken off the site the
 // same day. It is kept, working, on the branch `archive/catalogue-product-wall`

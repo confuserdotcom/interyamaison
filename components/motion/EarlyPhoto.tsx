@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { preload } from "react-dom";
-import { type Covers, arrivalPhoto, mainImgProps } from "@/lib/arrivalPhoto";
+import { type Arrival, arrivalPhoto, mainImgProps } from "@/lib/arrivalPhoto";
 
 /** how long a mouse rests on a link before we fetch: a pass across the page fetches nothing */
 const HOVER_MS = 80;
@@ -20,7 +20,7 @@ function sparing(): boolean {
  * page fade shows it instead of waiting on it. Each photo once. React's preload() puts the
  * <link rel=preload> in the head, and dedupes it with the one the page's own Pic adds on arrival.
  */
-export function EarlyPhoto({ covers }: { covers: Covers }) {
+export function EarlyPhoto({ cover }: { cover: Arrival }) {
   useEffect(() => {
     const done = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -28,7 +28,7 @@ export function EarlyPhoto({ covers }: { covers: Covers }) {
     const fetchFor = (target: EventTarget | null) => {
       const a = (target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || a.origin !== location.origin || a.pathname === location.pathname) return;
-      const photo = arrivalPhoto(a.pathname, a.getAttribute("data-arrive"), covers);
+      const photo = arrivalPhoto(a.pathname, a.getAttribute("data-arrive"), cover);
       if (!photo || sparing()) return;
       const p = mainImgProps(photo);
       if (done.has(p.src)) return;
@@ -67,6 +67,6 @@ export function EarlyPhoto({ covers }: { covers: Covers }) {
       document.removeEventListener("pointerout", onOut, opts);
       document.removeEventListener("focusin", onFocus, opts);
     };
-  }, [covers]);
+  }, [cover]);
   return null;
 }
