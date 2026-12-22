@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CartView } from "@/components/shop/CartView";
+import { FreshPrices } from "@/components/shop/FreshPrices";
 import { Shell, isLocale } from "@/components/shop/Shell";
 import { whatsappLink } from "@/lib/business";
 import { getBusiness } from "@/lib/businessFacts";
@@ -23,6 +24,7 @@ export default async function Page({ params }: Props) {
     <Shell lang={lang} path="/panier">
       <div className="wrap buy-page">
         <h1>{shopCopy[lang].cart.title}</h1>
+        <FreshPrices />
         <CartView
           lang={lang} products={products.map(priced)} rates={s.rates} delivery={{ zones: s.zones, fragileExtra: s.fragileExtra, large: s.large }} unreadable={unreadable}
           whatsapp={whatsappLink(b, lang === "fr" ? "Bonjour, je veux commander :" : "Hello, I would like to order:")}
