@@ -480,6 +480,20 @@ describe("the ComfyUI page workflow (ui.mjs)", () => {
     got[ks].inputs.steps = 4;
     expect(compare(graph, got)[0]).toContain("steps");
   });
+
+  it("compare() matches boxes by name, so folding them into groups (renumbered \"12:5\") passes", () => {
+    const folded: typeof graph = {};
+    const id = (k: string) => `99:${k}`;
+    for (const [k, n] of Object.entries(graph)) {
+      const inputs = Object.fromEntries(Object.entries(n.inputs).map(([i, v]) => [i, Array.isArray(v) && graph[v[0] as string] ? [id(v[0] as string), v[1]] : v]));
+      folded[id(k)] = { ...n, inputs };
+    }
+    expect(compare(graph, folded)).toEqual([]);
+    // a wire moved to another box is caught
+    const ks = Object.keys(folded).find((k) => folded[k].class_type === "VAEDecode")!;
+    folded[ks].inputs.samples = [Object.keys(folded)[0], 0];
+    expect(compare(graph, folded).join()).toContain("samples");
+  });
 });
 
 describe("perspective: a product on a wall seen at an angle", () => {

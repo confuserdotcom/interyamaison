@@ -83,7 +83,7 @@ export function placeWorkflow(upsamplerSystem, { wall = false } = {}) {
   const comp = add("Product on the wall", "ImageCompositeMasked", { destination: o(roomFit), ...placed, resize_source: false }, 2, 10);
   // what the model studies: the product alone on white, flat even on an angled wall (as the batch)
   const lookSrc = wall ? { source: o(trim, 0), mask: o(trim, 1) } : { source: placed.source, mask: placed.mask };
-  const lookSize = add("Product size", "GetImageSize", { image: lookSrc.source }, 2, 10.7);
+  const lookSize = add("Size of the product alone", "GetImageSize", { image: lookSrc.source }, 2, 10.7);
   const white = add("White card", "EmptyImage", { width: o(lookSize, 0), height: o(lookSize, 1), batch_size: 1, color: 0xffffff }, 2, 11);
   const look = add("Product alone, on white", "ImageCompositeMasked", { destination: o(white), ...lookSrc, x: 0, y: 0, resize_source: false }, 2, 12);
 
@@ -114,25 +114,45 @@ export function placeWorkflow(upsamplerSystem, { wall = false } = {}) {
   const decode = add("Decode", "VAEDecode", { samples: o(sample), vae: o(vae) }, 3, 13);
 
   // 5. the result: the model's picture, then the product's own pixels put back on top
-  const raw = add("What the model drew", "ImageScale", { image: o(decode), upscale_method: "lanczos", width: W, height: H, crop: "disabled" }, 4, 0);
-  const shrink = add("Mask edge, pulled in 1 px", "GrowMask", { mask: placed.mask, expand: -1, tapered_corners: true }, 4, 1);
-  const shrinkImg = add("Mask edge as picture", "MaskToImage", { mask: o(shrink) }, 4, 2);
-  const soft = add("Mask edge, softened", "ImageBlur", { image: o(shrinkImg), blur_radius: 1, sigma: 1 }, 4, 3);
-  const softMask = add("Soft mask", "ImageToMask", { image: o(soft), channel: "red" }, 4, 4);
-  const final = add("Product kept exact", "ImageCompositeMasked", { destination: o(raw), source: placed.source, x: placed.x, y: placed.y, resize_source: false, mask: o(softMask) }, 4, 5);
-  add("Before: what the model was given", "PreviewImage", { images: o(comp) }, 4, 6);
-  add("The model's picture, before the product is put back", "PreviewImage", { images: o(raw) }, 4, 7);
-  add("Result (saved in ComfyUI/output/interya)", "SaveImage", { images: o(final), filename_prefix: "interya/place" }, 4, 8);
+  const raw = add("What the model drew", "ImageScale", { image: o(decode), upscale_method: "lanczos", width: W, height: H, crop: "disabled" }, 3, 14);
+  // 5. put back, automatic: the product's own pixels on top of the model's picture
+  const shrink = add("Mask edge, pulled in 1 px", "GrowMask", { mask: placed.mask, expand: -1, tapered_corners: true }, 5, 1);
+  const shrinkImg = add("Mask edge as picture", "MaskToImage", { mask: o(shrink) }, 5, 2);
+  const soft = add("Mask edge, softened", "ImageBlur", { image: o(shrinkImg), blur_radius: 1, sigma: 1 }, 5, 3);
+  const softMask = add("Soft mask", "ImageToMask", { image: o(soft), channel: "red" }, 5, 4);
+  const final = add("Product kept exact", "ImageCompositeMasked", { destination: o(raw), source: placed.source, x: placed.x, y: placed.y, resize_source: false, mask: o(softMask) }, 5, 5);
+  // 6. what you look at
+  add("Result (saved in ComfyUI/output/interya)", "SaveImage", { images: o(final), filename_prefix: "interya/place" }, 4, 0);
+  add("What the model was given", "PreviewImage", { images: o(comp) }, 4, 1);
+  add("What the model drew, before the product is put back", "PreviewImage", { images: o(raw) }, 4, 2);
+  // the saved workflow is checked box by box, by name (compare): names must be unique
+  const titles = Object.values(g).map((x) => x._meta.title);
+  const twice = titles.find((t, i) => titles.indexOf(t) !== i);
+  if (twice) throw new Error(`two boxes are named "${twice}"`);
   return { graph: g, at };
 }
 
-export const GROUPS = [
-  { title: "1. Your pictures", color: "#3f789e" },
-  { title: "2. Where and how big", color: "#3f789e" },
-  { title: "Placing (automatic)", color: "#444444" },
-  { title: "FLUX 3 Klein (automatic)", color: "#444444" },
-  { title: "3. Result", color: "#3a6b3f" },
-];
+/**
+ * The canvas, left to right, one colour per kind: what you give (blue), where and how big
+ * (yellow), the three automatic steps folded into one box each (cyan, purple, cyan), and the
+ * result (green). Keys are placeWorkflow's section numbers. Colours are ComfyUI's own node
+ * colours (LGraphCanvas.node_colors), so they read well in its light and dark themes.
+ */
+export const SECTIONS = {
+  0: { title: "1 · Your pictures", colour: "blue" },
+  1: { title: "2 · Where and how big", colour: "yellow" },
+  2: { fold: "Cut out and place", colour: "cyan" },
+  3: { fold: "FLUX 3 Klein: light and shadow", colour: "purple" },
+  5: { fold: "Put the product's own pixels back", colour: "cyan" },
+  4: { title: "3 · Result", colour: "green" },
+};
+
+export const NOTES = {
+  auto: "### Automatic: nothing to change\n\nEach box is a folded group of steps, in order: cut the product out and put it on the wall, let FLUX add light and shadow, then put the product's own pixels back.\n\nDouble-click a box to see inside; the bar at the top brings you back.",
+  result: "### The result\n\nTop: the picture, saved in *ComfyUI/output/interya*.\n\nBelow: what the model was given and what it drew, to see what it changed.",
+  flat: "Width, left and top are pixels of the 912 × 1136 picture: a 60 cm piece is about 350 px when the photo shows 155 cm of wall.",
+  wall: "Paste the whole line the wall page gives (Copy). The width in cm comes from the catalogue.",
+};
 
 export const HOW_TO = `## Place a product (Interya)
 
@@ -155,6 +175,128 @@ export const WALL_HOW_TO = `## Place a product on an angled wall (Interya)
 
 The product is bent onto the wall at its true size, and its own pixels are put back at the end.
 A wall facing the camera: use "Interya - Place a product" (Workflows, on the left).`;
+
+/** the view a workflow opens at: everything in sight on a laptop screen, text still drawn */
+const VIEW = { scale: 0.62, offset: [110, 160] };
+
+/**
+ * The script the page runs to lay out and save one workflow (its own format, by its own code).
+ * @param {Record<string, any>} graph @param {Record<string, [number, number]>} at
+ * @param {{ name: string, howTo: string, wall: boolean }} kind
+ */
+function layoutScript(graph, at, kind) {
+  const tip = kind.wall ? NOTES.wall : NOTES.flat;
+  return `(async () => {
+    const app = window.app, LG = window.LiteGraph, colours = window.LGraphCanvas.node_colors;
+    await app.loadApiJson(${JSON.stringify(graph)}, ${JSON.stringify(kind.name)});
+    const at = ${JSON.stringify(at)}, sections = ${JSON.stringify(SECTIONS)};
+    const paint = (node, name) => { const c = colours[name]; node.color = c.color; node.bgcolor = c.bgcolor; };
+    const inSection = (k) => Object.keys(at).filter((i) => at[i][0] === Number(k)).sort((a, b) => at[a][1] - at[b][1]).map((i) => app.graph.getNodeById(Number(i)));
+    const note = (title, text, x, y, w, h, colour) => {
+      const n = LG.createNode("MarkdownNote");
+      n.title = title; n.widgets[0].value = text; n.pos = [x, y]; n.size = [w, h];
+      if (colour) paint(n, colour);
+      app.graph.add(n);
+      return n;
+    };
+    const group = (title, colour, x, y, w, h) => {
+      const g = new LG.LGraphGroup(title, colours[colour].groupcolor);
+      g.font_size = 26; g.pos = [x, y]; g.size = [w, h];
+      app.graph.add(g);
+    };
+    // four columns: what you give, where and how big, the automatic steps, the result
+    const X = [0, 500, 1000, 1400], Wd = [460, 460, 360, 640], HEAD = 60, GAP = 30;
+    const SIZE = { LoadImage: 440, PrimitiveStringMultiline: 230 };
+    const stack = (nodes, x, y, w) => {
+      for (const n of nodes) {
+        n.size = [w, SIZE[n.type] ?? n.computeSize()[1]];
+        n.pos = [x, y];
+        y += n.size[1] + GAP + 30;
+      }
+      return y;
+    };
+
+    // the automatic steps first: each laid out in a column, then folded into one box
+    const folded = [];
+    for (const [k, sec] of Object.entries(sections)) {
+      if (!sec.fold) continue;
+      const nodes = inSection(k);
+      let y = 0;
+      for (const n of nodes) { n.pos = [0, y]; n.size = [340, n.computeSize()[1]]; paint(n, sec.colour); y += n.size[1] + 50; }
+      // the wires into and out of the box, before folding: to name its connections after them
+      const ids = new Set(nodes.map((n) => n.id));
+      const into = [], outOf = [];
+      for (const n of nodes) for (const inp of n.inputs ?? []) {
+        const l = inp.link != null && app.graph.links.get?.(inp.link) || app.graph.links[inp.link];
+        if (l && !ids.has(l.origin_id)) into.push(app.graph.getNodeById(l.origin_id)?.title);
+      }
+      const { node } = app.graph.convertToSubgraph(new Set(nodes));
+      node.title = sec.fold;
+      const sg = node.subgraph;
+      if (sg) sg.name = sec.fold;
+      // an input nothing outside feeds (the empty negative prompt) is not a setting: unexpose
+      // it. The seed stays: it is what Run again changes, one version per seed
+      for (const [i, slot] of [...(node.inputs ?? []).entries()].reverse()) {
+        if (slot.link != null) continue;
+        if (slot.name === "seed") { slot.label = "Version (seed)"; if (sg?.inputs?.[i]) sg.inputs[i].label = "Version (seed)"; continue; }
+        if (sg?.inputs?.[i]) sg.removeInput(sg.inputs[i]);
+      }
+      // name each connection after what it carries: "Room photo", not "image_1"
+      for (const [i, slot] of (node.inputs ?? []).entries()) {
+        const l = slot.link != null && (app.graph.links.get?.(slot.link) || app.graph.links[slot.link]);
+        const from = l && app.graph.getNodeById(l.origin_id);
+        const name = from && (from.outputs?.[l.origin_slot]?.label || from.title);
+        if (name) { slot.label = name; if (sg?.inputs?.[i]) sg.inputs[i].label = name; }
+      }
+      for (const [j, out] of (sg?.outputs ?? []).entries()) {
+        const lid = out.linkIds?.[0];
+        const l = lid != null && (sg.links.get?.(lid) || sg.links[lid]);
+        const from = l && sg.getNodeById(l.origin_id);
+        // a box with two outputs (a picture and its mask): say which
+        const name = from && ((from.outputs?.length ?? 0) > 1 ? from.title + " (" + from.outputs[l.origin_slot].name.toLowerCase() + ")" : from.title);
+        if (name) { out.label = name; if (node.outputs?.[j]) node.outputs[j].label = name; }
+      }
+      // on the box, only the seed: Run again makes another version
+      node.properties = { ...(node.properties ?? {}), proxyWidgets: (node.properties?.proxyWidgets ?? []).filter((w) => w[1] === "seed") };
+      paint(node, sec.colour);
+      folded.push(node);
+    }
+
+    // 1. what you give, under the how-to
+    note("How to use it", ${JSON.stringify(kind.howTo)}, X[0], 0, Wd[0], 300);
+    const yA = 340;
+    let y = stack(inSection(0), X[0] + 10, yA + HEAD, Wd[0] - 20);
+    inSection(0).forEach((n) => paint(n, "blue"));
+    group(sections[0].title, "blue", X[0], yA, Wd[0], y - yA - 20);
+
+    // 2. where and how big, with a tip below
+    y = stack(inSection(1), X[1] + 10, HEAD, Wd[1] - 20);
+    inSection(1).forEach((n) => paint(n, "yellow"));
+    group(sections[1].title, "yellow", X[1], 0, Wd[1], y - 20);
+    note("Tip", ${JSON.stringify(tip)}, X[1], y + 20, Wd[1], 130, "yellow");
+
+    // the automatic steps, in order, under a note saying so
+    note("Read me", ${JSON.stringify(NOTES.auto)}, X[2], 0, Wd[2], 250, "black");
+    y = 290;
+    for (const n of folded) { n.size = [Wd[2] - 20, n.computeSize()[1]]; n.pos = [X[2] + 10, y + HEAD]; y += n.size[1] + 90; }
+    group("Automatic", "black", X[2], 290, Wd[2], y - 290 + 20);
+
+    // 3. the result: the picture big, what the model saw and drew small below it
+    const [save, given, drew] = inSection(4);
+    [save, given, drew].forEach((n) => paint(n, "green"));
+    save.pos = [X[3] + 10, HEAD]; save.size = [Wd[3] - 20, 700];
+    const half = (Wd[3] - 30) / 2;
+    given.pos = [X[3] + 10, HEAD + 760]; given.size = [half, 400];
+    drew.pos = [X[3] + 20 + half, HEAD + 760]; drew.size = [half, 400];
+    group(sections[4].title, "green", X[3], 0, Wd[3], HEAD + 760 + 420);
+    note("Read me", ${JSON.stringify(NOTES.result)}, X[3], HEAD + 760 + 440, Wd[3], 160, "green");
+
+    app.graph.setDirtyCanvas(true, true);
+    const wf = app.graph.serialize();
+    wf.extra = { ...(wf.extra ?? {}), ds: ${JSON.stringify(VIEW)} };
+    return JSON.stringify(wf);
+  })()`;
+}
 
 async function main() {
   const { open, sleep } = await import("../e2e/browser.mjs");
@@ -181,56 +323,7 @@ async function main() {
     for (const kind of kinds) {
       const { graph, at } = placeWorkflow(ctx.upsamplerSystem, { wall: kind.wall });
       // the page lays out and saves the workflow: its own format, written by its own code
-      const saved = await b.ev(`(async () => {
-        const app = window.app, LG = window.LiteGraph;
-        await app.loadApiJson(${JSON.stringify(graph)}, ${JSON.stringify(kind.name)});
-        const at = ${JSON.stringify(at)}, groups = ${JSON.stringify(GROUPS)};
-        // what you touch and the result side by side, the automatic groups further right:
-        // left to right on the canvas, groups 1, 2, 5, 3, 4
-        const colW = [400, 440, 340, 360, 540], colX = [];
-        let left = 0;
-        for (const c of [0, 1, 4, 2, 3]) { colX[c] = left; left += colW[c] + 50; }
-        // fixed sizes: what you look at is big, the machinery is folded to one line
-        const SIZE = { LoadImage: 440, PreviewImage: 330, SaveImage: 600, PrimitiveStringMultiline: 260 };
-        const shown = (c, type) => c < 2 || type === "KSampler" || (c === 4 && /PreviewImage|SaveImage/.test(type));
-        const ids = Object.keys(at).sort((a, b) => at[a][0] - at[b][0] || at[a][1] - at[b][1]);
-        const bottom = [];
-        // column 1 starts with the how-to note, so it is the first thing read
-        const note = LG.createNode("MarkdownNote");
-        note.widgets[0].value = ${JSON.stringify(kind.howTo)};
-        note.color = "#432"; note.bgcolor = "#653";
-        note.pos = [colX[0] + 10, 70]; note.size = [colW[0] - 20, 330];
-        app.graph.add(note);
-        const y0 = [70 + 330 + 40, 70, 70, 70, 70];
-        for (let c = 0; c < 5; c++) {
-          let y = y0[c];
-          for (const id of ids.filter((i) => at[i][0] === c)) {
-            const node = app.graph.getNodeById(Number(id));
-            if (shown(c, node.type)) {
-              node.size = [colW[c] - 20, SIZE[node.type] ?? node.computeSize()[1]];
-              node.pos = [colX[c] + 10, y];
-              y += node.size[1] + 46;
-            } else {
-              node.size = [colW[c] - 20, node.computeSize()[1]];
-              node.collapse(true);
-              node.pos = [colX[c] + 10, y];
-              y += 40;
-            }
-          }
-          bottom[c] = y;
-        }
-        for (const [c, gdef] of groups.entries()) {
-          const grp = new LG.LGraphGroup(gdef.title, gdef.color);
-          grp.pos = [colX[c], 20]; grp.size = [colW[c], bottom[c] - 10];
-          app.graph.add(grp);
-        }
-        app.graph.setDirtyCanvas(true, true);
-        const wf = app.graph.serialize();
-        // the view it opens at, saved in the workflow: groups 1, 2 and the result, readable (below
-        // about 60 % ComfyUI stops drawing text)
-        wf.extra = { ...(wf.extra ?? {}), ds: { scale: 0.65, offset: [110, 95] } };
-        return JSON.stringify(wf);
-      })()`);
+      const saved = await b.ev(layoutScript(graph, at, kind));
       if (!saved) throw new Error(`the page could not build the workflow: ${b.errors.join(" | ")}`);
 
       // the saved workflow must queue exactly the graph built here: reload it and compare
@@ -245,7 +338,7 @@ async function main() {
       if (!res.ok) throw new Error(`ComfyUI refused to save the workflow: ${res.status}`);
 
       // a picture of it, to see the layout
-      await b.ev(`(() => { const c = window.app.canvas; c.ds.scale = 0.65; c.ds.offset = [110, 95]; c.setDirty(true, true); return true; })()`);
+      await b.ev(`(() => { const c = window.app.canvas; c.ds.scale = ${VIEW.scale}; c.ds.offset = ${JSON.stringify(VIEW.offset)}; c.setDirty(true, true); return true; })()`);
       await sleep(800);
       const shot = await b.send("Page.captureScreenshot", { format: "png" });
       writeFileSync(kind.picture, Buffer.from(shot.data, "base64"));
@@ -316,16 +409,23 @@ async function checkWallNode(comfy) {
   console.log(`angled-wall node matches the batch: overlap ${overlap.toFixed(3)}, colour difference ${colour.toFixed(2)} of 255`);
 }
 
-/** every node of `want` is in `got` with the same class and the same inputs */
+/**
+ * Every box of `want` is in `got`, with the same kind, settings and wires. Matched by name,
+ * not number: ComfyUI renumbers the boxes it folds into a group ("12:5").
+ */
 export function compare(want, got) {
   const out = [];
-  for (const [id, n] of Object.entries(want)) {
-    const m = got[id];
-    if (!m) { out.push(`node ${id} (${n.class_type}) is missing`); continue; }
-    if (m.class_type !== n.class_type) out.push(`node ${id}: ${m.class_type} instead of ${n.class_type}`);
+  const byTitle = new Map(Object.entries(got).map(([id, n]) => [n._meta?.title, id]));
+  const wire = (g, v) => (Array.isArray(v) && v.length === 2 && typeof v[0] === "string" && g[v[0]] ? [g[v[0]]._meta?.title, v[1]] : v);
+  for (const n of Object.values(want)) {
+    const name = n._meta.title;
+    const m = got[byTitle.get(name)];
+    if (!m) { out.push(`"${name}" (${n.class_type}) is missing`); continue; }
+    if (m.class_type !== n.class_type) out.push(`"${name}": ${m.class_type} instead of ${n.class_type}`);
     for (const [k, v] of Object.entries(n.inputs)) {
-      if (JSON.stringify(m.inputs[k]) !== JSON.stringify(v) && !(k === "seed" && typeof m.inputs[k] === "number")) {
-        out.push(`node ${id} (${n.class_type}) ${k}: ${JSON.stringify(m.inputs[k])?.slice(0, 60)} instead of ${JSON.stringify(v).slice(0, 60)}`);
+      const a = JSON.stringify(wire(got, m.inputs[k])), b = JSON.stringify(wire(want, v));
+      if (a !== b && !(k === "seed" && typeof m.inputs[k] === "number")) {
+        out.push(`"${name}" ${k}: ${a?.slice(0, 60)} instead of ${b.slice(0, 60)}`);
       }
     }
   }
