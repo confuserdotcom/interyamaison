@@ -193,12 +193,28 @@ export function TapAway({ hand }: { hand: Hand }) {
 
 /** Keeps the room's turn even on every screen and close behind the hand at every frame rate (lib/camera.ts). */
 export function Steer({ turn }: { turn: number }) {
+  const controls = useThree((s) => s.controls) as unknown as THREE.EventDispatcher<{ change: object }> | null;
+  /** how much of the glide is still to be drawn, in the exponent of `follow` */
+  const left = useRef(0);
+  useEffect(() => {
+    if (!controls) return;
+    const moved = () => { left.current = 3; };
+    controls.addEventListener("change", moved);
+    return () => controls.removeEventListener("change", moved);
+  }, [controls]);
   // before the orbit's own update (-1)
-  useFrame(({ controls, size }, dt) => {
-    const c = controls as unknown as { rotateSpeed: number; dampingFactor: number } | null;
+  useFrame(({ controls: orbit, size, invalidate }, dt) => {
+    const c = orbit as unknown as { rotateSpeed: number; dampingFactor: number } | null;
     if (!c) return;
     c.rotateSpeed = turnSpeed(size.width, size.height, turn);
-    c.dampingFactor = follow(dt);
+    const share = follow(dt);
+    c.dampingFactor = share;
+    // The view draws on demand, and the orbit asks for the next frame only after a step of 1 mm or
+    // more. Two frames close together made a smaller one: the glide stopped short, and its rest came
+    // out later, when the hand was moving a piece. So it is drawn on until 5 % of that is left.
+    if (left.current <= 0) return;
+    left.current += Math.log(1 - share);
+    invalidate();
   }, -2);
   return null;
 }

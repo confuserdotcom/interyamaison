@@ -1,7 +1,9 @@
 "use client";
 import Link from "@/components/site/Link";
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { type Locale, locales } from "@/lib/locales";
+import { pagePath } from "@/lib/pagePath";
 
 // The query and the hash only exist in the browser, so they are read from the address bar
 // the same way the studio reads them (useStudioState.ts): nothing on the server, the real
@@ -11,13 +13,14 @@ const noSubscribe = () => () => {};
 const readTail = () => window.location.search + window.location.hash;
 const serverTail = () => "";
 
-/** FR / EN, keeping the current path, query and hash. */
+/** FR / EN, keeping the current path, query and hash. In a frame shared by several pages the address says which one is open (pagePath, CON-425). */
 export function LangSwitch({ lang, label, path = "", className = "lang", onNavigate }: { lang: Locale; label: string; path?: string; className?: string; onNavigate?: () => void }) {
+  const here = pagePath(lang, path, usePathname());
   const tail = useSyncExternalStore(noSubscribe, readTail, serverTail);
   return (
     <nav className={className} aria-label={label}>
       {locales.map((l) => (
-        <Link key={l} href={`/${l}${path}${tail}`} onClick={onNavigate} hrefLang={l} lang={l} aria-current={l === lang ? "true" : undefined}>
+        <Link key={l} href={`/${l}${here}${tail}`} onClick={onNavigate} hrefLang={l} lang={l} aria-current={l === lang ? "true" : undefined}>
           {l.toUpperCase()}
         </Link>
       ))}

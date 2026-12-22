@@ -71,31 +71,31 @@ export function trackingLink(s: string): string | null {
  */
 export function parseDelivery(get: Get, items: unknown[]): { p: DeliveryInput } | { error: string } {
   const mode = get("mode");
-  if (mode !== "van" && mode !== "courier") return { error: "Choisissez la camionnette ou un coursier." };
+  if (mode !== "van" && mode !== "courier") return { error: fr("Choisissez la camionnette ou un coursier.") };
   const van = mode === "van";
   const day = text(get("planned_on"));
-  if (day && !isDay(day)) return { error: "La date n'est pas valable." };
+  if (day && !isDay(day)) return { error: fr("La date n'est pas valable.") };
   const slot = text(get("slot"));
-  if (van && slot && !isSlot(slot)) return { error: "Choisissez matin, après-midi ou soir." };
+  if (van && slot && !isSlot(slot)) return { error: fr("Choisissez matin, après-midi ou soir.") };
   const address = text(get("address")), city = text(get("city")), note = text(get("note"));
-  if (address.length > 300) return { error: "L'adresse est trop longue (300 caractères au plus)." };
-  if (city.length > 80) return { error: "La ville est trop longue." };
-  if (note.length > 500) return { error: "La note est trop longue (500 caractères au plus)." };
+  if (address.length > 300) return { error: fr("L'adresse est trop longue (300 caractères au plus).") };
+  if (city.length > 80) return { error: fr("La ville est trop longue.") };
+  if (note.length > 500) return { error: fr("La note est trop longue (500 caractères au plus).") };
   const driver = text(get("driver_id"));
-  if (van && driver && !UUID.test(driver)) return { error: "Choisissez qui part livrer dans la liste." };
+  if (van && driver && !UUID.test(driver)) return { error: fr("Choisissez qui part livrer dans la liste.") };
 
   const courier = text(get("courier")), tracking = text(get("tracking")), url = text(get("tracking_url"));
   let fee = 0, cod = 0, link: string | null = null;
   if (!van) {
-    if (!courier) return { error: "Écrivez le nom du coursier (Amana, CTM…)." };
-    if (courier.length > 60) return { error: "Le nom du coursier est trop long." };
-    if (tracking.length > 60) return { error: "Le numéro de suivi est trop long." };
+    if (!courier) return { error: fr("Écrivez le nom du coursier (Amana, CTM…).") };
+    if (courier.length > 60) return { error: fr("Le nom du coursier est trop long.") };
+    if (tracking.length > 60) return { error: fr("Le numéro de suivi est trop long.") };
     link = trackingLink(url);
-    if (url && !link) return { error: "Le lien de suivi doit commencer par https://." };
+    if (url && !link) return { error: fr("Le lien de suivi doit commencer par https://.") };
     const f = text(get("fee")), c = text(get("cod"));
     const fp = f ? parseMAD(f) : 0, cp = c ? parseMAD(c) : 0;
-    if (fp === null) return { error: "Le prix du coursier n'est pas un montant." };
-    if (cp === null) return { error: "Le montant à encaisser n'est pas un montant." };
+    if (fp === null) return { error: fr("Le prix du coursier n'est pas un montant.") };
+    if (cp === null) return { error: fr("Le montant à encaisser n'est pas un montant.") };
     fee = fp; cod = cp;
   }
   const picked = [...new Set(items.filter((x): x is string => typeof x === "string" && UUID.test(x)))];

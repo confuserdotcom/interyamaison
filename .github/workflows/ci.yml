@@ -191,6 +191,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
           npm run e2e:price
           npm run e2e:prices
+          # a price raised while a client has the cart or the checkout open (CON-418)
+          npm run e2e:price-change
           npm run e2e:quotes
           # a studio request through to the admin inbox, both sizes; catches studio selector changes (CON-44)
           npm run e2e:requests
