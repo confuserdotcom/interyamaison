@@ -25,7 +25,7 @@ const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSessi
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 const before = ok(await svc.from("business_facts").select("hero_film").eq("id", 1).single()).hero_film;
 
-// v5 is "/hero/film-16x9…", v7 "/hero/film-v7-16x9…"; upright screens share one cut until v7 has its own
+// v5 is "/hero/film-16x9…", v7 "/hero/film-v7-16x9…"
 const WIDE = { v7: "film-v7-16x9", v5: "film-16x9" };
 /** the film the home page gives a wide screen: read from its still, which is the film's first frame */
 async function onSite(lang) {
