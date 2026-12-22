@@ -1,6 +1,6 @@
 /**
  * The image service on a developer's laptop: one HTTP door for the scripts that run there (the
- * CLI, the benchmark, the batch). Nothing in the site or the admin calls it (ADR 0033).
+ * CLI, the benchmark, the batch). Nothing in the site or the admin calls it (ADR 0034).
  * Start it with `npm run imagegen:serve`.
  *
  *   GET  /health     which backends can answer right now

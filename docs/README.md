@@ -22,7 +22,7 @@ Then read whatever the Linear issue you picked up points to.
 | `STATUS.md` | Next, blocked, live database. Changes rarely; no session notes. |
 | `status/log/` | One hand-over file per session, `<yyyy-mm-dd>-con-<n>.md`. |
 | `GLOSSARY.md` | Business and technical words in plain language. |
-| `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, launch and handover (`launch.md`), assets, db, backups and restore, load (the traffic we must hold, `load.md`), Sentry, troubleshooting, and the local image studio on a developer's laptop (`imagegen.md`). |
+| `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, launch and handover (`launch.md`), assets, db, backups and restore, load (the traffic we must hold, `load.md`), Sentry, troubleshooting, the local image studio on a developer's laptop (`imagegen.md`), and the atelier's photo shoot, in French (`photo-shoot.md`). |
 | `architecture/overview.md` | The systems, the client's journey, and the main data. |
 | `architecture/commands.md` | Admin commands: each admin action written once, for the screens and the assistant; how to write one and move a screen action onto it. |
 | `architecture/decisions/` | ADRs: one page per decision that is hard to undo. `0000-template.md` is the form. |

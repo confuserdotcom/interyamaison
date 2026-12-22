@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Box, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import { largeFee, productSide } from "@/lib/shop/delivery";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
+import { ArButton } from "@/components/shop/ArButton";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { galleryFor } from "@/lib/shop/images";
@@ -29,9 +30,11 @@ import { useDeal } from "./Deal";
 import { Price } from "./Price";
 import { OwnSize } from "./OwnSize";
 import { Qty } from "./Qty";
+import { ReplyPromise } from "./ReplyPromise";
+import type { Business } from "@/lib/business";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
-export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"] }) {
+export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Product; lang: Locale; whatsapp: string | null; hours?: Business["openingHours"]; rates: Rates; large: ShopSettings["large"] }) {
   const t = productWords[lang];
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
@@ -214,8 +217,10 @@ export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: 
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}
-        {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
+        {studio && p.config?.type === "mirror" && <ArButton studio={studio} title={p.name} slug={p.slug} lang={lang} />}
+        {wa && <a className="link" href={wa} aria-describedby={hours.length ? "buy-reply" : undefined}>{t.whatsapp}</a>}
       </div>
+      {wa && hours.length > 0 && <ReplyPromise hours={hours} lang={lang} />}
       {studio && unseen && <p id="buy-unseen-3d" className="buy-note buy-unseen-3d">{t.unseen3d(unseen)}</p>}
       <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
       <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />

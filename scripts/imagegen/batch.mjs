@@ -21,10 +21,22 @@
  *   "shots": [ { "product": "miroir-rond-led", "size": "60", "photo": "C:/ai/products/lune.jpg",
  *                "rooms": ["bain"], "what": "round backlit LED mirror", "lock": "edge" } ]
  * }
+ * A wall seen at an angle: instead of "widthCm", give "wall": the four corners of a rectangle
+ * on that wall (fractions of the photo: top-left, top-right, bottom-right, bottom-left) and its
+ * real size, e.g. { "corners": [[0.1,0.2],[0.8,0.3],[0.8,0.7],[0.1,0.8]], "cm": [300, 150] };
+ * "hang" is then the piece's centre as fractions of that rectangle. `npm run imagegen -- wall
+ * --room photo.png` opens a page to click the corners.
  * "lock": "whole" (default) keeps every pixel of the product; "edge" only its frame, so a
  * mirror's glass reflects each room. "cut": "auto" (default, BiRefNet), "outline" (BiRefNet
- * filled to the outline: organic mirrors) or "rect", "ellipse", "capsule": the photo, cropped
- * tightly to the product, cut to that shape (exact, no GPU).
+ * filled to the outline), "rect", "ellipse", "capsule": the photo, cropped tightly to the
+ * product, cut to that shape (exact, no GPU), or "frame": an organic mirror with a brass or gold
+ * frame, its outline traced along the frame (no GPU; "outline" cut Sable's corner off), "glow":
+ * a backlit mirror, its outline traced along the LED halo, or "fill": a bare-edged mirror on a
+ * plain wall, the wall flooded in up to its edge (wavy ones too), or "none": the photo is already
+ * a cutout (a PNG with transparency, e.g. a frame in another finish from `imagegen -- refinish`).
+ * "draft": true shoots a piece that is not in the catalogue yet (no row in catalogue/sizes.csv):
+ * its "size" is then just its width x height in cm. Its pictures are for looking at, never for
+ * import: the product, its sizes and its price come first, from the owner.
  */
 import "../catalogue/ts.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -38,17 +50,27 @@ import { backends, chain, settings } from "./config.mjs";
 import { cutout, cutoutBy, edgeOnly, SHAPES } from "./cutout.mjs";
 import { ASPECTS } from "./engine.mjs";
 import { place } from "./place.mjs";
-import { boxFor, parseSize } from "./sizing.mjs";
+import { boxFor, parseSize, quadFor } from "./sizing.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const { readCsv } = await import("../../lib/admin/catalogueSheet.ts");
 
 const frac = z.number().min(0).max(1);
+// a wall's corner may be outside the photo (a ceiling line that leaves the frame): the wall page
+// lets you click a quarter of the photo beyond each side
+const corner = z.number().min(-0.25).max(1.25);
 export const Shoot = z.object({
   out: z.string().min(1),
   aspect: z.enum(ASPECTS).default("4:5"),
   variants: z.number().int().min(1).max(8).default(2),
-  rooms: z.record(z.string(), z.object({ photo: z.string().min(1), widthCm: z.number().positive(), hang: z.tuple([frac, frac]) })),
+  rooms: z.record(z.string(), z.object({
+    photo: z.string().min(1),
+    // a wall facing the camera: how many cm of wall the photo's width shows
+    widthCm: z.number().positive().optional(),
+    // a wall at an angle: a rectangle on it, its corners in the photo and its real size
+    wall: z.object({ corners: z.array(z.tuple([corner, corner])).length(4), cm: z.tuple([z.number().positive(), z.number().positive()]) }).optional(),
+    hang: z.tuple([frac, frac]),
+  }).refine((r) => (r.widthCm === undefined) !== (r.wall === undefined), { message: "give a room either widthCm (a wall facing the camera) or wall (a wall at an angle), not both" })),
   shots: z.array(z.object({
     product: z.string().min(1),
     size: z.string().min(1),
@@ -62,10 +84,34 @@ export const Shoot = z.object({
     // how the product is cut out: "auto" (BiRefNet on the GPU) or a known shape of a tight crop
     // "outline": BiRefNet filled to the product's outline, for organic mirrors (the remover
     // sees through glass and keeps only the frame)
-    cut: z.enum(["auto", "outline", ...SHAPES]).default("auto"),
+    cut: z.enum(["auto", "outline", "none", ...SHAPES]).default("auto"),
     prompt: z.string().max(1000).optional(),
+    draft: z.boolean().default(false),
   })).min(1),
 });
+
+/**
+ * The product's size without its cutout's empty border, as place() trims it. Not
+ * sharp().trim().metadata(): metadata() describes the input file, border included, and the
+ * product came out with the wrong proportions (squashed 1 % on an angled wall).
+ * @param {Uint8Array} bytes
+ */
+export async function visibleSize(bytes) {
+  const { info } = await sharp(bytes).trim().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height };
+}
+
+/**
+ * A photo that is already a cutout: kept as it is, with the share of it that is product.
+ * @param {import("./engine.mjs").Picture} photo
+ */
+export async function alreadyCut(photo) {
+  const { data, info } = await sharp(photo.bytes).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  let n = 0;
+  for (const a of data) if (a >= 128) n++;
+  if (n === data.length) throw new Error(`"cut": "none" needs a cutout, a PNG with transparency around the product`);
+  return { picture: { bytes: new Uint8Array(await sharp(photo.bytes).ensureAlpha().png().toBuffer()), mime: "image/png" }, coverage: n / (info.width * info.height) };
+}
 
 /** the catalogue's sizes, to check every shot names a size that exists */
 export function catalogueSizes(csvText) {
@@ -91,7 +137,8 @@ async function main() {
   const sizes = catalogueSizes(readFileSync(join(repo, "catalogue/sizes.csv"), "utf8"));
   const problems = [];
   for (const s of shoot.shots) {
-    if (!sizes.has(`${s.product}|${s.size}`)) problems.push(`${s.product}: no size "${s.size}" in catalogue/sizes.csv`);
+    if (s.draft) { try { parseSize(s.size); } catch { problems.push(`${s.product}: a draft's size is its width x height in cm, not "${s.size}"`); } }
+    else if (!sizes.has(`${s.product}|${s.size}`)) problems.push(`${s.product}: no size "${s.size}" in catalogue/sizes.csv`);
     if (!existsSync(at(s.photo))) problems.push(`${s.product}: photo not found: ${s.photo}`);
     for (const r of s.rooms) if (!shoot.rooms[r]) problems.push(`${s.product}: unknown room "${r}"`);
   }
@@ -117,7 +164,9 @@ async function main() {
     if (!existsSync(cutFile)) {
       // a known shape is exact; otherwise BiRefNet, and for a mirror (its glass reads as
       // background to the remover) filled to the outline (fillHull)
-      const c = SHAPES.includes(shot.cut)
+      const c = shot.cut === "none"
+        ? await alreadyCut(readPicture(at(shot.photo)))
+        : SHAPES.includes(shot.cut)
         ? await cutoutBy(readPicture(at(shot.photo)), { shape: shot.cut })
         : await cutout(readPicture(at(shot.photo)), comfy, { fill: shot.cut === "outline" || shot.lock === "edge" ? "hull" : undefined });
       writeFileSync(cutFile, c.picture.bytes);
@@ -128,7 +177,7 @@ async function main() {
     }
     const whole = readPicture(cutFile);
     const lock = shot.lock === "edge" ? await edgeOnly(whole, shot.edge) : whole;
-    const meta = await sharp(whole.bytes).trim().metadata();
+    const meta = await visibleSize(whole.bytes);
     const { wCm } = parseSize(shot.size);
 
     for (const roomId of shot.rooms) {
@@ -136,13 +185,16 @@ async function main() {
       const roomPic = readPicture(at(room.photo));
       const rm = await sharp(roomPic.bytes).rotate().metadata();
       // 2. true to size
-      const box = boxFor(room, rm.width, rm.height, shoot.aspect, wCm, meta.width, meta.height);
+      const where = room.wall
+        ? { quad: quadFor(/** @type {any} */ (room), rm.width, rm.height, shoot.aspect, wCm, meta.width, meta.height) }
+        : { box: boxFor(/** @type {any} */ (room), rm.width, rm.height, shoot.aspect, wCm, meta.width, meta.height) };
       for (let v = 1; v <= shoot.variants; v++) {
-        const name = `${shot.product}-${shot.size}-${roomId}-${v}.png`;
+        // a draft is named so: it can never pass for a catalogue picture
+        const name = `${shot.draft ? "draft-" : ""}${shot.product}-${shot.size}-${roomId}-${v}.png`;
         const t = Date.now();
         try {
           // 3. the picture, product kept exact
-          const r = await place({ room: roomPic, product: lock, look: whole, box, aspect: shoot.aspect, what: shot.what, prompt: shot.prompt, seed: 7000 + v }, list);
+          const r = await place({ room: roomPic, product: lock, look: whole, ...where, aspect: shoot.aspect, what: shot.what, prompt: shot.prompt, seed: 7000 + v }, list);
           // 4. ready, or for a person to check
           const folder = r.driftWarn ? "check" : "ready";
           writeFileSync(join(out, folder, name), r.picture.bytes);

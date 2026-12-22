@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { type Article, journalCopy } from "@/lib/journal";

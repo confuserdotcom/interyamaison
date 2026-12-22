@@ -29,7 +29,8 @@ const config: NextConfig = {
   experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "4mb" }, inlineCss: true },
   // the PDF renderer runs as plain Node code, and the fonts it embeds ship with the admin's functions
   serverExternalPackages: ["@react-pdf/renderer", "web-push"],
-  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"] },
+  // the AR mirror files (CON-386) wear the studio's wood and brass scans
+  outputFileTracingIncludes: { "/admin/**": ["./lib/pdf/fonts/**"], "/suivi/**": ["./lib/pdf/fonts/**"], "/ar/**": ["./public/materials/{oak,walnut,brushed}-*.webp"] },
   async headers() {
     return [
       {
@@ -48,7 +49,7 @@ const config: NextConfig = {
         // the studio's textures and light, the shop's photos and the brand files: without this they answer
         // max-age=0 and a phone asks for each again on every visit (CON-352). Names carry no hash, so not
         // immutable: a day from the cache, then the old copy shows at once while a fresh one is fetched.
-        source: "/:dir(materials|photos|catalog|brand)/:file*",
+        source: "/:dir(materials|photos|catalog|brand|hero)/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }],
       },
       {

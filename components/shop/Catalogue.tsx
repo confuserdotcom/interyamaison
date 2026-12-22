@@ -11,6 +11,8 @@ import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
 import { CatalogueBody } from "./CatalogueBody";
 import { ProductCard } from "./ProductCard";
+import { CatFilm } from "./CatFilm";
+import { RecentlySeen } from "./RecentlySeen";
 import { ArrowLink } from "./ui";
 
 /**
@@ -41,6 +43,8 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
       <header className="cat-hero">
         <span className="cat-hero-pic" data-parallax="0.15">
           <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes={cover.sizes} priority />
+          {/* the main catalogue opens on the film, over its own first frame (CON-369); categories keep their photo */}
+          {!cat && <CatFilm />}
         </span>
         <span className="cat-hero-scrim" aria-hidden="true" />
         <div className="wrap cat-hero-in">
@@ -61,6 +65,8 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
         cards={list.map((p, i) => <ProductCard key={p.slug} p={p} lang={lang} priority={i < 3} index={i} />)}
         emptyCta={<ArrowLink href={`${home}/creer`}>{t.shop.customCta}</ArrowLink>}
       />
+
+      <RecentlySeen lang={lang} />
 
       {seo && here && (
         <FaqBlock

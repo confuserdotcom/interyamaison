@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useSearchParams } from "next/navigation";
 import { type MouseEvent, type ReactNode, Suspense, useSyncExternalStore } from "react";
 import { type Filterable, type Filters, keeps, keptBySearch, withFilter } from "@/lib/shop/catalogFilter";

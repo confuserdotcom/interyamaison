@@ -51,7 +51,9 @@ function qwenEdit({ prompt, images, width, height, seed }) {
  * run time (prepareFlux), never copied into this repo.
  */
 const FLUX_WORKFLOW = "flux3_klein_int8_mi2i.json";
-const FLUX_STEPS = 16;
+export const FLUX_STEPS = 16;
+/** how BFL's workflow frames a request for the upsampler (ui.mjs uses the same words) */
+export const FLUX_UPSAMPLE = { prefix: "Reference images follow in order (the first image, the second image, ...).\nUser request: ", suffix: "\nOutput the caption." };
 
 function fluxKlein({ prompt, images, width, height, seed, ctx }) {
   if (!ctx?.upsamplerSystem) throw new Error("FLUX 3 Klein needs its workflow installed (npm run imagegen:install -- --set flux3-klein)");
@@ -62,9 +64,10 @@ function fluxKlein({ prompt, images, width, height, seed, ctx }) {
     upClip: node("CLIPLoader", { clip_name: "qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors", type: "flux3", device: "default" }),
     refs: node("BatchImagesNode", {}),
     // greedy (top_k 1), as BFL's workflow: the same request always gives the same caption
-    up: node("TextGenerate", {
-      clip: ["upClip", 0], image: ["refs", 0], system_prompt: ctx.upsamplerSystem,
-      prompt: `Reference images follow in order (the first image, the second image, ...).\nUser request: ${prompt}\nOutput the caption.`,
+    // TextGenerateV2: TextGenerate is deprecated in ComfyUI 0.49 (nodes_replacements.py maps it here)
+    up: node("TextGenerateV2", {
+      clip: ["upClip", 0], "images.image1": ["refs", 0], system_prompt: ctx.upsamplerSystem,
+      prompt: `${FLUX_UPSAMPLE.prefix}${prompt}${FLUX_UPSAMPLE.suffix}`,
       max_length: 3584, sampling_mode: "on", "sampling_mode.temperature": 1, "sampling_mode.top_k": 1, "sampling_mode.top_p": 0.95,
       "sampling_mode.min_p": 0, "sampling_mode.repetition_penalty": 1, "sampling_mode.seed": seed, "sampling_mode.presence_penalty": 0,
       thinking: false, use_default_template: true, mtp: "off",

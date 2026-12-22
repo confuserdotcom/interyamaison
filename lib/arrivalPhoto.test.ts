@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COVER_SIZES, GALLERY_SIZES, arriveAttr, arrivalPhoto as at, mainImgProps } from "./arrivalPhoto";
 import { coverPhoto, covers, productPhoto } from "./shop/arrival";
-import { PHOTOS } from "./photos";
+import { FILM } from "./shop/opening";
 import { CATEGORIES } from "./shop/catalog";
 import { galleryFor } from "./shop/images";
 import { openingConfiguration } from "./shop/rules";
@@ -11,8 +11,8 @@ const C = covers();
 const arrivalPhoto = (path: string, attr?: string) => at(path, attr, C);
 
 describe("arrivalPhoto (CON-366)", () => {
-  it("the catalogue opens on the home hero, a category on its cover", () => {
-    expect(arrivalPhoto("/fr/catalogue")).toEqual({ src: PHOTOS.hero.src, w: PHOTOS.hero.w, h: PHOTOS.hero.h, sizes: COVER_SIZES });
+  it("the catalogue opens on the film's first frame (CON-369), a category on its cover", () => {
+    expect(arrivalPhoto("/fr/catalogue")).toEqual({ src: FILM.poster, w: FILM.w, h: FILM.h, sizes: COVER_SIZES });
     for (const c of CATEGORIES) {
       expect(arrivalPhoto(`/en/catalogue/${c.id}`)).toEqual({ src: c.cover.src, w: c.cover.w, h: c.cover.h, sizes: COVER_SIZES });
       expect(arrivalPhoto(`/fr/catalogue/${c.id}/`)).toEqual(coverPhoto(c.id));

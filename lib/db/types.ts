@@ -1459,14 +1459,14 @@ isOneToOne: false
                   ]
                 },"reviews": {
                   Row: {
-                    "author": string,"city": string | null,"client_id": string,"created_at": string,"decided_at": string | null,"id": string,"lang": string,"order_id": string,"publish": boolean,"replied_at": string | null,"reply": string | null,"stars": number,"status": string,"text": string | null,"updated_at": string,"updated_by": string | null,"version": number
+                    "author": string,"city": string | null,"client_id": string,"client_text": string | null,"created_at": string,"decided_at": string | null,"id": string,"lang": string,"order_id": string,"photo": string | null,"photo_h": number | null,"photo_public": string | null,"photo_w": number | null,"publish": boolean,"replied_at": string | null,"reply": string | null,"stars": number,"status": string,"text": string | null,"updated_at": string,"updated_by": string | null,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "author": string,"city"?: string | null,"client_id": string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang": string,"order_id": string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars": number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "author": string,"city"?: string | null,"client_id": string,"client_text"?: string | null,"photo"?: string | null,"photo_h"?: number | null,"photo_public"?: string | null,"photo_w"?: number | null,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang": string,"order_id": string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars": number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Update: {
-                    "author"?: string,"city"?: string | null,"client_id"?: string,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"order_id"?: string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars"?: number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                    "author"?: string,"city"?: string | null,"client_id"?: string,"client_text"?: string | null,"photo"?: string | null,"photo_h"?: number | null,"photo_public"?: string | null,"photo_w"?: number | null,"created_at"?: string,"decided_at"?: string | null,"id"?: string,"lang"?: string,"order_id"?: string,"publish"?: boolean,"replied_at"?: string | null,"reply"?: string | null,"stars"?: number,"status"?: string,"text"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
                   }
                   Relationships: [
                     {
@@ -2302,6 +2302,15 @@ isOneToOne: false
                            },
 "public_reviews":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"product_reviews":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"review_asks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"client_review_photo":
+{ Args: { "p_photo": string | null,"p_token": string }; Returns: string
                            },
 "purchase_costs":
 { Args: { "p_id": string }; Returns: {

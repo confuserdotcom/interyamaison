@@ -11,7 +11,7 @@ type- and photo-led. WebGL only in the 3D studio, which the brief asks for.
 Rhythm borrowed from the Inspo reference (dark photo hero, hairline nav, stepped headline, title masks,
 image wipes, a footer that closes the loop). Identity is Interya's own:
 
-- **Palette from the materials of the workshop:** tadelakt plaster, cedar wood, aged brass, one zellige green.
+- **Palette from the atelier's own materials** (« Plâtre et laiton », CON-374): Oujda plaster, plaster in shade, the frames' brass, the LED's warm white, one zellige green. Not the beige, brown and gold of a "luxury" preset.
 - **Signature motif: the neon tube line.** A thin brass stroke under every section title that "lights" as it
   draws in (stroke draw plus a short glow). It is also the nav rule over the hero. Nothing else glows.
 - **No script or swash capitals.** Emphasis inside a headline is the brass colour, not italics.
@@ -19,23 +19,26 @@ image wipes, a footer that closes the loop). Identity is Interya's own:
 
 ## Colour
 
+« Plâtre et laiton » (owner's go-ahead 2026-12-22, CON-374). Each colour was sampled from the atelier's own photos (`lib/photos.ts`, from its Facebook page, confirmed real), not from AI pictures: plaster #bebbb6 (showroom walls), brass #ae8a52 (frames), LED glow #ead4ad (backlit mirrors), walnut #563a1d and oak #bf9566 (the wood pieces). The ground is the plaster lightened, the dark bands are dark walnut (the owner's pick, 2026-12-22: "I don't want gray"), the accent is the brass, darkened enough for lines on the ground. Three options were shown: the first palette (cream and brown), the plaster with charcoal bands (shipped first), and the plaster with walnut bands. The owner chose walnut on 2026-12-22: no grey.
+
 | Token | Value | Use |
 |---|---|---|
-| `--tadelakt` (= `--bg`) | `#f1ebe1` | page ground |
-| `--paper` | `#fbf8f3` | raised panels, cart drawer, lightbox UI |
-| `--surface` | `#e7dfd2` | image placeholder, quiet fills |
-| `--cedar` | `#2a201a` | the dark bands, hero scrim, footer |
-| `--ink` | `#1e1a16` | text, primary button |
-| `--muted` | `#675e54` | secondary text (5.4:1 on tadelakt) |
-| `--line` | `#d6ccbd` | hairlines |
-| `--brass` | `#9a7444` | motif, focus ring, emphasis on large type only (3.6:1: large type and decoration only on light) |
-| `--brass-light` | `#c9a26b` | brass on cedar (6.7:1) |
+| `--tadelakt` (= `--bg`) | `#eeebe6` | page ground: light plaster |
+| `--paper` | `#f8f6f2` | raised panels, cart drawer, lightbox UI |
+| `--surface` | `#e1ddd6` | image placeholder, quiet fills |
+| `--cedar` | `#34241a` | the dark bands, photo scrims, footer: dark walnut |
+| `--ink` | `#1b1a18` | text, primary button |
+| `--muted` | `#5d5851` | secondary text |
+| `--line` | `#cbc5bc` | hairlines |
+| `--brass` | `#8d6c3b` | motif, focus ring, emphasis on large type (lines and marks on the ground) |
+| `--brass-light` | `#c4a26c` | brass on the dark bands |
 | `--zellige` | `#1f4a3f` | one accent: "in stock" / success, used sparingly |
-| `--glow` | `#ffd9a0` | lamp and neon light only |
+| `--glow` | `#ead4ad` | lamp and neon light only: the LED's real warm white |
+| `--error`, `--ok`, `--ok-bg` | `#a33a2b`, `#24502f`, `#e9f1e6` | status only, not the palette |
 
-Contrast checks: ink on tadelakt 14.6:1; tadelakt on cedar 13.4:1; muted on tadelakt 5.4:1; zellige on tadelakt 8.4:1;
-brass-light on cedar 6.7:1. Hero text sits on a cedar scrim (70% to 0% from the left), checked ≥ 4.5:1 by
-pixel sampling.
+The token names are the first palette's (`--tadelakt`, `--cedar`): the values changed, no component did. A component never carries a raw colour: scrims, glows and shadows are `color-mix()` of these tokens, so a palette change reaches them too. Exceptions, each commented: plain white and black, the glass in the home illustration, Visa's own blue.
+
+Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails below AA): ink on the ground 14.6:1; muted on the ground 5.9:1 and on a card 5.2:1; light text on the dark bands 12.5:1; brass-light on the dark bands 6.2:1; brass on the ground 4.1:1 (lines and marks, 3:1 needed); error 5.5:1; success 8.0:1. Hero text sits on a dark scrim (70% to 0% from the left), checked ≥ 4.5:1 by pixel sampling.
 
 ## Type
 
@@ -91,5 +94,5 @@ gentle shadow, cream seamless `#efe9df` for packshots. Shots per product: packsh
 
 ## Accessibility
 
-Focus ring 2px brass, 2px offset. Tap targets ≥ 44px. All motion off under reduced motion; hero glow off.
+Focus ring 2px brass, 2px offset. Tap targets ≥ 44px. All motion off under reduced motion; hero film and glow off. A film that loops has a pause button.
 Every canvas action in the studio has a panel equivalent.

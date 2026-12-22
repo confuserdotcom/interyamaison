@@ -5,10 +5,13 @@
  *   node scripts/imagegen/cli.mjs doctor                     check ComfyUI has every node and model file the graphs use
  *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --out product.png [--fill hull]   transparent background (BiRefNet, on this GPU);
  *                                                     --fill hull for organic mirrors: the remover sees through glass
- *   node scripts/imagegen/cli.mjs cutout --in tight-crop.jpg --shape ellipse|capsule|rect --out product.png   no GPU: exact for known shapes
+ *   node scripts/imagegen/cli.mjs cutout --in tight-crop.jpg --shape ellipse|capsule|rect|frame|glow|fill --out product.png   no GPU: exact for known shapes; frame: an organic brass-framed mirror; glow: a backlit mirror (LED halo); fill: a bare-edged mirror on a plain wall, even wavy
  *   node scripts/imagegen/cli.mjs cutout --in photo.jpg --mask mask.png --out product.png               a hand-made mask, white = product
  *   node scripts/imagegen/cli.mjs edit  --ref room.jpg --ref mirror.png --prompt "..." [--aspect 4:5] [--seed 1] [--backend auto|local|gemini] --out out.png
  *   node scripts/imagegen/cli.mjs place --room room.jpg --product mirror.png --box 0.35,0.18,0.3 [--look whole-mirror.png] [--what "round brass mirror"] [--prompt "..."] --out out.png
+ *
+ *   node scripts/imagegen/cli.mjs wall  --room room.png     a page to click a wall seen at an angle: its shoot-list entry
+ *   node scripts/imagegen/cli.mjs refinish --in cutout.png --colour "#2b2420" --out black.png   the same brass frame in another finish (no GPU)
  *
  * `--box x,y,w` is the product's top-left corner and width, as fractions of the room picture.
  * `place` also writes <out>-raw.png (the model's picture before the product is put back) and
@@ -22,7 +25,9 @@ import { comfyClient } from "./comfy.mjs";
 import { CUTOUT_MODEL, cutout, cutoutBy, cutoutGraph } from "./cutout.mjs";
 import { checkAsk, generate } from "./engine.mjs";
 import { GRAPHS } from "./graphs.mjs";
+import { refinish } from "./finish.mjs";
 import { place } from "./place.mjs";
+import { writeWallPage } from "./wallpick.mjs";
 
 const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 
@@ -56,6 +61,21 @@ async function main() {
   }
 
   if (cmd === "doctor") return doctor(s);
+
+  if (cmd === "wall") {
+    if (!o.room) throw new Error("--room is required");
+    const file = writeWallPage(o.room);
+    console.log(`wrote   ${file}: click the wall there, then paste its line into the shoot list's "rooms"`);
+    if (process.platform === "win32") (await import("node:child_process")).spawn("cmd", ["/c", "start", "", file], { detached: true, stdio: "ignore" }).unref();
+    return;
+  }
+
+  if (cmd === "refinish") {
+    if (!o.in || !o.out || !o.colour) throw new Error("--in, --colour and --out are required");
+    writeFileSync(o.out, await refinish(readFileSync(o.in), o.colour));
+    console.log(`wrote   ${o.out}: look at the frame before using it`);
+    return;
+  }
 
   if (cmd === "cutout") {
     if (!o.in || !o.out) throw new Error("--in and --out are required");
@@ -125,6 +145,12 @@ async function doctor(s) {
         if (!have.includes(n.inputs[f[0]])) missing.push(`file ${f[1]}/${n.inputs[f[0]]}`);
       }
     }
+    // a model that is not the one in use, and only lacks its files, is simply not installed
+    const optional = id !== s.localModel && missing.every((m) => m.startsWith("file "));
+    if (optional && missing.length) {
+      console.log(`${id.padEnd(16)} not installed (optional: npm run imagegen:install -- --set ${id})`);
+      continue;
+    }
     console.log(`${id.padEnd(16)} ${missing.length ? `MISSING ${missing.join(", ")}` : "ready"}`);
     bad += missing.length;
   }
@@ -133,6 +159,8 @@ async function doctor(s) {
   if (!(await get("/models/background_removal")).includes(CUTOUT_MODEL)) cut.push(`file background_removal/${CUTOUT_MODEL}`);
   console.log(`${"cutout".padEnd(16)} ${cut.length ? `MISSING ${cut.join(", ")}` : "ready"}`);
   bad += cut.length;
+  const wf = await fetch(`${s.comfyUrl}/api/userdata/${encodeURIComponent("workflows/Interya - Place a product.json")}`);
+  console.log(`${"page workflow".padEnd(16)} ${wf.ok ? "ready" : "not saved yet: npm run imagegen:ui"}`);
   process.exitCode = bad ? 1 : 0;
 }
 
