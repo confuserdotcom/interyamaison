@@ -19,6 +19,8 @@ export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang
   const track = useRef<HTMLUListElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [at, setAt] = useState(0);
+  // the photo an arrow is gliding to; while it glides, the strip's own position must not set the count
+  const heading = useRef<number | null>(null);
   const n = images.length;
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang
       opener.current = document.activeElement as HTMLElement | null;
       d.showModal();
       setAt(index);
+      heading.current = null;
       // React's autoFocus runs before showModal, so focus the close button once the dialog is up;
       // the strip is laid out by then too: jump straight to the photo that was clicked
       requestAnimationFrame(() => {
@@ -42,6 +45,7 @@ export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang
     if (!el) return;
     const next = (k + n) % n;
     setAt(next);
+    heading.current = next;
     el.scrollTo({ left: next * el.clientWidth, behavior: calm() ? "auto" : "smooth" });
   };
 
@@ -49,8 +53,17 @@ export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang
     const el = track.current;
     if (!el?.clientWidth) return;
     const k = Math.round(el.scrollLeft / el.clientWidth);
+    // the first steps of a glide are still nearest the photo it left: reading them put the count
+    // back, and a quick second press then went to the same photo again
+    if (heading.current !== null) {
+      if (k === heading.current) heading.current = null;
+      return;
+    }
     if (k !== at && k >= 0 && k < n) setAt(k);
   };
+
+  // a finger or the wheel takes over from a glide: the strip's position counts again
+  const byHand = () => { heading.current = null; };
 
   return (
     <dialog
@@ -73,7 +86,7 @@ export function Lightbox({ images, lang, index, onClose }: { images: Img[]; lang
     >
       {index !== null && (
         <>
-          <ul className="lightbox-track" ref={track} onScroll={onScroll}>
+          <ul className="lightbox-track" ref={track} onScroll={onScroll} onPointerDown={byHand} onWheel={byHand}>
             {images.map((im, k) => (
               <li key={im.src} aria-hidden={k !== at || undefined}>
                 <Pic src={im.src} alt={im.alt[lang]} w={im.w} h={im.h} sizes="100vw" />
