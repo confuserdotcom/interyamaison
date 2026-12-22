@@ -16,6 +16,14 @@ export const PL = {
     sheet: { more: "Agrandir le panneau", less: "Réduire le panneau" },
     // the words over the view on a phone, where the three controls share one row (CON-323)
     quick: { dims: "Cotes", people: "Personnes" },
+    // the hand on the 3D view, and its right-click menu (CON-421)
+    hand: {
+      look: "Glissez pour regarder autour.",
+      mouse: "Glissez pour regarder autour. Cliquez sur la pièce pour la déplacer, clic droit pour ses réglages.",
+      touch: "Glissez pour regarder autour, touchez la pièce pour la déplacer.",
+      moving: "Glissez la pièce pour la déplacer.", done: "Terminé",
+      menu: { move: "Déplacer", settings: "Taille et finition", centre: "Centrer sur le mur", remove: "Retirer du mur", room: "La vue", wall: "Mur et sol", dimsOn: "Afficher les cotes", dimsOff: "Masquer les cotes" },
+    },
     cam: { legend: "Point de vue", views: { front: "De face", left: "Trois-quarts gauche", right: "Trois-quarts droite", fit: "Cadrer la pièce", reset: "Vue de départ" } },
     many: {
       title: "Sur ce mur", inHand: "en cours de réglage",
@@ -53,6 +61,13 @@ export const PL = {
     tabs: { label: "Steps", piece: "Model", position: "Position", wall: "Wall", view: "View" },
     sheet: { more: "Open the panel further", less: "Make the panel smaller" },
     quick: { dims: "Sizes", people: "People" },
+    hand: {
+      look: "Drag to look around.",
+      mouse: "Drag to look around. Click the piece to move it, right-click it for its settings.",
+      touch: "Drag to look around, tap the piece to move it.",
+      moving: "Drag the piece to move it.", done: "Done",
+      menu: { move: "Move", settings: "Size and finish", centre: "Centre on the wall", remove: "Take off the wall", room: "The view", wall: "Wall and floor", dimsOn: "Show the measurements", dimsOff: "Hide the measurements" },
+    },
     cam: { legend: "Viewpoint", views: { front: "Straight on", left: "Three-quarter left", right: "Three-quarter right", fit: "Fit the piece", reset: "Starting view" } },
     many: {
       title: "On this wall", inHand: "being set",
