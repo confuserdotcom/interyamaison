@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import { Btn } from "@/components/site/Btn";
 import { capture } from "@/lib/analytics/send";

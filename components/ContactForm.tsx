@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { proCopy } from "@/lib/proCopy";
 import { findWords } from "@/lib/shop/copy/find";
 import { requestCopy } from "@/lib/requestCopy";

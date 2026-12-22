@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { type ReactNode, createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/site";
 import { type Deal, type Promotion, bannerPromotion, changeTimes, phaseAt, phaseMoment, promoHeadline } from "@/lib/shop/promotions";

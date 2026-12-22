@@ -19,6 +19,7 @@
     "e2e:people": "node scripts/e2e/people.mjs http://localhost:3112 1440 900 && node scripts/e2e/people.mjs http://localhost:3112 390 844 && node scripts/e2e/people.mjs http://localhost:3112 1440 900 \"\" reduce",
     "e2e:export": "node scripts/e2e/export.mjs http://localhost:3112 1440 900 && node scripts/e2e/export.mjs http://localhost:3112 390 844",
     "e2e:shop": "node scripts/e2e/shop.mjs http://localhost:3112 1440 900 && node scripts/e2e/shop.mjs http://localhost:3112 390 844",
+    "e2e:prefetch": "node scripts/e2e/prefetch.mjs http://localhost:3112 390 844 && node scripts/e2e/prefetch.mjs http://localhost:3112 1440 900",
     "e2e:top": "node scripts/e2e/open-at-top.mjs http://localhost:3112 1440 900 && node scripts/e2e/open-at-top.mjs http://localhost:3112 390 844",
     "e2e:early-photo": "node scripts/e2e/early-photo.mjs http://localhost:3112 390 844 && node scripts/e2e/early-photo.mjs http://localhost:3112 1440 900",
     "e2e:slow-arrival": "node scripts/e2e/slow-arrival.mjs http://localhost:3112 390 844 && node scripts/e2e/slow-arrival.mjs http://localhost:3112 1440 900",
