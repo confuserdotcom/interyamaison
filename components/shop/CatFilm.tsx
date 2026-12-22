@@ -8,7 +8,8 @@ import { useQuietVideo } from "./useQuietVideo";
  * its own first frame, which the page draws as its main photo (coverPhoto), so a visitor first sees
  * a complete opening. The video follows useQuietVideo (after load, on screen, never under reduced
  * motion, Save-Data or a slow line) and fades in only once it really plays, so a refused play() or a
- * slow start never shows a black box.
+ * slow start never shows a black box. It is mounted once for the catalogue and all its categories
+ * (app/[lang]/catalogue/layout.tsx), so picking one never restarts it (CON-425).
  */
 export function CatFilm() {
   const ref = useRef<HTMLVideoElement>(null);
