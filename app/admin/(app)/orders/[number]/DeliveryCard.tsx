@@ -344,8 +344,8 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
           </div>
         ))}
 
-      {error && <Alert kind="bad">{error}</Alert>}
-      {ok && <Alert kind="ok">{ok}</Alert>}
+      {error && <Alert kind="bad">{t(error)}</Alert>}
+      {ok && <Alert kind="ok">{t(ok)}</Alert>}
     </li>
   );
 }

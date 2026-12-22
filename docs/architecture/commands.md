@@ -45,7 +45,7 @@ A command never redirects and never throws for a case the caller must handle. It
 ## Rungs (D1, split by risk)
 
 - **read**: changes nothing.
-- **undo**: applies at once and can be undone (names, descriptions, photos, drafts, notes, statuses).
+- **undo**: applies at once and can be undone (names, descriptions, photos, drafts, notes, statuses, stock moves and counts, planning a delivery). If nothing in the system takes it back, it is not `undo`: receiving or cancelling a purchase order is `tap`.
 - **tap**: waits for the person's tap when the assistant asks for it (prices, promotions, publishing, payments, invoices, anything sent to a client). A command that can do any of these in one call is `tap`.
 
 ## Commands that send to a client (CON-330)
@@ -55,7 +55,7 @@ A command that sends something to a client (an e-mail, a WhatsApp message, the "
 - be `tap`;
 - have a `preview(ctx, input)` that works out what would go out (address, subject, text) and sends and writes nothing. `previewOf(cmd, input, ctx)` in `execute.ts` runs it behind the same gate and input check as `execute`.
 
-Today seven commands send: the e-mail and WhatsApp replies on a request, the quote e-mail, accepting a quote, moving an order's step and ticking a workshop step (both can e-mail the client a new stage), e-mailing an invoice, and booking or moving a visit. `registry.test.ts` holds every `sends` command to this. `sends.test.ts` runs each preview with every sender replaced by a spy and fails if anything is sent or written. A new `sends` command must add its sample there.
+The commands that send today: the e-mail and WhatsApp replies on a request, the quote e-mail, accepting a quote, moving an order's step, ticking a workshop step, advancing several orders on the production board and moving a delivery (these four can tell the client of a new stage), e-mailing an invoice, and booking or moving a visit. `registry.test.ts` holds every `sends` command to this. `sends.test.ts` runs each preview with every sender replaced by a spy and fails if anything is sent or written. A new `sends` command must add its sample there.
 
 Two rules keep a send from happening twice:
 
@@ -75,15 +75,21 @@ Screens whose messages come back already translated (quotes, orders, web orders)
 3. Turn the server action into a wrapper: `requireCan(...)`, read the form, `execute(cmd, input, await commandCtx())`, map the outcome to the screen's reply. Form-only conversions (local date to UTC, "70x100" to numbers) stay in the wrapper.
 4. Keep the screen's replies word for word, and run the screen's e2e at 1440×900 and 390×844.
 
+### Every action is a command, or says why not
+
+`coverage.test.ts` reads every `"use server"` file of the admin. An exported action that does not run a command must be named there, in one of two lists: `SCREEN_ONLY` (the person's own access, settings, users, demo data, notifications, preferences, saved views, file uploads) or `NOT_YET` (real work still to move: journal articles, the client's link, search). A new action fails the test until its author decides. The same file checks that every command written is in the registry.
+
 ### Input the assistant can send cheaply
 
 - The input is one `z.object` at the top, never a union: a tool's input schema must be an object. For "one or the other", make both fields optional and `.refine` that exactly one is set (see `prices/rates.ts`).
+- **A save that writes the whole record requires every field.** A field left out would be saved empty. The materials, suppliers, purchase orders and a changed delivery answer `malformed` instead, and nothing is saved.
+- Quantities and amounts are the text a person writes (`"2,5"`, `"1 200"`), so the same parser decides for the screen and the assistant.
 - Batch where a person asks for many changes at once. `prices.preview` and `prices.publish` take either the whole set of rates (what the price editor shows) or `changes: [{ path, to }]`, so "glass +10 %" is a few numbers in one call, not 80.
 - Preview and run build the draft with the same function, and a test proves that what the preview priced is what the run sends (`prices/prices.test.ts`).
 - A message with a value in it stays a French template with `vars` (`"Le tarif « {field} »…"`), so the screen can translate it before filling it.
 
-Worked examples: `orders/` (steps, payments, pay links, invoices, workshop, gallery, a batch of deliveries), `shop/orders.ts` (web orders), `visits/`, `reviews/`, `reminders/`, `aftersales/`, `requests/` (request page: notes, calls, e-mail and WhatsApp replies, status and owner, the AI draft, a request written down by hand), `quotes/` (draft saved by itself with `version`, e-mail with the PDF, accept, decline, revise), `clients/`, `leads/`, `catalogue/` (product page, photo sheet, starter catalogue), `shop/` (Réglages boutique: every field optional, so the assistant sends only what changes), `studio/` (queue a picture; the screen action starts it with `after()`), `prices/` (price editor, `boutique/prix/actions.ts`) and `promotions/` (`boutique/promotions/actions.ts`, whose screen takes its language as an argument: `promotions/words.ts` gives the English).
+Worked examples: `stock/`, `purchases/`, `production/`, `deliveries/`, `orders/` (steps, payments, pay links, invoices, workshop, gallery, a batch of deliveries), `shop/orders.ts` (web orders), `visits/`, `reviews/`, `reminders/`, `aftersales/`, `requests/` (request page: notes, calls, e-mail and WhatsApp replies, status and owner, the AI draft, a request written down by hand), `quotes/` (draft saved by itself with `version`, e-mail with the PDF, accept, decline, revise), `clients/`, `leads/`, `catalogue/` (product page, photo sheet, starter catalogue), `shop/` (Réglages boutique: every field optional, so the assistant sends only what changes), `studio/` (queue a picture; the screen action starts it with `after()`), `prices/` (price editor, `boutique/prix/actions.ts`) and `promotions/` (`boutique/promotions/actions.ts`, whose screen takes its language as an argument: `promotions/words.ts` gives the English).
 
 ## What stays a screen action
 
-An action that takes a file stays in its screen: `uploadProductPhoto` and `planShots` (the studio's source photo), the work photos of an order (`startPhoto`, `savePhoto`), of a visit (`startVisitUpload`, `saveVisitPhoto`) and of an after-sales case (`startCasePhoto`, `saveCasePhoto`). The assistant will get photos its own way (project "Admin assistant", milestone M2); the commands that follow take the stored address, not the bytes.
+An action that takes a file stays in its screen: `uploadProductPhoto` and `planShots` (the studio's source photo), the work photos of an order (`startPhoto`, `savePhoto`), of a visit (`startVisitUpload`, `saveVisitPhoto`) and of an after-sales case (`startCasePhoto`, `saveCasePhoto`), and a delivery's signature and arrival photo (`startUpload`, `saveDeliveryPhoto`). The assistant will get photos its own way (project "Admin assistant", milestone M2); the commands that follow take the stored address, not the bytes.
