@@ -115,19 +115,21 @@ These have no command, so there is no tool to misuse. The list of screen-only ac
 - **One task, one conversation.** A new task starts a new thread.
 - **History is only added to.** Claude Opus 5.6 and Sonnet 5.6 answer 400 when earlier messages were edited, because their thinking blocks are tied to the conversation. Blocks are stored and sent back unchanged. This is also why `assistant_messages` allows no update and no delete (CON-333).
 - **Capped per person and per day, and for the company per day** (CON-333), checked before every call. A refused call says so.
+  The caps are in dollars, not in number of calls: one long call can cost as much as a hundred short ones. Each call first holds the most it can cost (`holdCall`), then is settled at what it did cost (`settleCall`), so two tabs cannot spend the same budget and a call that dies halfway still counts. Standard caps: $2 a day per person, $5 for the company, changed with `ASSISTANT_USD_DAY_PERSON` and `ASSISTANT_USD_DAY_COMPANY` (`0` stops every call). The day is Oujda's.
 
 ### Model and effort
 
 - One model per conversation: the cache and the thinking blocks do not carry over to another.
 - The model and the effort are chosen by the eval (CON-336) on **cost per completed task**, not on price per token. Until it has run, use the project default, `claude-opus-5-6`, with the effort written explicitly: its default is `medium`, and thinking cannot be turned off.
 
-Prices per million tokens, checked 2026-12-22. `lib/ai/cost.ts` (CON-333) becomes the one place that holds them.
+Prices per million tokens, checked 2026-12-22. `lib/ai/cost.ts` (CON-333) is the one place that holds them.
 
 | Model | Input | Cache read | Output |
 |---|---|---|---|
 | Claude Opus 5.6 | $4.00 | $0.20 | $20.00 |
 | Claude Sonnet 5.6 | $2.00 | $0.10 | $10.00 |
-| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | not confirmed, CON-333 checks it | $0.50 |
+| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.01 | $0.50 |
+| Claude Haiku 5.5 (prompts over 100K tokens) | $0.50 | $0.05 | $2.50 |
 
 A 5-minute cache write costs 1.25 times the input price. The shortest start these models cache is 512 tokens.
 
