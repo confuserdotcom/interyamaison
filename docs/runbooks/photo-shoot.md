@@ -67,7 +67,22 @@ Dans l'admin : **Produits**, ouvrez le produit, partie **Photos**.
 5. **Retirez les photos marquées « Illustration IA »** que les vraies remplacent (icône corbeille).
 6. **« Enregistrer »** en bas. Rien n'est en ligne avant.
 
-## 7. Après
+## 7. Courtes vidéos de l'atelier (CON-390)
+
+Pendant la même séance, filmez quelques gestes de fabrication. Rien ne dit mieux « une vraie personne fabrique cette pièce ». Sur le site, chaque vidéo tournera en boucle, sans le son, sous les photos du produit.
+
+- **10 secondes chacune**, téléphone **vertical**, sur le trépied, sans bouger ni zoomer pendant la prise.
+- **Un seul geste par vidéo**, bien éclairé, les mains dans le champ :
+  1. la découpe du verre (la molette sur le verre) ;
+  2. le polissage d'un bord ;
+  3. le cadre en laiton posé autour du miroir ;
+  4. la LED qui s'allume derrière un miroir (dans la pièce sombre) ;
+  5. un néon qu'on allume ;
+  6. le bois découpé à la machine (claustra, coin prière).
+- **Sans visage ni musique**, et rien de personnel dans le champ : écran, papiers, plaque d'immatriculation.
+- Envoyez-les telles quelles : nous les raccourcissons, les allégeons (moins de 1 Mo chacune) et les mettons sur les bonnes fiches.
+
+## 8. Après
 
 - Quand plus aucun produit n'a de photo « Illustration IA », prévenez-nous : la phrase « images générées par IA » disparaîtra du bas du site (`footer.photos` dans `lib/site.ts`). `node scripts/catalogue/check-images.mjs` liste les photos marquées « Illustration ». **Attention :** les photos les plus anciennes du catalogue d'essai ne portent pas cette marque. Avant de retirer la phrase, vérifiez à l'œil, produit par produit, que chaque photo est bien une vraie photo de l'atelier.
 - Gardez les photos d'origine dans un dossier « Séance photo <date> » : elles serviront pour Instagram et pour refaire une photo plus tard.
@@ -81,6 +96,7 @@ Dans l'admin : **Produits**, ouvrez le produit, partie **Photos**.
 - [ ] Trépied à sa marque au sol. Objectif essuyé. Grille activée.
 - [ ] Lampes et plafonniers éteints. Fenêtre sur le côté, voilage si soleil.
 - [ ] La liste exportée de l'admin, produit par produit.
+- [ ] Pour les vidéos : 10 s, vertical, un geste par vidéo, sans visage ni son.
 
 **Pour chaque pièce**
 - [ ] Téléphone vertical, objectif ×1 puis zoom ×1,5 à ×2, à 2–3 m, à la hauteur du centre de la pièce.
