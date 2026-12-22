@@ -2,17 +2,21 @@ import { fr } from "@/lib/admin/i18n/core";
 import { adminT } from "@/lib/admin/lang-server";
 import { ChevronLeft, Star } from "lucide-react";
 import Link from "next/link";
-import { formatDateTime } from "@/lib/admin/time";
+import { dayKey, formatDateTime, formatDay } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
 import { supabaseServer } from "@/lib/supabase/server";
 import { FirstRun, primaryLook } from "@/components/admin/ui";
+import { signReviewPhotos } from "@/lib/server/privileged/reviewPhotos";
 import { ReviewActions } from "./ReviewActions";
 
 export async function generateMetadata() {
   const t = await adminT();
   return { title: t("Avis") };
 }
+
+/** a delivered order still waiting to be asked for its review (review_asks) */
+type Ask = { number: string; client: string; delivered_at: string; asked: boolean };
 
 const TABS = { new: fr("À lire"), approved: fr("Gardés"), hidden: fr("Masqués") } as const;
 type Tab = keyof typeof TABS;
@@ -25,17 +29,21 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   const tab: Tab = sp.tab && sp.tab in TABS ? (sp.tab as Tab) : "new";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
   const sb = await supabaseServer();
-  const [{ data, error }, fresh, stats, ever] = await Promise.all([
-    sb.from("reviews").select("id, version, stars, text, lang, author, city, publish, status, reply, created_at, orders(number), clients(id, name)")
+  const [{ data, error }, fresh, stats, ever, asks] = await Promise.all([
+    sb.from("reviews").select("id, version, stars, text, client_text, photo, lang, author, city, publish, status, reply, created_at, orders(number), clients(id, name)")
       .eq("status", tab).order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE),
     sb.from("reviews").select("id", { count: "exact", head: true }).eq("status", "new"),
     sb.from("reviews").select("stars").neq("status", "hidden"),
     sb.from("reviews").select("id", { count: "exact", head: true }),
+    tab === "new" && page === 1 ? sb.rpc("review_asks") : Promise.resolve({ data: [] as unknown }),
   ]);
   // no review at all yet, in any tab: the page says what it is for (CON-314)
   const none = !error && !ever.error && ever.count === 0;
   const rows = (data ?? []).slice(0, PAGE);
   const more = (data?.length ?? 0) > PAGE;
+  // the client's photo: private until approved, so the team sees it through a short signed link
+  const photos = await signReviewPhotos(rows.map((r) => r.photo));
+  const waiting = (Array.isArray(asks.data) ? asks.data : []) as Ask[];
   const all = stats.data ?? [];
   const avg = all.length ? all.reduce((n, r) => n + r.stars, 0) / all.length : 0;
   const manager = can(me.role, "catalogue.write");
@@ -71,6 +79,23 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
         </nav>
       )}
 
+      {waiting.length > 0 && (
+        <section className="card stack" aria-labelledby="t-asks" data-review-asks={waiting.length}>
+          <h2 id="t-asks">{t("Avis à demander")}<span className="count">{waiting.length}</span></h2>
+          <p className="meta">{t("Livrées sans avis, passé le délai de la demande d'avis. Aucun message ne part tout seul : ouvrez la commande, puis « Demander un avis » prépare le message WhatsApp.")}</p>
+          <ul className="review-asks">
+            {waiting.map((a) => (
+              <li key={a.number} className="row" data-review-ask={a.number}>
+                <Link className="link" href={`/admin/orders/${a.number}`}>{a.number}</Link>
+                <span>{a.client}</span>
+                <span className="meta">{t("livrée le {date}", { date: formatDay(dayKey(a.delivered_at)) })}</span>
+                {a.asked && <span className="pill">{t("Déjà demandé")}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {none ? (
         <FirstRun
           icon="users" help="avis" title={t("Aucun avis pour l'instant.")}
@@ -100,6 +125,16 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
                 {r.text
                   ? <blockquote className="review-text" lang={r.lang} dir={r.lang === "ar" ? "rtl" : undefined}>{r.text}</blockquote>
                   : <p className="meta">{t("Des étoiles, sans texte.")}</p>}
+                {r.client_text && r.client_text !== r.text && (
+                  <p className="meta" data-review-client-text>{t("Corrigé par l'atelier. Le client avait écrit : {text}", { text: r.client_text })}</p>
+                )}
+                {r.photo && (photos.get(r.photo)
+                  ? <a className="review-photo" href={photos.get(r.photo)} target="_blank" rel="noopener noreferrer" data-review-photo>
+                      {/* a signed link for ten minutes: never kept, never optimised */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photos.get(r.photo)} alt={t("Photo envoyée par {author}", { author: r.author })} loading="lazy" />
+                    </a>
+                  : <p className="meta">{t("Une photo est jointe, mais elle n'a pas pu être lue.")}</p>)}
                 <p className="row">
                   {r.orders?.number && <Link className="link" href={`/admin/orders/${r.orders.number}`}>{r.orders.number}</Link>}
                   {shown
@@ -108,7 +143,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
                     : <span className="pill">{t("Pas pour le site")}</span>}
                 </p>
                 {manager ? (
-                  <ReviewActions id={r.id} version={r.version} status={r.status} publish={r.publish && !!r.text} reply={r.reply} />
+                  <ReviewActions id={r.id} version={r.version} status={r.status} publish={r.publish && !!r.text} reply={r.reply} text={r.text} />
                 ) : r.reply ? (
                   <p className="meta">{t("Réponse de l'atelier : {reply}", { reply: r.reply })}</p>
                 ) : null}

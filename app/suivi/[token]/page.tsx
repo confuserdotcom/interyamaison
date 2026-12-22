@@ -35,7 +35,7 @@ type View = {
   } | null;
   can_review?: boolean;
   gallery?: { ok: boolean | null };
-  review?: { stars: number; text: string | null; publish: boolean; status: "new" | "approved" | "hidden"; reply: string | null; at: string } | null;
+  review?: { stars: number; text: string | null; publish: boolean; status: "new" | "approved" | "hidden"; reply: string | null; at: string; photo?: boolean } | null;
 };
 
 const day = (lang: string, iso: string) =>
@@ -264,7 +264,11 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           ) : (
             <>
               <p className="track-meta">{v.review ? w.review.pending : w.review.ask}</p>
-              <ReviewForm token={token} lang={lang} words={{ stars: w.review.stars, text: w.review.text, publish: w.review.publish, send: w.review.send, update: w.review.update }}
+              <ReviewForm token={token} lang={lang} words={{
+                  stars: w.review.stars, text: w.review.text, publish: w.review.publish, send: w.review.send, update: w.review.update,
+                  photo: w.review.photo, photoAdd: w.review.photoAdd, photoHint: w.review.photoHint, photoKept: w.review.photoKept, photoRemove: w.review.photoRemove,
+                  photoChange: w.review.photoChange, badPhoto: w.errors.bad_photo,
+                }}
                 starNames={[1, 2, 3, 4, 5].map(w.review.star)} initial={v.review} />
             </>
           )}

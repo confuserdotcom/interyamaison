@@ -6,6 +6,8 @@ import { updateTag } from "next/cache";
 import { removePublicPhotos } from "@/lib/server/privileged/gallery";
 import { supabasePublic } from "@/lib/supabase/public";
 import { reserveByNumber } from "@/lib/server/privileged/stock";
+import { attachReviewPhoto, removeReviewPhotos, storeReviewPhoto } from "@/lib/server/privileged/reviewPhotos";
+import { cleanReviewPhoto } from "@/lib/reviewPhotoClean";
 import { sendAcceptedNotice, sendReviewNotice, sendStageUpdate } from "@/lib/track/send";
 import { TRACK_WORDS, trackLang } from "@/lib/track/words";
 import { reviewPush } from "@/lib/push/messages";
@@ -63,10 +65,24 @@ export async function reviewOnLink(prev: TrackState, f: FormData): Promise<Track
   const text = String(f.get("text") ?? "").slice(0, 2000);
   if (!TOKEN.test(token)) return { seq, error: say(f, "other") };
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) return { seq, error: say(f, "bad_stars") };
+  // the photo is checked and cleaned before anything is written, so a bad file changes nothing
+  const file = f.get("photo");
+  const photo = await cleanReviewPhoto(file instanceof File ? file : null);
+  if (photo === "bad") return { seq, error: say(f, "bad_photo") };
   const sb = supabasePublic();
   if (!sb) return { seq, error: say(f, "other") };
   const { data: order, error } = await sb.rpc("client_review", { p_token: token, p_stars: stars, p_text: text, p_publish: f.get("publish") === "on" });
   if (error || !order) return { seq, error: say(f, error?.message ?? "other") };
+  if (photo !== "none" || f.get("photo_remove") === "on") {
+    const name = photo === "none" ? null : await storeReviewPhoto(photo.body);
+    if (photo !== "none" && !name) return { seq, error: say(f, "photo_failed") };
+    const r = await attachReviewPhoto(token, name);
+    if ("error" in r) {
+      await removeReviewPhotos([name]);
+      return { seq, error: say(f, "photo_failed") };
+    }
+    await removeReviewPhotos([r.replaced]);
+  }
   after(async () => {
     await sendReviewNotice({ order, stars, text: text.trim() });
     await notifyNow("review_new", reviewPush({ order, stars }));

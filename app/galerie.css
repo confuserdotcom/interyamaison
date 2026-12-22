@@ -948,6 +948,10 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .review figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 1rem; color: var(--muted); }
 .stars { color: var(--brass); letter-spacing: 0.1em; }
 .stars-off { opacity: 0.3; }
+.review .review-photo { display: block; border-radius: 4px; overflow: hidden; }
+.review-reply { margin: 0; font-size: 1rem; color: var(--ink); }
+.review-reply span { display: block; font-size: 0.875rem; color: var(--muted); }
+.review-verified { font-size: 0.875rem; }
 .product-reviews .note { margin-top: 24px; font-size: 1rem; color: var(--muted); }
 
 /* phone bar: name, price and "order" once the main button has scrolled up out of sight */
