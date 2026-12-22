@@ -1,6 +1,6 @@
 // CON-388: the next free atelier slot. A manager sets a week in Réglages boutique; a made-to-order
 // product page says "Prochain départ en fabrication : semaine du …" right under the lead time, in fr
-// and en, and the checkout says it for made-to-order pieces. "Cette semaine" says this week;
+// and en, and the checkout says it only when the cart holds a made-to-order piece. "Cette semaine" says this week;
 // "Ne rien afficher" takes it off the site; a date not updated for 14 days is shown as hidden in the
 // admin. The settings are put back as they were at the end.
 // Local build, local database:
@@ -86,8 +86,24 @@ try {
   check(/^Next start in the workshop: week of \d{1,2} \S+( \d{4})?\.$/.test(en ?? ""), `${tag} en product: "${en}"`);
   await b.ev("document.querySelector('[data-next-slot]')?.scrollIntoView({ block: 'center' })");
   await shot(b, "product-en");
+  // the checkout says it only for a cart holding a made-to-order piece
+  await b.ev("localStorage.removeItem('interya-cart-v1'), true");
+  check(await noteOn(b, "/fr/commande") === null, `${tag} fr checkout: nothing on an empty cart`);
+  const add = async (slug) => {
+    await b.go(`${base}/fr/produit/${slug}`);
+    await b.wait("!!document.querySelector('.buy-add')");
+    await b.click(".buy-add");
+    await b.wait("!!localStorage.getItem('interya-cart-v1')");
+  };
+  await add("tableau-arbre-or"); // in stock in the seed
+  const coStock = await noteOn(b, "/fr/commande");
+  check(await b.ev("!!document.querySelector('form')") && coStock === null, `${tag} fr checkout: nothing for a cart of in-stock pieces ("${coStock}")`);
+  await add(PRODUCT);
   const co = await noteOn(b, "/fr/commande");
-  check(/^Pièces sur commande : prochain départ en fabrication semaine du /.test(co ?? ""), `${tag} fr checkout: "${co}"`);
+  check(/^Pièces sur commande : prochain départ en fabrication semaine du /.test(co ?? ""), `${tag} fr checkout with a made-to-order piece: "${co}"`);
+  const apart = await b.ev(`(() => { const n = document.querySelector('[data-next-slot]').getBoundingClientRect(), s = document.querySelector('.co-steps')?.getBoundingClientRect();
+    return !s || s.top - n.bottom >= 20; })()`);
+  check(apart, `${tag} fr checkout: the line stands clear of the step bar`);
   await shot(b, "checkout-fr");
   const coEn = await noteOn(b, "/en/commande");
   check(/^Made-to-order pieces: next start in the workshop week of /.test(coEn ?? ""), `${tag} en checkout: "${coEn}"`);
@@ -109,7 +125,7 @@ try {
   await m.click("[data-slot-clear]");
   check(await m.wait("/Rien n’est affiché|Nothing shows/.test(document.querySelector('[data-slot-status]').innerText)", 10000), `${tag} admin: cleared`);
   check(await noteOn(b, `/fr/produit/${PRODUCT}`) === null, `${tag} fr product: nothing when cleared`);
-  check(await noteOn(b, "/fr/commande") === null, `${tag} fr checkout: nothing when cleared`);
+  check(await noteOn(b, "/fr/commande") === null, `${tag} fr checkout: nothing when cleared, made-to-order piece in the cart`);
   b.close();
   m.close();
 } finally {

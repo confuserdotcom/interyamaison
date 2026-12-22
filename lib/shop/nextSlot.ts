@@ -77,3 +77,10 @@ export function slotLine(slot: NextSlot | undefined, lang: "fr" | "en", now: Dat
   if (lang === "fr") return cart ? `Pièces sur commande : prochain départ en fabrication ${when}.` : `Prochain départ en fabrication : ${when}.`;
   return cart ? `Made-to-order pieces: next start in the workshop ${when}.` : `Next start in the workshop: ${when}.`;
 }
+
+/**
+ * The checkout's slot line, only for a cart that holds at least one made-to-order piece: an empty
+ * cart or one of in-stock pieces waits for no atelier slot, so it is told nothing.
+ */
+export const cartSlotLine = (line: string | null, lines: readonly { madeToOrder: boolean }[]): string | null =>
+  line && lines.some((l) => l.madeToOrder) ? line : null;

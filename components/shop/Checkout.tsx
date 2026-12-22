@@ -17,6 +17,7 @@ import { allowedPayments, totals } from "@/lib/shop/order";
 import { mad } from "@/lib/shop/money";
 import { type PaymentId, type ShopSettings, paymentIds } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
+import { cartSlotLine } from "@/lib/shop/nextSlot";
 import { cart, useCart } from "./cart";
 import { useLivePrices } from "./livePrices";
 import type { Priced } from "@/lib/shop/pricing";
@@ -45,7 +46,7 @@ const readKept = () => { try { return localStorage.getItem(RETURNING); } catch {
  * filled in (this device only); the card choice says plainly what happens at the CMI. Prices come
  * from useLivePrices and totals(), never computed here.
  */
-export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null }) {
+export function Checkout({ lang, s, products, unreadable = false, whatsapp, phone, slot = null }: { lang: Locale; s: ShopSettings; products: Priced[]; unreadable?: boolean; whatsapp: string | null; phone: string | null; /** the slot sentence for made-to-order pieces, worked out on the server (CON-388) */ slot?: string | null }) {
   const t = { cart: cartWords[lang], checkout: checkoutWords[lang], pay: payWords[lang] };
   const c = t.checkout;
   // priced as the server will price them, promotion included (CON-81)
@@ -56,6 +57,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const gone = lines.length - sold.length;
   const tot = useMemo(() => totals(sold, zone, s), [sold, zone, s]);
   const allowed = allowedPayments(s, tot.custom, zone);
+  const slotNote = cartSlotLine(slot, sold);
   const [payment, setPayment] = useState<PaymentId>("cod");
   const pay = allowed.includes(payment) ? payment : allowed[0];
   const [busy, setBusy] = useState(false);
@@ -119,6 +121,8 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   const shownErr = serverErr.rate || serverErr.server || serverErr.lines || (serverErr.gone && !gone) || serverErr.unsaved;
 
   return (
+    <>
+    {slotNote && <p className="buy-note next-slot" data-next-slot>{slotNote}</p>}
     <Form key={known ? "known" : "new"} initial={known ? { ...known, email: "" } : BLANK} known={!!known} lang={lang} busy={busy} onSend={submit}
       onStart={() => { if (!started.current) { started.current = true; track("checkout_start", { value: tot.total }); } }}
       onPhone={(p, name) => saveAbandoned({ phone: p, name, summary: sold.map((l) => `${l.qty} × ${l.title} (${l.detail})`).join("; ") }).catch(() => {})}
@@ -211,6 +215,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
           : <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : card ? c.submitCard : c.submit}</button>}
       </>}
     />
+    </>
   );
 }
 

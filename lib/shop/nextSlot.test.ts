@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mondayOf, oujdaDay, slotLine, slotToShow } from "./nextSlot";
+import { cartSlotLine, mondayOf, oujdaDay, slotLine, slotToShow } from "./nextSlot";
 
 // Tuesday 22 December 2026, morning in Oujda
 const now = new Date("2026-12-22T09:00:00Z");
@@ -63,5 +63,19 @@ describe("slotLine", () => {
   });
   it("is null when hidden", () => {
     expect(slotLine({ week: "2026-12-01", setAt: fresh }, "en", now)).toBeNull();
+  });
+});
+
+describe("cartSlotLine", () => {
+  const line = "Pièces sur commande : prochain départ en fabrication cette semaine.";
+  it("shows only when the cart holds a made-to-order piece", () => {
+    expect(cartSlotLine(line, [{ madeToOrder: false }, { madeToOrder: true }])).toBe(line);
+  });
+  it("never on an empty cart or a cart of in-stock pieces", () => {
+    expect(cartSlotLine(line, [])).toBeNull();
+    expect(cartSlotLine(line, [{ madeToOrder: false }, { madeToOrder: false }])).toBeNull();
+  });
+  it("never when the slot itself is hidden", () => {
+    expect(cartSlotLine(null, [{ madeToOrder: true }])).toBeNull();
   });
 });

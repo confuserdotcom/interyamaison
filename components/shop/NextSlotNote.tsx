@@ -5,7 +5,7 @@ import { type NextSlot, slotLine } from "@/lib/shop/nextSlot";
  * owner set nothing, the week is over or it was not updated for 14 days. Read at render time, so a
  * cached page (10 minutes) never says it for longer than that.
  */
-export function NextSlotNote({ slot, lang, cart = false }: { slot: NextSlot | undefined; lang: "fr" | "en"; cart?: boolean }) {
-  const line = slotLine(slot, lang, new Date(), cart);
+export function NextSlotNote({ slot, lang }: { slot: NextSlot | undefined; lang: "fr" | "en" }) {
+  const line = slotLine(slot, lang, new Date());
   return line ? <p className="buy-note next-slot" data-next-slot>{line}</p> : null;
 }
