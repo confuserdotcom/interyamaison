@@ -146,13 +146,17 @@ The other opening the owner saw, a wall of real product photos drifting sideways
 
 ## The home hero's film (CON-412)
 
-A mirror being made, a seamless loop, modelled and rendered in Blender. Wide screens play version 7 (21 s, CON-423), upright ones the vertical cut of version 5 (25 s, CON-415) until version 7 has its own. Version 5's wide files (`film-16x9*`) stay in the repo for the coming choice of film in the admin. The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-v7-fullhd.mp4`, `interya-hero-film-fullhd.mp4` and `interya-hero-film-phone.mp4` for version 5, `hero-film/`). The site's copies are cut from the masters:
+A mirror being made, a seamless loop, modelled and rendered in Blender. Version 7 (21 s) has a wide and a vertical cut (CON-423, CON-427), version 5 (25 s) too (CON-412, CON-415). The site plays version 7; version 5's files (`film-16x9*`, `film-9x16*`) stay in the repo for the coming choice of film in the admin (CON-424). The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-v7-fullhd.mp4`, `interya-hero-film-v7-phone.mp4`, `interya-hero-film-fullhd.mp4` and `interya-hero-film-phone.mp4` for version 5, `hero-film/`). The site's copies are cut from the masters:
 
 ```sh
 # version 7, wide. A new film gets a new file name: browsers keep the old file for a day
 ffmpeg -i v7.mp4 -an -c:v libsvtav1 -preset 4 -crf 42 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-v7-16x9-av1.mp4
 ffmpeg -i v7.mp4 -an -vf scale=1600:900:flags=lanczos -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -movflags +faststart public/hero/film-v7-16x9-h264.mp4
 ffmpeg -i v7.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-v7-16x9.webp
+# version 7, upright
+ffmpeg -i v7-phone.mp4 -an -c:v libsvtav1 -preset 4 -crf 42 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-v7-9x16-av1.mp4
+ffmpeg -i v7-phone.mp4 -an -vf scale=810:1440:flags=lanczos -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -movflags +faststart public/hero/film-v7-9x16-h264.mp4
+ffmpeg -i v7-phone.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-v7-9x16.webp
 # version 5, wide
 ffmpeg -i master.mp4 -an -c:v libsvtav1 -preset 4 -crf 38 -g 300 -pix_fmt yuv420p10le -movflags +faststart public/hero/film-16x9-av1.mp4
 ffmpeg -i master.mp4 -an -vf scale=1600:900:flags=lanczos -c:v libx264 -preset veryslow -crf 27 -pix_fmt yuv420p -movflags +faststart public/hero/film-16x9-h264.mp4
@@ -168,6 +172,9 @@ ffmpeg -i phone.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-9x16.webp
 | `film-v7-16x9-av1.mp4` | 1920×1080, for browsers sure they play AV1 | 2.2 MB | 1.9 MB |
 | `film-v7-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 2.8 MB |
 | `film-v7-16x9.webp` | the still | none | 135 KB |
+| `film-v7-9x16-av1.mp4` | 1080×1920, for browsers sure they play AV1 | 2.2 MB | 1.7 MB |
+| `film-v7-9x16-h264.mp4` | 810×1440, for the others | 3.6 MB | 2.8 MB |
+| `film-v7-9x16.webp` | the still, upright | none | 140 KB |
 | `film-16x9-av1.mp4` | 1920×1080, for browsers sure they play AV1 | 2.2 MB | 1.9 MB |
 | `film-16x9-h264.mp4` | 1600×900, for the others | 3.6 MB | 3.5 MB |
 | `film-16x9.webp` | the still; next/image makes the sizes sent | none | 71 KB |
