@@ -55,7 +55,9 @@ jobs:
              node scripts/e2e/favourites.mjs $U 390 844 fr
              node scripts/e2e/favourites.mjs $U 1440 900 en
              node scripts/e2e/openings.mjs $U 390 844 fr
-             node scripts/e2e/openings.mjs $U 1440 900 en" \
+             node scripts/e2e/openings.mjs $U 1440 900 en
+             node scripts/e2e/reply-promise.mjs $U 390 844 fr
+             node scripts/e2e/reply-promise.mjs $U 1440 900 en" \
             "node scripts/e2e/seo.mjs $U
              node scripts/e2e/catalogue-filters.mjs $U 1440 900
              node scripts/e2e/catalogue-filters.mjs $U 390 844

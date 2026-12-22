@@ -25,13 +25,15 @@ import { type Configuration, type Moved, settle } from "@/lib/shop/rules";
 import { CONFIG_EVENT, PEEK_EVENT, announce } from "./configEvents";
 import { cart } from "./cart";
 import { StickyBuy } from "./StickyBuy";
+import { ReplyPromise } from "./ReplyPromise";
+import type { Period } from "@/lib/shop/replyPromise";
 import { useDeal } from "./Deal";
 import { Price } from "./Price";
 import { OwnSize } from "./OwnSize";
 import { Qty } from "./Qty";
 
 /** size, finish, quantity and the two buttons: the decision, in one place */
-export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"] }) {
+export function BuyBox({ p, lang, whatsapp, rates, large, reply }: { p: Product; lang: Locale; whatsapp: string | null; rates: Rates; large: ShopSettings["large"]; reply?: { hours: Period[]; callbackHours: number } }) {
   const t = productWords[lang];
   const [variant, setVariant] = useState(p.variants[0].id);
   const [finish, setFinish] = useState(p.finishes?.[0]?.id);
@@ -216,6 +218,8 @@ export function BuyBox({ p, lang, whatsapp, rates, large }: { p: Product; lang: 
         )}
         {wa && <a className="link" href={wa}>{t.whatsapp}</a>}
       </div>
+      {/* when WhatsApp will answer, by the atelier's real hours (CON-390) */}
+      {wa && reply && <ReplyPromise hours={reply.hours} callbackHours={reply.callbackHours} lang={lang} />}
       {studio && unseen && <p id="buy-unseen-3d" className="buy-note buy-unseen-3d">{t.unseen3d(unseen)}</p>}
       <p className="buy-note">{p.madeToOrder ? t.madeToOrder : t.inStock} {t.lead(p.leadDays[0], p.leadDays[1])}.</p>
       <StickyBuy name={p.name} price={mad(unit * qty, lang)} lang={lang} />

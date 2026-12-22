@@ -105,7 +105,7 @@ export default async function Page({ params }: Props) {
             <FavHeart slug={p.slug} name={p.name} lang={lang} big />
           </header>
           <SeenMark p={{ slug: p.slug, name: p.name, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h }} />
-          <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} />
+          <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} reply={{ hours: b.openingHours, callbackHours: settings.promise.callbackHours }} />
         </div>
       </div>
 
