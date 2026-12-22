@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 
 /** The site advisor (app/api/assistant) runs a Claude tool loop, so it stays on Anthropic. Everything else goes through lib/ai/index.ts. */
-export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
+export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-6";
 
 let client: Anthropic | null = null;
 

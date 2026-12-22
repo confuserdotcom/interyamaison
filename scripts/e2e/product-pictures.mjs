@@ -2,7 +2,7 @@
 // The test mirror "Lune" carries test pictures (lib/shop/testRenders.ts): studio shots per LED tone,
 // room shots per size and tone (60 and 80 cm so far; 100 cm and the packshot are still to come). The gallery must show only pictures that
 // match the choice, swap them when the client changes it, say "illustration", and the cart line must
-// carry the matching picture. Needs no database: the test data in the code is enough.
+// carry the matching picture. Lune's pictures are AI-made, so the caption (CON-405) and each alt text (CON-416) must say "AI-generated". Needs no database: the test data in the code is enough.
 //   npm run e2e:pictures (against a build on :3112), or: node scripts/e2e/product-pictures.mjs http://localhost:3112 390 844 [shots-folder]
 import "../catalogue/ts.mjs";
 import { checker, open, sleep } from "./browser.mjs";
@@ -42,7 +42,10 @@ try {
     check(open0.every((s) => s.startsWith("/catalog/test-renders/miroir-rond-led/")), `${tag} ${lang}: only test renders, no stock picture`);
     check(await b.ev(`document.querySelector(".gal-caption[role=status]").hidden`), `${tag} ${lang}: no "no exact picture" line when one exists`);
     const alt = await b.ev(`document.querySelector(".gal-track img").alt`);
-    check(lang === "fr" ? /illustration.*rendu de test/.test(alt) : /illustration.*test render/.test(alt), `${tag} ${lang}: the alt text says illustration and test render`);
+    check(lang === "fr" ? /illustration générée par IA, rendu de test/.test(alt) : /AI-generated illustration, test render/.test(alt), `${tag} ${lang}: the alt text says AI-generated illustration and test render (CON-416)`);
+    // Lune's test pictures are AI-made: the caption says so in so many words (FLUX licence, CON-405)
+    const label = await b.ev(`document.querySelector(".gal-caption[data-label]")?.textContent ?? null`);
+    check(lang === "fr" ? /^Images générées par IA/.test(label) : /^AI-generated images/.test(label), `${tag} ${lang}: the gallery caption says AI-generated (${label})`);
     check(await b.ev(`!!document.querySelector(".gal .pic")?.style.backgroundColor`), `${tag} ${lang}: the picture's colour shows while it loads`);
 
     // neutral LED: every picture swaps to the neutral ones

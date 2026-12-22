@@ -156,7 +156,11 @@ yes) and Vercel itself being down (nothing on our side can answer then).
    shows the maintenance page, with the e-mail address and the atelier's phone numbers, until the
    variable is removed and the site redeployed (`next.config.ts`). The admin, client links and
    card payment returns keep working.
-6. Write what happened and when in the Linear issue for it, or open one.
+6. **Pages look wrong or old only on phones that visited before, once the service worker is on**
+   (ADR 0032; it is off until CON-419): remove `NEXT_PUBLIC_SW_ENABLED` in the Vercel project
+   (Production) and redeploy. On their next visit, phones drop the worker and every file it kept.
+   It never keeps a page or a price, so prices are never the cause.
+7. Write what happened and when in the Linear issue for it, or open one.
 
 **Français.**
 
@@ -182,4 +186,9 @@ yes) and Vercel itself being down (nothing on our side can answer then).
    affiche alors la page de maintenance, avec l'adresse e-mail et les numéros de l'atelier,
    jusqu'à ce que la variable soit retirée et le site redéployé (`next.config.ts`). L'admin, les
    liens clients et les retours de paiement par carte continuent de fonctionner.
-6. Noter ce qui s'est passé et quand dans l'issue Linear correspondante, ou en ouvrir une.
+6. **Des pages s'affichent mal ou anciennes, seulement sur les téléphones déjà venus, une fois le
+   service worker allumé** (ADR 0032 ; éteint jusqu'à CON-419) : retirer `NEXT_PUBLIC_SW_ENABLED`
+   dans le projet Vercel (Production) et redéployer. À leur visite suivante, les téléphones
+   oublient le worker et tous les fichiers qu'il gardait. Il ne garde jamais une page ni un prix :
+   les prix n'en sont jamais la cause.
+7. Noter ce qui s'est passé et quand dans l'issue Linear correspondante, ou en ouvrir une.

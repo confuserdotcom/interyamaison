@@ -16,17 +16,21 @@ export const CHROME = process.env.CHROME ?? [
 ].find((p) => existsSync(p));
 
 // noWebgl: a browser with WebGL turned off, as on some old phones and locked-down machines
-export async function open(w, h, { reduce = false, noWebgl = false } = {}) {
+// keep: a profile folder that outlives this browser, so a later run comes back as the same visitor
+// (the service worker's off switch, CON-381); the caller removes it
+export async function open(w, h, { reduce = false, noWebgl = false, keep } = {}) {
   if (!CHROME) throw new Error("Chrome not found; set CHROME=/path/to/chrome");
   // a throwaway profile per browser, removed again when Chrome exits (they are ~100 MB each)
-  const profile = mkdtempSync(join(tmpdir(), "e2e-"));
+  const profile = keep ?? mkdtempSync(join(tmpdir(), "e2e-"));
+  // a kept profile still names the port of the browser that used it last
+  if (keep) rmSync(join(profile, "DevToolsActivePort"), { force: true });
   // Linux (CI) has no GPU. Recent Chrome no longer falls back to software WebGL by itself, so the
   // 3D view sometimes failed to start ("GL_VENDOR = Disabled") and studio checks failed at random
   // (CON-244). SwiftShader, Chrome's own software renderer, gives WebGL on every run.
   const linux = process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage", ...(noWebgl ? [] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])] : [];
   const chrome = spawn(CHROME, ["--headless=new", ...linux, "--remote-debugging-port=0", `--user-data-dir=${profile}`, `--window-size=${w},${h}`, ...(noWebgl ? ["--disable-webgl", "--disable-3d-apis"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"], detached: true });
   // cleanup must never fail a test: Chrome may still be writing for a moment after the kill
-  const clean = () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* left for the OS */ } };
+  const clean = () => { if (keep) return; try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); } catch { /* left for the OS */ } };
   // Chrome runs in its own process group: killing the group also stops its helper processes.
   // Windows has no process groups (a negative pid throws), so there taskkill stops the tree;
   // without it every browser a test opened stayed running, about 100 MB each.

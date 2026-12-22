@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { checkImages } from "@/lib/shop/images";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { approvedImage, isOwnPhotoUrl, isShot, withApproved } from "./photoApprove";
 
@@ -15,11 +16,25 @@ describe("photo approval", () => {
   });
   it("labels the image as an illustration, with the finish", () => {
     const img = approvedImage(p, "u", 896, 1152, "packshot", { finish: "oak" });
-    expect(img.alt.fr).toContain("visuel d’illustration");
     expect(img.alt.fr).toContain("Chêne");
     expect(img).toMatchObject({ shot: "packshot", shows: { finish: "oak" }, source: "ai", w: 896 });
     // a photograph brought in by a batch is not called an illustration
     expect(approvedImage(p, "u", 1, 1, "angle", {}, { source: "photo" }).alt.fr).not.toContain("illustration");
+  });
+  it("names AI in the alt text of an AI picture, in fr and en, so a screen reader hears it too (CON-416)", () => {
+    const img = approvedImage(p, "u", 1, 1, "packshot", { finish: "oak" });
+    expect(img.alt.fr).toMatch(/, de face \(illustration générée par IA\)$/);
+    expect(img.alt.en).toMatch(/, front view \(AI-generated illustration\)$/);
+  });
+  it("keeps a Blender render an illustration without saying AI", () => {
+    const img = approvedImage(p, "u", 1, 1, "packshot", {}, { source: "render" });
+    expect(img.alt.fr).toMatch(/\(visuel d’illustration\)$/);
+    expect(img.alt.en).toMatch(/\(illustration\)$/);
+    expect(`${img.alt.fr} ${img.alt.en}`).not.toMatch(/\bIA\b|\bAI\b/);
+  });
+  it("still passes the illustration check of ADR 0013", () => {
+    const ai = approvedImage(p, "u", 1, 1, "packshot");
+    expect(checkImages({ ...p, images: [ai] }).filter((m) => m.includes("illustration"))).toEqual([]);
   });
   it("puts a new main packshot first and replaces the same shot", () => {
     const a = approvedImage(p, "u1", 1, 1, "packshot");

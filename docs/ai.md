@@ -58,7 +58,7 @@ All go in Vercel › Project › Settings › Environment Variables (Production,
 
 | Variable | Provider | Used for | Default model (override variable) |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | Anthropic (Claude) | Text: drafts, studio plan, photo reading, and the shop advisor (which needs this key) | `claude-opus-5-5` (`ANTHROPIC_MODEL`) |
+| `ANTHROPIC_API_KEY` | Anthropic (Claude) | Text: drafts, studio plan, photo reading, and the shop advisor (which needs this key) | `claude-opus-5-6` (`ANTHROPIC_MODEL`) |
 | `OPENAI_API_KEY` | OpenAI | Text and images | `gpt-6.2-sol` (`OPENAI_TEXT_MODEL`), `gpt-image-2` (`OPENAI_IMAGE_MODEL`) |
 | `GEMINI_API_KEY` | Google Gemini | Text and images | `gemini-3.5-flash-lite` (`GEMINI_TEXT_MODEL`), `gemini-nano-banana-2.1` (`GEMINI_IMAGE_MODEL`) |
 | `HIGGSFIELD_API_KEY_ID` + `HIGGSFIELD_API_KEY_SECRET` | Higgsfield | Images only (both are needed) | `alibaba/qwen-image-3/edit` (`HIGGSFIELD_MODEL`) |

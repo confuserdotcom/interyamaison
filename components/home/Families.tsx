@@ -31,7 +31,7 @@ export function Families({ lang, products }: { lang: Locale; products: Product[]
             {tiles.map(({ cat, img, from }) => (
               <li key={cat.id}>
                 <Link href={`/${lang}/catalogue/${cat.id}`} className="fam" data-cursor="drag">
-                  <span className="fam-pic" data-reveal="clip"><Pic src={img.src} alt="" w={img.w} h={img.h} shape="arch" sizes="(min-width:1025px) 24vw, 45vw" /></span>
+                  <span className="fam-pic" data-reveal="clip"><Pic src={img.src} alt="" w={img.w} h={img.h} sizes="(min-width:1025px) 24vw, 45vw" /></span>
                   <span className="fam-name">{cat.name[lang]}</span>
                   {from !== null && <span className="fam-from">{c.from(mad(from, lang))}</span>}
                 </Link>

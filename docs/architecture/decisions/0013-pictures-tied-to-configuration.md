@@ -62,6 +62,7 @@ For the configuration the client has chosen:
    - It says plainly, in fr and en, that a photo of this exact choice is still to come, as it does today for a finish.
    - It offers "Voir en 3D / See it in 3D" through the existing `studioQuery` link.
 5. `source` "ai" and "render" pictures are labelled as illustrations, as AI pictures are today.
+   - Later (CON-405, CON-416): an AI picture also names AI, in the gallery caption ("Images générées par IA" / "AI-generated images") and in its own alt text ("illustration générée par IA" / "AI-generated illustration"), so a screen reader hears it on the picture too. A render says "illustration" only.
 
 ### Where files are stored
 

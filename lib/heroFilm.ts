@@ -12,11 +12,10 @@ import type { Locale } from "@/lib/site";
  */
 export type HeroFilm = { poster: string; w: number; h: number; av1: string; h264: string; sun: [number, number] };
 
-export const HERO_FILM: { wide: HeroFilm; tall: HeroFilm | null } = {
+export const HERO_FILM: { wide: HeroFilm; tall: HeroFilm } = {
   wide: { poster: "/hero/film-16x9.webp", w: 1920, h: 1080, av1: "/hero/film-16x9-av1.mp4", h264: "/hero/film-16x9-h264.mp4", sun: [1.9, 4] },
-  // upright screens keep the photo until the vertical film is rendered: a wide film cropped to a
-  // phone would show a quarter of each scene. Its files go here, and the hero follows.
-  tall: null,
+  // its own render, framed for upright screens: the wide film cropped to a phone would show a quarter of each scene
+  tall: { poster: "/hero/film-9x16.webp", w: 1080, h: 1920, av1: "/hero/film-9x16-av1.mp4", h264: "/hero/film-9x16-h264.mp4", sun: [1.9, 4] },
 };
 
 /** the most one file may weigh (heroFilm.test.ts): it loads after the page, but it is still the visitor's data */
@@ -26,7 +25,7 @@ export const HERO_FILM_BUDGET = { av1: 2.2 * 1024 * 1024, h264: 3.6 * 1024 * 102
 export const HERO_WIDE = "(orientation: landscape)";
 export const HERO_TALL = "(orientation: portrait)";
 
-/** one text for both stills, since a <picture> has one alt: the photo and the film's first frame both show it */
+/** one text for both stills, since a <picture> has one alt: both films open on it */
 export const HERO_ALT: Record<Locale, string> = {
   fr: "Miroir organique rétroéclairé, lumière chaude sur le mur",
   en: "Backlit organic mirror, warm light on the wall",

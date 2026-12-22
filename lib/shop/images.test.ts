@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { imageRow, readImages } from "@/lib/admin/productRows";
 import { type Img, type Product } from "./catalog";
 import { SEED_PRODUCTS } from "./seed";
-import { checkImages, hashedName, imgShows, imgSource, isIllustration, imageProblems, readPictureName, readProposal, showsLabel } from "./images";
+import { checkImages, galleryLabel, hashedName, imgShows, imgSource, isIllustration, imageProblems, readPictureName, readProposal, showsLabel } from "./images";
 
 const SHA = "a".repeat(64);
 const oak = SEED_PRODUCTS.find((p) => p.slug === "tasseaux-chene")!;
@@ -22,6 +22,21 @@ describe("reading a picture", () => {
     expect(imgSource({ shot: "room", source: "photo" })).toBe("photo");
     expect(isIllustration({ source: "render" })).toBe(true);
     expect(isIllustration({ source: "standin" })).toBe(false);
+  });
+});
+
+describe("galleryLabel: what the gallery caption says (CON-405)", () => {
+  it("says AI-generated as soon as one picture is AI, even next to renders and photos", () => {
+    expect(galleryLabel([pic({ source: "photo" }), pic({ source: "render" }), pic({ source: "ai" })])).toBe("ai");
+    // an old generated record without a source counts as AI
+    expect(galleryLabel([pic({ shot: "room" })])).toBe("ai");
+  });
+  it("keeps the illustrative wording for renders alone: Blender is not AI", () => {
+    expect(galleryLabel([pic({ source: "render" }), pic({ source: "standin" })])).toBe("illustration");
+  });
+  it("says nothing for photographs and stand-ins", () => {
+    expect(galleryLabel([pic({ source: "photo" }), pic({ source: "standin" }), pic()])).toBeNull();
+    expect(galleryLabel([])).toBeNull();
   });
 });
 
