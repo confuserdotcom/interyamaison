@@ -6,7 +6,7 @@ import { shopCopy } from "@/lib/shop/copy";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 
-/** The showroom in two photos, and the three promises in numbers. */
+/** The showroom in two photos (the site's only arch and pebble: the atelier's signature, CON-373), and the three promises in one sentence. */
 export function Atelier({ lang, promise }: { lang: Locale; promise: ShopSettings["promise"] }) {
   const c = shopCopy[lang].home.atelier;
   const a = PHOTOS.showroom;
@@ -20,14 +20,7 @@ export function Atelier({ lang, promise }: { lang: Locale; promise: ShopSettings
         <div className="atelier-copy">
           <Title id="atelier-h" lines={[c.h2]} tone="light" signature />
           <p className="lede">{c.p}</p>
-          <dl className="atelier-facts">
-            {c.facts(promise.guaranteeYears, promise.callbackHours, promise.returnDays).map(([n, d]) => (
-              <div key={d}>
-                <dt>{n}</dt>
-                <dd>{d}</dd>
-              </div>
-            ))}
-          </dl>
+          <p className="atelier-promise" data-promise>{c.promise(promise.guaranteeYears, promise.callbackHours, promise.returnDays)}</p>
           <Btn href={`/${lang}/atelier`} variant="primary">{c.more}</Btn>
         </div>
         <div className="atelier-b" data-reveal="clip" data-parallax="0.2">
