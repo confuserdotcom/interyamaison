@@ -318,8 +318,11 @@ a:hover .pic img { transform: scale(1.03); }
 
 /* ---- motion: hero entrance, page transition, tabular prices ---- */
 /* markup: <h1><span class="enter-line"><span style="--i:0">Line</span></span>…</h1>; hero image: data-reveal data-enter */
-.enter-line { display: block; overflow: hidden; padding-top: 0.14em; margin-top: -0.14em; }
-.enter-line > span { display: block; transform: translateY(105%); animation: rise 0.9s var(--ease) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
+/* room above for accents and below for the tail of a "j" ("Oujda"), given back by the margins */
+.enter-line { display: block; overflow: hidden; padding-block: 0.14em 0.24em; margin-block: -0.14em -0.24em; }
+/* margins that meet collapse to the larger one, so between two lines one margin gives back both */
+.enter-line + .enter-line { margin-top: -0.38em; }
+.enter-line > span { display: block; transform: translateY(130%); animation: rise 0.9s var(--ease) forwards; animation-delay: calc(var(--i, 0) * 80ms); }
 @keyframes rise { to { transform: none; } }
 
 .buy-price, .studio-amount, .cart-n { font-variant-numeric: tabular-nums; }
