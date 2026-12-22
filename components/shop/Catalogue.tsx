@@ -11,6 +11,7 @@ import { breadcrumbLd, itemListLd, ldJson } from "@/lib/ld";
 import type { Locale } from "@/lib/site";
 import { CatalogueBody } from "./CatalogueBody";
 import { ProductCard } from "./ProductCard";
+import { CatFilm } from "./CatFilm";
 import { CatOpening, type WallTile } from "./CatOpening";
 import { OPENING_SCRIPT } from "@/lib/shop/opening";
 import { RecentlySeen } from "./RecentlySeen";
@@ -47,6 +48,8 @@ export async function Catalogue({ lang, cat }: { lang: Locale; cat: CategoryId |
       <header className="cat-hero">
         <span className="cat-hero-pic" data-parallax="0.15">
           <Pic src={cover.src} alt="" w={cover.w} h={cover.h} sizes={cover.sizes} priority />
+          {/* the main catalogue opens on the film, over its own first frame (CON-369); categories keep their photo */}
+          {!cat && <CatFilm />}
         </span>
         <span className="cat-hero-scrim" aria-hidden="true" />
         <div className="wrap cat-hero-in">

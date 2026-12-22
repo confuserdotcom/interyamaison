@@ -903,6 +903,8 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .buy-links { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .buy-links .link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1rem; }
 .buy-links .link svg { width: 18px; height: 18px; }
+/* AR did not open (CON-386): the note takes the row's whole width, under the links */
+.buy-links .ar-failed { flex-basis: 100%; }
 /* the reply promise reads with the WhatsApp link above it, and holds its line before it fills in */
 .buy-reply { margin-top: -20px; min-height: 1lh; }
 
@@ -1215,7 +1217,7 @@ html[data-going] { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { html[data-going]::before { animation: none; transform: scaleX(0.5); } }
 
 /* ---- the catalogue's opening, behind ?opening= while the owner picks (CON-369) ---- */
-/* the pre-paint script marks <html data-opening>: the banner photo is never drawn, and the scrim
+/* the pre-paint script marks <html data-opening="wall">: the film's first frame is never drawn, and the scrim
    and title let pointers through to the wall's links */
 html[data-opening] .cat-hero-pic { visibility: hidden; }
 html[data-opening] .cat-hero-scrim, html[data-opening] .cat-hero-in { pointer-events: none; }
@@ -1241,7 +1243,10 @@ html[data-opening="wall"] .cat-hero-scrim { background: linear-gradient(180deg, 
 @media (prefers-reduced-motion: reduce) { .cat-wall-row { animation: none; } }
 @media (max-width: 760px) { .cat-wall-row[data-row="2"] { display: none; } }
 /* the film: poster first, video over the banner's place */
-.cat-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--cedar); }
+/* the film over its own first frame (the banner photo): it fades in only once it really plays */
+.cat-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.6s var(--ease); }
+.cat-film[data-playing] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .cat-film { transition: none; } }
 
 /* ---- favourites and recently seen, kept on the phone (CON-389) ---- */
 /* the heart sits over the card's photo, beside its link in the same cell */

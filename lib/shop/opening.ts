@@ -1,10 +1,12 @@
-// The catalogue's opening, behind a switch while the owner picks one on a phone (CON-369, owner's
-// decision 2026-12-20). Today's banner photo stays the default. `?opening=film` shows the
-// mirror-cylinder film (CON-368), `?opening=wall` a wall of real product photos drifting sideways.
+// The catalogue's opening (CON-368, CON-369). The owner approved the film on 2026-12-22: it is the
+// main catalogue's default, its first frame the page's main photo (lib/shop/arrival.ts, coverPhoto)
+// and the video played over it (components/shop/CatFilm.tsx). The categories keep their own photo,
+// which says which family the visitor is in. `?opening=wall`, a wall of real product photos drifting
+// sideways, stays behind the switch while the owner decides on it.
 //
 // The catalogue is a cached page (CON-356): the server never reads the address. A tiny script in the
-// page reads it before the first paint and marks <html data-opening>, so the banner photo is never
-// drawn and then swapped; the opening's own component draws the rest once the page is live.
+// page reads it before the first paint and marks <html data-opening="wall">, so the film's first
+// frame is never drawn and then swapped; the wall's own component draws it once the page is live.
 
 export const OPENINGS = ["film", "wall"] as const;
 export type Opening = (typeof OPENINGS)[number];
@@ -14,16 +16,10 @@ export function openingFrom(search: string): Opening | null {
   return (OPENINGS as readonly string[]).includes(v ?? "") ? (v as Opening) : null;
 }
 
-/** the film's files, in public/opening (Vercel's static files, never Supabase storage: CON-259) */
-export const FILM = {
-  wide: { video: "/opening/mirrors-16x9.mp4", poster: "/opening/mirrors-16x9.webp", w: 1920, h: 1080 },
-  tall: { video: "/opening/mirrors-4x5.mp4", poster: "/opening/mirrors-4x5.webp", w: 1080, h: 1350 },
-} as const;
-/** the phone's crop under this width, as the film's poster and video both follow */
-export const FILM_TALL = "(max-width: 760px)";
+/** the film, in public/opening (Vercel's static files, never Supabase storage: CON-259). One wide
+ *  film for every screen: the catalogue's banner is wider than tall on a phone too (about 1.4:1), so
+ *  the wide film fills it with little lost, and its first frame matches the video exactly. */
+export const FILM = { video: "/opening/mirrors-16x9.mp4", poster: "/opening/mirrors-16x9.webp", w: 1920, h: 1080 } as const;
 
-/**
- * Before the first paint: mark the opening, and for the film start its poster now, at high priority,
- * since the poster is the page's main picture. Plain ES5, inlined as is.
- */
-export const OPENING_SCRIPT = `(function(){var m=/[?&]opening=(film|wall)(&|$)/.exec(location.search);if(!m)return;var d=document.documentElement;d.setAttribute('data-opening',m[1]);if(m[1]!=='film')return;var l=document.createElement('link');l.rel='preload';l.as='image';l.setAttribute('fetchpriority','high');l.href=matchMedia('${FILM_TALL}').matches?'${FILM.tall.poster}':'${FILM.wide.poster}';document.head.appendChild(l)})()`;
+/** Before the first paint: mark the wall when asked for. Plain ES5, inlined as is. */
+export const OPENING_SCRIPT = `(function(){if(/[?&]opening=wall(&|$)/.test(location.search))document.documentElement.setAttribute('data-opening','wall')})()`;

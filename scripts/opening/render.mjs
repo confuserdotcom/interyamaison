@@ -1,7 +1,7 @@
 // Renders the catalogue's mirror-cylinder film (CON-368) and encodes it for the web.
 //   node scripts/opening/render.mjs [--frames 240] [--keep <frames dir>]
 // Needs Chrome (CHROME=…, as the browser tests) and ffmpeg (FFMPEG=… or on the PATH).
-// Writes public/opening/mirrors-16x9.{mp4,webp} and mirrors-4x5.{mp4,webp}: an 8 s loop at 30 fps,
+// Writes public/opening/mirrors-16x9.{mp4,webp} (one wide film for every screen, CON-369): an 8 s loop at 30 fps,
 // H.264 for every phone, and its first frame as the poster. The drum turns half a turn, which looks
 // the same as where it started, so the loop has no seam. Seeded: the same film every run.
 import { execFileSync } from "node:child_process";
@@ -21,7 +21,6 @@ const OUT = "public/opening";
 // the video is encoded smaller than the poster: the poster is sharp at once, the moving film needs less
 const LOOKS = [
   { name: "mirrors-16x9", w: 1920, h: 1080, tall: false, video: [1280, 720] },
-  { name: "mirrors-4x5", w: 1080, h: 1350, tall: true, video: [720, 900] },
 ];
 
 const work = KEEP ?? mkdtempSync(join(tmpdir(), "opening-"));
