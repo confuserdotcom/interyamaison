@@ -16,7 +16,7 @@ Catalogue pictures made on this laptop's GPU, for free. The laptop is a develope
 npm run imagegen:install
 ```
 
-This puts ComfyUI portable, the FLUX 3 Image Klein model files (the default, see below for its token) and the BiRefNet cutout model (MIT) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
+This puts ComfyUI portable, the FLUX 3 Image Klein model files (the default, see below for its token), the BiRefNet cutout model (MIT) and the Real-ESRGAN x4plus upscaler (BSD-3, 64 MB, for catalogue sizes) in `C:\ai` (a plain ASCII path: ComfyUI's Python breaks on the `Î` in the user folder). It checks every file against the SHA-256 that Hugging Face publishes. Run it again at any time: finished files are kept and broken downloads resume. Files already downloaded elsewhere can be taken over with `-- --from C:\ai\dl`.
 
 FLUX 3 Image Klein is gated, so install it once with a token. It is the default because it made 13 of 14 catalogue pictures usable on our first shoot, against 10 of 14 for Qwen (ADR 0034):
 1. On huggingface.co, sign in with your own account and open `black-forest-labs/flux-3-image-klein-comfy`. Read the FLUX Kommunity License, then "Agree". Commercial use of outputs is allowed while yearly revenue is under US$5M, as long as pictures are reviewed and marked as AI-made.
@@ -111,7 +111,7 @@ The shoot list is a JSON file kept on this laptop, never in the repo. Paths are 
 - **A room** is measured once on its photo. `widthCm` is how many centimetres of wall the photo's full width shows. Measure it on something of known size: a vanity is often 120 cm, a door leaf 80 cm. `hang` is where a piece's centre goes, as fractions of the photo (0.5, 0.3 = centred, a third from the top). Use rooms with a clear wall: real photos, the 3D room renders, or a room cleared first with `edit --prompt "Remove the mirror…"`.
 - **A shot** names the product and its size exactly as `catalogue/sizes.csv` has them (`size code` column), so a 60 cm mirror is 60 cm in every room. The batch checks every product, size, photo and room before the GPU starts.
 - `"lock": "edge"` keeps only the frame exact, for mirrors: the glass then reflects each room. The default, `"whole"`, keeps every pixel of the product. `"edge"` sets the frame's width as a share of the product's width (default 0.025, right for our LED mirrors' glass edge). Match the real frame: Sable's thin brass frame needs about 0.012. Too wide a band takes in a strip of glass, and the model draws a second frame inside the real one.
-- `"cut"` says how the product is cut out: `"auto"` (the background remover), `"outline"` (the remover, filled to the product's outline: organic mirrors, whose glass the remover sees through), `"ellipse"`, `"capsule"`, `"rect"` for a photo cropped tightly to a product of that shape, or `"frame"` for an organic mirror with a brass or gold frame on a plain wall (its outline is traced along the frame; no GPU). Use a shape for every round, capsule or rectangular piece. The batch warns when a cutout covers under 10 % of its photo: look at it before trusting any picture made from it.
+- `"cut"` says how the product is cut out: `"auto"` (the background remover), `"outline"` (the remover, filled to the product's outline: organic mirrors, whose glass the remover sees through), `"ellipse"`, `"capsule"`, `"rect"` for a photo cropped tightly to a product of that shape, `"frame"` for an organic mirror with a brass or gold frame on a plain wall (its outline is traced along the frame; no GPU), `"glow"` for a backlit mirror (traced where the dark glass meets the LED halo) or `"fill"` for a bare-edged mirror on a plain wall, wavy ones too (the wall is flooded in up to the edge). Crop `"glow"` and `"fill"` photos with some wall on every side. `"draft": true` shoots a piece not yet in `catalogue/sizes.csv`, its `"size"` then plain `"<w>x<h>"` in cm: for looking at only, never imported. Use a shape for every round, capsule or rectangular piece. The batch warns when a cutout covers under 10 % of its photo: look at it before trusting any picture made from it.
 - **Mirrors, measured on our first shoot:** LED mirrors (Lune, Capsule) work with `"lock": "edge"`, and the glass then reflects each room. A thin-framed mirror (Sable) does not: the models draw a second frame inside the real one. Lock it whole (`"cut": "frame"`, `"lock": "whole"`), which keeps the real reflection from its photo. Until 21 December 2026 it was cut with `"outline"`, which joined the remover's gaps with straight lines: every Sable picture before then has its bottom-right corner cut off. Remake them.
 - The batch is **local only**: it never calls a cloud provider, whatever `.env.local` says.
 
@@ -135,6 +135,37 @@ In ComfyUI: the workflow **Interya - Place on an angled wall** (Workflows, on th
 Measured on 21 December 2026, two FLUX rooms at about 45°, four products, four versions each: 10 of 16 ready (peony 4, Sable 3, Medina 3). The fourth, the round LED mirror, landed in `check/` 4 times out of 4 yet looked right by eye: its locked frame is a thin ring, and bent, a small difference along it reads as drift. Look at those rather than throwing them away. The ComfyUI workflow and the batch give the same product, within 1 of 255.
 
 The width is worked out from the height through the camera's field of view (65°: a phone's main camera and most renders). The limit: a flat photo has no side. Beyond about 35° a mirror's edge thickness is missing; those shots need a product photo taken at that angle.
+
+## A whole catalogue: every mirror, every look
+
+How the mirrors in `public/photos` were shot (CON-408). There is one photo per mirror, taken in a bathroom, and the shoot gives each one the shots `lib/ai/shotPlan.ts` asks for, at the sizes and in the looks the catalogue sells.
+
+1. **Cut out each mirror from its photo**, cropped with some wall on every side. BiRefNet cannot see a mirror (it cut 2 to 5 % of Galet and Ambre), so the outline is traced:
+   - `--shape glow` for a backlit mirror: the step from dark glass up into the LED halo.
+   - `--shape fill` for a bare edge on a plain wall: the wall is flooded in up to the line. This works for wavy mirrors too; rays could not follow Vague's troughs.
+   - `--shape frame` for brass.
+
+   Look at every cutout on a coloured background before going on.
+2. **The other finishes of a frame**: `npm run imagegen -- refinish --in sable-brass.png --colour "#2b2420" --out sable-black.png` repaints the frame's own pixels in the swatch from `catalogue/choices.csv`, keeping their light and shade. Then use the file in a shoot list with `"cut": "none"`.
+3. **Rooms**:
+   - The studio wall and the 16:9 rooms are FLUX `edit`s of the rooms we have: the same room "photographed wider" or "at night".
+   - An evening room makes an LED read as switched on. An edit at the same aspect keeps the geometry, so a wall measured on the day photo still holds.
+   - A measure on a 16:9 room comes from something of known size in it: a basin is about 45 cm, a sofa 200 cm.
+4. **One shoot list per look** (the batch names files by product, size and room):
+   - packshot (the studio wall) and angle at 4:5;
+   - one room per size at 16:9.
+
+   Pieces not in the catalogue yet are `"draft": true`. Run them one after the other.
+
+   Keep the whole mirror for every piece: `"lock": "whole"`. Its glass then keeps the reflection it had in its photo, as Sable's does. With `"edge"`, FLUX repainted the glass of every frameless LED mirror as the wall behind it: Lune, Capsule, Galet, Nuage and Ambre came out as empty glowing rings (22 December 2026). Hang a piece above a basin at least 30 cm over its rim, or it covers the taps.
+5. **`npm run imagegen:deliver -- <out folder> --to <batch folder> --with-check`**:
+   - Takes the best version of each shot, upscales it four times and crops it to the catalogue size (2000 × 2500, or 2400 × 1350 for 16:9).
+   - Cuts the close-up (`macro`) from the upscaled packshot.
+   - Writes `batch.json` (`docs/catalogue/RENDERS.md`).
+
+   Then `node scripts/catalogue/import-batch.mjs <batch folder>` checks it against the products. `--upload` needs the database keys and the owner's yes, and CON-405 must be live first.
+
+The scripts for the December shoot are kept on the laptop: `C:\ai\shoots\catalogue\make.mjs` writes the shoot lists and `run-all.sh` runs them.
 
 ## Settings (environment, or `.env.local`)
 

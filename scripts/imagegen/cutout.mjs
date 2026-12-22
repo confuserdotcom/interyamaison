@@ -144,7 +144,7 @@ export function convexHull(points) {
 }
 
 /** shapes a product can be cut to without a background remover: exact for a tight crop */
-export const SHAPES = ["rect", "ellipse", "capsule", "frame"];
+export const SHAPES = ["rect", "ellipse", "capsule", "frame", "glow", "fill"];
 
 /**
  * A mask from a known shape filling the photo: crop the photo tightly to the product first.
@@ -171,7 +171,8 @@ export async function shapeMask(width, height, shape) {
 export async function cutoutBy(photo, o) {
   const upright = await sharp(photo.bytes).rotate().removeAlpha().png().toBuffer();
   const { width, height } = await sharp(upright).metadata();
-  const mask = o.mask ? o.mask.bytes : o.shape === "frame" ? await frameMask(upright) : await shapeMask(width, height, o.shape);
+  const traced = { frame: frameMask, glow: glowMask, fill: fillMask }[o.shape ?? ""];
+  const mask = o.mask ? o.mask.bytes : traced ? await traced(upright) : await shapeMask(width, height, o.shape);
   return applyMask(upright, mask, o.margin ?? 24);
 }
 
@@ -204,9 +205,32 @@ export async function frameMask(photo, { warm = 42, rays = 720, smooth = 7 } = {
       if (brass(x, y)) r[k] = d;
     }
   }
-  // a ray that met no brass (glare on the frame): the outline between its nearest neighbours
-  const found = [...r.keys()].filter((k) => r[k] > 0);
-  if (found.length < rays / 2) throw new GenError("cutout", "the frame was found in under half the directions: give a hand-made --mask");
+  const found = r.filter((d) => d > 0).length;
+  if (found < rays / 2) throw new GenError("cutout", "the frame was found in under half the directions: give a hand-made --mask");
+  return rayOutline(w, h, cx, cy, r, smooth);
+}
+
+
+/**
+ * The mask inside an outline found along rays from (cx, cy): r[k] is the distance found on ray
+ * k of r.length (0: nothing found), filled from its neighbours, then smoothed.
+ * @param {Float64Array} r
+ */
+function rayOutline(w, h, cx, cy, r, smooth, { reject = 0 } = {}) {
+  const rays = r.length;
+  // reject: a ray further than this fraction from the outline around it (the median of the
+  // 61 rays around) found something else, a light in the glass or a plant before the edge,
+  // and is filled from its neighbours like a ray that found nothing
+  if (reject) {
+    const wide = Float64Array.from(r, (_, k) => {
+      const near = [];
+      for (let j = -30; j <= 30; j++) { const v = r[(k + j + rays) % rays]; if (v > 0) near.push(v); }
+      near.sort((p, q) => p - q);
+      return near.length ? near[near.length >> 1] : 0;
+    });
+    for (let k = 0; k < rays; k++) if (r[k] > 0 && Math.abs(r[k] - wide[k]) > reject * wide[k]) r[k] = 0;
+  }
+  // a ray that found nothing (glare on a frame, a light reflected at the edge): the outline between its nearest neighbours
   for (let k = 0; k < rays; k++) {
     if (r[k] > 0) continue;
     let a = k, b = k;
@@ -234,4 +258,99 @@ export async function frameMask(photo, { warm = 42, rays = 720, smooth = 7 } = {
   }
   const svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#000"/><polygon points="${outline.join(" ")}" fill="#fff"/></svg>`;
   return sharp(Buffer.from(svg)).blur(0.6).png().toBuffer();
+}
+
+/** luminance of an RGB picture, lightly blurred (a JPEG's speckle is not an edge) */
+async function lightOf(photo) {
+  const { data, info } = await sharp(photo).removeAlpha().greyscale().blur(1.2).raw().toBuffer({ resolveWithObject: true });
+  return { L: data, w: info.width, h: info.height };
+}
+
+/**
+ * A backlit mirror without a frame (an LED strip behind the glass): its edge is where the dark
+ * glass meets the bright halo on the wall, the outermost strong dark-to-bright step on each
+ * ray from the centre of the crop. Further out the halo only fades, so nothing outside the edge
+ * steps up as much. Crop the photo tightly around the halo's inner edge first.
+ * @param {Buffer} photo  upright RGB
+ * @returns {Promise<Buffer>} a mask picture, white = product
+ */
+export async function glowMask(photo, { rays = 720, smooth = 7, step = 3 } = {}) {
+  const { L, w, h } = await lightOf(photo);
+  const cx = w / 2, cy = h / 2;
+  const r = new Float64Array(rays);
+  for (let k = 0; k < rays; k++) {
+    const a = (k / rays) * 2 * Math.PI, dx = Math.cos(a), dy = Math.sin(a);
+    const line = [];
+    for (let d = 0; ; d++) {
+      const x = Math.round(cx + dx * d), y = Math.round(cy + dy * d);
+      if (x < 0 || y < 0 || x >= w || y >= h) break;
+      line.push(L[y * w + x]);
+    }
+    // the edge is the step up that leads into the halo: the brightest stretch of the ray,
+    // staying bright for a few pixels. A bright reflection in the glass (a window, a lamp)
+    // steps up too, but falls again or never reaches the halo's light.
+    let top = 0;
+    for (const v of line) top = Math.max(top, v);
+    let best = 0;
+    for (let d = step; d + step + 8 < line.length; d++) {
+      const up = line[d + step] - line[d - step];
+      if (up < 12 || up <= best) continue;
+      let low = 255;
+      for (let j = d + step; j <= d + step + 8; j++) low = Math.min(low, line[j]);
+      if (low >= top * 0.92) { best = up; r[k] = d; }
+    }
+  }
+  const found = r.filter((d) => d > 0).length;
+  if (found < rays / 2) throw new GenError("cutout", "no glowing edge found in half the directions: this cut is for backlit mirrors, cropped around the glow");
+  return rayOutline(w, h, cx, cy, r, smooth, { reject: 0.06 });
+}
+
+/**
+ * A mirror whose edge is a thin line against a plain wall (a bare polished edge, a fine metal
+ * frame), even a deeply wavy one: the wall is flooded in from the crop's border, a step at a
+ * time, and stops at the line (a step larger than `tol` per channel). Each row is then one
+ * span from its first to its last pixel the flood did not reach, so a reflection of the same
+ * wall inside the glass, which the flood may enter through a gap, stays in. Rays from the
+ * centre cannot follow deep waves on a tall mirror: they kept wall in every trough.
+ * Crop the photo tightly, with a little plain wall on every side.
+ * @param {Buffer} photo  upright RGB
+ * @returns {Promise<Buffer>} a mask picture, white = product
+ */
+export async function fillMask(photo, { tol = 4, rows = 4 } = {}) {
+  const { data, info } = await sharp(photo).removeAlpha().blur(0.7).raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const wall = new Uint8Array(w * h);
+  const todo = [];
+  for (let x = 0; x < w; x++) todo.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) todo.push(y * w, y * w + w - 1);
+  for (const i of todo) wall[i] = 1;
+  while (todo.length) {
+    const i = /** @type {number} */ (todo.pop()), x = i % w, y = (i / w) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+      const j = Y * w + X;
+      if (wall[j]) continue;
+      const near = Math.abs(data[j * 3] - data[i * 3]) + Math.abs(data[j * 3 + 1] - data[i * 3 + 1]) + Math.abs(data[j * 3 + 2] - data[i * 3 + 2]);
+      if (near < tol * 3) { wall[j] = 1; todo.push(j); }
+    }
+  }
+  // each row's span, its ends a median over neighbouring rows (a twig or a speck is not the edge)
+  const L = new Float64Array(h).fill(-1), R = new Float64Array(h).fill(-1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!wall[y * w + x]) { if (L[y] < 0) L[y] = x; R[y] = x; }
+  const med = (a, k) => {
+    const v = [];
+    for (let j = -rows; j <= rows; j++) { const t = a[Math.min(h - 1, Math.max(0, k + j))]; if (t >= 0) v.push(t); }
+    v.sort((p, q) => p - q);
+    return v.length ? v[v.length >> 1] : -1;
+  };
+  const mask = Buffer.alloc(w * h);
+  let n = 0;
+  for (let y = 0; y < h; y++) {
+    const l = med(L, y), r = med(R, y);
+    if (l < 0 || r - l < w * 0.1) continue; // a speck of a row, not the mirror
+    for (let x = Math.ceil(l); x <= r; x++) { mask[y * w + x] = 255; n++; }
+  }
+  if (n < w * h * 0.2) throw new GenError("cutout", "the wall flooded into the mirror: crop it with plain wall all round, or give a hand-made --mask");
+  return sharp(mask, { raw: { width: w, height: h, channels: 1 } }).blur(0.6).png().toBuffer();
 }
