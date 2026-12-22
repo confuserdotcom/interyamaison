@@ -1,26 +1,21 @@
 "use client";
 import Link from "next/link";
-import { useRef, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Pic } from "@/components/site/Pic";
-import { FILM, FILM_TALL, type Opening, openingFrom } from "@/lib/shop/opening";
+import { openingFrom } from "@/lib/shop/opening";
 import type { Locale } from "@/lib/site";
-import { useQuietVideo } from "./useQuietVideo";
 
 export type WallTile = { slug: string; name: string; href: string; src: string; w: number; h: number; bg?: string };
 
 const noop = () => () => {};
-// the opening asked for in the address; null on the server and for today's banner
-const useOpening = () => useSyncExternalStore<Opening | null>(noop, () => openingFrom(location.search), () => null);
-
 /**
- * The catalogue's opening while the owner picks one (CON-369): drawn over the banner's place, under
- * its scrim and title. The pre-paint script (lib/shop/opening.ts) already hid the banner photo.
+ * The wall of product photos, behind `?opening=wall` while the owner decides on it (CON-369): drawn
+ * over the film's place, under its scrim and title. The pre-paint script (lib/shop/opening.ts)
+ * already hid the film's first frame.
  */
 export function CatOpening({ tiles, lang }: { tiles: WallTile[]; lang: Locale }) {
-  const opening = useOpening();
-  if (opening === "wall") return <Wall tiles={tiles} lang={lang} />;
-  if (opening === "film") return <Film />;
-  return null;
+  const wall = useSyncExternalStore(noop, () => openingFrom(location.search) === "wall", () => false);
+  return wall ? <Wall tiles={tiles} lang={lang} /> : null;
 }
 
 /**
@@ -47,22 +42,5 @@ function Wall({ tiles, lang }: { tiles: WallTile[]; lang: Locale }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/**
- * The mirror-cylinder film (CON-368). The poster is a complete opening on its own and the page's main
- * picture (preloaded before the first paint); the video follows the rules in useQuietVideo.
- */
-function Film() {
-  const ref = useRef<HTMLVideoElement>(null);
-  const tall = useSyncExternalStore(noop, () => matchMedia(FILM_TALL).matches, () => false);
-  const f = tall ? FILM.tall : FILM.wide;
-  useQuietVideo(ref, f.video);
-  return (
-    <video
-      ref={ref} key={f.video} className="cat-film" data-film poster={f.poster} width={f.w} height={f.h}
-      muted playsInline loop preload="none" aria-hidden="true" disablePictureInPicture
-    />
   );
 }
