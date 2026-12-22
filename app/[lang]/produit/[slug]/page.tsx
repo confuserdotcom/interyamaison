@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AtelierClips } from "@/components/shop/AtelierClips";
 import { BuyBox } from "@/components/shop/BuyBox";
 import { CardPrice } from "@/components/shop/CardPrice";
 import { Gallery } from "@/components/shop/Gallery";
@@ -106,10 +107,11 @@ export default async function Page({ params }: Props) {
             <FavHeart slug={p.slug} name={p.name} lang={lang} big />
           </header>
           <SeenMark p={{ slug: p.slug, name: p.name, src: p.images[0].src, w: p.images[0].w, h: p.images[0].h }} />
-          <BuyBox p={p} lang={lang} whatsapp={wa} rates={settings.rates} large={settings.large} />
+          <BuyBox p={p} lang={lang} whatsapp={wa} hours={b.openingHours} rates={settings.rates} large={settings.large} />
           {p.madeToOrder && <NextSlotNote slot={settings.slot} lang={lang} />}
         </div>
       </div>
+      <AtelierClips category={p.category} lang={lang} />
 
       {room && (
         <section className="pdp-room" aria-label={t.product.atHome}>

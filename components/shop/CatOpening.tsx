@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { Pic } from "@/components/site/Pic";
-import { slowNetwork } from "@/lib/roomSet";
 import { FILM, FILM_TALL, type Opening, openingFrom } from "@/lib/shop/opening";
 import type { Locale } from "@/lib/site";
+import { useQuietVideo } from "./useQuietVideo";
 
 export type WallTile = { slug: string; name: string; href: string; src: string; w: number; h: number; bg?: string };
 
@@ -52,39 +52,13 @@ function Wall({ tiles, lang }: { tiles: WallTile[]; lang: Locale }) {
 
 /**
  * The mirror-cylinder film (CON-368). The poster is a complete opening on its own and the page's main
- * picture (preloaded before the first paint). The video is asked for only after the page has loaded,
- * on screen, and never under reduced motion, Save-Data or a slow connection. It pauses off screen and
- * when the tab is hidden; a refused play() (power saving, Low Power Mode) leaves the poster.
+ * picture (preloaded before the first paint); the video follows the rules in useQuietVideo.
  */
 function Film() {
   const ref = useRef<HTMLVideoElement>(null);
   const tall = useSyncExternalStore(noop, () => matchMedia(FILM_TALL).matches, () => false);
   const f = tall ? FILM.tall : FILM.wide;
-  useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || slowNetwork(net)) return;
-    let seen = false, started = false;
-    const play = () => { if (seen && !document.hidden) v.play().catch(() => { /* power saving refused it: the poster stays */ }); };
-    const start = () => {
-      if (started) return;
-      started = true;
-      v.src = f.video;
-      play();
-    };
-    const io = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting;
-      if (!seen) { v.pause(); return; }
-      // after the page has loaded, so the film never competes with the catalogue's photos
-      if (document.readyState === "complete") start(); else addEventListener("load", start, { once: true });
-      if (started) play();
-    });
-    io.observe(v);
-    const onHide = () => (document.hidden ? v.pause() : play());
-    document.addEventListener("visibilitychange", onHide);
-    return () => { io.disconnect(); document.removeEventListener("visibilitychange", onHide); removeEventListener("load", start); };
-  }, [f.video]);
+  useQuietVideo(ref, f.video);
   return (
     <video
       ref={ref} key={f.video} className="cat-film" data-film poster={f.poster} width={f.w} height={f.h}
