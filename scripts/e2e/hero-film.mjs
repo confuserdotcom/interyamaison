@@ -11,7 +11,7 @@ import { checker, open, sleep } from "./browser.mjs";
 
 const [base, W = "1440", H = "900", lang = "fr"] = process.argv.slice(2);
 const tag = `${W}px ${lang}`;
-const shape = +W >= +H ? "film-16x9" : "film-9x16";
+const shape = +W >= +H ? "16x9" : "9x16";
 const { check, done } = checker();
 
 async function page({ reduce = false, saveData = false, slowStart = false } = {}) {
