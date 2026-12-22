@@ -121,9 +121,11 @@ await screen(m, "settings");
 check(await m.ev("[...document.querySelectorAll('[data-options] label, form:has([data-shop-save]) label:has(input[type=checkbox])')].every((l) => { const i = l.querySelector('input').getBoundingClientRect(), r = l.getBoundingClientRect(); return r.height <= 48 && i.top >= r.top && i.bottom <= r.bottom; })"), `${tag} settings: each checkbox is on one line with its words`);
 // the label names its field (screen readers, and a tap on the label focuses it)
 check(await m.ev("[...document.querySelectorAll('form:has([data-shop-save]) input:not([type=hidden]):not([type=checkbox]), form:has([data-shop-save]) textarea')].every((e) => e.labels?.length || e.getAttribute('aria-labelledby'))"), `${tag} settings: every field has a label`);
-// the save button stays on screen at the top and at the bottom of the page
+// the save button stays on screen from the first card of its form to the last. The form of the next free
+// slot comes before it (CON-388), so on a phone this form starts below the first screen
 const inView = "(() => { const r = document.querySelector('[data-shop-save]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()";
-check(await m.ev(inView), `${tag} settings: Enregistrer is in view at the top`);
+await m.ev("scrollTo(0, document.querySelector('form:has([data-shop-save])').getBoundingClientRect().top + scrollY - innerHeight / 2)");
+check(await m.ev(inView), `${tag} settings: Enregistrer is in view as soon as its form is`);
 await m.ev("scrollTo(0, document.body.scrollHeight / 2)");
 check(await m.ev(inView), `${tag} settings: Enregistrer is in view half-way down`);
 const tabbar = await m.ev("innerHeight - (parseFloat(getComputedStyle(document.querySelector('.adm') ?? document.body).getPropertyValue('--adm-tabbar-h')) || 0)");
