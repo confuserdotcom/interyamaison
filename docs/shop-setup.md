@@ -30,7 +30,7 @@ Other things the site does:
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Orders, requests, editable catalogue, settings, uploads | Orders are not stored. The customer is asked to send the order on WhatsApp, and the email still goes out if Resend is set. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email to the owner for every order and request | No email |
-| `ANTHROPIC_API_KEY` (optional `ANTHROPIC_MODEL`, default `claude-opus-5-5`) | Advisor, photo reading, studio plan, reply drafts. `OPENAI_API_KEY` or `GEMINI_API_KEY` also work for everything but the advisor. See [ai.md](ai.md). | The advisor says "WhatsApp us". A photo becomes a quote request. The studio uses the standard prompts. |
+| `ANTHROPIC_API_KEY` (optional `ANTHROPIC_MODEL`, default `claude-opus-5-6`) | Advisor, photo reading, studio plan, reply drafts. `OPENAI_API_KEY` or `GEMINI_API_KEY` also work for everything but the advisor. See [ai.md](ai.md). | The advisor says "WhatsApp us". A photo becomes a quote request. The studio uses the standard prompts. |
 | `GEMINI_API_KEY`, or `HIGGSFIELD_API_KEY_ID` + `HIGGSFIELD_API_KEY_SECRET`, or `OPENAI_API_KEY` | Generating catalogue pictures in the photo studio. Provider choice, models and the owner's buying steps: [ai.md](ai.md). | The studio shows prompts to copy instead |
 | `CMI_CLIENT_ID`, `CMI_STORE_KEY`, `CMI_GATEWAY_URL` (CMI gateway, https://…cmi.co.ma/…; shop callback: `/api/cmi/boutique`) | Online card payment | "Card" stays available, and the team sends a payment link on WhatsApp |
 

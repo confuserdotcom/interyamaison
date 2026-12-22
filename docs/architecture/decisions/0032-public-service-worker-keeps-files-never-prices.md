@@ -1,6 +1,6 @@
 # 0032. A service worker for the public site keeps code and photos, never a page or a price
 
-- Status: Accepted (the worker itself ships in a later PR of CON-381)
+- Status: Accepted. The worker shipped 2026-12-22 (CON-381), switched off in production until CON-377's field baseline is done (see "Amendment" below)
 - Date: 2026-12-21
 - Decided by: the owner (approved 2026-12-20, "correct prices come before speed"), on the plan "premium, fast, real" (Speed floor)
 - Linear: CON-381
@@ -42,7 +42,7 @@ Option 3.
 
 **Updates.** The worker is served by a route, `/sw.js`, that writes the deployment's commit (`VERCEL_GIT_COMMIT_SHA`) into the script, with `Cache-Control: no-cache` and `updateViaCache: "none"` (Next's PWA guide). So every deploy is a new worker. On activation it keeps the code caches of the current and the previous deploy (an open tab from before the deploy may still need an old chunk) and deletes older ones. The photo cache is shared across deploys and capped at 150 entries, the oldest dropped first.
 
-**Off switch.** With `PUBLIC_SW_OFF=1` in Vercel and a redeploy, `/sw.js` becomes a worker that deletes every cache it made and unregisters itself. The layout stops registering it, and calls `unregister()` for visitors who already have it. A visitor is clean after their next visit. No code change is needed.
+**Off switch.** ~~With `PUBLIC_SW_OFF=1` in Vercel and a redeploy~~ (replaced, see "Amendment"): `/sw.js` becomes a worker that deletes every cache it made and unregisters itself. The layout stops registering it, and calls `unregister()` for visitors who already have it. A visitor is clean after their next visit. No code change is needed.
 
 ## Proof required before the worker ships (CON-381 "Done when")
 
@@ -57,3 +57,26 @@ Option 3.
 - A new kind of file the site should keep must be added to the allowlist on purpose, with a reason. A wide rule (`/*`) is not allowed.
 - One more moving part in production. The off switch is the recovery path, and `docs/runbooks/load.md` "First 10 minutes" will name it when the worker ships.
 - The shipped photos in `public/` may show a day-old version for one visit after a swap. Renaming the file avoids even that.
+
+## Amendment, 2026-12-22 (CON-381): off unless switched on
+
+The worker ships **switched off**. CON-377 is collecting two weeks of real visitors' speed, and a worker that changes repeat visits in the middle of it would spoil that baseline.
+
+- It runs only when `NEXT_PUBLIC_SW_ENABLED` is exactly `1` at build time (Vercel, then a redeploy). Any other value, or none, is "off". This replaces `PUBLIC_SW_OFF`: the safe state is the default, and a typo means off.
+- Off is the kill switch. `/sw.js` then serves the off worker (it deletes every `interya-sw-*` cache and unregisters itself), and the public layout (`components/PublicWorker.tsx`) unregisters a `/sw.js` registration and deletes those caches on the next page. `admin-sw.js` is never touched.
+- The worker registers only in a production build, after the page's `load` event, so it never competes with the first photo.
+- Turning it on is CON-419: after CON-377's baseline, set `NEXT_PUBLIC_SW_ENABLED=1` in Vercel production and redeploy, with the off switch proven on a preview first.
+
+Built as decided above, with these details:
+- The allowlist lives in one function, `swKind` in `lib/sw/worker.ts`, which the script embeds, and its unit test runs the script itself. `/_next/static/*` is kept only with no query, or Vercel's `?dpl=`. Product photos are kept only under a hashed name (`<shot>-<12 hex>.jpg|png|webp` in the public `products` bucket, any `*.supabase.co` project); the older unhashed names can be overwritten in place, so they pass through.
+- Shipped photos (`/photos`, `/catalog`, `/brand`) are answered from the copy at once, and fetched again in the background only once that copy is a day old, instead of on every view. A second visit soon after the first then uses no network for them.
+- Code caches keep at most 400 files and the photo cache 150; the oldest go first. Only a `200` answer from the site itself is kept (never a 402 from the optimizer, never `no-store`). A `Range` request passes through.
+- The version is the commit plus the build time, written into the script at build (`app/sw.js/route.ts`, prerendered), and `/sw.js` is served with `no-cache, no-store, must-revalidate`.
+
+Proof (`scripts/e2e/service-worker.mjs`, by hand: it needs a build with the worker on and the local database):
+- a second visit draws code and photos from the worker and no page or page data;
+- after the admin raises a price, a returning visitor with the worker sees it on the product, the catalogue, the cart and the checkout, and the order is stored at it;
+- after the admin signs out in that browser, the caches hold only code and photos;
+- the off switch, as one visitor across a build with the worker on and one without.
+
+The second check from "Proof required" (the admin changes a price while the client keeps the product page open) found a real problem that has nothing to do with the worker: Next's client cache shows the old price in the cart and the checkout for up to 5 minutes, while the order is stored at the new one. It is CON-418, and the script's `router-cache` mode is its test.

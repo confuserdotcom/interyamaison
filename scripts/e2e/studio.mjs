@@ -194,6 +194,8 @@ const top = r.y - (await b.ev("scrollY"));
 const mx = r.x + r.w * 0.5, my = top + r.h * (w < 600 ? 0.25 : 0.42);
 const before = await query();
 const mouse = (type, x, y, buttons = 1) => b.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
+// a tap picks the mirror up, and only then does a drag move it (CON-421)
+await mouse("mousePressed", mx, my); await mouse("mouseReleased", mx, my, 0); await sleep(500);
 await mouse("mousePressed", mx, my);
 for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", mx + i * 8, my); await sleep(30); }
 await mouse("mouseReleased", mx + 96, my, 0);
@@ -228,6 +230,7 @@ check(turned > 3, `turning the room changes the view (${turned.toFixed(1)} grey 
   const pt = pr.y - (await b.ev("scrollY"));
   const px = pr.x + pr.w * 0.5, py = pt + pr.h * 0.42;
   const p0 = await query();
+  await mouse("mousePressed", px, py); await mouse("mouseReleased", px, py, 0); await sleep(500);
   await mouse("mousePressed", px, py);
   for (let i = 1; i <= 12; i++) { await mouse("mouseMoved", px + i * 8, py); await sleep(30); }
   await mouse("mouseReleased", px + 96, py, 0);
@@ -665,7 +668,12 @@ check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${di
 const settled = await b.still({ max: 60000 });
 console.log(`(the tapped mirror came to rest after ${(settled / 1000).toFixed(1)} s)`);
 // the button sits on the view, which is always on screen: no scrolling to reach it
+const drawnBefore = await b.ev("window.__studioDrawn?.last ?? 0");
 check(await clickEl(backBtn, false), "the back button can be clicked");
+// the view has been still for a while (the swing died out), so `still` alone can return before the
+// flight back has drawn its first frame: where a frame takes a second (software drawing on the CI
+// runner) the picture was then taken mid-flight, 11 from the start instead of under 1 (CON-140)
+for (let t = 0; t < 10000 && (await b.ev("window.__studioDrawn?.last ?? 0")) <= drawnBefore; t += 100) await sleep(100);
 await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home = await shot("closeup-home");
@@ -680,6 +688,8 @@ check(await clickEl(tabBtn("Position")), "the Position tab opens with the mouse"
 await b.still();
 // compare the same part of the view: the tab click scrolled the page, and a sticky view scrolled
 // under the header shows less of its top, which reads as a camera that moved (as before "back" above)
+// the position step picks the mirror up (CON-421): put it down, or its outline is part of the picture
+await b.ev("document.querySelector('[data-move-done]')?.click()"); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
@@ -718,7 +728,9 @@ if (w < 900) {
   const s0 = await size();
   check(s0.s === "half" && s0.p > 300, `the panel opens as a half-height sheet (${s0.p} px)`);
   const hb = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0); await sleep(700);
+  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0);
+  // the sheet animates open: on the CI runner a fixed 700 ms read it before it had grown (386 px, CON-140)
+  await b.wait(`document.querySelector('.studio')?.dataset.sheet === 'full' && document.querySelector('.studio-panel').getBoundingClientRect().height > ${s0.p + 200}`, 10000);
   const s1 = await size();
   check(s1.s === "full" && s1.p > s0.p + 200, `a tap on the bar opens the sheet to full height (${s1.p} px)`);
   const hb2 = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);

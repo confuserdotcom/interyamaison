@@ -14,20 +14,20 @@
 .hero { position: sticky; top: 0; z-index: 0; display: flex; align-items: flex-end; min-height: 100svh; overflow: hidden; color: var(--tadelakt); background: var(--cedar); }
 .hero-media { position: absolute; inset: 0; }
 .hero-media .pic { position: absolute; inset: 0; aspect-ratio: auto; background: var(--cedar); }
-.hero-media img { object-position: 72% 50%; }
-.hero-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--cedar) 86%, transparent) 0%, color-mix(in srgb, var(--cedar) 70%, transparent) 34%, color-mix(in srgb, var(--cedar) 25%, transparent) 58%, color-mix(in srgb, var(--cedar) 0%, transparent) 72%), linear-gradient(0deg, color-mix(in srgb, var(--cedar) 55%, transparent), transparent 40%); }
+/* the film and its first frame under it: the same crop, or the picture jumps when the film starts */
+.hero-media img, .hero-film { object-position: 72% 50%; }
+.hero-scrim { position: absolute; inset: 0; }
+/* about 2 s of the film are full sunlight (lib/heroFilm.ts, sun): a second shade eases in for them
+   only, so the words and the menu hold there and the rest of the film keeps its light.
+   scripts/e2e/hero-film.mjs measures every word */
+.hero-scrim::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s linear; }
+.hero-film[data-sun] ~ .hero-scrim::after { opacity: 1; }
 /* the film over its first frame (CON-412): it fades in once it plays, so a slow start is never a black box */
 .hero-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--dur-1) linear; }
 .hero-film[data-live] { opacity: 1; }
 /* left of the assistant's button, which holds the corner */
 .hero-film-toggle { position: absolute; right: calc(var(--gutter) + 52px); bottom: 24px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--cedar) 75%, transparent); color: var(--tadelakt); cursor: pointer; }
 .hero-film-toggle svg { width: 18px; height: 18px; }
-/* the light on the photo of upright screens: a lamp bloom and a neon tube that flickers on, masked to the right 40% */
-.hero-glow { position: absolute; inset: 0 0 0 60%; mix-blend-mode: screen; pointer-events: none;
-  background: radial-gradient(40% 34% at 50% 46%, color-mix(in srgb, var(--glow) 42%, transparent), color-mix(in srgb, var(--glow) 12%, transparent) 55%, transparent 75%);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
-html.js .hero-glow { animation: hero-flicker 1.1s steps(1, end) 0.3s both; }
-@keyframes hero-flicker { 0% { opacity: 0; } 12% { opacity: 0.8; } 18% { opacity: 0.1; } 30% { opacity: 1; } 36% { opacity: 0.35; } 48%, 100% { opacity: 1; } }
 .hero-in { position: relative; z-index: 1; width: 100%; padding-block: 128px clamp(40px, 6vw, 88px); }
 .hero-h { margin: 0; color: var(--tadelakt); letter-spacing: -0.015em; font-size: clamp(2.75rem, 8vw, 6.5rem); line-height: 0.98; }
 .hero-step { padding-left: calc(var(--step) * clamp(0px, 7vw, 120px)); }
@@ -44,35 +44,47 @@ html.js .hero-glow { animation: hero-flicker 1.1s steps(1, end) 0.3s both; }
 html.js .hero-foot { animation: hero-rise 0.7s var(--ease-out-expo) 0.4s both; }
 @keyframes hero-rise { from { opacity: 0; transform: translateY(14px); } }
 @media (orientation: landscape) {
-  /* the film has its own light, and moves: the photo's glow would sit on nothing */
-  .hero-glow { display: none; }
-  .hero-film { object-position: 72% 50%; }
-  /* and a band at the top for the menu, which the photo of upright screens does not need */
+  /* the words on the left, and a band at the top for the menu */
   .hero-scrim { background:
     linear-gradient(180deg, color-mix(in srgb, var(--cedar) 68%, transparent), transparent 150px),
     linear-gradient(90deg, color-mix(in srgb, var(--cedar) 84%, transparent) 0%, color-mix(in srgb, var(--cedar) 72%, transparent) 38%, color-mix(in srgb, var(--cedar) 50%, transparent) var(--hold, 65%), transparent calc(var(--hold, 65%) + 18%)),
     linear-gradient(0deg, color-mix(in srgb, var(--cedar) 50%, transparent), transparent 40%); }
   @media (max-width: 1299px) { .hero-scrim { --hold: 74%; } } /* the headline reaches further across */
-  /* about 2 s of the film are full sunlight (lib/heroFilm.ts, sun): a second shade eases in for them
-     only, so the words and the menu hold there and the rest of the film keeps its light.
-     scripts/e2e/hero-film.mjs measures every word */
-  .hero-scrim::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s linear; background:
+  /* a small phone on its side: the words cover the whole screen, so does the shade */
+  @media (max-width: 699px) { .hero-scrim { background: color-mix(in srgb, var(--cedar) 78%, transparent); } }
+  .hero-scrim::after { background:
     linear-gradient(180deg, color-mix(in srgb, var(--cedar) 62%, transparent) 0, color-mix(in srgb, var(--cedar) 58%, transparent) 60px, transparent 220px),
     linear-gradient(90deg, color-mix(in srgb, var(--cedar) 58%, transparent) 0, color-mix(in srgb, var(--cedar) 58%, transparent) 55%, transparent 88%); }
-  .hero-film[data-sun] ~ .hero-scrim::after { opacity: 1; }
+}
+@media (orientation: portrait) {
+  .hero-media img, .hero-film { object-position: 62% 50%; }
+  /* the words low on the screen, the menu at the top; the scene shows between them. In px, because
+     the words take the same height on a short phone as on a tall one */
+  .hero-scrim { background:
+    linear-gradient(180deg, color-mix(in srgb, var(--cedar) 72%, transparent) 0, color-mix(in srgb, var(--cedar) 66%, transparent) 60px, transparent 150px),
+    linear-gradient(0deg, color-mix(in srgb, var(--cedar) 90%, transparent) 0, color-mix(in srgb, var(--cedar) 76%, transparent) 320px, color-mix(in srgb, var(--cedar) 62%, transparent) 460px, color-mix(in srgb, var(--cedar) 10%, transparent) 570px); }
+  .hero-scrim::after { background:
+    linear-gradient(180deg, color-mix(in srgb, var(--cedar) 66%, transparent) 0, color-mix(in srgb, var(--cedar) 62%, transparent) 60px, transparent 190px),
+    linear-gradient(0deg, color-mix(in srgb, var(--cedar) 50%, transparent) 0, color-mix(in srgb, var(--cedar) 50%, transparent) 460px, transparent 590px); }
+  /* a phone's words take half the screen: the film sits higher, so the mirror and the neon clear the
+     headline. The strip this leaves at the bottom is the ground's own colour, and the shade closes over it */
+  @media (max-width: 699px) {
+    .hero-media .pic, .hero-film { translate: 0 -13%; }
+    .hero-scrim { background:
+      linear-gradient(180deg, color-mix(in srgb, var(--cedar) 72%, transparent) 0, color-mix(in srgb, var(--cedar) 66%, transparent) 60px, transparent 150px),
+      linear-gradient(0deg, var(--cedar) 13%, transparent 40%),
+      linear-gradient(0deg, color-mix(in srgb, var(--cedar) 76%, transparent) 0, color-mix(in srgb, var(--cedar) 72%, transparent) 320px, color-mix(in srgb, var(--cedar) 62%, transparent) 460px, color-mix(in srgb, var(--cedar) 10%, transparent) 570px); }
+  }
 }
 /* the rest of the page slides up over the pinned hero */
 .curtain { position: relative; z-index: 1; background: var(--bg); padding-bottom: 1px; }
 @media (max-width: 699px) {
   .hero-step { padding-left: calc(min(var(--step), 1) * 9vw); }
   .hero-foot { margin-left: 0; }
-  .hero-media img { object-position: 78% 50%; }
-  .hero-scrim { background: linear-gradient(0deg, color-mix(in srgb, var(--cedar) 90%, transparent) 0%, color-mix(in srgb, var(--cedar) 65%, transparent) 55%, color-mix(in srgb, var(--cedar) 20%, transparent) 100%); }
-  .hero-glow { inset: 0 0 35% 30%; }
   .hero-cta { display: grid; }
   .hero-link:first-child { justify-content: center; min-height: 52px; border: 1px solid currentColor; background: none; }
 }
-@media (prefers-reduced-motion: reduce) { .hero { position: relative; } html.js .hero-glow { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero { position: relative; } }
 
 /* the header over the hero: its rule draws in like the neon line */
 .site-header[data-tone="over-photo"]::after { content: ""; position: absolute; left: var(--gutter); right: var(--gutter); bottom: 0; height: 1px; background: color-mix(in srgb, currentColor 40%, transparent); transform-origin: left; }
@@ -141,7 +153,6 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 
 /* 4. best-sellers */
 .home-best { padding-top: var(--section); }
-.home-best .pcard-tag { display: none; }
 .home-best-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px var(--gutter); }
 
 /* 6. the atelier: the arch, the pebble, the promises */
@@ -153,19 +164,14 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .atelier-copy { grid-column: 9 / span 4; grid-row: 1; }
 .atelier-copy h2 { margin: 0 0 24px; }
 .atelier-copy .lede { margin: 0; }
-.atelier-facts { margin: clamp(32px, 3.4vw, 48px) 0 clamp(36px, 4vw, 56px); }
-.atelier-facts div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: baseline; gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
-.atelier-facts div:last-child { border-bottom: 1px solid var(--line); }
-.atelier-facts dt { font: 400 2rem/1 var(--font-display), Georgia, serif; font-variant-numeric: tabular-nums; }
+.atelier-promise { margin: clamp(20px, 2.4vw, 32px) 0 clamp(32px, 3.6vw, 48px); max-width: 52ch; font-size: 1rem; }
 
 /* 6b. the atelier is the home's one dark band: cedar, a faint mashrabiya lattice */
 .home-atelier { margin-top: var(--section); padding-block: var(--section); color: var(--tadelakt); background-color: var(--cedar);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 0 48 24 24 48 0 24Z M24 12 36 24 24 36 12 24Z' fill='none' stroke='%23c4a26c' stroke-opacity='.07'/%3E%3C/svg%3E"); }
 .home-atelier .lede { color: color-mix(in srgb, var(--tadelakt) 86%, transparent); }
 .home-atelier .atelier-copy .title { margin-bottom: 24px; }
-.home-atelier .atelier-facts div { border-color: color-mix(in srgb, var(--tadelakt) 16%, transparent); }
-.home-atelier .atelier-facts dt { color: var(--tadelakt); }
-.home-atelier .atelier-facts dd { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
+.home-atelier .atelier-promise { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
 .home-atelier .btn--primary { background: var(--tadelakt); border-color: var(--tadelakt); color: var(--cedar); }
 .home-atelier .btn--primary:hover { background: var(--paper); border-color: var(--paper); }
 .home-atelier + .home-reviews { padding-top: var(--section); }

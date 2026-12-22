@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOME, ORBIT, STAND_MAX, WIDEST, keepInside, sideClear, widen, cameraPose, cameraViews, frameAbove, openingPose } from "./camera";
+import { HOME, ORBIT, STAND_MAX, WIDEST, keepInside, sideClear, widen, cameraPose, cameraViews, follow, frameAbove, openingPose, turnSpeed } from "./camera";
 import { inRoom } from "./closeup";
 
 const dist = (p: { position: number[]; target: number[] }) => Math.hypot(...p.position.map((v, i) => v - p.target[i]));
@@ -112,5 +112,26 @@ describe("frameAbove (CON-63)", () => {
   it("zooms out only a little, and never for more than half the view", () => {
     expect(frameAbove(700, 200).zoom).toBeLessThan(1.25);
     expect(frameAbove(700, 600)).toEqual(frameAbove(700, 350));
+  });
+});
+
+describe("turnSpeed and follow: the room under the hand (CON-421)", () => {
+  /** radians turned by a slide of `px`, as OrbitControls works it out */
+  const turned = (px: number, w: number, h: number) => (2 * Math.PI * px * turnSpeed(w, h, ORBIT.maxAzimuth)) / h;
+  it("turns from the middle to the limit in a little under half the view, on a phone and on a computer", () => {
+    for (const [w, h] of [[390, 386], [390, 590], [980, 900]]) expect(turned(w * 0.45, w, h)).toBeCloseTo(ORBIT.maxAzimuth);
+    // the old speed was spent in about 60 px
+    expect(turned(60, 390, 386)).toBeLessThan(ORBIT.maxAzimuth / 2);
+  });
+  it("asks for no longer a slide on a very wide screen, and survives a view with no size yet", () => {
+    expect(turned(540, 2400, 1300)).toBeCloseTo(ORBIT.maxAzimuth);
+    expect(turnSpeed(0, 0, 0.95)).toBe(1);
+  });
+  it("catches up in the same time whatever the frame rate", () => {
+    const left = (fps: number) => (1 - follow(1 / fps)) ** (fps / 10);
+    expect(left(60)).toBeCloseTo(left(30));
+    expect(left(60)).toBeLessThan(0.35);
+    // after a rest the first frame is late: it must not jump
+    expect(follow(5)).toBeLessThan(0.5);
   });
 });
