@@ -30,7 +30,13 @@
  * mirror's glass reflects each room. "cut": "auto" (default, BiRefNet), "outline" (BiRefNet
  * filled to the outline), "rect", "ellipse", "capsule": the photo, cropped tightly to the
  * product, cut to that shape (exact, no GPU), or "frame": an organic mirror with a brass or gold
- * frame, its outline traced along the frame (no GPU; "outline" cut Sable's corner off).
+ * frame, its outline traced along the frame (no GPU; "outline" cut Sable's corner off), "glow":
+ * a backlit mirror, its outline traced along the LED halo, or "fill": a bare-edged mirror on a
+ * plain wall, the wall flooded in up to its edge (wavy ones too), or "none": the photo is already
+ * a cutout (a PNG with transparency, e.g. a frame in another finish from `imagegen -- refinish`).
+ * "draft": true shoots a piece that is not in the catalogue yet (no row in catalogue/sizes.csv):
+ * its "size" is then just its width x height in cm. Its pictures are for looking at, never for
+ * import: the product, its sizes and its price come first, from the owner.
  */
 import "../catalogue/ts.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -78,8 +84,9 @@ export const Shoot = z.object({
     // how the product is cut out: "auto" (BiRefNet on the GPU) or a known shape of a tight crop
     // "outline": BiRefNet filled to the product's outline, for organic mirrors (the remover
     // sees through glass and keeps only the frame)
-    cut: z.enum(["auto", "outline", ...SHAPES]).default("auto"),
+    cut: z.enum(["auto", "outline", "none", ...SHAPES]).default("auto"),
     prompt: z.string().max(1000).optional(),
+    draft: z.boolean().default(false),
   })).min(1),
 });
 
@@ -92,6 +99,18 @@ export const Shoot = z.object({
 export async function visibleSize(bytes) {
   const { info } = await sharp(bytes).trim().toBuffer({ resolveWithObject: true });
   return { width: info.width, height: info.height };
+}
+
+/**
+ * A photo that is already a cutout: kept as it is, with the share of it that is product.
+ * @param {import("./engine.mjs").Picture} photo
+ */
+export async function alreadyCut(photo) {
+  const { data, info } = await sharp(photo.bytes).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  let n = 0;
+  for (const a of data) if (a >= 128) n++;
+  if (n === data.length) throw new Error(`"cut": "none" needs a cutout, a PNG with transparency around the product`);
+  return { picture: { bytes: new Uint8Array(await sharp(photo.bytes).ensureAlpha().png().toBuffer()), mime: "image/png" }, coverage: n / (info.width * info.height) };
 }
 
 /** the catalogue's sizes, to check every shot names a size that exists */
@@ -118,7 +137,8 @@ async function main() {
   const sizes = catalogueSizes(readFileSync(join(repo, "catalogue/sizes.csv"), "utf8"));
   const problems = [];
   for (const s of shoot.shots) {
-    if (!sizes.has(`${s.product}|${s.size}`)) problems.push(`${s.product}: no size "${s.size}" in catalogue/sizes.csv`);
+    if (s.draft) { try { parseSize(s.size); } catch { problems.push(`${s.product}: a draft's size is its width x height in cm, not "${s.size}"`); } }
+    else if (!sizes.has(`${s.product}|${s.size}`)) problems.push(`${s.product}: no size "${s.size}" in catalogue/sizes.csv`);
     if (!existsSync(at(s.photo))) problems.push(`${s.product}: photo not found: ${s.photo}`);
     for (const r of s.rooms) if (!shoot.rooms[r]) problems.push(`${s.product}: unknown room "${r}"`);
   }
@@ -144,7 +164,9 @@ async function main() {
     if (!existsSync(cutFile)) {
       // a known shape is exact; otherwise BiRefNet, and for a mirror (its glass reads as
       // background to the remover) filled to the outline (fillHull)
-      const c = SHAPES.includes(shot.cut)
+      const c = shot.cut === "none"
+        ? await alreadyCut(readPicture(at(shot.photo)))
+        : SHAPES.includes(shot.cut)
         ? await cutoutBy(readPicture(at(shot.photo)), { shape: shot.cut })
         : await cutout(readPicture(at(shot.photo)), comfy, { fill: shot.cut === "outline" || shot.lock === "edge" ? "hull" : undefined });
       writeFileSync(cutFile, c.picture.bytes);
@@ -167,7 +189,8 @@ async function main() {
         ? { quad: quadFor(/** @type {any} */ (room), rm.width, rm.height, shoot.aspect, wCm, meta.width, meta.height) }
         : { box: boxFor(/** @type {any} */ (room), rm.width, rm.height, shoot.aspect, wCm, meta.width, meta.height) };
       for (let v = 1; v <= shoot.variants; v++) {
-        const name = `${shot.product}-${shot.size}-${roomId}-${v}.png`;
+        // a draft is named so: it can never pass for a catalogue picture
+        const name = `${shot.draft ? "draft-" : ""}${shot.product}-${shot.size}-${roomId}-${v}.png`;
         const t = Date.now();
         try {
           // 3. the picture, product kept exact

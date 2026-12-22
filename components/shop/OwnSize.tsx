@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Box } from "lucide-react";
 import { useId, useState } from "react";
 import type { Choices } from "@/lib/shop/choices";

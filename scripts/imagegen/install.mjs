@@ -30,7 +30,7 @@ function args(argv) {
     else if (argv[i] === "--from") o.from = argv[++i];
     else throw new Error(`unknown option ${argv[i]}`);
   }
-  if (!o.sets.length) o.sets.push("flux3-klein", "cutout");
+  if (!o.sets.length) o.sets.push("flux3-klein", "cutout", "upscale");
   return o;
 }
 
