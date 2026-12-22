@@ -3,9 +3,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { AIError, type JsonAsk, type TextAI, type WriteAsk } from "../types";
 import { toBase64 } from "../http";
+import { schemaFailed } from "../stop";
 
 /** Claude: text and photo reading. Key: ANTHROPIC_API_KEY. Model: ANTHROPIC_MODEL. */
-export const ANTHROPIC_DEFAULT = "claude-opus-5-5";
+export const ANTHROPIC_DEFAULT = "claude-opus-5-6";
 
 type ImageMime = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
 const IMAGE_MIMES: ImageMime[] = ["image/jpeg", "image/png", "image/gif", "image/webp"];
@@ -36,6 +37,7 @@ export function anthropicText(model = process.env.ANTHROPIC_MODEL || ANTHROPIC_D
           output_config: { effort: "low", format: zodOutputFormat(ask.schema as never) },
           messages: [{ role: "user", content: [...images, { type: "text", text: ask.prompt }] }],
         });
+        if (schemaFailed(r.stop_reason)) throw new AIError("anthropic", "answer did not match the schema", true);
         if (!r.parsed_output) throw new AIError("anthropic", "no structured answer");
         return ask.schema.parse(r.parsed_output);
       } catch (e) {
