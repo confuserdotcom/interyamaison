@@ -889,6 +889,8 @@ body:has(.site-header:not([data-hidden])) .cat-bar { top: var(--header-h, 73px);
 .buy-links { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .buy-links .link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 1rem; }
 .buy-links .link svg { width: 18px; height: 18px; }
+/* the reply promise reads with the WhatsApp link above it, and holds its line before it fills in */
+.buy-reply { margin-top: -20px; min-height: 1lh; }
 
 .trust { list-style: none; display: grid; gap: 12px; margin: 0; padding: 20px 0; border-block: 1px solid var(--line); }
 .trust li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 14px; align-items: start; font-size: 1rem; line-height: 1.4; }
@@ -1253,3 +1255,13 @@ html[data-opening="wall"] .cat-hero-scrim { background: linear-gradient(180deg, 
 .recent-item .pic { width: 100%; }
 .recent-item:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .fav-drop { padding-inline: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+
+/* the atelier at work under the gallery (CON-390): posters until on screen, a 44 px pause button */
+.pdp-clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px; margin-top: clamp(48px, 6vw, 96px); }
+.pdp-clip { margin: 0; display: grid; gap: 12px; }
+.pdp-clip-frame { position: relative; overflow: hidden; background: var(--line); }
+.pdp-clip-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pdp-clip-toggle { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.45); color: #fff; cursor: pointer; }
+.pdp-clip-toggle svg { width: 18px; height: 18px; }
+.pdp-clip-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pdp-clip figcaption { color: var(--muted); font-size: 1rem; }
