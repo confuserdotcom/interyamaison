@@ -18,6 +18,7 @@ import { largeFee, productSide } from "@/lib/shop/delivery";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
+import { ArButton } from "@/components/shop/ArButton";
 import { flyToCart } from "@/components/motion/flyToCart";
 import { usePriceCount } from "@/components/motion/usePriceCount";
 import { galleryFor } from "@/lib/shop/images";
@@ -216,6 +217,7 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
             <Box aria-hidden="true" strokeWidth={1.25} /> {t.view3d}
           </Link>
         )}
+        {studio && p.config?.type === "mirror" && <ArButton studio={studio} title={p.name} slug={p.slug} lang={lang} />}
         {wa && <a className="link" href={wa} aria-describedby={hours.length ? "buy-reply" : undefined}>{t.whatsapp}</a>}
       </div>
       {wa && hours.length > 0 && <ReplyPromise hours={hours} lang={lang} />}
