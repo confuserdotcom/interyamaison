@@ -223,4 +223,57 @@ describe("reviews", () => {
     expect(list.find((x) => x.number === waiting.number)?.asked).toBe(false);
     expect((await anon().rpc("review_asks")).error).toBeTruthy();
   });
+
+  // CON-411: a removed demo takes its reviews' photos with it, in both buckets
+  test("removing the demo names its reviews' photos, and the sweep lists any left in either bucket", async () => {
+    const webp = () => new Blob([new Uint8Array([82, 73, 70, 70])], { type: "image/webp" });
+    const put = async (bucket: string, name: string) => ok(await service().storage.from(bucket).upload(name, webp(), { contentType: "image/webp" }));
+    const swept = async (bucket: string) => ok(await service().rpc("orphan_files", { p_bucket: bucket, p_limit: 1000, p_older: "0 seconds" })) as string[];
+    /** a delivered order whose approved review carries a photo and its public copy */
+    const withPhotos = async () => {
+      const o = await order({}, 3);
+      const photo = `${crypto.randomUUID()}.webp`, copy = `${crypto.randomUUID()}.webp`;
+      ok(await write(o.token, 5, "Avec sa photo."));
+      await put("review-photos", photo);
+      ok(await service().rpc("client_review_photo", { p_token: o.token, p_photo: photo }));
+      ok(await m.from("reviews").update({ status: "approved" }).eq("order_id", o.id).select("id"));
+      await put("review-photos-public", copy);
+      ok(await service().from("reviews").update({ photo_public: copy, photo_w: 10, photo_h: 10 }).eq("order_id", o.id).select("id"));
+      return { ...o, photo, copy };
+    };
+    const real = await withPhotos(), demo = await withPhotos();
+    ok(await service().from("clients").update({ demo: true }).eq("id", demo.client_id).select("id"));
+
+    // the photos a review still names are never swept
+    expect(await swept("review-photos")).not.toContain(real.photo);
+    expect(await swept("review-photos")).not.toContain(demo.photo);
+    expect(await swept("review-photos-public")).not.toContain(demo.copy);
+
+    const out = ok(await m.rpc("purge_demo")) as { review_photos: string[]; review_photos_public: string[] };
+    expect(out.review_photos).toContain(demo.photo);
+    expect(out.review_photos_public).toContain(demo.copy);
+    expect(out.review_photos).not.toContain(real.photo);
+    expect(out.review_photos_public).not.toContain(real.copy);
+
+    // until the server deletes them, the sweep lists the demo's files; the real review's stay out
+    expect(await swept("review-photos")).toContain(demo.photo);
+    expect(await swept("review-photos-public")).toContain(demo.copy);
+    expect(await swept("review-photos")).not.toContain(real.photo);
+    expect(await swept("review-photos-public")).not.toContain(real.copy);
+
+    // what the server does with the names (clearFiles): then no file in either bucket lacks its review
+    ok(await service().storage.from("review-photos").remove(out.review_photos));
+    ok(await service().storage.from("review-photos-public").remove(out.review_photos_public));
+    expect(await swept("review-photos")).not.toContain(demo.photo);
+    expect(await swept("review-photos-public")).not.toContain(demo.copy);
+    expect((await service().storage.from("review-photos-public").download(demo.copy)).error).toBeTruthy();
+    expect((await service().storage.from("review-photos-public").download(real.copy)).error).toBeNull();
+
+    // the sweep is still the server's alone
+    expect((await anon().rpc("orphan_files", { p_bucket: "review-photos" })).error).toBeTruthy();
+    expect((await m.rpc("orphan_files", { p_bucket: "review-photos-public" })).error).toBeTruthy();
+
+    await service().storage.from("review-photos").remove([real.photo]);
+    await service().storage.from("review-photos-public").remove([real.copy]);
+  });
 });

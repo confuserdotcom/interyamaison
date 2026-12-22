@@ -59,11 +59,20 @@ node scripts/db/migration-drift.mjs --remote=<ref>
 `--db-url`, because `supabase migration list` ignores `[db] port` and would try
 54322, which Hyper-V often reserves. If the stack is down it stops with the fix
 instead of trying another port. A migrated stack prints "in line".
-`--remote` needs `supabase login` first.
+`--remote` needs `supabase login` first. Bare `--remote` means the linked project;
+`--remote=<ref>` works without a link.
 
 The tool lists and only lists: files missing on the target, versions the target has
 that `main` does not, and the totals. Any target-only version means the two histories
 have diverged. Stop and ask the owner; do not push.
+
+It is written for the Supabase CLI in `package.json` (v3.2.0 on 2026-12-22), which
+prints the list as JSON (`--output-format json`) and its errors as JSON on stdout; the
+older table is still read. Output it cannot read, or a CLI error, stops it with the
+message: it never reports "0 applied" for a list it did not understand. The files it
+compares are the checkout's own, so it warns when the checkout is behind
+`origin/main` (CON-413: a checkout 237 commits behind read "52 missing" on a live
+database that had them all).
 
 Run these from a clean checkout of `origin/main`, so only merged migrations go out. A separate worktree keeps the link out of your own work:
 

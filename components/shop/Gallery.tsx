@@ -6,7 +6,7 @@ import { optimizedUrl } from "@/lib/imageSrc";
 import type { Img } from "@/lib/shop/catalog";
 import { productWords } from "@/lib/shop/copy/product";
 import { GALLERY_SIZES } from "@/lib/arrivalPhoto";
-import { PLACEHOLDER, galleryFor, isIllustration, keepView } from "@/lib/shop/images";
+import { PLACEHOLDER, galleryFor, galleryLabel, keepView } from "@/lib/shop/images";
 import type { Configuration } from "@/lib/shop/rules";
 import type { Locale } from "@/lib/site";
 import { CONFIG_EVENT, type ConfigDetail, PEEK_EVENT } from "./configEvents";
@@ -45,8 +45,8 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const n = images.length;
   const sizes = GALLERY_SIZES;
-  // AI pictures and renders are labelled as illustrations (decision 14A, ADR 0013)
-  const illustrative = images.some(isIllustration);
+  // AI pictures and renders are labelled (decision 14A, ADR 0013); AI ones say AI (CON-405)
+  const label = galleryLabel(images);
 
   const unlock = () => { target.current = null; clearTimeout(timer.current); };
   // the kind of picture on screen, for the pre-fetch below (it runs in an event, outside render)
@@ -153,7 +153,7 @@ export function Gallery({ images: all, lang, opening, studio: openingStudio }: {
         <p className="gal-caption" role="status" hidden={exact || undefined}>
           {!exact && <>{t.noExactPhoto}{config.studio && <> <Link className="link" href={`/${lang}/configurateur?${config.studio}`}>{t.view3d}</Link></>}</>}
         </p>
-        {illustrative && <p className="gal-caption">{t.aiLabel}</p>}
+        {label && <p className="gal-caption" data-label={label}>{label === "ai" ? t.aiLabel : t.renderLabel}</p>}
       </div>
       <Lightbox
         images={images}

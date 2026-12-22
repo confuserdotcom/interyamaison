@@ -58,7 +58,12 @@ Contrast, checked by `lib/palette.test.ts` from the stylesheet itself (it fails 
 ## Space and grid
 
 12 columns, gutter `clamp(16px, 4vw, 56px)`, max width 1440. Section padding `--section: clamp(96px, 11vw, 168px)`.
-Square corners (radius 0) everywhere except the arch and pebble photo shapes.
+Square corners (radius 0) everywhere except the arch and pebble photo shapes, which belong to the atelier only:
+the atelier page's photo and the home atelier section. Every other photo is a plain rectangle (CON-373).
+
+**No template blocks** (owner's decision 2026-12-20, CON-373): no scrolling word band, no row of big figures
+("2 ans / 2 h / 7 jours"). A promise is said in a plain sentence where it helps. "Made to order" is said once on
+the catalogue and on each product page, never as a tag on every card.
 
 ## Motion
 
@@ -74,7 +79,6 @@ Primitives (all rest under `prefers-reduced-motion`; content readable from the f
 | `data-reveal` (bare) | arch opens | arch photos (existing) |
 | `data-parallax="0.15"` | image drifts with scroll (desktop only, GSAP) | images only, never text |
 | `.curtain` | the next panel slides over the pinned hero | home |
-| `.marquee` | one slow line in the footer (CSS, pauses on hover) | footer |
 | route change | 300 ms cross-fade (React `<ViewTransition>`) | all routes |
 
 Hover: links draw their underline, photos zoom 1.03 in their frame, buttons darken and press to 0.98.

@@ -208,7 +208,7 @@ const fr = {
     pay: "Paiement par carte, par virement ou à la livraison.",
   },
   footer: { place: "Oujda, Maroc", rights: "Tous droits réservés.", lang: "Langue", photos: "Photos d’illustration : Wikimedia Commons et images générées par IA.",
-    marquee: ["Fait main à Oujda", "Miroirs", "Néons", "Bois", "Sur mesure"], talk: "Parlons de votre mur.", write: "Nous écrire", shop: "Boutique", help: "Aide", legal: "Légal" },
+    talk: "Parlons de votre mur.", write: "Nous écrire", shop: "Boutique", help: "Aide", legal: "Légal" },
 };
 
 const en: typeof fr = {
@@ -401,7 +401,7 @@ const en: typeof fr = {
     pay: "Pay by card, by bank transfer or on delivery.",
   },
   footer: { place: "Oujda, Morocco", rights: "All rights reserved.", lang: "Language", photos: "Illustration photos: Wikimedia Commons and AI-generated images.",
-    marquee: ["Handmade in Oujda", "Mirrors", "Neon", "Wood", "Made to measure"], talk: "Let’s talk about your wall.", write: "Write to us", shop: "Shop", help: "Help", legal: "Legal" },
+    talk: "Let’s talk about your wall.", write: "Write to us", shop: "Shop", help: "Help", legal: "Legal" },
 };
 
 export type Dict = typeof fr;

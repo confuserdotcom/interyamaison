@@ -153,7 +153,6 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 
 /* 4. best-sellers */
 .home-best { padding-top: var(--section); }
-.home-best .pcard-tag { display: none; }
 .home-best-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 48px var(--gutter); }
 
 /* 6. the atelier: the arch, the pebble, the promises */
@@ -165,19 +164,14 @@ html.motion-desktop .home-wall .scene-pin > .wrap { width: 100%; }
 .atelier-copy { grid-column: 9 / span 4; grid-row: 1; }
 .atelier-copy h2 { margin: 0 0 24px; }
 .atelier-copy .lede { margin: 0; }
-.atelier-facts { margin: clamp(32px, 3.4vw, 48px) 0 clamp(36px, 4vw, 56px); }
-.atelier-facts div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: baseline; gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
-.atelier-facts div:last-child { border-bottom: 1px solid var(--line); }
-.atelier-facts dt { font: 400 2rem/1 var(--font-display), Georgia, serif; font-variant-numeric: tabular-nums; }
+.atelier-promise { margin: clamp(20px, 2.4vw, 32px) 0 clamp(32px, 3.6vw, 48px); max-width: 52ch; font-size: 1rem; }
 
 /* 6b. the atelier is the home's one dark band: cedar, a faint mashrabiya lattice */
 .home-atelier { margin-top: var(--section); padding-block: var(--section); color: var(--tadelakt); background-color: var(--cedar);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 0 48 24 24 48 0 24Z M24 12 36 24 24 36 12 24Z' fill='none' stroke='%23c4a26c' stroke-opacity='.07'/%3E%3C/svg%3E"); }
 .home-atelier .lede { color: color-mix(in srgb, var(--tadelakt) 86%, transparent); }
 .home-atelier .atelier-copy .title { margin-bottom: 24px; }
-.home-atelier .atelier-facts div { border-color: color-mix(in srgb, var(--tadelakt) 16%, transparent); }
-.home-atelier .atelier-facts dt { color: var(--tadelakt); }
-.home-atelier .atelier-facts dd { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
+.home-atelier .atelier-promise { color: color-mix(in srgb, var(--tadelakt) 72%, transparent); }
 .home-atelier .btn--primary { background: var(--tadelakt); border-color: var(--tadelakt); color: var(--cedar); }
 .home-atelier .btn--primary:hover { background: var(--paper); border-color: var(--paper); }
 .home-atelier + .home-reviews { padding-top: var(--section); }

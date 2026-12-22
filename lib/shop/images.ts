@@ -38,6 +38,17 @@ export const imgSource = (img: Pick<Img, "source" | "shot">): ImgSource => img.s
 /** pictures the gallery labels as illustrations, not photographs of the piece */
 export const isIllustration = (img: Pick<Img, "source" | "shot">) => ["ai", "render"].includes(imgSource(img));
 
+/**
+ * What the gallery caption says (CON-405). One AI picture makes it say "AI-generated" in so many
+ * words: the FLUX licence (ADR 0033) allows commercial use only when outputs are marked as AI-made,
+ * and "illustrative" does not say AI. A Blender render alone keeps the illustrative wording.
+ */
+export function galleryLabel(images: Pick<Img, "source" | "shot">[]): "ai" | "illustration" | null {
+  const sources = images.map(imgSource);
+  if (sources.includes("ai")) return "ai";
+  return sources.includes("render") ? "illustration" : null;
+}
+
 /** every group a product offers, with its values: size, finish, then each option group */
 export function offeredGroups(p: Offer): Map<string, Set<string>> {
   const m = new Map<string, Set<string>>([["size", new Set(p.variants.map((v) => v.id))]]);
