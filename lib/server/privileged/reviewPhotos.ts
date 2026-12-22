@@ -1,5 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { unstable_cache } from "next/cache";
 import sharp from "sharp";
 import { REVIEW_PHOTO_PUBLIC_BUCKET as PUBLIC_BUCKET, REVIEW_PHOTO_RE } from "@/lib/reviewPhoto";
 import { supabaseService } from "@/lib/supabase/service";
@@ -17,6 +18,21 @@ import { serviceConfigured } from "./configured";
  */
 
 const PRIVATE_BUCKET = "review-photos";
+
+/**
+ * Whether the database has the photo columns yet (20261231000087_review_photos.sql). The code may
+ * ship before the owner says yes to that migration: until then every review keeps working as
+ * before, without a photo, a typo fix or the asks list. Checked at most every five minutes.
+ */
+export const reviewPhotosReady = unstable_cache(
+  async (): Promise<boolean> => {
+    if (!serviceConfigured()) return false;
+    const { error } = await supabaseService().from("reviews").select("photo, client_text").limit(0);
+    return !error;
+  },
+  ["review-photos-ready"],
+  { revalidate: 300 },
+);
 
 const ok = (names: (string | null | undefined)[]) => names.filter((n): n is string => !!n && REVIEW_PHOTO_RE.test(n));
 
@@ -61,7 +77,7 @@ export async function signReviewPhotos(names: (string | null | undefined)[], sec
  * none otherwise. Safe to run again. False when something failed (the next decision retries).
  */
 export async function syncReviewPhoto(id: string): Promise<boolean> {
-  if (!serviceConfigured()) return true;
+  if (!serviceConfigured() || !(await reviewPhotosReady().catch(() => false))) return true;
   const sb = supabaseService();
   const { data: r, error } = await sb.from("reviews").select("status, publish, text, photo, photo_public").eq("id", id).maybeSingle();
   if (error || !r) return false;

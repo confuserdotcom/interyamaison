@@ -118,6 +118,8 @@ await s.wait("location.pathname === '/admin'");
 check(await s.wait(`!!document.querySelector('[data-today-review="${reviewed.number}"]')`, 10000), `${tag} staff home: the new review is in "Avis à lire"`);
 await s.go(`${base}/admin/reviews`);
 check(await s.wait(`!!document.querySelector('[data-review="${reviewed.number}"]')`), `${tag} staff: reads the review`);
+// lazy in the admin: bring it on screen first (on a phone it starts below the fold)
+await s.ev(`document.querySelector('[data-review="${reviewed.number}"] [data-review-photo]')?.scrollIntoView({block:'center',behavior:'instant'})`);
 check(await s.wait(`document.querySelector('[data-review="${reviewed.number}"] [data-review-photo] img')?.naturalWidth > 0`), `${tag} staff: sees the client's photo (a short signed link)`);
 check(await s.ev(`!!document.querySelector('[data-review-ask="${silent.number}"]')`), `${tag} staff: the order delivered 9 days ago is in "Avis à demander"`);
 check(!(await s.ev(`!!document.querySelector('[data-review-ask="${reviewed.number}"]')`)), `${tag} staff: a reviewed order is not`);

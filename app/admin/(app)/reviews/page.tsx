@@ -7,7 +7,7 @@ import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
 import { supabaseServer } from "@/lib/supabase/server";
 import { FirstRun, primaryLook } from "@/components/admin/ui";
-import { signReviewPhotos } from "@/lib/server/privileged/reviewPhotos";
+import { reviewPhotosReady, signReviewPhotos } from "@/lib/server/privileged/reviewPhotos";
 import { ReviewActions } from "./ReviewActions";
 
 export async function generateMetadata() {
@@ -29,13 +29,19 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   const tab: Tab = sp.tab && sp.tab in TABS ? (sp.tab as Tab) : "new";
   const page = Math.max(1, Math.min(100, Number(sp.page) || 1));
   const sb = await supabaseServer();
+  // before the photo migration the page reads what it always read (ADR 0035)
+  const ready = await reviewPhotosReady().catch(() => false);
   const [{ data, error }, fresh, stats, ever, asks] = await Promise.all([
-    sb.from("reviews").select("id, version, stars, text, client_text, photo, lang, author, city, publish, status, reply, created_at, orders(number), clients(id, name)")
-      .eq("status", tab).order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE),
+    ready
+      ? sb.from("reviews").select("id, version, stars, text, client_text, photo, lang, author, city, publish, status, reply, created_at, orders(number), clients(id, name)")
+        .eq("status", tab).order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE)
+      : sb.from("reviews").select("id, version, stars, text, lang, author, city, publish, status, reply, created_at, orders(number), clients(id, name)")
+        .eq("status", tab).order("created_at", { ascending: false }).range((page - 1) * PAGE, page * PAGE)
+        .then((r) => ({ ...r, data: r.data?.map((x) => ({ ...x, client_text: null as string | null, photo: null as string | null })) ?? null })),
     sb.from("reviews").select("id", { count: "exact", head: true }).eq("status", "new"),
     sb.from("reviews").select("stars").neq("status", "hidden"),
     sb.from("reviews").select("id", { count: "exact", head: true }),
-    tab === "new" && page === 1 ? sb.rpc("review_asks") : Promise.resolve({ data: [] as unknown }),
+    ready && tab === "new" && page === 1 ? sb.rpc("review_asks") : Promise.resolve({ data: [] as unknown }),
   ]);
   // no review at all yet, in any tab: the page says what it is for (CON-314)
   const none = !error && !ever.error && ever.count === 0;
@@ -143,7 +149,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
                     : <span className="pill">{t("Pas pour le site")}</span>}
                 </p>
                 {manager ? (
-                  <ReviewActions id={r.id} version={r.version} status={r.status} publish={r.publish && !!r.text} reply={r.reply} text={r.text} />
+                  <ReviewActions id={r.id} version={r.version} status={r.status} publish={r.publish && !!r.text} reply={r.reply} text={ready ? r.text : null} />
                 ) : r.reply ? (
                   <p className="meta">{t("Réponse de l'atelier : {reply}", { reply: r.reply })}</p>
                 ) : null}

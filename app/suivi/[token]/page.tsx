@@ -6,6 +6,7 @@ import type { MirrorSpec } from "@/lib/mirror";
 import { formatMAD } from "@/lib/money";
 import { cmiConfig } from "@/lib/payments/cmi";
 import { viewLinks } from "@/lib/server/privileged/workFiles";
+import { reviewPhotosReady } from "@/lib/server/privileged/reviewPhotos";
 import { type Line, lineTotal, totals } from "@/lib/quotes/lines";
 import { designPicture, designRows } from "@/lib/requests/design";
 import { supabasePublic } from "@/lib/supabase/public";
@@ -264,7 +265,7 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           ) : (
             <>
               <p className="track-meta">{v.review ? w.review.pending : w.review.ask}</p>
-              <ReviewForm token={token} lang={lang} words={{
+              <ReviewForm token={token} lang={lang} photos={await reviewPhotosReady().catch(() => false)} words={{
                   stars: w.review.stars, text: w.review.text, publish: w.review.publish, send: w.review.send, update: w.review.update,
                   photo: w.review.photo, photoAdd: w.review.photoAdd, photoHint: w.review.photoHint, photoKept: w.review.photoKept, photoRemove: w.review.photoRemove,
                   photoChange: w.review.photoChange, badPhoto: w.errors.bad_photo,

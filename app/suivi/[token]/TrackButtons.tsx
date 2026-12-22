@@ -67,8 +67,10 @@ export function Refresh({ every = 60_000 }: { every?: number }) {
 }
 
 /** stars as five radio buttons (keyboard and screen readers get them for free), a few words, consent to publish */
-export function ReviewForm({ token, lang, words, starNames, initial }: {
+export function ReviewForm({ token, lang, photos, words, starNames, initial }: {
   token: string; lang: string;
+  /** false until the database can keep a photo (ADR 0035): the form is then as before */
+  photos: boolean;
   words: {
     stars: string; text: string; publish: string; send: string; update: string;
     photo: string; photoAdd: string; photoHint: string; photoKept: string; photoRemove: string; photoChange: string; badPhoto: string;
@@ -120,7 +122,7 @@ export function ReviewForm({ token, lang, words, starNames, initial }: {
         <span>{words.text}</span>
         <textarea name="text" rows={4} maxLength={1500} defaultValue={initial?.text ?? ""} data-track-review-text />
       </label>
-      <div className="track-photo" data-track-review-photo={initial?.photo ? "kept" : "none"}>
+      {photos && <div className="track-photo" data-track-review-photo={initial?.photo ? "kept" : "none"}>
         <p className="track-field">{words.photo}</p>
         <p className="track-meta" id="review-photo-hint">{words.photoHint}</p>
         {preview
@@ -140,7 +142,7 @@ export function ReviewForm({ token, lang, words, starNames, initial }: {
           </label>
         )}
         {photoError && <p className="track-status track-status-bad" role="alert">{photoError}</p>}
-      </div>
+      </div>}
       <label className="track-check">
         <input type="checkbox" name="publish" defaultChecked={initial?.publish ?? false} data-track-review-publish />
         <span>{words.publish}</span>
