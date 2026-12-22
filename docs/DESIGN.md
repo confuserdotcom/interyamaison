@@ -98,5 +98,5 @@ gentle shadow, cream seamless `#efe9df` for packshots. Shots per product: packsh
 
 ## Accessibility
 
-Focus ring 2px brass, 2px offset. Tap targets ≥ 44px. All motion off under reduced motion; hero film and glow off. A film that loops has a pause button.
+Focus ring 2px brass, 2px offset. Tap targets ≥ 44px. All motion off under reduced motion; hero film off. A film that loops has a pause button.
 Every canvas action in the studio has a panel equivalent.
