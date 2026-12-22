@@ -8,6 +8,7 @@
  * Measure it on something of known size in the photo: a 120 cm vanity, an 80 cm door leaf.
  */
 import { SIZES } from "./engine.mjs";
+import { homography, project } from "./perspective.mjs";
 
 /**
  * Reads a size code from sizes.csv: "60x90" (width x height, cm) or "60" (a diameter).
@@ -45,4 +46,35 @@ export function boxFor(room, roomW, roomH, aspect, wCm, cutW, cutH) {
   }
   const r = (v) => Math.round(v * 10000) / 10000;
   return { x: r(box.x), y: r(box.y), w: r(box.w) };
+}
+
+/**
+ * The same, for a wall seen at an angle. The room gives `wall`: the four corners of a rectangle
+ * on that wall (fractions of its photo: top-left, top-right, bottom-right, bottom-left) and its
+ * real size in cm, e.g. the wall between the vanity top and the ceiling, from corner to corner.
+ * `hang` is then the piece's centre as fractions of that rectangle. Returns the piece's four
+ * corners in pixels of the output picture, for `warp`.
+ * @param {{ wall: { corners: [number, number][], cm: [number, number] }, hang: [number, number] }} room
+ * @returns {[number, number][]}
+ */
+export function quadFor(room, roomW, roomH, aspect, wCm, cutW, cutH) {
+  const [W, H] = SIZES[aspect];
+  const keepW = Math.min(roomW, (roomH * W) / H);
+  const keepH = Math.min(roomH, (roomW * H) / W);
+  const offX = (roomW - keepW) / 2;
+  const offY = (roomH - keepH) / 2;
+  const s = W / keepW; // photo pixels to output pixels
+  const [wallW, wallH] = room.wall.cm;
+  // the wall's rectangle, in cm, to the output picture
+  const to = room.wall.corners.map(([fx, fy]) => [(fx * roomW - offX) * s, (fy * roomH - offY) * s]);
+  const H2 = homography([[0, 0], [wallW, 0], [wallW, wallH], [0, wallH]], to);
+  const hCm = (wCm * cutH) / cutW;
+  const cx = room.hang[0] * wallW, cy = room.hang[1] * wallH;
+  const quad = [[cx - wCm / 2, cy - hCm / 2], [cx + wCm / 2, cy - hCm / 2], [cx + wCm / 2, cy + hCm / 2], [cx - wCm / 2, cy + hCm / 2]]
+    .map((p) => project(H2, /** @type {[number, number]} */ (p)).map((v) => Math.round(v * 10) / 10));
+  const fits = quad.every(([x, y]) => x >= 0 && y >= 0 && x <= W && y <= H);
+  if (!fits) {
+    throw new Error(`a ${wCm} cm piece hung at (${room.hang.join(", ")}) of this wall does not fit in a ${aspect} picture of the room: hang it elsewhere`);
+  }
+  return /** @type {[number, number][]} */ (quad);
 }

@@ -18,6 +18,7 @@ import { photoWords } from "./copy/photo";
 import { guideWords } from "./copy/guide";
 import { assistantWords } from "./copy/assistant";
 import { homeWords } from "./copy/home";
+import { favWords } from "./copy/fav";
 
 const fr = {
   nav: navWords.fr,
@@ -37,6 +38,7 @@ const fr = {
   guide: guideWords.fr,
   assistant: assistantWords.fr,
   home: homeWords.fr,
+  fav: favWords.fr,
 };
 
 export type ShopCopy = typeof fr;
@@ -59,6 +61,7 @@ const en: ShopCopy = {
   guide: guideWords.en,
   assistant: assistantWords.en,
   home: homeWords.en,
+  fav: favWords.en,
 };
 
 export const shopCopy = { fr, en };

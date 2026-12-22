@@ -11,7 +11,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { averageColour } from "../catalogue/colour.mjs";
 
-const DIRS = ["photos", "catalog", "materials"];
+// "opening": the catalogue film's first frame, its main photo since CON-369
+const DIRS = ["photos", "catalog", "materials", "opening"];
 const OUT = "lib/photoColours.json";
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 const files = DIRS.flatMap((d) => walk(join("public", d))).filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f)).sort();

@@ -37,8 +37,27 @@ describe("shop.save_settings", () => {
     expect(all).toEqual({ ok: false, invalid: "Configurateur : gardez au moins un choix dans chaque groupe." });
   });
 
+  it("stamps the next free slot with the time it is saved, clears it, and keeps it when the rest is saved", async () => {
+    const f = fakeCtx({ answers: [stored(), { data: [{ version: 5 }] }] });
+    const before = Date.now();
+    await execute(saveShopSettings, { slot: { week: "2099-01-14" } }, f.ctx);
+    const slot = sentData(f).slot as { week: string; setAt: string };
+    expect(slot.week).toBe("2099-01-14");
+    expect(Date.parse(slot.setAt)).toBeGreaterThanOrEqual(before);
+
+    const cleared = fakeCtx({ answers: [stored({ slot }), { data: [{ version: 6 }] }] });
+    await execute(saveShopSettings, { slot: { week: "" } }, cleared.ctx);
+    expect(sentData(cleared).slot).toEqual({ week: "", setAt: "" });
+
+    const kept = fakeCtx({ answers: [stored({ slot }), { data: [{ version: 6 }] }] });
+    await execute(saveShopSettings, { depositPct: 0.3 }, kept.ctx);
+    expect(sentData(kept).slot).toEqual(slot);
+  });
+
   it.each([
-    [{ fragileExtra: -1 }, "Le supplément fragile est un nombre positif ou zéro."],
+    [{ slot: { week: "2026-02-30" } }, "Prochain créneau : la date n’est pas lisible."],
+    [{ slot: { week: "2020-01-06" } }, "Prochain créneau : cette semaine est déjà passée."],
+    [{ fragileExtra: -1 },"Le supplément fragile est un nombre positif ou zéro."],
     [{ large: { over: 150, pct: 0.05, overMore: 100, pctMore: 0.1 } }, "Grandes pièces : la deuxième taille doit être plus grande que la première."],
     [{ large: { over: 100, pct: 2, overMore: 150, pctMore: 0.1 } }, "Grandes pièces : le supplément est un pourcentage entre 0 et 100."],
     [{ depositPct: 1.5 }, "L’acompte est un pourcentage entre 0 et 100."],

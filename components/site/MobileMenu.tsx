@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/locales";
 import { LangSwitch } from "./LangSwitch";

@@ -1,5 +1,5 @@
 import { Title } from "@/components/site/Title";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Btn } from "@/components/site/Btn";
 import { Pic } from "@/components/site/Pic";
 import { CATEGORIES, type Product, minPrice } from "@/lib/shop/catalog";

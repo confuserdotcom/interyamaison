@@ -9,6 +9,8 @@ const fr = {
     fact: (from: string) => [`Dès ${from}`, "livré partout au Maroc", "posé à Oujda"],
     shop: "Voir le catalogue",
     create: "Créer ma pièce en 3D",
+    play: "Lire le film",
+    pause: "Mettre le film en pause",
   },
   families: { h2: "Ce qu’on fabrique", from: (p: string) => `dès ${p}`, all: "Tout le catalogue" },
   wall: {
@@ -50,6 +52,8 @@ const en: HomeWords = {
     fact: (from: string) => [`From ${from}`, "delivered across Morocco", "hung in Oujda"],
     shop: "Browse the shop",
     create: "Design my piece in 3D",
+    play: "Play the film",
+    pause: "Pause the film",
   },
   families: { h2: "What we make", from: (p: string) => `from ${p}`, all: "The whole shop" },
   wall: {

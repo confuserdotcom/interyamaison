@@ -215,7 +215,7 @@ export const SETTINGS: Record<string, string> = {
   "Commandes en retard": "Late orders",
   "L'atelier est prévenu quand une commande livrée n'est pas payée en entier.": "The workshop is told when a delivered order is not fully paid.",
   "Solde à encaisser": "Balance to collect",
-  "Après la livraison, le client reçoit un e-mail qui l'invite à laisser un avis sur son lien. Sans e-mail, la page de la commande propose un message WhatsApp tout prêt. Les avis attendent votre accord avant d'aller sur le site.": "After delivery, the client gets an e-mail inviting them to leave a review on their link. With no e-mail, the order page offers a ready WhatsApp message. Reviews wait for your approval before going on the website.",
+  "Après la livraison, le client est invité à laisser un avis, avec une photo s'il le souhaite, sur son lien. L'envoi automatique reste coupé tant que vous n'avez pas dit oui : en attendant, « Avis à demander » liste les commandes, et la page de chaque commande propose un message WhatsApp tout prêt. Les avis attendent votre accord avant d'aller sur le site.": "After delivery, the client is invited to leave a review on their link, with a photo if they like. Automatic sending stays off until you say yes: meanwhile, “Reviews to ask for” lists the orders, and each order's page offers a ready WhatsApp message. Reviews wait for your approval before they go on the site.",
   "Demande d'avis": "Review request",
   "E-mails (Resend)": "E-mails (Resend)",
   "Erreurs (Sentry)": "Errors (Sentry)",

@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 import { checkAsk, generate, GenError, plan, type Backend } from "./engine.mjs";
 import { chain, settings } from "./config.mjs";
 import { comfyBackend, comfyClient, fitRef } from "./comfy.mjs";
-import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull } from "./cutout.mjs";
-import { catalogueSizes, Shoot } from "./batch.mjs";
+import { applyMask, convexHull, cutout, cutoutBy, cutoutGraph, edgeOnly, fillHull, fillMask, frameMask, glowMask } from "./cutout.mjs";
+import { alreadyCut, catalogueSizes, Shoot, visibleSize } from "./batch.mjs";
+import { describe as describeFile, showsOf } from "./deliver.mjs";
+import { hex, metal, refinish } from "./finish.mjs";
 import { readReport } from "./review.mjs";
-import { boxFor, parseSize } from "./sizing.mjs";
-import { GRAPHS, qwenCanvas } from "./graphs.mjs";
-import { driftOf, place } from "./place.mjs";
+import { compare, placeWorkflow } from "./ui.mjs";
+import { wallPage } from "./wallpick.mjs";
+import { boxFor, parseSize, quadFor } from "./sizing.mjs";
+import { homography, invert, isConvex, onWall, project, wallSize, warp } from "./perspective.mjs";
+import { FLUX_STEPS, GRAPHS, qwenCanvas } from "./graphs.mjs";
+import { driftOf, place, placePrompt } from "./place.mjs";
 import { makeServer } from "./server.mjs";
 
 const png = { bytes: new Uint8Array([1, 2, 3]), mime: "image/png" };
@@ -136,7 +141,7 @@ describe("comfyBackend", () => {
     expect(await comfyBackend({ fetchImpl: f }).ready()).toMatchObject({ ok: false, why: expect.stringContaining("not reachable") });
   });
 
-  it("FLUX 3 Klein is the default local model (ADR 0033), Qwen the other", () => {
+  it("FLUX 3 Klein is the default local model (ADR 0034), Qwen the other", () => {
     expect(settings({}).localModel).toBe("flux3-klein");
     expect(comfyBackend().model).toMatch(/FLUX 3/);
     expect(comfyBackend({ model: "qwen-edit-2511" }).model).toMatch(/Qwen/);
@@ -426,5 +431,326 @@ describe("the answer lines up with the input (no ghost of the product)", () => {
     const g = GRAPHS["flux3-klein"].build({ prompt: "x", images: ["a.png"], width: 912, height: 1136, seed: 1, ctx: { upsamplerSystem: "s" } });
     expect(g.sample.inputs.latent_image).toEqual(["ref", 2]);
     expect(g.ref.inputs.resolution).toBe("keep resolution");
+  });
+});
+
+describe("the ComfyUI page workflow (ui.mjs)", () => {
+  const { graph } = placeWorkflow("SYSTEM");
+  const nodes = Object.values(graph);
+  const byType = (t: string) => nodes.filter((n) => n.class_type === t);
+
+  it("every wire ends at a node that exists", () => {
+    for (const [id, n] of Object.entries(graph)) for (const [k, v] of Object.entries(n.inputs)) {
+      if (Array.isArray(v)) expect(graph[v[0] as string], `${id}.${k} -> ${v[0]}`).toBeDefined();
+    }
+  });
+
+  it("makes the picture as the batch does: same model files, steps, instruction and canvas", () => {
+    const batch = GRAPHS["flux3-klein"].build({ prompt: "x", images: ["a.png"], width: 912, height: 1136, seed: 1, ctx: { upsamplerSystem: "s" } });
+    for (const t of ["UNETLoader", "VAELoader"]) expect(byType(t)[0].inputs).toMatchObject(Object.values(batch).find((n) => n.class_type === t)!.inputs);
+    expect(byType("CLIPLoader").map((n) => n.inputs.clip_name).sort()).toEqual(Object.values(batch).filter((n) => n.class_type === "CLIPLoader").map((n) => n.inputs.clip_name).sort());
+    expect(byType("KSampler")[0].inputs).toMatchObject({ steps: FLUX_STEPS, cfg: 1, sampler_name: "euler", scheduler: "simple" });
+    expect(byType("ReferenceMultiLatent")[0].inputs.resolution).toBe("keep resolution");
+    expect(nodes.some((n) => n.class_type === "PrimitiveStringMultiline" && n.inputs.value === placePrompt("product"))).toBe(true);
+    expect(byType("TextGenerateV2")).toHaveLength(1);
+    expect(byType("TextGenerate")).toHaveLength(0);
+  });
+
+  it("sizes the product without its cutout's empty border, as the batch trims it", () => {
+    const [trimId] = Object.entries(graph).find(([, n]) => n.class_type === "InteryaTrimToProduct")!;
+    const load = graph[graph[trimId].inputs.image[0]];
+    expect(load._meta.title).toMatch(/^Product/);
+    // the scaled product and its mask both come from the trimmed picture
+    const scaled = nodes.find((n) => n._meta.title === "Product at its width")!;
+    expect(scaled.inputs.image).toEqual([trimId, 0]);
+    expect(nodes.find((n) => n._meta.title === "Mask as picture")!.inputs.mask).toEqual([trimId, 1]);
+  });
+
+  it("puts the product's own pixels back last, on the model's picture", () => {
+    const save = byType("SaveImage")[0];
+    const final = graph[save.inputs.images[0]];
+    expect(final.class_type).toBe("ImageCompositeMasked");
+    expect(graph[final.inputs.destination[0]]._meta.title).toBe("What the model drew");
+    expect(graph[final.inputs.source[0]]._meta.title).toBe("Product at its width");
+  });
+
+  it("compare() names what differs, and ignores the seed ComfyUI randomises", () => {
+    const got = JSON.parse(JSON.stringify(graph));
+    const ks = Object.keys(got).find((k) => got[k].class_type === "KSampler")!;
+    got[ks].inputs.seed = 987654;
+    expect(compare(graph, got)).toEqual([]);
+    got[ks].inputs.steps = 4;
+    expect(compare(graph, got)[0]).toContain("steps");
+  });
+
+  it("compare() matches boxes by name, so folding them into groups (renumbered \"12:5\") passes", () => {
+    const folded: typeof graph = {};
+    const id = (k: string) => `99:${k}`;
+    for (const [k, n] of Object.entries(graph)) {
+      const inputs = Object.fromEntries(Object.entries(n.inputs).map(([i, v]) => [i, Array.isArray(v) && graph[v[0] as string] ? [id(v[0] as string), v[1]] : v]));
+      folded[id(k)] = { ...n, inputs };
+    }
+    expect(compare(graph, folded)).toEqual([]);
+    // a wire moved to another box is caught
+    const ks = Object.keys(folded).find((k) => folded[k].class_type === "VAEDecode")!;
+    folded[ks].inputs.samples = [Object.keys(folded)[0], 0];
+    expect(compare(graph, folded).join()).toContain("samples");
+  });
+});
+
+describe("perspective: a product on a wall seen at an angle", () => {
+  const sq: [number, number][] = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const tilted: [number, number][] = [[10, 20], [90, 5], [95, 120], [5, 100]];
+  const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 6));
+
+  it("the homography takes each corner to its corner, and back", () => {
+    const H = homography(sq, tilted);
+    sq.forEach((p, i) => close(project(H, p), tilted[i]));
+    const back = invert(H);
+    tilted.forEach((p, i) => close(project(back, p), sq[i]));
+  });
+
+  it("refuses corners that cross or sit on a line", () => {
+    expect(isConvex(tilted)).toBe(true);
+    expect(isConvex([[0, 0], [100, 100], [100, 0], [0, 100]])).toBe(false);
+    expect(isConvex([[0, 0], [50, 0], [100, 0], [0, 100]])).toBe(false);
+    expect(() => homography(sq, [[0, 0], [0, 0], [0, 0], [0, 0]])).toThrow("quadrilateral");
+  });
+
+  it("warp onto its own outline gives the picture back", () => {
+    const w = 8, h = 6, data = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) data.set([i * 5, 255 - i * 5, 7, 255], i * 4);
+    const out = warp({ data, width: w, height: h }, [[0, 0], [w, 0], [w, h], [0, h]], w, h);
+    expect(Array.from(out)).toEqual(Array.from(data));
+  });
+
+  it("warp keeps outside the wall transparent, and edges never darken", () => {
+    // a white picture with a soft (half-transparent) border
+    const w = 20, h = 20, data = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set([255, 255, 255, x === 0 || y === 0 || x === w - 1 || y === h - 1 ? 128 : 255], (y * w + x) * 4);
+    const out = warp({ data, width: w, height: h }, [[10, 10], [50, 15], [50, 45], [10, 50]], 60, 60);
+    expect(out[(2 * 60 + 2) * 4 + 3]).toBe(0);
+    for (let i = 0; i < out.length; i += 4) if (out[i + 3] > 0) expect(out[i]).toBe(255);
+  });
+
+  it("wallSize finds a wall's width from its height, for a camera of known lens", () => {
+    // a 300 x 250 cm wall, turned 30 degrees, 400 cm away; photographed 900 x 1100 at 65 degrees
+    const W = 900, Hp = 1100, f = W / 2 / Math.tan((65 * Math.PI) / 360);
+    const t = (30 * Math.PI) / 180;
+    const pt = (u: number, v: number): [number, number] => {
+      const X = -150 * Math.cos(t) + u * Math.cos(t), Y = -125 + v, Z = 400 + (-150 + u) * Math.sin(t);
+      return [W / 2 + (f * X) / Z, Hp / 2 + (f * Y) / Z];
+    };
+    const corners = [pt(0, 0), pt(300, 0), pt(300, 250), pt(0, 250)];
+    expect(wallSize(corners, 250, W, Hp, 65)).toEqual([300, 250]);
+    // the centre of the wall, clicked in the photo, is the middle of the rectangle
+    close(onWall(corners, pt(150, 125)), [0.5, 0.5]);
+  });
+
+  it("quadFor on a wall facing the camera matches boxFor", () => {
+    // a 912 x 1136 photo showing 200 x 249 cm of wall, facing the camera
+    const wall = { corners: [[0, 0], [1, 0], [1, 1], [0, 1]] as [number, number][], cm: [200, 249.12] as [number, number] };
+    const q = quadFor({ wall, hang: [0.5, 0.4] }, 912, 1136, "4:5", 60, 600, 900);
+    const b = boxFor({ widthCm: 200, hang: [0.5, 0.4] }, 912, 1136, "4:5", 60, 600, 900);
+    expect(q[0][0]).toBeCloseTo(b.x * 912, 0);
+    expect(q[0][1]).toBeCloseTo(b.y * 1136, 0);
+    expect(q[1][0] - q[0][0]).toBeCloseTo(b.w * 912, 0);
+    expect(() => quadFor({ wall, hang: [0.95, 0.4] }, 912, 1136, "4:5", 60, 600, 900)).toThrow("does not fit");
+  });
+
+  it("place bends the product onto the wall and still restores its pixels", async () => {
+    const room = { bytes: new Uint8Array(await sharp({ create: { width: 912, height: 1136, channels: 3, background: "#c8bfb0" } }).png().toBuffer()), mime: "image/png" };
+    const product = { bytes: new Uint8Array(await sharp({ create: { width: 100, height: 100, channels: 4, background: { r: 200, g: 20, b: 20, alpha: 1 } } }).png().toBuffer()), mime: "image/png" };
+    const blue: B = { id: "local", model: "fake", ready: async () => ({ ok: true }), edit: async () => ({ bytes: new Uint8Array(await sharp({ create: { width: 912, height: 1136, channels: 3, background: "#0000ff" } }).png().toBuffer()), mime: "image/png" }) };
+    const quad: [number, number][] = [[300, 300], [600, 360], [600, 640], [300, 700]];
+    const r = await place({ room, product, quad }, [blue]);
+    const { data, info } = await sharp(Buffer.from(r.picture.bytes)).raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => Array.from(data.subarray((y * 912 + x) * info.channels, (y * 912 + x) * info.channels + 3));
+    expect(at(450, 500)).toEqual([200, 20, 20]); // inside the bent product
+    expect(at(590, 320)).toEqual([0, 0, 255]); // inside its box, outside the wall's shape
+    await expect(place({ room, product, quad: [[300, 300], [600, 700], [600, 300], [300, 700]] }, [blue])).rejects.toThrow("cross");
+  });
+
+  it("a shoot list room gives widthCm or wall, never both", () => {
+    const shot = { product: "p", size: "60", photo: "p.jpg", rooms: ["r"], what: "mirror" };
+    const wall = { corners: [[0.1, 0.1], [0.9, 0.2], [0.9, 0.8], [0.1, 0.9]], cm: [300, 200] };
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall, hang: [0.5, 0.5] } }, shots: [shot] })).not.toThrow();
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall, widthCm: 200, hang: [0.5, 0.5] } }, shots: [shot] })).toThrow("not both");
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", hang: [0.5, 0.5] } }, shots: [shot] })).toThrow();
+    // a ceiling corner above the photo, as the wall page lets you click it; not further than its margin
+    const above = { corners: [[0.005, -0.064], [0.951, 0.105], [0.951, 0.649], [0.005, 0.777]], cm: [314, 260] };
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall: above, hang: [0.42, 0.458] } }, shots: [shot] })).not.toThrow();
+    expect(() => Shoot.parse({ out: "x", rooms: { r: { photo: "r.png", wall: { ...above, corners: [[0, -0.5], ...above.corners.slice(1)] }, hang: [0.5, 0.5] } }, shots: [shot] })).toThrow();
+  });
+});
+
+describe("the wall page and the angled-wall workflow", () => {
+  it("the page runs the batch's own maths", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const file = join(mkdtempSync(join(tmpdir(), "wall-")), "room.png");
+    writeFileSync(file, await sharp({ create: { width: 4, height: 5, channels: 3, background: "#ccc" } }).png().toBuffer());
+    const html = wallPage(file);
+    expect(html).toContain("data:image/png;base64,");
+    // the functions inlined in the page give what the batch's give
+    const maths = html.slice(html.indexOf("<script>") + 8, html.indexOf("const NAME"));
+    const page = new Function(`${maths}; return { wallSize, onWall };`)();
+    const corners: [number, number][] = [[100, 80], [800, 200], [800, 900], [100, 1000]];
+    expect(page.wallSize(corners, 250, 912, 1136, 65)).toEqual(wallSize(corners, 250, 912, 1136, 65));
+    expect(page.onWall(corners, [400, 500])).toEqual(onWall(corners, [400, 500]));
+    expect(() => wallPage(file.replace(".png", ".gif"))).toThrow(".png");
+  });
+
+  it("the angled-wall workflow bends the product with the extension's node and puts that back", () => {
+    const { graph } = placeWorkflow("SYSTEM", { wall: true });
+    for (const [id, n] of Object.entries(graph)) for (const [k, v] of Object.entries(n.inputs)) {
+      if (Array.isArray(v)) expect(graph[v[0] as string], `${id}.${k} -> ${v[0]}`).toBeDefined();
+    }
+    const [bentId] = Object.entries(graph).find(([, n]) => n.class_type === "InteryaOnWall")!;
+    expect(graph[graph[bentId].inputs.room[0]]._meta.title).toBe("Room photo");
+    const final = Object.values(graph).find((n) => n._meta.title === "Product kept exact")!;
+    expect(final.inputs.source).toEqual([bentId, 0]);
+    expect([final.inputs.x, final.inputs.y]).toEqual([0, 0]);
+    // no pixel inputs: the wall page's line and the width in cm say where and how big
+    expect(Object.values(graph).some((n) => /\(px\)/.test(n._meta.title))).toBe(false);
+  });
+});
+
+describe("the batch sizes the product without its border", () => {
+  it("visibleSize is the trimmed size, not the file's", async () => {
+    const pic = await sharp({ create: { width: 100, height: 120, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite([{ input: await sharp({ create: { width: 60, height: 90, channels: 4, background: { r: 200, g: 20, b: 20, alpha: 1 } } }).png().toBuffer(), left: 20, top: 15 }])
+      .png().toBuffer();
+    expect(await visibleSize(new Uint8Array(pic))).toEqual({ width: 60, height: 90 });
+  });
+});
+
+describe("an organic mirror cut along its brass frame", () => {
+  it("keeps the whole mirror, glass and all, even where glare breaks the frame", async () => {
+    // a wall shading from cool grey to warm, a brass ring with a gap (glare), glass reflecting
+    // something the wall's colour
+    const svg = `<svg width="300" height="400" xmlns="http://www.w3.org/2000/svg">
+      <defs><linearGradient id="w"><stop offset="0" stop-color="#c0c4c8"/><stop offset="1" stop-color="#b09c88"/></linearGradient></defs>
+      <rect width="300" height="400" fill="url(#w)"/>
+      <ellipse cx="150" cy="200" rx="100" ry="150" fill="#c2c4c6"/>
+      <ellipse cx="150" cy="200" rx="100" ry="150" fill="none" stroke="#c8a050" stroke-width="5"/>
+      <rect x="205" y="75" width="35" height="40" fill="#c2c4c6"/>
+    </svg>`;
+    const photo = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
+    const mask = await sharp(await frameMask(photo)).greyscale().raw().toBuffer();
+    const at = (x: number, y: number) => mask[y * 300 + x];
+    expect(at(150, 200)).toBe(255); // the glass, the wall's colour, kept
+    expect(at(210, 105)).toBe(255); // where glare broke the frame: still inside
+    expect(at(238, 78)).toBe(0); // the glare patch outside the frame line: wall
+    expect(at(20, 20)).toBe(0); // the wall
+    expect(at(280, 380)).toBe(0); // the warm wall
+    expect(at(150, 360)).toBe(0); // just below the frame
+    // a photo without a warm frame is refused rather than cut wrong
+    const grey = await sharp({ create: { width: 50, height: 50, channels: 3, background: "#aaaaaa" } }).png().toBuffer();
+    await expect(frameMask(grey)).rejects.toThrow("no brass");
+  });
+});
+
+describe("glowMask: a backlit mirror's outline, along its halo", () => {
+  it("follows the edge, not a bright window reflected in the glass", async () => {
+    // a dark ellipse of glass ringed by a bright halo, saturated near the edge as an LED's is,
+    // then fading out on a mid wall; a bright window
+    // reflected in the glass, striped like curtains, touching the glass's right edge
+    const svg = `<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="92%" stop-color="#fff"/><stop offset="100%" stop-color="#777"/></radialGradient></defs>
+      <rect width="400" height="300" fill="#777"/>
+      <ellipse cx="200" cy="150" rx="190" ry="140" fill="url(#halo)"/>
+      <ellipse cx="200" cy="150" rx="150" ry="110" fill="#333"/>
+      <rect x="250" y="120" width="96" height="60" fill="#e8e8e8"/>
+      <rect x="262" y="120" width="6" height="60" fill="#b0b0b0"/><rect x="290" y="120" width="6" height="60" fill="#b0b0b0"/>
+    </svg>`;
+    const photo = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
+    const mask = await sharp(await glowMask(photo)).greyscale().raw().toBuffer();
+    const at = (x: number, y: number) => mask[y * 400 + x];
+    expect(at(200, 150)).toBe(255); // the glass
+    expect(at(330, 150)).toBe(255); // the window reflected in it, near the edge
+    expect(at(60, 150)).toBe(255); // just inside the left edge (x 50)
+    expect(at(42, 150)).toBe(0); // the halo just outside it
+    expect(at(358, 150)).toBe(0); // the halo beside the window, outside the right edge (x 350)
+    expect(at(200, 30)).toBe(0); // the halo above the top edge (y 40)
+    const grey = await sharp({ create: { width: 60, height: 60, channels: 3, background: "#777777" } }).png().toBuffer();
+    await expect(glowMask(grey)).rejects.toThrow("no glowing edge");
+  });
+});
+
+describe("fillMask: a bare-edged mirror on a plain wall", () => {
+  it("keeps the wavy outline, troughs included, and the wall reflected inside", async () => {
+    // a wavy-sided mirror drawn as a thin dark line, filled with the wall's own colour (it
+    // reflects the wall), on that wall; a gap in the line lets the flood in, rows close it
+    const wave = (x0: number, dir: number) => Array.from({ length: 41 }, (_, i) => `${x0 + dir * 12 * Math.sin(i / 3)},${20 + i * 6}`).join(" ");
+    const svg = `<svg width="200" height="280" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="280" fill="#d8d0c4"/>
+      <polygon points="${wave(50, 1)} ${wave(150, -1).split(" ").reverse().join(" ")}" fill="#d8d0c4" stroke="#222" stroke-width="2"/>
+      <rect x="80" y="100" width="40" height="40" fill="#5a4a3a"/>
+    </svg>`;
+    const photo = await sharp(Buffer.from(svg)).removeAlpha().png().toBuffer();
+    const mask = await sharp(await fillMask(photo)).greyscale().raw().toBuffer();
+    const at = (x: number, y: number) => mask[y * 200 + x];
+    expect(at(100, 50)).toBe(255); // glass reflecting the wall
+    expect(at(100, 120)).toBe(255); // something reflected in it
+    expect(at(10, 150)).toBe(0); // the wall
+    // the left edge is x = 50 + 12 sin(i/3) at y = 20 + 6i: 62 at y 50 (a trough of wall reaching
+    // in), 38 at y 104 (a crest of glass reaching out)
+    expect(at(56, 50)).toBe(0);
+    expect(at(68, 50)).toBe(255);
+    expect(at(44, 104)).toBe(255);
+    expect(at(32, 104)).toBe(0);
+    expect(at(100, 270)).toBe(0); // under the mirror
+  });
+});
+
+describe("refinish: the same frame in another finish", () => {
+  it("repaints warm metal at the edge in the swatch, keeping its light, and leaves the glass", async () => {
+    expect(hex("#2b2420")).toEqual([43, 36, 32]);
+    expect(() => hex("black")).toThrow("#rrggbb");
+    expect(metal(200, 150)).toBe(1); // brass
+    expect(metal(200, 180)).toBe(0); // glass, a white wall
+    // a brass ring (two shades: lit and shaded) around glass with a warm-ish curtain reflected
+    // in its middle, on transparency
+    const svg = `<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="100" cy="100" r="90" fill="#c8a060"/><rect x="0" y="100" width="200" height="100" fill="#a07840" mask="url(#m)"/>
+      <circle cx="100" cy="100" r="84" fill="#9a9488"/><rect x="80" y="60" width="40" height="80" fill="#c0a080"/>
+    </svg>`;
+    const cut = await sharp(Buffer.from(svg)).ensureAlpha().png().toBuffer();
+    const out = await sharp(await refinish(cut, "#2b2420")).raw().toBuffer();
+    const src = await sharp(cut).ensureAlpha().raw().toBuffer();
+    const px = (b: Buffer, x: number, y: number) => [...b.subarray((y * 200 + x) * 4, (y * 200 + x) * 4 + 4)];
+    const frame = px(out, 100, 12);
+    expect(frame[0]).toBeLessThan(70); // brass became dark
+    expect(frame[3]).toBe(255);
+    expect(px(out, 100, 100)).toEqual(px(src, 100, 100)); // the reflection in the middle: untouched
+    expect(px(out, 100, 40)).toEqual(px(src, 100, 40)); // the glass
+    const plain = await sharp({ create: { width: 50, height: 50, channels: 4, background: "#9a9488ff" } }).png().toBuffer();
+    await expect(refinish(plain, "#2b2420")).rejects.toThrow("no warm metal");
+  });
+});
+
+describe("cut none: a photo that is already a cutout", () => {
+  it("keeps it and says how much is product; refuses a photo without transparency", async () => {
+    const half = await sharp({ create: { width: 10, height: 10, channels: 4, background: "#00000000" } })
+      .composite([{ input: { create: { width: 5, height: 10, channels: 4, background: "#ff0000ff" } }, left: 0, top: 0 }]).png().toBuffer();
+    const r = await alreadyCut({ bytes: new Uint8Array(half), mime: "image/png" });
+    expect(r.coverage).toBeCloseTo(0.5);
+    await expect(alreadyCut(await realPng())).rejects.toThrow("transparency");
+  });
+});
+
+describe("deliver: batch files to catalogue items", () => {
+  it("reads the shot, the look and the size from the folder and file names", () => {
+    expect(describeFile("sable-walnut-45", "miroir-organique-laiton-60x90-studio-2.png")).toEqual({
+      draft: false, product: "miroir-organique-laiton", size: "60x90", shot: "packshot", look: "walnut", version: 2, aspect: "4:5" });
+    const room = describeFile("lune-neutral-169", "miroir-rond-led-100-room-100-1.png");
+    expect(room).toMatchObject({ product: "miroir-rond-led", shot: "room", look: "neutral", aspect: "16:9" });
+    expect(showsOf(room!)).toEqual({ size: "100", finish: "neutral" });
+    // a packshot cannot tell sizes apart: it shows the look only
+    expect(showsOf(describeFile("capsule-45", "miroir-capsule-led-50x90-studio-1.png")!)).toEqual({});
+    expect(describeFile("galet-45", "draft-galet-90x59-angle-1.png")).toMatchObject({ draft: true, product: "galet", shot: "angle" });
+    expect(describeFile("galet-45", "report.csv")).toBeNull();
   });
 });

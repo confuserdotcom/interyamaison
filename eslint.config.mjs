@@ -34,4 +34,16 @@ export default defineConfig([
       "no-restricted-syntax": ["error", { selector: "ImportExpression[source.value=/supabase\\u002Fservice$/]", message: SERVICE_CLIENT }],
     },
   },
+  // CON-378: public links prefetch to fit the connection. The rule repeats the service pattern because a
+  // later block's options replace an earlier one's for the same files.
+  {
+    files: ["components/**/*.{ts,tsx}"],
+    ignores: ["components/admin/**", "components/site/Link.tsx", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [{ name: "next/link", message: "Use @/components/site/Link: it keeps viewport prefetch off on Save-Data and weak networks (CON-378)." }],
+        patterns: [{ group: ["@/lib/supabase/service", "**/supabase/service"], message: SERVICE_CLIENT }],
+      }],
+    },
+  },
 ]);

@@ -51,7 +51,13 @@ jobs:
           for i in $(seq 1 30); do curl -sf $U/fr >/dev/null && break; sleep 1; done
           node scripts/e2e/lanes.mjs \
             "node scripts/e2e/pages.mjs $U 1440 900
-             node scripts/e2e/studio-phone.mjs $U" \
+             node scripts/e2e/studio-phone.mjs $U
+             node scripts/e2e/favourites.mjs $U 390 844 fr
+             node scripts/e2e/favourites.mjs $U 1440 900 en
+             node scripts/e2e/openings.mjs $U 390 844 fr
+             node scripts/e2e/openings.mjs $U 1440 900 en
+             node scripts/e2e/prefetch.mjs $U 390 844
+             node scripts/e2e/prefetch.mjs $U 1440 900" \
             "node scripts/e2e/seo.mjs $U
              node scripts/e2e/catalogue-filters.mjs $U 1440 900
              node scripts/e2e/catalogue-filters.mjs $U 390 844
@@ -66,6 +72,8 @@ jobs:
             "node scripts/e2e/pages.mjs $U 390 844
              node scripts/e2e/neon-letters.mjs
              node scripts/neon-metrics.mjs --check
+             node scripts/e2e/hero-film.mjs $U 1440 900 fr
+             node scripts/e2e/hero-film.mjs $U 390 844 en
              node scripts/e2e/studio-link.mjs $U 390 844
              node scripts/e2e/studio-link.mjs $U 1440 900
              node scripts/e2e/studio-comeback.mjs $U 390 844
@@ -214,6 +222,9 @@ jobs:
           # the manager's dashboard at both sizes: six figures, four tabs, a day of its own, the CSV, and
           # staff kept out. It failed 23 checks with nothing to report it while it ran only by hand (CON-256).
           npm run e2e:dashboard
+          # the admin shell at both sizes: nine places, folding, the rail, the phone's bar and drawer, theme,
+          # search and Cmd+K. It ran only by hand and had a check gone wrong for days unseen (CON-362).
+          npm run e2e:admin-nav
       # the dashboard's tabs when one does not fit a screen (CON-322)
       - uses: actions/upload-artifact@v4
         if: failure() && matrix.part == 'studio-admin'

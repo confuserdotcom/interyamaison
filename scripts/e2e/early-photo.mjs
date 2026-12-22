@@ -15,7 +15,7 @@ const { check, done } = checker();
 
 const PRELOADS = `[...document.head.querySelectorAll('link[rel=preload][as=image]')].map((l) => l.getAttribute('imagesrcset') || l.href)`;
 const count = () => b.ev(`${PRELOADS}.length`);
-const nth = (i) => `document.querySelectorAll(".cgrid > a.pcard")[${i}]`;
+const nth = (i) => `document.querySelectorAll(".cgrid a.pcard")[${i}]`;
 const reach = (i, type, pointerType) => b.ev(`(() => {
   const a = ${nth(i)};
   if (!a) return false;
@@ -30,7 +30,7 @@ await b.send("Emulation.setFocusEmulationEnabled", { enabled: true });
 await b.send("Network.setBlockedURLs", { urls: ["*_rsc=*"] });
 await b.go(`${base}/fr/catalogue/miroirs`);
 await sleep(800);
-const n = await b.ev(`document.querySelectorAll(".cgrid > a.pcard").length`);
+const n = await b.ev(`document.querySelectorAll(".cgrid a.pcard").length`);
 check(n >= 4, `${tag}: the catalogue shows at least 4 cards (${n})`);
 
 let c0 = await count();

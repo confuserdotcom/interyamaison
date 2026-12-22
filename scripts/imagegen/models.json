@@ -18,6 +18,12 @@
         { "repo": "Comfy-Org/BiRefNet", "path": "background_removal/birefnet.safetensors", "dir": "background_removal" }
       ]
     },
+    "upscale": {
+      "license": "BSD-3-Clause, commercial use allowed (Real-ESRGAN x4plus, the same file and SHA-256 as its GitHub release v0.1.0)",
+      "files": [
+        { "repo": "lllyasviel/Annotators", "path": "RealESRGAN_x4plus.pth", "dir": "upscale_models" }
+      ]
+    },
     "flux3-klein": {
       "license": "FLUX Kommunity License v1.0: commercial output only under US$5M yearly revenue, outputs reviewed and marked as AI. Gated: accept it on huggingface.co/black-forest-labs/flux-3-image-klein-comfy, then save a Read token in C:\\ai\\hf_token.txt (or set HF_TOKEN)",
       "gated": true,

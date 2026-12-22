@@ -1,5 +1,6 @@
 // Admin shell (CON-40, CON-86, CON-94): nine places named after the work (CON-181, ADR 0021), groups that fold, the rail, the phone's bar and drawer,
 // the account menu (theme, sign-out), global search and the Cmd+K palette.
+//   npm run e2e:admin-nav   (both sizes, against :3112; CI runs it in "studio-admin" and the nightly, CON-362)
 //   node scripts/db/dev-root.mjs && node scripts/e2e/admin-nav.mjs http://localhost:3113 1440 900
 import { checker, open, sleep } from "./browser.mjs";
 import { loginAs, signedIn } from "./login.mjs";
@@ -30,7 +31,10 @@ if (!phone) {
   check(await b.ev(`document.querySelectorAll('main, [role=main]').length === 1`), `${tag}: one main landmark`);
   check(await b.ev(`(() => { const a = document.querySelector('[data-testid="skip-to-content"]'); const id = a?.getAttribute('href')?.slice(1); return !!id && !!document.getElementById(id)?.closest('main, [role=main]'); })()`), `${tag}: the skip link points at it`);
   await b.go(`${base}/admin/orders`);
-  check(await b.ev(`(() => { const p = document.querySelector('[data-page]'); const s = getComputedStyle(p); return p.firstElementChild.getBoundingClientRect().width >= p.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 1; })()`), `${tag}: the list uses the full width`);
+  // measure the table itself, not the page's first child: a demo banner or a first-visit tip can come first (CON-362)
+  const room = `(() => { const p = document.querySelector('[data-page]'); const s = getComputedStyle(p); return p.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 1; })()`;
+  check(await b.wait(`(document.querySelector('[data-orders-table]')?.getBoundingClientRect().width ?? 0) >= ${room}`, 4000), `${tag}: the list uses the full width`);
+  check(await b.ev(`[...document.querySelectorAll('[data-page] > :is([data-demo-banner], [data-first-hint])')].every((e) => e.getBoundingClientRect().width >= ${room})`), `${tag}: the demo banner and the tip span the page too`);
   check(await b.ev(`document.querySelector('${SIDE} [aria-current="page"]')?.getAttribute('href')`) === "/admin/orders", `${tag}: Commandes is current`);
   check(await b.ev(`!document.querySelector('${BAR}')?.offsetParent`), `${tag}: no phone bar on desk`);
   check(await b.ev(`!!document.querySelector('[data-search-open]')?.offsetParent`), `${tag}: search field in the top bar`);
