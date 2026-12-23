@@ -75,7 +75,7 @@ const btn =
 const primary = cn(btn, "border-transparent bg-[var(--color-accent)] text-[var(--color-on-accent)] hover:opacity-90");
 const quiet = cn(btn, "border-[var(--color-border)] bg-transparent text-[var(--color-text-primary)] hover:bg-[var(--color-overlay-hover)]");
 
-const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en", { useGrouping: true, maximumFractionDigits: 0 }).format(n);
+const fmt = (n: number, lang: Lang) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en", { useGrouping: true, maximumFractionDigits: 0 }).format(n);
 // the atelier's clock, named: the server (UTC) and the browser render the same text, so hydration matches
 const when = (iso: string, lang: Lang) =>
   new Date(iso).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Casablanca" });

@@ -1,7 +1,7 @@
 import { type T, LOCALE } from "@/lib/admin/i18n";
 import { adminT } from "@/lib/admin/lang-server";
 import {
-  BarChart3, Bell, CalendarDays, FileText, Inbox, MessageCircle, Package, Phone, PhoneCall, Ruler, ShoppingBag, Star, Store,
+  BarChart3, Bell, CalendarDays, ChevronDown, ClipboardList, FileText, Inbox, MessageCircle, Package, Phone, PhoneCall, Receipt, Ruler, ShoppingBag, Star, Store,
   Truck, Wrench, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -10,8 +10,8 @@ import { requireCan } from "@/lib/auth/session";
 import { can } from "@/lib/admin/permissions/matrix";
 import { pushSender } from "@/lib/integrations/push";
 import { toE164, waDigits } from "@/lib/admin/phone";
-import type { Bucket, TaskKind } from "@/lib/admin/today";
-import { type Row, loadToday } from "@/lib/admin/todayLoad";
+import { type Bucket, type TaskKind, fold } from "@/lib/admin/today";
+import { type Over, type Row, loadToday } from "@/lib/admin/todayLoad";
 import { fr } from "@/lib/admin/i18n/core";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Alert } from "../Alert";
@@ -31,11 +31,23 @@ const today = (t: T) => {
 };
 
 const ICON: Record<TaskKind, LucideIcon> = {
-  request: Inbox, callback: PhoneCall, quote: FileText, shop: ShoppingBag, delivery: Truck, sav: Wrench, review: Star, stock: Package,
+  request: Inbox, callback: PhoneCall, quote: FileText, shop: ShoppingBag, delivery: Truck, order: ClipboardList, invoice: Receipt, sav: Wrench, review: Star, stock: Package,
 };
 const AGENDA_ICON = { measure: Ruler, showroom: Store, delivery: Truck } as const;
 // shown through t()
 const HEADING: Record<Bucket, string> = { late: fr("En retard"), today: fr("Aujourd'hui"), soon: fr("Bientôt") };
+
+/** the rows past what one page reads, as a link to the list that has them all */
+const OVER: Partial<Record<TaskKind, [string, string]>> = {
+  request: [fr("Et {n} autre demande sans réponse dans la boîte de réception"), fr("Et {n} autres demandes sans réponse dans la boîte de réception")],
+  shop: [fr("Et {n} autre commande du site"), fr("Et {n} autres commandes du site")],
+  order: [fr("Et {n} autre commande promise cette semaine ou en retard"), fr("Et {n} autres commandes promises cette semaine ou en retard")],
+  invoice: [fr("Et {n} autre facture à encaisser"), fr("Et {n} autres factures à encaisser")],
+  sav: [fr("Et {n} autre dossier de SAV ouvert"), fr("Et {n} autres dossiers de SAV ouverts")],
+  review: [fr("Et {n} autre avis à lire"), fr("Et {n} autres avis à lire")],
+  stock: [fr("Et {n} autre matériau sous le minimum"), fr("Et {n} autres matériaux sous le minimum")],
+};
+const overText = (o: Over, t: T) => t.n(o.n, ...(OVER[o.kind] ?? ["", ""]));
 
 /**
  * Today (CON-40): one ranked list of what waits on the atelier (late, due today, soon), with a
@@ -47,7 +59,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const me = await requireCan("team");
   const { refuse } = await searchParams;
   const sb = await supabaseServer();
-  const { rows, groups, more, agenda, unanswered, visitsToday, tripsToday, savOpen, toRemind, atelier, place } = await loadToday(sb, t);
+  const { rows, groups, over, failed, agenda, unanswered, visitsToday, tripsToday, savOpen, toRemind, atelier, place } = await loadToday(sb, me.role, t);
 
   // until this person has a device for alerts, a hint to turn them on
   const pushOn = !!pushSender();
@@ -59,7 +71,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   const guideHidden = onboarding.guideHidden;
   const guide = guideHidden ? null : guideFor(me.role, await readGuideFacts(sb, factsFor(me.role)));
 
-  const total = rows.length + Math.max(0, more);
+  // an artisan has no inbox: an empty day sends them to the workshop
+  const sales = can(me.role, "sales.read");
+  const total = rows.length + over.reduce((n, o) => n + o.n, 0);
   const lateCount = groups.find((x) => x.bucket === "late")?.rows.length ?? 0;
 
   return (
@@ -72,7 +86,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
             {today(t)}
             <span className="sr-only">, </span>
             <span className="ms-2" aria-live="polite">
-              {total === 0 ? t("· rien ne vous attend")
+              {total === 0 ? !failed && t("· rien ne vous attend")
                 : lateCount ? t.n(total, "· {n} chose à faire, dont {late} en retard", "· {n} choses à faire, dont {late} en retard", { late: lateCount })
                 : t.n(total, "· {n} chose à faire", "· {n} choses à faire")}
             </span>
@@ -128,12 +142,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
       <section aria-labelledby="t-todo" data-unanswered-card={unanswered} {...(savOpen ? { "data-sav-open": savOpen } : {})}>
         <h2 id="t-todo" className="sr-only">{t("À faire")}</h2>
-        {groups.length === 0 ? (
+        {failed && <Alert kind="bad">{t("Une partie de la liste n'a pas pu être lue. Rechargez la page.")}</Alert>}
+        {groups.length === 0 ? !failed && (
           <div className="grid justify-items-center gap-2 rounded-xl border border-dashed border-[var(--color-border)] px-6 py-10 text-center">
             <Inbox aria-hidden="true" strokeWidth={1.5} size={28} className="text-[var(--color-icon-secondary)]" />
             <p className="font-semibold">{t("Rien ne vous attend.")}</p>
-            <p className="text-[var(--color-text-secondary)]">{t("Les nouvelles demandes et les rappels apparaîtront ici.")}</p>
-            <Link className="link inline-flex min-h-11 items-center" href="/admin/requests">{t("Ouvrir la boîte de réception")}</Link>
+            <p className="text-[var(--color-text-secondary)]">{sales ? t("Les nouvelles demandes et les rappels apparaîtront ici.") : t("Les matériaux à racheter apparaîtront ici.")}</p>
+            <Link className="link inline-flex min-h-11 items-center" href={sales ? "/admin/requests" : "/admin/production"} data-empty-day>{sales ? t("Ouvrir la boîte de réception") : t("Ouvrir la production")}</Link>
           </div>
         ) : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -143,15 +158,15 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
                   {t(HEADING[gr.bucket])}
                   <span className="rounded-full bg-[var(--color-background-muted)] px-2 text-xs leading-5 tabular-nums text-[var(--color-text-primary)]">{gr.rows.length}</span>
                 </h3>
-                <ul data-stagger className="divide-y divide-[var(--color-border)] rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
-                  {gr.rows.map((r) => <TodoRow key={r.key} r={r} t={t} />)}
-                </ul>
+                <Rows rows={gr.rows} t={t} />
               </div>
             ))}
-            {more > 0 && (
-              <Link className="link inline-flex min-h-11 items-center" href="/admin/requests?f=status:new">
-                {t.n(more, "Et {n} autre demande sans réponse dans la boîte de réception", "Et {n} autres demandes sans réponse dans la boîte de réception")}
-              </Link>
+            {over.length > 0 && (
+              <ul data-today-over>
+                {over.map((o) => (
+                  <li key={o.kind}><Link className="link inline-flex min-h-11 items-center" href={o.href}>{overText(o, t)}</Link></li>
+                ))}
+              </ul>
             )}
           </div>
         )}
@@ -159,6 +174,30 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
 
       <RemindersCard rows={toRemind} atelier={atelier} place={place} />
     </>
+  );
+}
+
+/** one group's rows, in rank order; past the first ten, the others open in place on a very full day */
+function Rows({ rows, t }: { rows: Row[]; t: T }) {
+  const { first, rest } = fold(rows);
+  return (
+    <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)]">
+      <ul data-stagger className="divide-y divide-[var(--color-border)]">
+        {first.map((r) => <TodoRow key={r.key} r={r} t={t} />)}
+      </ul>
+      {rest.length > 0 && (
+        <details className="group border-t border-[var(--color-border)]" data-today-rest={rest.length}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-[var(--color-overlay-hover)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">{t("Voir les {n} suivantes", { n: rest.length })}</span>
+            <span className="hidden group-open:inline">{t("Masquer les {n} suivantes", { n: rest.length })}</span>
+            <ChevronDown aria-hidden="true" strokeWidth={1.75} size={16} className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <ul className="divide-y divide-[var(--color-border)] border-t border-[var(--color-border)]">
+            {rest.map((r) => <TodoRow key={r.key} r={r} t={t} />)}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -177,6 +216,8 @@ function TodoRow({ r, t }: { r: Row; t: T }) {
           {/* a phone wraps: cut off, the number of the request was the part that went missing */}
           <span className="block font-semibold max-sm:[overflow-wrap:anywhere] sm:truncate">{r.who}</span>
           <span className="block text-sm max-sm:[overflow-wrap:anywhere] sm:truncate text-[var(--color-text-secondary)]">{r.what}</span>
+          {/* on a phone there is no room beside: how long it waits, or the day promised, goes below */}
+          {r.when && <span className={`block text-sm tabular-nums sm:hidden ${r.late ? "font-semibold text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>{r.when}</span>}
         </span>
         {r.when && (
           <span className={`hidden shrink-0 text-sm tabular-nums sm:block ${r.late ? "font-semibold text-[var(--color-text-error)]" : "text-[var(--color-text-secondary)]"}`}>

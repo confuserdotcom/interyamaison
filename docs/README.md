@@ -27,6 +27,7 @@ Then read whatever the Linear issue you picked up points to.
 | `architecture/commands.md` | Admin commands: each admin action written once, for the screens and the assistant; how to write one and move a screen action onto it. |
 | `architecture/assistant.md` | The admin assistant: how one message is answered, its tools, and the rules that are easy to break (frozen prompt, read only). |
 | `architecture/decisions/0030-admin-assistant.md` | The admin assistant: what it may do alone, what waits for a tap, what it never does, and how its token bill stays small. |
+| `security/assistant.md` | Security review of the admin assistant: what was tried, what is sent to the AI provider, what is still open. |
 | `architecture/decisions/` | ADRs: one page per decision that is hard to undo. `0000-template.md` is the form. |
 | `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |
 | `quality/RELEASE_GATES.md` | The checks that must pass before a merge and before a deploy. |

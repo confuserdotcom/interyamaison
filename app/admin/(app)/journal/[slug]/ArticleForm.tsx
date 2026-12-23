@@ -65,7 +65,7 @@ export function ArticleForm({ id, version, initial, ok }: { id?: string; version
         </Field>
       </FormSection>
 
-      <FormSection title={<span lang="fr">En anglais</span>} hint={<span lang="fr">Facultatif tant que l&apos;article est caché.</span>} lang="en">
+      <FormSection title={<span lang={t.lang}>{t("En anglais")}</span>} hint={<span lang={t.lang}>{t("Facultatif tant que l'article est caché.")}</span>} lang="en">
         <Field id="title_en" label={t("Title")} error={e.title_en}>
           {(a) => <input {...a} name="title_en" defaultValue={v.title_en} maxLength={140} className={fieldLook} />}
         </Field>

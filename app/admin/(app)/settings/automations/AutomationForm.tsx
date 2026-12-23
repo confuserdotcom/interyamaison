@@ -21,7 +21,8 @@ export function AutomationForm({ id, enabled, wait, version }: { id: AutomationI
       </label>
       {a.unit && (
         <NumberField
-          className="w-48 md:w-36"
+          // room for two digits beside "heures" and both buttons: narrower, the number had none (CON-324)
+          className="w-48"
           label={t(a.unit.label)}
           unit={t(a.unit.suffix)}
           name="wait"

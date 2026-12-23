@@ -133,6 +133,10 @@ jobs:
           path: public/rooms
           key: rooms-${{ hashFiles('lib/roomFiles.json') }}
       - run: node scripts/rooms/download.mjs
+      # Linux gives outgoing connections any port from 32768 to 60999, ours included: now and then one was
+      # taken and the start failed with "address already in use". Reserved, they are never given out.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=53320-53330,54320-54330
       # The Supabase CLI is a dev dependency. Only the services the tests use are started.
       - name: Start local Supabase
         run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
@@ -235,6 +239,8 @@ jobs:
           npm run e2e:hero-choice
           # what the assistant costs and the owner's caps, at both sizes (CON-341)
           npm run e2e:assistant-cost
+          # what to do today: ranked, folded, money only for those who may see it, at both sizes (CON-340)
+          npm run e2e:today
           # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
           npm run e2e:history
           # the assistant's address with a stand-in for Claude, on an app of its own: a key on the other one would

@@ -68,7 +68,7 @@ export default async function AiSettings() {
         </div>
         {(Object.keys(DEFAULT_PROMPTS) as PromptId[]).map((id) => {
           const row = prompts?.find((p) => p.id === id);
-          return <PromptForm key={id} id={id} title={PROMPT_LABEL[id].title} help={PROMPT_LABEL[id].help} body={row?.body ?? ""} fallback={DEFAULT_PROMPTS[id]} version={row?.version ?? 1} />;
+          return <PromptForm key={id} id={id} title={t(PROMPT_LABEL[id].title)} help={t(PROMPT_LABEL[id].help)} body={row?.body ?? ""} fallback={DEFAULT_PROMPTS[id]} version={row?.version ?? 1} />;
         })}
       </section>
     </div>

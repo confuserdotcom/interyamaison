@@ -4,6 +4,7 @@ import { z } from "zod";
 import { commandCtx } from "@/lib/admin/commands/ctx";
 import { assistantOpen } from "@/lib/admin/assistant/access";
 import { type CutCall, usageOfCut } from "@/lib/admin/assistant/cut";
+import { fromHere, readBody } from "@/lib/admin/assistant/door";
 import { type LoopEvent, STOPPED, runTurn } from "@/lib/admin/assistant/loop";
 import { PROMPT_VERSION, situation } from "@/lib/admin/assistant/prompt";
 import { MAX_PHOTOS } from "@/lib/admin/assistant/photos";
@@ -39,9 +40,13 @@ const body = z.object({
 const language = z.object({ lang: z.enum(["fr", "en"]) });
 
 export async function POST(req: Request) {
-  const sent: unknown = await req.json().catch(() => null);
+  // both before anything else, so a page of another site or a stranger costs no more than this
+  const here = fromHere(req.headers);
+  const { value: sent, tooLong } = here ? await readBody(req) : { value: null, tooLong: false };
   const t = await adminT(language.safeParse(sent).data?.lang);
   const no = (status: number, error: string, message: string) => Response.json({ error, message: t(message) }, { status, headers: { "cache-control": "no-store" } });
+  if (!here) return no(403, "origin", fr("Demande refusée : elle ne vient pas de l'admin."));
+  if (tooLong) return no(413, "bad", fr("Message vide ou trop long."));
 
   const me = await getStaff();
   const g = gate(me, "team", me ? await getAssurance() : undefined);

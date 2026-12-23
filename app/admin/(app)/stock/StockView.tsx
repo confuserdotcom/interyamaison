@@ -4,13 +4,15 @@ import { ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FirstRun, linkLook, PageHeader } from "@/components/admin/ui";
-import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewColumn, type ViewField, type ViewNav } from "@/components/admin/ui/views";
 import { type T, translator } from "@/lib/admin/i18n";
 import type { AdminLang } from "@/lib/admin/lang";
 import { type ViewQuery, writeView } from "@/lib/admin/views/query";
 import { KIND_LABEL, MATERIAL_KINDS, type MaterialKind, qtyLabel } from "@/lib/stock/bom";
 import { variantLabel } from "@/lib/stock/form";
 import { LEVELS, type Level, type MaterialItem, type MaterialSection, STOCK_LABEL, stockView } from "@/lib/stock/view";
+import type { Role } from "@/lib/admin/permissions/matrix";
+import { movesFor } from "@/lib/stock/moves";
 import { MoveForm } from "./MoveForm";
 import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import { primary } from "./ui";
@@ -30,7 +32,7 @@ function stockFields(t: T, suppliers: readonly { value: string; label: string }[
   ];
 }
 
-export function StockView({ query, counts, saved, items, keep, sections, suppliers, low, archived, any, capped, failed, buyer, tabs, lang }: {
+export function StockView({ query, counts, saved, items, keep, sections, suppliers, low, archived, any, capped, failed, buyer, role, tabs, lang }: {
   query: ViewQuery;
   counts: TabCounts;
   saved: SavedTab[];
@@ -48,6 +50,7 @@ export function StockView({ query, counts, saved, items, keep, sections, supplie
   failed: boolean;
   /** may order and add materials */
   buyer: boolean;
+  role: Role;
   /** Matériaux, Inventaire, Bons de commande, Fournisseurs */
   tabs: ReactNode;
   lang: AdminLang;
@@ -122,7 +125,7 @@ export function StockView({ query, counts, saved, items, keep, sections, supplie
             { key: "name", label: t("Matériau"), sort: "name", cell: (m) => <Name m={m} t={t} /> },
             { key: "supplier", label: t("Fournisseur"), hideOnPhone: true, cell: (m) => m.supplier ?? "—" },
             { key: "left", label: t("Libre"), sort: "left", numeric: true, cell: (m) => <Left m={m} t={t} /> },
-            { key: "actions", label: t("Actions"), numeric: true, cell: (m) => <Actions m={m} buyer={buyer} t={t} /> },
+            ...(movesFor(role).length ? [{ key: "actions", label: t("Actions"), numeric: true, cell: (m: MaterialItem) => <Actions m={m} buyer={buyer} role={role} t={t} /> } satisfies ViewColumn<MaterialItem>] : []),
           ]}
         />
       ) : any || narrowed ? (
@@ -176,7 +179,7 @@ function Left({ m, t }: { m: MaterialItem; t: T }) {
 }
 
 /** above the row's own link, which covers the whole row */
-function Actions({ m, buyer, t }: { m: MaterialItem; buyer: boolean; t: T }) {
+function Actions({ m, buyer, role, t }: { m: MaterialItem; buyer: boolean; role: Role; t: T }) {
   if (m.level === "archived") return null;
   return (
     <span className="relative z-[1] inline-flex items-center justify-end gap-2 max-md:flex-col max-md:items-stretch">
@@ -190,7 +193,7 @@ function Actions({ m, buyer, t }: { m: MaterialItem; buyer: boolean; t: T }) {
           <ShoppingCart aria-hidden="true" size={16} strokeWidth={1.75} />{t("Commander")}
         </Link>
       )}
-      <MoveForm id={m.id} version={m.version} unit={m.unit} name={m.name} />
+      <MoveForm id={m.id} version={m.version} unit={m.unit} name={m.name} role={role} />
     </span>
   );
 }

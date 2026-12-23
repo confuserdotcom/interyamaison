@@ -132,7 +132,7 @@ export function ShopForm({ s }: { s: ShopSettings }) {
       </Section>
 
       <Section title={t("Tarifs du sur-mesure")}
-        hint={<>Les prix estimés du configurateur 3D se changent dans <Link className="font-medium text-[var(--color-text-primary)]! underline underline-offset-2" href="/admin/boutique/prix">Prix</Link> : un champ clair par tarif, des exemples avant et après, et un historique pour revenir en arrière.</>} />
+        hint={<>{t("Les prix estimés du configurateur 3D se changent dans")} <Link className="font-medium text-[var(--color-text-primary)]! underline underline-offset-2" href="/admin/boutique/prix">{t("Tarifs")}</Link>{t(" : un champ clair par tarif, des exemples avant et après, et un historique pour revenir en arrière.")}</>} />
 
       {/* the answer sits next to the button, so it is seen wherever the person scrolled to */}
       <div className="sticky bottom-[calc(var(--adm-tabbar-h,0px)+env(safe-area-inset-bottom))] z-10 -mx-1 flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-background-surface)] px-1 py-3 sm:flex-row sm:items-center sm:justify-end"
