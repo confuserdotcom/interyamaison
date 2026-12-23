@@ -299,6 +299,11 @@ Input on top; results grouped (Clients, Commandes, Devis, Factures, Demandes, Ma
 Aide) with the reference and status; arrows move, Enter opens, Cmd+Enter opens in a new tab;
 recent items when empty; "Aucun résultat pour « … »" with create actions.
 
+**Assistant panel (CON-335).** Beside the page on a desk (440 px, no scrim: the page stays usable), a tall sheet on a phone. Header, conversation, then chips and the question at the bottom, near the thumb.
+- Rows a tool found are a card drawn by the screen: name, status pill, reference and two or three facts; the whole row opens the record. Five rows, then "Afficher les n autres".
+- A refusal is a card too: what was not done, why, and the page to do it on.
+- After a stop there is one button, and only when it can help: "Réessayer", "Nouvelle conversation", "Se reconnecter". A reached budget has none.
+
 **Practice bar.** 4 px `--a-practice` stripe at the very top plus a "Mode entraînement" chip in the
 top bar with "Quitter".
 
