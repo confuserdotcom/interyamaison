@@ -97,7 +97,7 @@ Some work needs the packed files in `public/rooms/`:
 | What | Command |
 |---|---|
 | The product renders (`scripts/renders/render.py` loads `bath.glb`) | `node scripts/rooms/download.mjs bath.glb` |
-| Working offline, or testing a set before it is published | `node scripts/rooms/download.mjs` (every file), or `pack.mjs` for the sets you rebuilt; then build with `NEXT_PUBLIC_ROOMS_BASE=/rooms/` |
+| Working offline, or testing a set before it is published | `node scripts/rooms/download.mjs` (every file), or `pack.mjs` for the sets you rebuilt; a local build then serves `public/rooms/` by itself (`scripts/rooms/base.mjs`) |
 
 `download.mjs` fetches each file from storage and keeps it only if its SHA-256 is the one in `lib/roomFiles.json`, so a copy on disk is always the set visitors see. A file already there with that hash is skipped. It needs no key.
 

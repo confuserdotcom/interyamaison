@@ -15,7 +15,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { averageColour } from "./colour.mjs";
 import { checkBatch } from "./batch.mjs";
-import { SB_URL, auth, needKeys, publicUrl, readProducts, writeProductData } from "./lib.mjs";
+import { SB_URL, YEAR_CACHE, auth, needKeys, publicUrl, readProducts, writeProductData } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const dir = args.find((a) => !a.startsWith("--"));
@@ -46,7 +46,7 @@ if (!upload) { console.log("checked only. Add --upload to send them."); process.
 /** puts one object in the bucket; a name already there holds the same bytes (the name is their hash) */
 async function put(path, body, type) {
   const res = await fetch(`${SB_URL}/storage/v1/object/products/${path}`, {
-    method: "POST", headers: { ...auth(), "Content-Type": type, "cache-control": "31536000" }, body, signal: AbortSignal.timeout(60000),
+    method: "POST", headers: { ...auth(), "Content-Type": type, "cache-control": YEAR_CACHE }, body, signal: AbortSignal.timeout(60000),
   });
   if (res.ok) return "sent";
   const text = await res.text();

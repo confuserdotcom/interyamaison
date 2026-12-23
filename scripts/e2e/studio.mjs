@@ -10,23 +10,23 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { roomsBase } from "../rooms/base.mjs";
 import { checker, open, sleep } from "./browser.mjs";
 
-// where the room sets are served from: the site, or storage (lib/roomFiles.json, ADR 0003).
-// A build made with NEXT_PUBLIC_ROOMS_BASE (CI, and local tests: CON-259) serves them from there
-// instead, so they are not downloaded from the live storage on every run.
+const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
+// where the room sets are served from: storage on the live site (lib/roomFiles.json, ADR 0003), and
+// on a local build wherever next.config.ts put them (scripts/rooms/base.mjs), so test runs do not
+// download them from the live storage (CON-259, CON-442)
 function roomsOverride() {
-  if (process.env.NEXT_PUBLIC_ROOMS_BASE) return process.env.NEXT_PUBLIC_ROOMS_BASE;
+  if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base)) return "";
   try {
-    const env = readFileSync(join(import.meta.dirname, "..", "..", ".env.local"), "utf8");
-    return env.match(/^NEXT_PUBLIC_ROOMS_BASE=(\S+)/m)?.[1];
-  } catch {
-    return undefined;
-  }
+    const set = readFileSync(join(import.meta.dirname, "..", "..", ".env.local"), "utf8").match(/^NEXT_PUBLIC_ROOMS_BASE=(\S+)/m)?.[1];
+    if (set && !process.env.NEXT_PUBLIC_ROOMS_BASE) return set;
+  } catch { /* no .env.local */ }
+  return roomsBase({ root: join(import.meta.dirname, "..", "..") });
 }
 const ROOMS = roomsOverride() || JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "lib", "roomFiles.json"), "utf8")).base;
 
-const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
 const w = +W, h = +H;
 const rooms = ["living", "hall", "bath", "bedroom", "office", "salon", "shop"];
 const { check, done } = checker();

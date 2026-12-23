@@ -1,6 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { DEVICE_SIZES } from "./lib/imageSrc";
+import { roomsBase } from "./scripts/rooms/base.mjs";
 
 /**
  * Set MAINTENANCE_MODE=1 in the Vercel project and redeploy: every page then
@@ -9,11 +10,17 @@ import { DEVICE_SIZES } from "./lib/imageSrc";
 const maintenance = process.env.MAINTENANCE_MODE === "1";
 
 const config: NextConfig = {
+  // the 3D rooms: public/rooms/ on a laptop, storage on Vercel (CON-442)
+  env: { NEXT_PUBLIC_ROOMS_BASE: roomsBase() },
   images: {
     formats: ["image/avif", "image/webp"],
     // one list, so the early fetch of the next picture (lib/imageSrc.ts optimizedUrl) asks for the same file
     deviceSizes: DEVICE_SIZES,
     qualities: [70, 78],
+    // 31 days for a resized storage photo. The default is 4 hours, and each expiry downloads the original
+    // again from Supabase, out of its monthly egress (CON-442). Safe because a storage photo never changes
+    // under the same name: names carry a content hash or a random id.
+    minimumCacheTTL: 31 * 24 * 3600,
     // product photos uploaded later live in Supabase public storage
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
