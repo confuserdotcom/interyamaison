@@ -104,7 +104,7 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
         <legend className={legendLook}>{t("Comment ?")}</legend>
         <ChoiceCards
           name="mode"
-          choices={(["van", "courier"] as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+          choices={(["van", "courier"] as Mode[]).map((m) => ({ value: m, label: t(MODE_LABEL[m]) }))}
           value={mode}
           onChange={setMode}
           className={choiceGridLook}
@@ -121,7 +121,7 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
             {(a) => (
               <select {...a} name="slot" defaultValue={d?.slot ?? ""} className={fieldLook}>
                 <option value="">{t("Pas encore fixé")}</option>
-                {SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABEL[s]}</option>)}
+                {SLOTS.map((s) => <option key={s} value={s}>{t(SLOT_LABEL[s])}</option>)}
               </select>
             )}
           </Field>

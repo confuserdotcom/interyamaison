@@ -90,6 +90,8 @@ function IssueForm({ orderId, whole, payables, buyer, pro }: { orderId: string; 
         <legend>{t("Ce que la facture couvre")}</legend>
         <ChoiceCards
           name="payment"
+          // one is always picked: an invoice sent with none covered the whole order without saying so
+          value={whole ? "" : payables[0]?.id}
           choices={[
             ...(whole ? [{ value: "", label: t("Toute la commande") }] : []),
             ...payables.map((p) => ({ value: p.id, label: p.label })),
