@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { scrollProgress, scrollTargets, toneColor, toneIndex } from "@/lib/lightsOn";
 import { approach, frameDt } from "@/lib/scrollScene";
 import { Btn } from "@/components/site/Btn";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import "./roomDemos.css";
 
 /**
@@ -21,6 +22,7 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
   /** a tone the reader picked; null while the scroll decides */
   const picked = useRef<number | null>(null);
   const kick = useRef<() => void>(() => {});
+  const choices = useRef<HTMLDivElement>(null);
   const [tone, setTone] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);
 
@@ -61,6 +63,9 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
     return () => { removeEventListener("scroll", wake); removeEventListener("resize", wake); cancelAnimationFrame(raf); };
   }, []);
 
+  // after the effect above: a tone picked early needs the lamp running
+  useEarlyTaps(choices);
+
   const pick = (i: number) => {
     picked.current = i;
     setChosen(i);
@@ -74,7 +79,7 @@ export function LightsOn({ h2, sub, tones, hrefs, cta, label }: {
         <div className="lights-copy">
           <h2>{h2}</h2>
           <p className="lede">{sub}</p>
-          <div className="lights-tones" role="group" aria-label={h2}>
+          <div ref={choices} data-early="" className="lights-tones" role="group" aria-label={h2}>
             {tones.map((t, i) => (
               <button
                 key={t} type="button" onClick={() => pick(i)} aria-pressed={chosen === i}

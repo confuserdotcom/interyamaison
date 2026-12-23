@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { sendLead } from "@/app/[lang]/leads";
 import type { Locale } from "@/lib/site";
 
@@ -13,12 +14,14 @@ export function LeadForm({ lang, whatsapp, kind = "contact", upload, analysis, m
   lang: Locale; whatsapp: string | null; kind?: "contact" | "photo"; upload?: string; analysis?: Record<string, unknown>; messageLabel?: string;
 }) {
   const t = T[lang];
+  const form = useRef<HTMLFormElement>(null);
+  useEarlyTaps(form);
   const [state, setState] = useState<"idle" | "busy" | "ok" | "bad" | "rate">("idle");
   return state === "ok" ? (
     <p className="lead-ok" role="status">{t.ok}</p>
   ) : (
     <form
-      className="lead-form"
+      ref={form} data-early="" className="lead-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);

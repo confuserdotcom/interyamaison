@@ -18,6 +18,7 @@ export type NotificationsData =
       endpoints: string[];
       prefs: Record<Alert, boolean>;
       manager: boolean;
+      owner: boolean;
     };
 
 export async function loadNotifications(): Promise<NotificationsData> {
@@ -37,6 +38,7 @@ export async function loadNotifications(): Promise<NotificationsData> {
     endpoints: list.map((s) => s.endpoint),
     prefs: (prefs ?? {}) as Record<Alert, boolean>,
     manager: can(me.role, "reports.read"),
+    owner: me.role === "owner",
   };
 }
 

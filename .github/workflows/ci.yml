@@ -178,6 +178,8 @@ jobs:
           # the owner resets a lost phone's 6-digit code, on a throwaway login of its own (CON-312)
           npm run e2e:code-reset
           npm run e2e:shop
+          # a tap on "add to my order" before the page is ready is carried out once it is (CON-429)
+          npm run e2e:early-tap
           # the gallery shows the chosen look and keeps the picture the client is on (ADR 0013, CON-230)
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
@@ -229,8 +231,22 @@ jobs:
           # the admin shell at both sizes: nine places, folding, the rail, the phone's bar and drawer, theme,
           # search and Cmd+K. It ran only by hand and had a check gone wrong for days unseen (CON-362).
           npm run e2e:admin-nav
+          # the owner switches the home page's film and back, at both sizes (CON-424)
+          npm run e2e:hero-choice
+          # what the assistant costs and the owner's caps, at both sizes (CON-341)
+          npm run e2e:assistant-cost
+          # what to do today: ranked, folded, money only for those who may see it, at both sizes (CON-340)
+          npm run e2e:today
           # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
           npm run e2e:history
+          # the assistant's address with a stand-in for Claude, on an app of its own: a key on the other one would
+          # switch the public advisor on for every check above (CON-334)
+          node scripts/e2e/claude-fake.mjs 3197 &
+          ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e ASSISTANT_OPEN_TO=team npx next start -p 3113 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
+          npm run e2e:assistant-api
+          # and its panel, both sizes, fr and en: chips, cards, stop, retry, photos, past conversations (CON-335)
+          npm run e2e:assistant-panel
       # the dashboard's tabs when one does not fit a screen (CON-322)
       - uses: actions/upload-artifact@v4
         if: failure() && matrix.part == 'studio-admin'

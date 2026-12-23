@@ -146,7 +146,7 @@ The other opening the owner saw, a wall of real product photos drifting sideways
 
 ## The home hero's film (CON-412)
 
-A mirror being made, a seamless loop, modelled and rendered in Blender. Version 7 (21 s) has a wide and a vertical cut (CON-423, CON-427), version 5 (25 s) too (CON-412, CON-415). The site plays version 7; version 5's files (`film-16x9*`, `film-9x16*`) stay in the repo for the coming choice of film in the admin (CON-424). The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-v7-fullhd.mp4`, `interya-hero-film-v7-phone.mp4`, `interya-hero-film-fullhd.mp4` and `interya-hero-film-phone.mp4` for version 5, `hero-film/`). The site's copies are cut from the masters:
+A mirror being made, a seamless loop, modelled and rendered in Blender. Version 7 (21 s) has a wide and a vertical cut (CON-423, CON-427), version 5 (25 s) too (CON-412, CON-415). The owner picks the film in the admin, Réglages, "Page d'accueil" (CON-424, ADR 0037): both versions stay in the repo. The full HD masters (about 15 MB each) and the Blender sources are not in the repo: they are in the Claude project's files (`interya-hero-film-v7-fullhd.mp4`, `interya-hero-film-v7-phone.mp4`, `interya-hero-film-fullhd.mp4` and `interya-hero-film-phone.mp4` for version 5, `hero-film/`). The site's copies are cut from the masters:
 
 ```sh
 # version 7, wide. A new film gets a new file name: browsers keep the old file for a day
@@ -182,4 +182,4 @@ ffmpeg -i phone.mp4 -frames:v 1 -c:v libwebp -q:v 92 public/hero/film-9x16.webp
 | `film-9x16-h264.mp4` | 810×1440, for the others | 3.6 MB | 2.7 MB |
 | `film-9x16.webp` | the still, upright | none | 96 KB |
 
-Each screen gets the cut of its shape, after the page has loaded (`lib/heroFilm.ts`). When a film changes, set its `sun` there (the seconds when it is too bright for the words) and run `scripts/e2e/hero-film.mjs` at 1440×900, 390×844, 360×640 and 768×1024: it measures every word against the shade in `components/home/home.css`.
+Each screen gets the cut of its shape, after the page has loaded (`lib/heroFilm.ts`). To add a film: put its files in `public/hero`, add it to `HERO_FILMS` there with its `sun` (the seconds when it is too bright for the words), and give it a name in `app/admin/(app)/settings/home/FilmForm.tsx`, in French and English. Then choose it in the admin of a local build and run `scripts/e2e/hero-film.mjs` at 1440×900, 390×844, 360×640 and 768×1024: it measures every word against the shade in `components/home/home.css`.

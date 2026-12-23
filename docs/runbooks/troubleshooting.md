@@ -14,6 +14,7 @@ Known failures and their fixes. When you solve a new one, add it here.
 | `check-manifest.mjs` fails | A file the manifest names is missing in storage, or a different size | Re-publish the sets and commit the new manifest. See `assets.md`, "Where the files live" |
 | `check:secrets` fails | A server key's name or value reached a browser file | Find the import: a server-only file is used by a client component. Move the code behind a server action or a route. |
 | The studio shows a flat picture instead of 3D | The browser lost WebGL (weak phone, too many tabs) | This is the intended fallback. Close other tabs and reload. |
-| `/api/cron` answers 503 | `CRON_SECRET` is not set | Set it in Vercel (see `../admin-setup.md`) |
+| `/api/cron` answers 503 | `CRON_SECRET` is not set, and the call had no valid ticket | Set it in Vercel (see `../admin-setup.md`) |
+| Réglages, Automatisations says the last check is over an hour old | GitHub skipped runs, or the database's schedule is stopped or fails | `cron.md`, "Check" |
 | An AI button only offers the fallback | No AI key is set | Expected. See `../ai.md`. |
 | `git fetch` asks for a username | Git has no saved login on this machine | `gh auth login`, then retry |

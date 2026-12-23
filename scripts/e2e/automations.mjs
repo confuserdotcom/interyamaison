@@ -59,10 +59,13 @@ const waQuote = await quoted(`Omar ${run}`, null);
 check((await cron(null)).status === 401, `${tag} cron: refused without the secret`);
 check((await cron(`Bearer ${secret}x`)).status === 401, `${tag} cron: refused with a wrong secret`);
 await fetch(`${mailUrl}/mails`, { method: "DELETE" });
-const r1 = await cron(`Bearer ${secret}`);
-const rep = await r1.json();
-check(r1.status === 200 && rep.unanswered?.sent >= 1, `${tag} cron: runs and reports (${JSON.stringify(rep)})`);
+// two runs at once, as when the database and GitHub wake it together: one of them sends
+const both = await Promise.all([cron(`Bearer ${secret}`), cron(`Bearer ${secret}`)]);
+const reps = await Promise.all(both.map((r) => r.json()));
+const rep = reps.find((r) => r.unanswered?.sent >= 1) ?? reps[0];
+check(both.every((r) => r.status === 200) && rep.unanswered?.sent >= 1, `${tag} cron: runs and reports (${JSON.stringify(rep)})`);
 const first = await mails();
+check(first.filter((m) => m.text.includes(lost.number)).length === 1 && first.filter((m) => m.to[0] === `sara.${run}@example.com`).length === 1, `${tag} cron: two runs at once send each message once`);
 const alert = first.find((m) => /sans réponse/.test(m.subject) && m.text.includes(lost.number));
 check(!!alert && alert.to[0] === (ok(await svc.from("business_facts").select("email").single())).email, `${tag} cron: the atelier hears of the unanswered request`);
 check(alert?.text.includes(`/admin/requests/${lost.number}`), `${tag} cron: the alert links to the request`);
@@ -96,8 +99,9 @@ check(!(await m.ev("document.documentElement.scrollWidth > innerWidth")), `${tag
 await m.go(`${base}/admin/settings`);
 await m.click('a[href="/admin/settings/automations"]');
 await m.wait("location.pathname === '/admin/settings/automations'");
-check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 12"), `${tag} settings: twelve automations (client reminders included)`);
+check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 13"), `${tag} settings: thirteen automations (client reminders included)`);
 check(String(await m.ev(`document.querySelector('[data-automation-row="unanswered"] [data-last-sent]')?.textContent`)).startsWith("Dernier envoi"), `${tag} settings: when the alert last went out`);
+check(await m.ev("document.querySelector('[data-last-run]')?.dataset.lastRun") === "ok", `${tag} settings: the last check is shown, and is recent`);
 const row = '[data-automation="quote_followup"]';
 await m.fill(`${row} [data-auto-wait]`, "7", { clear: true });
 await m.click(`${row} [data-auto-save]`);

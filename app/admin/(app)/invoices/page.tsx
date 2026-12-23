@@ -8,8 +8,9 @@ import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { requireCan } from "@/lib/auth/session";
 import { monthRange } from "@/lib/invoices/csv";
+import { INVOICE_COLS, toInvoiceRow } from "@/lib/invoices/read";
 import { INVOICE_STATES,
-  type InvoiceRow, groupInvoices, invoiceTotals, invoicesView, legacyInvoicesQuery, selectInvoices, shownMonth, toInvoiceItems,
+  groupInvoices, invoiceTotals, invoicesView, legacyInvoicesQuery, selectInvoices, shownMonth, toInvoiceItems,
 } from "@/lib/invoices/view";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
@@ -21,10 +22,6 @@ export async function generateMetadata() {
   const t = await adminT();
   return { title: t("Factures") };
 }
-
-// `order_list` adds up the payments ledger (`order_money`): what was received, held and is left
-const COLS = `id, number, kind, issued_on, created_at, buyer, ttc_c, credits, payment_id,
-  order:order_list(number, status, client_id, client_name, client_phone, paid_c, held_c, left_c), payment:payments(voided_at)` as const;
 
 /**
  * Every invoice and credit note as one view (CON-174, ADR 0007): filters, search, sort and the
@@ -52,8 +49,8 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
   const views = await sb.from("admin_views").select("id, name, query").eq("page", "invoices").order("position").order("created_at").limit(50);
   const [all, acc] = await Promise.all([
     readAll(async (a, b) => {
-      const { data, error } = await sb.from("invoices").select(COLS).order("created_at", { ascending: false }).order("id").range(a, b);
-      return { data: data?.map(toRow) ?? null, error };
+      const { data, error } = await sb.from("invoices").select(INVOICE_COLS).order("created_at", { ascending: false }).order("id").range(a, b);
+      return { data: data?.map(toInvoiceRow) ?? null, error };
     }, (r) => r.id),
     monthInvoices(sb, from, to),
   ]);
@@ -88,23 +85,4 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
       </InvoicesView>
     </>
   );
-}
-
-type Raw = Omit<InvoiceRow, "buyer" | "order"> & {
-  buyer: unknown;
-  // a view's columns are typed as nullable; an order always has these
-  order: { [K in keyof NonNullable<InvoiceRow["order"]>]: NonNullable<InvoiceRow["order"]>[K] | null } | null;
-};
-
-/** one row as the database answers it, its amounts as numbers */
-function toRow(r: Raw): InvoiceRow {
-  const o = r.order;
-  return {
-    ...r,
-    buyer: (r.buyer ?? {}) as InvoiceRow["buyer"],
-    ttc_c: Number(r.ttc_c),
-    order: o?.number && o.client_id && o.status
-      ? { number: o.number, status: o.status, client_id: o.client_id, client_name: o.client_name ?? "", client_phone: o.client_phone, paid_c: Number(o.paid_c), held_c: Number(o.held_c), left_c: Number(o.left_c) }
-      : null,
-  };
 }

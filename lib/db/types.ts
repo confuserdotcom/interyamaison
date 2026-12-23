@@ -231,6 +231,94 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"assistant_attachments": {
+                  Row: {
+                    "conversation_id": string,"created_at": string,"height": number,"id": string,"path": string,"reading": string | null,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id": string,"created_at"?: string,"height": number,"id"?: string,"path": string,"reading"?: string | null,"width": number
+                  }
+                  Update: {
+                    "conversation_id"?: string,"created_at"?: string,"height"?: number,"id"?: string,"path"?: string,"reading"?: string | null,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_attachments_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "assistant_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assistant_conversations": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"id": string,"model": string,"owner_id": string,"prompt_version": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: string,"model": string,"owner_id": string,"prompt_version": string,"title": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"id"?: string,"model"?: string,"owner_id"?: string,"prompt_version"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"assistant_messages": {
+                  Row: {
+                    "content": NonNullable<Json>,"conversation_id": string,"created_at": string,"id": number,"role": string,"seq": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": NonNullable<Json>,"conversation_id": string,"created_at"?: string,"id"?: never,"role": string,"seq": number
+                  }
+                  Update: {
+                    "content"?: NonNullable<Json>,"conversation_id"?: string,"created_at"?: string,"id"?: never,"role"?: string,"seq"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "assistant_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assistant_settings": {
+                  Row: {
+                    "company_day_cents": number,"id": number,"mad_per_usd_c": number,"month_cents": number,"person_day_cents": number,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_day_cents"?: number,"id"?: number,"mad_per_usd_c"?: number,"month_cents"?: number,"person_day_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "company_day_cents"?: number,"id"?: number,"mad_per_usd_c"?: number,"month_cents"?: number,"person_day_cents"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"assistant_usage": {
+                  Row: {
+                    "at": string,"cache_read_tokens": number,"cache_write_tokens": number,"conversation_id": string | null,"cost_microusd": number,"id": string,"input_tokens": number,"latency_ms": number | null,"model": string,"output_tokens": number,"person_id": string | null,"state": string,"stop_reason": string | null,"tools": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"cache_read_tokens"?: number,"cache_write_tokens"?: number,"conversation_id"?: string | null,"cost_microusd": number,"id"?: string,"input_tokens"?: number,"latency_ms"?: number | null,"model": string,"output_tokens"?: number,"person_id"?: string | null,"state"?: string,"stop_reason"?: string | null,"tools"?: (string)[]
+                  }
+                  Update: {
+                    "at"?: string,"cache_read_tokens"?: number,"cache_write_tokens"?: number,"conversation_id"?: string | null,"cost_microusd"?: number,"id"?: string,"input_tokens"?: number,"latency_ms"?: number | null,"model"?: string,"output_tokens"?: number,"person_id"?: string | null,"state"?: string,"stop_reason"?: string | null,"tools"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "assistant_usage_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "assistant_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"automation_sends": {
                   Row: {
                     "at": string,"detail": Json | null,"id": number,"key": string,"ok": boolean | null,"subject": string
@@ -267,14 +355,14 @@ isOneToOne: false
                   ]
                 },"business_facts": {
                   Row: {
-                    "city": string,"email": string,"facebook": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
+                    "city": string,"email": string,"facebook": string | null,"hero_film": string | null,"id": number,"instagram": string | null,"lat": number | null,"lng": number | null,"maps_url": string | null,"name": string,"phones": (string)[],"plus_code": string | null,"street": string | null,"tiktok": string | null,"updated_at": string,"updated_by": string | null,"version": number,"week": NonNullable<Json>,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city": string,"email": string,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name": string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week": NonNullable<Json>,"whatsapp"?: string | null
+                    "city": string,"email": string,"facebook"?: string | null,"hero_film"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name": string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week": NonNullable<Json>,"whatsapp"?: string | null
                   }
                   Update: {
-                    "city"?: string,"email"?: string,"facebook"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name"?: string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week"?: NonNullable<Json>,"whatsapp"?: string | null
+                    "city"?: string,"email"?: string,"facebook"?: string | null,"hero_film"?: string | null,"id"?: number,"instagram"?: string | null,"lat"?: number | null,"lng"?: number | null,"maps_url"?: string | null,"name"?: string,"phones"?: (string)[],"plus_code"?: string | null,"street"?: string | null,"tiktok"?: string | null,"updated_at"?: string,"updated_by"?: string | null,"version"?: number,"week"?: NonNullable<Json>,"whatsapp"?: string | null
                   }
                   Relationships: [
                     
@@ -375,6 +463,34 @@ isOneToOne: false
                   }
                   Update: {
                     "ends_at"?: string,"id"?: number,"loaded_at"?: string,"set_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"cron_runs": {
+                  Row: {
+                    "finished_at": string | null,"id": number,"ok": boolean | null,"started_at": string,"woken_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "finished_at"?: string | null,"id"?: never,"ok"?: boolean | null,"started_at"?: string,"woken_by": string
+                  }
+                  Update: {
+                    "finished_at"?: string | null,"id"?: never,"ok"?: boolean | null,"started_at"?: string,"woken_by"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"cron_tickets": {
+                  Row: {
+                    "claimed_at": string | null,"hash": string,"made_at": string,"request_id": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string | null,"hash": string,"made_at"?: string,"request_id"?: number | null
+                  }
+                  Update: {
+                    "claimed_at"?: string | null,"hash"?: string,"made_at"?: string,"request_id"?: number | null
                   }
                   Relationships: [
                     
@@ -681,14 +797,14 @@ isOneToOne: false
                   ]
                 },"notify_prefs": {
                   Row: {
-                    "balance_due": boolean | null,"late_orders": boolean | null,"morning_brief": boolean | null,"new_request": boolean | null,"review_new": boolean | null,"unanswered": boolean | null,"updated_at": string,"user_id": string,"weekly_summary": boolean | null,"whatsapp_in": boolean | null
+                    "assistant_cost": boolean | null,"balance_due": boolean | null,"late_orders": boolean | null,"morning_brief": boolean | null,"new_request": boolean | null,"review_new": boolean | null,"unanswered": boolean | null,"updated_at": string,"user_id": string,"weekly_summary": boolean | null,"whatsapp_in": boolean | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id": string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                    "assistant_cost"?: boolean | null,"balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id": string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
                   }
                   Update: {
-                    "balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id"?: string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
+                    "assistant_cost"?: boolean | null,"balance_due"?: boolean | null,"late_orders"?: boolean | null,"morning_brief"?: boolean | null,"new_request"?: boolean | null,"review_new"?: boolean | null,"unanswered"?: boolean | null,"updated_at"?: string,"user_id"?: string,"weekly_summary"?: boolean | null,"whatsapp_in"?: boolean | null
                   }
                   Relationships: [
                     {
@@ -2023,6 +2139,18 @@ isOneToOne: false
 "appointment_step":
 { Args: { "p": Json,"p_id": string,"p_to": Database["public"]['Enums']["appointment_status"],"p_version": number }; Returns: Json
                            },
+"assistant_append":
+{ Args: { "p_after": number,"p_conversation": string,"p_messages": Json,"p_person": string }; Returns: number
+                           },
+"assistant_figures":
+{ Args: { "p_now"?: string }; Returns: Json
+                           },
+"assistant_hold":
+{ Args: { "p_company_cap": number,"p_conversation": string,"p_max_cost": number,"p_model": string,"p_person": string,"p_person_cap": number }; Returns: Json
+                           },
+"assistant_settle":
+{ Args: { "p_cache_read": number,"p_cache_write": number,"p_cost": number,"p_id": string,"p_input": number,"p_latency_ms": number,"p_output": number,"p_stop_reason": string,"p_tools": (string)[] }; Returns: boolean
+                           },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
                            },
@@ -2052,6 +2180,24 @@ isOneToOne: false
                            },
 "client_reminders":
 { Args: { "p_now": string }; Returns: Json
+                           },
+"cron_claim":
+{ Args: { "p_ticket": string }; Returns: boolean
+                           },
+"cron_run_end":
+{ Args: { "p_id": number,"p_ok": boolean }; Returns: undefined
+                           },
+"cron_run_start":
+{ Args: { "p_by": string }; Returns: number
+                           },
+"cron_start":
+{ Args: { "p_url": string }; Returns: number
+                           },
+"cron_stop":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"cron_wake":
+{ Args: { "p_url": string }; Returns: number
                            },
 "ht_of":
 { Args: { "p_bp": number,"p_ttc": number }; Returns: number

@@ -47,7 +47,7 @@ After-sales cases (Admin › SAV) use no AI at all.
   2. `runJob` starts right after the response (`after()` from `next/server`) and claims the row (`running`);
   3. the screen polls the row and shows "En file…", "Création…", then the picture;
   4. a failure that may pass (rate limit, time-out, 5xx) puts the job back in the queue, up to 3 attempts; others end `failed` with a readable reason;
-  5. the hourly cron (`/api/cron`, GitHub Actions, with Vercel's daily cron as backup) finishes anything left behind by a crash or a deploy. A `running` row older than 6 minutes counts as lost and is taken again.
+  5. the hourly cron (`/api/cron`, GitHub Actions, with Vercel's daily cron as backup; the database every 15 minutes once started, `runbooks/cron.md`) finishes anything left behind by a crash or a deploy. A `running` row older than 6 minutes counts as lost and is taken again.
 - **Rate limits**: 60 drafts per person per hour. Beyond that, the ready-written message is returned with a note.
 
 Only the service role moves a job, so a team member can queue work but can never write a result. A job only fetches photos from this project's own `products/studio/` folder (`ownPhoto` in `lib/ai/jobs.ts`), so a row can never make the server download an arbitrary address.

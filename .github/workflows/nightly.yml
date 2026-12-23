@@ -32,17 +32,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # catalogue-down needs a build of its own: see the step after "Run every e2e script"
+          # catalogue-down and service-worker need builds of their own: see the steps after "Run every
+          # e2e script". budget took 24.1 min one night and was stopped at 25 the next: 40 leaves room
           - name: every browser script but the studio
-            args: --skip studio catalogue-down
-            minutes: 25
+            args: --skip studio catalogue-down service-worker
+            minutes: 40
           - name: the studio script
             args: studio
             minutes: 90
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    # 58 scripts took 177 min on 2026-12-17 (CON-281)
-    timeout-minutes: 240
+    # 84 scripts took 200 min on 2026-12-23, 206 with the setup (CON-281)
+    timeout-minutes: 300
     env:
       # test values only, never real keys: the CMI gateway is never called (scripts/e2e/paylinks.mjs)
       CMI_CLIENT_ID: "600000001"
@@ -94,6 +95,11 @@ jobs:
         run: |
           npx next start -p 3112 > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3112/fr >/dev/null && break; sleep 1; done
+          # assistant-api and assistant-panel ask for :3113, the same build with a stand-in for Claude. A key
+          # on the first app would switch the public advisor on for every other script (ci.yml, CON-334)
+          node scripts/e2e/claude-fake.mjs 3197 > "$RUNNER_TEMP/claude-fake.log" 2>&1 &
+          ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e ASSISTANT_OPEN_TO=team npx next start -p 3113 > "$RUNNER_TEMP/server-assistant.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
           NIGHTLY_SCRIPT_MIN=${{ matrix.minutes }} node scripts/e2e/nightly.mjs ${{ matrix.args }}
       # needs a build of its own, with the statistics switched on (CON-241); runs after a red script too
       - name: Website statistics, on a build with test keys
@@ -104,21 +110,35 @@ jobs:
           mkdir -p "$RUNNER_TEMP/nightly"
           set -o pipefail
           npm run test:analytics 2>&1 | tee "$RUNNER_TEMP/nightly/analytics.log"
+      # the public service worker is off in a plain build (ADR 0032), so its test has a build with it on
+      # (CON-381), on a port of its own for the reason given in the next step
+      - name: The public service worker, on a build with it switched on
+        if: ${{ !cancelled() && matrix.args != 'studio' }}
+        run: |
+          set -o pipefail
+          rm -rf .next
+          export NEXT_PUBLIC_SW_ENABLED=1 SITE_URL=http://localhost:3114 NEXT_PUBLIC_SITE_URL=http://localhost:3114
+          npm run build > "$RUNNER_TEMP/build-sw.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build-sw.log"; exit 1; }
+          npx next start -p 3114 > "$RUNNER_TEMP/server-sw.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3114/fr >/dev/null && break; sleep 1; done
+          mkdir -p "$RUNNER_TEMP/nightly"
+          sw=http://localhost:3114
+          { node scripts/db/dev-root.mjs && node scripts/e2e/service-worker.mjs $sw 390 844 && node scripts/e2e/service-worker.mjs $sw 1440 900; } 2>&1 | tee "$RUNNER_TEMP/nightly/service-worker.log"
       # the cart when the catalogue cannot be read (CON-279): a build whose database does not answer,
       # from scratch (a cached catalogue would hide the failure), so it runs last
       - name: The cart and checkout when the catalogue is down, on a build of their own
         if: ${{ !cancelled() && matrix.args != 'studio' }}
         run: |
           set -o pipefail
-          # its own port: the first server still holds 3112 (Next renames its process, so
+          # its own port: the servers above still hold 3112 to 3114 (Next renames its process, so
           # `pkill -f "next start"` misses it), and a test there would read the live catalogue
           rm -rf .next
           export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 NEXT_PUBLIC_SUPABASE_ANON_KEY=x
           npm run build > "$RUNNER_TEMP/build-down.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build-down.log"; exit 1; }
-          npx next start -p 3113 > "$RUNNER_TEMP/server-down.log" 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
+          npx next start -p 3115 > "$RUNNER_TEMP/server-down.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3115/fr >/dev/null && break; sleep 1; done
           mkdir -p "$RUNNER_TEMP/nightly"
-          down=http://localhost:3113
+          down=http://localhost:3115
           { node scripts/e2e/catalogue-down.mjs $down 1440 900 fr && node scripts/e2e/catalogue-down.mjs $down 390 844 fr && node scripts/e2e/catalogue-down.mjs $down 390 844 en; } 2>&1 | tee "$RUNNER_TEMP/nightly/catalogue-down.log"
       - name: Keep the logs of failed scripts
         if: failure()

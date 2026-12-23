@@ -12,7 +12,7 @@ import { translator } from "./index";
  * the file and the text named. It also fails on English that nothing uses any more, and on English
  * that loses a `{placeholder}` the French has.
  */
-const ROOTS = ["app/admin", "components/admin", "lib"];
+const ROOTS = ["app/admin", "app/api/admin", "components/admin", "lib"];
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

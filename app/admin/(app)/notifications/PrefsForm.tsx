@@ -9,10 +9,10 @@ import { type PushState, savePrefs } from "./actions";
 
 const GROUPS = [fr("Demandes"), fr("Commandes"), fr("Résumés")] as const;
 
-export function PrefsForm({ prefs, manager }: { prefs: Record<AlertKey, boolean>; manager: boolean }) {
+export function PrefsForm({ prefs, manager, owner }: { prefs: Record<AlertKey, boolean>; manager: boolean; owner: boolean }) {
   const t = useT();
   const [s, act, busy] = useActionState<PushState, FormData>(savePrefs, { seq: 0 });
-  const shown = (Object.keys(ALERTS) as AlertKey[]).filter((k) => manager || !["late_orders", "balance_due", "weekly_summary"].includes(k));
+  const shown = (Object.keys(ALERTS) as AlertKey[]).filter((k) => k === "assistant_cost" ? owner : manager || !["late_orders", "balance_due", "weekly_summary"].includes(k));
   return (
     <FormSection title={t("Ce que vous recevez")}>
       <form action={act} className="flex flex-col gap-4">

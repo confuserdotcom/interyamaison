@@ -8,7 +8,7 @@ const row: FactsRow = {
   lat: 34.6802, lng: -1.9339,
   week: { sat: [["10:30", "13:00"], ["16:00", "20:00"]], sun: [["10:30", "13:00"], ["16:00", "20:00"]], mon: [["10:30", "13:00"], ["16:00", "20:00"]], tue: [["10:30", "13:00"], ["16:00", "20:00"]], wed: [["10:30", "13:00"], ["16:00", "20:00"]], thu: [["10:30", "13:00"], ["16:00", "20:00"]], fri: [] },
   maps_url: "https://www.google.com/maps/search/?api=1&query=8C6WM3J8%2B3CM",
-  facebook: "https://www.facebook.com/profile.php?id=100079946632211", instagram: "https://www.instagram.com/interya.ma/", tiktok: "https://www.tiktok.com/@interya.ma",
+  hero_film: null, facebook: "https://www.facebook.com/profile.php?id=100079946632211", instagram: "https://www.instagram.com/interya.ma/", tiktok: "https://www.tiktok.com/@interya.ma",
   version: 1, updated_at: "2026-11-18T00:00:00Z", updated_by: null,
 };
 

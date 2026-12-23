@@ -4,9 +4,9 @@ import {
   MessageCircle, MessageSquareText, Phone, Store, Truck, UserRound, Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "@vercel/analytics";
-import { placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
+import { type PlaceResult, placeOrder, saveAbandoned } from "@/app/[lang]/commande/actions";
 import { type ContactField, RETURNING, type Returning, contactErrors, readReturning, returningJson } from "@/lib/shop/checkoutFields";
 import { cartWords } from "@/lib/shop/copy/cart";
 import { checkoutWords } from "@/lib/shop/copy/checkout";
@@ -25,7 +25,7 @@ import { CartView, EmptyOrder, LineList, WaLinked, showGone } from "./CartView";
 
 export const SNAPSHOT = "interya-last-order";
 
-type Err = Partial<Record<ContactField | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved", true>>;
+type Err = Partial<Record<ContactField | "lines" | "server" | "payment" | "zone" | "gone" | "rate" | "unsaved" | "raised", true>>;
 type Values = Record<ContactField, string>;
 
 // one picture per way to pay, so the list reads at a glance
@@ -70,6 +70,19 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
   // the same attempt, and the server stores it once (CON-393)
   const attempt = useRef<{ sig: string; key?: string } | null>(null);
   const router = useRouter();
+  // the order costs more than this page was showing: the client agrees to the new total before it is
+  // sent (CON-420). Kept for the order it was said about: another area or quantity starts afresh.
+  const [raised, setRaised] = useState<{ from: number; to: number; about: string } | null>(null);
+  const about = JSON.stringify([zone, sold.map((l) => [l.id, l.qty])]);
+  // the page's own prices follow a moment later: it shows the old total, then the new one
+  const up = raised?.about === about && (tot.total === raised.from || tot.total === raised.to) ? raised : null;
+  const raisedNote = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!raised) return;
+    // on a phone the summary is under the fields: bring the new total into view, clear of the bottom bar
+    raisedNote.current?.scrollIntoView({ block: "center" });
+    raisedNote.current?.focus({ preventScroll: true });
+  }, [raised]);
 
   if (!lines.length) {
     return <EmptyOrder lang={lang} />;
@@ -94,16 +107,17 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
 
   const submit = async (v: Values, remember: boolean, website: string, note: string) => {
     if (gone) return showGone();
-    const input = { lines, zone, payment: pay, lang, ...v, note, website: website || undefined };
+    const input = { lines, zone, payment: pay, lang, ...v, note, website: website || undefined, seen: up ? up.to : tot.total };
     const sig = JSON.stringify(input);
     // randomUUID needs a secure page (https, localhost); elsewhere the order simply has no key
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: globalThis.crypto?.randomUUID?.() };
     setBusy(true);
-    const r = await placeOrder({ ...input, key: attempt.current.key }).catch(() => ({ ok: false as const, errors: { server: true as const } }));
+    const r: PlaceResult = await placeOrder({ ...input, key: attempt.current.key }).catch(() => ({ ok: false as const, errors: { server: true as const } }));
     if (!r.ok) {
       setServerErr(r.errors);
       // sold when this page was opened, not any more: read the catalogue again so the line is marked
-      if ("gone" in r.errors) router.refresh();
+      if (r.errors.gone || r.errors.raised) router.refresh();
+      setRaised(r.errors.raised && r.total !== undefined ? { from: input.seen, to: r.total, about } : null);
       setBusy(false);
       return;
     }
@@ -117,7 +131,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
     router.push(`/${lang}/commande/${r.ref}`);
   };
 
-  const sendLabel = busy ? c.sending : card ? `${c.submitCard} · ${mad(nowAmount, lang)}` : c.submit;
+  const sendLabel = busy ? c.sending : up ? c.confirmRaised(mad(up.to, lang)) : card ? `${c.submitCard} · ${mad(nowAmount, lang)}` : c.submit;
   const shownErr = serverErr.rate || serverErr.server || serverErr.lines || (serverErr.gone && !gone) || serverErr.unsaved;
 
   return (
@@ -198,6 +212,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
         {shownErr && (
           <p className="form-error" role="alert"><WaLinked text={serverErr.rate ? c.errors.rate : serverErr.gone ? c.errors.gone : serverErr.lines ? c.errors.lines : serverErr.unsaved ? c.errors.unsaved : c.errors.server} href={whatsapp} /></p>
         )}
+        {up && <p className="form-error" role="alert" tabIndex={-1} ref={raisedNote} data-raised={up.to}>{c.raised(mad(up.to, lang), mad(up.from, lang))}</p>}
         {gone > 0 && <p className="form-error" role="status">{t.cart.goneNote(gone)}</p>}
         {gone > 0
           ? <button type="button" className="btn btn--primary co-send" onClick={showGone}>{t.cart.goneShow}</button>
@@ -212,7 +227,7 @@ export function Checkout({ lang, s, products, unreadable = false, whatsapp, phon
           : <><span>{c.totalBar}</span><b>{tot.estimate ? "≈ " : ""}{mad(tot.total, lang)}</b></>}</p>
         {gone > 0
           ? <button type="button" className="btn btn--primary" onClick={showGone}>{t.cart.goneShow}</button>
-          : <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : card ? c.submitCard : c.submit}</button>}
+          : <button className="btn btn--primary" disabled={busy}>{busy ? c.sending : up ? c.confirmRaised(mad(up.to, lang)) : card ? c.submitCard : c.submit}</button>}
       </>}
     />
     </>
