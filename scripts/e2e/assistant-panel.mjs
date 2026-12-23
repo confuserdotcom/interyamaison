@@ -34,6 +34,8 @@ const shot = async (name) => { if (process.env.SHOTS) await b.shot(`${process.en
 const has = (sel) => `!!document.querySelector(${JSON.stringify(sel)})`;
 const seen = (sel) => `!!document.querySelector(${JSON.stringify(sel)})?.checkVisibility()`;
 const words = () => b.ev("document.querySelector('[data-assistant-panel]').innerText");
+/** open and at rest: on a phone the kit ignores a tap that lands while the sheet still slides in */
+const ready = () => b.wait(`(() => { const p = document.querySelector("[data-assistant-panel]"); return !!p?.checkVisibility() && p.closest("dialog").getAnimations({ subtree: true }).every((a) => a.playState !== "running" || a.effect.getTiming().iterations === Infinity); })()`, 8000);
 /** the last turn's own state */
 const turn = (sel = "") => `[...document.querySelectorAll('[data-assistant-turn]')].at(-1)${sel ? `?.querySelector(${JSON.stringify(sel)})` : ""}`;
 const settled = (state = "done", ms = 20000) => b.wait(`${turn()}?.dataset.assistantTurn === ${JSON.stringify(state)}`, ms);
@@ -87,7 +89,7 @@ try {
   check(await b.wait(seen("[data-assistant-panel]")), `${tag} the button opens the panel`);
   check(await b.wait("document.activeElement?.matches('[data-assistant-field]')", 4000), `${tag} with the cursor in the question`);
   check((await words()).includes(en ? "What would you like to know?" : "Que voulez-vous savoir ?"), `${tag} an empty panel says what it is for, in ${lang}`);
-  await b.ev("new Promise((r) => setTimeout(r, 500))");
+  await ready();
   await fits("empty"); await shot("empty");
   if (phone) check(await b.ev("!!document.querySelector('[data-assistant-panel]').closest('dialog')?.matches(':modal')"), `${tag} on a phone it is a sheet over the page`);
   else check(!(await b.ev("!!document.querySelector('[data-assistant-panel]').closest(':modal')")), `${tag} on a desk the page beside it stays usable`);
@@ -98,7 +100,7 @@ try {
   await b.key("Escape");
   check(await b.wait(`!(${seen("[data-assistant-panel]")})`, 4000), `${tag} Escape closes it`);
   await b.key("j", { meta: true });
-  await b.wait(seen("[data-assistant-panel]"), 4000);
+  await ready();
 
   // chips: rows, and no model
   for (const [chip, kind] of [["today", "today"], ["requests", "request"], ["late", "order"]]) {
@@ -146,11 +148,13 @@ try {
   await ask("fake:refuse");
   check(await settled("failed") && await b.ev(`${turn("[data-assistant-card=stop]")}?.dataset.reason === 'refused' && !${turn("[data-assistant-retry]")}`), `${tag} a refused question says so, with no useless button`);
   check(!(await b.ev(`${turn()}.innerText.includes("Je ne")`)), `${tag} and its half answer is taken back`);
+  // the button comes once the stream has closed, just after the words
   await ask("fake:busy");
-  check(await settled("failed") && await b.ev(`!!${turn("[data-assistant-retry]")}`), `${tag} a busy provider offers to try again`);
+  check(await settled("failed") && await b.wait(`!!${turn("[data-assistant-retry]")}`, 3000), `${tag} a busy provider offers to try again`);
   await shot("busy");
   const turns = await b.ev("document.querySelectorAll('[data-assistant-turn]').length");
   await b.click("[data-assistant-retry]");
+  await b.wait(`${turn()}?.dataset.assistantTurn === "waiting"`, 500);
   check(await settled("failed") && await b.ev("document.querySelectorAll('[data-assistant-turn]').length") === turns, `${tag} trying again stays in the same place`);
 
   // slow, then stopped
@@ -167,7 +171,7 @@ try {
 
   // the connection drops in the middle of an answer
   await ask("fake:cut");
-  check(await settled("failed") && await b.ev(`!!${turn("[data-assistant-retry]")}`), `${tag} an answer cut halfway says so and can be asked again`);
+  check(await settled("failed") && await b.wait(`!!${turn("[data-assistant-retry]")}`, 3000), `${tag} an answer cut halfway says so and can be asked again`);
 
   // no network
   await b.send("Network.enable");
