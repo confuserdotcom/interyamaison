@@ -5,7 +5,7 @@ import { CalendarDays, PackageCheck, Truck } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { useT } from "@/app/admin/Providers";
 import { FirstRun, PageHeader, primaryLook, quietLook } from "@/components/admin/ui";
-import { ListToolbar, ViewEmpty, ViewTable, type ViewField, type ViewNav, type ViewOption } from "@/components/admin/ui/views";
+import { ListToolbar, ViewEmpty, ViewTable, type ViewColumn, type ViewField, type ViewNav, type ViewOption } from "@/components/admin/ui/views";
 import { formatPhone } from "@/lib/admin/phone";
 import { formatDay } from "@/lib/admin/time";
 import { type ViewQuery, writeView } from "@/lib/admin/views/query";
@@ -23,7 +23,7 @@ const TONE: Record<DeliveryState, BadgeVariant> = { ready: "warning", planned: "
 export function DeliveriesView({ write, open, query, counts, saved, items, sections, totals, zones, couriers, clients, today, any, cap, failed }: {
   /** may plan and move a delivery (deliveries.write) */
   write: boolean;
-  /** may open an order's page (sales.read): else the rows are plain */
+  /** may open an order's page (sales.read): else the rows are plain, and no money shows */
   open: boolean;
   query: ViewQuery;
   counts: TabCounts;
@@ -128,7 +128,7 @@ export function DeliveriesView({ write, open, query, counts, saved, items, secti
         />
       ) : (
         <>
-          <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={[{ key: "day", label: t("Jour") }, { key: "collect", label: t("Montant à encaisser") }]}
+          <ListToolbar nav={nav} counts={counts} saved={saved} fields={fields} sorts={[{ key: "day", label: t("Jour") }, ...(open ? [{ key: "collect", label: t("Montant à encaisser") }] : [])]}
             searchLabel={t("Nom, téléphone, ville, C-2026-… ou suivi")} groupInList />
           {cap !== null && (
             <p className="alert" role="status" data-deliveries-capped>
@@ -185,14 +185,14 @@ export function DeliveriesView({ write, open, query, counts, saved, items, secti
                 { key: "day", label: t("Jour"), sort: "day", hideOnPhone: true, cell: (d) => <span className="tabular-nums">{when(d)}</span> },
                 { key: "who", label: t("Qui livre"), hideOnPhone: true, cell: (d) => who(d) ?? "—" },
                 { key: "state", label: t("État"), hideOnPhone: true, cell: state },
-                {
+                ...(open ? [{
                   key: "collect",
                   label: t("À encaisser"),
                   sort: "collect",
                   numeric: true,
                   hideOnPhone: true,
                   cell: (d) => <span className="whitespace-nowrap">{d.collectC ? formatMAD(d.collectC) : "—"}</span>,
-                },
+                }] satisfies ViewColumn<DeliveryItem>[] : []),
                 {
                   key: "next",
                   label: t("Action"),

@@ -46,8 +46,10 @@ export default async function Production({ searchParams }: { searchParams: Promi
   // this page's saved views, as tabs; RLS leaves out what this person may not see (CON-90)
   const views = await sb.from("admin_views").select("id, name, query").eq("page", "production").order("position").order("created_at").limit(50);
   const [board, pieces] = await Promise.all([
-    readAll((a, b) => sb.from("production_board").select(COLS).order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b), (o) => String(o.id)),
-    readKinds(sb),
+    // the artisan may not read the orders, which hold prices: the database hands them this list instead (CON-435)
+    readAll((a, b) => (open ? sb.from("production_board").select(COLS) : sb.rpc("workshop_orders").select(COLS))
+      .order("due_on", { ascending: true, nullsFirst: false }).order("id").range(a, b), (o) => String(o.id)),
+    readKinds(sb, open),
   ]);
   const today = todayLocal();
   const rows = board.rows as BoardRow[];
@@ -83,11 +85,13 @@ export default async function Production({ searchParams }: { searchParams: Promi
 }
 
 /** what each order in the workshop is made of, by order id; no price is read (the artisan sees this page) */
-async function readKinds(sb: Sb): Promise<{ kinds: Map<string, Set<Kind>>; failed: boolean }> {
+async function readKinds(sb: Sb, open: boolean): Promise<{ kinds: Map<string, Set<Kind>>; failed: boolean }> {
   // an order has one to a few lines, so a full board may take more than one read
   const read = await readAll(
     async (a, b) => {
-      const { data, error } = await sb.from("order_items").select(LINE).eq("kind", "item").in("orders.status", [...STAGES]).order("id").range(a, b);
+      const { data, error } = open
+        ? await sb.from("order_items").select(LINE).eq("kind", "item").in("orders.status", [...STAGES]).order("id").range(a, b)
+        : await sb.rpc("workshop_lines").order("id").range(a, b);
       return { data: data as unknown as (PieceLine & { id: string })[] | null, error };
     },
     (l) => l.id,
