@@ -413,6 +413,23 @@ export const ARTICLES: HelpArticle[] = [
     words: "historique history journal qui who changement change modifié supprimé deleted assistant trace",
   },
   {
+    id: "cout-assistant",
+    topic: "team",
+    title: { fr: "Suivre ce que coûte l'assistant", en: "Follow what the assistant costs" },
+    summary: { fr: "La dépense du jour et du mois, et les limites à ne pas dépasser.", en: "The day's and the month's spending, and the limits not to pass." },
+    steps: [
+      { fr: "«Réglages», «Assistant» : la dépense du jour et du mois en dirhams et en dollars, puis jour par jour et par personne.", en: "“Settings”, “Assistant”: the day's and the month's spending in dirhams and dollars, then day by day and per person.", href: "/admin/settings/assistant" },
+      { fr: "Dans «Limites», le propriétaire fixe ce que chacun et tout l'atelier peuvent dépenser par jour, puis «Enregistrer».", en: "In “Limits”, the owner sets what each person and the whole workshop may spend per day, then “Save”." },
+    ],
+    tips: [
+      { fr: "Une limite atteinte arrête l'assistant jusqu'au lendemain. Tout le reste de l'admin continue.", en: "A limit that is reached stops the assistant until the next day. The rest of the admin keeps working." },
+      { fr: "Le propriétaire est prévenu sur son téléphone à 80 % du budget du mois, s'il a activé les notifications.", en: "The owner is told on their phone at 80% of the month's budget, if they turned notifications on." },
+    ],
+    pages: ["/admin/settings/assistant"],
+    cap: "automations",
+    words: "assistant coût cost dépense spending budget limite limit plafond cap dollar ia ai",
+  },
+  {
     id: "mot-de-passe",
     topic: "team",
     title: { fr: "Mot de passe oublié, téléphone perdu", en: "Forgot the password, lost the phone" },

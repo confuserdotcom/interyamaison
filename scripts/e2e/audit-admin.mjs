@@ -31,7 +31,7 @@ if (await b.ev("document.querySelector('[data-demo]')?.dataset.demo === 'empty'"
 const lists = ["", "/requests", "/demandes", "/quotes", "/orders", "/orders?f=source:site", "/production", "/deliveries", "/calendar",
   "/invoices", "/sav", "/reviews", "/clients", "/stock", "/stock/commandes", "/stock/suppliers", "/stock/inventaire",
   "/produits", "/boutique", "/journal", "/dashboard", "/menu", "/search", "/notifications", "/settings", "/settings/users",
-  "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai", "/settings/history"];
+  "/settings/services", "/settings/automations", "/settings/billing", "/settings/ai", "/settings/assistant", "/settings/history"];
 const details = { "/requests": "/admin/requests/", "/quotes": "/admin/quotes/", "/orders": "/admin/orders/", "/orders?f=source:site": "/admin/commandes/",
   "/sav": "/admin/sav/", "/clients": "/admin/clients/", "/stock": "/admin/stock/", "/produits": "/admin/produits/" };
 
