@@ -10,7 +10,7 @@ import { addPhoto, openConversation, readCard } from "./actions";
 export type Picked = { key: string; blob: Blob; url: string; id?: string };
 
 const CUT = fr("La connexion a coupé. Réessayez.");
-const HTTP: Record<string, PanelStop> = { login: "login", mfa: "mfa", "mfa-setup": "mfa-setup", denied: "denied", off: "off", bad: "bad", not_found: "not_found", closed: "closed", unavailable: "unavailable" };
+const HTTP: Record<string, PanelStop> = { login: "login", mfa: "mfa", "mfa-setup": "mfa-setup", denied: "denied", off: "off", bad: "bad", not_found: "not_found", closed: "closed", unavailable: "unavailable", cap_person: "cap_person", cap_company: "cap_company" };
 const newKey = () => crypto.randomUUID();
 
 /**
@@ -51,7 +51,7 @@ export function useAssistant() {
         const r = await addPhoto(form).catch(() => ({ error: CUT }) as Awaited<ReturnType<typeof addPhoto>>);
         if (stop.signal.aborted) return;
         if (r.conversation) conversation.current = r.conversation;
-        if (!r.photo) return fail("photo", r.error ?? CUT);
+        if (!r.photo) return fail(r.stop ?? "photo", r.error ?? CUT);
         p.id = r.photo.id;
       }
       const res = await fetch("/api/admin/assistant", {

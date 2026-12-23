@@ -30,7 +30,7 @@ beforeEach(() => {
   m.staff.mockResolvedValue({ id: "p1", name: "Aya", role: "staff" });
   m.aal.mockResolvedValue({ current: "aal1", next: "aal1" });
   m.open.mockReturnValue(true);
-  m.start.mockResolvedValue("c1");
+  m.start.mockResolvedValue({ ok: true, id: "c1" });
   m.hold.mockResolvedValue({ ok: true, id: "u1" });
   m.save.mockResolvedValue({ last: 3 });
   m.stream.mockReturnValue({ on: () => {}, finalMessage: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text: "Trois." }], usage: { input_tokens: 1, output_tokens: 1 } }) });
@@ -86,6 +86,29 @@ describe("how much may be sent", () => {
     expect(r.status).toBe(413);
     expect(pulled).toBeLessThan(20);
     untouched();
+  });
+});
+
+describe("over the day's budget", () => {
+  it.each(["person", "company"])("%s: refused before a conversation exists, with the reason", async (refused) => {
+    m.start.mockResolvedValue({ ok: false, refused, message: "budget du jour" });
+    const r = await post(ask());
+    expect(r.status).toBe(429);
+    expect(await r.json()).toEqual({ error: `cap_${refused}`, message: "budget du jour" });
+    expect(m.hold).not.toHaveBeenCalled();
+    expect(m.stream).not.toHaveBeenCalled();
+  });
+
+  it("the start is asked with the weight of the first call itself", async () => {
+    await (await post(ask())).text();
+    const { promptTokens, maxTokens } = m.start.mock.calls[0][0];
+    expect(m.hold.mock.calls[0][0]).toMatchObject({ promptTokens, maxTokens });
+  });
+
+  it("a check that cannot answer refuses too", async () => {
+    m.start.mockResolvedValue({ ok: false, refused: "unavailable", message: "indisponible" });
+    expect((await post(ask())).status).toBe(503);
+    expect(m.stream).not.toHaveBeenCalled();
   });
 });
 

@@ -80,7 +80,7 @@ function actions(source: string): { name: string; runs: boolean }[] {
 }
 
 const files = [...walk("app/admin"), ...walk("lib/admin")].filter((f) => /^\s*["']use server["']/.test(readFileSync(f, "utf8")));
-const found = files.flatMap((f) => actions(readFileSync(f, "utf8")).map((a) => ({ ...a, at: `${f} ${a.name}` })));
+const found = files.flatMap((f) => actions(readFileSync(f, "utf8")).map((a) => ({ ...a, at: `${f.replaceAll("\\", "/")} ${a.name}` })));
 const listed = [SCREEN_ONLY, NOT_YET].flatMap((l) => Object.entries(l).flatMap(([f, names]) => names.map((n) => `${f} ${n}`)));
 
 describe("every admin action is a command, or says why not", () => {

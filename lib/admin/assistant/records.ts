@@ -157,7 +157,8 @@ export const RECORDS = {
     href: (r) => `/admin/orders/${r.number}?tab=livraison#livraison`,
   },
   visit: {
-    title: "Rendez-vous", cap: "sales.read", from: "appointment_list", table: "appointments", key: "id", order: ["starts_at", true],
+    // not sales.read: the database shows visits to those who book them, not to the accountant (CON-434)
+    title: "Rendez-vous", cap: "sales.write", from: "appointment_list", table: "appointments", key: "id", order: ["starts_at", true],
     cols: "id, kind, status, starts_at, minutes, city, client_id, client_name, request_number, report, created_at",
     status: { column: "status", labels: VISIT_STATUS }, created: "created_at", due: "starts_at", late: ["planned"], search: ["client_name", "city", "request_number"],
     heads: ["ref", "what", "client", "status", "day", "city", "request"],

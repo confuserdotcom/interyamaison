@@ -2142,6 +2142,9 @@ isOneToOne: false
 "assistant_append":
 { Args: { "p_after": number,"p_conversation": string,"p_messages": Json,"p_person": string }; Returns: number
                            },
+"assistant_cap_reached":
+{ Args: { "p_company_cap": number,"p_max_cost": number,"p_person": string,"p_person_cap": number }; Returns: string
+                           },
 "assistant_figures":
 { Args: { "p_now"?: string }; Returns: Json
                            },
@@ -2150,6 +2153,9 @@ isOneToOne: false
                            },
 "assistant_settle":
 { Args: { "p_cache_read": number,"p_cache_write": number,"p_cost": number,"p_id": string,"p_input": number,"p_latency_ms": number,"p_output": number,"p_stop_reason": string,"p_tools": (string)[] }; Returns: boolean
+                           },
+"assistant_start":
+{ Args: { "p_company_cap": number,"p_max_cost": number,"p_model": string,"p_person": string,"p_person_cap": number,"p_prompt_version": string,"p_title": string }; Returns: Json
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
