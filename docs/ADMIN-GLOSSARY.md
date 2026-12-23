@@ -67,8 +67,8 @@ The business words are explained in [GLOSSARY.md](GLOSSARY.md).
 
 ## Money and numbers
 
-- Currency: **MAD**, never "DH" or "dirhams".
-- Numbers, money and dates keep the French format in English too: `1 490 MAD`, `15/12/2026`. A figure then reads the same on every screen, PDF and export.
+- Currency: **DH**, in French and in English, as in the shop; never "MAD" or "dirhams" (the owner's choice, 2026-12-23, CON-436). Only machines read `MAD`, the ISO code: the product data for search engines (`lib/ld.ts`). A person may still type either.
+- Numbers, money and dates keep the French format in English too: `1 490 DH`, `15/12/2026`. A figure then reads the same on every screen, PDF and export.
 - TTC is "includes VAT", HT is "before VAT".
 
 ## Style

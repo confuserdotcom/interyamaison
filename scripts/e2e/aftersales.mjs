@@ -125,7 +125,7 @@ await b.fill("[data-case-cost]", "350,50");
 await b.click("[data-case-save]");
 check(await b.wait(`document.querySelector('[data-case-state]')?.dataset.caseState === "in_progress"`, 10000), `${tag} case: in progress`);
 const row = ok(await svc.from("aftersales_cases").select("cost_c, status, version").eq("number", caseNo).single());
-check(row.cost_c === 35050 && row.status === "in_progress", `${tag} db: 350,50 MAD stored as 35050 (${row.cost_c})`);
+check(row.cost_c === 35050 && row.status === "in_progress", `${tag} db: 350,50 DH stored as 35050 (${row.cost_c})`);
 
 // ---- the list and the home page see it as to treat
 await b.go(`${base}/admin/sav`);

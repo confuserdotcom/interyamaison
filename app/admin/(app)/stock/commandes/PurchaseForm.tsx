@@ -74,7 +74,7 @@ function Fields({ v, state, action, pending, suppliers, materials }: {
                   <input name="qty" inputMode="decimal" autoComplete="off" value={r.qty} onChange={(e) => set(i, { qty: e.target.value })} data-line-qty />
                 </label>
                 <label className="pl-cost">
-                  <span>{t("Prix à l'unité, MAD")}</span>
+                  <span>{t("Prix à l'unité, DH")}</span>
                   <input name="cost" inputMode="decimal" autoComplete="off" value={r.cost} onChange={(e) => set(i, { cost: e.target.value })} placeholder={t("à confirmer")} data-line-cost />
                 </label>
                 <button type="button" className="btn btn-quiet btn-small pl-drop" aria-label={t("Retirer la ligne {n}", { n: i + 1 })} disabled={rows.length === 1}

@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { sharedFile } from "./shared-file.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { totp } from "../e2e/totp.mjs";
+import { findUser } from "./find-user.mjs";
 
 const st = await supabaseStatus();
 if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
@@ -28,11 +29,9 @@ const SHARED = sharedFile("interya-seed-totp.json");
 let kept = {};
 try { kept = JSON.parse(readFileSync(SHARED, "utf8")); } catch { /* first run on this machine */ }
 
-const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
-if (le) throw le;
 const state = {};
 for (const [k, u] of Object.entries(TEAM)) {
-  let user = list.users.find((x) => x.email === u.email);
+  let user = await findUser(svc, u.email);
   if (!user) {
     const { data: created, error: ce } = await svc.auth.admin.createUser({ email: u.email, password: u.password, email_confirm: true });
     if (ce) throw new Error(`${k}: create: ${ce.message}`);

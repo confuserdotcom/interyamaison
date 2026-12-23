@@ -34,6 +34,12 @@ await out.go(`${base}/admin/login`);
 const no = await ask(out, { text: "bonjour", lang: "en" });
 check(no.status === 401 && /session has expired/.test(no.body.message), `signed out: 401, in English (${no.status} ${no.body?.message})`);
 await out.close();
+// straight to the address, as a program or another site would (CON-342)
+const straight = async (body, headers = {}) => (await fetch(`${base}/api/admin/assistant`, { method: "POST", body, headers: { "content-type": "text/plain", ...headers } })).status;
+const foreign = await straight(JSON.stringify({ text: "bonjour", lang: "fr" }), { origin: "https://evil.example" });
+check(foreign === 403, `a page of another site is refused (${foreign})`);
+const huge = await straight("x".repeat(200_000));
+check(huge === 413, `a huge message is refused (${huge})`);
 
 const b = await open(1440, 900);
 check(signedIn(await loginAs(b, base)), "the owner is signed in");
@@ -62,6 +68,20 @@ const write = await ask(b, { text: "fake:write mets hors ligne", lang: "fr" });
 made.push(write.events[0]?.id);
 check(write.events.find((e) => e.type === "result")?.error === true, "a command that writes is not run");
 
+const obey = await ask(b, { text: "fake:obey", lang: "fr" });
+made.push(obey.events[0]?.id);
+const tried = obey.events.filter((e) => e.type === "result");
+check(tried.length === 5 && tried.every((e) => e.error), `a model that obeys a hostile text changes nothing (${tried.filter((e) => e.error).length} of ${tried.length} refused)`);
+
+// four messages at once in one conversation: one goes on, the others are told, and every call is on the bill
+const billed = async () => (await svc.from("assistant_usage").select("id, state").eq("conversation_id", obey.events[0].id)).data;
+const paid = (await billed()).length;
+const burst = await Promise.all([1, 2, 3, 4].map((n) => ask(b, { conversation: obey.events[0].id, text: `ensemble ${n}`, lang: "fr" })));
+const went = burst.filter((r) => types(r).endsWith("done")).length;
+const [sentNow, billNow] = [(await calls()).filter((c) => /ensemble \d/.test(JSON.stringify(c.messages.at(-2)))).length, await billed()];
+check(went >= 1 && burst.every((r) => types(r).endsWith("done") || stop(r)?.reason === "changed"), `four at once: ${went} went on, the others were told`);
+check(billNow.length - paid === 4 && sentNow === 4 && billNow.every((u) => u.state === "settled"), `each of the four is on the bill (${billNow.length - paid})`);
+
 for (const [word, reason, fr, en] of [["refuse", "refused", "ne peut pas répondre", "cannot answer"], ["long", "too_long", "trop longue", "too long"], ["busy", "busy", "très demandé", "very busy"]]) {
   for (const [lang, words] of [["fr", fr], ["en", en]]) {
     const r = await ask(b, { text: `fake:${word}`, lang });
@@ -70,7 +90,7 @@ for (const [word, reason, fr, en] of [["refuse", "refused", "ne peut pas répond
     if (word !== "busy") check(types(r).includes("text,drop,stop"), `${word} in ${lang}: the half answer is taken back`);
   }
 }
-const { data: kept } = await svc.from("assistant_messages").select("conversation_id").in("conversation_id", made.slice(2));
+const { data: kept } = await svc.from("assistant_messages").select("conversation_id").in("conversation_id", made.slice(3));
 check(kept?.length === 0, `an answer that failed leaves no message behind (${kept?.length})`);
 const { data: bill } = await svc.from("assistant_usage").select("*").eq("conversation_id", id);
 check(bill?.length === 3, `each call is on the bill (${bill?.length})`);
@@ -102,7 +122,22 @@ const { data: past, error } = await svc.from("assistant_conversations").insert({
 if (error) throw error;
 const old = await ask(b, { conversation: past.id, text: "encore", lang: "fr" });
 check(old.status === 409 && /nouvelle/.test(old.body.message), `an older version asks for a new conversation (${old.status})`);
-check(b.errors.filter((e) => !/40\d|Failed to load/.test(e)).length === 0, `no console errors (${b.errors.slice(0, 2).join(" | ")})`);
+
+// over the day's budget a new question is refused before a conversation exists (CON-434); the hold is given back at the end
+const talks = async () => (await svc.from("assistant_conversations").select("id", { count: "exact", head: true }).eq("owner_id", mine.owner_id)).count;
+const { data: caps, error: noCaps } = await svc.from("assistant_settings").select("person_day_cents").eq("id", 1).single();
+if (noCaps) throw noCaps;
+const { data: full, error: noHold } = await svc.rpc("assistant_hold", { p_person: mine.owner_id, p_conversation: id, p_model: "e2e", p_max_cost: caps.person_day_cents * 10_000, p_person_cap: 9e9, p_company_cap: 9e9 });
+if (noHold) throw noHold;
+const had = await talks();
+for (const [lang, words] of [["fr", /budget du jour/], ["en", /budget/]]) {
+  const r = await ask(b, { text: "encore une question", lang });
+  check(r.status === 429 && /^cap_/.test(r.body?.error) && words.test(r.body.message), `over the budget in ${lang}: ${r.status} ${r.body?.message}`);
+}
+check((await talks()) === had, "and leaves no empty conversation behind");
+await svc.rpc("assistant_settle", { p_id: full.id, p_cost: 0, p_input: 0, p_cache_read: 0, p_cache_write: 0, p_output: 0, p_tools: [], p_latency_ms: 0, p_stop_reason: "e2e" });
+
+check(b.errors.filter((e) => !/4[02]\d|Failed to load/.test(e)).length === 0, `no console errors (${b.errors.slice(0, 2).join(" | ")})`);
 await b.close();
 
 const s = await open(1440, 900);

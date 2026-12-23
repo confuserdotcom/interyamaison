@@ -2142,6 +2142,9 @@ isOneToOne: false
 "assistant_append":
 { Args: { "p_after": number,"p_conversation": string,"p_messages": Json,"p_person": string }; Returns: number
                            },
+"assistant_cap_reached":
+{ Args: { "p_company_cap": number,"p_max_cost": number,"p_person": string,"p_person_cap": number }; Returns: string
+                           },
 "assistant_figures":
 { Args: { "p_now"?: string }; Returns: Json
                            },
@@ -2150,6 +2153,9 @@ isOneToOne: false
                            },
 "assistant_settle":
 { Args: { "p_cache_read": number,"p_cache_write": number,"p_cost": number,"p_id": string,"p_input": number,"p_latency_ms": number,"p_output": number,"p_stop_reason": string,"p_tools": (string)[] }; Returns: boolean
+                           },
+"assistant_start":
+{ Args: { "p_company_cap": number,"p_max_cost": number,"p_model": string,"p_person": string,"p_person_cap": number,"p_prompt_version": string,"p_title": string }; Returns: Json
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["app_role"]
@@ -2398,6 +2404,21 @@ isOneToOne: false
                            },
 "my_notify_prefs":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"workshop_deliveries":
+{ Args: never; Returns: {
+              "city": string,"client_city": string,"client_name": string,"client_phone": string,"courier": string,"created_at": string,"delivered_at": string,"driver_id": string,"id": string,"install": boolean,"items_n": number,"mode": Database["public"]['Enums']["delivery_mode"],"number": string,"order_id": string,"planned_on": string,"slot": string,"status": Database["public"]['Enums']["delivery_status"],"tracking": string,"tracking_url": string
+            }[]
+                           },
+"workshop_lines":
+{ Args: never; Returns: {
+              "config_type": string,"id": string,"label": string,"order_id": string,"query": string,"shape": string,"slug": string,"spec_kind": string
+            }[]
+                           },
+"workshop_orders":
+{ Args: never; Returns: {
+              "client_city": string,"client_name": string,"created_at": string,"done_n": number,"due_on": string,"id": string,"items_n": number,"number": string,"status": Database["public"]['Enums']["order_status"],"steps_n": number,"version": number
+            }[]
                            },
 "my_work":
 { Args: Record<PropertyKey, never>; Returns: Json

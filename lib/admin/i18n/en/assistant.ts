@@ -14,6 +14,7 @@ export const ASSISTANT: Record<string, string> = {
   "Cette conversation a continué dans un autre onglet. Rechargez-la.": "This conversation went on in another tab. Reload it.",
   "Entrez d'abord votre code à 6 chiffres.": "Enter your 6-digit code first.",
   "Message vide ou trop long.": "Message empty or too long.",
+  "Demande refusée : elle ne vient pas de l'admin.": "Request refused: it does not come from the admin.",
   "Conversation introuvable.": "Conversation not found.",
   "Cette conversation est terminée. Commencez-en une nouvelle.": "This conversation is over. Start a new one.",
   // the panel (CON-335)
@@ -37,6 +38,7 @@ export const ASSISTANT: Record<string, string> = {
   "Demandes en attente": "Requests waiting",
   "Nouvelle conversation": "New conversation",
   "Conversations passées": "Past conversations",
+  "Aide sur l'assistant": "Help with the assistant",
   "Retour à la conversation": "Back to the conversation",
   "Recharger la conversation": "Reload the conversation",
   "Cette conversation est terminée.": "This conversation is over.",

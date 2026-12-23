@@ -10,6 +10,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
 import { checker, open } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
+import { findUser } from "../db/find-user.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -38,9 +39,8 @@ async function signIn(who) {
   }
   return m;
 }
-const users = ok(await svc.auth.admin.listUsers({ perPage: 1000 })).users;
-const idOf = (who) => users.find((u) => u.email === who.email)?.id;
-const resetGuide = (who) => svc.from("admin_prefs").update({ onboarding: {} }).eq("user_id", idOf(who));
+const idOf = async (who) => (await findUser(svc, who.email))?.id;
+const resetGuide = async (who) => svc.from("admin_prefs").update({ onboarding: {} }).eq("user_id", await idOf(who));
 const home = async (m) => { await m.go(`${base}/admin`); await m.wait("!!document.querySelector('[data-today]')", 15000); };
 const task = (id) => `[data-guide-task=${id}]`;
 const screen = async (m, name) => {

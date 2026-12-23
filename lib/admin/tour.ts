@@ -76,8 +76,8 @@ export const HINTS: Hint[] = [
     text: { fr: "Astuce : cochez plusieurs commandes prêtes, puis «Planifier la livraison» les prévoit ensemble.", en: "Tip: tick several ready orders, then “Plan the delivery” plans them together." },
   },
   {
-    id: "production", page: "/admin/production", cap: "production.work", help: "fabriquer",
-    text: { fr: "Astuce : «Avancer» fait passer une commande à l'étape suivante depuis la liste, sans ouvrir sa page.", en: "Tip: “Move on” takes an order to its next step from the list, without opening its page." },
+    id: "production", page: "/admin/production", cap: "sales.write", help: "fabriquer",
+    text: { fr: "Astuce : «Lancer» et «Marquer prête» font avancer une commande depuis la liste, sans ouvrir sa page.", en: "Tip: “Start” and “Mark ready” move an order on from the list, without opening its page." },
   },
   {
     id: "clients", page: "/admin/clients", cap: "sales.read", help: "se-reperer",
@@ -92,8 +92,8 @@ export const HINTS: Hint[] = [
     text: { fr: "Astuce : sous les photos d'un produit, « Une photo pour chaque aspect » dit lesquelles manquent, et «Exporter la liste» la donne pour la séance photo.", en: "Tip: under a product's photos, “A photo for every look” says which are missing, and “Export the list” gives them for the photo shoot." },
   },
   {
-    id: "agenda", page: "/admin/calendar", help: "rendez-vous",
-    text: { fr: "Astuce : «Nouveau rendez-vous» pour une prise de mesures chez le client ou une visite au showroom.", en: "Tip: “New appointment” for a measuring visit at the client's or a showroom visit." },
+    id: "agenda", page: "/admin/calendar", cap: "sales.write", help: "rendez-vous",
+    text: { fr: "Astuce : «Ajouter un rendez-vous» pour une prise de mesures chez le client ou une visite au showroom.", en: "Tip: “Add an appointment” for a measuring visit at the client's or a showroom visit." },
   },
 ];
 

@@ -17,7 +17,7 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   return r.data as NonNullable<T>;
 };
 
-/** a web order of 4 250 MAD with a 900 MAD deposit (centimes, as checkout writes it since CON-210) */
+/** a web order of 4 250 DH with a 900 DH deposit (centimes, as checkout writes it since CON-210) */
 async function shopOrder(over: Record<string, unknown> = {}) {
   const ref = `INT-L${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
   return ok(await service().from("shop_orders").insert({
@@ -145,7 +145,7 @@ describe("converting a web order", () => {
 
   test("money typed before the ledger is named on the event, never invented as a payment", async () => {
     const o = await shopOrder({ payment_method: "cod" });
-    // a web order from before this change: 500 MAD typed by hand, no row
+    // a web order from before this change: 500 DH typed by hand, no row
     ok(await service().from("shop_orders").update({ paid_c: 50000 }).eq("ref", o.ref).select("id"));
     ok(await record(staff, o.ref, 40000));
     expect((await shop(o.ref)).paid_c).toBe(90000);

@@ -11,6 +11,7 @@ import { sharedFile } from "./shared-file.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { totp } from "../e2e/totp.mjs";
+import { findUser } from "./find-user.mjs";
 
 const st = await supabaseStatus();
 if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(st.API_URL)) throw new Error("local Supabase only");
@@ -21,9 +22,7 @@ const ROOT = { email: id.email, password: "rootrootroot", name: process.env.DEV_
 
 // Every call below returns an error in the result instead of throwing, so each one is checked:
 // a failure must stop the script here, not leave a half-built account and exit 0.
-const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
-if (le) throw le;
-let user = list.users.find((x) => x.email === ROOT.email);
+let user = await findUser(svc, ROOT.email);
 if (!user) {
   const { data: created, error: ce } = await svc.auth.admin.createUser({ email: ROOT.email, password: ROOT.password, email_confirm: true });
   if (ce) throw ce;

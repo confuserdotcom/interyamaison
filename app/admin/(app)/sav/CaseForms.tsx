@@ -80,7 +80,7 @@ export function CaseEdit({ c }: { c: { id: string; version: number; kind: CaseKi
           </select>
         </label>
         <label className="field">
-          <span>{t("Coût pour l'atelier (MAD)")}</span>
+          <span>{t("Coût pour l'atelier (DH)")}</span>
           <input name="cost" inputMode="decimal" defaultValue={v?.cost ?? (c.cost_c ? toInput(c.cost_c) : "")} placeholder="0" data-case-cost />
           <small className="meta">{t("Pièces, déplacement, verre refait…")}</small>
         </label>

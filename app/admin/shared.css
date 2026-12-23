@@ -562,6 +562,8 @@
   .adm .receive-line { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px 12px; align-items: end; padding: 10px 0; border-top: 1px solid var(--line); }
   .adm .receive-line:first-of-type { border-top: 0; }
   .adm .count-group { display: grid; gap: 0; }
+  /* a legend sits on the card's top edge unless it floats; in this grid the float does nothing else */
+  .adm .count-group > legend { float: left; padding: 0; }
   .adm .count-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
   .adm .count-row:first-of-type { border-top: 0; }
   .adm .count-row input { text-align: right; font-variant-numeric: tabular-nums; }
@@ -594,7 +596,12 @@
   }
   .adm .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
   .adm .figures > li { display: grid; min-width: 0; }
-  @media (min-width: 1200px) { .adm .figures { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  /* six across: a year's total in millions, with centimes, must still fit its tile (CON-324) */
+  @media (min-width: 1200px) {
+    .adm .figures { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .adm .figures > li { container-type: inline-size; }
+    .adm .figures .stat-value { font-size: clamp(0.875rem, calc((100cqi - 26px) / 8.8), 1.25rem); }
+  }
   .adm .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
   .adm .stat { display: grid; gap: 2px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
   .adm .stat .label { font-size: 0.875rem; color: var(--ink-2); font-weight: 500; }

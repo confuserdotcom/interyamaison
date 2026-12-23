@@ -7,7 +7,7 @@ import { DAY_TOUR, HINTS } from "@/lib/admin/tour";
 import { ARTICLES, TOPICS } from "./articles";
 import { articleById, articlesFor, forPage, searchHelp } from "./find";
 
-const texts = (a: (typeof ARTICLES)[number]) => [a.title, a.summary, ...a.steps, ...(a.tips ?? [])];
+const texts = (a: (typeof ARTICLES)[number]) => [a.title, a.summary, ...a.steps, ...(a.sections ?? []).flatMap((x) => [x.title, ...x.lines]), ...(a.tips ?? [])];
 
 describe("the help articles (CON-310)", () => {
   it("each has a unique id, a known topic, and every text in French and English", () => {
@@ -43,7 +43,7 @@ describe("the help articles (CON-310)", () => {
     };
     for (const a of ARTICLES) {
       for (const p of a.pages) expect(exists(p), `${a.id}: page ${p}`).toBe(true);
-      for (const s of a.steps) if (s.href) expect(exists(s.href.split("?")[0]), `${a.id}: link ${s.href}`).toBe(true);
+      for (const s of [...a.steps, ...(a.sections ?? []).flatMap((x) => x.lines)]) if (s.href) expect(exists(s.href.split("?")[0]), `${a.id}: link ${s.href}`).toBe(true);
     }
   });
 
@@ -115,9 +115,24 @@ describe("finding an article", () => {
   it("hides from search what the role may not do", () => {
     expect(searchHelp("inviter", "fr", "staff").map((a) => a.id)).not.toContain("inviter");
   });
+  it("gives no link to a page the role would be refused (CON-324)", () => {
+    const links = (role: Parameters<typeof articlesFor>[0], id: string) => articleById(id, role)!.steps.flatMap((s) => s.href ?? []);
+    expect(links("owner", "fabriquer")).toEqual(["/admin/orders", "/admin/production"]);
+    expect(links("artisan", "fabriquer")).toEqual(["/admin/production"]);
+    expect(links("artisan", "stock")).toEqual(["/admin/stock", "/admin/stock/commandes"]);
+  });
+  it("shows the assistant's guide to everyone, the costs link only to who may open it (CON-343)", () => {
+    const costs = (role: Parameters<typeof articlesFor>[0]) => articleById("assistant", role)!.sections!.flatMap((x) => x.lines.flatMap((l) => l.href ?? []));
+    expect(costs("owner")).toEqual(["/admin/settings/assistant"]);
+    expect(costs("manager")).toEqual(["/admin/settings/assistant"]);
+    expect(costs("artisan")).toEqual([]);
+    // the words of a section are searched too
+    expect(searchHelp("anthropic", "fr", "staff").map((a) => a.id)).toContain("assistant");
+    expect(searchHelp("mme alaoui", "fr", "owner").map((a) => a.id)).toEqual(["assistant"]);
+  });
   it("finds an article by its id", () => {
-    expect(articleById("sav")?.topic).toBe("after");
-    expect(articleById("nope")).toBeUndefined();
+    expect(articleById("sav", "owner")?.topic).toBe("after");
+    expect(articleById("nope", "owner")).toBeUndefined();
   });
 });
 

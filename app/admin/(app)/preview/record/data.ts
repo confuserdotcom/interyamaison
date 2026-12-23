@@ -23,7 +23,7 @@ const fr = {
   promised: "Promis le",
   place: "Lieu de pose",
   amount: "Montant · payé",
-  money: "6 400 MAD · 3 200 MAD",
+  money: "6 400 DH · 3 200 DH",
   client: "Client",
   clientName: "Client A. Démo",
   tracking: "Lien de suivi",
@@ -35,8 +35,8 @@ const fr = {
   refusal: "Il reste une étape de fabrication à finir.",
   lines: "Articles",
   items: [
-    { name: "Miroir arche 120 × 80 cm, laiton brossé", price: "4 900 MAD" },
-    { name: "Pose à domicile", price: "1 500 MAD" },
+    { name: "Miroir arche 120 × 80 cm, laiton brossé", price: "4 900 DH" },
+    { name: "Pose à domicile", price: "1 500 DH" },
   ],
   log: "Historique",
   events: [
@@ -62,7 +62,7 @@ const en: typeof fr = {
   promised: "Promised for",
   place: "Fitting place",
   amount: "Amount · paid",
-  money: "6,400 MAD · 3,200 MAD",
+  money: "6,400 DH · 3,200 DH",
   client: "Client",
   clientName: "Client A. Demo",
   tracking: "Tracking link",
@@ -74,8 +74,8 @@ const en: typeof fr = {
   refusal: "One production step is not finished.",
   lines: "Items",
   items: [
-    { name: "Arch mirror 120 × 80 cm, brushed brass", price: "4,900 MAD" },
-    { name: "Fitting at home", price: "1,500 MAD" },
+    { name: "Arch mirror 120 × 80 cm, brushed brass", price: "4,900 DH" },
+    { name: "Fitting at home", price: "1,500 DH" },
   ],
   log: "History",
   events: [

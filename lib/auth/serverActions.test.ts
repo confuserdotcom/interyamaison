@@ -53,7 +53,7 @@ const OPEN: Record<string, Record<string, string>> = {
   "app/admin/login/actions.ts": { signIn: "the login itself" },
   "app/admin/forgot/actions.ts": { sendReset: "password reset request: says the same thing whether the address exists or not" },
   "app/admin/(app)/signout/actions.ts": { signOut: "signing out needs no right" },
-  "app/admin/auth/confirm/route.ts": { GET: "the e-mail link that opens a session: Supabase checks its one-time token" },
+  "app/admin/auth/confirm/actions.ts": { openLink: "the button behind an invitation or new-password link, which opens a session: Supabase checks its one-time token" },
 };
 
 function files(dir: string): string[] {
@@ -146,6 +146,6 @@ describe("server actions", () => {
 
   it("no admin action is open, except signing in, out and the password reset", () => {
     const openAdmin = Object.entries(OPEN).flatMap(([file, names]) => (file.startsWith("app/admin/") ? Object.keys(names) : []));
-    expect(openAdmin.sort()).toEqual(["GET", "sendReset", "signIn", "signOut"]);
+    expect(openAdmin.sort()).toEqual(["openLink", "sendReset", "signIn", "signOut"]);
   });
 });

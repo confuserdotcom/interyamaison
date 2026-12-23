@@ -7,7 +7,7 @@ import type { ViewQuery } from "@/lib/admin/views/query";
 import type { DemoClient } from "./data";
 import { FIELDS, SORTS, demoView } from "./spec";
 
-const mad = (n: number, lang: "fr" | "en") => (n ? `${new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en-GB").format(n)} MAD` : "—");
+const mad = (n: number, lang: "fr" | "en") => (n ? `${new Intl.NumberFormat(lang === "fr" ? "fr-MA" : "en-GB").format(n)} DH` : "—");
 const date = (d: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short" }).format(new Date(d));
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

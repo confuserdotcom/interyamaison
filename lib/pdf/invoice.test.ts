@@ -3,7 +3,7 @@ import { type InvoicePdfData, invoicePdf } from "./invoice";
 
 const d: InvoicePdfData = {
   number: "F-2027-0001", kind: "invoice", lang: "fr", issuedOn: "2027-01-12", orderNumber: "C-2027-0004",
-  seller: { name: "Interya Maison SARL", form: "SARL au capital de 100 000 MAD", address: "Bd Mbarek Bekkay, Oujda", ice: "001234567000089",
+  seller: { name: "Interya Maison SARL", form: "SARL au capital de 100 000 DH", address: "Bd Mbarek Bekkay, Oujda", ice: "001234567000089",
     if: "12345678", rc: "4567 Oujda", patente: "45678901", footer: "RIB 000 000 0000000000000000 00", trade: "Interya", phones: ["+212 713-520615"], email: "contact@example.com" },
   buyer: { name: "Société Y", address: "Zone industrielle, Oujda", ice: "009876543000012" },
   lines: [

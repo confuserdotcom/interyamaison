@@ -8,7 +8,7 @@ import { clientStage, type Stage, type StageEvent } from "./stage";
  * atelier already records. Nothing here is stored: the stage, the amount spent and the last piece
  * follow the requests, quotes and orders, so they can never drift from them.
  *
- * `spent` is a sum of amounts already agreed (an order's `agreed_c`, a web order's `total_c`), in whole MAD, shown
+ * `spent` is a sum of amounts already agreed (an order's `agreed_c`, a web order's `total_c`), in whole DH, shown
  * to the atelier only. It is not a price and never feeds one (`lib/shop/pricing.ts` prices).
  */
 
@@ -70,7 +70,7 @@ export type ClientRow = ClientRecord & {
   stage: Stage;
   /** the latest thing that happened with this client; the file's creation when nothing has */
   lastAt: string;
-  /** MAD, cancelled orders left out */
+  /** DH, cancelled orders left out */
   spent: number;
   channels: Channel[];
   /** the newest piece ordered, else the newest piece asked for */

@@ -15,7 +15,7 @@ export default function Forgot() {
     <AuthFrame
       title={t("Mot de passe oublié")}
       lead={t("Entrez l'e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.")}
-      foot={<Link className={authLinkLook} href="/admin/login">Retour à la connexion</Link>}
+      foot={<Link className={authLinkLook} href="/admin/login">{t("Retour à la connexion")}</Link>}
     >
       <form action={action} className="flex flex-col gap-4">
         <Field id="forgot-email" label="E-mail">

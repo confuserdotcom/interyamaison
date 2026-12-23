@@ -55,7 +55,7 @@ describe("quotes.save_draft", () => {
   it("names the wrong line, with its number as a value to fill", async () => {
     const f = fakeCtx({ answers: [{ data: quote }] });
     const o = await execute(saveQuoteDraft, { ...draft, lines: [{ label: "Miroir", price: "beaucoup" }] }, f.ctx);
-    expect(o).toEqual({ ok: false, invalid: "Ligne {n} : le prix n'est pas un montant (par exemple 2 400 ou 2 400,50).", vars: { n: 1 }, fields: { "lines.1": expect.any(String) } });
+    expect(o).toEqual({ ok: false, invalid: "Ligne {n} : le prix n'est pas un montant (par exemple 2 400 ou 2 400,50).", vars: { n: 1 }, fields: { "lines.1.price": expect.any(String) } });
     expect(f.queries).toHaveLength(1);
   });
 

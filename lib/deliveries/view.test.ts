@@ -129,7 +129,13 @@ describe("sections and totals", () => {
     expect(groupDeliveryItems(all, null)).toMatchObject([{ key: "all", collectC: 1_350 }]);
   });
   it("sums up the list", () => {
-    expect(deliveryTotals(all)).toEqual({ today: 1, late: 2, courier: 1, ready: 1, collectC: 1_350 });
+    expect(deliveryTotals(all)).toEqual({ today: 1, late: 2, coming: 0, undated: 0, courier: 1, ready: 1, collectC: 1_350 });
+  });
+  it("counts every open delivery once, also one for another day or without a day (CON-436)", () => {
+    const days = [TODAY, "2026-12-10", "2026-12-17", "2026-12-20", "2027-02-01", null].map((planned_on, i) => trip({ id: `d${i}`, planned_on }));
+    const { collectC, ...counts } = deliveryTotals([...days, parcel({ id: "c", status: "out" }), ready()]);
+    expect(counts).toEqual({ today: 1, late: 1, coming: 3, undated: 1, courier: 1, ready: 1 });
+    expect(collectC).toBe(0);
   });
   it("offers each city once, by name, not the missing one", () => {
     expect(optionsOf(all, "zone")).toEqual([{ value: "z-berkane", label: "Berkane" }, { value: "z-casablanca", label: "Casablanca" }]);

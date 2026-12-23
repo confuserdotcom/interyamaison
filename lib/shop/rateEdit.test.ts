@@ -3,8 +3,8 @@ import { DEFAULT_RATES, type Rates } from "./pricing";
 import { FAMILIES, RATE_FIELDS, diffRates, round10, scaleFamily } from "./rateEdit";
 
 // The owner's rules (CON-78, approved 2026-12-09):
-//  1. a new price is rounded to the nearest 10 MAD
-//  2. a % change multiplies only the family's MAD rates; percentage surcharges stay as they are
+//  1. a new price is rounded to the nearest 10 DH
+//  2. a % change multiplies only the family's DH rates; percentage surcharges stay as they are
 
 describe("round10", () => {
   it("rounds to the nearest 10, halves up", () => {
@@ -16,7 +16,7 @@ describe("round10", () => {
 });
 
 describe("scaleFamily", () => {
-  it("raises every MAD rate of the family by the percentage, rounded to 10", () => {
+  it("raises every DH rate of the family by the percentage, rounded to 10", () => {
     const r = scaleFamily(DEFAULT_RATES, "mirror", 5);
     expect(r.mirror.glassM2.clear).toBe(1000); // 997.5
     expect(r.mirror.glassM2.bronze).toBe(1260); // 1260
@@ -63,7 +63,7 @@ describe("scaleFamily", () => {
   });
 
   it("rounds a small rate (under 100) to the nearest 5, so +3 % on 45 DH/m² is not +11 %", () => {
-    // owner's rule is 10 MAD; for rates under 100 a step of 10 would be a 10 % move on its own (ADR 0008)
+    // owner's rule is 10 DH; for rates under 100 a step of 10 would be a 10 % move on its own (ADR 0008)
     const r = scaleFamily(DEFAULT_RATES, "wallpaper", 3);
     expect(r.wallpaper.hangingM2).toBe(45); // 46.35
     expect(r.wallpaper.stockM2).toBe(75); // 77.25
@@ -106,7 +106,7 @@ describe("RATE_FIELDS", () => {
     for (const f of RATE_FIELDS) expect([...FAMILIES, "general"]).toContain(f.family);
   });
 
-  it("marks exactly the MAD rates as the ones a percentage change moves", () => {
+  it("marks exactly the DH rates as the ones a percentage change moves", () => {
     for (const f of RATE_FIELDS) expect(f.scales).toBe(["dhM2", "dhM", "dh"].includes(f.unit));
   });
 });

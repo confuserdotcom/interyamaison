@@ -24,7 +24,7 @@ export type ViewColumn<T> = {
   hideOnPhone?: boolean;
 };
 
-/** a run of rows under one heading, when the list is grouped (CON-133): "En cours · 12 · 8 400 MAD" */
+/** a run of rows under one heading, when the list is grouped (CON-133): "En cours · 12 · 8 400 DH" */
 export type ViewSection<T> = { key: string; title: ReactNode; meta?: ReactNode; rows: readonly T[] };
 
 /** rows a long section shows before "Voir n de plus", so a big group never floods the page */

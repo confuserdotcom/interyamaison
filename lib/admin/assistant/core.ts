@@ -9,7 +9,9 @@ import { searchAll } from "@/lib/admin/search/server";
 import { localToUtc, todayLocal, formatDateTime } from "@/lib/admin/time";
 import { loadToday } from "@/lib/admin/todayLoad";
 import { gate } from "@/lib/auth/access";
+import { scrubText } from "@/lib/observability/scrub";
 import { addDays } from "@/lib/visits/plan";
+import { changes } from "./history";
 import { KINDS, type KindName, RECORDS, type RecordKind } from "./records";
 import { MAX_ROWS, cell, fit, rowsText } from "./text";
 
@@ -154,7 +156,7 @@ const today = command<Record<string, never>, Told>({
   async run(ctx) {
     const d = await loadToday(ctx.sb, ctx.staff!.role, ctx.t ?? frT);
     const todo = d.groups.flatMap((g) => g.rows.map((r) => ({ ref: r.key, href: r.href, cells: [g.bucket, cell(r.who), cell(r.what, 110), cell(r.when, 40)] })));
-    const agenda = d.agenda.map((a) => ({ ref: a.key, href: a.href, cells: ["agenda", cell(a.who), cell(a.what, 110), cell(a.time, 40)] }));
+    const agenda = d.agenda.map((a) => ({ ref: a.key, href: a.href, cells: ["agenda", cell(a.who), cell(a.noStreet, 110), cell(a.time, 40)] }));
     const rows = [...todo, ...agenda];
     const heads = ["when", "who", "what", "detail"];
     const r = rowsText({ title: "Today", heads, rows: rows.map((x) => x.cells), from: 0, total: rows.length });
@@ -163,6 +165,9 @@ const today = command<Record<string, never>, Told>({
     return told([text, ...notes].filter(Boolean).join("\n"), { type: "list", kind: "today", title: "Today", heads, rows: rows.slice(0, r.shown), total: rows.length, next: null });
   },
 });
+
+/** in a preview `to` is a client's number or e-mail, or a stage: only the first two are hidden (CON-342) */
+const noContact = (key: string, v: unknown) => (key === "to" && typeof v === "string" ? scrubText(v) : v);
 
 /**
  * `commands` is handed over by tools.ts, not imported: the registry pulls in every command, and
@@ -182,7 +187,7 @@ export function coreTools(commandNamed: (name: string) => AnyCommand | undefined
       if (!c.preview) return { ok: false, invalid: `${i.command} has no preview. Tell the person what it would change, in words.` };
       const o = await previewOf(c, i.input, ctx);
       if (!o.ok) return o as Outcome<Told>;
-      return told(fit(`Preview only, nothing was done or sent.\n${JSON.stringify(o.value)}`, "The rest shows on the screen."));
+      return told(fit(`Preview only, nothing was done or sent.\n${JSON.stringify(o.value, noContact)}`, "The rest shows on the screen."));
     },
   });
 
@@ -206,17 +211,6 @@ export function coreTools(commandNamed: (name: string) => AnyCommand | undefined
   return [find, get, list, today, history, preview, explain];
 }
 
-/** never shown to the model from the history: contact details, and columns that say nothing */
-const PRIVATE = new Set(["phone", "phone_key", "email", "address", "customer_name", "buyer", "seller", "signature_path"]);
-const NOISE = new Set(["id", "version", "updated_at", "updated_by", "created_at", "created_by"]);
-
-function changes(before: unknown, after: unknown): string {
-  const b = (before ?? {}) as Record<string, unknown>, a = (after ?? {}) as Record<string, unknown>;
-  const say = (v: unknown) => cell(v === null || v === undefined ? "empty" : typeof v === "object" ? JSON.stringify(v) : v, 50);
-  return Object.keys({ ...b, ...a }).filter((f) => !NOISE.has(f) && JSON.stringify(b[f]) !== JSON.stringify(a[f]))
-    .map((f) => (PRIVATE.has(f) ? `${f} changed` : `${f}: ${say(b[f])} to ${say(a[f])}`)).slice(0, 6).join("; ");
-}
-
 /** what changed on a record and what it said before; doing the undo itself comes with CON-337 */
 const history = command<{ kind: KindName; ref: string }, Told>({
   name: "assistant.undo_lookup", cap: "automations", rung: "read",
@@ -237,7 +231,7 @@ const history = command<{ kind: KindName; ref: string }, Told>({
     const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
     const heads = ["when", "who", "how", "what changed"];
     const rows = (data ?? []).map((h) => [formatDateTime(h.at), h.actor ? cell(names.get(h.actor) ?? "former member", 40) : "automatic", (VIAS as readonly string[]).includes(h.via) ? h.via : "screen",
-      h.action === "update" ? changes(h.before, h.after) || "nothing visible" : h.action === "insert" ? "created" : "deleted"]);
+      h.action === "update" ? changes(RECORDS[kind].table, h.before, h.after) || "nothing visible" : h.action === "insert" ? "created" : "deleted"]);
     const r = rowsText({ title: "Changes, newest first", heads, rows, from: 0, total: count ?? rows.length });
     return told(r.next === null ? r.text : r.text.replace(/ more: ask again.*$/, " older ones in Réglages › Historique (/admin/settings/history)."));
   },

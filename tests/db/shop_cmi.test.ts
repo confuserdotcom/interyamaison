@@ -6,7 +6,7 @@ import { anon, service } from "./clients";
 const phone = () => `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 const tx = () => `cmi-shop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-/** a card web order of 4 250 MAD with a 900 MAD deposit (centimes, as checkout writes it since CON-210) */
+/** a card web order of 4 250 DH with a 900 DH deposit (centimes, as checkout writes it since CON-210) */
 async function shopOrder(over: Record<string, unknown> = {}) {
   const ref = `INT-T${Math.random().toString(36).slice(2, 9).toUpperCase()}`;
   const { error } = await service().from("shop_orders").insert({

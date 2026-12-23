@@ -4,7 +4,8 @@ import { z } from "zod";
 import { commandCtx } from "@/lib/admin/commands/ctx";
 import { assistantOpen } from "@/lib/admin/assistant/access";
 import { type CutCall, usageOfCut } from "@/lib/admin/assistant/cut";
-import { type LoopEvent, STOPPED, runTurn } from "@/lib/admin/assistant/loop";
+import { fromHere, readBody } from "@/lib/admin/assistant/door";
+import { type LoopEvent, MAX_TOKENS, STOPPED, runTurn } from "@/lib/admin/assistant/loop";
 import { PROMPT_VERSION, situation } from "@/lib/admin/assistant/prompt";
 import { MAX_PHOTOS } from "@/lib/admin/assistant/photos";
 import { requestFor, weigh } from "@/lib/admin/assistant/request";
@@ -39,9 +40,13 @@ const body = z.object({
 const language = z.object({ lang: z.enum(["fr", "en"]) });
 
 export async function POST(req: Request) {
-  const sent: unknown = await req.json().catch(() => null);
+  // both before anything else, so a page of another site or a stranger costs no more than this
+  const here = fromHere(req.headers);
+  const { value: sent, tooLong } = here ? await readBody(req) : { value: null, tooLong: false };
   const t = await adminT(language.safeParse(sent).data?.lang);
   const no = (status: number, error: string, message: string) => Response.json({ error, message: t(message) }, { status, headers: { "cache-control": "no-store" } });
+  if (!here) return no(403, "origin", fr("Demande refusée : elle ne vient pas de l'admin."));
+  if (tooLong) return no(413, "bad", fr("Message vide ou trop long."));
 
   const me = await getStaff();
   const g = gate(me, "team", me ? await getAssurance() : undefined);
@@ -57,6 +62,10 @@ export async function POST(req: Request) {
   // signs the person out. So a session that would end during the stream is renewed now.
   const { data: { session } } = await ctx.sb.auth.getSession();
   if (session?.expires_at && session.expires_at * 1000 < Date.now() + (maxDuration + 120) * 1000) await ctx.sb.auth.refreshSession();
+
+  const now = new Date();
+  const turnWith = (attached: number): Anthropic.MessageParam[] => [{ role: "user", content: [{ type: "text", text }] }, situation({ name: me.name, role: me.role, lang: t.lang, page, photos: attached, now })];
+  const costOf = (messages: Anthropic.MessageParam[]) => ({ model, promptTokens: weigh(messages), maxTokens: MAX_TOKENS });
 
   let conversation = parsed.data.conversation;
   let model = MODEL;
@@ -74,9 +83,9 @@ export async function POST(req: Request) {
     model = c.model;
     history = stored;
   } else {
-    const id = await startConversation({ title: text, model, promptVersion: PROMPT_VERSION });
-    if (!id) return no(503, "unavailable", REFUSED.unavailable);
-    conversation = id;
+    const made = await startConversation({ title: text, promptVersion: PROMPT_VERSION, ...costOf(turnWith(0)) });
+    if (!made.ok) return made.refused === "unavailable" ? no(503, "unavailable", made.message) : no(429, `cap_${made.refused}`, made.message);
+    conversation = made.id;
   }
 
   const id = conversation;
@@ -99,9 +108,8 @@ export async function POST(req: Request) {
       };
       send({ type: "conversation", id });
       try {
-        const turn: Anthropic.MessageParam[] = [{ role: "user", content: [{ type: "text", text }] }, situation({ name: me.name, role: me.role, lang: t.lang, page, photos: attached ?? 0, now: new Date() })];
         let spent = (): ReturnType<typeof usageOfCut> => null;
-        await runTurn(history, history.length, turn, {
+        await runTurn(history, history.length, turnWith(attached ?? 0), {
           call: async (messages, onText) => {
             const start = Date.now();
             const tries: CutCall["tries"] = [];
@@ -120,7 +128,7 @@ export async function POST(req: Request) {
             return s.finalMessage();
           },
           spent: () => spent(),
-          hold: (messages) => holdCall({ conversation: id, model, promptTokens: weigh(messages), maxTokens: requestFor(model, messages).max_tokens }),
+          hold: (messages) => holdCall({ conversation: id, ...costOf(messages) }),
           settle: (call, c) => settleCall(call, { model, ...c }),
           save: (after, messages) => appendMessages(id, after, messages),
           tool: (name, input) => runTool(name, input, ctx),

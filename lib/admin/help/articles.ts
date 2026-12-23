@@ -1,4 +1,5 @@
 import type { Cap } from "@/lib/admin/permissions/matrix";
+import { ASSISTANT_GUIDE } from "./assistantGuide";
 
 /**
  * The admin's help (CON-310): short articles in French and English, each a few numbered steps with
@@ -26,6 +27,9 @@ export const TOPICS: { id: Topic; title: T; line: T }[] = [
 /** one step; `href` adds an "Ouvrir" link to the page where it is done */
 export type HelpStep = T & { href?: string };
 
+/** a titled list under the steps, for what is not a step: what a tool can do, what it never does */
+export type HelpSection = { id: string; title: T; lines: HelpStep[] };
+
 export type HelpArticle = {
   /** its address: /admin/aide/<id>; never rename one, links point at it */
   id: string;
@@ -34,6 +38,7 @@ export type HelpArticle = {
   /** one sentence: what it is for */
   summary: T;
   steps: HelpStep[];
+  sections?: HelpSection[];
   /** "Bon à savoir": what people get wrong, or what happens by itself */
   tips?: T[];
   /** the admin pages where it is offered first (a page and the records under it) */
@@ -100,7 +105,7 @@ export const ARTICLES: HelpArticle[] = [
       { fr: "Le devis s'enregistre tout seul («Brouillon enregistré»). Envoyez-le avec «Envoyer sur WhatsApp» ou «Envoyer par e-mail» : le client reçoit son lien et le PDF.", en: "The quote saves by itself (“Draft saved”). Send it with “Send on WhatsApp” or “Send by e-mail”: the client gets their link and the PDF." },
     ],
     tips: [
-      { fr: "Pour un miroir sur mesure, prenez rendez-vous pour les mesures avant le devis : «Nouveau rendez-vous» dans l'«Agenda».", en: "For a made-to-measure mirror, book a visit to measure before the quote: “New appointment” in the “Calendar”." },
+      { fr: "Pour un miroir sur mesure, prenez rendez-vous pour les mesures avant le devis : «Ajouter un rendez-vous» dans l'«Agenda».", en: "For a made-to-measure mirror, book a visit to measure before the quote: “Add an appointment” in the “Calendar”." },
     ],
     pages: ["/admin/requests", "/admin/demandes"],
     cap: "sales.read",
@@ -150,7 +155,7 @@ export const ARTICLES: HelpArticle[] = [
     title: { fr: "Prendre rendez-vous chez le client ou au showroom", en: "Book a visit at the client's or the showroom" },
     summary: { fr: "Prendre les mesures avant le devis, ou recevoir un client au showroom.", en: "Measure before the quote, or welcome a client at the showroom." },
     steps: [
-      { fr: "Dans l'«Agenda», «Nouveau rendez-vous». Cherchez le client par son nom ou son téléphone.", en: "In the “Calendar”, “New appointment”. Find the client by name or phone.", href: "/admin/calendar" },
+      { fr: "Dans l'«Agenda», «Ajouter un rendez-vous». Cherchez le client par son nom ou son téléphone.", en: "In the “Calendar”, “Add an appointment”. Find the client by name or phone.", href: "/admin/calendar" },
       { fr: "Pour une demande, choisissez une prise de mesures chez le client ou une visite au showroom ; sans demande, une visite au showroom. Puis le jour et l'heure.", en: "For a request, choose a measuring visit at the client's or a showroom visit; with no request, a showroom visit. Then the day and time." },
       { fr: "«Confirmer sur WhatsApp» envoie le rendez-vous au client.", en: "“Confirm on WhatsApp” sends the appointment to the client." },
       { fr: "Après la visite, «Compléter les mesures», puis «Faire un devis» depuis la demande : le devis part de ces mesures.", en: "After the visit, “Complete the measurements”, then “Make a quote” from the request: the quote starts from those measurements." },
@@ -206,7 +211,7 @@ export const ARTICLES: HelpArticle[] = [
     summary: { fr: "Le stock suit les commandes tout seul ; vous recevez, comptez et commandez.", en: "Stock follows the orders by itself; you receive, count and reorder." },
     steps: [
       { fr: "Une commande réserve ses matériaux, la découpe les utilise, une annulation les rend. La page «Matériaux» montre le libre et le «Réservé par des commandes».", en: "An order reserves its materials, cutting uses them, a cancellation gives them back. The “Materials” page shows what is free and what is “Reserved by orders”.", href: "/admin/stock" },
-      { fr: "Un matériau «Sous le minimum» est signalé sur « Aujourd'hui ». Préparez un «Nouveau bon de commande» chez son fournisseur.", en: "A material “Below the minimum” is flagged on “Today”. Prepare a “New purchase order” with its supplier.", href: "/admin/stock/commandes" },
+      { fr: "Un matériau «Sous le minimum» est signalé sur « Aujourd'hui ». Préparez un «Nouveau bon» chez son fournisseur.", en: "A material “Below the minimum” is flagged on “Today”. Prepare a “New purchase order” with its supplier.", href: "/admin/stock/commandes" },
       { fr: "Quand la marchandise arrive, «Recevoir» : le stock monte d'autant. Ce qui manque reste attendu.", en: "When the goods arrive, “Receive”: stock goes up by that much. What is missing stays expected." },
       { fr: "Une fois par mois, «Compter» ce qu'il y a vraiment sur les étagères, puis «Enregistrer l'inventaire».", en: "Once a month, “Count” what is really on the shelves, then “Save the count”." },
     ],
@@ -310,7 +315,7 @@ export const ARTICLES: HelpArticle[] = [
       { fr: "Les tailles et leurs prix : tapez 60x90, la taille s'écrit toute seule. «Ajouter une taille» pour la suivante.", en: "Sizes and their prices: type 60x90 and the size writes itself. “Add a size” for the next one." },
       { fr: "Les finitions et les options, avec leur supplément. Si deux choix ne vont pas ensemble, «Ajouter une règle».", en: "Finishes and options, with their supplement. If two choices do not go together, “Add a rule”." },
       { fr: "«Ajouter des photos». Sur chaque photo, «Elle montre» dit quel choix on y voit.", en: "“Add photos”. On each photo, “It shows” says which choice is in it." },
-      { fr: "Cochez «En ligne» et enregistrez. Un produit sans photo reste caché.", en: "Tick “Live” and save. A product without a photo stays hidden." },
+      { fr: "Cochez «En ligne» et enregistrez. Il faut au moins une photo pour enregistrer un produit.", en: "Tick “Live” and save. A product needs at least one photo before it can be saved." },
     ],
     tips: [
       { fr: "« Une photo pour chaque aspect », sous les photos, dit quels aspects n'ont pas encore leur photo. «Exporter la liste» la donne pour la séance photo.", en: "“A photo for every look”, under the photos, says which looks have no photo yet. “Export the list” gives it for the photo shoot." },
@@ -379,6 +384,9 @@ export const ARTICLES: HelpArticle[] = [
       { fr: "Les rôles : Propriétaire et Gérant voient tout, prix d'achat et marges compris ; Atelier travaille les demandes, commandes et livraisons sans voir les coûts ; Artisan, la fabrication et le stock ; Comptable, l'argent et les factures.", en: "The roles: Owner and Manager see everything, purchase prices and margins included; Workshop works requests, orders and deliveries without seeing costs; Artisan, making and stock; Accountant, money and invoices." },
       { fr: "Quelqu'un part ? «Couper l'accès» : il est déconnecté tout de suite. Son travail reste à son nom.", en: "Someone leaves? “Cut access”: they are signed out at once. Their work stays under their name." },
     ],
+    tips: [
+      { fr: "Lien perdu, ou passé les 24 heures : refaites l'invitation avec le même e-mail, un nouveau lien remplace l'ancien.", en: "Link lost, or past the 24 hours: invite them again with the same e-mail, a new link replaces the old one." },
+    ],
     pages: ["/admin/settings/users"],
     cap: "users.manage",
     words: "équipe team inviter invite rôle role accès access employé staff",
@@ -429,6 +437,7 @@ export const ARTICLES: HelpArticle[] = [
     cap: "automations",
     words: "assistant coût cost dépense spending budget limite limit plafond cap dollar ia ai",
   },
+  ASSISTANT_GUIDE,
   {
     id: "mot-de-passe",
     topic: "team",

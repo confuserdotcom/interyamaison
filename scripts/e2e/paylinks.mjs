@@ -26,7 +26,7 @@ const staff = createClient(st.API_URL, st.ANON_KEY, opts);
 await staff.auth.signInWithPassword({ email: team.staff.email, password: team.staff.password });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
-// ---- an order of 2 550 MAD with a 1 275 MAD deposit, made through the same functions as the screens
+// ---- an order of 2 550 DH with a 1 275 DH deposit, made through the same functions as the screens
 const tail = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
 const r = ok(await svc.rpc("submit_request", { p: { source: "configurator", name: "Nadia Carte", phone: `+2126${tail}`, lang: "fr" } }))[0];
 const qn = ok(await staff.rpc("create_quote", { p_client: null, p_request: r.id, p_lines: [
@@ -122,7 +122,7 @@ check(await cmiCalls({ ...paid, HASH: sign(paid) }) === "ACTION=POSTAUTH", `${ta
 const declined = { ...unsigned, ProcReturnCode: "05", Response: "Declined", TransId: `E2X${tail}` };
 check(await cmiCalls({ ...declined, HASH: sign(declined) }) === "APPROVED", `${tag} CMI: a declined card is acknowledged, nothing recorded`);
 const pays = ok(await staff.from("payments").select("method, amount_c, external_id").eq("order_id", ok(await staff.from("orders").select("id").eq("number", on).single()).id));
-check(pays.length === 1 && pays[0].method === "cmi" && pays[0].amount_c === 127500, `${tag} CMI: one payment of 1 275 MAD (${pays.length})`);
+check(pays.length === 1 && pays[0].method === "cmi" && pays[0].amount_c === 127500, `${tag} CMI: one payment of 1 275 DH (${pays.length})`);
 
 // ---- back from CMI: the client's browser lands on the page, which reads the database
 const back = await fetch(`${base}/api/cmi/retour?t=${token}&r=ok`, { method: "POST", redirect: "manual" });
@@ -143,7 +143,7 @@ check(!(await b.ev("!!document.querySelector('[data-paylink-open]')")), `${tag} 
 await b.click("[data-paylink]");
 check(await b.ev(`document.querySelector('[data-paylink-form] input[name="kind"]:checked')?.value`) === "balance", `${tag} order: then the balance`);
 await b.click("[data-paylink-form] button.btn:not(.btn-quiet)");
-check(await b.wait("document.querySelector('[data-paylink-open]')?.dataset.paylinkOpen === '127500'", 10000), `${tag} order: a balance link of 1 275 MAD`);
+check(await b.wait("document.querySelector('[data-paylink-open]')?.dataset.paylinkOpen === '127500'", 10000), `${tag} order: a balance link of 1 275 DH`);
 const token2 = (await b.ev(`document.querySelector('[data-paylink-url]').value`)).split("/").pop();
 await b.click("[data-paylink-cancel]");
 check(await b.wait("!document.querySelector('[data-paylink-open]')", 10000), `${tag} order: the link is cancelled`);

@@ -11,7 +11,7 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   return r.data as NonNullable<T>;
 };
 
-/** an accepted order of 2 550 MAD with a 1 275 MAD deposit */
+/** an accepted order of 2 550 DH with a 1 275 DH deposit */
 async function order() {
   const { data, error } = await service().rpc("submit_request", { p: { source: "configurator", name: "Client Carte", phone: phone(), lang: "fr" } });
   if (error) throw error;

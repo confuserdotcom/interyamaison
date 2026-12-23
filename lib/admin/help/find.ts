@@ -1,14 +1,26 @@
+import { currentHref, placesFor } from "@/lib/admin/nav";
 import { type Role, can } from "@/lib/admin/permissions/matrix";
-import { ARTICLES, type HelpArticle } from "./articles";
+import { ARTICLES, type HelpArticle, type HelpStep } from "./articles";
 
 type Lang = "fr" | "en";
 
-/** the articles this role may use: one about inviting the team is not shown to someone who cannot */
-export function articlesFor(role: Role): HelpArticle[] {
-  return ARTICLES.filter((a) => !a.cap || [a.cap].flat().some((c) => can(role, c)));
+/** whether the page a step links to is one this role may open: the place it sits in is on their menu */
+function opens(role: Role, href: string): boolean {
+  const place = currentHref(href.split("?")[0], placesFor("owner"));
+  return !place || placesFor(role).some((p) => p.href === place);
 }
 
-export const articleById = (id: string): HelpArticle | undefined => ARTICLES.find((a) => a.id === id);
+/**
+ * The articles this role may use: one about inviting the team is not shown to someone who cannot.
+ * A step or a line keeps its words but loses its link when the page would refuse them (CON-324).
+ */
+export function articlesFor(role: Role): HelpArticle[] {
+  const reachable = (s: HelpStep) => (s.href && !opens(role, s.href) ? { ...s, href: undefined } : s);
+  return ARTICLES.filter((a) => !a.cap || [a.cap].flat().some((c) => can(role, c)))
+    .map((a) => ({ ...a, steps: a.steps.map(reachable), sections: a.sections?.map((x) => ({ ...x, lines: x.lines.map(reachable) })) }));
+}
+
+export const articleById = (id: string, role: Role): HelpArticle | undefined => articlesFor(role).find((a) => a.id === id);
 
 /** how closely a path sits under a page: its length when it is that page or a record under it, else 0 */
 const reach = (path: string, page: string) => (page === "/admin" ? (path === "/admin" ? 1 : 0) : path === page || path.startsWith(`${page}/`) ? page.length : 0);
@@ -43,7 +55,7 @@ export function searchHelp(term: string, lang: Lang, role: Role): HelpArticle[] 
     .map((a, i) => {
       const title = fold(`${a.title[lang]} ${a.title[other]}`);
       const head = fold(`${a.summary[lang]} ${a.words ?? ""}`);
-      const body = fold([...a.steps, ...(a.tips ?? [])].map((s) => `${s[lang]} ${s[other]}`).join(" ") + ` ${a.summary[other]}`);
+      const body = fold([...a.steps, ...(a.sections ?? []).flatMap((x) => [x.title, ...x.lines]), ...(a.tips ?? [])].map((s) => `${s[lang]} ${s[other]}`).join(" ") + ` ${a.summary[other]}`);
       let score = 0;
       for (const w of words) {
         const s = title.includes(w) ? 3 : head.includes(w) ? 2 : body.includes(w) ? 1 : 0;

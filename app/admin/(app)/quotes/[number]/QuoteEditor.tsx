@@ -120,7 +120,7 @@ export function QuoteDraftRecord({ id, number, version, manager, lines, conditio
         {/* one row of cells per line; on a phone the same cells fold onto three short rows */}
         <div className="qtable" data-discount={manager || rows.some((r) => r.discount) ? "" : undefined}>
           <div className="qtable-head" aria-hidden="true">
-            <span>{t("Libellé")}</span><span>{t("Qté")}</span><span>{t("Prix unitaire")}</span><span className="qtable-discount">{t("Remise")}</span><span>{t("Total")}</span><span /></div>
+            <span>{t("Libellé")}</span><span>{t("Qté")}</span><span>{t("Prix unitaire")}</span><span className="qtable-discount">{t("Remise (DH)")}</span><span>{t("Total")}</span><span /></div>
           <ol ref={list}>
             {rows.map((r, i) => {
               const wide = opened.includes(r.key);
@@ -128,18 +128,20 @@ export function QuoteDraftRecord({ id, number, version, manager, lines, conditio
               const total = at < 0 ? undefined : sums.lines[at];
               const of = (field: string) => `${field}, ${t("Ligne {n}", { n: i + 1 }).toLowerCase()}`;
               const bad = badKey === r.key;
+              // only the box that is wrong turns red: a refused discount used to colour the name and the price
+              const wrong = (field: string) => (bad && saver.field === field) || undefined;
               return (
                 <li key={r.key} data-line={i + 1} data-key={r.key} data-bad={bad ? "" : undefined}>
                   <div className="qtable-row">
-                    <input name="label" value={r.label} maxLength={160} aria-label={of(t("Libellé"))} aria-invalid={bad || undefined} placeholder={t("Ce que vous vendez")}
+                    <input name="label" value={r.label} maxLength={160} aria-label={of(t("Libellé"))} aria-invalid={wrong("label")} placeholder={t("Ce que vous vendez")}
                       onChange={(e) => set(r.key, { label: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} />
                     <label><span>{t("Qté")}</span>
-                      <input name="qty" inputMode="numeric" value={r.qty} aria-label={of(t("Quantité"))} onFocus={(e) => e.target.select()} onChange={(e) => set(r.key, { qty: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
+                      <input name="qty" inputMode="numeric" value={r.qty} aria-label={of(t("Quantité"))} aria-invalid={wrong("qty")} onFocus={(e) => e.target.select()} onChange={(e) => set(r.key, { qty: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
                     <label><span>{t("Prix unitaire")}</span>
-                      <input name="price" inputMode="decimal" value={r.price} placeholder="0" aria-label={of(t("Prix unitaire (MAD)"))} aria-invalid={bad || undefined} onChange={(e) => set(r.key, { price: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
+                      <input name="price" inputMode="decimal" value={r.price} placeholder="0" aria-label={of(t("Prix unitaire (DH)"))} aria-invalid={wrong("price")} onChange={(e) => set(r.key, { price: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
                     {(manager || r.discount) && (
-                      <label className="qtable-discount"><span>{t("Remise")}</span>
-                        <input name="discount" inputMode="decimal" value={r.discount} placeholder="0" readOnly={!manager} aria-label={of(t("Remise (MAD)"))}
+                      <label className="qtable-discount"><span>{t("Remise (DH)")}</span>
+                        <input name="discount" inputMode="decimal" value={r.discount} placeholder="0" readOnly={!manager} aria-label={of(t("Remise (DH)"))} aria-invalid={wrong("discount")}
                           title={manager ? undefined : t("Seul le gérant change une remise")} onChange={(e) => set(r.key, { discount: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
                     )}
                     <output className={cn("qtable-total", amount)} aria-label={of(t("Total"))} data-line-total={total}>{total === undefined ? "–" : formatMAD(total)}</output>

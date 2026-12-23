@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Banknote } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { formatMAD, toInput } from "@/lib/money";
@@ -34,11 +35,11 @@ export function ShopPaymentBar({ ref_, leftC, depositLeftC, today }: { ref_: str
           </button>
         </div>
       ) : (
-        <form action={act} className="panel stack" data-shop-payment-form>
+        <form onReset={keepTyped} action={act} className="panel stack" data-shop-payment-form>
           <input type="hidden" name="ref" value={ref_} />
           <div className="grid-2">
             <label className="field">
-              <span>{t("Montant (MAD)")}</span>
+              <span>{t("Montant (DH)")}</span>
               <input ref={field} name="amount" inputMode="numeric" defaultValue={toInput(depositLeftC > 0 ? depositLeftC : leftC)} required />
               <small className="meta">
                 {depositLeftC > 0

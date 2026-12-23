@@ -18,10 +18,10 @@ describe("what the assistant costs (CON-341)", () => {
     expect(dollars(3_000, "fr")).toBe("< 0,01 $");
     expect(dollars(3_000, "en")).toBe("< $0.01");
     // 1.234567 $ at 9.50 DH
-    expect(inMad(1_234_567, 950)).toBe("11,73 MAD");
-    expect(inMad(1_000_000, 1000)).toBe("10 MAD");
-    expect(inMad(200, 1000)).toBe("< 0,01 MAD");
-    expect(inMad(0, 1000)).toBe("0 MAD");
+    expect(inMad(1_234_567, 950)).toBe("11,73 DH");
+    expect(inMad(1_000_000, 1000)).toBe("10 DH");
+    expect(inMad(200, 1000)).toBe("< 0,01 DH");
+    expect(inMad(0, 1000)).toBe("0 DH");
   });
 
   it("the hit rate is the part of the prompt read back from the cache; nothing read is no rate", () => {

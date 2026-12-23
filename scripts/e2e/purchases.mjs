@@ -95,14 +95,14 @@ check((await nexts(m)) === "send", `${tag} draft: the one next step is to send i
 if (w < 768) check(await oneBar(m), `${tag} draft: one bar at the bottom, in place of the tab bar`);
 const wa = await m.ev("document.querySelector('[data-send-whatsapp]')?.href ?? ''");
 const waText = decodeURIComponent(wa.split("text=")[1] ?? "");
-check(wa.startsWith("https://wa.me/212600000001") && waText.includes(`Verre clair ${run} : 9,5 m²`) && !waText.includes("MAD"), `${tag} send: WhatsApp to the supplier with quantities, no prices`);
+check(wa.startsWith("https://wa.me/212600000001") && waText.includes(`Verre clair ${run} : 9,5 m²`) && !waText.includes("DH"), `${tag} send: WhatsApp to the supplier with quantities, no prices`);
 check((await m.ev("document.querySelector('[data-send-mail]')?.href ?? ''")).startsWith(`mailto:achats-${run}@fournisseur.test`), `${tag} send: e-mail to the supplier`);
 const pdf = await m.ev(`fetch(document.querySelector('[data-pdf-view]').href).then(async (r) => r.headers.get('content-type') + ' ' + (await r.arrayBuffer()).byteLength)`);
 check(/^application\/pdf \d{4,}/.test(pdf), `${tag} send: the PDF opens (${pdf})`);
 await m.click("[data-mark-sent]");
 check(await m.wait("document.querySelector('[data-purchase-status]')?.dataset.purchaseStatus === 'sent'", 10000), `${tag} send: marked as sent`);
 check(await m.ev("!document.querySelector('[data-purchase-form]')"), `${tag} sent: no longer editable`);
-check((await text(m, "[data-po-total]")).includes("MAD"), `${tag} sent: the manager sees the total`);
+check((await text(m, "[data-po-total]")).includes("DH"), `${tag} sent: the manager sees the total`);
 
 // ---- staff: receive in two parts, never a price
 const s = await open(w, h);
@@ -112,7 +112,7 @@ check(await s.ev(`!!document.querySelector('[data-purchase="${number}"]')`), `${
 check(!(await s.ev("!!document.querySelector('[data-purchase-new]')")), `${tag} staff: can't write a purchase order`);
 await screen(s, "purchase list");
 await s.go(`${base}/admin/stock/commandes/${number}`);
-check(!(await s.ev("document.querySelector('main, [role=main]').innerText.includes('MAD')")), `${tag} staff: no price on the purchase order`);
+check(!(await s.ev("document.querySelector('main, [role=main]').innerText.includes('DH')")), `${tag} staff: no price on the purchase order`);
 check(!(await s.ev("!!document.querySelector('[data-send-panel]')")), `${tag} staff: no send panel`);
 await screen(s, "receive");
 check((await nexts(s)) === "receive", `${tag} staff: the one next step is to receive`);

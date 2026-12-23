@@ -22,7 +22,7 @@ export function CapsForm({ initial, version, last, owner }: { initial: Settings;
           <NumberField label={t("Par personne et par jour")} hint={t("0 arrête l'assistant.")} unit="$" name="person" defaultValue={v.person} min={0} max={1000} step={0.5} disabled={off} error={e.person} controlProps={{ "data-cap": "person" }} />
           <NumberField label={t("Tout l'atelier, par jour")} hint={t("0 arrête l'assistant.")} unit="$" name="company" defaultValue={v.company} min={0} max={1000} step={0.5} disabled={off} error={e.company} controlProps={{ "data-cap": "company" }} />
           <NumberField label={t("Budget du mois")} hint={t("Prévient à 80 %, n'arrête rien.")} unit="$" name="month" defaultValue={v.month} min={1} max={10000} step={0.5} disabled={off} error={e.month} controlProps={{ "data-cap": "month" }} />
-          <NumberField label={t("Un dollar vaut")} hint={t("Sert seulement à afficher les montants en dirhams.")} unit="MAD" name="rate" defaultValue={v.rate} min={1} max={100} step={0.01} largeStep={1} disabled={off} error={e.rate} controlProps={{ "data-cap": "rate" }} />
+          <NumberField label={t("Un dollar vaut")} hint={t("Sert seulement à afficher les montants en dirhams.")} unit="DH" name="rate" defaultValue={v.rate} min={1} max={100} step={0.01} largeStep={1} disabled={off} error={e.rate} controlProps={{ "data-cap": "rate" }} />
         </div>
       </FormSection>
       {owner ? (

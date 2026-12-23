@@ -2,6 +2,7 @@
 export const AUTH: Record<string, string> = {
   "Si cette adresse a accès à l'admin, un lien vient de partir. Il est valable une heure.": "If this address has access to the admin, a link is on its way. It works for one hour.",
   "Mot de passe oublié": "Forgot password",
+  "Retour à la connexion": "Back to sign-in",
   "Entrez l'e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.": "Enter your account e-mail. You will get a link to choose a new password.",
   "Recevoir un lien": "Get a link",
   "Entrez votre e-mail et votre mot de passe.": "Enter your e-mail and password.",
@@ -40,4 +41,9 @@ export const AUTH: Record<string, string> = {
   "Nouveau mot de passe": "New password",
   "Encore une fois": "Once more",
   "Enregistrer le mot de passe": "Save the password",
+  "Ouvrir l'admin": "Open the admin",
+  "Bienvenue dans l'admin Interya": "Welcome to the Interya admin",
+  "Touchez le bouton pour ouvrir votre accès, puis choisissez votre mot de passe.": "Tap the button to open your access, then choose your password.",
+  "Touchez le bouton pour continuer.": "Tap the button to continue.",
+  "Tout sur le même téléphone ? Ouvrez « Saisir la clé à la main », copiez la clé, puis collez-la dans l'application.": "All on the same phone? Open \"Type the key by hand\", copy the key, then paste it in the app.",
 };

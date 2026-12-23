@@ -62,7 +62,7 @@ export default async function Purchase({ params, searchParams }: { params: Promi
   const toReceive = lines.filter((l) => remaining(l) > 0).map((l) => ({ id: l.id, name: l.name, unit: l.unit, left: remaining(l) }));
   const form = manager && status === "draft" ? await formOptions() : null;
 
-  const sends = manager && open, receives = open && toReceive.length > 0;
+  const sends = manager && open, receives = open && toReceive.length > 0 && can(me.role, "stock.move");
   const tel = p.supplier_phone ? `tel:${p.supplier_phone.replace(/[^\d+]/g, "")}` : null;
   const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
 

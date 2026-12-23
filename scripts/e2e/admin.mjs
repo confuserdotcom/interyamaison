@@ -139,11 +139,25 @@ await b.fill('input[name="name"]', newcomer.name);
 await b.fill('input[name="email"]', newcomer.email);
 await b.click("[data-invite]");
 check(await b.wait("!!document.querySelector('[data-invite-link]')?.value.includes('/admin/auth/confirm?token_hash=')"), `${tag}: invite gives a link`);
+const first = await b.ev("document.querySelector('[data-invite-link]').value");
+// the link was lost or is older than 24 h: inviting the same person again gives a new one (CON-324)
+await b.go(`${base}/admin/settings/users`);
+await b.fill('input[name="name"]', newcomer.name);
+await b.fill('input[name="email"]', newcomer.email);
+await b.click("[data-invite]");
+check(await b.wait("!!document.querySelector('[data-invite-link]')", 15000), `${tag}: the same person can be invited again before they sign in`);
 const link = await b.ev("document.querySelector('[data-invite-link]').value");
+check(link !== first, `${tag}: with a new link`);
 {
+  // WhatsApp opens a link itself to draw its preview: that must not use the invitation up (CON-324)
+  const preview = await fetch(link, { redirect: "manual", headers: { "user-agent": "WhatsApp/2.23.20.0" } });
+  check(preview.status === 200 && !preview.headers.get("set-cookie")?.includes("auth-token"), `${tag}: a link preview opens no session`);
   const n = await open(w, h);
   await n.go(link);
-  check((await n.url()) === "/admin/password", `${tag}: the invite link opens the password page`);
+  check(await n.wait("!!document.querySelector('[data-open-link]')"), `${tag}: the invite link shows its button after a preview`);
+  await screenRules(n, "invite link");
+  await n.click("[data-open-link]");
+  check(await n.wait("location.pathname === '/admin/password'"), `${tag}: the button opens the password page`);
   await n.fill('input[name="password"]', "court");
   await n.fill('input[name="again"]', "court");
   await n.click("[data-password]");
@@ -152,10 +166,13 @@ const link = await b.ev("document.querySelector('[data-invite-link]').value");
   await n.fill('input[name="again"]', newcomer.password);
   await n.click("[data-password]");
   check(await n.wait("location.pathname === '/admin'"), `${tag}: the newcomer is in after choosing a password`);
+  // scripts off: the tap of someone faster than the page, sent by the browser itself
   const used = await open(w, h);
+  await used.send("Emulation.setScriptExecutionDisabled", { value: true });
   await used.go(link);
+  await used.click("[data-open-link]");
   // the used link is checked by the server, then redirected: slower on a busy runner (CON-281)
-  check(await used.wait("(location.pathname + location.search).startsWith('/admin/login?link=expired')", 15000), `${tag}: an invite link works once (${await used.url()})`);
+  check(await used.wait("location.pathname === '/admin/login' && location.search === '?link=expired'", 15000), `${tag}: an invite link works once, and its button works before the scripts load (${await used.url()})`);
   used.close();
 
   await b.go(`${base}/admin/settings/users`);

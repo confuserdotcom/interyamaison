@@ -75,8 +75,8 @@ check(await s.ev("document.querySelector('[data-quotes-summary]')?.textContent")
 check(await s.ev("[...document.querySelectorAll('[data-view-section]')].map((e) => e.dataset.viewSection).join()") === "draft,sent,expired,accepted,refused,replaced", `${tag} state: one section per state, in order`);
 for (const [n, key] of [[nadia, "draft"], [redone, "sent"], [karim, "expired"], [lina, "accepted"], [omar, "refused"], [old, "replaced"]])
   check(await sectionOf(n) === key, `${tag} state: ${n} is under ${key} (${await sectionOf(n)})`);
-check((await heading("draft")) === `${T.draft}2 · 5 500 MAD`, `${tag} state: a heading gives the count and the total ("${await heading("draft")}")`);
-check((await heading("replaced")).endsWith("1 · 1 000 MAD"), `${tag} state: the replaced quote has its own total`);
+check((await heading("draft")) === `${T.draft}2 · 5 500 DH`, `${tag} state: a heading gives the count and the total ("${await heading("draft")}")`);
+check((await heading("replaced")).endsWith("1 · 1 000 DH"), `${tag} state: the replaced quote has its own total`);
 await roomy("state");
 if (shots) await s.shot(`${shots}/quotes-state-${w}-${LANG}.png`);
 
@@ -106,7 +106,7 @@ check(await s.ev("!document.querySelector('[data-view-section]')") && await rows
 await go(`q=${word}&group=client`);
 const hiba = await sectionOf(old);
 check(hiba === await sectionOf(redone) && hiba !== await sectionOf(karim), `${tag} client: one section per client`);
-check((await heading(hiba)).endsWith("2 · 1 000 MAD"), `${tag} client: the replaced version is not counted twice ("${await heading(hiba)}")`);
+check((await heading(hiba)).endsWith("2 · 1 000 DH"), `${tag} client: the replaced version is not counted twice ("${await heading(hiba)}")`);
 await roomy("client");
 if (shots) await s.shot(`${shots}/quotes-client-${w}-${LANG}.png`);
 check(await s.ev(`document.querySelector('[data-only-client="${hiba}"]')?.textContent.trim()`) === T.only, `${tag} client: the heading offers their quotes only`);

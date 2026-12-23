@@ -2,3 +2,7 @@
 # Keep this file out of core.autocrlf: the exporter writes LF and the check
 # test compares the bytes it reads back, so CRLF conversion breaks the check.
 catalogue/** -text
+
+# The prefix test compares this file byte for byte with what the code writes, which is LF: a CRLF checkout
+# on Windows made it say that the prompt had changed.
+lib/admin/assistant/__prefix__/** text eol=lf

@@ -44,7 +44,7 @@ export function dollars(micro: number, lang: AdminLang): string {
 /** the same in dirhams, at the owner's rate */
 export function inMad(micro: number, madPerUsdC: number): string {
   const c = Math.round((micro * madPerUsdC) / 1_000_000);
-  return micro > 0 && c === 0 ? "<\u00a00,01\u00a0MAD" : formatMAD(c);
+  return micro > 0 && c === 0 ? "<\u00a00,01\u00a0DH" : formatMAD(c);
 }
 
 /** the part of the prompts read back from the cache, 0 to 1; null when nothing was sent */

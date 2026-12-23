@@ -133,6 +133,10 @@ jobs:
           path: public/rooms
           key: rooms-${{ hashFiles('lib/roomFiles.json') }}
       - run: node scripts/rooms/download.mjs
+      # Linux gives outgoing connections any port from 32768 to 60999, ours included: now and then one was
+      # taken and the start failed with "address already in use". Reserved, they are never given out.
+      - name: Keep Supabase's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=53320-53330,54320-54330
       # The Supabase CLI is a dev dependency. Only the services the tests use are started.
       - name: Start local Supabase
         run: npx supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit
@@ -231,6 +235,8 @@ jobs:
           # the admin shell at both sizes: nine places, folding, the rail, the phone's bar and drawer, theme,
           # search and Cmd+K. It ran only by hand and had a check gone wrong for days unseen (CON-362).
           npm run e2e:admin-nav
+          # an artisan sees the work and the deliveries, no amount, and no link that refuses them (CON-435)
+          npm run e2e:artisan
           # the owner switches the home page's film and back, at both sizes (CON-424)
           npm run e2e:hero-choice
           # what the assistant costs and the owner's caps, at both sizes (CON-341)

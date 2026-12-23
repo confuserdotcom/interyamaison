@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { backToForm, keepTyped } from "@/lib/admin/forms";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Check, Copy, Link2, PackageCheck, X } from "lucide-react";
 import { type ReactNode, useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -39,7 +40,7 @@ export function SentQuoteRecord({ id, number, version, status, expired, total, d
 
   const again: RecordAction = { label: t("Faire une nouvelle version"), icon: icon(Copy), busy: revising, onSelect: revise, data: { revise: "" } };
   const primary: RecordAction | undefined =
-    status === "sent" ? { label: t("Le client accepte"), icon: icon(Check), onSelect: () => setOpen(open === "accept" ? null : "accept"), data: { accept: "" } }
+    status === "sent" ? { label: t("Le client accepte"), icon: icon(Check), onSelect: () => (open === "accept" ? backToForm("[data-accept-form]") : setOpen("accept")), data: { accept: "" } }
     : status === "accepted" && order ? { label: t("Voir la commande"), icon: icon(PackageCheck), href: `/admin/orders/${order}`, data: { order: "" } }
     : status === "declined" && !newer ? again
     : undefined;
@@ -107,7 +108,7 @@ function DeclineForm({ id, onCancel }: { id: string; onCancel: () => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { field.current?.focus(); }, []);
   return (
-    <form action={act} className="panel stack" data-decline-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-decline-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <label className="field">

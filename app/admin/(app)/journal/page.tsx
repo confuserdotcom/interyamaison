@@ -1,3 +1,5 @@
+import { LOCALE } from "@/lib/admin/i18n";
+import type { AdminLang } from "@/lib/admin/lang";
 import { adminT } from "@/lib/admin/lang-server";
 import { BookOpen, Plus } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +19,7 @@ export async function generateMetadata() {
 }
 
 const TONE: Record<JournalStatus, "neutral" | "info" | "success"> = { hidden: "neutral", draft: "info", reviewed: "success" };
-const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const day = (d: string, lang: AdminLang) => new Date(`${d}T12:00:00Z`).toLocaleDateString(LOCALE[lang], { day: "numeric", month: "long", year: "numeric" });
 
 export default async function Journal({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
   const t = await adminT();
@@ -56,7 +58,7 @@ export default async function Journal({ searchParams }: { searchParams: Promise<
                   <strong className="font-semibold text-[var(--color-text-primary)]">
                     <Link className={cn(linkLook, "max-md:inline-flex max-md:min-h-11 max-md:items-center")} href={`/admin/journal/${r.slug}`}>{r.title_fr}</Link>
                   </strong>
-                  <span className={metaLook}>{day(r.published_on)}{r.title_en ? "" : t(" · anglais à écrire")}</span>
+                  <span className={metaLook}>{day(r.published_on, t.lang)}{r.title_en ? "" : t(" · anglais à écrire")}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={TONE[s]} label={t(STATUS_LABEL[s])} />

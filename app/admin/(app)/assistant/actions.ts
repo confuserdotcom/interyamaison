@@ -3,8 +3,10 @@ import { z } from "zod";
 import { assistantOpen } from "@/lib/admin/assistant/access";
 import { READINGS } from "@/lib/admin/assistant/cards";
 import type { Card } from "@/lib/admin/assistant/core";
-import { type Photo, type Turn, replay } from "@/lib/admin/assistant/panel";
+import { type PanelStop, type Photo, type Turn, replay } from "@/lib/admin/assistant/panel";
 import { PROMPT_VERSION } from "@/lib/admin/assistant/prompt";
+import { MAX_TOKENS } from "@/lib/admin/assistant/loop";
+import { weigh } from "@/lib/admin/assistant/request";
 import { runTool } from "@/lib/admin/assistant/tools";
 import { commandCtx } from "@/lib/admin/commands/ctx";
 import { fr } from "@/lib/admin/i18n/core";
@@ -68,8 +70,11 @@ export async function openConversation(id: string): Promise<{ turns?: Turn[]; ov
 /** the browser made it smaller already; anything bigger than this did not come from the panel */
 const MAX_BYTES = 3.5 * 1024 * 1024;
 
-/** keeps one photo; starts the conversation when there is none yet, named after the message it comes with */
-export async function addPhoto(form: FormData): Promise<{ conversation?: string; photo?: Photo; error?: string }> {
+/**
+ * Keeps one photo; starts the conversation when there is none yet, named after the message it comes with.
+ * `stop` says that a cap of the day is reached: trying again would say the same.
+ */
+export async function addPhoto(form: FormData): Promise<{ conversation?: string; photo?: Photo; error?: string; stop?: PanelStop }> {
   if (!(await allowed())) return { error: OFF };
   const file = form.get("photo"), title = String(form.get("title") ?? "").trim(), given = form.get("conversation");
   const bad = fr("Cette image n'a pas pu être lue. Prenez la photo en JPEG ou PNG.");
@@ -80,8 +85,13 @@ export async function addPhoto(form: FormData): Promise<{ conversation?: string;
   const clean = await cleanCopy(Buffer.from(bytes)).catch(() => null);
   if (!clean) return { error: bad };
   const failed = fr("La photo n'est pas partie. Réessayez.");
-  const conversation = given === null ? await startConversation({ title, model: MODEL, promptVersion: PROMPT_VERSION }) : String(given);
-  if (!conversation) return { error: failed };
+  let conversation = String(given);
+  if (given === null) {
+    // the question comes after its photos: ask for the least any call can cost
+    const made = await startConversation({ title, promptVersion: PROMPT_VERSION, model: MODEL, promptTokens: weigh([]), maxTokens: MAX_TOKENS });
+    if (!made.ok) return made.refused === "unavailable" ? { error: failed } : { error: made.message, stop: `cap_${made.refused}` };
+    conversation = made.id;
+  }
   const photo = await storePhoto(conversation, clean);
   // the conversation is given back even so: trying again must not start another one
   return photo ? { conversation, photo } : { conversation, error: failed };

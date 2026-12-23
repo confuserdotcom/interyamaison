@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
 import { open } from "./browser.mjs";
 import { loginAs } from "./login.mjs";
+import { findUser } from "../db/find-user.mjs";
 
 export const ok = ({ data, error }) => { if (error) throw error; return data; };
 
@@ -30,8 +31,7 @@ export async function cleaned(steps) {
 
 /** a browser signed in as `who`, the admin in `lang`; `close` gives the person their language back */
 export async function session({ svc, who, base, w, h, lang, path }) {
-  const { users } = ok(await svc.auth.admin.listUsers({ perPage: 1000 }));
-  const id = users.find((u) => u.email === who.email).id;
+  const { id } = await findUser(svc, who.email);
   const before = ok(await svc.from("admin_prefs").select("lang").eq("user_id", id).maybeSingle());
   ok(await svc.from("admin_prefs").upsert({ user_id: id, lang }));
   const b = await open(w, h);

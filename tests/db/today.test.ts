@@ -154,7 +154,7 @@ describe("each rule finds its case and not the one beside it", () => {
 
     for (const role of ["owner", "manager", "accountant"] as const) {
       const d = await as(role);
-      expect(row(d, `f-${fPart.number}`)?.what.replace(/\s/g, " "), role).toBe(`Encaisser 1 550 MAD, facture ${fPart.number}`);
+      expect(row(d, `f-${fPart.number}`)?.what.replace(/\s/g, " "), role).toBe(`Encaisser 1 550 DH, facture ${fPart.number}`);
       expect(bucket(d, `f-${fPart.number}`)).toBe("today");
       expect(bucket(d, `f-${fFresh.number}`)).toBe("soon");
       // the accountant does not read deliveries, so the invoice is there without the day it arrived
@@ -165,11 +165,16 @@ describe("each rule finds its case and not the one beside it", () => {
   });
 });
 
-test("an artisan sees no money at all, and every list still reads for each role", async () => {
+test("an artisan sees the work promised and the trips, no money and no phone, and every list reads for each role", async () => {
+  const late = await order("1997-06-10"), next = await order("1997-06-16"), leaving = await order(null, "ready"), t = await trip(leaving, "1997-06-12");
   for (const role of Object.keys(people) as Role[]) expect((await as(role)).failed, role).toBe(false);
   const d = await as("artisan");
-  expect([...new Set(d.rows.map((r) => r.kind))]).toEqual(["stock"]);
-  expect(JSON.stringify(d)).not.toMatch(/MAD/);
+  expect(d.rows.filter((r) => !["order", "delivery", "stock"].includes(r.kind))).toEqual([]);
+  expect(row(d, `o-${late.n}`)).toMatchObject({ late: true, href: `/admin/production?q=${late.n}`, phone: null });
+  expect(row(d, `o-${next.n}`)).toBeUndefined();
+  expect(row(d, `d-${t}`)).toMatchObject({ href: `/admin/deliveries?q=${leaving.n}` });
+  expect(d.rows.filter((r) => r.phone || r.href.startsWith("/admin/orders"))).toEqual([]);
+  expect(JSON.stringify(d)).not.toMatch(/MAD|DH|\+212/);
   // the database's word, not only this page's: the ledger, the orders and the invoices are closed to them
   for (const table of ["invoices", "orders", "payments", "quotes", "shop_orders"]) expect(ok(await people.artisan.from(table).select("id").limit(1)), table).toEqual([]);
 });

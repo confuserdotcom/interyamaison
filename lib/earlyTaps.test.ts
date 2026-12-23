@@ -6,11 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { EARLY_TAPS, replayEarlyTaps, tappedEarly } from "./earlyTaps";
 
 const done: string[] = [];
+let replay: Promise<unknown> | undefined;
 /** a small buy box: two sizes, a quantity and the two buttons, as the real one holds them */
 function Box() {
   const [size, setSize] = useState("60");
   const [qty, setQty] = useState(1);
-  useEffect(() => { void replayEarlyTaps(document.querySelector(".buybox")!); }, []);
+  useEffect(() => { replay = Promise.resolve(replayEarlyTaps(document.querySelector(".buybox")!)); }, []);
   const radio = (v: string) => h("input", { key: v, type: "radio", name: "s", id: `s${v}`, checked: size === v, onChange: () => setSize(v) });
   return h("div", { className: "buybox", "data-early": "" },
     radio("60"), radio("80"),
@@ -24,7 +25,14 @@ const $ = (s: string) => document.querySelector<HTMLInputElement>(s)!;
 // no act(): it holds React's work back, and the point here is the order things happen in on a real page
 let root: Root | undefined;
 const settle = () => new Promise((r) => setTimeout(r, 60));
-const hydrate = async () => { root = hydrateRoot($("#root"), h(Box)); await settle(); };
+// hydration has no fixed length: on a slow machine 60 ms was over before React had started (CON-436)
+const hydrate = async () => {
+  replay = undefined;
+  root = hydrateRoot($("#root"), h(Box));
+  await expect.poll(() => !!replay, { timeout: 4000 }).toBe(true);
+  await replay;
+  await settle();
+};
 
 describe("early taps in the buy box (CON-429)", () => {
   beforeAll(() => { new Function(EARLY_TAPS)(); });

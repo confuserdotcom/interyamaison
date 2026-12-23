@@ -15,12 +15,12 @@ describe("client reminders", () => {
   test("the balance: amount, delivery day, the page; the second says it is a reminder; no page, how to pay", () => {
     const m = balanceReminderMail(BAL, P);
     expect(m.subject).toBe("Solde à régler : C-2026-0001");
-    expect(nb(m.text)).toContain("Votre commande C-2026-0001 a été livrée le jeudi 19 novembre. Il reste 1 200 MAD à régler.");
+    expect(nb(m.text)).toContain("Votre commande C-2026-0001 a été livrée le jeudi 19 novembre. Il reste 1 200 DH à régler.");
     expect(m.text).toContain("https://interya.ma/suivi/abc");
     expect(m.text).toContain("Si c'est déjà fait, merci");
     expect(m.text.endsWith("L'atelier Interya")).toBe(true);
     const second = balanceReminderMail({ ...BAL, nth: 2, lang: "en" }, { ...P, url: null });
-    expect(nb(second.text)).toContain("A short reminder: 1 200 MAD is still to be paid on your order C-2026-0001");
+    expect(nb(second.text)).toContain("A short reminder: 1 200 DH is still to be paid on your order C-2026-0001");
     expect(second.text).toContain("You can pay at the workshop, by transfer or in cash.");
     expect(second.text).not.toContain("http");
   });
@@ -29,7 +29,7 @@ describe("client reminders", () => {
     const m = deliveryReminderMail(DEL, { ...P, url: null });
     expect(m.subject).toBe("Votre livraison demain (C-2026-0001)");
     expect(m.text).toContain("Nous livrons votre commande C-2026-0001 demain, mardi 24 novembre.");
-    expect(nb(m.text)).toContain("Il restera 300 MAD à régler à la livraison.");
+    expect(nb(m.text)).toContain("Il restera 300 DH à régler à la livraison.");
     expect(m.text).not.toContain("\n\n\n");
   });
 

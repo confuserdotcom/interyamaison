@@ -43,7 +43,7 @@ export function OrderTabs({ active, explicit }: { active: OrderTab; explicit: bo
     // narrow: the bar scrolls sideways and fades at its edge. No arrow over it (spec D13): it covered the last tab
     <div data-order-tabs ref={bar} className="max-md:[&_.astryx-tab-scroll-button]:hidden">
       <TabList value={active} onChange={() => {}} hasDivider overflow="auto" aria-label={t("Sections de la commande")}>
-        {ORDER_TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} href={href(t.key)} />)}
+        {ORDER_TABS.map((tab) => <Tab key={tab.key} value={tab.key} label={t(tab.label)} href={href(tab.key)} />)}
       </TabList>
     </div>
   );
