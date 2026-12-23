@@ -12,11 +12,11 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
   if (r.error) throw r.error;
   return r.data as NonNullable<T>;
 };
-const LEGAL = { legal_name: "Interya Maison SARL", legal_form: "SARL au capital de 100 000 MAD", address: "Rue Test, Oujda",
+const LEGAL = { legal_name: "Interya Maison SARL", legal_form: "SARL au capital de 100 000 DH", address: "Rue Test, Oujda",
   ice: "001234567000089", if_number: "12345678", rc: "4567 Oujda", patente: "45678901" };
 const blank = Object.fromEntries(Object.keys(LEGAL).map((k) => [k, null]));
 
-/** an accepted order of 2 550 MAD: a 2 400 MAD mirror and 150 MAD delivery */
+/** an accepted order of 2 550 DH: a 2 400 DH mirror and 150 DH delivery */
 async function order(kind: "private" | "pro" = "private") {
   const { data, error } = await service().rpc("submit_request", { p: { source: "configurator", name: "Client Facture", phone: phone(), lang: "fr" } });
   if (error) throw error;

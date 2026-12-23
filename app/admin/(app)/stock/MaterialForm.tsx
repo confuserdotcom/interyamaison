@@ -74,7 +74,7 @@ function Fields({ v, suppliers, state, action, pending }: {
         </Field>
       )}
       <div className="grid-2">
-        <Field id="m-cost" label={t("Prix d'achat par {unit}, en MAD", { unit: unit === "piece" ? t("pièce") : t(UNIT_LABEL[unit]) })} error={e.cost} help={t("Visible du gérant seulement.")}>
+        <Field id="m-cost" label={t("Prix d'achat par {unit}, en DH", { unit: unit === "piece" ? t("pièce") : t(UNIT_LABEL[unit]) })} error={e.cost} help={t("Visible du gérant seulement.")}>
           {(a) => <input {...a} name="cost" inputMode="decimal" defaultValue={v.cost} autoComplete="off" data-material-cost />}
         </Field>
         <Field id="m-min" label={t("Minimum")} error={e.min} help={t("Sous ce niveau, une alerte s'affiche.")}>

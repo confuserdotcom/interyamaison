@@ -2,8 +2,8 @@
 // lower a family by a percentage" move, and the list of what a save would change.
 //
 // The owner's rules (approved 2026-12-09):
-//  1. a new price is rounded to the nearest 10 MAD (5 for a rate under 100 MAD, ADR 0008)
-//  2. a % change multiplies only the family's MAD rates (glass, frame, LED, minimum...);
+//  1. a new price is rounded to the nearest 10 DH (5 for a rate under 100 DH, ADR 0008)
+//  2. a % change multiplies only the family's DH rates (glass, frame, LED, minimum...);
 //     percentage surcharges, size multipliers and the estimate spread stay as they are
 //
 // Pure functions only. A price shown to the owner (before / after) still comes from priceFor.
@@ -93,11 +93,11 @@ export const RATE_FIELDS: RateField[] = ROWS.map(([path, unit, fr, en]) => ({
   label: { fr, en },
 }));
 
-/** the nearest 10 MAD, halves up */
+/** the nearest 10 DH, halves up */
 export const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /**
- * A new rate, rounded. The owner's rule is the nearest 10 MAD; under 100 MAD a step of 10 is itself a
+ * A new rate, rounded. The owner's rule is the nearest 10 DH; under 100 DH a step of 10 is itself a
  * 10 % move (45 DH/m² to 50 on a +3 % change), so small rates use the nearest 5 (ADR 0008).
  * Never returns less than one step: a paid rate does not round down to zero.
  */
@@ -107,8 +107,8 @@ export function roundRate(n: number): number {
 }
 
 /**
- * Raise (positive) or lower (negative) every MAD rate of one family by `pct` percent, each new
- * rate rounded by roundRate (10 MAD, 5 under 100). Returns new rates; the input is not changed.
+ * Raise (positive) or lower (negative) every DH rate of one family by `pct` percent, each new
+ * rate rounded by roundRate (10 DH, 5 under 100). Returns new rates; the input is not changed.
  * A free option (0) stays free; a paid one never rounds down to 0 (the floor is one step).
  * Throws RangeError for a change that is not a finite number or would take prices to 0 or less.
  */

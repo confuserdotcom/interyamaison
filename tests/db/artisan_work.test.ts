@@ -101,7 +101,7 @@ test("the day the assistant reads to an artisan has the work, no phone and no mo
   expect(a.error, a.text).toBe(false);
   for (const said of [a.text, JSON.stringify(a.card), JSON.stringify(day1.rows), JSON.stringify(day1.agenda)]) {
     expect(said).toMatch(/C-\d{4}-\d+/);
-    expect(said).not.toMatch(/\+212\d|\b0[67]\d{8}|MAD|\/admin\/orders/);
+    expect(said).not.toMatch(/\+212\d|\b0[67]\d{8}|DH|\/admin\/orders/);
   }
 });
 

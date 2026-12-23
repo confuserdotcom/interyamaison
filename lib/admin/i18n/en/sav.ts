@@ -28,7 +28,7 @@ export const SAV: Record<string, string> = {
   "Ouverture…": "Opening…",
   "Ouvrir le dossier": "Open the case",
   "Où en est le dossier ?": "Where is the case at?",
-  "Coût pour l'atelier (MAD)": "Cost to the workshop (MAD)",
+  "Coût pour l'atelier (DH)": "Cost to the workshop (DH)",
   "Pièces, déplacement, verre refait…": "Parts, travel, glass remade…",
   "Le problème": "The problem",
   "(facultatif tant que le dossier n'est pas réglé)": "(optional until the case is settled)",

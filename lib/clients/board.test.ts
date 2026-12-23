@@ -36,7 +36,7 @@ describe("buildClientRows", () => {
     expect(r.piece).toBe("Miroir arche");
   });
 
-  test("spent adds atelier orders (centimes) and web orders (MAD), never cancelled ones", () => {
+  test("spent adds atelier orders (centimes) and web orders (DH), never cancelled ones", () => {
     const facts: ClientFacts = {
       ...none,
       orders: [

@@ -36,7 +36,7 @@ const KEEP = "legal_name, legal_form, address, ice, if_number, rc, patente, vat_
 const before = ok(await svc.from("invoice_settings").select(KEEP).eq("id", 1).single());
 ok(await svc.from("invoice_settings").update({ legal_name: "Interya Maison SARL", address: "12 Bd Mohammed V, Oujda", ice: "001234567000089", if_number: "12345678", rc: "4567", patente: "45678901" }).eq("id", 1));
 
-// ---- one invoice per case, each on an order of 2 550 MAD, for clients sharing a word only this run uses
+// ---- one invoice per case, each on an order of 2 550 DH, for clients sharing a word only this run uses
 const run = String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
 const word = `Fa${[...run].map((d) => "abcdefghij"[Number(d)]).join("")}`;
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Casablanca" }).format(new Date());
@@ -69,8 +69,8 @@ const oOld = await order("Amal", 1), old = `F-T-${run}`;
 ok(await svc.from("invoices").insert({ number: old, kind: "invoice", order_id: oOld.id, issued_on: `${OLD_MONTH}-15`, lang: "fr", seller: {}, buyer: { name: `Hôtel ${word}` }, ht_c: 212500, vat_c: 42500, ttc_c: 255000 }));
 
 const T = en
-  ? { summary: "7 invoices · 1 credit note · 6 375 MAD to collect", collect: "to collect", partly: "Partly paid", month: "March 2002", noGroup: "No grouping" }
-  : { summary: "7 factures · 1 avoir · 6 375 MAD à encaisser", collect: "à encaisser", partly: "Payées en partie", month: "mars 2002", noGroup: "Aucun groupe" };
+  ? { summary: "7 invoices · 1 credit note · 6 375 DH to collect", collect: "to collect", partly: "Partly paid", month: "March 2002", noGroup: "No grouping" }
+  : { summary: "7 factures · 1 avoir · 6 375 DH à encaisser", collect: "à encaisser", partly: "Payées en partie", month: "mars 2002", noGroup: "Aucun groupe" };
 
 const s = await open(w, h);
 await loginAs(s, base, team.manager);
@@ -99,10 +99,10 @@ const summary = clean(await s.ev("document.querySelector('[data-invoices-summary
 check(summary === T.summary, `${tag} state: the summary counts invoices, credit notes and the money due ("${summary}")`);
 check(await s.ev("[...document.querySelectorAll('[data-view-section]')].map((e) => e.dataset.viewSection).join()") === "unpaid,partial,paid,cancelled,credit", `${tag} state: one section per state, in order`);
 for (const [n, key, due] of [[unpaid, "unpaid", 255000], [old, "unpaid", 255000], [partial, "partial", 127500], [paid, "paid", 0], [deposit, "paid", 0], [courier, "unpaid", 0], [cancelled, "cancelled", 0], [credit, "credit", 0]])
-  check(await sectionOf(n) === key && await dueOf(n) === String(due), `${tag} state: ${n} is ${key}, ${due / 100} MAD due (${await sectionOf(n)}, ${await dueOf(n)})`);
-check((await heading("unpaid")).endsWith(`3 · 5 100 MAD ${T.collect}`), `${tag} state: the unpaid section counts 3 and adds up what is due ("${await heading("unpaid")}")`);
-check((await heading("partial")) === `${T.partly}1 · 1 275 MAD ${T.collect}`, `${tag} state: partly paid, only what is left ("${await heading("partial")}")`);
-check((await heading("paid")).endsWith(`2 · 0 MAD ${T.collect}`), `${tag} state: nothing left on the paid ones`);
+  check(await sectionOf(n) === key && await dueOf(n) === String(due), `${tag} state: ${n} is ${key}, ${due / 100} DH due (${await sectionOf(n)}, ${await dueOf(n)})`);
+check((await heading("unpaid")).endsWith(`3 · 5 100 DH ${T.collect}`), `${tag} state: the unpaid section counts 3 and adds up what is due ("${await heading("unpaid")}")`);
+check((await heading("partial")) === `${T.partly}1 · 1 275 DH ${T.collect}`, `${tag} state: partly paid, only what is left ("${await heading("partial")}")`);
+check((await heading("paid")).endsWith(`2 · 0 DH ${T.collect}`), `${tag} state: nothing left on the paid ones`);
 check(await s.ev(`document.querySelector('[data-invoice-row="${cancelled}"]').closest('tr').textContent.includes('${credit}')`), `${tag} state: a cancelled invoice names its credit note`);
 check(await s.ev(`document.querySelector('a[href="/admin/invoices/${unpaid}/pdf"]')?.target`) === "_blank", `${tag} state: each row keeps its PDF`);
 await roomy("state");
@@ -120,8 +120,8 @@ check((await rows()).split(",").sort().join() === [paid, deposit, credit].sort()
 // ---- by month
 await go(`q=${word}&group=month`);
 check(await s.ev("[...document.querySelectorAll('[data-view-section]')].map((e) => e.dataset.viewSection).join()") === `${today.slice(0, 7)},${OLD_MONTH}`, `${tag} month: one section per month, newest first`);
-check((await heading(OLD_MONTH)).startsWith(T.month) && (await heading(OLD_MONTH)).endsWith(`1 · 2 550 MAD ${T.collect}`), `${tag} month: named, with its count and the money due ("${await heading(OLD_MONTH)}")`);
-check((await heading(today.slice(0, 7))).endsWith(`7 · 3 825 MAD ${T.collect}`), `${tag} month: this month's too ("${await heading(today.slice(0, 7))}")`);
+check((await heading(OLD_MONTH)).startsWith(T.month) && (await heading(OLD_MONTH)).endsWith(`1 · 2 550 DH ${T.collect}`), `${tag} month: named, with its count and the money due ("${await heading(OLD_MONTH)}")`);
+check((await heading(today.slice(0, 7))).endsWith(`7 · 3 825 DH ${T.collect}`), `${tag} month: this month's too ("${await heading(today.slice(0, 7))}")`);
 await roomy("month");
 await go(`q=${word}&f=month:${OLD_MONTH}`);
 check(await rows() === old, `${tag} month: the filter keeps that month's invoice only`);

@@ -88,7 +88,7 @@ const T = {
   },
 } as const;
 
-// written as on every other page: "fr-MA" wrote 3.750 MAD, which reads as three dirhams 75
+// written as on every other page: "fr-MA" wrote 3.750 DH, which reads as three dirhams 75
 const mad = (n: number) => (n ? formatMAD(n * 100) : "—");
 
 /** "il y a 12 jours", "3 months ago": how long since the last contact, measured from the server's now */

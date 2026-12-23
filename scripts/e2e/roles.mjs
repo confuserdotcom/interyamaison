@@ -35,7 +35,7 @@ const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.te
   check((await b.url()) === "/admin", `${tag}: artisan lands on Today without a code (got ${await b.url()})`);
   const nav = await navText(b);
   for (const k of ["Commandes", "Clients", "Devis", "Rapports", "Réglages"]) check(!nav.includes(k), `${tag}: artisan has no ${k} link`);
-  check(!(await b.ev("/\\d\\s?MAD|DH\\b/.test(document.querySelector('main, [role=main]').innerText)")), `${tag}: artisan's Today shows no amounts`);
+  check(!(await b.ev("/\\d\\s?DH|DH\\b/.test(document.querySelector('main, [role=main]').innerText)")), `${tag}: artisan's Today shows no amounts`);
   // nothing in the day's list that the server would refuse them (CON-324)
   check(!(await b.ev("!!document.querySelector(':is(main, [role=main]) a:is([href^=\"/admin/reviews\"], [href^=\"/admin/requests\"])')")), `${tag}: artisan's Today sends them to no review and no inbox`);
   await opens(b, "/admin/production", "artisan");

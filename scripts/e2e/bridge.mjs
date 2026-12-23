@@ -107,8 +107,8 @@ check(shopRow.paid_c === 90000 && shopRow.status === "deposit_paid", `${tag} pay
 check(pays.length === 1 && pays[0].kind === "deposit" && pays[0].method === "cash" && pays[0].amount_c === 90000 && pays[0].order_id === null, `${tag} pay: one cash deposit row`);
 check(!(await b.ev("!!document.querySelector('input[name=paid], select[name=payment_status]')")), `${tag} pay: paid total and payment status are no longer typed by hand`);
 check(await b.wait("document.querySelector('select[name=status]')?.value === 'deposit_paid'"), `${tag} pay: the follow-up form shows the new step, not the old one`);
-// amounts in MAD, as on an atelier order (CON-210: web orders are counted in centimes and shown by formatMAD)
-check(await b.ev("((t) => /MAD/.test(t) && !/\\bDH\\b/.test(t))(document.querySelector('[data-shop-payments]').textContent)"), `${tag} pay: amounts in MAD, like an atelier order`);
+// amounts in DH, as on an atelier order (CON-210: web orders are counted in centimes and shown by formatMAD)
+check(await b.ev("((t) => /\\bDH\\b/.test(t) && !/MAD/.test(t))(document.querySelector('[data-shop-payments]').textContent)"), `${tag} pay: amounts in DH, like an atelier order`);
 
 check(await b.wait("!!document.querySelector('#convert-title')"), `${tag}: the web order offers the atelier order`);
 check(await b.ev(`document.querySelector('[aria-labelledby=convert-title]').textContent.replace(/\\s/g, '').includes('4250')`), `${tag}: the offer states the total`);

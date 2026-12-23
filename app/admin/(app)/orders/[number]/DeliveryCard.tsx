@@ -164,10 +164,10 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
             </Field>
           </div>
           <div className={pairLook}>
-            <Field label={t("À encaisser (MAD)")} hint={t("Reste à payer : {amount}. Mettez 0 si le client a tout payé.", { amount: formatMAD(Math.max(0, left)) })}>
+            <Field label={t("À encaisser (DH)")} hint={t("Reste à payer : {amount}. Mettez 0 si le client a tout payé.", { amount: formatMAD(Math.max(0, left)) })}>
               {(a) => <input {...a} name="cod" inputMode="decimal" defaultValue={toInput(d ? d.cod_c : Math.max(0, left))} className={fieldLook} />}
             </Field>
-            <Field label={t("Prix du coursier (MAD)")} optional>
+            <Field label={t("Prix du coursier (DH)")} optional>
               {(a) => <input {...a} name="fee" inputMode="decimal" defaultValue={d && d.fee_c ? toInput(d.fee_c) : ""} className={fieldLook} />}
             </Field>
           </div>

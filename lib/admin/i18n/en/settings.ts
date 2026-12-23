@@ -50,7 +50,7 @@ export const SETTINGS: Record<string, string> = {
   "Le nom légal, tel qu'au registre du commerce.": "The legal name, as in the trade register.",
   "Raison sociale": "Company name",
   "Forme et capital": "Legal form and capital",
-  "Par exemple SARL au capital de 100 000 MAD.": "For example SARL with a capital of 100,000 MAD.",
+  "Par exemple SARL au capital de 100 000 DH.": "For example SARL with a capital of 100,000 DH.",
   "Adresse du siège": "Registered address",
   "Identifiants": "Company numbers",
   "15 chiffres.": "15 digits.",

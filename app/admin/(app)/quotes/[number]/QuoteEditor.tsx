@@ -120,7 +120,7 @@ export function QuoteDraftRecord({ id, number, version, manager, lines, conditio
         {/* one row of cells per line; on a phone the same cells fold onto three short rows */}
         <div className="qtable" data-discount={manager || rows.some((r) => r.discount) ? "" : undefined}>
           <div className="qtable-head" aria-hidden="true">
-            <span>{t("Libellé")}</span><span>{t("Qté")}</span><span>{t("Prix unitaire")}</span><span className="qtable-discount">{t("Remise (MAD)")}</span><span>{t("Total")}</span><span /></div>
+            <span>{t("Libellé")}</span><span>{t("Qté")}</span><span>{t("Prix unitaire")}</span><span className="qtable-discount">{t("Remise (DH)")}</span><span>{t("Total")}</span><span /></div>
           <ol ref={list}>
             {rows.map((r, i) => {
               const wide = opened.includes(r.key);
@@ -138,10 +138,10 @@ export function QuoteDraftRecord({ id, number, version, manager, lines, conditio
                     <label><span>{t("Qté")}</span>
                       <input name="qty" inputMode="numeric" value={r.qty} aria-label={of(t("Quantité"))} aria-invalid={wrong("qty")} onFocus={(e) => e.target.select()} onChange={(e) => set(r.key, { qty: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
                     <label><span>{t("Prix unitaire")}</span>
-                      <input name="price" inputMode="decimal" value={r.price} placeholder="0" aria-label={of(t("Prix unitaire (MAD)"))} aria-invalid={wrong("price")} onChange={(e) => set(r.key, { price: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
+                      <input name="price" inputMode="decimal" value={r.price} placeholder="0" aria-label={of(t("Prix unitaire (DH)"))} aria-invalid={wrong("price")} onChange={(e) => set(r.key, { price: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
                     {(manager || r.discount) && (
-                      <label className="qtable-discount"><span>{t("Remise (MAD)")}</span>
-                        <input name="discount" inputMode="decimal" value={r.discount} placeholder="0" readOnly={!manager} aria-label={of(t("Remise (MAD)"))} aria-invalid={wrong("discount")}
+                      <label className="qtable-discount"><span>{t("Remise (DH)")}</span>
+                        <input name="discount" inputMode="decimal" value={r.discount} placeholder="0" readOnly={!manager} aria-label={of(t("Remise (DH)"))} aria-invalid={wrong("discount")}
                           title={manager ? undefined : t("Seul le gérant change une remise")} onChange={(e) => set(r.key, { discount: e.target.value })} onKeyDown={(e) => onEnter(e, r.key)} /></label>
                     )}
                     <output className={cn("qtable-total", amount)} aria-label={of(t("Total"))} data-line-total={total}>{total === undefined ? "–" : formatMAD(total)}</output>

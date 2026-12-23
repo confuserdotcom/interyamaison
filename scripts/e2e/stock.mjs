@@ -233,10 +233,10 @@ check((await text(s, "[data-moves]")).includes(number), `${tag} cut: the move na
 // ---- the manager: cost and margin
 await m.go(`${base}/admin/orders/${number}?tab=fabrication#materiaux`);
 // the materials card streams in after the page shell: wait for it before reading
-await m.wait("/MAD$/.test(document.querySelector('[data-margin-value]')?.innerText.trim() ?? '')", 10000);
+await m.wait("/DH$/.test(document.querySelector('[data-margin-value]')?.innerText.trim() ?? '')", 10000);
 const cost = await text(m, "[data-cost]");
 const margin = await text(m, "[data-margin-value]");
-check(/MAD$/.test(cost.trim()) && /MAD$/.test(margin.trim()), `${tag} manager: cost ${cost.trim()} and margin ${margin.trim()} shown`);
+check(/DH$/.test(cost.trim()) && /DH$/.test(margin.trim()), `${tag} manager: cost ${cost.trim()} and margin ${margin.trim()} shown`);
 await screen(m, "order as manager", "[data-materials]");
 
 await m.close();

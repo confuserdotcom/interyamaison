@@ -12,7 +12,7 @@ const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => {
 };
 const LINES = [{ kind: "item", label: "Miroir arche", qty: 1, unit_c: 240000 }, { kind: "delivery", label: "Livraison", qty: 1, unit_c: 15000 }];
 
-/** a request with a sent quote of 2 550 MAD (50 % deposit) */
+/** a request with a sent quote of 2 550 DH (50 % deposit) */
 async function sentQuote() {
   const { data, error } = await service().rpc("submit_request", { p: { source: "configurator", name: "Salma Benali", phone: phone(), lang: "fr" } });
   if (error) throw error;

@@ -97,11 +97,11 @@ check(await setDate('[data-period-form] input[name="from"]', D) && await setDate
 await m.click('[data-period-form] button');
 check(await m.wait(`location.search.includes("p=custom") && document.querySelector('[data-period]')?.dataset.period === "${D}/${D}"`, 10000), `${tag} dashboard: the typed day is the period`);
 await screen(m, "dashboard (one day)");
-check((await text(m, '[data-stat="received"] .stat-value')) === "1 000 MAD", `${tag} money: 1 000 MAD received`);
-check((await text(m, '[data-stat="confirmed"] .stat-value')) === "3 000 MAD", `${tag} money: 3 000 MAD confirmed`);
+check((await text(m, '[data-stat="received"] .stat-value')) === "1 000 DH", `${tag} money: 1 000 DH received`);
+check((await text(m, '[data-stat="confirmed"] .stat-value')) === "3 000 DH", `${tag} money: 3 000 DH confirmed`);
 check((await text(m, '[data-stat="confirmed"]')).includes("1 commande"), `${tag} money: one order`);
-check((await text(m, '[data-fact="quoted"]')).includes("3 000 MAD") && (await text(m, '[data-fact="quoted"]')).includes("· 1"), `${tag} money: one quote sent, 3 000 MAD`);
-check((await text(m, '[data-method="cash"]')).includes("1 000 MAD"), `${tag} money: received in cash`);
+check((await text(m, '[data-fact="quoted"]')).includes("3 000 DH") && (await text(m, '[data-fact="quoted"]')).includes("· 1"), `${tag} money: one quote sent, 3 000 DH`);
+check((await text(m, '[data-method="cash"]')).includes("1 000 DH"), `${tag} money: received in cash`);
 check((await text(m, '[data-section="funnel"] [data-bar="requests"]')).includes("2"), `${tag} funnel: two requests`);
 check((await text(m, '[data-section="funnel"] [data-bar="ordered"]')).includes("100 %"), `${tag} funnel: the quoted request was ordered (100 % from the step before)`);
 check((await text(m, '[data-stat="reply"] .stat-value')) === "2 h", `${tag} speed: first reply in 2 h`);
@@ -109,13 +109,13 @@ check((await text(m, '[data-stat="reply"] .stat-value')) === "2 h", `${tag} spee
 check((await text(m, '[data-stat="late"]')).includes("dont 1 sur la période"), `${tag} late: the order due that day is counted as late`);
 check((await text(m, '[data-section="sources"]')).includes("Configurateur"), `${tag} sources: the configurator`);
 const summary = '[data-chart="received"] summary';
-check((await text(m, '[data-chart="received"] [data-chart-total]')) === "1 000 MAD", `${tag} chart: the figure above the chart is the money received`);
+check((await text(m, '[data-chart="received"] [data-chart-total]')) === "1 000 DH", `${tag} chart: the figure above the chart is the money received`);
 const row = String(await m.ev(`document.querySelector('[data-chart="received"] tbody tr')?.textContent`)).replace(/\s/g, " ");
-check(row.startsWith(String(Number(D.slice(8)))) && row.includes("1 000 MAD"), `${tag} chart: the first row says its day and amount (${row})`);
+check(row.startsWith(String(Number(D.slice(8)))) && row.includes("1 000 DH"), `${tag} chart: the first row says its day and amount (${row})`);
 // just after the server starts the page may still be settling: click once the link has stopped moving
 await m.wait(`(() => { const y = document.querySelector(${JSON.stringify(summary)}).getBoundingClientRect().y, still = window.__y === y; window.__y = y; return still; })()`, 5000);
 await m.click(summary);
-check((await text(m, '[data-chart="received"] table')).includes("1 000 MAD"), `${tag} chart: "Voir les chiffres" shows the table`);
+check((await text(m, '[data-chart="received"] table')).includes("1 000 DH"), `${tag} chart: "Voir les chiffres" shows the table`);
 
 // ---- each tab keeps the period
 const tab = async (name) => {
@@ -135,7 +135,7 @@ check(await m.ev(`!!document.querySelector('[data-staff-row="${staffId}"]')`), `
 check((await text(m, '[data-chart="reply-24h"]')).includes("1 sur 1"), `${tag} speed: 1 of 1 answered within a day`);
 check(await m.ev(`document.querySelectorAll('[data-late-order]').length <= 6 && (document.querySelectorAll('[data-late-order]').length < 6 || !!document.querySelector('[data-late-all]') || document.querySelector('[data-stat="late"] .stat-value').textContent === "6")`), `${tag} speed: six late orders at most, then a link to all of them`);
 await tab("stock");
-check((await text(m, '[data-fact="sales"]')).includes("3 000 MAD"), `${tag} stock: the sales the margin is worked out on`);
+check((await text(m, '[data-fact="sales"]')).includes("3 000 DH"), `${tag} stock: the sales the margin is worked out on`);
 
 // ---- every figure opens a list that answers
 for (const id of ["received", "to-collect", "confirmed", "reply", "late", "margin"]) {
@@ -169,7 +169,7 @@ check((await text(m, '[data-empty="sells"]')).includes("Aucun miroir"), `${tag} 
 await m.go(`${base}/admin/dashboard?p=custom&from=${D2}&to=${D2}&tab=sales`);
 await m.wait(`!!document.querySelector('[data-tab-panel="sales"]')`, 15000);
 check(await m.ev(`[...document.querySelectorAll('[data-method]')].map((e) => e.dataset.method).join()`) === "cmi,cash,transfer,more", `${tag} busy day: three methods and the rest folded`);
-check((await text(m, '[data-method="more"]')).includes("Autres moyens") && (await text(m, '[data-method="more"]')).includes("60 MAD"), `${tag} busy day: "Autres moyens" adds up the other three (30 + 20 + 10)`);
+check((await text(m, '[data-method="more"]')).includes("Autres moyens") && (await text(m, '[data-method="more"]')).includes("60 DH"), `${tag} busy day: "Autres moyens" adds up the other three (30 + 20 + 10)`);
 check(await m.ev(`document.querySelectorAll('[data-section="sources"] [data-bar]').length`) === 5, `${tag} busy day: seven sources in five rows`);
 
 // ---- each tab fits one screen on the desk, on an empty day, on the busy day and on the whole

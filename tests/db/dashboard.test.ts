@@ -115,7 +115,7 @@ describe("dashboard", () => {
       const r = await submit({ source: "contact", message: "Bonjour" });
       await set("requests", r.id, { created_at: ts(0, "08:00"), first_reply_at: new Date(Date.parse(ts(0, "08:00")) + h * 3_600_000).toISOString() });
     }
-    // an order taken that day for 4 950 MAD, promised for that day
+    // an order taken that day for 4 950 DH, promised for that day
     const a = await submit({ source: "contact", message: "Miroir" });
     const qn = ok(await s.rpc("create_quote", { p_client: null, p_request: a.id, p_lines: [{ kind: "item", label: "Miroir", qty: 1, unit_c: 495000 }] })) as string;
     const q = ok(await s.from("quotes").select("*").eq("number", qn).single());
@@ -130,7 +130,7 @@ describe("dashboard", () => {
     expect(first.money.to_collect_end_c).toBe(495000);
     expect(first.speed.late_end).toBe(1);
 
-    // 1 000 MAD paid two days later: less to collect from then on, not before
+    // 1 000 DH paid two days later: less to collect from then on, not before
     const pay = ok(await s.rpc("record_payment", { p_order: o.id, p_kind: "deposit", p_method: "transfer", p_amount: 100000, p_on: new Date().toISOString().slice(0, 10), p_note: null })) as string;
     await set("payments", pay, { received_on: day(2) });
     expect((await dash(0, 1)).money.to_collect_end_c).toBe(495000);

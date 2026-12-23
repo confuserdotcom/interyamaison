@@ -140,8 +140,8 @@ export function csvParts(d: Dashboard, site?: SiteStats | null, t: T = frT): Rec
       ],
     } } : {}),
     money: {
-      title: t("Argent du {from} au {to} (MAD)", { from: d.from, to: d.to }),
-      head: [t("Ligne"), t("Montant MAD"), t("Nombre")],
+      title: t("Argent du {from} au {to} (DH)", { from: d.from, to: d.to }),
+      head: [t("Ligne"), t("Montant DH"), t("Nombre")],
       rows: [
         [t("Devis envoyés"), dirhams(m.quoted_c), m.quotes],
         [t("Commandes confirmées"), dirhams(m.confirmed_c), m.orders],
@@ -153,7 +153,7 @@ export function csvParts(d: Dashboard, site?: SiteStats | null, t: T = frT): Rec
     },
     series: {
       title: t("Dans le temps"),
-      head: [t("Période"), t("Début"), t("Demandes"), t("Commandes"), t("Encaissé MAD")],
+      head: [t("Période"), t("Début"), t("Demandes"), t("Commandes"), t("Encaissé DH")],
       rows: d.series.map((x) => [bucketLabel(x.from, d.bucket, t.lang), x.from, x.requests, x.orders, dirhams(x.received_c)]),
     },
     funnel: {
@@ -196,9 +196,9 @@ export function csvParts(d: Dashboard, site?: SiteStats | null, t: T = frT): Rec
       title: t("Stock et marge"),
       head: [t("Ligne"), t("Valeur")],
       rows: [
-        [t("Ventes des commandes de la période (MAD)"), dirhams(d.stock.sales_c)],
-        [t("Coût matière (MAD)"), dirhams(d.stock.cost_c)],
-        [t("Marge (MAD)"), mg ? dirhams(mg.c) : null],
+        [t("Ventes des commandes de la période (DH)"), dirhams(d.stock.sales_c)],
+        [t("Coût matière (DH)"), dirhams(d.stock.cost_c)],
+        [t("Marge (DH)"), mg ? dirhams(mg.c) : null],
         [t("Marge (%)"), mg?.pct ?? null],
         [t("Matières sans prix"), d.stock.unpriced],
         ...d.stock.low.map((l): Cell[] => [t("Sous le minimum : {name}", { name: l.name }), `${l.available} / ${l.min} ${l.unit}`]),

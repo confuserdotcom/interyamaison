@@ -43,8 +43,8 @@ ok(await svc.from("invoices").insert({ number: invoice, kind: "invoice", order_i
 const modelCalls = async () => { const { count, error } = await svc.from("assistant_usage").select("*", { count: "exact", head: true }); if (error) throw error; return count; };
 
 const clean = (x) => String(x ?? "").replace(/[\u00a0\u202f]/g, " ");
-const T = en ? { do: "Start order", when: "promised for 01/01/1999", pay: "Collect 2 550 MAD, invoice", more: "Show the next", less: "Hide the next" }
-  : { do: "Lancer la commande", when: "promise le 01/01/1999", pay: "Encaisser 2 550 MAD, facture", more: "Voir les", less: "Masquer les" };
+const T = en ? { do: "Start order", when: "promised for 01/01/1999", pay: "Collect 2 550 DH, invoice", more: "Show the next", less: "Hide the next" }
+  : { do: "Lancer la commande", when: "promise le 01/01/1999", pay: "Encaisser 2 550 DH, facture", more: "Voir les", less: "Masquer les" };
 const home = async (b) => { await b.ev(`document.cookie = "adm-lang=${LANG}; Path=/admin; SameSite=Lax"`); await b.go(`${base}/admin`); await b.wait("!!document.querySelector('[data-today]')", 20000); };
 const text = async (b, sel) => clean(await b.ev(`document.querySelector(${JSON.stringify(sel)})?.innerText`));
 const shot = async (b, name) => shots && b.shot(`${shots}/today-${name}-${w}-${LANG}.png`);
@@ -85,7 +85,7 @@ try {
 
   // ---- the artisan: the work promised, no money and no phone
   const a = await as(team.artisan);
-  check(!/MAD/.test(await text(a, "main, [role=main]")) && await a.ev(`!document.querySelector('[data-today-invoice], [data-today-request], [data-follow-quote], [data-today-review], [data-bucket] a[href^="tel:"], [data-bucket] a[href*="wa.me"], [data-today-over] a[href^="/admin/orders"]')`), `${tag} artisan: no money, no phone, nothing from sales`);
+  check(!/MAD|DH/.test(await text(a, "main, [role=main]")) && await a.ev(`!document.querySelector('[data-today-invoice], [data-today-request], [data-follow-quote], [data-today-review], [data-bucket] a[href^="tel:"], [data-bucket] a[href*="wa.me"], [data-today-over] a[href^="/admin/orders"]')`), `${tag} artisan: no money, no phone, nothing from sales`);
   const theirs = await text(a, first);
   check(theirs.includes(`${T.do} ${late[0].n}`) && theirs.includes(T.when), `${tag} artisan: the late order is there, with the day promised (${theirs.replace(/\n/g, " / ")})`);
   check(await a.ev("!document.querySelector('[role=main] [role=alert], main [role=alert]')"), `${tag} artisan: nothing failed to load`);

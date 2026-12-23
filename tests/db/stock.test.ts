@@ -102,7 +102,7 @@ describe("stock", () => {
     // a need for another order's item is refused
     expect((await s.rpc("reserve_order", { p_order: o.id, p_needs: [{ item: crypto.randomUUID(), kind: "glass", variant: g, qty: 1 }] })).error).toMatchObject({ message: "bad_needs" });
 
-    // margin before cutting: 0.55 × 200 + 3.3 × 50 + 8 × 0.5 = 110 + 165 + 4 = 279 MAD
+    // margin before cutting: 0.55 × 200 + 3.3 × 50 + 8 × 0.5 = 110 + 165 + 4 = 279 DH
     expect(ok(await m.rpc("order_cost", { p_order: o.id }))).toMatchObject({ cost_c: 27900, missing: 0 });
     expect((await s.rpc("order_cost", { p_order: o.id })).error?.message).toMatch(/forbidden|manager_only/);
 

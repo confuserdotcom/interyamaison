@@ -55,8 +55,8 @@ const en: ProCopy = {
   deadlines: { month: "Within a month", quarter: "1 to 3 months", later: "More than 3 months", none: "No rush" },
   budget: "Budget",
   budgets: {
-    lt20: "Under 20,000 MAD", "20to50": "20,000 to 50,000 MAD", "50to150": "50,000 to 150,000 MAD",
-    gt150: "Over 150,000 MAD", unknown: "Not sure yet",
+    lt20: "Under 20,000 DH", "20to50": "20,000 to 50,000 DH", "50to150": "50,000 to 150,000 DH",
+    gt150: "Over 150,000 DH", unknown: "Not sure yet",
   },
   message: "Your project",
   messageHint: "The pieces, sizes, materials, the space…",
