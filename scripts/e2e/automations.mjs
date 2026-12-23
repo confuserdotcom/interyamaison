@@ -103,6 +103,9 @@ check(await m.ev("document.querySelectorAll('[data-automation-row]').length === 
 check(String(await m.ev(`document.querySelector('[data-automation-row="unanswered"] [data-last-sent]')?.textContent`)).startsWith("Dernier envoi"), `${tag} settings: when the alert last went out`);
 check(await m.ev("document.querySelector('[data-last-run]')?.dataset.lastRun") === "ok", `${tag} settings: the last check is shown, and is recent`);
 const row = '[data-automation="quote_followup"]';
+// the number is shown whole beside its unit: "24" had no room left next to "heures" (CON-324)
+const cut = await m.ev("[...document.querySelectorAll('[data-auto-wait]')].filter((e) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(e).font; return e.clientWidth - 2 * parseFloat(getComputedStyle(e).paddingLeft) < c.measureText(e.value).width; }).map((e) => e.closest('[data-automation]').dataset.automation).join()");
+check(cut === "", `${tag} settings: every waiting time is readable (${cut})`);
 await m.fill(`${row} [data-auto-wait]`, "7", { clear: true });
 await m.click(`${row} [data-auto-save]`);
 await m.wait(`/Enregistré/.test(document.querySelector('${row}')?.textContent ?? '')`);
