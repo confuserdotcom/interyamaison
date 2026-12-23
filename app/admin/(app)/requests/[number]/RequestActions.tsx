@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { backToForm, keepTyped } from "@/lib/admin/forms";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { CalendarCheck, FileText, Mail, Phone, PhoneIncoming } from "lucide-react";
 import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
@@ -51,7 +52,7 @@ export function RequestRecord({ id, title, status, assigned, me, team, whatsapp,
   const icon = (I: typeof Phone) => <I aria-hidden="true" strokeWidth={1.75} />;
   const kind = whatsapp ? "whatsapp" : tel ? "call" : email && (emailOn || mailto) ? "email" : null;
   const writeEmail: RecordAction | null = !email ? null
-    : emailOn ? { label: t("Écrire un e-mail"), icon: icon(Mail), onSelect: () => setOpen(open === "email" ? null : "email"), data: { reply: "email" } }
+    : emailOn ? { label: t("Écrire un e-mail"), icon: icon(Mail), onSelect: () => (open === "email" ? backToForm("[data-email-form]") : setOpen("email")), data: { reply: "email" } }
     : mailto ? { label: t("Écrire un e-mail"), icon: icon(Mail), href: mailto, external: true, onSelect: () => log("email"), data: { reply: "email", "agent-confirm": "" } }
     : null;
   const primary: RecordAction | undefined =
@@ -124,7 +125,7 @@ function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDo
   useEffect(() => { first.current?.focus(); }, []);
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   return (
-    <form action={act} className="panel stack" data-call-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-call-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
@@ -133,7 +134,7 @@ function CallForm({ id, callBack, onDone }: { id: string; callBack: string; onDo
           name="outcome"
           value={outcome}
           onChange={(o) => setOutcome(o as Outcome)}
-          choices={(Object.keys(OUTCOME) as Outcome[]).map((o) => ({ value: o, label: OUTCOME[o] }))}
+          choices={(Object.keys(OUTCOME) as Outcome[]).map((o) => ({ value: o, label: t(OUTCOME[o]) }))}
           className={choiceGridLook}
           firstRef={first}
         />
@@ -171,7 +172,7 @@ function EmailForm({ id, to, subject, body, onDone }: { id: string; to: string; 
   }, []);
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   return (
-    <form action={act} className="panel stack" data-email-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-email-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <p className="meta">{t("À : {to}", { to })}</p>
@@ -198,7 +199,7 @@ export function NoteForm({ id }: { id: string }) {
   const [state, act, busy] = useActionState(addNote, start);
   return (
     // a new key after each saved note gives an empty field again
-    <form key={state.ok ? state.seq : "note"} action={act} className="stack-s note-form" data-note-form>
+    <form key={state.ok ? state.seq : "note"} onReset={keepTyped} action={act} className="stack-s note-form" data-note-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <label className="field">

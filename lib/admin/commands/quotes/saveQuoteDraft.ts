@@ -44,10 +44,10 @@ export const saveQuoteDraft = command<QuoteDraftInput, { sums: QuoteSums; versio
   async run(ctx, d) {
     const q = await loadQuote(ctx, d.id);
     if (!q) return { ok: false, conflict: QUOTE_GONE };
-    const out: { lines?: Line[]; bad?: number } = {};
+    const out: { lines?: Line[]; bad?: string } = {};
     const r = said((t) => {
       const p = parseLines(JSON.stringify(d.lines), t);
-      if ("error" in p) { out.bad = p.line; return p.error; }
+      if ("error" in p) { out.bad = p.line ? [p.line, p.field].filter(Boolean).join(".") : undefined; return p.error; }
       out.lines = p.lines;
       return "";
     });

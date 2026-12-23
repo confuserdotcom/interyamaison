@@ -6,10 +6,10 @@ import { type KitLang, kitText } from "./strings";
 export const DRAFT_PAUSE_MS = 800;
 
 /** what a draft's save answers. `conflict` says who changed it elsewhere: nothing was written */
-export type DraftReply<R> = { ok: R; version: number } | { error: string; line?: number } | { conflict: string };
+export type DraftReply<R> = { ok: R; version: number } | { error: string; line?: number; field?: string } | { conflict: string };
 export type DraftPhase = "saved" | "waiting" | "saving" | "failed" | "conflict";
 
-type View<R> = { phase: DraftPhase; version: number; result: R | null; savedAt: number | null; error: string | null; line: number | null };
+type View<R> = { phase: DraftPhase; version: number; result: R | null; savedAt: number | null; error: string | null; line: number | null; field: string | null };
 type Save<D, R> = (draft: D, version: number) => Promise<DraftReply<R>>;
 
 const isOffline = () => navigator.onLine === false;
@@ -33,7 +33,7 @@ class DraftSaver<D, R> {
   constructor(draft: D, version: number, private save: Save<D, R>, private lang: KitLang) {
     this.draft = draft;
     this.saved = JSON.stringify(draft);
-    this.view = { phase: "saved", version, result: null, savedAt: null, error: null, line: null };
+    this.view = { phase: "saved", version, result: null, savedAt: null, error: null, line: null, field: null };
   }
 
   subscribe = (fn: () => void) => {
@@ -58,8 +58,8 @@ class DraftSaver<D, R> {
     if (this.view.phase === "conflict") return;
     clearTimeout(this.timer);
     if (this.busy) return; // it goes out when the server has answered
-    if (!this.dirty) return this.show({ phase: "saved", error: null, line: null });
-    this.show({ phase: "waiting", error: null, line: null });
+    if (!this.dirty) return this.show({ phase: "saved", error: null, line: null, field: null });
+    this.show({ phase: "waiting", error: null, line: null, field: null });
     this.timer = setTimeout(() => void this.run(), DRAFT_PAUSE_MS);
   };
 
@@ -75,10 +75,10 @@ class DraftSaver<D, R> {
     while (this.dirty) {
       const sent = this.draft;
       if (isOffline()) {
-        this.show({ phase: "failed", error: t.offline, line: null });
+        this.show({ phase: "failed", error: t.offline, line: null, field: null });
         break;
       }
-      this.show({ phase: "saving", error: null, line: null });
+      this.show({ phase: "saving", error: null, line: null, field: null });
       let reply: DraftReply<R>;
       try {
         reply = await this.save(sent, this.view.version);
@@ -90,7 +90,7 @@ class DraftSaver<D, R> {
         break;
       }
       if ("error" in reply) {
-        this.show({ phase: "failed", error: reply.error, line: reply.line ?? null });
+        this.show({ phase: "failed", error: reply.error, line: reply.line ?? null, field: reply.field ?? null });
         // typed since: the new draft deserves its own try, after the usual pause
         if (this.draft !== sent) this.timer = setTimeout(() => void this.run(), DRAFT_PAUSE_MS);
         break;

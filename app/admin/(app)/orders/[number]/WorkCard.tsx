@@ -1,6 +1,7 @@
 "use client";
 import { fr } from "@/lib/admin/i18n/core";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Check, Settings2 } from "lucide-react";
 import { useActionState, useEffect, useOptimistic, useState, useTransition } from "react";
 import { STEPS, STEP_LABEL, type Step, progress } from "@/lib/production/steps";
@@ -80,7 +81,7 @@ function StepsForm({ number, item, onDone }: { number: string; item: WorkItem; o
   const have = new Set(item.steps.map((s) => s.step));
   const done = new Set(item.steps.filter((s) => s.done_at).map((s) => s.step));
   return (
-    <form action={act} className="panel stack" data-steps-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-steps-form>
       <input type="hidden" name="seq" value={state.seq} />
       <input type="hidden" name="item" value={item.id} />
       <input type="hidden" name="number" value={number} />

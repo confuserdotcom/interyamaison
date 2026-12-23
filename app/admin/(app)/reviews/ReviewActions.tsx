@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Eye, EyeOff, RotateCcw } from "lucide-react";
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/session";
@@ -39,25 +40,25 @@ export function ReviewActions({ id, version, status, publish, reply, text }: { i
       {text && (
         <details className="review-edit" data-review-edit>
           <summary className="link">{t("Corriger une faute de frappe")}</summary>
-          <form action={act} className="stack">
+          <form onReset={keepTyped} action={act} className="stack">
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="version" value={version} />
             <input type="hidden" name="do" value="edit" />
             <label className="field">
               <span>{t("Le texte de l'avis. Les mots du client restent gardés dans l'historique.")}</span>
-              <textarea name="text" maxLength={1500} rows={4} required defaultValue={text} data-review-text />
+              <textarea key={text} name="text" maxLength={1500} rows={4} required defaultValue={text} data-review-text />
             </label>
             <div><button className="btn btn-quiet btn-small" disabled={busy} data-review-text-save>{busy ? t("Enregistrement…") : t("Enregistrer la correction")}</button></div>
           </form>
         </details>
       )}
-      <form action={act} className="stack">
+      <form onReset={keepTyped} action={act} className="stack">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="version" value={version} />
         <input type="hidden" name="do" value="reply" />
         <label className="field">
           <span>{t("Réponse de l'atelier")}{publish ? t(", visible sur le site avec l'avis") : t(", visible par le client sur sa page")}</span>
-          <textarea name="reply" maxLength={1500} rows={3} defaultValue={reply ?? ""} data-review-reply />
+          <textarea key={reply} name="reply" maxLength={1500} rows={3} defaultValue={reply ?? ""} data-review-reply />
         </label>
         <div><button className="btn btn-quiet btn-small" disabled={busy} data-review-reply-save>{busy ? t("Enregistrement…") : t("Enregistrer la réponse")}</button></div>
       </form>

@@ -66,8 +66,8 @@ export async function saveDraft(id: string, version: number, draft: QuoteDraft):
   }
   if ("conflict" in o) return { conflict: t(o.conflict, o.vars) };
   if ("invalid" in o) {
-    const at = Object.keys(o.fields ?? {})[0]?.match(/^lines\.(\d+)$/);
-    return { error: t(o.invalid, o.vars), ...(at ? { line: Number(at[1]) } : {}) };
+    const at = Object.keys(o.fields ?? {})[0]?.match(/^lines\.(\d+)(?:\.(\w+))?$/);
+    return { error: t(o.invalid, o.vars), ...(at ? { line: Number(at[1]), field: at[2] } : {}) };
   }
   return { error: await spoken(o, GONE) };
 }

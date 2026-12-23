@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { backToForm } from "@/lib/admin/forms";
 import { Banknote, Ban, FileText, Hammer, Link2, PackageCheck, Star, Tag, Truck } from "lucide-react";
 import { type ReactNode, useCallback, useState, useTransition } from "react";
 import { type ActionMenuItem, ConfirmDialog, InlineInput, RecordLayout, type RecordAction, SelectField, WhatsAppIcon, toast, usePane } from "@/components/admin/ui";
@@ -111,7 +112,7 @@ export function OrderRecord({ id, version, title, status, badges, next, due, del
   });
 
   const primary: RecordAction | undefined =
-    next?.kind === "payment" ? { label: next.deposit ? t("Encaisser l'acompte") : t("Encaisser le solde"), icon: icon(Banknote), onSelect: () => setOpen(open === "pay" ? null : "pay"), data: { next: "payment" } }
+    next?.kind === "payment" ? { label: next.deposit ? t("Encaisser l'acompte") : t("Encaisser le solde"), icon: icon(Banknote), onSelect: () => (open === "pay" ? backToForm("[data-payment-form]") : setOpen("pay")), data: { next: "payment" } }
     : next?.kind === "status" ? {
       label: next.to === "ready" ? t("Marquer prête") : status === "on_hold" ? t("Reprendre la fabrication") : t("Lancer la fabrication"),
       icon: icon(next.to === "ready" ? PackageCheck : Hammer), busy: moving, onSelect: () => move(next.to as OrderStatus), data: { next: "status", to: next.to, "agent-confirm": "" },

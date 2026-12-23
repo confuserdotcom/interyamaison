@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { useActionState } from "react";
 import { ORDER_STATUS, orderStatuses } from "@/lib/admin/orders";
 import { Alert } from "../../../Alert";
@@ -9,19 +10,19 @@ export function OrderForm({ o }: { o: { ref: string; version: number; status: st
   const t = useT();
   const [state, action, pending] = useActionState<OrderState, FormData>(saveOrder, { seq: 0 });
   return (
-    <form action={action} className="card stack">
+    <form onReset={keepTyped} action={action} className="card stack">
       <input type="hidden" name="ref" value={o.ref} />
       <input type="hidden" name="version" value={o.version} />
       <h2>{t("Suivi")}</h2>
       {/* the payment status follows the payments ledger (CON-52): it is no longer chosen here */}
       <div className="field">
         <label className="label" htmlFor="st">{t("Étape")}</label>
-        <select id="st" name="status" defaultValue={o.status}>{orderStatuses.map((s) => <option key={s} value={s}>{t(ORDER_STATUS[s].label)}</option>)}</select>
+        <select key={o.status} id="st" name="status" defaultValue={o.status}>{orderStatuses.map((s) => <option key={s} value={s}>{t(ORDER_STATUS[s].label)}</option>)}</select>
       </div>
       <div className="field">
         <label className="label" htmlFor="note">{t("Note interne")}</label>
         <p className="help">{t("Prix confirmé, date de pose, détail du client… Le client ne la voit pas.")}</p>
-        <textarea id="note" name="staff_note" rows={4} defaultValue={o.staff_note ?? ""} />
+        <textarea key={o.staff_note} id="note" name="staff_note" rows={4} defaultValue={o.staff_note ?? ""} />
       </div>
       {state.error && <Alert kind="bad">{t(state.error)}</Alert>}
       {state.ok && <Alert kind="ok">{t(state.ok)}</Alert>}
