@@ -23,7 +23,9 @@ describe("parseLines", () => {
 
   test("names the line that is wrong", () => {
     expect(parseLines(L([{ label: "A", price: "10" }, { label: "", price: "5" }]))).toMatchObject({ line: 2, error: expect.stringContaining("Ligne 2") });
-    expect(parseLines(L([{ label: "A", price: "dix" }]))).toMatchObject({ line: 1, error: expect.stringContaining("prix") });
+    expect(parseLines(L([{ label: "A", price: "dix" }]))).toMatchObject({ line: 1, field: "price", error: expect.stringContaining("prix") });
+    // the editor outlines the discount, not the price beside it
+    expect(parseLines(L([{ label: "A", price: "10", discount: "10%" }]))).toMatchObject({ line: 1, field: "discount" });
     expect(parseLines(L([{ label: "A", price: "10", qty: "1,5" }]))).toMatchObject({ error: expect.stringContaining("quantité") });
     expect(parseLines(L([{ label: "A", price: "10", qty: "2", discount: "21" }]))).toMatchObject({ error: expect.stringContaining("remise") });
   });

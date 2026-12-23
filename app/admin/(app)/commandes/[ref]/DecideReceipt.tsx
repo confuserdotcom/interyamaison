@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { toInput } from "@/lib/money";
 import { Alert } from "../../../Alert";
 import { type PayState, decideReceipt } from "../actions";
@@ -11,7 +12,7 @@ export function DecideReceipt({ id, suggestedC, today }: { id: string; suggested
   const [refusing, setRefusing] = useState(false);
   const [state, act, busy] = useActionState<PayState, FormData>(decideReceipt, { seq: 0 });
   return (
-    <form action={act} className="panel stack" data-decide-receipt>
+    <form onReset={keepTyped} action={act} className="panel stack" data-decide-receipt>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="do" value={refusing ? "refuse" : "confirm"} />
       <p className="help">{t("Un reçu peut être modifié ou envoyé deux fois : regardez d'abord que l'argent est bien arrivé.")}</p>

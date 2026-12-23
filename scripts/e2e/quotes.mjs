@@ -165,9 +165,16 @@ await screenRules(b, "order");
 await b.click('[data-next="payment"]');
 check((await b.ev(`document.querySelector('[data-payment-form] input[name="amount"]').value`)) === "1225", `${tag} pay: the form starts with the deposit due (1 225)`);
 await screenRules(b, "payment form", "[data-payment-form]");
+// a refusal keeps the rest of the form (a cheque used to come back as cash), and the record's own button does not close it
+await b.ev(`document.querySelector('[data-payment-form] select[name="method"]').value = "cheque"`);
+await b.fill('[data-payment-form] input[name="note"]', "n° 884412");
+await b.click('[data-next="payment"]');
+check(await b.ev(`document.querySelector('[data-payment-form] input[name="note"]')?.value === "n° 884412"`), `${tag} pay: tapping "Encaisser" again keeps the form open`);
 await b.fill('[data-payment-form] input[name="amount"]', "9 999");
 await b.click("[data-payment-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`document.querySelector('[data-payment-form] [role=alert]')?.textContent.includes("plus que ce qui reste")`), `${tag} pay: more than what is left is refused`);
+check(await b.ev(`document.querySelector('[data-payment-form] select[name="method"]').value + document.querySelector('[data-payment-form] input[name="note"]').value`) === "chequen° 884412", `${tag} pay: the refused form keeps the method and the note`);
+await b.ev(`document.querySelector('[data-payment-form] select[name="method"]').value = "cash"`);
 await b.fill('[data-payment-form] input[name="amount"]', "1 225");
 await b.click("[data-payment-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`document.querySelector('[data-deposit-state]')?.dataset.depositState === "paid"`, 10000), `${tag} pay: the deposit is received`);

@@ -43,6 +43,22 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
     if (r.error) { failed = true; console.error("[admin today]", r.error); }
     return r;
   };
+  // the artisan may not read the orders, which hold prices: the database hands them the work and the
+  // trips without money or phone, and each row opens their own list instead of an order's page (CON-435)
+  const opens = can(role, "sales.read");
+  const orderHref = (n: string) => (opens ? `/admin/orders/${n}` : `/admin/production?q=${n}`);
+  const tripHref = (n: string) => (opens ? `/admin/orders/${n}?tab=livraison#livraison` : `/admin/deliveries?q=${n}`);
+  const promisedOrders = async () => {
+    const open = Object.keys(ORDER_TODO) as OrderStatus[], sunday = addDays(mondayOf(todayLocal(now)), 6);
+    if (opens) {
+      const r = await sb.from("orders").select("number, status, due_on, clients(name, phone)", { count: "exact" })
+        .in("status", open).lte("due_on", sunday).order("due_on").order("number").limit(MAX);
+      return { ...r, data: r.data?.map((o) => ({ number: o.number, status: o.status, due_on: o.due_on, client: o.clients?.name, phone: o.clients?.phone })) ?? null };
+    }
+    const r = await sb.rpc("workshop_orders", undefined, { count: "exact" }).select("number, status, due_on, client_name")
+      .in("status", open).lte("due_on", sunday).order("due_on").order("number").limit(MAX);
+    return { ...r, data: r.data?.map((o) => ({ number: o.number, status: o.status, due_on: o.due_on, client: o.client_name, phone: null })) ?? null };
+  };
   const soon = new Date(now.getTime() + 36 * 3_600_000).toISOString();
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
@@ -53,15 +69,14 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
       .eq("status", "new").is("first_reply_at", null).order("created_at").limit(MAX)),
     read(sb.from("request_events").select("id, at, remind_at, body, request_id, requests(number, status, clients(name, phone))")
       .not("remind_at", "is", null).gte("remind_at", weekAgo).lte("remind_at", soon).order("remind_at").limit(40)),
-    read(sb.from("delivery_list").select("id, number, client_name, mode, status, planned_on, slot, city, client_city, courier, install")
+    read((opens ? sb.from("delivery_list") : sb.rpc("workshop_deliveries")).select("id, number, client_name, mode, status, planned_on, slot, city, client_city, courier, install, created_at")
       .in("status", ["planned", "out"]).order("planned_on").order("created_at").limit(100)),
     read(sb.from("appointment_list").select("id, kind, status, starts_at, address, city, staff_id, client_id, client_name, request_number")
       .neq("status", "cancelled").gte("starts_at", dayStart.toISOString()).lt("starts_at", dayEnd.toISOString()).order("starts_at")),
     read(sb.from("profiles").select("id, full_name")),
     read(sb.from("material_list").select("id, name, unit, available, min_qty", { count: "exact" }).eq("low", true).order("name").limit(MAX)),
     // promised to a client, late or due by Sunday, and still in the atelier's hands
-    read(sb.from("orders").select("number, status, due_on, clients(name, phone)", { count: "exact" })
-      .in("status", Object.keys(ORDER_TODO) as OrderStatus[]).lte("due_on", addDays(mondayOf(day), 6)).order("due_on").order("number").limit(MAX)),
+    read(promisedOrders()),
   ]);
   // quotes to follow up by hand: the client has no e-mail, or e-mails are not on yet
   const monthAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
@@ -165,19 +180,19 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
       what: t("Photos, messages et commandes non terminées"), at: null, late: false, when: "", hook: { "data-today-leads": String(shopLeads) },
     }] : []),
     ...g.late.map((d): Row => ({
-      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: `/admin/orders/${d.number}?tab=livraison#livraison`,
+      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: tripHref(d.number),
       what: t("Livraison {n} pas encore faite", { n: d.number }), at: startOf(d.planned_on!), late: true, when: t("prévue le {day}", { day: day1(d.planned_on!) }),
       hook: { "data-today-delivery": d.number },
     })),
     ...g.tomorrow.map((d): Row => ({
-      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: `/admin/orders/${d.number}?tab=livraison#livraison`,
+      key: `d-${d.id}`, kind: "delivery", who: d.client_name, href: tripHref(d.number),
       what: t(d.install ? "Préparer la livraison {n}, avec pose" : "Préparer la livraison {n}", { n: d.number }),
       at: dayEnd.toISOString(), late: false, when: t("demain") + (isSlot(d.slot) ? `, ${t(SLOT_LABEL[d.slot]).toLowerCase()}` : ""),
       hook: { "data-today-delivery": d.number },
     })),
     ...orders.map((o): Row => ({
-      key: `o-${o.number}`, kind: "order", who: o.clients?.name ?? o.number, href: `/admin/orders/${o.number}`,
-      what: t(ORDER_TODO[o.status]!, { n: o.number }), at: startOf(o.due_on!), late: o.due_on! < day, phone: o.clients?.phone,
+      key: `o-${o.number}`, kind: "order", who: o.client ?? o.number, href: orderHref(o.number),
+      what: t(ORDER_TODO[o.status]!, { n: o.number }), at: startOf(o.due_on!), late: o.due_on! < day, phone: o.phone,
       when: o.due_on === day ? t("promise aujourd'hui") : t("promise le {day}", { day: day1(o.due_on!) }),
       hook: { "data-today-order": o.number },
     })),
@@ -196,9 +211,7 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
       at: k.created_at, late: now.getTime() - new Date(k.created_at).getTime() > 7 * 86_400_000, phone: k.orders?.clients?.phone,
       when: t("ouvert le {day}", { day: day1(k.created_at.slice(0, 10)) }), hook: {},
     })),
-    // everyone in the team may read a review, but only those who read its order may open the page it
-    // links to: without this an artisan's day was a list of reviews that refused them (CON-324)
-    ...(fresh ?? []).filter((r) => r.orders).map((r): Row => ({
+    ...(fresh ?? []).map((r): Row => ({
       key: `v-${r.id}`, kind: "review", who: r.clients?.name ?? t("Client"), href: "/admin/reviews",
       what: r.orders?.number ? t("Lire l'avis sur {n}, {stars} sur 5", { n: r.orders.number, stars: r.stars }) : t("Lire l'avis sur une commande, {stars} sur 5", { stars: r.stars }), at: r.created_at, late: false, when: "★".repeat(r.stars),
       hook: { "data-today-review": r.orders?.number ?? "" },
@@ -215,7 +228,7 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
   const over = [
     beyond("request", "/admin/requests?f=status:new", count, waiting),
     beyond("shop", "/admin/orders?f=source:site,stage:confirm,stage:open", (shopNewCount ?? 0) + (shopReadyCount ?? 0) + (receiptCount ?? 0), [...(shopNew ?? []), ...(shopReady ?? []), ...(receipts ?? [])]),
-    beyond("order", "/admin/orders?f=promised:overdue,promised:week,stage:open", promisedCount, promised),
+    beyond("order", opens ? "/admin/orders?f=promised:overdue,promised:week,stage:open" : "/admin/production?f=promised:overdue,promised:week", promisedCount, promised),
     beyond("invoice", "/admin/invoices?f=state:partial,state:unpaid", owed.items.length, owed.items.slice(0, MAX)),
     beyond("sav", "/admin/sav", savOpen, sav),
     beyond("review", "/admin/reviews", freshCount, fresh),
@@ -241,7 +254,7 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
       key: d.id, at: (localToUtc(`${day}T${isSlot(d.slot) ? SLOT_AT[d.slot] : "12:00"}`) ?? now).toISOString(), icon: "delivery" as const,
       time: d.status === "out" ? t(deliveryLabel(d.status, d.mode)) : isSlot(d.slot) ? t(SLOT_LABEL[d.slot]) : t("Dans la journée"),
       who: d.client_name, what: tripWhat(d), noStreet: tripWhat(d),
-      href: `/admin/orders/${d.number}?tab=livraison#livraison`, hook: { "data-today-delivery": d.number },
+      href: tripHref(d.number), hook: { "data-today-delivery": d.number },
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 

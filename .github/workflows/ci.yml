@@ -235,6 +235,8 @@ jobs:
           # the admin shell at both sizes: nine places, folding, the rail, the phone's bar and drawer, theme,
           # search and Cmd+K. It ran only by hand and had a check gone wrong for days unseen (CON-362).
           npm run e2e:admin-nav
+          # an artisan sees the work and the deliveries, no amount, and no link that refuses them (CON-435)
+          npm run e2e:artisan
           # the owner switches the home page's film and back, at both sizes (CON-424)
           npm run e2e:hero-choice
           # what the assistant costs and the owner's caps, at both sizes (CON-341)

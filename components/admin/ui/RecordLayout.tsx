@@ -163,8 +163,9 @@ export function RecordFact({ label, children, className }: { label: string; chil
     <div className={cn("flex min-w-0 flex-col gap-1 text-sm", className)} data-record-fact>
       <span className="text-[var(--color-text-secondary)]">{label}</span>
       {/* on a phone a link in a fact is a tap target like any other: 44 px. The margin gives the
-          extra height back, so its words stay level with the fact beside it */}
-      <div className="[overflow-wrap:anywhere] max-md:[&_a]:-my-3 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-11 max-md:[&_a]:min-w-11 max-md:[&_a]:items-center text-[var(--color-text-primary)] tabular-nums">{children}</div>
+          padding back, so its words stay level with the fact beside it, on two lines as on one (a
+          long client name used to lie over the word after it) */}
+      <div className="[overflow-wrap:anywhere] max-md:[&_a]:-my-3 max-md:[&_a]:inline-block max-md:[&_a]:min-h-11 max-md:[&_a]:py-3 max-md:[&_a]:min-w-11 text-[var(--color-text-primary)] tabular-nums">{children}</div>
     </div>
   );
 }

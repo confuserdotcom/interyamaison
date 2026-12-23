@@ -114,6 +114,7 @@ Then run any of these from the first terminal. Most run at both sizes, 1440×900
 | `npm run e2e:paylinks` | Quote PDF and card payment links (use the test CMI values in `../admin-setup.md`) |
 | `npm run e2e:clientlink` | The client's follow-up page. Build with `NEXT_PUBLIC_SITE_URL=http://localhost:3112`: the link takes its address from the build, and without it the link opens the live site (the script then stops and says so) |
 | `npm run e2e:production` | Workshop steps and the production board |
+| `npm run e2e:artisan` | The artisan's pages (CON-435): Production, Livraisons, Agenda and Stock list the real work, show no amount anywhere, and no link on them leads to a page that refuses the artisan. Makes its own people and orders; fr at 1440, en at 390; runs in CI |
 | `npm run e2e:production-view` | The workshop list as a view (CON-173): filter, group, reload, old `?col=` links, moving one on from the list |
 | `npm run e2e:deliveries` | Trips, signature, delivery note |
 | `npm run e2e:deliveries-view` | The deliveries list as a view (CON-173): filter, group, cash per section, reload, old `?qui=` links, "En route" from the list |

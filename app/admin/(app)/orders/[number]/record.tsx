@@ -30,6 +30,7 @@ import { PayLinks } from "./PayLinks";
 import { type WorkItem, WorkCard } from "./WorkCard";
 import { type GalleryPhoto, GalleryCard } from "./GalleryCard";
 import { type Photo, PhotoCard } from "./PhotoCard";
+import { emailSender } from "@/lib/integrations/email";
 import { type Delivery, DeliveryCard } from "./DeliveryCard";
 import { MaterialsCard } from "./MaterialsCard";
 import { type OrderInvoice, type Payable, InvoiceCard } from "./InvoiceCard";
@@ -285,7 +286,7 @@ export async function OrderRecordPage({ number, asked, missing }: { number: stri
             {(!cancelled || deliveries.length > 0) ? (
               <DeliveryCard orderId={o.id} number={o.number} deliveries={deliveries} locked={cancelled} today={today}
                 mirrors={(items ?? []).filter((i) => i.kind === "item").map((i) => ({ id: i.id, label: i.label, qty: i.qty }))}
-                team={(team ?? []).map((t) => ({ id: t.id, name: t.full_name }))} city={c.city} left={Math.max(0, left)} />
+                team={(team ?? []).map((t) => ({ id: t.id, name: t.full_name }))} city={c.city} left={Math.max(0, left)} told={!!c.email && !!emailSender()} />
             ) : <p className="muted">{t("La commande est annulée : rien à livrer.")}</p>}
             {delivered && (
               <GalleryCard orderId={o.id} number={o.number} ok={o.gallery_ok} by={o.gallery_ok_by as "client" | "team" | null}

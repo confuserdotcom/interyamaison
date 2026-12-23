@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Banknote } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { formatMAD, parseMAD, toInput } from "@/lib/money";
@@ -61,7 +62,7 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
     setAmount(toInput(k === "deposit" ? depositLeft || left : k === "refund" ? paid : left));
   };
   return (
-    <form action={act} className="panel stack" data-payment-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-payment-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
@@ -82,7 +83,7 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
       <label className="field">
         <span>{t("Comment ?")}</span>
         <select name="method" defaultValue="cash" required>
-          {METHODS.map((m) => <option key={m} value={m}>{PAY_METHOD[m]}</option>)}
+          {METHODS.map((m) => <option key={m} value={m}>{t(PAY_METHOD[m])}</option>)}
         </select>
       </label>
       <label className="field">
@@ -118,7 +119,7 @@ export function VoidPayment({ payment }: { payment: string }) {
   const [state, act, busy] = useActionState(voidPayment, start);
   if (!open) return <button type="button" className="link-btn link" onClick={() => setOpen(true)}>{t("Barrer")}</button>;
   return (
-    <form action={act} className="panel stack-s" data-void-form>
+    <form onReset={keepTyped} action={act} className="panel stack-s" data-void-form>
       <input type="hidden" name="payment" value={payment} />
       <input type="hidden" name="seq" value={state.seq} />
       <label className="field">
@@ -148,7 +149,7 @@ export function ManagerForms({ id, version, agreed, paid, open, onDone }: {
     onDone();
   }, [price, onDone, t]);
   return open === "price" ? (
-    <form action={priceAct} className="panel stack" data-price-form>
+    <form onReset={keepTyped} action={priceAct} className="panel stack" data-price-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="seq" value={price.seq} />
@@ -167,7 +168,7 @@ export function ManagerForms({ id, version, agreed, paid, open, onDone }: {
       </div>
     </form>
   ) : (
-    <form action={cancelAct} className="panel stack" data-cancel-form>
+    <form onReset={keepTyped} action={cancelAct} className="panel stack" data-cancel-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="seq" value={cancel.seq} />
@@ -196,7 +197,7 @@ export function OrderNoteForm({ id }: { id: string }) {
   const t = useT();
   const [state, act, busy] = useActionState(addOrderNote, start);
   return (
-    <form key={state.ok ? state.seq : "note"} action={act} className="stack-s note-form" data-note-form>
+    <form key={state.ok ? state.seq : "note"} onReset={keepTyped} action={act} className="stack-s note-form" data-note-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <label className="field">
