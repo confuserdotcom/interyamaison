@@ -25,7 +25,9 @@ async function call(u: TestUser, c: string, cost: number, read = 80) {
   const id = await hold(u, c, cost);
   ok(await s.rpc("assistant_settle", { p_id: id, p_cost: cost, p_input: 100 - read, p_cache_read: read, p_cache_write: 0, p_output: 5, p_tools: [], p_latency_ms: 1, p_stop_reason: "end_turn" }));
 }
-const figures = async (c: SupabaseClient, now = new Date()) => ok(await c.rpc("assistant_figures", { p_now: now.toISOString() })) as Figures;
+// with no time given, the database's own clock: ours stops at the millisecond, so a call recorded in the
+// same millisecond would be in its future and left out
+const figures = async (c: SupabaseClient, now?: Date) => ok(await c.rpc("assistant_figures", now ? { p_now: now.toISOString() } : {})) as Figures;
 const DAY = 86_400_000;
 
 beforeAll(async () => {

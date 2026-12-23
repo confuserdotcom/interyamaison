@@ -34,6 +34,8 @@ const SCREEN_ONLY: Record<string, string[]> = {
   "app/admin/(app)/notifications/actions.ts": ["loadNotifications", "subscribe", "unsubscribe", "savePrefs", "testPush"],
   "lib/admin/prefsActions.ts": ["savePrefs", "resetPrefs", "saveLang", "saveGuideHidden", "markSeen"],
   "lib/admin/views/actions.ts": ["saveView", "renameView", "shareView", "deleteView"],
+  // the assistant's own panel: it reads through the commands the model has, and keeps its conversations
+  "app/admin/(app)/assistant/actions.ts": ["readCard", "pastConversations", "openConversation", "addPhoto"],
   // files sent from the browser
   "app/admin/(app)/produits/actions.ts": ["uploadProductPhoto"],
   "app/admin/(app)/produits/studio/actions.ts": ["planShots"],
