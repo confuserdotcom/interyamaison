@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
-import { checker, open, sleep } from "./browser.mjs";
+import { checker, open, sleep, underIcons } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
 
 const [base, W = "1440", H = "900", shots] = process.argv.slice(2);
@@ -141,6 +141,8 @@ try {
   await find(o.ref, "0699999999");
   check(await b.wait("!!document.querySelector('#find-error')", 10000), `${tag} find: the wrong phone opens nothing`);
   await screen(b, "find");
+  const hidden = await underIcons(b, "[data-find-order]");
+  check(hidden.length === 0, `${tag} find: what is typed stays clear of the icons (${hidden.join(", ")})`);
   await shot(b, "find");
   await find(o.ref.toLowerCase().replace("-", " "), "+212 6 12 34 56 78");
   check(await b.wait(`location.pathname === '/fr/commande/${o.ref}'`, 10000), `${tag} find: number and phone, typed their own way, open the order`);

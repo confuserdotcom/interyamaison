@@ -210,3 +210,15 @@ export function checker() {
   const check = (ok, msg) => { console.log((ok ? "PASS " : "FAIL ") + msg); if (!ok) fails++; };
   return { check, done: () => { console.log(fails ? `${fails} FAILED` : "ALL PASSED"); return fails; } };
 }
+
+/** the fields under `scope` whose text starts under their icon, or runs under their chevron: none, on a right page (CON-324) */
+export const underIcons = (b, scope) => b.ev(`(() => {
+  const boxes = [...document.querySelectorAll(${JSON.stringify(scope)} + " .field-box--icon, " + ${JSON.stringify(scope)} + " .field-box--select")];
+  if (!boxes.length) return ["no field with an icon found"];
+  return boxes.flatMap((f) => {
+    const i = f.querySelector("input, select"), c = getComputedStyle(i), r = i.getBoundingClientRect();
+    const icon = f.querySelector(".field-icon")?.getBoundingClientRect(), chevron = f.querySelector(".field-chevron")?.getBoundingClientRect();
+    const from = r.left + parseFloat(c.paddingInlineStart), to = r.right - parseFloat(c.paddingInlineEnd);
+    return (icon && from < icon.right) || (chevron && to > chevron.left) ? [i.name] : [];
+  });
+})()`);
