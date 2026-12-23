@@ -1,14 +1,15 @@
+"use client";
+import { useT } from "@/app/admin/Providers";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { adminT } from "@/lib/admin/lang-server";
 
 /**
  * An order, a quote or a client that does not exist: the menu stays, and the way out is a button.
  * Without this file Next showed "This page could not be found." alone on a black screen, with no way
  * back on an installed phone app.
  */
-export default async function AdminNotFound() {
-  const t = await adminT();
+export default function AdminNotFound() {
+  const t = useT();
   return (
     <div data-not-found>
       <EmptyState
