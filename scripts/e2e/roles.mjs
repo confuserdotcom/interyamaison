@@ -1,6 +1,8 @@
 // Roles (D5): the artisan and the accountant sign in and see only their part of the admin.
 //   node scripts/db/seed-users.mjs && node scripts/e2e/roles.mjs http://localhost:3113 1440 900
 import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { supabaseStatus } from "../db/local-status.mjs";
 import { checker, open } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
 
@@ -28,6 +30,22 @@ const opens = async (b, path, who) => {
 };
 const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.textContent.trim()).join('|')");
 
+// an order to make, promised before any other so it tops the artisan's list whatever else the database holds
+const st = await supabaseStatus();
+if (!/127\.0\.0\.1|localhost/.test(st.API_URL)) throw new Error("local Supabase only");
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, opts), staff = createClient(st.API_URL, st.ANON_KEY, opts);
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+ok(await staff.auth.signInWithPassword({ email: team.staff.email, password: team.staff.password }));
+const CLIENT = "Roles Zineb Alaoui";
+const rq = ok(await svc.rpc("submit_request", { p: { source: "contact", name: CLIENT, phone: `+2126${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`, lang: "fr" } }))[0];
+const qn = ok(await staff.rpc("create_quote", { p_client: null, p_request: rq.id, p_lines: [{ kind: "item", label: "Miroir des rôles", detail: "60 × 120 cm", qty: 1, unit_c: 240000 }] }));
+const qv = async () => ok(await staff.from("quotes").select("id, version").eq("number", qn).single());
+const q1 = await qv();
+ok(await staff.rpc("send_quote", { p_id: q1.id, p_version: q1.version, p_channel: "whatsapp" }));
+const on = ok(await staff.rpc("accept_quote", { p_id: q1.id, p_version: (await qv()).version }));
+ok(await svc.from("orders").update({ due_on: "1999-01-01" }).eq("number", on));
+
 // artisan: no second step, no money, no clients
 {
   const b = await open(w, h);
@@ -36,13 +54,25 @@ const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.te
   const nav = await navText(b);
   for (const k of ["Commandes", "Clients", "Devis", "Rapports", "Réglages"]) check(!nav.includes(k), `${tag}: artisan has no ${k} link`);
   check(!(await b.ev("/\\d\\s?MAD|DH\\b/.test(document.querySelector('main, [role=main]').innerText)")), `${tag}: artisan's Today shows no amounts`);
+  // nothing in the day's list that the server would refuse them (CON-324)
+  check(!(await b.ev("!!document.querySelector(':is(main, [role=main]) a:is([href^=\"/admin/reviews\"], [href^=\"/admin/requests\"])')")), `${tag}: artisan's Today sends them to no review and no inbox`);
   await opens(b, "/admin/production", "artisan");
+  // their work, with its steps to tick: the page was always empty for them (CON-324)
+  const card = `[data-my-order="${on}"]`;
+  check(await b.wait(`!!document.querySelector('${card}')`, 15000), `${tag}: artisan sees the order to make`);
+  const words = await b.ev("document.querySelector('[data-my-work]')?.innerText ?? ''");
+  check(words.includes("60 × 120 cm") && !words.includes(CLIENT) && !/\d\s?(MAD|DH)\b/.test(words), `${tag}: with its size, no client's name and no amount`);
+  if (w < 768) check(await b.ev(`[...document.querySelectorAll('${card} button')].every((e) => e.getBoundingClientRect().height >= 44)`), `${tag}: steps are 44 px targets`);
+  await b.click(`${card} [data-step=cut]`);
+  check(await b.wait(`document.querySelector('${card}')?.dataset.stage === 'in_production' && document.querySelector('${card} [data-step=cut]').getAttribute('aria-pressed') === 'true'`, 10000), `${tag}: artisan ticks a step and the order is in the making`);
+  await b.click(`${card} [data-step=cut]`);
+  check(await b.wait(`document.querySelector('${card} [data-step=cut]')?.getAttribute('aria-pressed') === 'false'`, 10000), `${tag}: and takes it back`);
   await opens(b, "/admin/stock", "artisan");
   // nothing on the workshop or the deliveries that the server would refuse (CON-227)
   for (const p of ["/admin/production", "/admin/deliveries"]) {
     await b.go(`${base}${p}`);
-    await b.wait("!!document.querySelector('[data-view-bar]')", 15000);
-    const refused = await b.ev("[...document.querySelectorAll('[data-view-table] :is([data-board-move], [data-quick-out], [data-plan-delivery], input[type=checkbox], a[href^=\"/admin/orders/\"])')].filter((e) => e.checkVisibility()).length");
+    await b.wait("!!document.querySelector('[data-my-work], [data-view-bar], [data-first-run]')", 15000);
+    const refused = await b.ev("[...document.querySelectorAll(':is(main, [role=main]) :is([data-board-move], [data-quick-out], [data-plan-delivery], input[type=checkbox], a[href^=\"/admin/orders/\"])')].filter((e) => e.checkVisibility()).length");
     check(refused === 0, `${tag}: artisan, ${p} offers nothing they may not do (${refused})`);
   }
   for (const p of ["/admin/orders", "/admin/clients", "/admin/quotes", "/admin/dashboard", "/admin/settings/users"]) await refused(b, p, "artisan");
@@ -68,4 +98,6 @@ const navText = (b) => b.ev("[...document.querySelectorAll('nav a')].map(a=>a.te
   b.close();
 }
 
+// its promised date puts it on top of every artisan's list: out of the way again
+ok(await svc.from("orders").update({ due_on: null }).eq("number", on));
 process.exit(done() ? 1 : 0);

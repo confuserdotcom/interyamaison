@@ -9,10 +9,12 @@ import { requireCan } from "@/lib/auth/session";
 import {
   type BoardRow, type Kind, type PieceLine, STAGES, groupWork, kindOf, legacyProductionQuery, productionView, selectWork, stageOf, toWork, workTotals,
 } from "@/lib/production/view";
+import { myWork } from "@/lib/production/mine";
 import { SEED_PRODUCTS } from "@/lib/shop/seed";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TableKeys } from "../TableKeys";
 import { BoardBulk, type MovableCard } from "./BoardBulk";
+import { MyWork } from "./MyWork";
 import { ProductionView } from "./ProductionView";
 
 export async function generateMetadata() {
@@ -32,9 +34,14 @@ type Sb = Awaited<ReturnType<typeof supabaseServer>>;
  */
 export default async function Production({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
   const me = await requireCan("production.work");
-  // an artisan sees the work but neither moves an order on nor opens its page (CON-227)
   const move = can(me.role, "sales.write");
   const open = can(me.role, "sales.read");
+  // the artisan may not read orders, so the board below is always empty for them: my_work() gives them the
+  // pieces and their steps, with no client and no price, and they tick the steps here (CON-324)
+  if (!open) {
+    const { data, error } = await (await supabaseServer()).rpc("my_work");
+    return <MyWork work={myWork(data, todayLocal())} failed={!!error} />;
+  }
   const sp = await searchParams;
   // links from before the views (`?col=`) still open the same list
   const legacy = legacyProductionQuery(sp);

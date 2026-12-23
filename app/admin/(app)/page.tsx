@@ -132,8 +132,15 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
           <div className="grid justify-items-center gap-2 rounded-xl border border-dashed border-[var(--color-border)] px-6 py-10 text-center">
             <Inbox aria-hidden="true" strokeWidth={1.5} size={28} className="text-[var(--color-icon-secondary)]" />
             <p className="font-semibold">{t("Rien ne vous attend.")}</p>
-            <p className="text-[var(--color-text-secondary)]">{t("Les nouvelles demandes et les rappels apparaîtront ici.")}</p>
-            <Link className="link inline-flex min-h-11 items-center" href="/admin/requests">{t("Ouvrir la boîte de réception")}</Link>
+            {can(me.role, "sales.read") ? (
+              <>
+                <p className="text-[var(--color-text-secondary)]">{t("Les nouvelles demandes et les rappels apparaîtront ici.")}</p>
+                <Link className="link inline-flex min-h-11 items-center" href="/admin/requests">{t("Ouvrir la boîte de réception")}</Link>
+              </>
+            ) : (
+              // the inbox would refuse the artisan: their work is in the workshop (CON-324)
+              <Link className="link inline-flex min-h-11 items-center" href="/admin/production">{t("Voir les pièces à fabriquer")}</Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
