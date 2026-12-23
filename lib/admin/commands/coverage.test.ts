@@ -16,6 +16,7 @@ const { COMMANDS } = await import("./registry");
 const SCREEN_ONLY: Record<string, string[]> = {
   // signing in and out, password, second step
   "app/admin/login/actions.ts": ["signIn"],
+  "app/admin/auth/confirm/actions.ts": ["openLink"],
   "app/admin/forgot/actions.ts": ["sendReset"],
   "app/admin/password/actions.ts": ["setPassword"],
   "app/admin/mfa/actions.ts": ["startEnroll", "verifyCode"],

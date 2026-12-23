@@ -29,6 +29,7 @@ export function SetupForm() {
       {/* Supabase returns the QR code as an SVG data URL */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="mx-auto rounded-[var(--radius-element)] border border-[var(--color-border)] bg-white p-2" src={enroll.qr} alt={t("Code QR à scanner avec l'application d'authentification")} width={200} height={200} />
+      <p className={metaLook}>{t("Tout sur le même téléphone ? Ouvrez « Saisir la clé à la main », copiez la clé, puis collez-la dans l'application.")}</p>
       <details className="text-sm">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-9">{t("Saisir la clé à la main")}</summary>
         <code className="block rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-2 py-1 font-mono text-sm break-all" data-secret>{enroll.secret}</code>
