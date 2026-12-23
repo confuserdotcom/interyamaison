@@ -237,6 +237,12 @@ jobs:
           npm run e2e:assistant-cost
           # the change history tells what the assistant did from what a person did, and staff cannot open it (CON-332)
           npm run e2e:history
+          # the assistant's address with a stand-in for Claude, on an app of its own: a key on the other one would
+          # switch the public advisor on for every check above (CON-334)
+          node scripts/e2e/claude-fake.mjs 3197 &
+          ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e npx next start -p 3113 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3113/fr >/dev/null && break; sleep 1; done
+          npm run e2e:assistant-api
       # the dashboard's tabs when one does not fit a screen (CON-322)
       - uses: actions/upload-artifact@v4
         if: failure() && matrix.part == 'studio-admin'
