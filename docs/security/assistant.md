@@ -96,7 +96,8 @@ No tool reads photos, payments, the team's e-mails, or another person's conversa
 - **A person under their cap can add photos without ever asking**, one conversation at a time or many. It needs a team login and makes no model call. Accepted; look again if the `uploads` bucket grows.
 - **The accountant does not see products that are offline**: the database shows them to owner, manager and staff only, so a list of offline products says "nothing found". No client data. The product screens have the same gap.
 - **The accountant's request and client pages** show an empty visit card instead of none, for the same reason as point 3.
-- **Privacy page and CNDP declaration** do not name this processing yet (owner, CON-343).
+- **Privacy page:** the owner approved the assistant's paragraph on 2026-12-23. It shows once the assistant is switched on (`assistantFor` in `lib/legal.ts`, CON-343) and says that an address or a phone number in a message can be sent. The shop's advisor, photo reading and reply drafts are not named yet (CON-440). **The CNDP declaration** is the owner's to file.
+- **A client's words cannot be removed from past conversations:** `assistant_messages` allows no delete, even to the server. A client who asks for their data to be erased (law 09-08) has no answer there yet (CON-439).
 - **At the second pass:** repeat these tables for commands that change things, with the recent two-step code, and draw model text and links as plain, safe content.
 
 ## Run it again

@@ -30,7 +30,7 @@ export const LEGAL_ID = {
 };
 
 /** when the text of these pages last changed, shown on each page */
-export const LEGAL_UPDATED = "2026-11-19";
+export const LEGAL_UPDATED = "2026-12-23";
 
 /**
  * The outside services that handle personal data today. Error reporting is listed only
@@ -76,6 +76,28 @@ export function audienceFor(env: Record<string, string | undefined>): Record<Loc
     : { fr: [], en: [] };
 }
 
+/**
+ * What the team's assistant sends to its AI provider (CON-343), said only once someone has it: the
+ * same two settings as `assistantOpen` (lib/admin/assistant/access.ts, server only; legal.test.ts
+ * keeps the two in step). Facts from docs/security/assistant.md: change both together, and this
+ * text before the assistant may change records (CON-337) or read photos (CON-339).
+ */
+export function assistantFor(env: Record<string, string | undefined>): Record<Locale, string[]> {
+  const on = Boolean(env.ANTHROPIC_API_KEY?.trim()) && ["owner", "team"].includes(env.ASSISTANT_OPEN_TO?.trim() ?? "");
+  return on
+    ? {
+        fr: [
+          "Pour retrouver et suivre les demandes et les commandes, l’équipe peut aussi poser des questions à un assistant d’intelligence artificielle : Claude, de la société Anthropic (États-Unis). Pour répondre, il reçoit les informations utiles à la question, par exemple votre nom, votre ville, vos messages, vos devis, vos commandes et leurs montants. Anthropic les conserve 30 jours.",
+          "Le téléphone, l’e-mail et l’adresse enregistrés sur votre fiche ne lui sont pas envoyés par l’outil. Ils peuvent toutefois l’être s’ils figurent dans un message ou dans la question posée. Cet assistant ne fait que lire : il ne modifie pas votre dossier, ne vous écrit pas et ne prend aucune décision à votre sujet.",
+        ],
+        en: [
+          "To find and follow requests and orders, the team can also ask questions to an artificial intelligence assistant: Claude, from the company Anthropic (United States). To answer, it receives the information the question needs, for example your name, your city, your messages, your quotes, your orders and their amounts. Anthropic keeps it for 30 days.",
+          "The phone number, email and address saved on your record are not sent to it by the tool. They can be, however, if they appear in a message or in the question asked. This assistant only reads: it does not change your record, does not write to you and takes no decision about you.",
+        ],
+      }
+    : { fr: [], en: [] };
+}
+
 /** Requests from the site are kept in the database once it is connected; before that the form writes an e-mail. */
 export const storesRequests = (env: Record<string, string | undefined>) => Boolean(env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
 
@@ -99,10 +121,13 @@ const ENV = {
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   EMAIL_FROM: process.env.EMAIL_FROM,
   NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
+  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+  ASSISTANT_OPEN_TO: process.env.ASSISTANT_OPEN_TO,
 };
 const AUDIENCE = audienceFor(ENV);
 const PROCESSORS = processorsFor(ENV);
 const FORM = formFor(ENV);
+const ASSISTANT = assistantFor(ENV);
 
 export type LegalSection = { h: string; p: string[] };
 export type LegalDoc = { title: string; h1: string; lede: string; sections: LegalSection[] };
@@ -191,6 +216,7 @@ const fr: Record<LegalDocId, LegalDoc> = {
           "L’équipe de l’atelier, et les services qui nous permettent de communiquer avec vous :",
           ...PROCESSORS.fr,
           "Certains de ces services traitent les données hors du Maroc. Nous les utilisons uniquement pour échanger avec vous.",
+          ...ASSISTANT.fr,
         ],
       },
       {
@@ -360,6 +386,7 @@ const en: Record<LegalDocId, LegalDoc> = {
           "The workshop team, and the services that let us talk to you:",
           ...PROCESSORS.en,
           "Some of these services process data outside Morocco. We use them only to exchange with you.",
+          ...ASSISTANT.en,
         ],
       },
       {

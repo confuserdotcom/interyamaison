@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { assistantOpen } from "./admin/assistant/access";
 import { BUSINESS } from "./business";
-import { LEGAL_UPDATED, audienceFor, formFor, legalDocIds, legalDocs, processorsFor } from "./legal";
+import { LEGAL_UPDATED, assistantFor, audienceFor, formFor, legalDocIds, legalDocs, processorsFor } from "./legal";
 import { locales } from "./site";
 
 describe("legal pages", () => {
@@ -57,6 +58,16 @@ describe("services named in the privacy policy", () => {
     }
     expect(audienceFor(env).fr.join(" ")).toMatch(/Aucun cookie/);
     expect(audienceFor(env).en.join(" ")).toMatch(/No cookie/);
+  });
+  it("says what the team's assistant sends, and for how long it is kept, exactly when someone has it (CON-343)", () => {
+    for (const key of [undefined, " ", "k"]) for (const to of [undefined, "", "yes", "owner", " team "]) {
+      const env = { ANTHROPIC_API_KEY: key, ASSISTANT_OPEN_TO: to };
+      for (const l of locales) expect(assistantFor(env)[l].length > 0, JSON.stringify(env)).toBe(assistantOpen("owner", env));
+    }
+    const on = assistantFor({ ANTHROPIC_API_KEY: "k", ASSISTANT_OPEN_TO: "owner" });
+    expect(on.fr.join(" ")).toMatch(/Anthropic.*30 jours/);
+    expect(on.en.join(" ")).toMatch(/Anthropic.*30 days/);
+    expect(on.fr).toHaveLength(on.en.length);
   });
   it("says the site keeps requests, and names the database and the mail service, once they are connected", () => {
     const off = { fr: processorsFor({}).fr.join(" "), form: formFor({}).fr };

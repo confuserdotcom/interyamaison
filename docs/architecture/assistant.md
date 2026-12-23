@@ -22,7 +22,7 @@ Decided in ADR 0030, built in CON-333 (storage and caps), CON-334 (the route) an
 
 ## Who has it
 
-`ASSISTANT_OPEN_TO=owner`, then `team`. Left out, nobody: no button, and the route answers "not switched on". A key alone is not enough, because the site's own advisor uses the same `ANTHROPIC_API_KEY`. CON-343 switches it on, after the security review (CON-342).
+`ASSISTANT_OPEN_TO=owner`, then `team`. Left out, nobody: no button, and the route answers "not switched on". A key alone is not enough, because the site's own advisor uses the same `ANTHROPIC_API_KEY`. How it is switched on, in order: `docs/runbooks/launch.md`, step 9.
 
 ## The panel
 
@@ -32,6 +32,11 @@ Decided in ADR 0030, built in CON-333 (storage and caps), CON-334 (the route) an
 - **Chips, "show more" and "read again" cost nothing.** `readCard` runs the same read command as the model's tool, as the person, and calls no model.
 - **A past conversation comes back without its rows**: only the messages are stored. Each old reading is a button that reads it again, so what shows is today's data, never an old list that looks current.
 - **Photos** are made 1280 px at most in the browser, re-encoded on the server (no GPS position), and kept in the private `uploads` bucket under `assistant/<conversation>/`. The model does not see them yet: it is told how many there are and that it cannot see them, and the panel says so too. CON-339 reads them.
+
+## What people are told
+
+- **The team's guide** is a help article, `/admin/aide/assistant` (`lib/admin/help/assistantGuide.ts`), linked from the panel's header. It says only what is true today, so a pull request that gives the assistant something new changes it too.
+- **The public privacy page** names this processing as soon as someone has the assistant (`assistantFor` in `lib/legal.ts`): the same two settings, read when the site is built.
 
 ## Rules that are easy to break
 
