@@ -75,3 +75,13 @@ describe("as the person", () => {
     expect((await runTool("undo_lookup", { kind: "client", ref: client }, artisan)).error).toBe(true);
   });
 });
+
+test("a stored tool call comes back with its keys in the order the model wrote them", async () => {
+  const me = owner.staff!.id;
+  const { data: c } = await s.from("assistant_conversations").insert({ owner_id: me, title: "Ordre", model: "claude-opus-5-6", prompt_version: "1" }).select("id").single();
+  const content = [{ type: "tool_use", id: "t1", name: "list", input: { status: "ready", kind: "order", a: 1 } }];
+  const { error } = await s.rpc("assistant_append", { p_person: me, p_conversation: c!.id, p_after: 0, p_messages: [{ role: "assistant", content }] });
+  expect(error).toBeNull();
+  const { data } = await owner.sb.from("assistant_messages").select("content").eq("conversation_id", c!.id).single();
+  expect(JSON.stringify(data!.content)).toBe(JSON.stringify(content));
+});

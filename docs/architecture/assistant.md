@@ -18,7 +18,7 @@ Decided in ADR 0030, built in CON-333 (storage and caps) and CON-334 (this page)
 
 - **The beginning of the prompt is frozen.** Changing the prompt, or a command's label or input, changes bytes that every call shares: the cache is lost, and the API refuses conversations already open. `prefix.test.ts` fails until `PROMPT_VERSION` goes up; its steps are at the top of that file. Open conversations then answer "start a new one".
 - **Only `read` commands run.** `runTool` checks the rung before anything else. The model sees the others so it can say what is possible.
-- **A conversation is only added to**, and saved where it can go on: after an answer, or after a tool call with its result.
+- **A conversation is only added to**, and saved where it can go on: after an answer, or after a tool call with its result. It is sent again byte for byte, so messages are stored as `json`, never `jsonb`, which moves keys.
 - **An answer that was cut or refused is dropped** and none of its tools run.
 - **No phone, e-mail or street address** in `records.ts`. The one exception is `preview` of a message to send, which shows who gets it (CON-342 decides).
 - `requests.draft_reply` is not offered: it would call an AI outside the caps, and the assistant writes drafts itself.

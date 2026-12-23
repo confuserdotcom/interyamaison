@@ -25,6 +25,7 @@ Then read whatever the Linear issue you picked up points to.
 | `runbooks/` | Step-by-step guides with commands you can copy and paste: setup, testing, release, launch and handover (`launch.md`), assets, db, backups and restore, load (the traffic we must hold, `load.md`), Sentry, troubleshooting, the local image studio on a developer's laptop (`imagegen.md`), and the atelier's photo shoot, in French (`photo-shoot.md`). |
 | `architecture/overview.md` | The systems, the client's journey, and the main data. |
 | `architecture/commands.md` | Admin commands: each admin action written once, for the screens and the assistant; how to write one and move a screen action onto it. |
+| `architecture/assistant.md` | The admin assistant: how one message is answered, its tools, and the rules that are easy to break (frozen prompt, read only). |
 | `architecture/decisions/0030-admin-assistant.md` | The admin assistant: what it may do alone, what waits for a tap, what it never does, and how its token bill stays small. |
 | `architecture/decisions/` | ADRs: one page per decision that is hard to undo. `0000-template.md` is the form. |
 | `quality/QUALITY_MODEL.md` | What "good" means here, and the full definition of done. |

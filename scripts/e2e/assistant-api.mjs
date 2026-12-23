@@ -32,7 +32,7 @@ const made = [];
 const out = await open(1440, 900);
 await out.go(`${base}/admin/login`);
 const no = await ask(out, { text: "bonjour", lang: "en" });
-check(no.status === 401 && /signed? in/i.test(no.body.message), `signed out: 401, in English (${no.status} ${no.body?.message})`);
+check(no.status === 401 && /session has expired/.test(no.body.message), `signed out: 401, in English (${no.status} ${no.body?.message})`);
 await out.close();
 
 const b = await open(1440, 900);
@@ -76,8 +76,10 @@ const { data: bill } = await svc.from("assistant_usage").select("*").eq("convers
 check(bill?.length === 3, `each call is on the bill (${bill?.length})`);
 
 // a conversation from before a new version of the prompt, and one that is someone else's
-await svc.from("assistant_conversations").update({ prompt_version: "0" }).eq("id", id);
-const old = await ask(b, { conversation: id, text: "encore", lang: "fr" });
+const { data: mine } = await svc.from("assistant_conversations").select("owner_id, model").eq("id", id).single();
+const { data: past, error } = await svc.from("assistant_conversations").insert({ ...mine, title: "Ancienne", prompt_version: "0" }).select("id").single();
+if (error) throw error;
+const old = await ask(b, { conversation: past.id, text: "encore", lang: "fr" });
 check(old.status === 409 && /nouvelle/.test(old.body.message), `an older version asks for a new conversation (${old.status})`);
 check(b.errors.filter((e) => !/40\d|Failed to load/.test(e)).length === 0, `no console errors (${b.errors.slice(0, 2).join(" | ")})`);
 await b.close();
