@@ -37,8 +37,8 @@ Each had a failing test first.
 
 1. **The street of today's measure visits was sent to the provider** by `today`. Now the city only.
 2. **The preview of a message sent the client's phone or e-mail.** Now `[phone]` or `[email]`: nothing is sent yet, so the model does not need it.
-3. **Numbers and e-mails clients type in messages, subjects and notes were sent.** `cell` now replaces them. The filter knows Moroccan numbers and numbers that start with `+`; an address or another format typed in a sentence still goes.
-4. **The history (`undo_lookup`) gave a client's words without the mark** that says they are data.
+3. **Numbers and e-mails clients type in messages, subjects and notes were sent.** `cell` now replaces them. The filter knows Moroccan numbers and numbers that start with `+`; an address or another format typed in a sentence still goes (accepted, see "Decided since").
+4. **The history (`undo_lookup`) gave a client's words without the mark** that says they are data. Since CON-434 it does not give them at all.
 5. **The address did not check which site the request came from.** The `SameSite=Lax` cookie already stopped other sites; now a foreign `Origin` is refused (403) too, with the rule Next.js uses for Server Actions.
 6. **A body of any size was read before sign-in was checked.** Now reading stops at 32,000 bytes (413).
 
@@ -73,22 +73,31 @@ Sent to Anthropic, kept there 30 days with Claude Opus 5.6 (ADR 0030). For the p
 |---|---|
 | `find` | kind, reference, name, city or subject, status. A phone number typed in the search is in the question itself |
 | `today` | names, numbers of requests, quotes and orders, amounts, reminder notes, city, times, names of colleagues on visits, low stock |
-| `undo_lookup` (owner and manager) | up to 10 changes: when, who, how, and up to 6 fields with old and new values (50 characters). Phone, e-mail, address, buyer, seller and signature say "changed" only |
+| `undo_lookup` (owner and manager) | up to 10 changes: when, who, how, and up to 6 fields. Old and new values only for the columns in `HISTORY` (`history.ts`): states, amounts, dates, quantities, choices from a list. Any other column says "changed" only |
 | `preview` | what the command would do; for a message, its subject and text |
 | `explain_refusal` | the command's name and the roles that may run it |
 | `prices_preview`, `promotions_preview` | rates, example prices, products |
 | `studio_shot_status` | picture address, state, provider, the provider's error text |
 
+**What clients type freely can hold more than we ask for.** Messages, notes, subjects, descriptions and reviews go as typed, except e-mail addresses and phone numbers in the usual formats. So a street, a door code, or a number written in an unusual way (`06-12 34/56.78`) can reach Anthropic. The privacy page and the CNDP declaration must say so in plain words: "the text of your request may be read by our AI provider" (CON-343).
+
 No tool reads photos, payments, the team's e-mails, or another person's conversation. A client's name goes with almost everything: the assistant cannot answer without it.
+
+## Decided since (CON-434, 2026-12-23)
+
+1. **The history tells values from a list of allowed columns**, `HISTORY` in `history.ts`. A new column says "changed" until someone adds it there. Only what `list` or `get` tells today anyway may be added, and never a name, a contact, a place or a sentence: one that was corrected or erased must not come back from the history. *Test: `history.test.ts`.*
+   **Old values that no screen shows: wanted.** The history page shows who changed what, not the values. The owner and the manager may already read them (the policy on `activity`), and "what was the total before?" is what the tool is for. With the list they are only states, amounts, dates and quantities.
+2. **A street or an unusual number in free text still goes: accepted.** No filter finds every address in French, Arabic and Darija; a filter that looks complete is worse than a rule that is known, and a stricter one would eat sizes, prices and order numbers, which the assistant is there to read. What limits it: these texts go only when a person of the team asks about that record, 600 characters at most, and Anthropic keeps them 30 days. The privacy notes above say it. *Test: `history.test.ts`, it fails if this changes.*
+3. **Visits are refused to the accountant, in words.** The matrix gave way, not the database: `visit` now asks for `sales.write`, the right of those who book visits, and its roles are the ones the database lets read them (owner, manager, staff). Opening the database instead would have given the accountant clients' streets. Nobody reads more or less than before. *Test: `tests/db/assistant_security.test.ts`, each role, both sides.*
+4. **Over a cap, no conversation starts.** `assistant_start` (migration `20261231000110`) checks the caps with the rule and the lock of `assistant_hold`, then creates the conversation, or says which cap refuses. The first photo of a new conversation goes the same way. *Test: `tests/db/assistant.test.ts`, "over a cap no conversation starts"; `route.test.ts`.*
 
 ## Left open
 
-- **History values have no screen.** The history page shows who changed what, not old and new values. `undo_lookup` gives them to the owner and the manager, who may read them in the database. Its list of hidden fields must grow with each new contact field; a list of allowed fields would be safer.
-- **Free text cannot be fully cleaned.** A street typed in a message or a team note still goes.
-- **An accountant who asks for visits hears "nothing found"** instead of a refusal: the matrix opens them (`sales.read`), the database does not. Nothing leaks, but the answer misleads.
-- **A person over the cap can still open empty conversations**, one row each, without limit. No model call is made.
-- **Privacy page:** a paragraph is drafted and shows once the assistant is switched on (`assistantFor` in `lib/legal.ts`, CON-343). The owner still has to review its words. **The CNDP declaration** is the owner's to file.
-- **A client's words cannot be removed from past conversations:** `assistant_messages` allows no delete, even to the server. A client who asks for their data to be erased (law 09-08) has no answer there yet.
+- **A person under their cap can add photos without ever asking**, one conversation at a time or many. It needs a team login and makes no model call. Accepted; look again if the `uploads` bucket grows.
+- **The accountant does not see products that are offline**: the database shows them to owner, manager and staff only, so a list of offline products says "nothing found". No client data. The product screens have the same gap.
+- **The accountant's request and client pages** show an empty visit card instead of none, for the same reason as point 3.
+- **Privacy page:** the owner approved the assistant's paragraph on 2026-12-23. It shows once the assistant is switched on (`assistantFor` in `lib/legal.ts`, CON-343) and says that an address or a phone number in a message can be sent. The shop's advisor, photo reading and reply drafts are not named yet (CON-440). **The CNDP declaration** is the owner's to file.
+- **A client's words cannot be removed from past conversations:** `assistant_messages` allows no delete, even to the server. A client who asks for their data to be erased (law 09-08) has no answer there yet (CON-439).
 - **At the second pass:** repeat these tables for commands that change things, with the recent two-step code, and draw model text and links as plain, safe content.
 
 ## Run it again

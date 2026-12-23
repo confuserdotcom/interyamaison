@@ -7,6 +7,7 @@ vi.mock("@/lib/auth/session", () => ({ getStaff: staff, getAssurance: aal }));
 import { appendMessages, holdCall, photoLinks, settleCall, startConversation, storePhoto } from "./assistant";
 
 const call = { conversation: "c1", model: "claude-opus-5-6", promptTokens: 1000, maxTokens: 1000 };
+const start = { title: "  Retards  ", model: "claude-opus-5-6", promptVersion: "1", promptTokens: 1000, maxTokens: 1000 };
 /** the owner's caps, as the settings row answers; null when it cannot be read */
 const capsAre = (person: number | null, company = 500) => from.mockReturnValue({ select: () => ({ eq: () => ({ single: async () =>
   person === null ? { data: null, error: { message: "no row" } } : { data: { person_day_cents: person, company_day_cents: company }, error: null } }) }) });
@@ -28,7 +29,7 @@ describe("the assistant's storage and caps (CON-333)", () => {
   ])("does nothing for %s", async (_who, person, current) => {
     staff.mockResolvedValue(person);
     aal.mockResolvedValue({ current, next: "aal2" });
-    expect(await startConversation({ title: "x", model: "m", promptVersion: "1" })).toBeNull();
+    expect(await startConversation(start)).toMatchObject({ ok: false, refused: "unavailable" });
     expect(await appendMessages("c1", 0, [{ role: "user", content: "x" }])).toEqual({ error: "refused" });
     expect(await holdCall(call)).toMatchObject({ ok: false, refused: "unavailable" });
     expect(rpc).not.toHaveBeenCalled();
@@ -49,6 +50,24 @@ describe("the assistant's storage and caps (CON-333)", () => {
     rpc.mockResolvedValueOnce({ data: { refused: "person" }, error: null }).mockResolvedValueOnce({ data: { refused: "company" }, error: null });
     expect(await holdCall(call)).toMatchObject({ ok: false, refused: "person", message: expect.stringContaining("votre budget") });
     expect(await holdCall(call)).toMatchObject({ ok: false, refused: "company", message: expect.stringContaining("L'atelier") });
+  });
+
+  it("starts a conversation only under the day's caps, for the person of the session", async () => {
+    rpc.mockResolvedValueOnce({ data: { id: "c9" }, error: null }).mockResolvedValueOnce({ data: { refused: "person" }, error: null });
+    expect(await startConversation(start)).toEqual({ ok: true, id: "c9" });
+    expect(rpc).toHaveBeenCalledWith("assistant_start", {
+      p_person: "p1", p_title: "Retards", p_model: "claude-opus-5-6", p_prompt_version: "1", p_max_cost: 25_000,
+      p_person_cap: 2_000_000, p_company_cap: 5_000_000,
+    });
+    expect(await startConversation(start)).toMatchObject({ ok: false, refused: "person", message: expect.stringContaining("votre budget") });
+  });
+
+  it("starts nothing when the check fails", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "timeout" } });
+    expect(await startConversation(start)).toMatchObject({ ok: false, refused: "unavailable" });
+    capsAre(null);
+    expect(await startConversation(start)).toMatchObject({ ok: false, refused: "unavailable" });
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it("refuses, and logs, when the check fails or the model has no price", async () => {

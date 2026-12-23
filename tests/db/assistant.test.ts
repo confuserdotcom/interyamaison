@@ -21,6 +21,8 @@ const append = (u: TestUser, c: string, after: number, messages: unknown) =>
   s.rpc("assistant_append", { p_person: u.id, p_conversation: c, p_after: after, p_messages: messages });
 const hold = (u: TestUser, c: string, cost: number, person = BIG, company = BIG) =>
   s.rpc("assistant_hold", { p_person: u.id, p_conversation: c, p_model: "claude-opus-5-6", p_max_cost: cost, p_person_cap: person, p_company_cap: company });
+const start = (u: TestUser, cost: number, person = BIG, company = BIG) =>
+  s.rpc("assistant_start", { p_person: u.id, p_title: "Test", p_model: "claude-opus-5-6", p_prompt_version: "1", p_max_cost: cost, p_person_cap: person, p_company_cap: company });
 const settle = (id: string, cost: number) =>
   s.rpc("assistant_settle", { p_id: id, p_cost: cost, p_input: 10, p_cache_read: 20, p_cache_write: 30, p_output: 40, p_tools: ["find"], p_latency_ms: 900, p_stop_reason: "end_turn" });
 const photo = (c: string) => ({ conversation_id: c, path: `assistant/${c}/${crypto.randomUUID()}.webp`, width: 800, height: 600 });
@@ -90,6 +92,8 @@ describe("only the server writes", () => {
     for (const [fn, args] of [
       ["assistant_append", { p_person: staff.id, p_conversation: c, p_after: 1, p_messages: [msg("x")] }],
       ["assistant_hold", { p_person: staff.id, p_conversation: c, p_model: "m", p_max_cost: 0, p_person_cap: 1, p_company_cap: 1 }],
+      ["assistant_start", { p_person: staff.id, p_title: "x", p_model: "m", p_prompt_version: "1", p_max_cost: 0, p_person_cap: 1, p_company_cap: 1 }],
+      ["assistant_cap_reached", { p_person: staff.id, p_max_cost: 0, p_person_cap: 1, p_company_cap: 1 }],
       ["assistant_settle", { p_id: u, p_cost: 0, p_input: 0, p_cache_read: 0, p_cache_write: 0, p_output: 0, p_tools: [], p_latency_ms: 0, p_stop_reason: "" }],
     ] as const) {
       expect((await st.rpc(fn, args)).error?.code, fn).toBe("42501");
@@ -174,6 +178,21 @@ describe("the day's caps", () => {
     // a company cap of 0 is over whatever the day already holds
     expect(ok(await hold(p, c, 1, BIG, 0))).toEqual({ refused: "company" });
     expect(ok(await hold(p, c, 0, 0, BIG))).toHaveProperty("id");
+  });
+
+  test("over a cap no conversation starts, however often one tries (CON-434)", async () => {
+    const p = await makeUser("staff", "Vide Assistant");
+    const count = async () => ok(await s.from("assistant_conversations").select("id").eq("owner_id", p.id)).length;
+    const c = ok(await start(p, 600, 1000)).id as string;
+    expect(ok(await s.from("assistant_conversations").select("owner_id, title, model, prompt_version").eq("id", c).single()))
+      .toEqual({ owner_id: p.id, title: "Test", model: "claude-opus-5-6", prompt_version: "1" });
+    // starting holds nothing: the call does, and it still fits
+    expect(ok(await hold(p, c, 600, 1000))).toHaveProperty("id");
+    const tries = await Promise.all(Array.from({ length: 10 }, () => start(p, 600, 1000)));
+    for (const t of tries) expect(ok(t)).toEqual({ refused: "person" });
+    expect(ok(await start(p, 1, BIG, 0))).toEqual({ refused: "company" });
+    expect((await start(p, -1)).error?.message).toBe("bad_amount");
+    expect(await count()).toBe(1);
   });
 
   test("a person sees their own bill, the owner everyone's, a colleague and a visitor none of it", async () => {

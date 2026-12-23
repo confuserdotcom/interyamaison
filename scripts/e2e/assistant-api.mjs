@@ -122,7 +122,22 @@ const { data: past, error } = await svc.from("assistant_conversations").insert({
 if (error) throw error;
 const old = await ask(b, { conversation: past.id, text: "encore", lang: "fr" });
 check(old.status === 409 && /nouvelle/.test(old.body.message), `an older version asks for a new conversation (${old.status})`);
-check(b.errors.filter((e) => !/40\d|Failed to load/.test(e)).length === 0, `no console errors (${b.errors.slice(0, 2).join(" | ")})`);
+
+// over the day's budget a new question is refused before a conversation exists (CON-434); the hold is given back at the end
+const talks = async () => (await svc.from("assistant_conversations").select("id", { count: "exact", head: true }).eq("owner_id", mine.owner_id)).count;
+const { data: caps, error: noCaps } = await svc.from("assistant_settings").select("person_day_cents").eq("id", 1).single();
+if (noCaps) throw noCaps;
+const { data: full, error: noHold } = await svc.rpc("assistant_hold", { p_person: mine.owner_id, p_conversation: id, p_model: "e2e", p_max_cost: caps.person_day_cents * 10_000, p_person_cap: 9e9, p_company_cap: 9e9 });
+if (noHold) throw noHold;
+const had = await talks();
+for (const [lang, words] of [["fr", /budget du jour/], ["en", /budget/]]) {
+  const r = await ask(b, { text: "encore une question", lang });
+  check(r.status === 429 && /^cap_/.test(r.body?.error) && words.test(r.body.message), `over the budget in ${lang}: ${r.status} ${r.body?.message}`);
+}
+check((await talks()) === had, "and leaves no empty conversation behind");
+await svc.rpc("assistant_settle", { p_id: full.id, p_cost: 0, p_input: 0, p_cache_read: 0, p_cache_write: 0, p_output: 0, p_tools: [], p_latency_ms: 0, p_stop_reason: "e2e" });
+
+check(b.errors.filter((e) => !/4[02]\d|Failed to load/.test(e)).length === 0, `no console errors (${b.errors.slice(0, 2).join(" | ")})`);
 await b.close();
 
 const s = await open(1440, 900);

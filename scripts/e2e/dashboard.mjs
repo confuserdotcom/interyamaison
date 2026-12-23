@@ -186,6 +186,8 @@ if (w >= 1440) for (const period of ["p=custom&from=1990-01-01&to=1990-01-03", `
   const why = bottom <= h ? "" : `: ${await m.ev(`[...document.querySelectorAll('[role=main] :is(h1, [data-figures], [data-dash-tabs], .dash-two, .dash-three, [data-tab-panel] > *, [data-section] > *)')].map((e) => (e.dataset.section || e.dataset.figures != null && 'figures' || e.className || e.tagName).toString().slice(0, 24) + ' ' + Math.round(e.getBoundingClientRect().top + scrollY) + '+' + Math.round(e.getBoundingClientRect().height)).join(', ')`)}`;
   if (why && process.env.RUNNER_TEMP) await m.shot(`${process.env.RUNNER_TEMP}/dashboard-${name}-${period.slice(2, 8)}.png`, { full: true });
   check(bottom <= h, `${tag} tab ${name}, ${period.replace(/^p=/, "")}: fits one screen (ends at ${bottom} of ${h})${why}`);
+  // the team table grew with the team (CON-436): six people in view, the others open below
+  if (name === "speed") check(await m.ev(`[...document.querySelectorAll('[data-staff-row]')].filter((e) => !e.closest('details')).length <= 6`), `${tag} tab speed, ${period.replace(/^p=/, "")}: at most six people in view`);
 }
 
 // ---- broken dates fall back to this month, saying why; chips still work

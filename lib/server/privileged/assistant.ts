@@ -24,17 +24,6 @@ async function me(): Promise<string | null> {
   return staff && gate(staff, "team", await getAssurance()) === "ok" ? staff.id : null;
 }
 
-/** a new conversation, one per task; its model and prompt never change. Null when it could not be made. */
-export async function startConversation(c: { title: string; model: string; promptVersion: string }): Promise<string | null> {
-  const id = await me();
-  if (!id) return null;
-  const { data, error } = await supabaseService().from("assistant_conversations")
-    .insert({ owner_id: id, title: c.title.trim().slice(0, 120), model: c.model, prompt_version: c.promptVersion })
-    .select("id").single();
-  if (error) console.error("[admin assistant] conversation not saved:", error.message);
-  return data?.id ?? null;
-}
-
 /**
  * Adds messages after message number `after` (0 at the start), all or none, and gives back the new
  * last number. `out_of_order` means another tab wrote first: read the conversation again.
@@ -110,14 +99,12 @@ export const REFUSED: Record<Refused, string> = {
   unavailable: fr("L'assistant n'est pas disponible pour le moment. Réessayez dans quelques minutes."),
 };
 
-/**
- * Ask before EVERY call to the model. Holds the most the call can cost against the day's caps, and
- * gives the `id` to settle afterwards. Refuses when a cap is reached, when the model has no price,
- * and when the check itself fails: every call costs money.
- */
-export async function holdCall(
-  c: { conversation: string; model: string; promptTokens: number; maxTokens: number },
-): Promise<{ ok: true; id: string } | { ok: false; refused: Refused; message: string }> {
+type Held = { ok: true; id: string } | { ok: false; refused: Refused; message: string };
+type Cost = { model: string; promptTokens: number; maxTokens: number };
+type Asked = { p_person: string; p_model: string; p_max_cost: number; p_person_cap: number; p_company_cap: number };
+
+/** asks the database with the person, the most the call can cost and the day's caps; no answer is a refusal */
+async function underCaps(c: Cost, ask: (a: Asked) => PromiseLike<{ data: Json; error: { message: string } | null }>): Promise<Held> {
   const no = (refused: Refused) => ({ ok: false as const, refused, message: REFUSED[refused] });
   const id = await me();
   if (!id) return no("unavailable");
@@ -128,10 +115,7 @@ export async function holdCall(
   }
   try {
     const caps = await dayCaps();
-    const { data, error } = await supabaseService().rpc("assistant_hold", {
-      p_person: id, p_conversation: c.conversation, p_model: c.model, p_max_cost: cost,
-      p_person_cap: caps.person, p_company_cap: caps.company,
-    });
+    const { data, error } = await ask({ p_person: id, p_model: c.model, p_max_cost: cost, p_person_cap: caps.person, p_company_cap: caps.company });
     if (error) throw new Error(error.message);
     const r = data as { id?: string; refused?: "person" | "company" };
     if (r.id) return { ok: true, id: r.id };
@@ -140,6 +124,23 @@ export async function holdCall(
     console.error("[admin assistant] spend check failed, refusing:", e instanceof Error ? e.message : e);
     return no("unavailable");
   }
+}
+
+/**
+ * A new conversation, one per task; its model and prompt never change. Refused like the call it is made
+ * for: a person over the day's caps leaves no empty conversation behind (CON-434).
+ */
+export function startConversation(c: Cost & { title: string; promptVersion: string }): Promise<Held> {
+  return underCaps(c, (a) => supabaseService().rpc("assistant_start", { ...a, p_title: c.title.trim().slice(0, 120), p_prompt_version: c.promptVersion }));
+}
+
+/**
+ * Ask before EVERY call to the model. Holds the most the call can cost against the day's caps, and
+ * gives the `id` to settle afterwards. Refuses when a cap is reached, when the model has no price,
+ * and when the check itself fails: every call costs money.
+ */
+export function holdCall(c: Cost & { conversation: string }): Promise<Held> {
+  return underCaps(c, (a) => supabaseService().rpc("assistant_hold", { ...a, p_conversation: c.conversation }));
 }
 
 /**

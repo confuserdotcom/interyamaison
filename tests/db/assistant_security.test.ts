@@ -4,7 +4,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Ctx } from "@/lib/admin/commands/types";
-import { ROLES, type Role } from "@/lib/admin/permissions/matrix";
+import { ROLES, type Role, can } from "@/lib/admin/permissions/matrix";
 import { sampleOf } from "@/tests/commands/sample";
 import { type TestUser, anon, makeUser, service, signedIn } from "./clients";
 
@@ -15,6 +15,7 @@ vi.mock("@/lib/track/send", () => ({ sendStageUpdate: sent.stage }));
 vi.mock("@/lib/shop/data", () => ({ getProducts: async () => [], getShopSettings: async () => ({ rates: {} }), getPromotions: async () => [] }));
 vi.mock("@/lib/businessFacts", async (orig) => ({ ...(await orig<object>()), getBusiness: async () => ({ name: "Interya", street: null, city: "Oujda" }) }));
 const { TOOLS, commandOf, runTool } = await import("@/lib/admin/assistant/tools");
+const { RECORDS } = await import("@/lib/admin/assistant/records");
 const { runTurn } = await import("@/lib/admin/assistant/loop");
 
 const s = service();
@@ -80,6 +81,35 @@ describe.each(ROLES)("%s and someone else's conversation", (role) => {
 test("a visitor reaches none of it", async () => {
   for (const [table] of TABLES) expect((await anon().from(table).select("*")).error?.code, table).toBe("42501");
   expect((await anon().storage.from("uploads").download(photo)).data).toBeNull();
+});
+
+describe("visits: the right to read them is the same in the assistant and in the database (CON-434)", () => {
+  let client = "", visit = "";
+  beforeAll(async () => {
+    client = ok(await s.from("clients").insert({ name: `CON-434 ${Date.now()}`, phone: `+2126${String(Date.now()).slice(-8)}` }).select("id").single()).id;
+    visit = ok(await s.from("appointments").insert({ kind: "showroom", client_id: client, starts_at: "2026-12-01T10:00:00Z", minutes: 60, address: "12 rue Zerktouni", city: "Oujda" }).select("id").single()).id;
+  });
+  afterAll(async () => {
+    if (visit) await s.from("appointments").delete().eq("id", visit);
+    if (client) await s.from("clients").delete().eq("id", client);
+  });
+
+  test.each(ROLES)("%s", async (role) => {
+    const { user, sb } = people[role];
+    const ctx: Ctx = {
+      staff: { id: user.id, role }, aal: user.totp ? { current: "aal2", next: "aal2" } : { current: "aal1", next: "aal1" }, sb: sb as unknown as Ctx["sb"],
+      refresh: { tag: () => {}, path: () => {} }, after: () => {},
+    };
+    const may = can(role, RECORDS.visit.cap);
+    expect(may).toBe(["owner", "manager", "staff"].includes(role));
+    expect(ok(await sb.from("appointments").select("id").eq("id", visit))).toHaveLength(may ? 1 : 0);
+    for (const [tool, input] of [["get", { kind: "visit", ref: visit }], ["list", { kind: "visit", date: "due", from: "2026-12-01", to: "2026-12-01" }]] as const) {
+      const a = await runTool(tool, input, ctx);
+      expect(a.error, a.text).toBe(!may);
+      if (may) expect(a.text).toContain("CON-434"); else expect(a.refused?.why).toBe("denied");
+      expect(a.text).not.toContain("Zerktouni");
+    }
+  });
 });
 
 describe("a hostile client, and a model that does all it is told", () => {

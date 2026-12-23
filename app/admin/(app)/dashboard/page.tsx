@@ -1,10 +1,11 @@
 import { adminT } from "@/lib/admin/lang-server";
 import { AlertTriangle, Download } from "lucide-react";
 import Link from "next/link";
+import { StaffTable } from "@/components/admin/dashboard/StaffTable";
 import { formatDay } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { PERIODS, type PeriodKind, bucketLabel, periodLabel, previous, rate } from "@/lib/dashboard/period";
-import { CITY_LABEL, CLIENT_LABEL, DIM, type Dashboard, type Dim, SOURCE_LABEL, VISIT_SOURCE, foldMethods, foldSources, days, funnelSteps, hours, label, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
+import { CITY_LABEL, CLIENT_LABEL, DIM, type Dashboard, type Dim, SOURCE_LABEL, VISIT_SOURCE, foldMethods, foldSources, days, funnelSteps, label, margin, methodLabel, siteSteps, valueLabel } from "@/lib/dashboard/report";
 import { figures, readTab } from "@/lib/dashboard/tabs";
 import { formatMAD } from "@/lib/money";
 import { type Unit, qtyLabel } from "@/lib/stock/bom";
@@ -218,23 +219,9 @@ function Speed({ d, t }: { d: Dashboard; t: T }) {
         ) : <p className="meta" data-empty="late">{t("Aucune commande en retard.")}</p>}
       </Panel>
       <Panel id="staff" title={t("Équipe")}>
-        {d.staff.length ? (
-          <div className="table-wrap">
-            <table className="dash-table" data-staff>
-              <thead><tr><th scope="col">{t("Nom")}</th><th scope="col" className="num">{t("Réponses")}</th><th scope="col" className="num">{t("Premières")}</th><th scope="col" className="num">{t("Délai moyen")}</th></tr></thead>
-              <tbody>
-                {d.staff.map((x) => (
-                  <tr key={x.id} data-staff-row={x.id}>
-                    <th scope="row">{x.name}</th>
-                    <td className="num">{x.replies}</td>
-                    <td className="num">{x.first}</td>
-                    <td className="num">{hours(x.reply_h, t)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <p className="meta" data-empty="staff">{t("Personne n'a répondu à une demande sur la période.")}</p>}
+        {d.staff.length
+          ? <StaffTable staff={d.staff} shown={ROWS} t={t} />
+          : <p className="meta" data-empty="staff">{t("Personne n'a répondu à une demande sur la période.")}</p>}
       </Panel>
     </div>
   );
