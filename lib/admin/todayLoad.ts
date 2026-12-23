@@ -196,7 +196,9 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
       at: k.created_at, late: now.getTime() - new Date(k.created_at).getTime() > 7 * 86_400_000, phone: k.orders?.clients?.phone,
       when: t("ouvert le {day}", { day: day1(k.created_at.slice(0, 10)) }), hook: {},
     })),
-    ...(fresh ?? []).map((r): Row => ({
+    // everyone in the team may read a review, but only those who read its order may open the page it
+    // links to: without this an artisan's day was a list of reviews that refused them (CON-324)
+    ...(fresh ?? []).filter((r) => r.orders).map((r): Row => ({
       key: `v-${r.id}`, kind: "review", who: r.clients?.name ?? t("Client"), href: "/admin/reviews",
       what: r.orders?.number ? t("Lire l'avis sur {n}, {stars} sur 5", { n: r.orders.number, stars: r.stars }) : t("Lire l'avis sur une commande, {stars} sur 5", { stars: r.stars }), at: r.created_at, late: false, when: "★".repeat(r.stars),
       hook: { "data-today-review": r.orders?.number ?? "" },

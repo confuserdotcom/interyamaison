@@ -21,10 +21,17 @@ export async function createInvite(email: string, name: string): Promise<{ userI
   return { userId: data.user.id, token: data.properties.hashed_token };
 }
 
-/** the profile that gives a new login its role. False when it failed; the login is then removed, never left without a profile. */
+/**
+ * The profile that gives a new login its role. False when it failed; a new login is then removed,
+ * never left without a profile. Someone invited before who never opened their link (it lasts 24 h)
+ * already has a profile: it takes the new name and role, and their login is never removed (CON-324).
+ */
 export async function createProfile(userId: string, name: string, role: Role): Promise<boolean> {
   await gate();
   const db = supabaseService();
+  const { data: had, error: unread } = await db.from("profiles").select("id").eq("id", userId).maybeSingle();
+  if (unread) return false;
+  if (had) return !(await db.from("profiles").update({ full_name: name, role }).eq("id", userId)).error;
   const { error } = await db.from("profiles").insert({ id: userId, full_name: name, role });
   if (error) await db.auth.admin.deleteUser(userId);
   return !error;

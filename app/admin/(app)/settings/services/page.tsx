@@ -31,7 +31,7 @@ export default async function Services() {
             <li key={s.id} data-service={s.id} data-on={s.on} className="flex flex-col gap-3 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="font-semibold text-[var(--color-text-primary)]">{t(s.label)}</strong>
-                <Badge variant={s.on ? "success" : "neutral"} label={s.on ? t("Activé") : t("Éteint, prévu à l'étape {phase}", { phase: s.phase })} />
+                <Badge variant={s.on ? "success" : "neutral"} label={s.on ? t("Activé") : t("Éteint")} />
               </div>
               {s.id === "email" && s.on && <TestEmail />}
             </li>

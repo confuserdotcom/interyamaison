@@ -25,7 +25,7 @@ export default async function Demo() {
     <FormSection title={t("Données de démo")} data-demo={loaded ? "loaded" : "empty"}>
       {loaded ? (
         <p className="text-sm text-[var(--color-text-secondary)]">
-          {t("La démo est chargée : {clients} clients, {orders} commandes, {materials} matériaux, {suppliers} fournisseurs.", n)}{" "}
+          {t("La démo est chargée. Clients : {clients}, commandes : {orders}, matériaux : {materials}, fournisseurs : {suppliers}.", n)}{" "}
           {t("Tout ce qui touche un client de démo (devis, paiements, livraisons, visites, photos) part avec elle.")}{" "}
           {ends
             ? <strong className="font-semibold text-[var(--color-text-primary)]" data-demo-ends>{t("Elle s'efface toute seule le {at}.", { at: formatDateTime(ends) })}</strong>

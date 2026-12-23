@@ -30,7 +30,7 @@ export function OnlineButton({ id, name, active }: { id: string; name: string; a
     });
   return (
     <button type="button" className={quietLook} disabled={pending} onClick={() => set(!active, false)}
-      aria-label={`${active ? "Masquer" : "Remettre en ligne"} : ${name}`} data-product-online={active ? "hide" : "show"}>
+      aria-label={`${active ? t("Masquer") : t("Remettre en ligne")} : ${name}`} data-product-online={active ? "hide" : "show"}>
       {active ? t("Masquer") : t("Remettre en ligne")}
     </button>
   );

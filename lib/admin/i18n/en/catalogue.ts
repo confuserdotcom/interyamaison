@@ -419,7 +419,7 @@ export const CATALOGUE: Record<string, string> = {
   "Description (français)": "Description (French)",
   "Lue par les lecteurs d’écran et Google.": "Read by screen readers and Google.",
   "Description (anglais)": "Description (English)",
-  "Aucune photo. La fiche reste masquée tant qu’elle n’en a pas.": "No photos. The product stays hidden until it has one.",
+  "Aucune photo. Il en faut au moins une pour enregistrer la fiche.": "No photos. The product needs at least one before it can be saved.",
   "Ou collez l’adresse d’une photo déjà en ligne": "Or paste the address of a photo already online",
   "Ajouter": "Add",
   "Une photo pour chaque aspect": "A photo for every look",
@@ -438,4 +438,6 @@ export const CATALOGUE: Record<string, string> = {
   "Import impossible. Réessayez.": "Import failed. Try again.",
   "Deux zones ont le même code.": "Two zones have the same code.",
   "Le délai maximum d’une zone est plus court que le minimum.": "A zone's longest delivery time is shorter than its shortest.",
+  "Les prix estimés du configurateur 3D se changent dans": "The 3D configurator's estimated prices are changed in",
+  " : un champ clair par tarif, des exemples avant et après, et un historique pour revenir en arrière.": ": one clear field per rate, examples before and after, and a history to go back.",
 };

@@ -49,6 +49,35 @@ describe("privileged functions that hold their own gate", () => {
   });
 });
 
+// CON-324: the link of an invitation lasts 24 h, so the owner invites the same person again.
+describe("createProfile", () => {
+  const db = (had: object | null, failed: object | null = null) => {
+    const done = { insert: vi.fn().mockResolvedValue({ error: failed }), update: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ error: failed }) })), deleteUser: vi.fn() };
+    service.mockReset().mockReturnValue({
+      from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: had, error: null }) }) }), insert: done.insert, update: done.update }),
+      auth: { admin: { deleteUser: done.deleteUser } },
+    });
+    requireCan.mockReset().mockResolvedValue({ id: "owner-1", role: "owner" });
+    return done;
+  };
+
+  it("keeps the login and profile of someone invited again, with the new name and role", async () => {
+    const d = db({ id: "u1" });
+    expect(await createProfile("u1", "Hicham", "artisan")).toBe(true);
+    expect(d.update).toHaveBeenCalledWith({ full_name: "Hicham", role: "artisan" });
+    expect(d.insert).not.toHaveBeenCalled();
+    const e = db({ id: "u1" }, { message: "no" });
+    expect(await createProfile("u1", "Hicham", "artisan")).toBe(false);
+    expect(e.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("removes a new login whose profile could not be made", async () => {
+    const d = db(null, { message: "no" });
+    expect(await createProfile("u1", "Hicham", "artisan")).toBe(false);
+    expect(d.deleteUser).toHaveBeenCalledWith("u1");
+  });
+});
+
 // CON-312: a lost phone. Every authenticator goes, and the history says who removed which.
 describe("resetCode", () => {
   beforeEach(() => {
