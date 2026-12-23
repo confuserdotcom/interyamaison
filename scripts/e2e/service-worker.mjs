@@ -13,8 +13,8 @@
 //   - after the admin signs out in that browser, the worker's caches hold nothing but code and photos.
 // The product's prices are put back through the admin, so the shop cache is refreshed again.
 // With "router-cache" after the size: the same change while the client keeps the product page open and
-// goes on to the cart and the checkout without reloading. That is Next's client cache, not the worker,
-// and it fails today (CON-418): the cart and checkout show the old price while the order is stored at the new one.
+// goes on to the cart and the checkout without reloading. That is Next's client cache, not the worker:
+// the cart and the checkout ask for their prices again when they open (CON-418, also in price-change.mjs).
 //
 // The off switch, as one visitor across two builds (same port, same profile):
 //   NEXT_PUBLIC_SW_ENABLED=1 build + start;  node scripts/e2e/service-worker.mjs http://localhost:3112 plant /tmp/sw-visitor
@@ -97,7 +97,7 @@ if (a === "plant" || a === "gone") {
 
 // ---- the worker on: a second visit, the price guard, the admin sign-out ----
 // "router-cache" as 4th argument: the same price change while the client keeps the product page open and
-// moves on without reloading (Next's client cache, no worker involved). Known to fail until CON-418 is fixed.
+// moves on without reloading (Next's client cache, no worker involved). Fixed by CON-418.
 const routerCache = process.argv[5] === "router-cache";
 const w = Number(a), h = Number(b2), tag = `${w}px${routerCache ? " open tab" : ""}`;
 if (!swOn) { console.log("FAIL /sw.js is the off switch: build with NEXT_PUBLIC_SW_ENABLED=1 (see the header of this script)"); process.exit(1); }
@@ -184,6 +184,11 @@ try {
   }
 
   // the price guard. The client puts the piece in the cart and has seen the catalogue, the cart and the product.
+  // `next start` lets the browser show its last copy of a page once more while it fetches a new one
+  // (stale-while-revalidate); Vercel tells it to ask every time (max-age=0, must-revalidate). Ask every time
+  // here too (CON-418). This is the browser's own cache: the worker still answers, so it is still under test.
+  await c.send("Network.enable");
+  await c.send("Network.setCacheDisabled", { cacheDisabled: true });
   await c.ev("localStorage.removeItem('interya-cart-v1')");
   await c.go(`${base}/fr/produit/${SLUG}`);
   const before = { pdp: await pdpPrice(c) };
@@ -209,6 +214,7 @@ try {
   truth.close();
   check(digits(now.pdp) > digits(before.pdp) && now.card !== before.card, `${tag}: the new price is live (product ${before.pdp} to ${now.pdp}, card ${before.card} to ${now.card})`);
 
+  check(await controlled(c), `${tag}: the worker still controls the page the client comes back to`);
   if (routerCache) {
     // the client, still on the old product page, goes to the cart and the checkout without reloading
     await c.click(`header a[href="/fr/panier"]`);

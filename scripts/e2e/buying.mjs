@@ -52,10 +52,10 @@ try {
 
   // ---- the cart
   await b.go(`${base}/fr/produit/miroir-organique-laiton`);
-  await sleep(500);
-  await b.click(".buy-add");
+  // a press before the page is live adds nothing (a busy runner, CON-281): press until the line is in
+  for (let i = 0; i < 10 && !(await cart()).length; i++) { await b.click(".buy-add"); await b.wait("JSON.parse(localStorage.getItem('interya-cart-v1') ?? '[]').length > 0", 2000); }
   await b.go(`${base}/fr/panier`);
-  await b.wait("!!document.querySelector('.line .qty input')");
+  await b.wait("!!document.querySelector('.line .qty input')", 15000);
   check(/Oujda.*\d+\s?DH/.test(await b.ev("document.querySelector('.cart-sum dl').textContent.replace(/\\s/g,' ')")), `${w}: the cart says what delivery costs`);
   await type(".line .qty input", "3");
   check(JSON.stringify(await cart()) === '[["miroir-organique-laiton",3]]', `${w}: a quantity typed in the cart is kept`);

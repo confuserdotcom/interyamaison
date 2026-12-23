@@ -45,6 +45,7 @@
     "db:reset": "supabase db reset",
     "e2e:assistant-cost": "npm run db:seed-users && node scripts/e2e/assistant-cost.mjs http://localhost:3112 1440 900 && node -e \"setTimeout(()=>{},30000)\" && node scripts/e2e/assistant-cost.mjs http://localhost:3112 390 844",
     "db:types": "supabase gen types typescript --local > lib/db/types.ts",
+    "test:analytics": "node scripts/e2e/analytics-run.mjs",
     "test:db": "vitest run --config vitest.db.config.ts",
     "db:seed-users": "node scripts/db/seed-users.mjs",
     "catalogue:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/catalogue/sheet.mjs check",

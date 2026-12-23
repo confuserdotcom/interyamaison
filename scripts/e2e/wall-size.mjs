@@ -79,13 +79,15 @@ check(await typeIn("Largeur", "15", null), "the width field is in view and takes
 check((await valueOf("Largeur")) === "15", "while typing, the field keeps what is typed (15 on the way to 150)");
 await b.send("Input.insertText", { text: "0" });
 await b.key("Tab");
-await sleep(800);
+// the link follows a moment later, longer on a busy runner (CON-281)
+await b.wait("new URLSearchParams(location.search).get('ww') === '150'", 10000);
 let q = await query();
 check(q.ww === "150", `leaving the field puts the width in the link (ww=${q.ww})`);
 check(+q.w <= 130 && q.q === "1", `the mirror shrinks to fit the narrow wall, one in the row (w=${q.w}, q=${q.q})`);
 check(+(await sliderMax("Largeur")) <= 130, `the width slider now stops at what the wall takes (${await sliderMax("Largeur")})`);
 
 check(await typeIn("Hauteur du mur", "220", "Enter"), "the height field can be typed in");
+await b.wait("new URLSearchParams(location.search).get('wh') === '220'", 10000);
 q = await query();
 check(q.wh === "220", `Enter puts the height in the link (wh=${q.wh})`);
 check(+q.y + +q.h <= 210, `the mirror stays under the ceiling (top at ${+q.y + +q.h} cm)`);

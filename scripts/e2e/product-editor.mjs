@@ -274,7 +274,8 @@ try {
       .map((q) => \`toast \${Math.round(q.top)}–\${Math.round(q.bottom)}, button \${Math.round(r.top)}–\${Math.round(r.bottom)}\`); })()`);
   check(!covered.length, `${tag} the toast leaves the save button free at the end of the page${covered.length ? ` (${covered.join("; ")})` : ""}`);
   await m.click("[data-product-save]");
-  check(await m.wait("!document.querySelector('[data-product-save]')", 10000), `${tag} the removal saves`);
+  // a save goes to the server: on the shared runner it took over 10 s (CON-281)
+  check(await m.wait("!document.querySelector('[data-product-save]')", 30000), `${tag} the removal saves`);
   check(same((await stored()).images, pics), `${tag} the pictures are back as they were`);
 
   // leaving with unsaved changes asks first

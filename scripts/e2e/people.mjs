@@ -45,7 +45,12 @@ async function clickEl(expr, scroll = true) {
     await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:'end'})})()`);
     await sleep(900);
   }
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:null})()`);
+  // the scroll is smooth: on the CI runner, busy drawing the 3D in software, it was still under way after
+  // 0.9 s, the button was not under the pointer yet and every check after "a person can be added" failed
+  // (CON-281). Look again for up to 10 s, as several.mjs does.
+  const look = `(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return hit&&el.contains(hit)?{x,y}:null})()`;
+  let at = await b.ev(look);
+  for (let t = 0; !at && t < 20; t++) { await sleep(500); at = await b.ev(look); }
   if (!at) return false;
   await press(at);
   return true;
@@ -109,19 +114,27 @@ check(await b.ev(`${second}.querySelector('input[name=front]').checked`), "the s
 // through their eyes: the camera leaves the room view, and comes back
 const before = await shot("two-people");
 check(await clickEl(chipIn("fieldset.people", "Voir avec ses yeux")), "the eye view toggle can be clicked");
-await sleep(reduce ? 400 : 1600);
+// until the camera has arrived, however slowly this machine draws (a fixed 1.6 s was too short on CI, CON-281)
+await b.still({ max: 60000 });
 const eyes = await shot("eye-view");
 check(differ(before, eyes) > 12, `the view moves to the person's eyes (picture changes by ${differ(before, eyes).toFixed(1)})`);
 check(await b.ev(`!!${backBtn}`), "the back button shows in the eye view");
 // the sentence for whoever is in front matches what they see: change their height and the view follows
 await b.ev(`${second}.querySelector('input[type=range]').focus()`);
 for (let i = 0; i < 20; i++) await key("ArrowLeft", "ArrowLeft");
-await sleep(reduce ? 400 : 1200);
+await b.still({ max: 60000 });
 const lower = await shot("eye-view-lower");
 check(differ(eyes, lower) > 2, `a shorter person sees from lower down (${differ(eyes, lower).toFixed(1)})`);
 check(await clickEl(backBtn, false), "the back button can be clicked");
-await sleep(reduce ? 400 : 1600);
-const home = await shot("eye-home");
+await b.still({ max: 60000 });
+// a frame takes about 2 s to draw on the runner, so "nothing drawn for half a second" can come mid-flight
+// (run 10: 22.0 from before). Shots until the view is back, for up to 30 s: a camera that never comes
+// back still fails.
+let home = await shot("eye-home");
+for (const t0 = Date.now(); differ(before, home) >= differ(before, eyes) / 3 && Date.now() - t0 < 30000;) {
+  await sleep(1000);
+  home = await shot("eye-home");
+}
 check(differ(before, home) < differ(before, eyes) / 3, `back to the room view (${differ(before, home).toFixed(1)} from before)`);
 check(!(await checked(chipIn("fieldset.people", "Voir avec ses yeux"))), "the eye view toggle is off again");
 

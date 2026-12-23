@@ -46,11 +46,13 @@ check(fl.some((k) => k[0] > 0.05 && k[0] < 0.95), "the sun passes through in-bet
 await sleep(2000); check((await state()).done === "1", "the wall settles finished");
 
 // the button opens the sunburst in the living room, as the configurator shows it
-await b.ev("document.querySelector('.wallfill-copy .btn').click()"); await sleep(4000);
-const cfg = await b.ev(`(()=>{const pick=(n,ids)=>{const r=[...document.querySelectorAll('input[name='+n+']')];return ids[r.findIndex(x=>x.checked)]};
-  return {path:location.pathname,shape:pick('shape',['arch','round','rect','oval','organic','sun']),q:location.search}})()`);
+// waits for the configurator's panel: a fixed 4 s was too short where 3D is drawn in software (CON-281)
+await b.ev("document.querySelector('.wallfill-copy .btn').click()");
+await b.wait("location.pathname.includes('/configurateur') && document.querySelector('input[name=shape]:checked')?.parentElement.textContent.trim() === (location.pathname.startsWith('/en') ? 'Sun' : 'Soleil')", 30000);
+// the shape by its label, not its place in the list: the list grew from 6 shapes to 9
+const cfg = await b.ev(`({ path: location.pathname, shape: document.querySelector('input[name=shape]:checked')?.parentElement.textContent.trim(), q: location.search })`);
 console.log("  configurator:", JSON.stringify({ path: cfg.path, shape: cfg.shape }));
-check(/^\/(fr|en)\/configurateur/.test(cfg.path) && cfg.shape === "sun" && cfg.q.includes("r=living"), "button opens the configurator on the sunburst, living room");
+check(/^\/(fr|en)\/configurateur/.test(cfg.path) && /^(Soleil|Sun)$/.test(cfg.shape ?? "") && cfg.q.includes("s=sun") && cfg.q.includes("r=living"), "button opens the configurator on the sunburst, living room");
 check(b.errors.length === 0, `no console errors${b.errors.length ? ": " + b.errors.join(" | ") : ""}`);
 b.close();
 

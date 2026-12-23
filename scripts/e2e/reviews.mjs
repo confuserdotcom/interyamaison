@@ -8,7 +8,6 @@ import { checker, open, sleep } from "./browser.mjs";
 
 const [base, shots] = process.argv.slice(2);
 const { check, done } = checker();
-const all = (r) => r.count;
 if (shots) mkdirSync(shots, { recursive: true });
 
 for (const [w, h] of [[1440, 900], [390, 844]]) {
@@ -39,7 +38,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         n:g.length, own:bq?.textContent, ownLang:bq?.lang, ownDir:bq?.dir, ownDirection:bq&&getComputedStyle(bq).direction,
         tr:f?.querySelector('.home-quote-tr')?.textContent, by:[...f.querySelectorAll('figcaption > span')].map(e=>e.textContent),
         href:link?.href, target:link?.target, rel:link?.rel,
-        inside:(()=>{const rows=[...s.querySelectorAll('.card-row')];return rows.every(row=>{const r=row.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1})&&rows[0].scrollWidth>rows[0].clientWidth&&all.every(e=>rows.includes(e.parentElement)&&e.offsetHeight>0)})(),
+        inside:(()=>{const rows=[...s.querySelectorAll('.card-row')];return rows.every(row=>{const r=row.getBoundingClientRect();return r.left>=sec.left-1&&r.right<=sec.right+1})&&rows.at(-1).scrollWidth>rows.at(-1).clientWidth&&all.every(e=>rows.includes(e.parentElement)&&e.offsetHeight>0)})(),
         // CON-404: two rows (reviews, then messages), and in each the cards are as tall as each other, so no empty band under short ones
         rows:[...s.querySelectorAll('.card-row')].map(row=>{const hs=[...row.children].filter(e=>!e.matches('.card-row-copy')).map(e=>e.offsetHeight);return {kinds:[...new Set([...row.querySelectorAll(':scope > [data-quote]')].map(e=>e.dataset.quote))], spread:Math.max(...hs)-Math.min(...hs), row:row.offsetHeight, tallest:Math.max(...hs)}}),
         sub:s.querySelector('#messages-h')?.textContent,
@@ -59,35 +58,42 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(r.by[0] === "إيمان" && r.by[1] === (lang === "fr" ? "sur Google" : "on Google") && r.by[2] === "5 / 5", `${at}: the author line reads cleanly (${r.by.join(" | ")})`);
     check(r.inside && !r.overflow, `${at}: the cards are one row that scrolls sideways, the page itself does not`);
     // an endless row (CON-296): it glides on its own, loops, and stops when asked
-    const left = () => b.ev("document.querySelector('.card-row').scrollLeft");
-    const copy = await b.ev(`(()=>{const c=[...document.querySelectorAll('.home-reviews .card-row-copy')];return {n:c.length,hidden:c.every(e=>e.getAttribute('aria-hidden')==='true'&&e.inert),loop:document.querySelector('.home-reviews .card-row').hasAttribute('data-loop')}})()`);
-    check(copy.loop && copy.n === all(r) && copy.hidden, `${at}: a second copy of the cards closes the loop, hidden from screen readers and the keyboard (${copy.n})`);
+    // only a row of more than two cards does (Reviews.tsx): a new database has one written review, which
+    // stands still, so the row watched here is the clients' messages, always five
+    const loops = await b.ev(`[...document.querySelectorAll('.home-reviews .card-row')].map(e=>[[...e.children].filter(c=>!c.matches('.card-row-copy')).length,e.hasAttribute('data-loop')])`);
+    check(loops.every(([n, loop]) => loop === n > 2), `${at}: a row glides only with more than two cards (${JSON.stringify(loops)})`);
+    await b.ev(`(()=>{const w=[...document.querySelectorAll('.home-reviews .card-row-wrap')].at(-1);w.setAttribute('data-e2e-row','')})()`);
+    const left = () => b.ev("document.querySelector('[data-e2e-row] .card-row').scrollLeft");
+    const copy = await b.ev(`(()=>{const c=[...document.querySelectorAll('[data-e2e-row] .card-row-copy')];return {n:c.length,hidden:c.every(e=>e.getAttribute('aria-hidden')==='true'&&e.inert),loop:document.querySelector('[data-e2e-row] .card-row').hasAttribute('data-loop')}})()`);
+    check(copy.loop && copy.n === loops.at(-1)[0] && copy.hidden, `${at}: a second copy of the cards closes the loop, hidden from screen readers and the keyboard (${copy.n})`);
     // the wheel above leaves the page gliding and counts as a visitor's hand: move the mouse away and let it rest
     await b.ev(`new Promise((ok)=>{let y=scrollY,n=0;const t=setInterval(()=>{n=scrollY===y?n+1:0;y=scrollY;if(n>=10){clearInterval(t);ok(true)}},50)})`);
+    // only once the wheel's glide is over: the smooth scroll would take the page back
+    await b.ev("document.querySelector('[data-e2e-row]').scrollIntoView({block:'center',behavior:'instant'})");
     await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
     await sleep(4600);
     const g0 = await left();
     await sleep(1500);
     const g1 = await left();
     check(g1 - g0 > 20, `${at}: the row glides on its own (${Math.round(g1 - g0)} px in 1.5 s)`);
-    await b.click("[data-row-pause]");
+    await b.click("[data-e2e-row] [data-row-pause]");
     await sleep(200);
     const p0 = await left();
     await sleep(1500);
-    check(Math.abs((await left()) - p0) < 1 && (await b.ev("document.querySelector('[data-row-pause]').getAttribute('aria-pressed')")) === "true", `${at}: pause stops it, and says so`);
-    await b.click(".card-row-nav button:last-child");
+    check(Math.abs((await left()) - p0) < 1 && (await b.ev("document.querySelector('[data-e2e-row] [data-row-pause]').getAttribute('aria-pressed')")) === "true", `${at}: pause stops it, and says so`);
+    await b.click("[data-e2e-row] .card-row-nav button:last-child");
     await sleep(900);
     const one = await left();
     check(one - p0 > 100, `${at}: "next" moves the row (${Math.round(one - p0)} px)`);
-    await b.ev("document.querySelector('.card-row').focus()");
+    await b.ev("document.querySelector('[data-e2e-row] .card-row').focus()");
     await b.key("ArrowRight");
     await sleep(600);
     check((await left()) > one, `${at}: the arrow key moves it too`);
     // far past the first copy, it is back at the start: the loop never ends
-    const back = await b.ev(`(async()=>{const el=document.querySelector('.card-row'),c=el.querySelector('[data-loop-copy]'),h=c.offsetLeft-el.firstElementChild.offsetLeft;el.scrollLeft=h+30;await new Promise(r=>setTimeout(r,300));return el.scrollLeft<h})()`);
+    const back = await b.ev(`(async()=>{const el=document.querySelector('[data-e2e-row] .card-row'),c=el.querySelector('[data-loop-copy]'),h=c.offsetLeft-el.firstElementChild.offsetLeft;el.scrollLeft=h+30;await new Promise(r=>setTimeout(r,300));return el.scrollLeft<h})()`);
     check(back, `${at}: past the last card, the first one comes round again`);
-    await b.click("[data-row-pause]");
-    await b.ev("document.querySelector('.card-row').scrollTo({left:0,behavior:'instant'})");
+    await b.click("[data-e2e-row] [data-row-pause]");
+    await b.ev("document.querySelector('[data-e2e-row] .card-row').scrollTo({left:0,behavior:'instant'})");
     await sleep(400);
     check(r.hidden === 0, `${at}: every review is visible once scrolled to (${r.hidden} faded)`);
 
@@ -112,7 +118,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     check(lang === "fr" ? m.firstTr.includes("« Oui, bien reçu") && m.firstTr.includes("Traduit de la darija") : m.firstTr.includes("“Yes, received") && m.firstTr.includes("Translated from Darija"), `${at}: Darija is translated and says so`);
     check(lang === "fr" ? m.frTr === null : m.frTr.includes("Translated from French"), `${at}: the French message is translated only on the English page`);
     check(m.by === (lang === "fr" ? "Une cliente, message partagé sur Instagram" : "A client, message shared on Instagram"), `${at}: no name, says where it was shared (${m.by})`);
-    const chat = await b.ev(`(()=>{const s=document.querySelector('.home-reviews'),i=s.querySelector('.chat-photo img');return {ours:[...s.querySelectorAll('.chat-ours')].filter(e=>!e.closest('.card-row-copy')).length,alt:i?.alt,text:s.innerText}})()`);
+    const chat = await b.ev(`(()=>{const s=document.querySelector('.home-reviews'),i=s.querySelector('.chat-photo img');return {ours:[...s.querySelectorAll('.chat-ours')].filter(e=>!e.closest('.card-row-copy')).length,alt:i?.alt,text:[...s.querySelectorAll('[data-quote="message"]')].map(e=>e.innerText).join(' ')}})()`);
     check(chat.ours === 6 && !!chat.alt, `${at}: Interya's own words and the client's picture are in the conversations (${chat.ours})`);
     check(!/\+?212|\d{3}[ -]?\d{3}/.test(chat.text), `${at}: no phone number from the captures`);
     check(m.lines === "pre-line", `${at}: two messages sent one after the other stay on two lines`);

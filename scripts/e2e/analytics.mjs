@@ -1,8 +1,6 @@
 // Phase 8b: site analytics, switched on against a stand-in PostHog on this machine.
-//   node scripts/e2e/posthog-fake.mjs 3199 &
-//   NEXT_PUBLIC_POSTHOG_KEY=phc_e2e NEXT_PUBLIC_POSTHOG_HOST=http://localhost:3199 \
-//   POSTHOG_API_HOST=http://localhost:3199 POSTHOG_PERSONAL_KEY=phx_e2e POSTHOG_PROJECT_ID=1 (build and start)
-//   node scripts/e2e/analytics.mjs http://localhost:3187 390 844 http://localhost:3199
+//   npm run test:analytics    builds with the test keys, starts everything, runs both sizes (analytics-run.mjs)
+// Not an e2e:* script: it needs a build of its own, with the statistics switched on.
 // A visitor arrives from Instagram, opens the configurator, changes the glass and the size,
 // opens the request form: each step reaches PostHog with no cookie, no stored id, no design
 // in the address, and a private link sends nothing. On a product, "Ajouter" and "Commander" are
@@ -22,8 +20,12 @@ const named = async (name) => (await events()).filter((e) => e.event === name);
 await fetch(`${ph}/events`, { method: "DELETE" });
 
 // ---- a visitor from Instagram
-const v = await open(w, h);
-await v.go(`${base}/fr/configurateur?shape=arch&w=70&utm_source=instagram&utm_campaign=hiver#top`);
+// No 3D: this test is about what is counted, not what is drawn. On the CI runner the 3D is drawn in
+// software, and one key press could take longer than the 1.5 s the page waits before it counts a size,
+// so the size was counted mid-move (CON-241). SLOW=6 slows the processor that much, to check it here.
+const v = await open(w, h, { noWebgl: true });
+if (process.env.SLOW) await v.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOW) });
+await v.go(`${base}/fr/configurateur?s=round&w=70&f=black&utm_source=instagram&utm_campaign=hiver#top`);
 await sleep(1500);
 const views = await named("$pageview");
 check(views.length === 1, `${tag} visit: one page view (${views.length})`);
@@ -31,6 +33,9 @@ const pv = views[0]?.properties ?? {};
 check(pv.landing === true && pv.source === "instagram" && pv.page === "/configurateur", `${tag} visit: a landing from Instagram on the configurator (${JSON.stringify({ l: pv.landing, s: pv.source, p: pv.page })})`);
 check(pv.$current_url === `${base}/fr/configurateur?utm_source=instagram&utm_campaign=hiver`, `${tag} visit: the address keeps the campaign, drops the design (${pv.$current_url})`);
 check(pv.$process_person_profile === false && typeof views[0]?.distinct_id === "string", `${tag} visit: no person profile, a throwaway id`);
+// the link names a shape, a size and a frame: opening it is not choosing them (CON-241)
+const early = (await events()).filter((e) => /^configurator_(shape|finish|option|size)$/.test(e.event));
+check(early.length === 0, `${tag} visit: opening a design's link counts no choice (${JSON.stringify(early.map((e) => [e.event, e.properties.shape ?? e.properties.value ?? e.properties.width]))})`);
 check((await v.ev("document.cookie")) === "", `${tag} visit: no cookie in the browser`);
 check((await v.ev("Object.keys(localStorage).filter((k) => /ph|posthog|distinct/i.test(k)).length")) === 0, `${tag} visit: nothing kept in local storage`);
 
@@ -49,15 +54,23 @@ const focused = await v.ev(`(() => { const r = [...document.querySelectorAll('in
 check(focused, `${tag} configurator: the width slider is there`);
 for (let i = 0; i < 4; i++) { await v.key("ArrowRight"); await sleep(100); }
 check((await named("configurator_size")).length === 0, `${tag} configurator: no size event while the slider moves`);
-await sleep(2200);
+await v.wait(`fetch(${JSON.stringify(ph)} + '/events').then((r) => r.json()).then((l) => l.some((e) => e.event === 'configurator_size'))`, 10000);
+await sleep(2000); // and no second one after it
 const size = await named("configurator_size");
 check(size.length === 1 && typeof size[0].properties.band === "string", `${tag} configurator: one size event once it rests (${JSON.stringify(size.map((e) => e.properties))})`);
+// a finish picked right after a size, before the size has rested: both are counted
+await v.ev(`[...document.querySelectorAll('input[type=range]')].find((e) => /largeur|diamètre/i.test(e.closest('label')?.textContent ?? e.getAttribute('aria-label') ?? '')).focus()`);
+await v.key("ArrowRight");
+await v.ev(`document.querySelector('label.chip:has(input[name="glass"]:not(:checked))').click()`);
+await v.wait(`fetch(${JSON.stringify(ph)} + '/events').then((r) => r.json()).then((l) => l.filter((e) => e.event === 'configurator_size').length > 1)`, 10000);
+{ const [s2, f2] = [(await named("configurator_size")).length, (await named("configurator_finish")).length]; check(s2 === 2 && f2 === 2, `${tag} configurator: a size and a finish chosen right after it are both counted (${s2}, ${f2})`); }
 check(new Set((await events()).map((e) => e.distinct_id)).size === 1, `${tag} configurator: the page keeps one id for its own events`);
 
 // the request fields open from their own button; "Commander cette pièce" orders instead (CON-21)
 const cta = await v.ev(`(() => { const b = [...document.querySelectorAll('button.quote-open')].find((e) => e.offsetParent); if (!b) return null; b.setAttribute('data-e2e-cta', ''); return b.textContent; })()`);
 check(!!cta, `${tag} configurator: the request button is there (${cta})`);
 await v.click("[data-e2e-cta]", { block: "end" });
+check(await v.wait("!!document.querySelector('.studio-request input[name=name]')"), `${tag} configurator: it opens the request form`);
 await sleep(800);
 check((await named("configurator_quote_open")).length === 1, `${tag} configurator: opening the request form is counted`);
 

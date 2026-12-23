@@ -408,10 +408,16 @@ function FieldProbe({ high }: { high: boolean }) {
  * gap since the last frame means the picture is still: a test waits for that instead of sleeping
  * a fixed time, which was slow on a fast machine and too short on a loaded one (CON-108).
  */
-type Drawn = { last: number; set: boolean };
+type Drawn = { last: number; set: boolean; frame: number };
 function DrawnMark({ set }: { set: boolean }) {
-  const mark = () => ((window as unknown as { __studioDrawn?: Drawn }).__studioDrawn ??= { last: 0, set: false });
-  useFrame(() => { mark().last = performance.now(); });
+  const mark = () => ((window as unknown as { __studioDrawn?: Drawn }).__studioDrawn ??= { last: 0, set: false, frame: 0 });
+  useFrame((_, delta) => {
+    const d = mark(), ms = delta * 1000;
+    // how long a frame takes while the view moves (a gap of seconds is the view resting, not drawing):
+    // on a machine that draws in software a change can take longer than "quiet" just to start (CON-281)
+    if (ms < 3000) d.frame = d.frame ? d.frame * 0.8 + ms * 0.2 : ms;
+    d.last = performance.now();
+  });
   useEffect(() => { mark().set = set; }, [set]);
   return null;
 }
