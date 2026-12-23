@@ -60,7 +60,7 @@ Request ─▶ quote ─▶ orders       (/admin/orders) ─▶ production ─�
 - **Supabase:**
   - "Interya" (live) for production
   - "interya-demo" for the owner's demo (out of step with `main`: CON-54)
-- **Scheduled jobs:** GitHub Actions calls `/api/cron` every hour (`.github/workflows/cron.yml`), and Vercel calls it daily as a backup (`vercel.json`).
+- **Scheduled jobs:** GitHub Actions calls `/api/cron` every hour (`.github/workflows/cron.yml`), and Vercel calls it daily as a backup (`vercel.json`). The database can call it every 15 minutes with a one-time ticket (ADR 0038); started by hand, `runbooks/cron.md`.
 - **Monitoring:**
   - Sentry for errors
   - Vercel Analytics and Speed Insights
