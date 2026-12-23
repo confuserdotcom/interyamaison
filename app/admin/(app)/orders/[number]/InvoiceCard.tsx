@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { FileText } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -82,13 +83,15 @@ function IssueForm({ orderId, whole, payables, buyer, pro }: { orderId: string; 
     );
   }
   return (
-    <form key={state.seq} action={act} className="panel stack" data-invoice-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-invoice-form>
       <input type="hidden" name="order" value={orderId} />
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">
         <legend>{t("Ce que la facture couvre")}</legend>
         <ChoiceCards
           name="payment"
+          // one is always picked: an invoice sent with none covered the whole order without saying so
+          value={whole ? "" : payables[0]?.id}
           choices={[
             ...(whole ? [{ value: "", label: t("Toute la commande") }] : []),
             ...payables.map((p) => ({ value: p.id, label: p.label })),
@@ -125,7 +128,7 @@ function CancelInvoice({ id, number }: { id: string; number: string }) {
   const [state, act, busy] = useActionState(cancelInvoice, start);
   if (!open) return <button type="button" className="link-btn link" data-invoice-cancel onClick={() => setOpen(true)}>{t("Annuler par un avoir")}</button>;
   return (
-    <form action={act} className="panel stack-s" data-cancel-form>
+    <form onReset={keepTyped} action={act} className="panel stack-s" data-cancel-form>
       <input type="hidden" name="invoice" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <label className="field">
@@ -155,7 +158,7 @@ function EmailInvoice({ number, kind, email, lang, atelier }: { number: string; 
   if (state.ok) return <span className="meta" role="status">{t(state.ok)}</span>;
   if (!open) return <button type="button" className="btn btn-quiet btn-small" data-invoice-email onClick={() => setOpen(true)}>{t("Envoyer par e-mail")}</button>;
   return (
-    <form action={act} className="panel stack-s" data-email-form>
+    <form onReset={keepTyped} action={act} className="panel stack-s" data-email-form>
       <input type="hidden" name="number" value={number} />
       <input type="hidden" name="seq" value={state.seq} />
       <p className="meta">{t("À {email}, PDF joint.", { email })}</p>

@@ -597,10 +597,11 @@ main:has(.pg-cta) + .site-footer { margin-top: 0; }
 .field-icon, .field-chevron { position: absolute; top: 50%; width: 18px; height: 18px; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .field-icon { inset-inline-start: 16px; }
 .field-chevron { inset-inline-end: 14px; }
-.contact-form .field-box--icon > :is(input, select), .studio-request .field-box--icon > :is(input, select) { padding-inline-start: 46px; }
-.field-box--select > select { appearance: none; -webkit-appearance: none; padding-inline-end: 44px; cursor: pointer; }
 .field-box:focus-within .field-icon { color: var(--ink); }
 .contact-form input:not([type="radio"], [type="checkbox"]), .contact-form select, .contact-form textarea, .studio-request input:not([type="radio"], [type="checkbox"]), .studio-request textarea { width: 100%; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: 400 1rem/1.4 var(--font-text), system-ui, sans-serif; }
+/* after the padding above: these weigh the same, so the last one written wins and keeps the text clear of the icon and the chevron */
+.contact-form .field-box--icon > :is(input, select), .studio-request .field-box--icon > :is(input, select) { padding-inline-start: 46px; }
+.field-box--select > select { appearance: none; -webkit-appearance: none; padding-inline-end: 44px; cursor: pointer; }
 .contact-form textarea { min-height: 140px; resize: vertical; }
 .studio-request textarea { min-height: 96px; resize: vertical; }
 .contact-form input:hover, .contact-form textarea:hover, .contact-form select:hover { border-color: var(--muted); }

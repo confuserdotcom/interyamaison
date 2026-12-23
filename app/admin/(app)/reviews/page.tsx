@@ -65,7 +65,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
         <div>
           <h1>{t("Avis des clients")}</h1>
           <p className="meta" data-review-avg={all.length ? avg.toFixed(1) : ""}>
-            {all.length ? t("{avg} sur 5, {n} avis", { avg: avg.toLocaleString("fr-FR", { maximumFractionDigits: 1 }), n: all.length }) : t("Aucun avis pour l'instant.")}
+            {all.length ? t("{avg} sur 5, {n} avis", { avg: avg.toLocaleString("fr-FR", { maximumFractionDigits: 1 }), n: all.length }) + "." : t("Aucun avis pour l'instant.")}
             {" "}{t("Le client écrit son avis sur sa page de suivi, une fois la commande livrée.")}
           </p>
         </div>

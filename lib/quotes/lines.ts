@@ -14,6 +14,9 @@ export type Line = {
   design?: unknown;
 };
 
+/** the box of a line a refusal is about: the editor outlines that one */
+export type LineField = "label" | "detail" | "qty" | "price" | "discount";
+
 /** a line as the editor sends it: what was typed, untouched */
 export type LineInput = { id?: string; kind?: string; label?: string; detail?: string; qty?: string; price?: string; discount?: string; design?: unknown };
 
@@ -48,7 +51,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * left empty counts as 0: a draft saves itself while it is being written, and
  * sending it names the lines without a price.
  */
-export function parseLines(raw: string, t: T = frT): { lines: Line[] } | { error: string; line?: number } {
+export function parseLines(raw: string, t: T = frT): { lines: Line[] } | { error: string; line?: number; field?: LineField } {
   let input: unknown;
   try {
     input = JSON.parse(raw);
@@ -62,17 +65,17 @@ export function parseLines(raw: string, t: T = frT): { lines: Line[] } | { error
   for (const [i, l] of rows.entries()) {
     const n = i + 1;
     const label = (l.label ?? "").trim();
-    if (!label) return { error: t("Ligne {n} : écrivez ce que c'est.", { n }), line: n };
-    if (label.length > 160) return { error: t("Ligne {n} : le libellé est trop long (160 caractères au plus).", { n }), line: n };
+    if (!label) return { error: t("Ligne {n} : écrivez ce que c'est.", { n }), line: n, field: "label" };
+    if (label.length > 160) return { error: t("Ligne {n} : le libellé est trop long (160 caractères au plus).", { n }), line: n, field: "label" };
     const detail = (l.detail ?? "").trim();
-    if (detail.length > 1000) return { error: t("Ligne {n} : le détail est trop long.", { n }), line: n };
+    if (detail.length > 1000) return { error: t("Ligne {n} : le détail est trop long.", { n }), line: n, field: "detail" };
     const qty = Number((l.qty ?? "1").trim() || "1");
-    if (!Number.isInteger(qty) || qty < 1 || qty > 999) return { error: t("Ligne {n} : la quantité doit être un nombre entier de 1 à 999.", { n }), line: n };
+    if (!Number.isInteger(qty) || qty < 1 || qty > 999) return { error: t("Ligne {n} : la quantité doit être un nombre entier de 1 à 999.", { n }), line: n, field: "qty" };
     const unit = l.price?.trim() ? parseMAD(l.price) : 0;
-    if (unit === null) return { error: t("Ligne {n} : le prix n'est pas un montant (par exemple 2 400 ou 2 400,50).", { n }), line: n };
+    if (unit === null) return { error: t("Ligne {n} : le prix n'est pas un montant (par exemple 2 400 ou 2 400,50).", { n }), line: n, field: "price" };
     const discount = l.discount?.trim() ? parseMAD(l.discount) : 0;
-    if (discount === null) return { error: t("Ligne {n} : la remise n'est pas un montant.", { n }), line: n };
-    if (discount > qty * unit) return { error: t("Ligne {n} : la remise est plus grande que la ligne.", { n }), line: n };
+    if (discount === null) return { error: t("Ligne {n} : la remise n'est pas un montant.", { n }), line: n, field: "discount" };
+    if (discount > qty * unit) return { error: t("Ligne {n} : la remise est plus grande que la ligne.", { n }), line: n, field: "discount" };
     lines.push({
       ...(l.id && UUID.test(l.id) ? { id: l.id } : {}),
       kind: isLineKind(l.kind) ? l.kind : "item",

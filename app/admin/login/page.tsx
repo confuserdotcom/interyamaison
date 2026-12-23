@@ -20,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     : link === "expired" ? t("Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.")
     : null;
   return (
-    <AuthFrame title={t("Connexion à l'admin")} foot={<Link className={authLinkLook} href="/admin/forgot">Mot de passe oublié</Link>}>
+    <AuthFrame title={t("Connexion à l'admin")} foot={<Link className={authLinkLook} href="/admin/forgot">{t("Mot de passe oublié")}</Link>}>
       <div className="flex flex-col gap-4">
         {note && <Alert kind="bad">{note}</Alert>}
         <LoginForm />

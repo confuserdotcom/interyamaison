@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
-import { checker, open, sleep } from "./browser.mjs";
+import { checker, open, sleep, underIcons } from "./browser.mjs";
 import { formState } from "./formState.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
@@ -47,6 +47,8 @@ await b.ev(`${button(cta)}.focus()`);
 await b.key("Enter");
 check(await b.wait("document.activeElement?.name === 'name'", 5000), `${tag} studio: by keyboard, the fields open and focus goes to the name`);
 check((await b.ev("document.querySelector('.studio-request h2').textContent")) === (en ? "Get a price for this design" : "Recevoir un prix pour cette composition"), `${tag} studio: the form speaks of the design, not of a mirror`);
+const hidden = await underIcons(b, ".studio-request");
+check(hidden.length === 0, `${tag} studio: what is typed stays clear of the icons (${hidden.join(", ")})`);
 await b.fill('.studio-request input[name="name"]', `Devis ${w}`);
 await b.fill('.studio-request input[name="phone"]', phone);
 await b.tick('.studio-request input[name="consent"]', { block: "end" });

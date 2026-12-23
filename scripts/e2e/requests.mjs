@@ -2,7 +2,7 @@
 // answers it, with real clicks and typing, against a local build:
 //   npm run db:seed-users && node scripts/e2e/requests.mjs http://localhost:3112 390 844
 import { readFileSync } from "node:fs";
-import { checker, open, sleep } from "./browser.mjs";
+import { checker, open, sleep, underIcons } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
 import { sendButton } from "./record.mjs";
 
@@ -49,6 +49,8 @@ let fromContact, fromStudio;
 {
   const b = await open(w, h);
   await b.go(`${base}/fr/contact?pour=commande`);
+  const hidden = await underIcons(b, ".contact-form");
+  check(hidden.length === 0, `${tag} contact: what is typed stays clear of the icons (${hidden.join(", ")})`);
   // wait past MIN_OPEN_MS (2.5 s) before the real send: a submit inside
   // the first seconds is taken for a robot and silently "succeeds" (CON-51)
   await sleep(3000);

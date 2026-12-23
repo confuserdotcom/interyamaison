@@ -6,6 +6,7 @@ import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Info, Star } from "lucide-react";
 import { FirstRun, PageHeader, primaryLook, useSelection } from "@/components/admin/ui";
 import { ListToolbar, ViewBoard, ViewCards, ViewEmpty, ViewTable, type ViewNav } from "@/components/admin/ui/views";
+import { formatMAD } from "@/lib/money";
 import { formatPhone } from "@/lib/admin/phone";
 import type { SavedTab, TabCounts } from "@/lib/admin/views/tabs";
 import type { ViewQuery } from "@/lib/admin/views/query";
@@ -87,7 +88,8 @@ const T = {
   },
 } as const;
 
-const mad = (n: number, lang: Lang) => (n ? `${new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB").format(n)} MAD` : "—");
+// written as on every other page: "fr-MA" wrote 3.750 MAD, which reads as three dirhams 75
+const mad = (n: number) => (n ? formatMAD(n * 100) : "—");
 
 /** "il y a 12 jours", "3 months ago": how long since the last contact, measured from the server's now */
 function since(iso: string, now: string, lang: Lang): string {
@@ -189,7 +191,7 @@ export function ClientsView({
               <span className="flex flex-col gap-0.5">
                 {c.piece && <span className="truncate">{c.piece}</span>}
                 <span className="flex items-center justify-between gap-2 text-xs">
-                  <span className="tabular-nums">{c.spent ? mad(c.spent, lang) : ""}</span>
+                  <span className="tabular-nums">{c.spent ? mad(c.spent) : ""}</span>
                   <span>{since(c.lastAt, now, lang)}</span>
                 </span>
               </span>
@@ -210,7 +212,7 @@ export function ClientsView({
             footer: (
               <span className="flex items-center justify-between gap-2">
                 {stage(c)}
-                <span className="text-sm tabular-nums">{mad(c.spent, lang)}</span>
+                <span className="text-sm tabular-nums">{mad(c.spent)}</span>
               </span>
             ),
           }))}
@@ -243,7 +245,7 @@ export function ClientsView({
               { key: "city", label: fields[1].label, hideOnPhone: true, cell: (c) => c.city ?? "—" },
               { key: "stage", label: fields[0].label, cell: stage },
               { key: "piece", label: t.piece, hideOnPhone: true, cell: (c) => <span className="line-clamp-1">{c.piece ?? "—"}</span> },
-              { key: "spent", label: t.spent, sort: "spent", numeric: true, hideOnPhone: true, cell: (c) => mad(c.spent, lang) },
+              { key: "spent", label: t.spent, sort: "spent", numeric: true, hideOnPhone: true, cell: (c) => mad(c.spent) },
               { key: "last", label: t.last, sort: "last", numeric: true, hideOnPhone: true, cell: (c) => <span className="whitespace-nowrap">{since(c.lastAt, now, lang)}</span> },
             ]}
           />
