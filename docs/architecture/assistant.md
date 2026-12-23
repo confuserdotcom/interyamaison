@@ -46,3 +46,5 @@ Decided in ADR 0030, built in CON-333 (storage and caps), CON-334 (the route) an
 ## With the real API
 
 `node scripts/assistant/cache-probe.mjs` counts a full tool result for free; with `--pay` it proves the cache with two paid requests (a few cents, the owner's yes first).
+
+Whether it does the work, and what a completed task costs, is measured by the eval: `docs/runbooks/assistant-eval.md`. The site always answers at effort `medium`; only the eval passes another one to `requestFor`.

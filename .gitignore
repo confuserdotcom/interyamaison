@@ -38,5 +38,8 @@ scripts/rooms/__pycache__/
 tmp*
 nul
 
+# paid runs of the assistant's eval hold rows of the database they read (docs/runbooks/assistant-eval.md)
+/evals/assistant/recordings/
+
 # npm run test:coverage
 /coverage/
