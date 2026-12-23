@@ -53,11 +53,11 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
     if (opens) {
       const r = await sb.from("orders").select("number, status, due_on, clients(name, phone)", { count: "exact" })
         .in("status", open).lte("due_on", sunday).order("due_on").order("number").limit(MAX);
-      return { ...r, data: r.data?.map((o) => ({ number: o.number, status: o.status, due_on: o.due_on, client: o.clients?.name, phone: o.clients?.phone })) };
+      return { ...r, data: r.data?.map((o) => ({ number: o.number, status: o.status, due_on: o.due_on, client: o.clients?.name, phone: o.clients?.phone })) ?? null };
     }
     const r = await sb.rpc("workshop_orders", undefined, { count: "exact" }).select("number, status, due_on, client_name")
       .in("status", open).lte("due_on", sunday).order("due_on").order("number").limit(MAX);
-    return { ...r, data: r.data?.map((o) => ({ number: o.number, status: o.status, due_on: o.due_on, client: o.client_name, phone: null })) };
+    return { ...r, data: r.data?.map((o) => ({ number: o.number, status: o.status, due_on: o.due_on, client: o.client_name, phone: null })) ?? null };
   };
   const soon = new Date(now.getTime() + 36 * 3_600_000).toISOString();
   const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
