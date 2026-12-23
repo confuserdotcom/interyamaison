@@ -50,6 +50,8 @@ describe("one turn of the assistant (CON-334)", () => {
     expect(s.sent[1].slice(0, s.sent[0].length)).toEqual(s.sent[0]);
     const results = s.sent[1].at(-1)!.content as Anthropic.ToolResultBlockParam[];
     expect(results.map((r) => r.tool_use_id)).toEqual(["a", "b"]);
+    // the screen gets the input too, to read the same rows again without a call (CON-335)
+    expect(s.events).toContainEqual({ type: "tool", id: "a", name: "list", input: { kind: "order" } });
     expect(s.d.save).toHaveBeenCalledTimes(2);
     expect(s.d.hold).toHaveBeenCalledTimes(2);
   });
