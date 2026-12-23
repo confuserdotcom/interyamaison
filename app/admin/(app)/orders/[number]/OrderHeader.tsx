@@ -111,13 +111,20 @@ export function OrderRecord({ id, version, title, status, badges, next, due, del
     else toast(said);
   });
 
+  // already on the Livraison tab, the link goes nowhere: the tap opens the form there, or goes back to it
+  const planHere = () => {
+    if (delivering) return;
+    document.querySelector<HTMLElement>("[data-delivery-new]")?.click();
+    backToForm("[data-delivery-form]");
+  };
+
   const primary: RecordAction | undefined =
     next?.kind === "payment" ? { label: next.deposit ? t("Encaisser l'acompte") : t("Encaisser le solde"), icon: icon(Banknote), onSelect: () => (open === "pay" ? backToForm("[data-payment-form]") : setOpen("pay")), data: { next: "payment" } }
     : next?.kind === "status" ? {
       label: next.to === "ready" ? t("Marquer prête") : status === "on_hold" ? t("Reprendre la fabrication") : t("Lancer la fabrication"),
       icon: icon(next.to === "ready" ? PackageCheck : Hammer), busy: moving, onSelect: () => move(next.to as OrderStatus), data: { next: "status", to: next.to, "agent-confirm": "" },
     }
-    : next?.kind === "delivery" ? { label: delivering ? t("Voir la livraison") : t("Planifier la livraison"), icon: icon(Truck), href: `${tabHref("livraison")}#livraison`, data: { next: "delivery" } }
+    : next?.kind === "delivery" ? { label: delivering ? t("Voir la livraison") : t("Planifier la livraison"), icon: icon(Truck), href: `${tabHref("livraison")}#livraison`, onSelect: planHere, data: { next: "delivery" } }
     : next?.kind === "review" && review ? { label: t("Demander un avis"), icon: icon(Star), href: review, external: true, onSelect: () => log("Avis demandé sur WhatsApp"), data: { next: "review", "agent-confirm": "" } }
     : undefined;
 

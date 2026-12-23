@@ -29,6 +29,8 @@ export const ORDERS: Record<string, string> = {
   "Prévoir la livraison": "Plan the delivery",
   "En route : le client est prévenu.": "On the way: the client has been told.",
   "Remis au coursier : le client est prévenu.": "Handed to the courier: the client has been told.",
+  "En route, c'est noté. Envoyez son lien de suivi au client.": "On the way, noted. Send the client their tracking link.",
+  "Remis au coursier, c'est noté. Envoyez son lien de suivi au client.": "Handed to the courier, noted. Send the client their tracking link.",
   "Livraison notée.": "Delivery saved.",
   "Livraison annulée.": "Delivery cancelled.",
   ", avec pose": ", with installation",
