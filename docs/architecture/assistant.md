@@ -12,6 +12,7 @@ Decided in ADR 0030, built in CON-333 (storage and caps) and CON-334 (this page)
 | `records.ts` | What can be read: one entry per kind of record, with its capability and its few fields |
 | `text.ts` | Results as short lines, 3,000 characters at most, client text marked as data |
 | `loop.ts` | One turn: hold the cost, call, run tools, save, stop. Everything outside is handed in, so tests pay nothing |
+| `cut.ts` | What a call that never finished can have cost: nothing when it was turned away (429, 529 and the like), its known input plus a high guess of the output when the stream was cut, unknown otherwise, and then the full hold stays (CON-432) |
 | `request.ts` | The request to the model, and its weight for the caps |
 
 ## Rules that are easy to break

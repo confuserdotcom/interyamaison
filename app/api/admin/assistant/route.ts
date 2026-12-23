@@ -1,6 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { after } from "next/server";
 import { z } from "zod";
 import { commandCtx } from "@/lib/admin/commands/ctx";
+import { type CutCall, usageOfCut } from "@/lib/admin/assistant/cut";
 import { type LoopEvent, STOPPED, runTurn } from "@/lib/admin/assistant/loop";
 import { PROMPT_VERSION, situation } from "@/lib/admin/assistant/prompt";
 import { requestFor, weigh } from "@/lib/admin/assistant/request";
@@ -76,6 +78,10 @@ export async function POST(req: Request) {
   const id = conversation;
   const stopped = new AbortController();
   req.signal.addEventListener("abort", () => stopped.abort(), { once: true });
+  // a stopped call is settled once the person is gone: keep the function alive until then
+  let ended = () => {};
+  const end = new Promise<void>((r) => { ended = r; });
+  after(() => end);
   const enc = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(out) {
@@ -86,12 +92,26 @@ export async function POST(req: Request) {
       send({ type: "conversation", id });
       try {
         const turn: Anthropic.MessageParam[] = [{ role: "user", content: [{ type: "text", text }] }, situation({ name: me.name, role: me.role, lang: t.lang, page, now: new Date() })];
+        let spent = (): ReturnType<typeof usageOfCut> => null;
         await runTurn(history, history.length, turn, {
           call: async (messages, onText) => {
-            const s = ai.messages.stream(requestFor(model, messages), { signal: stopped.signal });
+            const start = Date.now();
+            const tries: CutCall["tries"] = [];
+            const s = ai.messages.stream(requestFor(model, messages), {
+              signal: stopped.signal,
+              // runs once for each try, the SDK's own retries included
+              middleware: [async (request, next) => {
+                const n = tries.push(null) - 1;
+                const res = await next(request);
+                tries[n] = res.status;
+                return res;
+              }],
+            });
+            spent = () => usageOfCut({ tries, message: s.currentMessage, latencyMs: Date.now() - start });
             s.on("text", onText);
             return s.finalMessage();
           },
+          spent: () => spent(),
           hold: (messages) => holdCall({ conversation: id, model, promptTokens: weigh(messages), maxTokens: requestFor(model, messages).max_tokens }),
           settle: (call, c) => settleCall(call, { model, ...c }),
           save: (after, messages) => appendMessages(id, after, messages),
@@ -104,6 +124,7 @@ export async function POST(req: Request) {
         send({ type: "stop", reason: "failed", message: t(STOPPED.failed) });
       }
       try { out.close(); } catch { /* the person left */ }
+      ended();
     },
     cancel() { stopped.abort(); },
   });

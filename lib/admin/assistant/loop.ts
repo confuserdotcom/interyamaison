@@ -59,6 +59,8 @@ type Held = { ok: true; id: string } | { ok: false; refused: "person" | "company
 export type LoopDeps = {
   /** one call to the model with the whole conversation; `onText` gets the words as they come */
   call: (messages: Anthropic.MessageParam[], onText: (s: string) => void) => Promise<Answer>;
+  /** what the call that just threw can have used at most; null when nobody can say (cut.ts) */
+  spent: () => Usage | null;
   hold: (messages: Anthropic.MessageParam[]) => Promise<Held>;
   settle: (id: string, c: { usage: Usage; tools: string[]; latencyMs: number; stopReason: string | null }) => Promise<void>;
   save: (after: number, messages: Anthropic.MessageParam[]) => Promise<Saved>;
@@ -107,7 +109,9 @@ export async function runTurn(history: Anthropic.MessageParam[], last: number, t
     try {
       r = await d.call(messages, (text) => { said = true; d.emit({ type: "text", text }); });
     } catch (e) {
-      // what the call used is unknown, so its estimate stays held: the caps never undercount
+      // when what it used is unknown its estimate stays held: the caps never undercount
+      const usage = d.spent();
+      if (usage) await d.settle(held.id, { usage, tools: [], latencyMs: Date.now() - start, stopReason: usage.output_tokens ? "cut" : "turned_away" });
       if (d.signal?.aborted) return;
       console.error("[admin assistant] call failed:", (e as { status?: number })?.status ?? "", e instanceof Error ? e.message : e);
       if (said) d.emit({ type: "drop" });
