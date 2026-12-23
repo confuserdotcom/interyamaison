@@ -123,7 +123,8 @@ await m.click("[data-material-save]");
 check(await m.wait(`(document.querySelector('[data-material-form] .alert')?.innerText ?? '').includes('a déjà ce type et cette variante')`, 10000), `${tag} new material: a duplicate match is refused in words`);
 
 await m.go(`${base}/admin`);
-check(await m.ev(`[...document.querySelectorAll('[data-low-item]')].some((e) => e.innerText.includes('Verre clair 4 mm ${run}'))`), `${tag} home: the glass is listed under "Stock bas"`);
+// stock ranks last, so on a full day its row is folded away: textContent reads it there, innerText does not
+check(await m.ev(`[...document.querySelectorAll('[data-low-item]')].some((e) => e.textContent.includes('Verre clair 4 mm ${run}'))`), `${tag} home: the glass is listed under "Stock bas"`);
 
 // the manager's stock list: the low glass heads it with its Order button; the "Sous le minimum" filter (through its old address) and the search find it
 await m.go(`${base}/admin/stock`);
