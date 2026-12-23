@@ -2,7 +2,7 @@
 import { BottomSheet } from "@astryxdesign/core/BottomSheet";
 import { Drawer } from "@astryxdesign/core/Drawer";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
-import { ArrowLeft, ArrowUp, Camera, History, ImagePlus, LoaderCircle, Plus, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Camera, CircleHelp, History, ImagePlus, LoaderCircle, Plus, Square, X } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/app/admin/Providers";
@@ -84,6 +84,7 @@ export default function Panel({ open, role, onClose }: { open: boolean; role: Ro
       <header className="flex shrink-0 items-center gap-1 border-b border-[var(--color-border)] py-2 ps-4 pe-2">
         {past && <button type="button" className={cn(icon, "-ms-2")} aria-label={t("Retour à la conversation")} onClick={() => setPast(false)} data-assistant-back><ArrowLeft aria-hidden="true" size={18} strokeWidth={1.75} /></button>}
         <h2 className="min-w-0 flex-1 truncate text-[1.0625rem] font-semibold">{past ? t("Conversations passées") : t("Assistant")}</h2>
+        {!past && <Link href="/admin/aide/assistant" onClick={go} className={icon} aria-label={t("Aide sur l'assistant")} title={t("Aide sur l'assistant")} data-assistant-help><CircleHelp aria-hidden="true" size={18} strokeWidth={1.75} /></Link>}
         {!past && <button type="button" className={icon} aria-label={t("Conversations passées")} title={t("Conversations passées")} onClick={() => setPast(true)} data-assistant-past><History aria-hidden="true" size={18} strokeWidth={1.75} /></button>}
         <button type="button" className={icon} aria-label={t("Nouvelle conversation")} title={t("Nouvelle conversation")} onClick={fresh} data-assistant-new><Plus aria-hidden="true" size={18} strokeWidth={1.75} /></button>
         <button type="button" className={icon} aria-label={t("Fermer")} title={t("Fermer")} onClick={onClose} data-assistant-close><X aria-hidden="true" size={18} strokeWidth={1.75} /></button>

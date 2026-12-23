@@ -1,4 +1,5 @@
 import type { Cap } from "@/lib/admin/permissions/matrix";
+import { ASSISTANT_GUIDE } from "./assistantGuide";
 
 /**
  * The admin's help (CON-310): short articles in French and English, each a few numbered steps with
@@ -26,6 +27,9 @@ export const TOPICS: { id: Topic; title: T; line: T }[] = [
 /** one step; `href` adds an "Ouvrir" link to the page where it is done */
 export type HelpStep = T & { href?: string };
 
+/** a titled list under the steps, for what is not a step: what a tool can do, what it never does */
+export type HelpSection = { id: string; title: T; lines: HelpStep[] };
+
 export type HelpArticle = {
   /** its address: /admin/aide/<id>; never rename one, links point at it */
   id: string;
@@ -34,6 +38,7 @@ export type HelpArticle = {
   /** one sentence: what it is for */
   summary: T;
   steps: HelpStep[];
+  sections?: HelpSection[];
   /** "Bon à savoir": what people get wrong, or what happens by itself */
   tips?: T[];
   /** the admin pages where it is offered first (a page and the records under it) */
@@ -432,6 +437,7 @@ export const ARTICLES: HelpArticle[] = [
     cap: "automations",
     words: "assistant coût cost dépense spending budget limite limit plafond cap dollar ia ai",
   },
+  ASSISTANT_GUIDE,
   {
     id: "mot-de-passe",
     topic: "team",
