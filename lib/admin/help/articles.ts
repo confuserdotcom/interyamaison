@@ -100,7 +100,7 @@ export const ARTICLES: HelpArticle[] = [
       { fr: "Le devis s'enregistre tout seul («Brouillon enregistré»). Envoyez-le avec «Envoyer sur WhatsApp» ou «Envoyer par e-mail» : le client reçoit son lien et le PDF.", en: "The quote saves by itself (“Draft saved”). Send it with “Send on WhatsApp” or “Send by e-mail”: the client gets their link and the PDF." },
     ],
     tips: [
-      { fr: "Pour un miroir sur mesure, prenez rendez-vous pour les mesures avant le devis : «Nouveau rendez-vous» dans l'«Agenda».", en: "For a made-to-measure mirror, book a visit to measure before the quote: “New appointment” in the “Calendar”." },
+      { fr: "Pour un miroir sur mesure, prenez rendez-vous pour les mesures avant le devis : «Ajouter un rendez-vous» dans l'«Agenda».", en: "For a made-to-measure mirror, book a visit to measure before the quote: “Add an appointment” in the “Calendar”." },
     ],
     pages: ["/admin/requests", "/admin/demandes"],
     cap: "sales.read",
@@ -150,7 +150,7 @@ export const ARTICLES: HelpArticle[] = [
     title: { fr: "Prendre rendez-vous chez le client ou au showroom", en: "Book a visit at the client's or the showroom" },
     summary: { fr: "Prendre les mesures avant le devis, ou recevoir un client au showroom.", en: "Measure before the quote, or welcome a client at the showroom." },
     steps: [
-      { fr: "Dans l'«Agenda», «Nouveau rendez-vous». Cherchez le client par son nom ou son téléphone.", en: "In the “Calendar”, “New appointment”. Find the client by name or phone.", href: "/admin/calendar" },
+      { fr: "Dans l'«Agenda», «Ajouter un rendez-vous». Cherchez le client par son nom ou son téléphone.", en: "In the “Calendar”, “Add an appointment”. Find the client by name or phone.", href: "/admin/calendar" },
       { fr: "Pour une demande, choisissez une prise de mesures chez le client ou une visite au showroom ; sans demande, une visite au showroom. Puis le jour et l'heure.", en: "For a request, choose a measuring visit at the client's or a showroom visit; with no request, a showroom visit. Then the day and time." },
       { fr: "«Confirmer sur WhatsApp» envoie le rendez-vous au client.", en: "“Confirm on WhatsApp” sends the appointment to the client." },
       { fr: "Après la visite, «Compléter les mesures», puis «Faire un devis» depuis la demande : le devis part de ces mesures.", en: "After the visit, “Complete the measurements”, then “Make a quote” from the request: the quote starts from those measurements." },
@@ -206,7 +206,7 @@ export const ARTICLES: HelpArticle[] = [
     summary: { fr: "Le stock suit les commandes tout seul ; vous recevez, comptez et commandez.", en: "Stock follows the orders by itself; you receive, count and reorder." },
     steps: [
       { fr: "Une commande réserve ses matériaux, la découpe les utilise, une annulation les rend. La page «Matériaux» montre le libre et le «Réservé par des commandes».", en: "An order reserves its materials, cutting uses them, a cancellation gives them back. The “Materials” page shows what is free and what is “Reserved by orders”.", href: "/admin/stock" },
-      { fr: "Un matériau «Sous le minimum» est signalé sur « Aujourd'hui ». Préparez un «Nouveau bon de commande» chez son fournisseur.", en: "A material “Below the minimum” is flagged on “Today”. Prepare a “New purchase order” with its supplier.", href: "/admin/stock/commandes" },
+      { fr: "Un matériau «Sous le minimum» est signalé sur « Aujourd'hui ». Préparez un «Nouveau bon» chez son fournisseur.", en: "A material “Below the minimum” is flagged on “Today”. Prepare a “New purchase order” with its supplier.", href: "/admin/stock/commandes" },
       { fr: "Quand la marchandise arrive, «Recevoir» : le stock monte d'autant. Ce qui manque reste attendu.", en: "When the goods arrive, “Receive”: stock goes up by that much. What is missing stays expected." },
       { fr: "Une fois par mois, «Compter» ce qu'il y a vraiment sur les étagères, puis «Enregistrer l'inventaire».", en: "Once a month, “Count” what is really on the shelves, then “Save the count”." },
     ],

@@ -115,9 +115,15 @@ describe("finding an article", () => {
   it("hides from search what the role may not do", () => {
     expect(searchHelp("inviter", "fr", "staff").map((a) => a.id)).not.toContain("inviter");
   });
+  it("gives no link to a page the role would be refused (CON-324)", () => {
+    const links = (role: Parameters<typeof articlesFor>[0], id: string) => articleById(id, role)!.steps.flatMap((s) => s.href ?? []);
+    expect(links("owner", "fabriquer")).toEqual(["/admin/orders", "/admin/production"]);
+    expect(links("artisan", "fabriquer")).toEqual(["/admin/production"]);
+    expect(links("artisan", "stock")).toEqual(["/admin/stock", "/admin/stock/commandes"]);
+  });
   it("finds an article by its id", () => {
-    expect(articleById("sav")?.topic).toBe("after");
-    expect(articleById("nope")).toBeUndefined();
+    expect(articleById("sav", "owner")?.topic).toBe("after");
+    expect(articleById("nope", "owner")).toBeUndefined();
   });
 });
 

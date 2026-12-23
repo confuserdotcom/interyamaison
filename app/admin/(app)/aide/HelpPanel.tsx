@@ -34,7 +34,7 @@ export default function HelpPanel({ open, at, role, onClose }: { open: boolean; 
   const [asked, setAsked] = useState(at);
   if (asked !== at) { setAsked(at); setId(at.id); setQ(""); }
 
-  const article = id ? articleById(id) : undefined;
+  const article = useMemo(() => (id ? articleById(id, role) : undefined), [id, role]);
   const here = useMemo(() => forPage(path, role), [path, role]);
   const found = useMemo(() => searchHelp(q, lang, role), [q, lang, role]);
   const mine = useMemo(() => new Set(articlesFor(role).map((a) => a.id)), [role]);

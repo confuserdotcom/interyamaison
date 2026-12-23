@@ -39,6 +39,11 @@ describe("the first-visit tips", () => {
     expect(hintFor("/admin/quotes/DV-2026-0001", "owner", [], { phone: false })).toBeNull();
     expect(hintFor("/admin/produits", "staff", [], { phone: false })).toBeNull();
     expect(hintFor("/admin/requests", "owner", [], { phone: true })).toBeNull();
+    // the artisan has neither button these two tips name (CON-324)
+    for (const p of ["/admin/production", "/admin/calendar"]) {
+      expect(hintFor(p, "staff", [], { phone: true }), p).not.toBeNull();
+      expect(hintFor(p, "artisan", [], { phone: true }), p).toBeNull();
+    }
     expect(hintFor("/admin/requests", "owner", [], { phone: false })?.id).toBe("boite");
   });
   it("each points at a real help article, on a page of its own", () => {
