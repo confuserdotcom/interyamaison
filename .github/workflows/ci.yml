@@ -178,6 +178,8 @@ jobs:
           # the owner resets a lost phone's 6-digit code, on a throwaway login of its own (CON-312)
           npm run e2e:code-reset
           npm run e2e:shop
+          # a tap on "add to my order" before the page is ready is carried out once it is (CON-429)
+          npm run e2e:early-tap
           # the gallery shows the chosen look and keeps the picture the client is on (ADR 0013, CON-230)
           npm run e2e:pictures
           # field errors, the card step, the phone's bottom bar and a returning client (CON-225)
