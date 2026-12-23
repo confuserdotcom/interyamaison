@@ -67,7 +67,9 @@ const config: NextConfig = {
         headers: [
           { key: "Cache-Control", value: "no-store" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "Referrer-Policy", value: "no-referrer" },
+          // not no-referrer: a form sent before the scripts load would then say "Origin: null", and Next
+          // refuses it as forged, a 500 on an early tap. Other sites still get nothing (CON-324)
+          { key: "Referrer-Policy", value: "same-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },

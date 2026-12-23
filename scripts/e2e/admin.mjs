@@ -166,10 +166,12 @@ check(link !== first, `${tag}: with a new link`);
   await n.fill('input[name="again"]', newcomer.password);
   await n.click("[data-password]");
   check(await n.wait("location.pathname === '/admin'"), `${tag}: the newcomer is in after choosing a password`);
+  // scripts off: the tap of someone faster than the page, sent by the browser itself
   const used = await open(w, h);
+  await used.send("Emulation.setScriptExecutionDisabled", { value: true });
   await used.go(link);
   await used.click("[data-open-link]");
-  check(await used.wait("location.pathname === '/admin/login' && location.search === '?link=expired'"), `${tag}: an invite link works once`);
+  check(await used.wait("location.pathname === '/admin/login' && location.search === '?link=expired'"), `${tag}: an invite link works once, and its button works before the scripts load`);
   used.close();
 
   await b.go(`${base}/admin/settings/users`);
