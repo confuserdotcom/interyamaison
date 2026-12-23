@@ -16,10 +16,11 @@ const Ctx = createContext<RowSelect | null>(null);
 /**
  * Ticking orders and moving them on together (CON-92). Only those with a next stage get a box.
  * The header box can tick more than the server takes at once (MOVE_MAX): the bar then says so
- * and waits, rather than send a move that would be refused. Moving more than one asks first, because each client gets an e-mail that cannot be taken
- * back; for the same reason the toast has no Annuler.
+ * and waits, rather than send a move that would be refused. Moving more than one asks first, because a message cannot be taken
+ * back; for the same reason the toast has no Annuler. `tells` says whether messages go out at all:
+ * without a sender nobody hears of the move, and with one only the clients who can be reached do (CON-437).
  */
-export function BoardBulk({ cards, children }: { cards: MovableCard[]; children: ReactNode }) {
+export function BoardBulk({ cards, tells, children }: { cards: MovableCard[]; tells: boolean; children: ReactNode }) {
   const t = useT();
   const order = useMemo(() => cards.map((c) => c.id), [cards]);
   const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -39,7 +40,7 @@ export function BoardBulk({ cards, children }: { cards: MovableCard[]; children:
         const picked = ids.map((id) => byId.get(id)!).filter(Boolean);
         const r = await advanceOrders(picked.map(({ id, version, from, due }) => ({ id, version, from, due })));
         if ("error" in r) toast.error(t(r.error));
-        else if (!r.failed.length) toast(t.n(r.moved, "{n} commande avancée. Le client est prévenu par e-mail.", "{n} commandes avancées. Les clients sont prévenus par e-mail."));
+        else if (!r.failed.length) toast(`${t.n(r.moved, "{n} commande avancée", "{n} commandes avancées")}. ${tells ? t("Les clients joignables par e-mail ou WhatsApp sont prévenus.") : t("Aucun message n'est parti : prévenez les clients vous-même.")}`);
         else {
           const first = byId.get(r.failed[0].id);
           toast.warning(`${t.n(r.moved, "{n} commande avancée", "{n} commandes avancées")}, ${t.n(r.failed.length, "{n} refusée", "{n} refusées")}. ${first?.number ?? ""} : ${t(r.failed[0].error)}`);
@@ -65,7 +66,9 @@ export function BoardBulk({ cards, children }: { cards: MovableCard[]; children:
         onOpenChange={setAsking}
         title={t.n(count, "Avancer {n} commande ?", "Avancer {n} commandes ?")}
 
-        description={t("Chaque commande passe à la colonne suivante, et chaque client reçoit un e-mail. Cela ne peut pas être annulé d'ici.")}
+        description={tells
+          ? t("Chaque commande passe à la colonne suivante, et les clients joignables par e-mail ou WhatsApp sont prévenus. Cela ne peut pas être annulé d'ici.")
+          : t("Chaque commande passe à la colonne suivante. Aucun message ne part, ni e-mail ni WhatsApp : prévenez les clients vous-même.")}
         confirmLabel={t("Avancer")}
         onConfirm={run}
       />

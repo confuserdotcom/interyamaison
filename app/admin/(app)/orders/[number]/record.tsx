@@ -164,6 +164,8 @@ export async function OrderRecordPage({ number, asked, missing }: { number: stri
 
   const next = nextStep({ status, left, held, depositLeft, due: o.due_on, today, reviewAsk: !!reviewAsk && !reviewAsked });
   const stage = orderStage({ status, left, held, depositLeft, due: o.due_on, today, reviewAsk: false });
+  // delivered with money still out: the last step is where it stands, not yet "Payée" (CON-437)
+  const unpaidEnd = stage.step === "paid" && !stage.finished;
   const tab = pickTab(asked, next);
   const manager = can(me.role, "pricing.override");
 
@@ -198,7 +200,7 @@ export async function OrderRecordPage({ number, asked, missing }: { number: stri
                 <span>{t("Annulée le {date}", { date: formatDateTime(o.cancelled_at!) })} : {o.cancel_reason}{o.deposit_outcome ? `. ${t("Argent déjà payé : {what}.", { what: t(DEPOSIT_OUTCOME[o.deposit_outcome as DepositOutcome]).toLowerCase() })}` : "."}</span>
               </p>
             ) : (
-              <StatusStepper steps={ORDER_STAGES.map((s) => ({ ...s, label: t(s.label) }))} current={stage.step!} finished={stage.finished} late={stage.late} />
+              <StatusStepper steps={ORDER_STAGES.map((s) => ({ ...s, label: s.key === "paid" && unpaidEnd ? t("Paiement attendu") : t(s.label) }))} current={stage.step!} finished={stage.finished} late={stage.late} />
             )}
           </>
         }

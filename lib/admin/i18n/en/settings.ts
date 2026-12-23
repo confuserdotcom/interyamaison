@@ -19,6 +19,7 @@ export const SETTINGS: Record<string, string> = {
   "Consignes": "Instructions",
   "Ce que l'IA reçoit comme règles. Modifiez-les librement : le texte d'origine reste disponible.": "The rules the AI receives. Change them freely: the original text stays available.",
   "Texte d'origine": "Original text",
+  "Modifié": "Changed",
   "Réglage inconnu.": "Unknown setting.",
   "Choisissez entre {min} et {max} {unit}.": "Choose between {min} and {max} {unit}.",
   "L'enregistrement a échoué.": "Saving failed.",

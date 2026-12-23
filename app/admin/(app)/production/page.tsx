@@ -6,6 +6,8 @@ import { countTabs, savedTabs } from "@/lib/admin/views/tabs";
 import { parseView } from "@/lib/admin/views/query";
 import { can } from "@/lib/admin/permissions/matrix";
 import { requireCan } from "@/lib/auth/session";
+import { emailSender } from "@/lib/integrations/email";
+import { whatsappSender } from "@/lib/integrations/whatsapp";
 import {
   type BoardRow, type Kind, type PieceLine, STAGES, groupWork, kindOf, legacyProductionQuery, productionView, selectWork, stageOf, toWork, workTotals,
 } from "@/lib/production/view";
@@ -65,7 +67,7 @@ export default async function Production({ searchParams }: { searchParams: Promi
   return (
     <>
       <TableKeys />
-      <BoardBulk cards={move ? movable : []}>
+      <BoardBulk cards={move ? movable : []} tells={!!(emailSender() ?? whatsappSender())}>
         <ProductionView
           move={move}
           open={open}
