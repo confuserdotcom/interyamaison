@@ -10,6 +10,7 @@ import { Building2, CalendarClock, Hash, Store, Wallet } from "lucide-react";
 import { Consent, ContactFields, FieldBox, SentHeading, readContact } from "./request/RequestFields";
 import { FilesField, useFiles } from "./request/Files";
 import { useRequest } from "./request/useRequest";
+import { useEarlyTaps } from "./useEarlyTaps";
 
 /**
  * The professional project form: who, what kind of place, how many pieces,
@@ -21,6 +22,7 @@ export function ProForm({ email, lang, whatsapp = null, business = "" }: { email
   const r = requestCopy[lang], c = proCopy[lang];
   const form = useRef<HTMLFormElement>(null);
   const { state, send, reset, bad } = useRequest(form);
+  useEarlyTaps(form);
   const att = useFiles(lang);
   const businessId = useId();
 
@@ -62,7 +64,7 @@ export function ProForm({ email, lang, whatsapp = null, business = "" }: { email
   const busy = state.phase === "sending" || state.phase === "uploading";
   const optional = <em className="field-optional"> ({r.optional})</em>;
   return (
-    <form ref={form} className="contact-form pro-form" onSubmit={submit} noValidate data-pro-form>
+    <form ref={form} data-early="" className="contact-form pro-form" onSubmit={submit} noValidate data-pro-form>
       <ContactFields c={r} bad={bad} />
       <div className="field-row">
         <label>

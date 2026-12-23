@@ -115,7 +115,7 @@ These have no command, so there is no tool to misuse. The list of screen-only ac
 - **One task, one conversation.** A new task starts a new thread.
 - **History is only added to.** Claude Opus 5.6 and Sonnet 5.6 answer 400 when earlier messages were edited, because their thinking blocks are tied to the conversation. Blocks are stored and sent back unchanged. This is also why `assistant_messages` allows no update and no delete (CON-333).
 - **Capped per person and per day, and for the company per day** (CON-333), checked before every call. A refused call says so.
-  The caps are in dollars, not in number of calls: one long call can cost as much as a hundred short ones. Each call first holds the most it can cost (`holdCall`), then is settled at what it did cost (`settleCall`), so two tabs cannot spend the same budget and a call that dies halfway still counts. Standard caps: $2 a day per person, $5 for the company, changed with `ASSISTANT_USD_DAY_PERSON` and `ASSISTANT_USD_DAY_COMPANY` (`0` stops every call). The day is Oujda's.
+  The caps are in dollars, not in number of calls: one long call can cost as much as a hundred short ones. Each call first holds the most it can cost (`holdCall`), then is settled at what it did cost (`settleCall`), so two tabs cannot spend the same budget and a call that dies halfway still counts. Standard caps: $2 a day per person, $5 for the company. The owner changes them in Réglages, Assistant (`assistant_settings`, CON-341), without a deployment; `0` stops every call, and caps that cannot be read refuse the call. The day is Oujda's.
 
 ### Model and effort
 

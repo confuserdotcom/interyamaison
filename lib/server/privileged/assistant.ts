@@ -2,6 +2,7 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { fr } from "@/lib/admin/i18n/core";
 import { callCost, maxCost, type Usage } from "@/lib/ai/cost";
+import { CENT } from "@/lib/assistant/figures";
 import { gate } from "@/lib/auth/access";
 import { getAssurance, getStaff } from "@/lib/auth/session";
 import type { Json } from "@/lib/db/types";
@@ -52,14 +53,11 @@ export async function appendMessages(
   return { error: "failed" };
 }
 
-/** dollars a day when the environment sets nothing, or something that is not an amount */
-const CAPS = { person: 2, company: 5 } as const;
-
-/** the day's caps in microusd: ASSISTANT_USD_DAY_PERSON and ASSISTANT_USD_DAY_COMPANY, "0" to stop all calls */
-export function dayCaps(env: Record<string, string | undefined> = process.env): { person: number; company: number } {
-  const usd = (raw: string | undefined, standard: number) =>
-    Math.floor((raw && /^\d{1,4}(\.\d{1,2})?$/.test(raw.trim()) ? Number(raw) : standard) * 1_000_000);
-  return { person: usd(env.ASSISTANT_USD_DAY_PERSON, CAPS.person), company: usd(env.ASSISTANT_USD_DAY_COMPANY, CAPS.company) };
+/** the day's caps in microusd, as the owner set them in Réglages, Assistant (CON-341); 0 stops every call */
+async function dayCaps(): Promise<{ person: number; company: number }> {
+  const { data, error } = await supabaseService().from("assistant_settings").select("person_day_cents, company_day_cents").eq("id", 1).single();
+  if (error) throw new Error(error.message);
+  return { person: data.person_day_cents * CENT, company: data.company_day_cents * CENT };
 }
 
 export type Refused = "person" | "company" | "unavailable";
@@ -87,8 +85,8 @@ export async function holdCall(
     console.error(`[admin assistant] no price for ${c.model} in lib/ai/cost.ts, refusing`);
     return no("unavailable");
   }
-  const caps = dayCaps();
   try {
+    const caps = await dayCaps();
     const { data, error } = await supabaseService().rpc("assistant_hold", {
       p_person: id, p_conversation: c.conversation, p_model: c.model, p_max_cost: cost,
       p_person_cap: caps.person, p_company_cap: caps.company,
