@@ -1,10 +1,11 @@
 "use client";
 import { Heart } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { capture } from "@/lib/analytics/send";
 import { favWords } from "@/lib/shop/copy/fav";
 import type { Locale } from "@/lib/site";
-import { toggle, useFavs } from "./favStore";
+import { isFav, toggle, useFavs } from "./favStore";
 
 /**
  * The heart that keeps a piece in « Mes favoris » (CON-389). A button beside the card's link, never
@@ -17,10 +18,14 @@ export function FavHeart({ slug, name, lang, big = false }: { slug: string; name
   const t = favWords[lang];
   const on = useFavs().some((f) => f.slug === slug);
   const [said, setSaid] = useState("");
+  const ref = useRef<HTMLButtonElement>(null);
+  // before React is ready every heart is drawn empty, so an early tap means "keep it": never take out a piece already kept.
+  // Named, because the catalogue draws its cards anew once it has read the address (CatalogueBody)
+  useEarlyTaps(ref, () => isFav(slug));
   return (
     <>
       <button
-        type="button" className={big ? "fav-heart fav-heart--big" : "fav-heart"} aria-pressed={on} aria-label={big ? undefined : on ? t.remove(name) : t.add(name)} data-fav={slug}
+        ref={ref} data-early={`fav-${slug}`} type="button" className={big ? "fav-heart fav-heart--big" : "fav-heart"} aria-pressed={on} aria-label={big ? undefined : on ? t.remove(name) : t.add(name)} data-fav={slug}
         onClick={() => {
           const now = toggle({ slug, name });
           setSaid(now ? t.added(name) : t.removed(name));

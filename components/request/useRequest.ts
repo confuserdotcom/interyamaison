@@ -3,6 +3,7 @@ import { track } from "@vercel/analytics";
 import { capture } from "@/lib/analytics/send";
 import { useEffect, useRef, useState } from "react";
 import { sendRequest } from "@/app/actions/request";
+import { tappedEarly } from "@/lib/earlyTaps";
 import type { RequestInput } from "@/lib/requests/parse";
 
 export type RequestState =
@@ -21,7 +22,9 @@ const ORDER = ["name", "phone", "contact", "email", "business", "message", "cons
 export function useRequest(form: React.RefObject<HTMLFormElement | null>) {
   const [state, setState] = useState<RequestState>({ phase: "idle" });
   const opened = useRef(0);
-  useEffect(() => { opened.current = Date.now(); }, []);
+  // a form sent before React was ready is sent again right now (useEarlyTaps): counted from now it would look
+  // like a robot, which the server drops while saying "sent". It was open since the page was.
+  useEffect(() => { opened.current = form.current && tappedEarly(form.current) ? performance.timeOrigin : Date.now(); }, [form]);
 
   /**
    * `upload`, when given, runs first (sending the attached files) and returns

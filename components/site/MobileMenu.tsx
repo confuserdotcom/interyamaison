@@ -1,5 +1,6 @@
 "use client";
 import Link from "@/components/site/Link";
+import { useEarlyTaps } from "@/components/useEarlyTaps";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/locales";
 import { LangSwitch } from "./LangSwitch";
@@ -13,6 +14,7 @@ export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  useEarlyTaps(btn);
   const close = useCallback((refocus = true) => {
     setOpen(false);
     if (refocus) btn.current?.focus();
@@ -49,7 +51,7 @@ export function MobileMenu({ items, lang, path, langLabel, openLabel, whatsapp }
 
   return (
     <>
-      <button ref={btn} type="button" className="menu-btn" aria-expanded={open} aria-controls="mobile-menu" aria-label={openLabel} onClick={() => (open ? close() : setOpen(true))}>
+      <button ref={btn} type="button" className="menu-btn" data-early="" aria-expanded={open} aria-controls="mobile-menu" aria-label={openLabel} onClick={() => (open ? close() : setOpen(true))}>
         <span className="menu-btn-bars" aria-hidden="true" />
       </button>
       <div id="mobile-menu" ref={panel} className="site-menu" data-open={open || undefined} inert={!open}>
