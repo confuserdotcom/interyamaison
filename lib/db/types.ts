@@ -2399,6 +2399,21 @@ isOneToOne: false
 "my_notify_prefs":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"workshop_deliveries":
+{ Args: never; Returns: {
+              "city": string,"client_city": string,"client_name": string,"client_phone": string,"courier": string,"created_at": string,"delivered_at": string,"driver_id": string,"id": string,"install": boolean,"items_n": number,"mode": Database["public"]['Enums']["delivery_mode"],"number": string,"order_id": string,"planned_on": string,"slot": string,"status": Database["public"]['Enums']["delivery_status"],"tracking": string,"tracking_url": string
+            }[]
+                           },
+"workshop_lines":
+{ Args: never; Returns: {
+              "config_type": string,"id": string,"label": string,"order_id": string,"query": string,"shape": string,"slug": string,"spec_kind": string
+            }[]
+                           },
+"workshop_orders":
+{ Args: never; Returns: {
+              "client_city": string,"client_name": string,"created_at": string,"done_n": number,"due_on": string,"id": string,"items_n": number,"number": string,"status": Database["public"]['Enums']["order_status"],"steps_n": number,"version": number
+            }[]
+                           },
 "my_work":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

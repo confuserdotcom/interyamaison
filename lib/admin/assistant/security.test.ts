@@ -23,8 +23,8 @@ type LoopEvent = import("./loop").LoopEvent;
 const ID = "00000000-0000-4000-8000-000000000009";
 const DENIED = "this person's role may not do this";
 const WRITES = ["insert", "update", "upsert", "delete", "remove", "upload"];
-/** database functions a reading tool may call; both only read */
-const READ_RPC = ["rpc:admin_search", "rpc:reminders_todo"];
+/** database functions a reading tool may call; all are `stable`, so the database refuses a write from them */
+const READ_RPC = ["rpc:admin_search", "rpc:reminders_todo", "rpc:workshop_orders", "rpc:workshop_deliveries"];
 const wrote = (f: ReturnType<typeof fakeCtx>) => f.queries.filter((q) =>
   q.calls.some(([m]) => WRITES.includes(m)) || (q.table.startsWith("rpc:") && !READ_RPC.includes(q.table)));
 const offered = TOOLS.flatMap((t) => ("name" in t && commandOf(t.name) ? [commandOf(t.name)!] : []));
