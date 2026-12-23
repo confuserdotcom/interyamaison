@@ -1,5 +1,5 @@
 "use client";
-import { Bell, ChevronRight, CircleHelp, FlaskConical, LogOut, PanelLeft, Search } from "lucide-react";
+import { Bell, ChevronRight, CircleHelp, FlaskConical, LogOut, PanelLeft, Search, Sparkles } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -47,6 +47,7 @@ import { ICONS } from "./icons";
 import { NavEditor } from "./NavEditor";
 import { NotificationsSheet } from "./notifications/NotificationsView";
 import { openPalette } from "./CommandK";
+import { toggleAssistant } from "./assistant/Assistant";
 import { FirstHint } from "./aide/FirstHint";
 import { openHelp } from "./aide/Help";
 import { SavedViewItem, savedFor, type SavedView } from "./SavedViews";
@@ -336,6 +337,7 @@ export function Shell({
   adoptLang = null,
   seen: marks = [],
   demoEnds = null,
+  assistant = false,
 }: {
   name: string;
   role: Role;
@@ -355,6 +357,8 @@ export function Shell({
   seen?: readonly string[];
   /** when the practice demo deletes itself (CON-310 step 5); null with no demo running */
   demoEnds?: string | null;
+  /** whether this person has the assistant (CON-335) */
+  assistant?: boolean;
 }) {
   const { lang, adopt } = useAdminLang();
   const t = SHELL_TEXT[lang];
@@ -470,6 +474,15 @@ export function Shell({
               data-search-open
             />
           </span>
+          {assistant && (
+            <IconButton
+              variant="ghost"
+              label={t.assistant}
+              onClick={toggleAssistant}
+              icon={<Sparkles aria-hidden="true" strokeWidth={1.75} size={18} />}
+              data-assistant-button
+            />
+          )}
           <IconButton
             variant="ghost"
             label={t.help}

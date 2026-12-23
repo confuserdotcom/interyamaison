@@ -7,7 +7,9 @@ import { UI_COOKIE, parseUi } from "@/lib/admin/ui-cookie";
 import { requireCan } from "@/lib/auth/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Help } from "./aide/Help";
+import { assistantOpen } from "@/lib/admin/assistant/access";
 import { AgentBridge } from "./AgentBridge";
+import { Assistant } from "./assistant/Assistant";
 import { CommandK } from "./CommandK";
 import { Keys } from "./Keys";
 import type { SavedView } from "./SavedViews";
@@ -36,12 +38,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // a language chosen on another device: this one adopts it (cookie, then a redraw)
   const savedLang = parseLang(prefsRow.data?.lang);
   const adoptLang = savedLang && savedLang !== pickLang(null, parseLang(jar.get(LANG_COOKIE)?.value)) ? savedLang : null;
+  const assistant = assistantOpen(me.role);
   return (
     <>
-      <Shell adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)} demoEnds={demo.data?.ends_at ?? null} seen={parseOnboarding((prefsRow.data as { onboarding?: unknown } | null)?.onboarding).seen}>{children}</Shell>
+      <Shell assistant={assistant} adoptLang={adoptLang} name={me.name} role={me.role} unanswered={count ?? 0} ui={ui} saved={saved} prefs={parsePrefs(prefsRow.data?.nav)} demoEnds={demo.data?.ends_at ?? null} seen={parseOnboarding((prefsRow.data as { onboarding?: unknown } | null)?.onboarding).seen}>{children}</Shell>
       <CommandK role={me.role} />
       <Keys role={me.role} />
       <Help role={me.role} />
+      {assistant && <Assistant role={me.role} />}
       <AgentBridge />
     </>
   );

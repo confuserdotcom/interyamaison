@@ -49,6 +49,7 @@ describe("the tools given to the model (CON-334)", () => {
       const a = await runTool(toolName(c), {}, f.ctx);
       expect(a.error, c.name).toBe(true);
       expect(a.text).toContain("can only read");
+      expect(a.refused, c.name).toMatchObject({ why: "reads_only", what: c.label.fr });
       expect(f.queries, c.name).toEqual([]);
     }
   });
