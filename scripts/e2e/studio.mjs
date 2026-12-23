@@ -133,11 +133,11 @@ for (const room of rooms) {
   check(sets.length > 0 && sets.every((n) => n.startsWith(from)), `${room}: the set is downloaded from ${from} (${sets.length} file(s))`);
 }
 
-/** opens the studio and waits for the set and a still picture; `moving`: the view never stops drawing (an RGB neon), wait for the set only */
-async function load(q, { moving = false } = {}) {
+/** opens the studio and waits for the set and a still picture; `moving`: the view never stops drawing (an RGB neon), wait for the set only; `max`: how long to wait, ms */
+async function load(q, { moving = false, max = 15000 } = {}) {
   await b.go(`${base}/fr/configurateur?${q}&fresh=1`, { wait: 0 });
   for (let i = 0; i < 40 && !(await box()); i++) await sleep(250);
-  await b.still({ set: true, quiet: moving ? 0 : 500 });
+  await b.still({ set: true, quiet: moving ? 0 : 500, max });
 }
 /** clicks a quick-bar chip by its label, with the mouse, as a person would */
 async function clickChip(label) {
@@ -649,7 +649,17 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 }
 
 const backBtn = `document.querySelector('.studio-back')`;
-await load("r=living&s=arch&w=80&h=160&f=brass");
+// every "back to the room" picture below is compared with this one, so it needs the furniture: drawn in
+// software the set can take longer than 15 s to show, and a first picture of the plain room then read as a
+// camera that did not come back (10 from the start, with the camera exactly where it began: CON-140)
+await load("r=living&s=arch&w=80&h=160&f=brass", { max: 120_000 });
+// on a small screen the first-visit tip lifts the picture above itself until the first touch: with it in the
+// first picture only, a phone's "back" read 9.2 of the 9.7 allowed with the camera exactly in place
+await b.ev("(()=>{const s=document.createElement('style');s.textContent='.studio-hint{display:none!important}';document.head.append(s)})()");
+await landed(); await b.still();
+check(await b.ev("window.__studioDrawn?.set === true"), "the room's furniture shows before its first picture");
+const cameraAt = () => b.ev("window.__studioCost?.().camera");
+const roomCamera = await cameraAt();
 const room = await shot("closeup-room");
 // the tap further on scrolls the page to the view: "back" pictures are taken from this scroll again
 const roomScroll = await b.ev("scrollY");
@@ -688,6 +698,10 @@ for (let t = 0; t < 10000 && (await b.ev("window.__studioDrawn?.last ?? 0")) <= 
 await landed(); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home = await shot("closeup-home");
+// the camera itself, not only the picture: a view that stops a little short looks almost the same
+const homeCamera = await cameraAt();
+const short = roomCamera && homeCamera ? Math.hypot(...roomCamera.map((v, i) => v - homeCamera[i])) : Infinity;
+check(short < 0.01, `the camera is back where it started (${(short * 100).toFixed(1)} cm away)`);
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
 check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
 // lighting zooms too; going to the Position tab brings the room back
