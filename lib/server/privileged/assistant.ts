@@ -143,8 +143,9 @@ export async function holdCall(
 }
 
 /**
- * What the call really used, once it has ended, with the `id` from `holdCall`. When the answer never
- * came and its usage is unknown, do not call this: the estimate stays and the caps stay safe.
+ * What the call really used, once it has ended, with the `id` from `holdCall`; for one that was cut or
+ * turned away, the most it can have used (lib/admin/assistant/cut.ts). When that is unknown, do not
+ * call this: the estimate stays and the caps stay safe.
  * Never throws: the person already has their answer.
  */
 export async function settleCall(

@@ -4,6 +4,7 @@ import { metaLook } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/admin/time";
 import { requireCan } from "@/lib/auth/session";
 import { AUTOMATIONS, isAutomation } from "@/lib/automations/labels";
+import { lastRun } from "@/lib/automations/wake";
 import { emailSender } from "@/lib/integrations/email";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AutomationForm } from "./AutomationForm";
@@ -18,13 +19,17 @@ export default async function Automations() {
   const t = await adminT();
   await requireCan("automations");
   const sb = await supabaseServer();
-  const [{ data: rows }, { data: sends }] = await Promise.all([
+  const [{ data: rows }, { data: sends }, runs] = await Promise.all([
     sb.from("automations").select("id, enabled, wait, version"),
     sb.from("automation_sends").select("key, at, ok").eq("ok", true).order("at", { ascending: false }).limit(200),
+    // the last one that went to its end, whoever woke it (Supabase, GitHub or Vercel)
+    sb.from("cron_runs").select("started_at").eq("ok", true).order("started_at", { ascending: false }).limit(1),
   ]);
+  const checked = lastRun(runs.data?.[0]?.started_at);
   const last = new Map<string, string>();
   for (const s of sends ?? []) if (!last.has(s.key)) last.set(s.key, s.at);
   const mail = !!emailSender(), clock = !!process.env.CRON_SECRET;
+  const clockOff = mail && !clock && !runs.error && checked.state === "never";
   const order = Object.keys(AUTOMATIONS);
   const list = (rows ?? []).filter((r) => isAutomation(r.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   return (
@@ -32,16 +37,28 @@ export default async function Automations() {
       <section className="flex flex-col gap-3" aria-labelledby="a-head">
         <div className="flex flex-col gap-1">
           <h2 id="a-head" className="text-base font-semibold text-[var(--color-text-primary)]">{t("Automatisations")}</h2>
-          <p className={metaLook}>{t("Ce que l'admin envoie tout seul. Chaque envoi part une seule fois ; une vérification a lieu chaque heure, heure d'Oujda.")}</p>
+          <p className={metaLook}>{t("Ce que l'admin envoie tout seul. Chaque envoi part une seule fois ; les heures sont celles d'Oujda.")}</p>
         </div>
         {!mail && (
           <p className="rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)]" role="status" data-mail-off>
             {t("Les e-mails ne sont pas encore branchés : rien ne part tant que la clé n'est pas dans Vercel. Les listes de l'accueil restent à jour.")}
           </p>
         )}
-        {mail && !clock && (
+        {clockOff && (
           <p className="rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)]" role="status" data-clock-off>
             {t("La vérification de chaque heure n'est pas encore branchée : sa clé manque dans Vercel et GitHub (docs/admin-setup.md). En attendant, utilisez « Envoyer maintenant ».")}
+          </p>
+        )}
+        {runs.error ? (
+          <p className={metaLook} data-last-run="unknown">{t("L'heure de la dernière vérification n'a pas pu être lue. Rechargez la page.")}</p>
+        ) : checked.state === "ok" ? (
+          <p className={metaLook} data-last-run="ok">{t("Dernière vérification : {date}", { date: formatDateTime(checked.at) })}</p>
+        ) : !clockOff && (
+          <p className="rounded-[var(--radius-element)] border border-[var(--color-border)] bg-[var(--color-background-muted)] px-3 py-2.5 text-sm text-[var(--color-text-primary)]" role="status" data-last-run={checked.state}>
+            {checked.state === "late"
+              ? t("Dernière vérification : {date}, il y a plus d'une heure. Des envois peuvent partir en retard.", { date: formatDateTime(checked.at) })
+              : t("Aucune vérification automatique n'a encore eu lieu.")}
+            {mail && ` ${t("« Envoyer maintenant ce qui est dû » fait partir ce qui attend.")}`}
           </p>
         )}
         <RunNow disabled={!mail} />

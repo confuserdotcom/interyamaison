@@ -5,6 +5,7 @@
 //   "fake:refuse" stops with a refusal after a few words            "fake:long"   is cut at max_tokens
 //   "fake:busy"   answers 529                                       "fake:get C-1" reads that order, then answers
 //   "fake:slow"   says nothing for 30 s                              "fake:cut"    drops the connection after a few words
+//   "fake:hang"   says a few words, then nothing more
 //   anything else is answered at once
 // GET /calls lists the requests received; DELETE /calls clears them.
 import { createServer } from "node:http";
@@ -25,6 +26,7 @@ function answer(messages) {
   if (key === "write") return { stop: "tool_use", blocks: [{ type: "tool_use", id, name: "catalogue_set_online", input: { slug: "x", on: false } }] };
   if (key === "refuse") return { stop: "refusal", blocks: [{ type: "text", text: "Je ne" }] };
   if (key === "long") return { stop: "max_tokens", blocks: [{ type: "text", text: "Il était une" }] };
+  if (key === "hang") return { hang: true, blocks: [{ type: "text", text: "Je commence" }] };
   if (key === "slow") return { wait: 30_000, stop: "end_turn", blocks: [{ type: "text", text: "Enfin." }] };
   if (key === "cut") return { cut: true, stop: "end_turn", blocks: [{ type: "text", text: "Je commence" }] };
   if (key === "busy") return null;
@@ -53,6 +55,7 @@ createServer((req, res) => {
       send("content_block_delta", { index, delta: b.type === "text" ? { type: "text_delta", text: b.text } : { type: "input_json_delta", partial_json: JSON.stringify(b.input) } });
       send("content_block_stop", { index });
     });
+    if (a.hang) return;
     if (a.cut) return setTimeout(() => res.destroy(), 100);
     send("message_delta", { delta: { stop_reason: a.stop, stop_sequence: null }, usage: { output_tokens: 20 } });
     send("message_stop", {});

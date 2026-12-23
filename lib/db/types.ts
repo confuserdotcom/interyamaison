@@ -467,6 +467,34 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"cron_runs": {
+                  Row: {
+                    "finished_at": string | null,"id": number,"ok": boolean | null,"started_at": string,"woken_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "finished_at"?: string | null,"id"?: never,"ok"?: boolean | null,"started_at"?: string,"woken_by": string
+                  }
+                  Update: {
+                    "finished_at"?: string | null,"id"?: never,"ok"?: boolean | null,"started_at"?: string,"woken_by"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"cron_tickets": {
+                  Row: {
+                    "claimed_at": string | null,"hash": string,"made_at": string,"request_id": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string | null,"hash": string,"made_at"?: string,"request_id"?: number | null
+                  }
+                  Update: {
+                    "claimed_at"?: string | null,"hash"?: string,"made_at"?: string,"request_id"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"deliveries": {
                   Row: {
                     "address": string | null,"cancelled_at": string | null,"city": string | null,"cod_c": number,"cod_payment": string | null,"courier": string | null,"created_at": string,"created_by": string | null,"delivered_at": string | null,"driver_id": string | null,"fee_c": number,"id": string,"install": boolean,"mode": Database["public"]['Enums']["delivery_mode"],"note": string | null,"order_id": string,"out_at": string | null,"planned_on": string | null,"signature_path": string | null,"signed_by": string | null,"slot": string | null,"status": Database["public"]['Enums']["delivery_status"],"tracking": string | null,"tracking_url": string | null,"updated_at": string,"updated_by": string | null,"version": number
@@ -2152,6 +2180,24 @@ isOneToOne: false
                            },
 "client_reminders":
 { Args: { "p_now": string }; Returns: Json
+                           },
+"cron_claim":
+{ Args: { "p_ticket": string }; Returns: boolean
+                           },
+"cron_run_end":
+{ Args: { "p_id": number,"p_ok": boolean }; Returns: undefined
+                           },
+"cron_run_start":
+{ Args: { "p_by": string }; Returns: number
+                           },
+"cron_start":
+{ Args: { "p_url": string }; Returns: number
+                           },
+"cron_stop":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"cron_wake":
+{ Args: { "p_url": string }; Returns: number
                            },
 "ht_of":
 { Args: { "p_bp": number,"p_ttc": number }; Returns: number
