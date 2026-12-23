@@ -9,6 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseStatus } from "../db/local-status.mjs";
 import { checker, open } from "./browser.mjs";
 import { freshCode } from "./login.mjs";
+import { findUser } from "../db/find-user.mjs";
 
 const [base, W = "1440", H = "900"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -20,8 +21,7 @@ const { check, done } = checker();
 const st = await supabaseStatus();
 const svc = createClient(st.API_URL, st.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
-const users = ok(await svc.auth.admin.listUsers({ perPage: 1000 })).users;
-const reset = (who) => svc.from("admin_prefs").update({ onboarding: {} }).eq("user_id", users.find((u) => u.email === who.email)?.id);
+const reset = async (who) => ok(await svc.from("admin_prefs").update({ onboarding: {} }).eq("user_id", (await findUser(svc, who.email))?.id).select("user_id"));
 
 async function signIn(who) {
   const m = await open(w, h);

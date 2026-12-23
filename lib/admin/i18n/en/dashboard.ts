@@ -179,6 +179,8 @@ export const DASHBOARD: Record<string, string> = {
   "Premières": "First",
   "Voir les {n} commandes en retard": "See all {n} late orders",
   "Voir les {n} matériaux sous le minimum": "See all {n} materials below the minimum",
+  "Voir {n} autre personne": "See {n} more person",
+  "Voir {n} autres personnes": "See {n} more people",
   "Jusqu'à la demande": "Up to the request",
   "{n} visite": "{n} visit",
   "{n} visites": "{n} visits",

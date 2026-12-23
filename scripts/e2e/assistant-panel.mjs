@@ -13,6 +13,7 @@ import sharp from "sharp";
 import { supabaseStatus } from "../db/local-status.mjs";
 import { checker, open } from "./browser.mjs";
 import { devRoot, loginAs, signedIn } from "./login.mjs";
+import { findUser } from "../db/find-user.mjs";
 
 const [base, W = "1440", H = "900", lang = "fr", fake = "http://127.0.0.1:3197"] = process.argv.slice(2);
 const w = Number(W), h = Number(H), phone = w < 640, en = lang === "en";
@@ -68,9 +69,7 @@ const fits = async (name) => {
 
 // Still needed after CON-432: the budget check below holds the whole day's budget, and "fake:slow" is stopped before
 // `message_start`, so its usage is unknown and its full hold stays. Without this the next run finds the budget empty.
-const { data: list, error: le } = await svc.auth.admin.listUsers({ perPage: 1000 });
-if (le) throw le;
-const person = list.users.find((u) => u.email === devRoot().email)?.id;
+const person = (await findUser(svc, devRoot().email))?.id;
 const giveBack = async () => {
   const { data } = await svc.from("assistant_usage").select("id").eq("person_id", person).eq("state", "open");
   for (const { id } of data ?? []) await svc.rpc("assistant_settle", { p_id: id, p_cost: 0, p_input: 0, p_cache_read: 0, p_cache_write: 0, p_output: 0, p_tools: [], p_latency_ms: 0, p_stop_reason: "e2e" });

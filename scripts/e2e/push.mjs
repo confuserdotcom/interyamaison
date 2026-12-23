@@ -10,6 +10,7 @@ import { createECDH, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { checker, open, sleep } from "./browser.mjs";
+import { findUser } from "../db/find-user.mjs";
 
 const [base, W = "1440", H = "900", pushUrl = "http://127.0.0.1:3196"] = process.argv.slice(2);
 const w = Number(W), h = Number(H);
@@ -28,7 +29,7 @@ const sent = async () => (await fetch(`${pushUrl}/sent`)).json();
 const clear = () => fetch(`${pushUrl}/sent`, { method: "DELETE" });
 const mineSent = async (id) => (await sent()).filter((x) => x.id === id);
 
-const staffId = ok(await svc.auth.admin.listUsers({ perPage: 1000 })).users.find((u) => u.email === team.staff.email)?.id;
+const staffId = (await findUser(svc, team.staff.email))?.id;
 if (!staffId) throw new Error("seeded staff user missing");
 ok(await svc.from("push_subscriptions").delete().eq("user_id", staffId).select("id"));
 ok(await svc.from("notify_prefs").delete().eq("user_id", staffId).select("user_id"));
