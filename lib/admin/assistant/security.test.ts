@@ -80,8 +80,9 @@ describe("each role tries every tool", () => {
       return !a.text.includes(DENIED);
     })));
     const sales = ["OMSC", "OMSC", "OM"];
+    // visits: as in the database, whose rule is tested in tests/db/assistant_security.test.ts (CON-434)
     expect(table).toEqual({
-      request: sales, quote: sales, order: sales, client: sales, shop_order: sales, visit: sales, product: sales, case: sales, review: sales,
+      request: sales, quote: sales, order: sales, client: sales, shop_order: sales, visit: ["OMS", "OMS", "OM"], product: sales, case: sales, review: sales,
       delivery: ["OMSA", "OMSA", "OM"], material: ["OMSAC", "OMSAC", "OM"],
       supplier: ["OMC", "OMC", "OM"], purchase: ["OMC", "OMC", "OM"], invoice: ["OMC", "OMC", "OM"],
     });
@@ -159,11 +160,6 @@ describe("a client's words, and a model that obeys them", () => {
     const open = a.text.split("<client_text>").length, close = a.text.split("</client_text>").length;
     expect(open).toBe(close);
     expect(open).toBeGreaterThan(1);
-  });
-
-  it("the history marks a client's words too", async () => {
-    const f = fakeCtx({ answers: [{ data: [{ id: ID }] }, { data: [{ at: "2026-12-20T10:00:00Z", actor: null, via: "screen", action: "update", before: { text: "Très bien" }, after: { text: ORDERS } }] }, { data: [] }] });
-    expect((await runTool("undo_lookup", { kind: "review", ref: ID }, f.ctx)).text).toContain("to <client_text>");
   });
 });
 

@@ -11,8 +11,9 @@ import { loadToday } from "@/lib/admin/todayLoad";
 import { gate } from "@/lib/auth/access";
 import { scrubText } from "@/lib/observability/scrub";
 import { addDays } from "@/lib/visits/plan";
+import { changes } from "./history";
 import { KINDS, type KindName, RECORDS, type RecordKind } from "./records";
-import { MAX_ROWS, cell, fit, fromClient, rowsText } from "./text";
+import { MAX_ROWS, cell, fit, rowsText } from "./text";
 
 /**
  * The tools the assistant always has loaded (CON-334, ADR 0030). They are commands like the others,
@@ -210,23 +211,6 @@ export function coreTools(commandNamed: (name: string) => AnyCommand | undefined
   return [find, get, list, today, history, preview, explain];
 }
 
-/** never shown to the model from the history: contact details, and columns that say nothing */
-const PRIVATE = new Set(["phone", "phone_key", "email", "address", "customer_name", "buyer", "seller", "signature_path"]);
-/** written by a client, so marked as their words here too */
-const CLIENT_WORDS = new Set(["message", "text", "client_text", "note", "decline_reason", "description"]);
-const NOISE = new Set(["id", "version", "updated_at", "updated_by", "created_at", "created_by"]);
-
-function changes(before: unknown, after: unknown): string {
-  const b = (before ?? {}) as Record<string, unknown>, a = (after ?? {}) as Record<string, unknown>;
-  const say = (f: string, v: unknown) => {
-    if (v === null || v === undefined) return "empty";
-    const s = typeof v === "object" ? JSON.stringify(v) : String(v);
-    return CLIENT_WORDS.has(f) ? fromClient(s, 50) : cell(s, 50);
-  };
-  return Object.keys({ ...b, ...a }).filter((f) => !NOISE.has(f) && JSON.stringify(b[f]) !== JSON.stringify(a[f]))
-    .map((f) => (PRIVATE.has(f) ? `${f} changed` : `${f}: ${say(f, b[f])} to ${say(f, a[f])}`)).slice(0, 6).join("; ");
-}
-
 /** what changed on a record and what it said before; doing the undo itself comes with CON-337 */
 const history = command<{ kind: KindName; ref: string }, Told>({
   name: "assistant.undo_lookup", cap: "automations", rung: "read",
@@ -247,7 +231,7 @@ const history = command<{ kind: KindName; ref: string }, Told>({
     const names = new Map((team ?? []).map((p) => [p.id, p.full_name]));
     const heads = ["when", "who", "how", "what changed"];
     const rows = (data ?? []).map((h) => [formatDateTime(h.at), h.actor ? cell(names.get(h.actor) ?? "former member", 40) : "automatic", (VIAS as readonly string[]).includes(h.via) ? h.via : "screen",
-      h.action === "update" ? changes(h.before, h.after) || "nothing visible" : h.action === "insert" ? "created" : "deleted"]);
+      h.action === "update" ? changes(RECORDS[kind].table, h.before, h.after) || "nothing visible" : h.action === "insert" ? "created" : "deleted"]);
     const r = rowsText({ title: "Changes, newest first", heads, rows, from: 0, total: count ?? rows.length });
     return told(r.next === null ? r.text : r.text.replace(/ more: ask again.*$/, " older ones in Réglages › Historique (/admin/settings/history)."));
   },
