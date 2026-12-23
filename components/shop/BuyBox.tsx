@@ -15,6 +15,7 @@ import { productLineText } from "@/lib/shop/lineText";
 import { mad } from "@/lib/shop/money";
 import { type Rates, priceFor, studioQuery } from "@/lib/shop/pricing";
 import { largeFee, productSide } from "@/lib/shop/delivery";
+import { replayEarlyTaps } from "@/lib/shop/earlyTaps";
 import type { ShopSettings } from "@/lib/shop/settings";
 import type { Locale } from "@/lib/site";
 import { Btn } from "@/components/site/Btn";
@@ -43,6 +44,9 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
   // what a rule just changed by itself, said in words (ADR 0014); empty when nothing moved
   const [moved, setMoved] = useState<Moved[]>([]);
   const router = useRouter();
+  // taps and choices made before this box worked are carried out now (CON-429)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (box.current) void replayEarlyTaps(box.current); }, []);
   const [added, setAdded] = useState(false);
   const v = p.variants.find((x) => x.id === variant)!;
   const f = finishOf(p, finish);
@@ -119,7 +123,7 @@ export function BuyBox({ p, lang, whatsapp, hours = [], rates, large }: { p: Pro
   const wa = whatsapp ? `${whatsapp}${encodeURIComponent(` ${p.name} (${[v.label[lang], f?.label[lang], ...choiceLabels(p, choices, lang)].filter(Boolean).join(", ")})`)}` : null;
 
   return (
-    <div className="buybox">
+    <div className="buybox" ref={box}>
       <p className="buy-price-wrap" aria-live="polite">
         <Price className="buy-price" unit={unit * qty} was={was && was * qty} shown={total} lang={lang} />
         {qty > 1 && <small aria-hidden="true"> ({mad(unit, lang)} × {qty})</small>}
