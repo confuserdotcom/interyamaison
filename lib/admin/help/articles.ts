@@ -310,7 +310,7 @@ export const ARTICLES: HelpArticle[] = [
       { fr: "Les tailles et leurs prix : tapez 60x90, la taille s'écrit toute seule. «Ajouter une taille» pour la suivante.", en: "Sizes and their prices: type 60x90 and the size writes itself. “Add a size” for the next one." },
       { fr: "Les finitions et les options, avec leur supplément. Si deux choix ne vont pas ensemble, «Ajouter une règle».", en: "Finishes and options, with their supplement. If two choices do not go together, “Add a rule”." },
       { fr: "«Ajouter des photos». Sur chaque photo, «Elle montre» dit quel choix on y voit.", en: "“Add photos”. On each photo, “It shows” says which choice is in it." },
-      { fr: "Cochez «En ligne» et enregistrez. Un produit sans photo reste caché.", en: "Tick “Live” and save. A product without a photo stays hidden." },
+      { fr: "Cochez «En ligne» et enregistrez. Il faut au moins une photo pour enregistrer un produit.", en: "Tick “Live” and save. A product needs at least one photo before it can be saved." },
     ],
     tips: [
       { fr: "« Une photo pour chaque aspect », sous les photos, dit quels aspects n'ont pas encore leur photo. «Exporter la liste» la donne pour la séance photo.", en: "“A photo for every look”, under the photos, says which looks have no photo yet. “Export the list” gives it for the photo shoot." },
@@ -378,6 +378,9 @@ export const ARTICLES: HelpArticle[] = [
       { fr: "«Créer l'invitation» donne un lien, valable 24 heures et une seule fois. Envoyez-le par WhatsApp : la personne choisit son mot de passe en l'ouvrant.", en: "“Create the invitation” gives a link, valid for 24 hours and once only. Send it on WhatsApp: the person picks their password when they open it." },
       { fr: "Les rôles : Propriétaire et Gérant voient tout, prix d'achat et marges compris ; Atelier travaille les demandes, commandes et livraisons sans voir les coûts ; Artisan, la fabrication et le stock ; Comptable, l'argent et les factures.", en: "The roles: Owner and Manager see everything, purchase prices and margins included; Workshop works requests, orders and deliveries without seeing costs; Artisan, making and stock; Accountant, money and invoices." },
       { fr: "Quelqu'un part ? «Couper l'accès» : il est déconnecté tout de suite. Son travail reste à son nom.", en: "Someone leaves? “Cut access”: they are signed out at once. Their work stays under their name." },
+    ],
+    tips: [
+      { fr: "Lien perdu, ou passé les 24 heures : refaites l'invitation avec le même e-mail, un nouveau lien remplace l'ancien.", en: "Link lost, or past the 24 hours: invite them again with the same e-mail, a new link replaces the old one." },
     ],
     pages: ["/admin/settings/users"],
     cap: "users.manage",

@@ -53,8 +53,9 @@ export function parseProduct(v: ProductValues): Parsed {
   if (!/^[a-z0-9-]{2,80}$/.test(v.slug)) e.slug = fr("Minuscules, chiffres et tirets seulement (ex. miroir-arche-laiton).");
   if (!v.name.trim()) e.name = fr("Donnez un nom à la pièce.");
   if (!categoryIds.includes(v.category as CategoryId)) e.category = fr("Choisissez une famille.");
-  if (!v.kind_fr.trim() || !v.kind_en.trim()) e.kind_fr = fr("Le type, en français et en anglais.");
-  if (!v.description_fr.trim() || !v.description_en.trim()) e.description_fr = fr("La description, en français et en anglais.");
+  // on the box that is empty: said on the French one, a missing English looked like a fault in what was typed (CON-324)
+  for (const k of ["kind_fr", "kind_en"] as const) if (!v[k].trim()) e[k] = fr("Le type, en français et en anglais.");
+  for (const k of ["description_fr", "description_en"] as const) if (!v[k].trim()) e[k] = fr("La description, en français et en anglais.");
 
   const fault: Fault = (path, message) => { e[path] ??= message; };
   const variants = readSizes(v.variants, fault);

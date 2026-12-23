@@ -261,7 +261,7 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
 
   const text = (k: "kind_fr" | "kind_en" | "collection_fr" | "collection_en", label: string, hint?: string) => (
     <FormField label={label} hint={hint} error={error(k)}>
-      <input name={k} value={d[k]} lang={k.endsWith("_en") ? "en" : undefined} className={input} onChange={(e) => { set(k, e.target.value); if (k === "kind_en") forget("kind_fr"); }} />
+      <input name={k} value={d[k]} lang={k.endsWith("_en") ? "en" : undefined} className={input} onChange={(e) => { set(k, e.target.value); }} />
     </FormField>
   );
   const check = (k: "active" | "featured" | "made_to_order" | "fragile", label: string) => (
@@ -327,7 +327,7 @@ export function ProductEditor({ id, version: version0, initial, isNew }: { id?: 
             {text("collection_fr", t("Collection (FR, facultatif)"))}
             {text("collection_en", t("Collection (EN)"))}
             <FormField label={t("Description (FR)")} error={error("description_fr")}><textarea name="description_fr" rows={5} value={d.description_fr} className={area} onChange={(e) => set("description_fr", e.target.value)} /></FormField>
-            <FormField label={t("Description (EN)")}><textarea name="description_en" lang="en" rows={5} value={d.description_en} className={area} onChange={(e) => { set("description_en", e.target.value); forget("description_fr"); }} /></FormField>
+            <FormField label={t("Description (EN)")} error={error("description_en")}><textarea name="description_en" lang="en" rows={5} value={d.description_en} className={area} onChange={(e) => set("description_en", e.target.value)} /></FormField>
           </div>
         </FormSection>
 

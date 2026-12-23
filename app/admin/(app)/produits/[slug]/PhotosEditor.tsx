@@ -158,7 +158,7 @@ export function PhotosEditor({ rows, onChange, error, targets, name }: {
       )}
       {!rows.length && (
         <p className="rounded-[var(--radius-element)] border border-dashed border-[var(--color-border-emphasized)] px-4 py-5 text-center text-sm text-[var(--color-text-secondary)]">
-          {t("Aucune photo. La fiche reste masquée tant qu’elle n’en a pas.")}
+          {t("Aucune photo. Il en faut au moins une pour enregistrer la fiche.")}
         </p>
       )}
       <FormField label={t("Ou collez l’adresse d’une photo déjà en ligne")} error={urlError || undefined}>

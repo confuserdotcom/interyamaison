@@ -419,7 +419,7 @@ export const CATALOGUE: Record<string, string> = {
   "Description (français)": "Description (French)",
   "Lue par les lecteurs d’écran et Google.": "Read by screen readers and Google.",
   "Description (anglais)": "Description (English)",
-  "Aucune photo. La fiche reste masquée tant qu’elle n’en a pas.": "No photos. The product stays hidden until it has one.",
+  "Aucune photo. Il en faut au moins une pour enregistrer la fiche.": "No photos. The product needs at least one before it can be saved.",
   "Ou collez l’adresse d’une photo déjà en ligne": "Or paste the address of a photo already online",
   "Ajouter": "Add",
   "Une photo pour chaque aspect": "A photo for every look",
