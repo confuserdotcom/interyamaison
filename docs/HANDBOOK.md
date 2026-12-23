@@ -120,6 +120,7 @@ Keys live in Vercel only (Project › Settings › Environment Variables), never
 | I want to switch on… | Keys | Guide |
 |---|---|---|
 | AI (reply drafts, photo studio, shop advisor) | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY` or Higgsfield's pair | [ai.md](ai.md) |
+| the admin's assistant | `ANTHROPIC_API_KEY`, and `ASSISTANT_OPEN_TO` = `owner` or `team` (left out: nobody has it). Its daily budget in dollars: `ASSISTANT_USD_DAY_PERSON` (2), `ASSISTANT_USD_DAY_COMPANY` (5) | [architecture/assistant.md](architecture/assistant.md) |
 | e-mail to the atelier | `RESEND_API_KEY`, `EMAIL_FROM` | [admin-setup.md](admin-setup.md) |
 | card payment | `CMI_CLIENT_ID`, `CMI_STORE_KEY`, `CMI_GATEWAY_URL` | [shop-setup.md](shop-setup.md) |
 | WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | [admin-setup.md](admin-setup.md) |

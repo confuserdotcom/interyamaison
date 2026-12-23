@@ -39,10 +39,12 @@ What clients wrote
  * Who is asking, when and from where, said by the server in a system message after the person's own.
  * `page` comes from the browser, so only an admin path is let through.
  */
-export function situation(p: { name: string; role: Role; lang: AdminLang; page?: string; now: Date }): Anthropic.MessageParam {
+export function situation(p: { name: string; role: Role; lang: AdminLang; page?: string; photos?: number; now: Date }): Anthropic.MessageParam {
   const [day, time] = utcToLocal(p.now.toISOString()).split("T");
   const week = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long" }).format(p.now);
   const page = p.page && /^\/admin(\/[\w-]+)*$/.test(p.page) ? ` Open page: ${p.page}.` : "";
+  // reading photos comes with CON-339; until then the model says so instead of guessing
+  const photos = p.photos ? ` They attached ${p.photos === 1 ? "a photo" : `${p.photos} photos`} to this message. You cannot see photos yet: if the question is about them, say so.` : "";
   const name = p.name.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, "").slice(0, 60);
-  return { role: "system", content: [{ type: "text", text: `It is ${week} ${day}, ${time} in Oujda. You are talking to ${name}, role ${ROLE_LABEL[p.role]}. Answer in ${p.lang === "en" ? "English" : "French"}.${page}` }] };
+  return { role: "system", content: [{ type: "text", text: `It is ${week} ${day}, ${time} in Oujda. You are talking to ${name}, role ${ROLE_LABEL[p.role]}. Answer in ${p.lang === "en" ? "English" : "French"}.${page}${photos}` }] };
 }

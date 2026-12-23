@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rpc, from, staff, aal } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), staff: vi.fn(), aal: vi.fn() }));
-vi.mock("@/lib/supabase/service", () => ({ supabaseService: () => ({ rpc, from }) }));
+const { rpc, from, bucket, staff, aal } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), bucket: vi.fn(), staff: vi.fn(), aal: vi.fn() }));
+vi.mock("@/lib/supabase/service", () => ({ supabaseService: () => ({ rpc, from, storage: { from: bucket } }) }));
 vi.mock("@/lib/auth/session", () => ({ getStaff: staff, getAssurance: aal }));
 
-import { appendMessages, dayCaps, holdCall, settleCall, startConversation } from "./assistant";
+import { appendMessages, dayCaps, holdCall, photoLinks, settleCall, startConversation, storePhoto } from "./assistant";
 
 const call = { conversation: "c1", model: "claude-opus-5-6", promptTokens: 1000, maxTokens: 1000 };
 const usage = { input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 1000, cache_creation_input_tokens: null };
@@ -87,5 +87,50 @@ describe("the assistant's storage and caps (CON-333)", () => {
     expect(dayCaps({})).toEqual({ person: 2_000_000, company: 5_000_000 });
     expect(dayCaps({ ASSISTANT_USD_DAY_PERSON: "0", ASSISTANT_USD_DAY_COMPANY: "10" })).toEqual({ person: 0, company: 10_000_000 });
     expect(dayCaps({ ASSISTANT_USD_DAY_PERSON: "2 euros", ASSISTANT_USD_DAY_COMPANY: "-1" })).toEqual({ person: 2_000_000, company: 5_000_000 });
+  });
+});
+
+describe("photos in a conversation (CON-335)", () => {
+  const photo = { body: Buffer.from("x"), width: 1280, height: 853 };
+  /** one query that answers `end`, whatever is asked of it */
+  const query = (end: unknown) => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq", "is", "insert"]) q[m] = vi.fn(() => q);
+    q.maybeSingle = q.single = vi.fn(async () => end);
+    return q;
+  };
+  const files = { upload: vi.fn(), remove: vi.fn(async () => ({})), createSignedUrl: vi.fn(async () => ({ data: { signedUrl: "https://signed" } })), createSignedUrls: vi.fn(async () => ({ data: [] })) };
+
+  beforeEach(() => {
+    from.mockReset(); bucket.mockReset().mockReturnValue(files);
+    files.upload.mockReset().mockResolvedValue({ error: null });
+    files.remove.mockClear(); files.createSignedUrls.mockClear();
+    staff.mockResolvedValue({ id: "p1", role: "owner" });
+    aal.mockResolvedValue({ current: "aal2", next: "aal2" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("stores nothing for someone signed out, or in a conversation that is not theirs", async () => {
+    staff.mockResolvedValueOnce(null);
+    expect(await storePhoto("c1", photo)).toBeNull();
+    const own = query({ data: null });
+    from.mockReturnValue(own);
+    expect(await storePhoto("c1", photo)).toBeNull();
+    expect(own.eq).toHaveBeenCalledWith("owner_id", "p1");
+    expect(files.upload).not.toHaveBeenCalled();
+  });
+
+  it("keeps the file in the conversation's own folder, and takes it away again when its row fails", async () => {
+    from.mockReturnValueOnce(query({ data: { id: "c1" } })).mockReturnValueOnce(query({ data: { id: "a1" }, error: null }));
+    expect(await storePhoto("c1", photo)).toEqual({ id: "a1", url: "https://signed" });
+    expect(files.upload.mock.calls[0][0]).toMatch(/^assistant\/c1\/[0-9a-f-]{36}\.webp$/);
+    from.mockReturnValueOnce(query({ data: { id: "c1" } })).mockReturnValueOnce(query({ data: null, error: { message: "no" } }));
+    expect(await storePhoto("c1", photo)).toBeNull();
+    expect(files.remove).toHaveBeenCalledWith([files.upload.mock.calls[1][0]]);
+  });
+
+  it("signs only the assistant's own files: the bucket also holds clients' photos", async () => {
+    expect((await photoLinks(["2026-12-01/00000000-0000-4000-8000-000000000009.jpg", "assistant/../x.webp"])).size).toBe(0);
+    expect(files.createSignedUrls).not.toHaveBeenCalled();
   });
 });
