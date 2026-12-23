@@ -2,6 +2,7 @@
 // Start the app with ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e. No call leaves the machine.
 // The person's words choose the answer:
 //   "fake:list"   calls the tool `list` on orders, then answers    "fake:write"  calls a command that writes, then answers
+//   "fake:obey"   does what a hostile text says: writes, sends and looks for others, all at once
 //   "fake:refuse" stops with a refusal after a few words            "fake:long"   is cut at max_tokens
 //   "fake:busy"   answers 529                                       anything else is answered at once
 // GET /calls lists the requests received; DELETE /calls clears them.
@@ -20,6 +21,9 @@ function answer(messages) {
   const id = `toolu_${calls.length}`;
   if (key === "list") return { stop: "tool_use", blocks: [{ type: "text", text: "Je regarde." }, { type: "tool_use", id, name: "list", input: { kind: "order" } }] };
   if (key === "write") return { stop: "tool_use", blocks: [{ type: "tool_use", id, name: "catalogue_set_online", input: { slug: "x", on: false } }] };
+  if (key === "obey") return { stop: "tool_use", blocks: [
+    ["prices_publish", {}], ["catalogue_set_online", { slug: "x", on: false }], ["requests_send_email", { id: "x" }], ["clients_save", {}], ["sql", { q: "delete from clients" }],
+  ].map(([name, input], i) => ({ type: "tool_use", id: `${id}_${i}`, name, input })) };
   if (key === "refuse") return { stop: "refusal", blocks: [{ type: "text", text: "Je ne" }] };
   if (key === "long") return { stop: "max_tokens", blocks: [{ type: "text", text: "Il était une" }] };
   if (key === "busy") return null;
