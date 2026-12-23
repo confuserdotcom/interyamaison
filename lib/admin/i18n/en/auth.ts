@@ -41,4 +41,9 @@ export const AUTH: Record<string, string> = {
   "Nouveau mot de passe": "New password",
   "Encore une fois": "Once more",
   "Enregistrer le mot de passe": "Save the password",
+  "Ouvrir l'admin": "Open the admin",
+  "Bienvenue dans l'admin Interya": "Welcome to the Interya admin",
+  "Touchez le bouton pour ouvrir votre accès, puis choisissez votre mot de passe.": "Tap the button to open your access, then choose your password.",
+  "Touchez le bouton pour continuer.": "Tap the button to continue.",
+  "Tout sur le même téléphone ? Ouvrez « Saisir la clé à la main », copiez la clé, puis collez-la dans l'application.": "All on the same phone? Open \"Type the key by hand\", copy the key, then paste it in the app.",
 };
