@@ -111,6 +111,7 @@
     "e2e:code-reset": "npm run db:seed-users && node scripts/e2e/code-reset.mjs http://localhost:3112 1440 900 && node scripts/e2e/code-reset.mjs http://localhost:3112 390 844",
     "e2e:first-run": "npm run db:seed-users && node scripts/e2e/first-run.mjs http://localhost:3112 1440 900 && node scripts/e2e/first-run.mjs http://localhost:3112 390 844",
     "e2e:guide": "npm run db:seed-users && node scripts/e2e/guide.mjs http://localhost:3112 1440 900 && node scripts/e2e/guide.mjs http://localhost:3112 390 844",
+    "e2e:today": "npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/today.mjs http://localhost:3112 1440 900 fr && node -e \"setTimeout(()=>{},30000)\" && node scripts/e2e/today.mjs http://localhost:3112 390 844 en",
     "e2e:tour": "npm run db:seed-users && node scripts/e2e/tour.mjs http://localhost:3112 1440 900 && node scripts/e2e/tour.mjs http://localhost:3112 390 844",
     "e2e:help": "npm run db:seed-users && node scripts/e2e/help.mjs http://localhost:3112 1440 900 && node scripts/e2e/help.mjs http://localhost:3112 390 844",
     "e2e:photo-sheet": "npm run db:seed-users && node scripts/e2e/photo-sheet.mjs http://localhost:3112 1440 900 && node scripts/e2e/photo-sheet.mjs http://localhost:3112 390 844",

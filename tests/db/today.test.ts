@@ -157,7 +157,8 @@ describe("each rule finds its case and not the one beside it", () => {
       expect(row(d, `f-${fPart.number}`)?.what.replace(/\s/g, " "), role).toBe(`Encaisser 1 550 MAD, facture ${fPart.number}`);
       expect(bucket(d, `f-${fPart.number}`)).toBe("today");
       expect(bucket(d, `f-${fFresh.number}`)).toBe("soon");
-      expect(bucket(d, `f-${fLate.number}`)).toBe("late");
+      // the accountant does not read deliveries, so the invoice is there without the day it arrived
+      expect(bucket(d, `f-${fLate.number}`), role).toBe(role === "accountant" ? "today" : "late");
       for (const f of [fPaid, fCourier, fCredited]) expect(row(d, `f-${f.number}`)).toBeUndefined();
     }
     for (const role of ["staff", "artisan"] as const) expect((await as(role)).rows.filter((r) => r.kind === "invoice"), role).toEqual([]);

@@ -99,6 +99,8 @@ export const INBOX: Record<string, string> = {
   "À faire": "To do",
   "Rien ne vous attend.": "Nothing is waiting for you.",
   "Les nouvelles demandes et les rappels apparaîtront ici.": "New requests and reminders will show here.",
+  "Les matériaux à racheter apparaîtront ici.": "Materials to buy again will show here.",
+  "Ouvrir la production": "Open production",
   "Ouvrir la boîte de réception": "Open the inbox",
   "Et {n} autre demande sans réponse dans la boîte de réception": "And {n} more unanswered request in the inbox",
   "Et {n} autres demandes sans réponse dans la boîte de réception": "And {n} more unanswered requests in the inbox",

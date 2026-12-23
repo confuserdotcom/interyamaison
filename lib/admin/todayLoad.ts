@@ -256,7 +256,8 @@ async function unpaidInvoices(sb: Ctx["sb"]): Promise<{ items: { i: InvoiceItem;
   if (bills.failed || credits.failed) console.error("[admin today] invoices could not be read");
   const cancelled = new Set(credits.rows.map((c) => c.credits));
   const open = bills.rows.filter((r) => !cancelled.has(r.id));
-  // the first trip that arrived, as the "Soldes dus" alert counts it
+  // the first trip that arrived, as the "Soldes dus" alert counts it; unknown to the accountant,
+  // who does not read deliveries: the invoice is then listed as due, never as late
   const deliveredOn = new Map(open.map((r) => {
     const days = r.sold.deliveries.flatMap((d) => (d.status === "delivered" && d.delivered_at ? [d.delivered_at] : [])).sort();
     return [r.id, ["delivered", "done"].includes(r.sold.status) && days[0] ? todayLocal(new Date(days[0])) : null] as const;
