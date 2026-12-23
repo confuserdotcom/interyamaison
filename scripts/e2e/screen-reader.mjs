@@ -35,6 +35,9 @@ async function tree() {
 const pages = ["/fr", "/en", "/fr/faq", "/fr/contact", "/fr/configurateur", "/en/configurateur", "/fr/pieces/salle-de-bain", "/fr/journal", "/fr/legal/mentions-legales"];
 for (const p of pages) {
   await b.go(root + p);
+  // on a busy runner the page can take longer than go() waits, and an empty page has no heading (#484);
+  // a page that really has none still fails below
+  await b.wait(`location.pathname === ${JSON.stringify(p)} && document.readyState === "complete" && !!document.querySelector("h1")`, 20000);
   await sleep(800);
   const nodes = await tree();
 
