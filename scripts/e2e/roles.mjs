@@ -68,6 +68,14 @@ ok(await svc.from("orders").update({ due_on: "1999-01-01" }).eq("number", on));
   await b.click(`${card} [data-step=cut]`);
   check(await b.wait(`document.querySelector('${card} [data-step=cut]')?.getAttribute('aria-pressed') === 'false'`, 10000), `${tag}: and takes it back`);
   await opens(b, "/admin/stock", "artisan");
+  // the suppliers' page refuses them, and so does "Recevoir", which asks for a price (CON-324)
+  const tabs = (x) => x.ev("[...document.querySelectorAll('[data-to]')].map((e) => e.dataset.to).join()");
+  check(await tabs(b) === "materials,count,purchases", `${tag}: artisan's stock has no suppliers tab (${await tabs(b)})`);
+  if (await b.ev("!!document.querySelector('[data-move-open]')")) {
+    await b.click("[data-move-open]");
+    check(await b.wait("!!document.querySelector('[data-move-form=count]')"), `${tag}: artisan's stock move starts on the count`);
+    check(!(await b.ev("!!document.querySelector('[data-move-kind=receive], [data-move-cost]')")), `${tag}: and offers no reception and no price`);
+  }
   // nothing on the workshop or the deliveries that the server would refuse (CON-227)
   for (const p of ["/admin/production", "/admin/deliveries"]) {
     await b.go(`${base}${p}`);
@@ -93,6 +101,7 @@ ok(await svc.from("orders").update({ due_on: "1999-01-01" }).eq("number", on));
   check(await b.wait("location.pathname === '/admin'"), `${tag}: accountant is in after the code`);
   await opens(b, "/admin/orders", "accountant");
   await opens(b, "/admin/stock", "accountant");
+  check(await b.ev("!document.querySelector('[data-move-open]') && !document.querySelector('[data-to=count]')"), `${tag}: accountant reads the stock, with no move and no count to be refused (CON-324)`);
   for (const p of ["/admin/settings/users", "/admin/settings/automations", "/admin/production"]) await refused(b, p, "accountant");
   check(b.errors.length === 0, `${tag}: accountant, no console errors (${b.errors.slice(0, 2).join(" | ")})`);
   b.close();

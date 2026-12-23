@@ -125,6 +125,7 @@ export const STOCK: Record<string, string> = {
   "Corriger": "Correct",
   "Différence": "Difference",
   "Enregistrer la correction": "Save the correction",
+  "Avec un moins : -2 pour deux de moins (casse). S'il y en a plus, comptez l'étagère.": "With a minus: -2 for two fewer (breakage). If there are more, count the shelf.",
   "Par exemple -2 pour deux de moins (casse), 3 pour trois de plus.": "For example -2 for two fewer (breakage), 3 for three more.",
   "Ce que vous comptez maintenant ; l'écart est enregistré.": "What you count now; the difference is saved.",
   "Compter": "Count",
