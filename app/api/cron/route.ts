@@ -5,7 +5,9 @@ import { notifyNow } from "@/lib/push/server";
 import { assistantCostNow } from "@/lib/server/privileged/assistantCost";
 import { claimAutomation, finishAutomation } from "@/lib/server/privileged/automations";
 import { endExpiredDemo } from "@/lib/server/privileged/demo";
+import { claimCronTicket, endCronRun, startCronRun } from "@/lib/server/privileged/cron";
 import { authorized } from "@/lib/automations/run";
+import { ticketOf } from "@/lib/automations/wake";
 import { revalidateTag } from "next/cache";
 import { TURN_WINDOW_MS, turnedSince } from "@/lib/shop/promoAdmin";
 import { shopCardShort } from "@/lib/server/privileged/cardPayments";
@@ -28,7 +30,7 @@ async function refreshShopIfPromotionsTurned(): Promise<boolean> {
 /**
  * Web orders showing less paid than CMI took for them (CON-192, ADR 0018). It should never find
  * one; if it does, Sentry gets the refs so the manager fixes `paid` before the client calls.
- * Cheap (one grouped query), so it runs every hour rather than once a day.
+ * Cheap (one grouped query), so it runs every time rather than once a day.
  */
 async function shopCardShortfalls(): Promise<number> {
   const rows = await shopCardShort();
@@ -40,11 +42,33 @@ export const dynamic = "force-dynamic";
 /** room for the AI photo sweep after the automations */
 export const maxDuration = 300;
 
-/** the hourly call (GitHub Actions; Vercel's daily cron as backup): sends what is due, once */
+const refused = (error: string, status: number) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+
+/**
+ * Two ways in (ADR 0038): a one-time ticket the database made (its own schedule, every 15 minutes),
+ * or CRON_SECRET (GitHub Actions, Vercel's daily cron). The ticket is asked first: it needs no
+ * secret, so a deployment without CRON_SECRET still answers 503 to everything but a valid ticket.
+ * Whoever wakes it, each message is sent once.
+ */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return Response.json({ error: "off" }, { status: 503, headers: { "Cache-Control": "no-store" } });
-  if (!authorized(req.headers.get("authorization"), secret)) return Response.json({ error: "unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  const auth = req.headers.get("authorization"), ticket = ticketOf(auth);
+  if (!ticket || !(await claimCronTicket(ticket))) {
+    const secret = process.env.CRON_SECRET;
+    if (!secret) return refused("off", 503);
+    if (!authorized(auth, secret)) return refused("unauthorized", 401);
+  }
+  const run = await startCronRun(ticket ? "ticket" : "secret");
+  try {
+    const report = await work();
+    await endCronRun(run, !report.error);
+    return Response.json(report, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  } catch (e) {
+    await endCronRun(run, false);
+    throw e;
+  }
+}
+
+async function work() {
   const report = await runNow();
   // studio photos left behind (server stopped mid-way): finished here, never more than a few a run
   const ai = await drainJobs(4, 200_000).catch(() => ({ ran: 0 }));
@@ -69,5 +93,5 @@ export async function GET(req: Request) {
     console.error("[cron] assistant cost:", e instanceof Error ? e.message : e);
     return null;
   });
-  return Response.json({ ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort, demoEnded, assistantCost }, { status: report.error ? 500 : 200, headers: { "Cache-Control": "no-store" } });
+  return { ...report, aiJobs: ai.ran, orphanFiles: files.removed, shopRefreshed: promotions, cardShort, demoEnded, assistantCost };
 }
