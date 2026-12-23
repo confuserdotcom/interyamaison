@@ -69,6 +69,8 @@ const box = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canva
 const onScreen = () => b.ev(`(()=>{const c=document.querySelector('.studio-view canvas');if(!c)return null;const r=c.getBoundingClientRect();const t=Math.max(0,r.top),bt=Math.min(innerHeight,r.bottom);return {x:Math.round(r.left),y:Math.round(t),w:Math.floor(r.width/2)*2,h:Math.floor((bt-t)/2)*2}})()`);
 async function shot(name, crop) {
   await sleep(300);
+  // when the view last drew, before the capture: newFrame() waits for a later one
+  const drawn = (await b.ev("window.__studioDrawn?.last ?? 0")) || 0;
   let res;
   // headless Chrome sometimes refuses a capture while the GPU is busy: try again
   for (let i = 0; i < 4 && !res?.data; i++) {
@@ -79,11 +81,35 @@ async function shot(name, crop) {
   if (!res?.data || !at || at.h < 100) throw new Error(`could not capture ${name}: ${JSON.stringify(at)}`);
   const png = Buffer.from(res.data, "base64");
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), png);
-  return { ...spread(png, at, crop), png, at };
+  return { ...spread(png, at, crop), png, at, drawn };
 }
+/** Waits until the camera has stood still for 3 s (40 s at most). Where a frame takes a second (3D drawn in
+ * software on a CI runner), `still` can take the gap between two frames of a flight for its end (CON-281). */
+async function landed() {
+  const camera = () => b.ev("(window.__studioCost?.().camera ?? []).join()");
+  let last = await camera(), since = Date.now();
+  for (const t0 = Date.now(); Date.now() - since < 3000 && Date.now() - t0 < 40_000;) {
+    await sleep(250);
+    const now = await camera();
+    if (now !== last) { last = now; since = Date.now(); }
+  }
+}
+/**
+ * Waits until the view has drawn again since `since` (a shot's `drawn`). An animation runs on the
+ * clock, but a computer drawing in software may take seconds a frame: without a new frame, two
+ * shots seconds apart are the same picture (CON-281).
+ */
+const newFrame = (since) => b.wait(`(window.__studioDrawn?.last ?? 0) > ${since}`, 30000);
 /** the same screenshot, measured on another part of the view */
 const part = (s, crop) => spread(s.png, s.at, crop);
 const query = () => b.ev(`Object.fromEntries(new URLSearchParams(location.search))`);
+// the link is written a moment after a change (a 120 ms timer, seconds on the runner): read it until it
+// shows the whole wanted position, then give back what it shows, so a failing check names the real value
+const linkShows = async (ok, ms = 15000) => {
+  let q = await query();
+  for (let t = 0; t < ms && !ok(q); t += 200) { await sleep(200); q = await query(); }
+  return q;
+};
 
 for (const room of rooms) {
   await b.go(`${base}/fr/configurateur?r=${room}&fresh=1`, { wait: 0 });
@@ -107,11 +133,11 @@ for (const room of rooms) {
   check(sets.length > 0 && sets.every((n) => n.startsWith(from)), `${room}: the set is downloaded from ${from} (${sets.length} file(s))`);
 }
 
-/** opens the studio and waits for the set and a still picture; `moving`: the view never stops drawing (an RGB neon), wait for the set only */
-async function load(q, { moving = false } = {}) {
+/** opens the studio and waits for the set and a still picture; `moving`: the view never stops drawing (an RGB neon), wait for the set only; `max`: how long to wait, ms */
+async function load(q, { moving = false, max = 15000 } = {}) {
   await b.go(`${base}/fr/configurateur?${q}&fresh=1`, { wait: 0 });
   for (let i = 0; i < 40 && !(await box()); i++) await sleep(250);
-  await b.still({ set: true, quiet: moving ? 0 : 500 });
+  await b.still({ set: true, quiet: moving ? 0 : 500, max });
 }
 /** clicks a quick-bar chip by its label, with the mouse, as a person would */
 async function clickChip(label) {
@@ -244,7 +270,10 @@ async function clickEl(expr, scroll = true) {
     await b.ev(`(()=>{const el=${expr};if(el)el.scrollIntoView({block:${JSON.stringify(w < 900 ? "center" : "end")}});${w < 900 ? "window.scrollTo(0,0);" : ""}})()`);
     await sleep(900);
   }
-  const at = await b.ev(`(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`);
+  // a smooth scroll can take longer than 0.9 s on a busy runner: look again for up to 10 s (CON-281)
+  const look = `(()=>{const el=${expr};if(!el)return null;const r=el.getBoundingClientRect();const x=r.left+Math.min(r.width/2,60),y=r.top+r.height/2;return document.elementFromPoint(x,y)&&el.contains(document.elementFromPoint(x,y))?{x,y}:null})()`;
+  let at = await b.ev(look);
+  for (let t = 0; !at && scroll && t < 20; t++) { await sleep(500); at = await b.ev(look); }
   if (!at) return false;
   for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
   return true;
@@ -264,16 +293,13 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const alignBtn = (t) => `[...document.querySelectorAll('.align-chips .chip')].find(c=>c.textContent.trim()===${JSON.stringify(t)})`;
   let q;
   check(await clickEl(alignBtn("À gauche")), "the align-left button is there");
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.x === -260);
   check(+q.x === -260, `align left puts the print against the left margin (x ${q.x}, wanted -260)`);
   check(await clickEl(alignBtn("Sur le meuble")), "the living room has a 'centre on the furniture' button");
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.x === 0 && +q.y === 104);
   check(+q.x === 0 && +q.y === 104, `over the furniture centres the print a hand above the sideboard (x ${q.x}, y ${q.y}, wanted 0, 104)`);
   check(await clickEl(alignBtn("À hauteur des yeux")), "the eye-level button is there");
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.y === 110);
   check(+q.y === 110, `eye level puts the print's middle at 150 cm (bottom ${q.y}, wanted 110)`);
   // typing a position
   const field = `document.querySelector('.cm-input input[aria-label^="Depuis le centre"]')`;
@@ -282,9 +308,12 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.send("Input.insertText", { text: "40" });
   await b.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await b.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
-  await sleep(500);
-  q = await query();
+  q = await linkShows((q) => +q.x === 40);
   check(+q.x === 40, `typing 40 cm moves the print there (x ${q.x})`);
+  // the typed move becomes its own undo step 400 ms after it, on a timer (useStudioState). A runner drawing
+  // in software ran that timer late, and the arrows joined the typed step (CON-281). A timer started in the
+  // page now fires after it, however slow the page.
+  await b.ev("new Promise((r) => setTimeout(() => r(true), 450))");
   // arrow keys on the focused 3D view: 1 cm, 10 with Shift
   const y0 = +q.y;
   await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
@@ -294,31 +323,29 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   };
   await key("ArrowRight", 39);
   await key("ArrowUp", 38, true);
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 41 && +q.y === y0 + 10);
   check(+q.x === 41 && +q.y === y0 + 10, `arrow right moves 1 cm, Shift + up 10 cm (x ${q.x}, y ${q.y} from ${y0})`);
   const said = await b.ev(`document.querySelector('[data-where]')?.textContent ?? ""`);
   check(said === `${y0 + 10} cm du sol, 41 cm à droite du centre`, `screen readers hear where the print is ("${said}")`);
   // undo: the two key presses close together are one step; redo brings them back; Ctrl + Z works too
   await sleep(300);
   check(await clickEl(tool("Annuler")), "the undo button can be clicked");
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 40 && +q.y === y0);
   check(+q.x === 40 && +q.y === y0, `undo takes back the arrow keys in one step (x ${q.x}, y ${q.y})`);
   check(await clickEl(tool("Rétablir")), "the redo button can be clicked");
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 41 && +q.y === y0 + 10);
   check(+q.x === 41 && +q.y === y0 + 10, `redo puts them back (x ${q.x}, y ${q.y})`);
   await b.ev(`document.querySelector('.studio-view').focus({preventScroll:true})`);
   for (const type of ["rawKeyDown", "keyUp"]) await b.send("Input.dispatchKeyEvent", { type, key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 2 });
-  await sleep(400);
-  q = await query();
+  q = await linkShows((q) => +q.x === 40);
   check(+q.x === 40, `Ctrl + Z undoes too (x ${q.x})`);
   // the camera's ready-made views: "fit the piece" comes close, "starting view" goes back
   const viewBtn = (v) => `document.querySelector('.studio-panel [data-view=${JSON.stringify(v)}]')`;
   check(await clickEl(tabBtn("Vue")), "the View tab opens with the mouse");
   await sleep(400);
   const atTop = async (name) => { await b.ev("window.scrollTo(0,0)"); await sleep(700); return shot(name); };
+  // the furniture can still be on its way after the undo steps: without it the first picture differs from the last
+  await b.still({ set: true, max: 60000 });
   const home = await atTop("view-home");
   check(await clickEl(viewBtn("fit")), "the 'fit the piece' button is there");
   await b.still();
@@ -401,7 +428,8 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   const reset = `document.querySelector('.studio-tools .tool[data-tool=reset]')`;
   check(await b.ev(`!!${reset} && !${reset}.disabled`), "a moved print has a 'put it back' button");
   await clickEl(reset, false);
-  await sleep(800);
+  // waits for the link to change: a fixed 800 ms was too short where the page is slow (CON-281)
+  await b.wait("new URLSearchParams(location.search).get('x') === '0'", 10000);
   const q = await query();
   check(q.x === "0" && q.y === "110" && !q.rot, `put it back: centred, eye level, upright (x ${q.x}, y ${q.y}, rot ${q.rot ?? 0})`);
   check(await b.ev(`${reset}.disabled`), "the button rests once the print is back");
@@ -420,18 +448,36 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
   await b.ev("window.scrollTo(0,0)");
   await sleep(1500);
   const a = await shot("neon-rgb-a");
-  await sleep(4000);
-  const c = await shot("neon-rgb-b");
-  check(differ(a, c) > 0.5, `an RGB neon changes colour over time (${differ(a, c).toFixed(2)})`);
+  // the colour turns once every 12 s of clock time: two shots a whole turn apart show the same colour.
+  // Drawn in software, the runner's frames come seconds apart, so a fixed 4 s could land on one
+  // (run 9 measured 0.10). Shots at uneven steps, until one differs from the first: a sign that
+  // stays one colour never does.
+  let most = 0;
+  for (const wait of [4000, 2500, 5500, 3000]) {
+    await sleep(wait);
+    const drawn = (await b.ev("window.__studioDrawn?.last ?? 0")) || 0;
+    await newFrame(drawn);
+    most = Math.max(most, differ(a, await shot("neon-rgb-b")));
+    if (most > 0.5) break;
+  }
+  check(most > 0.5, `an RGB neon changes colour over time (${most.toFixed(2)})`);
 }
 // written on (CON-265): the words light letter by letter, so two moments of the sign differ
 {
   await load("type=neon&color=pink&text=salam&fx=write&r=living", { moving: true });
   await b.ev("window.scrollTo(0,0)");
-  // one writing cycle is 6.5 s and holds fully lit for 3.2 s: five moments 1.4 s apart always see it move
-  const frames = [];
-  for (let i = 0; i < 5; i++) { frames.push(await shot(`neon-write-${i}`)); await sleep(1400); }
-  const most = Math.max(...frames.slice(1).map((f, i) => differ(frames[i], f)));
+  // one writing cycle is 6.5 s and holds fully lit for 3.2 s. Drawn in software a frame can take
+  // seconds, and shots at a fixed step can all land on the same moment of the cycle: so the shots
+  // come at uneven steps, each after a new frame, until two of them differ (CON-281)
+  const frames = [await shot("neon-write-0")];
+  let most = 0;
+  for (let i = 1; i < 12 && most <= 0.3; i++) {
+    await sleep(700 + (i * 1100) % 2300);
+    await newFrame(frames[frames.length - 1].drawn);
+    const f = await shot(`neon-write-${i}`);
+    most = Math.max(most, ...frames.map((g) => differ(g, f)));
+    frames.push(f);
+  }
   check(most > 0.3, `a written-on neon changes as it writes (${most.toFixed(2)})`);
 }
 // a shape beside the words (CON-266): picking one goes into the link and draws it
@@ -605,7 +651,17 @@ const option = (t) => `[...document.querySelectorAll('.studio-panel .chip')].fin
 }
 
 const backBtn = `document.querySelector('.studio-back')`;
-await load("r=living&s=arch&w=80&h=160&f=brass");
+// every "back to the room" picture below is compared with this one, so it needs the furniture: drawn in
+// software the set can take longer than 15 s to show, and a first picture of the plain room then read as a
+// camera that did not come back (10 from the start, with the camera exactly where it began: CON-140)
+await load("r=living&s=arch&w=80&h=160&f=brass", { max: 120_000 });
+// on a small screen the first-visit tip lifts the picture above itself until the first touch: with it in the
+// first picture only, a phone's "back" read 9.2 of the 9.7 allowed with the camera exactly in place
+await b.ev("(()=>{const s=document.createElement('style');s.textContent='.studio-hint{display:none!important}';document.head.append(s)})()");
+await landed(); await b.still();
+check(await b.ev("window.__studioDrawn?.set === true"), "the room's furniture shows before its first picture");
+const cameraAt = () => b.ev("window.__studioCost?.().camera");
+const roomCamera = await cameraAt();
 const room = await shot("closeup-room");
 // the tap further on scrolls the page to the view: "back" pictures are taken from this scroll again
 const roomScroll = await b.ev("scrollY");
@@ -630,15 +686,24 @@ await sleep(1500);
 const tapped = await shot("closeup-tapped");
 check(differ(room, tapped) > 12, `a tap in the close-up keeps the close-up (${differ(room, tapped).toFixed(1)} from the room)`);
 // let the swing die out before the next pictures: a mirror still moving after "back" reads as a camera
-// that did not come back (the random "back to the room view" failure). The swing only advances 0.05 s
-// per drawn frame, so on a slow software renderer it can take most of a minute.
+// that did not come back (the random "back to the room view" failure). The swing runs on real time
+// (swingDt in lib/pendulum.ts, CON-281): about 12 s on any device, a slow software renderer included.
 const settled = await b.still({ max: 60000 });
 console.log(`(the tapped mirror came to rest after ${(settled / 1000).toFixed(1)} s)`);
 // the button sits on the view, which is always on screen: no scrolling to reach it
+const drawnBefore = await b.ev("window.__studioDrawn?.last ?? 0");
 check(await clickEl(backBtn, false), "the back button can be clicked");
-await b.still();
+// the view has been still for a while (the swing died out), so `still` alone can return before the
+// flight back has drawn its first frame: where a frame takes a second (software drawing on the CI
+// runner) the picture was then taken mid-flight, 11 from the start instead of under 1 (CON-140)
+for (let t = 0; t < 10000 && (await b.ev("window.__studioDrawn?.last ?? 0")) <= drawnBefore; t += 100) await sleep(100);
+await landed(); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home = await shot("closeup-home");
+// the camera itself, not only the picture: a view that stops a little short looks almost the same
+const homeCamera = await cameraAt();
+const short = roomCamera && homeCamera ? Math.hypot(...roomCamera.map((v, i) => v - homeCamera[i])) : Infinity;
+check(short < 0.01, `the camera is back where it started (${(short * 100).toFixed(1)} cm away)`);
 check(differ(room, home) < differ(room, near) / 4, `back to the room view (${differ(room, home).toFixed(1)} from where it started)`);
 check(!(await b.ev(`!!${backBtn}`)), "the back button goes away");
 // lighting zooms too; going to the Position tab brings the room back
@@ -651,7 +716,7 @@ await b.still();
 // compare the same part of the view: the tab click scrolled the page, and a sticky view scrolled
 // under the header shows less of its top, which reads as a camera that moved (as before "back" above)
 // the position step picks the mirror up (CON-421): put it down, or its outline is part of the picture
-await b.ev("document.querySelector('[data-move-done]')?.click()"); await b.still();
+await b.ev("document.querySelector('[data-move-done]')?.click()"); await landed(); await b.still();
 await b.ev(`window.scrollTo(0, ${roomScroll})`); await sleep(300);
 const home2 = await shot("closeup-home2");
 check(differ(home, home2) < differ(home, lightNear) / 4, `opening position brings the room back (${differ(home, home2).toFixed(1)})`);
@@ -690,7 +755,9 @@ if (w < 900) {
   const s0 = await size();
   check(s0.s === "half" && s0.p > 300, `the panel opens as a half-height sheet (${s0.p} px)`);
   const hb = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0); await sleep(700);
+  await mouse("mousePressed", hb.x, hb.y); await mouse("mouseReleased", hb.x, hb.y, 0);
+  // the sheet animates open: on the CI runner a fixed 700 ms read it before it had grown (386 px, CON-140)
+  await b.wait(`document.querySelector('.studio')?.dataset.sheet === 'full' && document.querySelector('.studio-panel').getBoundingClientRect().height > ${s0.p + 200}`, 10000);
   const s1 = await size();
   check(s1.s === "full" && s1.p > s0.p + 200, `a tap on the bar opens the sheet to full height (${s1.p} px)`);
   const hb2 = await b.ev(`(()=>{const r=document.querySelector('[data-sheet-handle]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
@@ -700,7 +767,9 @@ if (w < 900) {
   const s2 = await size();
   check(s2.s === "half", `dragging the bar down brings the sheet back to half (${s2.s})`);
   await b.ev(`document.querySelector('[data-sheet-handle]').focus()`);
-  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 }); await sleep(700);
+  await b.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  // the 3D view takes the room the sheet gives back once it has resized, later on a busy runner (CON-281)
+  await b.wait(`document.querySelector('.studio')?.dataset.sheet === 'peek' && (document.querySelector('.studio-view canvas')?.getBoundingClientRect().height || 0) > ${s2.v + 100}`, 10000);
   const s3 = await size();
   check(s3.s === "peek" && s3.v > s2.v + 100, `with the sheet low the 3D view grows (${s2.v} to ${s3.v} px)`);
   await b.ev(`document.querySelectorAll('.tab')[2]?.click()`); await sleep(500);
@@ -722,9 +791,9 @@ if (w < 900) {
     if (shots && flat?.data) writeFileSync(join(shots, `flat-${w}.png`), Buffer.from(flat.data, "base64"));
     const retry = `document.querySelector('.studio-retry')`;
     check(await clickEl(retry, false), "a button offers to start the 3D view again");
-    await sleep(2500);
+    // the 3D view starts again from nothing: wait for it, a fixed 2.5 s was too short 1 time in 10 (CON-140)
     // (R3F keeps the fallback inside <canvas> as hidden content, so only a drawing outside it counts)
-    check(await b.ev(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`), "the 3D view comes back");
+    check(await b.wait(`!!document.querySelector('.studio-view canvas') && [...document.querySelectorAll('.studio-view [data-flat]')].every((e) => e.closest('canvas'))`, 20000), "the 3D view comes back");
   } else check(false, "the test browser can lose the graphics context");
   // three.js reports the lost context in the console: that one is expected
   b.errors.splice(before);

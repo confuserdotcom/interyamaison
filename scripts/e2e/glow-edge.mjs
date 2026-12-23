@@ -22,9 +22,10 @@ await b.init(`document.addEventListener("DOMContentLoaded",()=>{const s=document
 async function evening(q, name) {
   await b.go(`${base}/fr/configurateur?${q}&r=living&fresh=1`, { wait: 0 });
   await b.wait("!!document.querySelector('.studio-quick .chip-select select')");
-  await b.still({ set: true, quiet: 500 });
+  // CI draws in software: a view still settling compares a half-lit wall with a dark one (CON-281)
+  await b.still({ set: true, quiet: 500, max: 60000 });
   await b.ev(`(()=>{const el=document.querySelector('.studio-quick .chip-select select');const set=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;set.call(el,'evening');el.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-  await b.still();
+  await b.still({ max: 60000 });
   const { data } = await b.send("Page.captureScreenshot", { format: "png" });
   if (shots) writeFileSync(join(shots, `${name}-${w}.png`), Buffer.from(data, "base64"));
   return execFileSync("ffmpeg", ["-v", "error", "-i", "pipe:0", "-vf", `scale=${w}:${h}`, "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"], { input: Buffer.from(data, "base64"), maxBuffer: 1e8 });

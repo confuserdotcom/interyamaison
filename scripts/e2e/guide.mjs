@@ -79,8 +79,11 @@ try {
   }
 
   // the work done for real ticks the task: the owner saves the atelier's details
+  // Réglages is a heavy page: on the slow runner it took over 15 s (CON-281). Press again only if the page never left.
+  const atSettings = "location.pathname === '/admin/settings' && !!document.querySelector('[data-save]')";
   await m.click(`${task("coordonnees")} [data-guide-go]`);
-  check(await m.wait("location.pathname === '/admin/settings' && !!document.querySelector('[data-save]')", 15000), `${tag} "Commencer" opens Réglages`);
+  if (!(await m.wait(atSettings, 30000)) && (await m.ev("location.pathname")) !== "/admin/settings") await m.click(`${task("coordonnees")} [data-guide-go]`);
+  check(await m.wait(atSettings, 30000), `${tag} "Commencer" opens Réglages`);
   await m.click("[data-save]");
   check(await m.wait("!!document.querySelector('.alert-ok')", 10000), `${tag} the details save`);
   await home(m);

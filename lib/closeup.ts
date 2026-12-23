@@ -135,3 +135,12 @@ export const ease = (t: number) => {
 
 /** s, how long the camera takes to fly in or out */
 export const FLY = 0.9;
+
+/**
+ * A flight's clock after one more frame. It runs on real time, so a slow computer or phone lands
+ * in about FLY too, in fewer, bigger steps (CON-281: at 0.05 s a frame, a computer that draws a
+ * frame a second took 18 s to fly). The view is drawn on demand, so the first frame's dt counts
+ * the whole pause before it: that one moves the flight by a 60th of a second at most, and no
+ * frame jumps more than a quarter of the way.
+ */
+export const flyStep = (t: number, dt: number) => t + Math.min(dt, t === 0 ? 1 / 60 : FLY / 4);

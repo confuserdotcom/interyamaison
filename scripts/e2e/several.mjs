@@ -260,7 +260,9 @@ check(await holds(3), `three mirrors left (${await count()})`);
 // on the canvas itself: on the phone layout the page may have scrolled the view away from the pointer
 const zoom = async (by) => {
   for (let i = 0; i < 25; i++) { await b.ev(`${canvas}.dispatchEvent(new WheelEvent('wheel',{deltaY:${by},bubbles:true,cancelable:true}))`); await sleep(40); }
-  await sleep(1200);
+  // the lens eases to its new width over frames: wait until the view is still, longer on a busy runner (CON-281)
+  await sleep(300);
+  await b.still({ max: 30000 });
   return b.ev(`window.__studioCost().fov`);
 };
 const usual = await b.ev(`window.__studioCost().fov`);

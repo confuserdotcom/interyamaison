@@ -171,7 +171,8 @@ check(link !== first, `${tag}: with a new link`);
   await used.send("Emulation.setScriptExecutionDisabled", { value: true });
   await used.go(link);
   await used.click("[data-open-link]");
-  check(await used.wait("location.pathname === '/admin/login' && location.search === '?link=expired'"), `${tag}: an invite link works once, and its button works before the scripts load`);
+  // the used link is checked by the server, then redirected: slower on a busy runner (CON-281)
+  check(await used.wait("location.pathname === '/admin/login' && location.search === '?link=expired'", 15000), `${tag}: an invite link works once, and its button works before the scripts load (${await used.url()})`);
   used.close();
 
   await b.go(`${base}/admin/settings/users`);

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { DOUBLE_GAP, FRAME_DEPTH, FRAME_WIDTH, type MirrorSpec, RAISE, glassDepth, hasPanel, isOpen, offset, outerOutline, perimeter, placement, shapeOutline, spacerPoints } from "@/lib/mirror";
 import { RAIL_DEPTH, RAIL_HEIGHT, SHADOW_DROP, SHADOW_REACH, hanger, standoffShade } from "@/lib/hanger";
 import { isMitred, mitres } from "@/lib/mitre";
-import { REST, nudge, pendulumLength, step } from "@/lib/pendulum";
+import { REST, nudge, pendulumLength, step, swingDt } from "@/lib/pendulum";
 import type { Pt } from "@/lib/sketch";
 import type { FrameId } from "@/lib/site";
 import { FRAME, FRAME_BEVEL, LINE_DEPTH, LINE_WIDTH, PANEL_FRONT, PANE_INSET, SILVER_EDGE, SPACER, TINT, TONE, mouldingUV, toShape, v2 } from "@/lib/mirrorParts";
@@ -203,7 +203,9 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
   // a floor mirror rests against the wall: it does not swing
   useEffect(() => { if (spec.mount === "floor") swing.current = REST; }, [spec.mount]);
   const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => { if (kick.id > 0) { swing.current = nudge(swing.current, kick.push); invalidate(); } }, [kick, invalidate]);
+  // a swing that starts after the view stood still: its first frame must not carry the pause
+  const fresh = useRef(false);
+  useEffect(() => { if (kick.id > 0) { if (swing.current === REST) fresh.current = true; swing.current = nudge(swing.current, kick.push); invalidate(); } }, [kick, invalidate]);
 
   const misty = steam && !spec.antifog;
   // the steam fades in or out over frames: start them
@@ -212,7 +214,8 @@ export function MirrorModel({ spec, x, dy = 0, steam, evening, night = 0, kick, 
 
   useFrame((state, dt) => {
     const t = Math.min(dt, 0.05);
-    if (spec.mount === "wall") swing.current = step(swing.current, pendulumLength(h), t);
+    if (spec.mount === "wall") swing.current = step(swing.current, pendulumLength(h), swingDt(dt, fresh.current));
+    fresh.current = false;
     // settled: let the view stop drawing; any swing still visible asks for the next frame
     const s0 = swing.current;
     if (Math.abs(s0.angle) < 1e-5 && Math.abs(s0.velocity) < 1e-5) swing.current = REST;

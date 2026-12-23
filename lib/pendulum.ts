@@ -39,6 +39,14 @@ export function step(swing: Swing, length: number, dt: number, damping = 1.4): S
   return { angle, velocity };
 }
 
+/**
+ * The time a frame moves the swing on. Real time, so a device that draws a frame a second (a weak
+ * phone, or a computer drawing in software) sees the same few seconds of swing as any other, not a
+ * minute in slow motion (CON-281). The first frame after a tap carries the idle pause before it, so
+ * it moves a 60th of a second at most; a later frame at most a second, which `step` stays stable over.
+ */
+export const swingDt = (dt: number, fresh: boolean) => Math.min(dt, fresh ? 1 / 60 : 1);
+
 /** A push: adds speed, capped so the mirror never swings past a few degrees. */
 export function nudge(swing: Swing, push: number, limit = 0.45): Swing {
   return { ...swing, velocity: Math.max(-limit, Math.min(limit, swing.velocity + push)) };

@@ -95,6 +95,7 @@ const roomy = async (where) => {
 
 // ---- grouped by state, the default; the money comes from the ledger
 await go(`q=${word}`);
+await soon("!!document.querySelector('[data-invoice-row]')"); // the page's frame comes before its rows
 const summary = clean(await s.ev("document.querySelector('[data-invoices-summary]')?.textContent"));
 check(summary === T.summary, `${tag} state: the summary counts invoices, credit notes and the money due ("${summary}")`);
 check(await s.ev("[...document.querySelectorAll('[data-view-section]')].map((e) => e.dataset.viewSection).join()") === "unpaid,partial,paid,cancelled,credit", `${tag} state: one section per state, in order`);

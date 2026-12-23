@@ -145,13 +145,15 @@ const at = await aim(slider);
 check(!!at?.hit, "the width slider is in view");
 await mouse("mousePressed", at.x, at.y); await mouse("mouseReleased", at.x, at.y, 0);
 for (let i = 0; i < 5; i++) await b.key("ArrowRight");
-await sleep(500);
+// the link follows a moment later, longer on a busy runner (CON-281)
+await b.wait(`new URLSearchParams(location.search).get('w') === '${w0 + 5}'`, 10000);
 q = await query();
 check(+q.w === w0 + 5 && Math.abs(+q.h / +q.w - 1.5) < 0.03, `arrow keys widen it and the height follows (${w0} to ${q.w} x ${q.h})`);
 
 // a quarter turn
 const [tw, th] = [q.w, q.h];
 check(await click(button("Échanger largeur et hauteur")), "the turn button can be clicked");
+await b.wait(`new URLSearchParams(location.search).get('w') === '${th}'`, 10000);
 q = await query();
 check(q.w === th && Math.abs(+q.h - +tw) <= 1, `a quarter turn swaps width and height (${tw} x ${th} to ${q.w} x ${q.h})`);
 
@@ -160,6 +162,8 @@ const designP = q.p;
 
 // another shape, then the design again
 await click(chip("Arche"));
+// the link follows the chip a moment later: on the runner it was read one step behind (CON-281)
+await b.wait(`new URLSearchParams(location.search).get('s') === 'arch'`, 10000);
 q = await query();
 check(q.s === "arch" && !("p" in q), "another shape drops the design from the link");
 await click(chip("Votre dessin"));
