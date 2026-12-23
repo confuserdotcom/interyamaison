@@ -562,6 +562,8 @@
   .adm .receive-line { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px 12px; align-items: end; padding: 10px 0; border-top: 1px solid var(--line); }
   .adm .receive-line:first-of-type { border-top: 0; }
   .adm .count-group { display: grid; gap: 0; }
+  /* a legend sits on the card's top edge unless it floats; in this grid the float does nothing else */
+  .adm .count-group > legend { float: left; padding: 0; }
   .adm .count-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
   .adm .count-row:first-of-type { border-top: 0; }
   .adm .count-row input { text-align: right; font-variant-numeric: tabular-nums; }

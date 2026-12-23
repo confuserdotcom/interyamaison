@@ -38,7 +38,7 @@ export default async function Promotions() {
 
   return (
     <>
-      <PageHeader title={t("Promotions")} crumbs={[{ label: "Réglages boutique", href: "/admin/boutique" }]} subtitle={t("Une remise sur tout, sur une famille, sur des produits choisis ou sur le sur-mesure. Elle s'affiche partout sur le site et s'applique à la commande.")} />
+      <PageHeader title={t("Promotions")} crumbs={[{ label: t("Réglages boutique"), href: "/admin/boutique" }]} subtitle={t("Une remise sur tout, sur une famille, sur des produits choisis ou sur le sur-mesure. Elle s'affiche partout sur le site et s'applique à la commande.")} />
       <ShopNav here="/admin/boutique/promotions" />
       <PromotionsBoard
         // rendered on the server: the tabs and the badges agree with what the shop shows now
