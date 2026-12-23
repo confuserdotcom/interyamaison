@@ -20,8 +20,8 @@ export default function AdminError({ error, retry }: { error: unknown; retry: ()
         description={t("L’erreur est enregistrée. Réessayez ; si elle revient, notez ce que vous faisiez et signalez-le.")}
         actions={
           <>
-            <Button label="Réessayer" variant="primary" onClick={() => retry()} />
-            <Button label="Tableau de bord" variant="secondary" href="/admin" />
+            <Button label={t("Réessayer")} variant="primary" onClick={() => retry()} />
+            <Button label={t("Aujourd'hui")} variant="secondary" href="/admin" />
           </>
         }
       />
