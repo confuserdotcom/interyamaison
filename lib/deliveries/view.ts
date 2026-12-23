@@ -195,10 +195,10 @@ export function groupDeliveryItems(items: readonly DeliveryItem[], group: string
     .sort((a, b) => rank(a.key) - rank(b.key));
 }
 
-/** the line above the list */
+/** the line above the list. Every open delivery is in one count, or the line says there is none (CON-436) */
 export function deliveryTotals(items: readonly DeliveryItem[]) {
-  const n = (a: Agenda) => items.filter((i) => i.agenda === a).length;
-  return { today: n("today"), late: n("late"), courier: n("courier"), ready: n("ready"), collectC: collect(items) };
+  const n = (...a: Agenda[]) => items.filter((i) => a.includes(i.agenda)).length;
+  return { today: n("today"), late: n("late"), coming: n("tomorrow", "week", "later"), undated: n("undated"), courier: n("courier"), ready: n("ready"), collectC: collect(items) };
 }
 
 /** every city, person or client of the rows once, by name, for the filter menu and its chips */
