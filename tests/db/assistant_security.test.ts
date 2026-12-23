@@ -45,12 +45,13 @@ describe.each(ROLES)("%s and someone else's conversation", (role) => {
     // the owner and the manager see what everyone's calls cost, by design (CON-341): figures, no words
     const figures = table === "assistant_usage" && (role === "owner" || role === "manager");
     expect(ok(await sb.from(table).select("*").eq(col, talk))).toHaveLength(figures ? 1 : 0);
-    const row = {
+    const rows: Record<(typeof TABLES)[number][0], Record<string, unknown>> = {
       assistant_conversations: { owner_id: victim.id, title: "x", model: "m", prompt_version: "1" },
       assistant_messages: { conversation_id: talk, seq: 2, role: "user", content: [{ type: "text", text: "x" }] },
       assistant_attachments: { conversation_id: talk, path: `assistant/${talk}/${crypto.randomUUID()}.png`, width: 1, height: 1 },
       assistant_usage: { person_id: victim.id, conversation_id: talk, model: "m", cost_microusd: 0 },
-    }[table];
+    };
+    const row = rows[table];
     expect((await sb.from(table).insert(row)).error?.code).toBe("42501");
     expect((await sb.from(table).upsert(row)).error?.code).toBe("42501");
     expect((await sb.from(table).delete().eq(col, talk)).error?.code).toBe("42501");
