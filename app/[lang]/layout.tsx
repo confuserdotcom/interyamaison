@@ -21,7 +21,7 @@ import { PIC_FALLBACK } from "@/lib/picFallback";
 import { PublicWorker } from "@/components/PublicWorker";
 // a photo shows once it has loaded, with a fade over its colour: every way it can load ends in data-in (CON-365, CON-403)
 import { PIC_IN } from "@/lib/picIn";
-import { EARLY_TAPS } from "@/lib/shop/earlyTaps";
+import { EARLY_TAPS } from "@/lib/earlyTaps";
 import "../globals.css";
 import "../galerie.css";
 
@@ -51,7 +51,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         <script dangerouslySetInnerHTML={{ __html: PIC_IN }} />
         {/* a photo the optimizer refuses (402 on Hobby past its monthly limit) asks for the original file once (CON-395) */}
         <script dangerouslySetInnerHTML={{ __html: PIC_FALLBACK }} />
-        {/* a tap on "add to my order" before React is ready is kept and carried out once it is (CON-429) */}
+        {/* a tap on a button before React is ready is kept and carried out once it is (CON-429, CON-431) */}
         <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS }} />
         <BusinessLd lang={(locales.includes(lang as Locale) ? lang : "fr") as Locale} />
       </head>

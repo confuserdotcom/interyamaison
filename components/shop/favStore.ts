@@ -43,6 +43,8 @@ export function toggle(p: { slug: string; name: string }): boolean {
   return next.some((f) => f.slug === p.slug);
 }
 
+export const isFav = (slug: string) => favs.read().some((f) => f.slug === slug);
+
 export const dropFav = (slug: string) => favs.write(favs.read().filter((f) => f.slug !== slug));
 
 export const markSeen = (p: Omit<Seen, "at">) => seen.write(pushSeen(seen.read(), p, Date.now()));

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { createElement as h, useEffect, useState } from "react";
-import { type Root, hydrateRoot } from "react-dom/client";
+import { type Root, createRoot, hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { EARLY_TAPS, replayEarlyTaps } from "./earlyTaps";
+import { EARLY_TAPS, replayEarlyTaps, tappedEarly } from "./earlyTaps";
 
 const done: string[] = [];
 /** a small buy box: two sizes, a quantity and the two buttons, as the real one holds them */
@@ -12,7 +12,7 @@ function Box() {
   const [qty, setQty] = useState(1);
   useEffect(() => { void replayEarlyTaps(document.querySelector(".buybox")!); }, []);
   const radio = (v: string) => h("input", { key: v, type: "radio", name: "s", id: `s${v}`, checked: size === v, onChange: () => setSize(v) });
-  return h("div", { className: "buybox" },
+  return h("div", { className: "buybox", "data-early": "" },
     radio("60"), radio("80"),
     h("div", { className: "qty" },
       h("input", { id: "n", type: "text", value: String(qty), onChange: (e: { target: { value: string } }) => setQty(Number(e.target.value)) }),
@@ -89,5 +89,54 @@ describe("early taps in the buy box (CON-429)", () => {
     $("#add").click(); await settle();
     $("#add").click(); await settle();
     expect(done).toEqual(["add 60 x1", "add 60 x1"]);
+  });
+
+  // a button on its own: a heart, the menu, the filters
+  const One = ({ name, skip, onTap = () => done.push("tap") }: { name: string; skip?: () => boolean; onTap?: () => void }) => {
+    useEffect(() => { void replayEarlyTaps(document.querySelector("#one")!, skip); }, [skip]);
+    return h("button", { id: "one", "data-early": name, onClick: onTap }, "one");
+  };
+  const draw = (name: string) => { document.body.innerHTML = `<div id="root">${renderToString(h(One, { name }))}</div>`; };
+
+  it("a tap with nothing left to do is dropped (a piece already kept)", async () => {
+    draw("");
+    $("#one").click();
+    root = hydrateRoot($("#root"), h(One, { name: "", skip: () => true }));
+    await settle();
+    expect(done).toEqual([]);
+    $("#one").click();
+    expect(done).toEqual(["tap"]);
+  });
+
+  it("a named button drawn anew gets the tap made on the old one, once", async () => {
+    draw("filters");
+    const old = $("#one");
+    old.click(); old.click();
+    expect(tappedEarly(old)).toBe(true);
+    // what a Suspense fallback does: the old button goes, a new one takes its place
+    $("#root").innerHTML = "";
+    root = createRoot($("#root"));
+    root.render(h(One, { name: "filters" }));
+    await settle();
+    expect($("#one")).not.toBe(old);
+    expect(done).toEqual(["tap"]);
+    expect(tappedEarly($("#one"))).toBe(false);
+  });
+
+  it("keeps a form's button from sending the form by itself", () => {
+    document.body.innerHTML = `<form data-early=""><input name="phone" value="0600000000"><button type="submit">send</button></form>`;
+    let sent = 0;
+    $("form").addEventListener("submit", (e) => { e.preventDefault(); sent++; });
+    $("button").click();
+    expect(sent).toBe(0);
+    expect(tappedEarly($("form"))).toBe(true);
+  });
+
+  it("leaves links and everything outside data-early alone", () => {
+    document.body.innerHTML = `<div data-early=""><a href="#x">link</a></div><button id="free">free</button>`;
+    let heard = 0;
+    document.body.addEventListener("click", () => { heard++; });
+    document.querySelector("a")!.click(); $("#free").click();
+    expect(heard).toBe(2);
   });
 });
