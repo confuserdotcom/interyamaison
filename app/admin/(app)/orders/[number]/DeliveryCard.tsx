@@ -1,6 +1,7 @@
 "use client";
 import { fr } from "@/lib/admin/i18n/core";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Camera, Check, FileText, PackageCheck, Pencil, Plus, Truck, X } from "lucide-react";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { ChoiceCards, checkLook, choiceGridLook, fieldLook, legendLook, metaLook, primaryLook, quietLook } from "@/components/admin/ui";
@@ -28,6 +29,8 @@ export type Mirror = { id: string; label: string; qty: number };
 type Props = {
   orderId: string; number: string; deliveries: Delivery[]; mirrors: Mirror[]; team: { id: string; name: string }[];
   city: string | null; left: number; today: string; locked: boolean;
+  /** the client hears by themselves that the order left: e-mails are on and they gave theirs */
+  told: boolean;
 };
 
 /** PUT a file to its one-time link, three tries: a phone on the road loses signal */
@@ -88,7 +91,7 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
   // CON-135: one grid. Label above, every field the same height (fieldLook), pairs side by side
   // from sm up with their tops aligned, one gap (gap-5) between rows, one column on a phone.
   return (
-    <form action={act} className="flex flex-col gap-5 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4" data-delivery-form={d ? "edit" : "new"}>
+    <form onReset={keepTyped} action={act} className="flex flex-col gap-5 rounded-[var(--radius-container)] border border-[var(--color-border)] bg-[var(--color-background-card)] shadow-[var(--shadow-card)] p-4" data-delivery-form={d ? "edit" : "new"}>
       <input type="hidden" name="seq" value={state.seq} />
       <input type="hidden" name="number" value={number} />
       {d ? <>
@@ -101,7 +104,7 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
         <legend className={legendLook}>{t("Comment ?")}</legend>
         <ChoiceCards
           name="mode"
-          choices={(["van", "courier"] as Mode[]).map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+          choices={(["van", "courier"] as Mode[]).map((m) => ({ value: m, label: t(MODE_LABEL[m]) }))}
           value={mode}
           onChange={setMode}
           className={choiceGridLook}
@@ -118,7 +121,7 @@ function DeliveryForm({ orderId, number, team, city, left, mirrors, d, onDone }:
             {(a) => (
               <select {...a} name="slot" defaultValue={d?.slot ?? ""} className={fieldLook}>
                 <option value="">{t("Pas encore fixé")}</option>
-                {SLOTS.map((s) => <option key={s} value={s}>{SLOT_LABEL[s]}</option>)}
+                {SLOTS.map((s) => <option key={s} value={s}>{t(SLOT_LABEL[s])}</option>)}
               </select>
             )}
           </Field>
@@ -228,7 +231,10 @@ function DeliveryRow({ d, ...p }: Props & { d: Delivery }) {
       const r = await moveDelivery(d.id, to, sign);
       if (r.error) return setError(r.error);
       setSigning(false); setCancelling(false);
-      setOk(to === "out" ? (van ? fr("En route : le client est prévenu.") : fr("Remis au coursier : le client est prévenu.")) : to === "delivered" ? fr("Livraison notée.") : fr("Livraison annulée."));
+      // most clients leave a phone and no e-mail: say so, rather than that they were told (CON-324)
+      const gone = van ? (p.told ? fr("En route : le client est prévenu.") : fr("En route, c'est noté. Envoyez son lien de suivi au client."))
+        : p.told ? fr("Remis au coursier : le client est prévenu.") : fr("Remis au coursier, c'est noté. Envoyez son lien de suivi au client.");
+      setOk(to === "out" ? gone : to === "delivered" ? fr("Livraison notée.") : fr("Livraison annulée."));
     });
 
   async function sendPhoto(file: File) {

@@ -1,5 +1,6 @@
 "use client";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Download, FileText, Mail, Send, Share2 } from "lucide-react";
 import { type ReactNode, useActionState, useCallback, useEffect, useState, useTransition } from "react";
 import { type ActionMenuItem, ConfirmDialog, type RecordAction, WhatsAppIcon } from "@/components/admin/ui";
@@ -116,7 +117,7 @@ function EmailQuoteForm({ id, version, to, subject, body, total, onDone }: { id:
   const [state, act, busy] = useActionState(emailQuote, start);
   useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   return (
-    <form action={act} className="panel stack" data-email-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-email-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="seq" value={state.seq} />

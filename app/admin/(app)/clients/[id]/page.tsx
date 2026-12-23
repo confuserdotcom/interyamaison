@@ -136,7 +136,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             {quotes.map((q) => (
               <li key={q.number}>
                 <Link className="link" href={`/admin/quotes/${q.number}`}>{q.number}</Link>{" "}
-                <span className={quotePill(q.status as QuoteStatus)}>{QUOTE_STATUS[q.status as QuoteStatus]}</span>{" "}
+                <span className={quotePill(q.status as QuoteStatus)}>{t(QUOTE_STATUS[q.status as QuoteStatus])}</span>{" "}
                 <span className="meta">{formatMAD(q.total_c)}, {formatDateTime(q.created_at).slice(0, 10)}</span>
               </li>
             ))}
@@ -151,7 +151,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           {(reqs ?? []).map((r) => (
             <li key={r.number}>
               <Link className="link" href={`/admin/requests/${r.number}`}>{r.number}</Link>{" "}
-              <span className="meta">{formatDateTime(r.created_at)}, {SOURCE[r.source as Source]}, {STATUS[r.status]}{r.topic ? `, ${r.topic}` : ""}</span>
+              <span className="meta">{formatDateTime(r.created_at)}, {t(SOURCE[r.source as Source])}, {t(STATUS[r.status])}{r.topic ? `, ${r.topic}` : ""}</span>
             </li>
           ))}
         </ul>

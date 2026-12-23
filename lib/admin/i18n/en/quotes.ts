@@ -112,7 +112,6 @@ export const QUOTES: Record<string, string> = {
   "Recharger": "Reload",
   "Qté": "Qty",
   "Prix unitaire": "Unit price",
-  "Remise": "Discount",
   "Ce que vous vendez": "What you are selling",
   "Brouillon enregistré": "Draft saved",
   "Pas enregistré": "Not saved",

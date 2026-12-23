@@ -1,6 +1,7 @@
 "use client";
 import { fr } from "@/lib/admin/i18n/core";
 import { useT } from "@/app/admin/Providers";
+import { keepTyped } from "@/lib/admin/forms";
 import { Copy, CreditCard, MessageCircle, X } from "lucide-react";
 import { useActionState, useCallback, useEffect, useState, useTransition } from "react";
 import { formatDateTime } from "@/lib/admin/time";
@@ -108,7 +109,7 @@ function NewLink({ id, left, depositLeft, onDone, hasOpen }: { id: string; left:
   // the new link shows above, in place of the old one, once the page reloads
   useEffect(() => { if (state.url) onDone(); }, [state, onDone]);
   return (
-    <form action={act} className="panel stack" data-paylink-form>
+    <form onReset={keepTyped} action={act} className="panel stack" data-paylink-form>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="seq" value={state.seq} />
       <fieldset className="stack-s">

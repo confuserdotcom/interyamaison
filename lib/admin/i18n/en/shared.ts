@@ -1,5 +1,7 @@
 /** Shared: navigation, buttons, statuses and labels used in many places. */
 export const SHARED: Record<string, string> = {
+  "Cette page n'existe pas.": "This page does not exist.",
+  "Le numéro est peut-être mal écrit, ou l'élément a été supprimé.": "The number may be mistyped, or the item was deleted.",
   "Réglages boutique": "Shop settings",
   "Prix": "Prices",
   "Promotions": "Promotions",
