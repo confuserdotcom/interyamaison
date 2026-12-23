@@ -107,7 +107,7 @@ It is off for everyone until `ASSISTANT_OPEN_TO` is set, even with a key. It can
 **Before**
 
 1. Dev: finish the security review's second pass, at least on the panel and on the real model's resistance to hostile text (`docs/security/assistant.md`, CON-342 and CON-336).
-2. Owner: read the privacy paragraph in fr and en (`assistantFor` in `lib/legal.ts`) and approve or correct it. It appears on the public page by itself with step 6. The words are a draft from what the code does, not legal advice.
+2. Done: the owner approved the privacy paragraph on 2026-12-23 (`assistantFor` in `lib/legal.ts`, fr and en). It appears on the public page by itself with step 6. Ask again if its words change. They describe what the code does and are not legal advice.
 3. Owner: file or complete the CNDP declaration (cndp.ma): clients' names, cities, messages, orders and amounts, sent to Anthropic in the United States, kept there 30 days. The list of fields is in `docs/security/assistant.md`, "What leaves the site". Ask the CNDP whether sending data abroad needs its own authorisation.
 
 **Switch on, for the owner only**
