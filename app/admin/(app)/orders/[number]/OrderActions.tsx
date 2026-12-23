@@ -50,8 +50,7 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
   const [amount, setAmount] = useState(toInput(kind === "deposit" ? depositLeft : kind === "refund" ? paid : left));
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => { field.current?.focus(); }, []);
-  // the form closes and the amounts are further down the phone: say that the money is recorded
-  useEffect(() => { if (state.ok) { toast(state.ok); onDone(); } }, [state, onDone]);
+  useEffect(() => { if (state.ok) onDone(); }, [state, onDone]);
   // a payment that clears what is left is a moment: the celebration, once per answer (CON-348)
   const cleared = kind !== "refund" && left > 0 && (parseMAD(amount) ?? 0) >= left;
   const clearedRef = useRef(cleared);
