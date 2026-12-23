@@ -2,6 +2,7 @@
  * How tool results are written for the model (CON-334, ADR 0030): short lines instead of JSON, under
  * one size limit, and text a client wrote marked as data. Pure, tested in text.test.ts.
  */
+import { scrubText } from "@/lib/observability/scrub";
 
 /** the most rows in one result */
 export const MAX_ROWS = 20;
@@ -11,10 +12,14 @@ export const MAX_ROWS = 20;
  */
 export const MAX_CHARS = 3000;
 
-/** one short line: a name, a city, a subject. Clients type these too, so no line breaks and no column marks */
+/**
+ * One short line: a name, a city, a subject. Clients type these too, so no line breaks and no column
+ * marks. They also type phone numbers and e-mail addresses anywhere, which the model does not need
+ * (CON-342): those become `[phone]` and `[email]`, and the record's own screen shows them.
+ */
 export function cell(v: unknown, max = 60): string {
   if (v === null || v === undefined) return "";
-  const s = String(v).replace(/[\s|\p{Cc}]+/gu, " ").replace(/</g, "‹").replace(/>/g, "›").trim();
+  const s = scrubText(String(v)).replace(/[\s|\p{Cc}]+/gu, " ").replace(/</g, "‹").replace(/>/g, "›").trim();
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
