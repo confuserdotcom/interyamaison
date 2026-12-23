@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Task, bucketOf, rankTasks } from "./today";
+import { type Task, bucketOf, fold, invoiceDue, rankTasks } from "./today";
 
 const now = new Date("2026-12-03T09:00:00Z");
 const dayEnd = new Date("2026-12-04T00:00:00Z");
@@ -53,5 +53,27 @@ describe("rankTasks", () => {
     const all = Array.from({ length: 30 }, (_, i) => t(`k${i}`, { late: i % 3 === 0, at: i % 2 ? `2026-12-0${3 + (i % 3)}T10:00:00Z` : null }));
     const out = rankTasks(all, now, dayEnd).flatMap((g) => g.tasks.map((x) => x.key));
     expect(out.sort()).toEqual(all.map((x) => x.key).sort());
+  });
+});
+
+describe("invoiceDue", () => {
+  const i = { issuedOn: "2026-12-01", deliveredOn: null, wait: 3, today: "2026-12-10" };
+  it("late once the client has had the piece for the delay", () => {
+    expect(invoiceDue({ ...i, deliveredOn: "2026-12-07" })).toEqual({ late: true, on: "2026-12-07" });
+    expect(invoiceDue({ ...i, deliveredOn: "2026-12-08" }).late).toBe(false);
+  });
+  it("today once the invoice is that old, soon before", () => {
+    expect(invoiceDue({ ...i, issuedOn: "2026-12-07" })).toEqual({ late: false, on: null });
+    expect(invoiceDue({ ...i, issuedOn: "2026-12-08" })).toEqual({ late: false, on: "2026-12-11" });
+  });
+});
+
+describe("fold", () => {
+  const n = (k: number) => Array.from({ length: k }, (_, x) => x);
+  it("shows a short group whole and folds a long one, losing nothing", () => {
+    expect(fold(n(12))).toEqual({ first: n(12), rest: [] });
+    const f = fold(n(13));
+    expect(f.first).toHaveLength(10);
+    expect([...f.first, ...f.rest]).toEqual(n(13));
   });
 });
