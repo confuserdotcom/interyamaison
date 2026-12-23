@@ -5,7 +5,7 @@ import { metaLook, quietLook } from "@/components/admin/ui";
 import { Alert } from "../../Alert";
 import { type PushState, testPush, unsubscribe } from "./actions";
 
-const day = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Casablanca" }).format(new Date(iso));
+const day = (iso: string, lang: "fr" | "en") => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Casablanca" }).format(new Date(iso));
 
 export function DeviceRow({ id, label, since, onChanged }: { id: string; label: string; since: string; onChanged?: () => void }) {
   const t = useT();
@@ -22,7 +22,7 @@ export function DeviceRow({ id, label, since, onChanged }: { id: string; label: 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">
           <strong className="font-semibold text-[var(--color-text-primary)]">{label}</strong>{" "}
-          <span className={metaLook}>{t("depuis le {date}", { date: day(since) })}</span>
+          <span className={metaLook}>{t("depuis le {date}", { date: day(since, t.lang) })}</span>
         </span>
         <form action={act}>
           <input type="hidden" name="id" value={id} />

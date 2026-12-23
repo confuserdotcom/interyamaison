@@ -147,7 +147,7 @@ if (shots) await s.shot(`${shots}/bulk-board-${w}.png`);
 ok(await svc.from("orders").update({ status: "on_hold" }).eq("number", orders[1]));
 await s.click("[data-bulk-next]");
 check(await s.wait("!!document.querySelector('[role=alertdialog]')", 3000), `${tag} board: moving several asks first`);
-check(await s.ev("document.querySelector('[role=alertdialog]').textContent.includes('e-mail')"), `${tag} board: the question says each client gets an e-mail`);
+check(await s.ev("document.querySelector('[role=alertdialog]').textContent.includes('e-mail')"), `${tag} board: the question says whether the clients are told`);
 if (shots) await s.shot(`${shots}/bulk-confirm-${w}.png`);
 await s.click("[data-agent-confirm]");
 check(await s.wait(`!document.querySelector('${card(orders[0])}')`, 8000), `${tag} board: the first card left "À lancer"`);

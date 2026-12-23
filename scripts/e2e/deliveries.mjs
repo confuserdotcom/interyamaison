@@ -193,6 +193,7 @@ check(await b.wait(`!!document.querySelector('[data-delivery-mode="courier"][dat
 await b.click('[data-delivery-mode="courier"][data-delivery="out"] [data-delivery-done]');
 await b.click("[data-delivery-done-yes]");
 check(await b.wait(`document.querySelector('[data-order-status]')?.dataset.orderStatus === "delivered"`, 15000), `${tag} order: every mirror arrived, the order is delivered`);
+check(await b.ev(`!!document.querySelector('[data-paid]') === document.querySelector('[data-step-summary]').textContent.includes('Payée')`), `${tag} order: the last step says "Payée" only once it is`);
 await b.tab("paiements");
 check(await b.wait(`[...document.querySelectorAll('[data-payment]')].some((e) => e.innerText.includes('Chez le coursier'))`, 5000), `${tag} order: the courier's cash is noted as held by the courier`);
 await screen(b, "order delivered");

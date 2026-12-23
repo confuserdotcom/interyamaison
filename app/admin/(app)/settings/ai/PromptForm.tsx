@@ -25,7 +25,7 @@ export function PromptForm({ id, title, help, body, fallback, version }: { id: s
       <FormSection
         title={title}
         hint={help}
-        action={<Badge variant={custom ? "info" : "neutral"} label={custom ? "Modifié" : "Texte d'origine"} />}
+        action={<Badge variant={custom ? "info" : "neutral"} label={custom ? t("Modifié") : t("Texte d'origine")} />}
       >
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="version" value={state.version ?? version} />
