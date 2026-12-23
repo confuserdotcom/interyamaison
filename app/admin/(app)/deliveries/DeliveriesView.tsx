@@ -56,6 +56,8 @@ export function DeliveriesView({ write, open, query, counts, saved, items, secti
   const summary = [
     totals.today > 0 && t("{n} aujourd'hui", { n: totals.today }),
     totals.late > 0 && t("{n} en retard", { n: totals.late }),
+    totals.coming > 0 && t("{n} à venir", { n: totals.coming }),
+    totals.undated > 0 && t("{n} sans date", { n: totals.undated }),
     totals.courier > 0 && t("{n} chez le coursier", { n: totals.courier }),
     totals.ready > 0 && t.n(totals.ready, "{n} prête sans livraison", "{n} prêtes sans livraison"),
     toCollect(totals.collectC),

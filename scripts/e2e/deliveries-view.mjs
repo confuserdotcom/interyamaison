@@ -101,6 +101,7 @@ check(weekHead.includes("1 · 900"), `${tag} day: so does the week ("${weekHead}
 check(!(await head("done")).includes(T.collect), `${tag} day: nothing to collect once delivered`);
 const summary = (await s.ev("document.querySelector('[data-deliveries-summary]').textContent")).replace(/[  ]/g, " ");
 check(summary.includes("1 700"), `${tag} day: the line above adds up the cash ("${summary}")`);
+check(summary.includes(LANG === "en" ? "1 coming up" : "1 à venir"), `${tag} day: and counts the one of another day ("${summary}")`);
 await roomy("day");
 if (shots) await s.shot(`${shots}/deliveries-day-${w}-${LANG}.png`);
 
