@@ -237,18 +237,23 @@ export async function loadToday(sb: Ctx["sb"], role: Role, t: T, now: Date = new
 
   // ---- the day's agenda: visits and today's trips, in order of time
   const SLOT_AT = { morning: "09:00", afternoon: "14:00", evening: "18:00" } as const;
+  type Visit = NonNullable<typeof visits>[number];
+  const visitWhat = (a: Visit, where: (string | null)[]) => [t(KIND_LABEL[a.kind as Kind]), a.kind === "measure" ? where.filter(Boolean).join(", ") : "", a.staff_id ? names.get(a.staff_id) ?? t("ancien membre") : ""].filter(Boolean).join(" · ");
+  const tripWhat = (d: Trip) => [d.mode === "courier" ? d.courier : t("Camionnette"), d.install ? t("avec pose") : "", d.city ?? d.client_city ?? ""].filter(Boolean).join(" · ");
   const agenda = [
     ...(visits ?? []).map((a) => ({
       key: a.id!, at: a.starts_at!, icon: a.kind === "measure" ? "measure" as const : "showroom" as const,
       time: a.status === "planned" ? hour(a.starts_at!) : t(visitLabel(a.status as VisitStatus, a.kind as Kind)),
-      who: a.client_name ?? "", what: [t(KIND_LABEL[a.kind as Kind]), a.kind === "measure" ? [a.address, a.city].filter(Boolean).join(", ") : "", a.staff_id ? names.get(a.staff_id) ?? t("ancien membre") : ""].filter(Boolean).join(" · "),
+      who: a.client_name ?? "", what: visitWhat(a, [a.address, a.city]),
+      // for the assistant: the street stays on the site (CON-342)
+      noStreet: visitWhat(a, [a.city]),
       href: a.request_number ? `/admin/requests/${a.request_number}#visite` : `/admin/clients/${a.client_id}#visite`,
       hook: { "data-today-visit": a.kind! },
     })),
     ...g.today.map((d) => ({
       key: d.id, at: (localToUtc(`${day}T${isSlot(d.slot) ? SLOT_AT[d.slot] : "12:00"}`) ?? now).toISOString(), icon: "delivery" as const,
       time: d.status === "out" ? t(deliveryLabel(d.status, d.mode)) : isSlot(d.slot) ? t(SLOT_LABEL[d.slot]) : t("Dans la journée"),
-      who: d.client_name, what: [d.mode === "courier" ? d.courier : t("Camionnette"), d.install ? t("avec pose") : "", d.city ?? d.client_city ?? ""].filter(Boolean).join(" · "),
+      who: d.client_name, what: tripWhat(d), noStreet: tripWhat(d),
       href: tripHref(d.number), hook: { "data-today-delivery": d.number },
     })),
   ].sort((a, b) => a.at.localeCompare(b.at));

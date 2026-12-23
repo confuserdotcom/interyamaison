@@ -1,9 +1,17 @@
 // The artisan sees the work and the deliveries and no money at all, on the page or by asking the
 // database directly (CON-435). Everyone else reads exactly what they read before.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import type { Ctx } from "@/lib/admin/commands/types";
 import type { Role } from "@/lib/admin/permissions/matrix";
 import { anon, makeUser, service, signedIn } from "./clients";
+
+vi.mock("@/lib/track/send", () => ({ sendStageUpdate: vi.fn() }));
+vi.mock("@/lib/shop/data", () => ({ getProducts: async () => [], getShopSettings: async () => ({ rates: {} }), getPromotions: async () => [] }));
+vi.mock("@/lib/businessFacts", async (orig) => ({ ...(await orig<object>()), getBusiness: async () => ({ name: "Interya", street: null, city: "Oujda" }) }));
+const { runTool } = await import("@/lib/admin/assistant/tools");
+const { loadToday } = await import("@/lib/admin/todayLoad");
+const { frT } = await import("@/lib/admin/i18n/core");
 
 const ok = <T>(r: { data: T; error: unknown }): NonNullable<T> => { if (r.error) throw r.error; return r.data as NonNullable<T>; };
 const svc = service();
@@ -81,6 +89,20 @@ describe("the artisan's lists", () => {
       "install", "items_n", "mode", "number", "order_id", "planned_on", "slot", "status", "tracking", "tracking_url"]);
     for (const c of ["cod_c", "fee_c"]) expect((await artisan.rpc("workshop_deliveries").select(c)).error, c).not.toBeNull();
   });
+});
+
+test("the day the assistant reads to an artisan has the work, no phone and no money", async () => {
+  const day1 = await loadToday(artisan as unknown as Ctx["sb"], "artisan", frT);
+  expect(day1.failed).toBe(false);
+  expect(day1.agenda.some((a) => a.key === trips[0])).toBe(true);
+  const { data: me } = await artisan.auth.getUser();
+  const ctx: Ctx = { staff: { id: me.user!.id, role: "artisan" }, aal: { current: "aal1", next: "aal1" }, sb: artisan as unknown as Ctx["sb"], refresh: { tag: () => {}, path: () => {} }, after: () => {} };
+  const a = await runTool("today", {}, ctx);
+  expect(a.error, a.text).toBe(false);
+  for (const said of [a.text, JSON.stringify(a.card), JSON.stringify(day1.rows), JSON.stringify(day1.agenda)]) {
+    expect(said).toMatch(/C-\d{4}-\d+/);
+    expect(said).not.toMatch(/\+212\d|\b0[67]\d{8}|MAD|\/admin\/orders/);
+  }
 });
 
 describe("asked directly, the database gives an artisan no price, no payment and no client", () => {

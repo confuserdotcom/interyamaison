@@ -139,7 +139,15 @@ await b.fill('input[name="name"]', newcomer.name);
 await b.fill('input[name="email"]', newcomer.email);
 await b.click("[data-invite]");
 check(await b.wait("!!document.querySelector('[data-invite-link]')?.value.includes('/admin/auth/confirm?token_hash=')"), `${tag}: invite gives a link`);
+const first = await b.ev("document.querySelector('[data-invite-link]').value");
+// the link was lost or is older than 24 h: inviting the same person again gives a new one (CON-324)
+await b.go(`${base}/admin/settings/users`);
+await b.fill('input[name="name"]', newcomer.name);
+await b.fill('input[name="email"]', newcomer.email);
+await b.click("[data-invite]");
+check(await b.wait("!!document.querySelector('[data-invite-link]')", 15000), `${tag}: the same person can be invited again before they sign in`);
 const link = await b.ev("document.querySelector('[data-invite-link]').value");
+check(link !== first, `${tag}: with a new link`);
 {
   const n = await open(w, h);
   await n.go(link);

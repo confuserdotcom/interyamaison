@@ -22,6 +22,10 @@ describe("product form", () => {
     // CON-170: said on that picture's card, no longer under the whole section
     expect(!r.ok && r.errors["images.0"]).toMatch(/finish = teak/);
   });
+  it("asks for a missing English text on the English box, not on the French one already filled (CON-324)", () => {
+    const r = parseProduct({ ...toValues(SEED_PRODUCTS[0]), kind_en: "", description_en: " " });
+    expect(r.ok ? [] : Object.keys(r.errors).sort()).toEqual(["description_en", "kind_en"]);
+  });
   // CON-170: the rules were one line of text each; they are now sentences of picked choices
   describe("rules as rows (ADR 0014)", () => {
     const lune = SEED_PRODUCTS.find((p) => p.slug === "miroir-rond-led")!;

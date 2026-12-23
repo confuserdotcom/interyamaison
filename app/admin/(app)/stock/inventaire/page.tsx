@@ -15,7 +15,7 @@ export async function generateMetadata() {
 /** the count screen for the phone: type what is on the shelf, by kind */
 export default async function Count() {
   const t = await adminT();
-  const me = await requireCan("stock.move");
+  await requireCan("stock.move");
   const sb = await supabaseServer();
   const { data, error } = await sb.from("material_list").select("id, name, kind, variant, unit, on_hand").eq("active", true).order("name");
   const rows = (data ?? []).map((m) => ({
@@ -31,7 +31,7 @@ export default async function Count() {
           <p className="meta">{t("Comptez ce qui est sur l'étagère et écrivez-le. Laissez vide ce que vous ne comptez pas.")}</p>
         </div>
       </header>
-      <StockNav here="count" role={me.role} />
+      <StockNav here="count" />
       {error ? (
         <p className="alert alert-bad" role="alert">{t("Le stock n'a pas pu être lu. Rechargez la page.")}</p>
       ) : rows.length === 0 ? (

@@ -57,7 +57,7 @@ export default async function Suppliers({ searchParams }: { searchParams: Promis
       capped={reads.some((r) => r.capped)}
       failed={reads.some((r) => r.failed)}
       writer={can(me.role, "purchasing.write")}
-      tabs={<StockNav here="suppliers" role={me.role} />}
+      tabs={<StockNav here="suppliers" />}
       lang={lang}
     />
   );

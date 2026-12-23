@@ -46,7 +46,7 @@ export default async function Material({ params, searchParams }: { params: Promi
   const icon = (I: typeof PencilLine) => <I aria-hidden="true" strokeWidth={1.75} />;
 
   // the one next step (CON-253, spec D13): say what came in or went out; nothing moves once archived
-  const primary = m.active ? <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} main receives={me.role !== "artisan"} /> : null;
+  const primary = m.active && can(me.role, "stock.move") ? <MoveForm id={m.id!} version={m.version!} unit={unit} name={m.name!} role={me.role} main /> : null;
   const items: ActionMenuItem[] = [];
   if (buys && m.active && m.supplier_id) items.push({ id: "buy", label: t("Commander"), icon: icon(ShoppingCart), href: `/admin/stock/commandes/new?fournisseur=${m.supplier_id}` });
   if (buys) items.push({ id: "edit", label: t("Modifier"), icon: icon(PencilLine), href: "#modifier" });
@@ -75,7 +75,8 @@ export default async function Material({ params, searchParams }: { params: Promi
         {m.low && <p className="pill pill-bad" data-low-pill>{t("Sous le minimum : à commander")}</p>}
       </section>
 
-      {(held ?? []).length > 0 && (
+      {/* whoever may not open an order is not sent to one */}
+      {can(me.role, "sales.read") && (held ?? []).length > 0 && (
         <section className="card stack" aria-labelledby="h-held">
           <h2 id="h-held">{t("Réservé pour")}</h2>
           <ul className="mini-list" data-held>

@@ -42,7 +42,7 @@ export default async function Purchases({ searchParams }: { searchParams: Promis
         </div>
         {writer && !fresh && <Link className="btn btn-small" href="/admin/stock/commandes/new" data-purchase-new><Plus aria-hidden="true" strokeWidth={1.75} />{t("Nouveau bon")}</Link>}
       </header>
-      <StockNav here="purchases" role={me.role} />
+      <StockNav here="purchases" />
       {fresh || (
         <nav aria-label={t("Statut")}>
           <ul className="row chips">

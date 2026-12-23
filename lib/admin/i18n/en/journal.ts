@@ -38,4 +38,5 @@ export const JOURNAL: Record<string, string> = {
   "À remplir.": "Fill in.",
   "{max} caractères au plus ({n}).": "{max} characters at most ({n}).",
   "Il faut au moins un paragraphe, pas seulement des titres.": "At least one paragraph is needed, not only headings.",
+  "Facultatif tant que l'article est caché.": "Optional while the article is hidden.",
 };
