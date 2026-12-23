@@ -26,7 +26,7 @@ const KEEP = "legal_name, legal_form, address, ice, if_number, rc, patente, vat_
 const before = ok(await svc.from("invoice_settings").select(KEEP).eq("id", 1).single());
 ok(await svc.from("invoice_settings").update({ legal_name: null, address: null, ice: null, if_number: null, rc: null, patente: null }).eq("id", 1));
 
-// ---- an order of 2 550 MAD, 1 275 MAD deposit received in cash
+// ---- an order of 2 550 DH, 1 275 DH deposit received in cash
 const tail = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
 const r = ok(await svc.rpc("submit_request", { p: { source: "configurator", name: "Salma Facture", phone: `+2126${tail}`, lang: "fr" } }))[0];
 const qn = ok(await staff.rpc("create_quote", { p_client: null, p_request: r.id, p_lines: [

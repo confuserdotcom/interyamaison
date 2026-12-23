@@ -22,7 +22,7 @@ type Client = {
   stage: Stage;
   piece: string;
   photo: string;
-  total: number; // MAD, already paid or ordered
+  total: number; // DH, already paid or ordered
   last: number; // days since the last contact
   why: string; // the fact the stage was worked out from
 };
@@ -94,7 +94,7 @@ function useView() {
 /* ---------- words ---------- */
 
 const MAD = new Intl.NumberFormat("fr-FR");
-const money = (n: number) => (n ? `${MAD.format(n)} MAD` : "—");
+const money = (n: number) => (n ? `${MAD.format(n)} DH` : "—");
 function ago(d: number) {
   if (d === 0) return "aujourd'hui";
   if (d === 1) return "hier";

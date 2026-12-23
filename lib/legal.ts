@@ -15,7 +15,7 @@ export type LegalDocId = (typeof legalDocIds)[number];
 
 /** the company's registration details, to be supplied by the client */
 export const LEGAL_ID = {
-  /** e.g. "SARL au capital de 100 000 MAD", or "personne physique" */
+  /** e.g. "SARL au capital de 100 000 DH", or "personne physique" */
   form: null as string | null,
   /** the person legally responsible for the site */
   director: null as string | null,

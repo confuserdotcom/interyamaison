@@ -102,7 +102,7 @@ describe("runAutomations", () => {
     expect(late.subject).toBe("Commande C-2026-0002 en retard");
     expect(late.text).toContain("prévue le 20 novembre, en fabrication");
     expect(bal.subject).toBe("Solde à encaisser : C-2026-0009");
-    expect(bal.text.replace(/[\u202f\u00a0]/g, " ")).toContain("reste 2 500 MAD (et 500 MAD chez le livreur)");
+    expect(bal.text.replace(/[\u202f\u00a0]/g, " ")).toContain("reste 2 500 DH (et 500 DH chez le livreur)");
     expect(week.subject).toBe("La semaine du 16 novembre au 22 novembre");
     expect(week.text).toContain("- 12 demandes reçues");
     expect(week.text).toContain("Les formes les plus demandées : arche (4), ronde (2).");

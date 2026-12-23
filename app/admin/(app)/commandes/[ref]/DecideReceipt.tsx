@@ -23,7 +23,7 @@ export function DecideReceipt({ id, suggestedC, today }: { id: string; suggested
         </label>
       ) : (
         <div className="grid-2">
-          <label className="field"><span>{t("Montant reçu (MAD)")}</span><input name="amount" inputMode="decimal" defaultValue={toInput(suggestedC)} required /></label>
+          <label className="field"><span>{t("Montant reçu (DH)")}</span><input name="amount" inputMode="decimal" defaultValue={toInput(suggestedC)} required /></label>
           <label className="field"><span>{t("Date")}</span><input type="date" name="received_on" defaultValue={today} max={today} required /></label>
         </div>
       )}

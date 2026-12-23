@@ -9,13 +9,13 @@ const { KINDS, RECORDS } = await import("./records");
 
 const fr = translator("fr"), en = translator("en");
 const heads = RECORDS.order.heads;
-const order = { ref: "C-2026-0301", href: "/admin/orders/C-2026-0301", cells: ["C-2026-0301", "Café Atlas", "En fabrication", "4 200,00 MAD", "1 200,00 MAD", "2026-12-18", "2026-11-02"] };
+const order = { ref: "C-2026-0301", href: "/admin/orders/C-2026-0301", cells: ["C-2026-0301", "Café Atlas", "En fabrication", "4 200,00 DH", "1 200,00 DH", "2026-12-18", "2026-11-02"] };
 const ID = "00000000-0000-4000-8000-000000000009";
 
 describe("the rows a tool gives, as the person reads them (CON-335)", () => {
   it("shows who, the state and what matters, in both languages", () => {
     expect(rowView({ kind: "order", heads }, order, fr)).toMatchObject({
-      name: "Café Atlas", ref: "C-2026-0301", status: "En fabrication", facts: ["Promis pour le : 18/12/2026", "Reste à payer : 1 200,00 MAD"],
+      name: "Café Atlas", ref: "C-2026-0301", status: "En fabrication", facts: ["Promis pour le : 18/12/2026", "Reste à payer : 1 200,00 DH"],
     });
     expect(rowView({ kind: "order", heads }, order, en).facts[0]).toBe("Promised for: 18/12/2026");
   });

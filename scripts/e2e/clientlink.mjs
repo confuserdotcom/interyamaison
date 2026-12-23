@@ -24,7 +24,7 @@ const staff = createClient(st.API_URL, st.ANON_KEY, opts);
 await staff.auth.signInWithPassword({ email: team.staff.email, password: team.staff.password });
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
-// ---- a configurator request with its design, and a sent quote of 2 550 MAD (50 % deposit)
+// ---- a configurator request with its design, and a sent quote of 2 550 DH (50 % deposit)
 const spec = { room: "living", wall: "cream", shape: "arch", custom: null, width: 80, height: 160, frame: "brass", thickness: "regular",
   glass: "clear", bevel: false, led: "back", tone: "warm", antifog: false, mount: "wall", x: 0, y: 100, qty: 1, ww: 400, wh: 270 };
 const tail = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
@@ -136,7 +136,7 @@ check(await c.ev(`!!document.querySelector('[data-step="in_production"] time')`)
 // ---- pay by card: CMI's own page is reached through our pay page
 await c.click("[data-track-pay] button");
 check(await c.wait("location.pathname.startsWith('/payer/')", 15000), `${tag} client: the card button leads to the pay page`);
-check(await c.ev(`document.querySelector('[data-pay-amount]')?.dataset.payAmount`) === "127500", `${tag} client: paying the deposit, 1 275 MAD`);
+check(await c.ev(`document.querySelector('[data-pay-amount]')?.dataset.payAmount`) === "127500", `${tag} client: paying the deposit, 1 275 DH`);
 const payToken = (await c.url()).split("/").pop().split("?")[0];
 await c.go(url);
 await c.click("[data-track-pay] button");

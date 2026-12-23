@@ -124,7 +124,7 @@ function NewLink({ id, left, depositLeft, onDone, hasOpen }: { id: string; left:
       </fieldset>
       <div className="grid-2">
         <label className="field">
-          <span>{t("Montant (MAD)")}</span>
+          <span>{t("Montant (DH)")}</span>
           <input name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           <small className="meta">{t("Reste à payer : {amount}", { amount: formatMAD(left) })}</small>
 

@@ -27,7 +27,7 @@ export function BillingForm({ initial, version, last, missing }: { initial: Bill
           <Field id="b-name" label={t("Raison sociale")} help={t("Le nom légal, tel qu'au registre du commerce.")} error={e.legal_name}>
             {(a) => <input {...a} name="legal_name" defaultValue={v.legal_name} autoComplete="organization" maxLength={160} className={fieldLook} />}
           </Field>
-          <Field id="b-form" label={t("Forme et capital")} help={t("Par exemple SARL au capital de 100 000 MAD.")} error={e.legal_form}>
+          <Field id="b-form" label={t("Forme et capital")} help={t("Par exemple SARL au capital de 100 000 DH.")} error={e.legal_form}>
             {(a) => <input {...a} name="legal_form" defaultValue={v.legal_form} maxLength={160} className={fieldLook} />}
           </Field>
         </div>

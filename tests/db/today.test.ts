@@ -154,7 +154,7 @@ describe("each rule finds its case and not the one beside it", () => {
 
     for (const role of ["owner", "manager", "accountant"] as const) {
       const d = await as(role);
-      expect(row(d, `f-${fPart.number}`)?.what.replace(/\s/g, " "), role).toBe(`Encaisser 1 550 MAD, facture ${fPart.number}`);
+      expect(row(d, `f-${fPart.number}`)?.what.replace(/\s/g, " "), role).toBe(`Encaisser 1 550 DH, facture ${fPart.number}`);
       expect(bucket(d, `f-${fPart.number}`)).toBe("today");
       expect(bucket(d, `f-${fFresh.number}`)).toBe("soon");
       // the accountant does not read deliveries, so the invoice is there without the day it arrived
@@ -174,7 +174,7 @@ test("an artisan sees the work promised and the trips, no money and no phone, an
   expect(row(d, `o-${next.n}`)).toBeUndefined();
   expect(row(d, `d-${t}`)).toMatchObject({ href: `/admin/deliveries?q=${leaving.n}` });
   expect(d.rows.filter((r) => r.phone || r.href.startsWith("/admin/orders"))).toEqual([]);
-  expect(JSON.stringify(d)).not.toMatch(/MAD|\+212/);
+  expect(JSON.stringify(d)).not.toMatch(/MAD|\bDH\b|\+212/);
   // the database's word, not only this page's: the ledger, the orders and the invoices are closed to them
   for (const table of ["invoices", "orders", "payments", "quotes", "shop_orders"]) expect(ok(await people.artisan.from(table).select("id").limit(1)), table).toEqual([]);
 });

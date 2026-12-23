@@ -115,7 +115,7 @@ describe("filter, search and sort", () => {
     expect(ids("q=sálma")).toEqual(["C-2026-0001"]);
   });
   it("sorts by amount left and by promised date, empty dates last either way", () => {
-    expect(ids("sort=-left")[0]).toBe("W-NEW"); // 1 200 MAD beats 500 MAD
+    expect(ids("sort=-left")[0]).toBe("W-NEW"); // 1 200 DH beats 500 DH
     expect(ids("sort=due")[0]).toBe("C-2026-0001");
     expect(ids("sort=-due")[0]).toBe("C-2026-0001");
   });

@@ -20,7 +20,7 @@ const T = {
     noPhone: "Pas de téléphone",
     open: "Ouvrir WhatsApp",
     message: (name: string) => `Bonjour ${name}, c'est Interya. Je reviens vers vous pour votre projet : avez-vous pu y réfléchir ? Je reste disponible pour toute question.`,
-    headers: ["Nom", "Téléphone", "E-mail", "Ville", "Type", "Étape", "Dernière pièce", "Total dépensé (MAD)", "Dernier contact"],
+    headers: ["Nom", "Téléphone", "E-mail", "Ville", "Type", "Étape", "Dernière pièce", "Total dépensé (DH)", "Dernier contact"],
     pro: "Pro",
     private: "Particulier",
     file: "clients",
@@ -35,7 +35,7 @@ const T = {
     open: "Open WhatsApp",
     // the client reads French: the draft stays in French whatever the staff's language
     message: (name: string) => `Bonjour ${name}, c'est Interya. Je reviens vers vous pour votre projet : avez-vous pu y réfléchir ? Je reste disponible pour toute question.`,
-    headers: ["Name", "Phone", "E-mail", "City", "Kind", "Stage", "Last piece", "Total spent (MAD)", "Last contact"],
+    headers: ["Name", "Phone", "E-mail", "City", "Kind", "Stage", "Last piece", "Total spent (DH)", "Last contact"],
     pro: "Pro",
     private: "Private",
     file: "clients",

@@ -83,7 +83,7 @@ export function MoveForm({ id, version, unit, name, role, main = false }: {
             </FormField>
             {kind === "receive" ? (
               <>
-                <FormField label={t("Prix à l'unité, en MAD (facultatif)")}>
+                <FormField label={t("Prix à l'unité, en DH (facultatif)")}>
                   <input name="cost" inputMode="decimal" autoComplete="off" className={field} data-move-cost />
                 </FormField>
                 <FormField label={t("Note (facultatif)")}>

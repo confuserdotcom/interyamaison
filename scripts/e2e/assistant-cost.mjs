@@ -52,9 +52,9 @@ try {
     check(await b.wait("!!document.querySelector('[data-assistant-cost]')", 15000) && (await text("h1")) === t.title, `${tag} ${lang}: the page opens (${await text("h1")})`);
     check((await text("[data-section=assistant-spend] h2")) === t.spend, `${tag} ${lang}: the spending comes first`);
     const today = await text("[data-stat=today]");
-    check(/\d/.test(today) && /MAD/.test(today) && /\$/.test(today), `${tag} ${lang}: today in dirhams and dollars (${today})`);
+    check(/\d/.test(today) && /\bDH\b/.test(today) && /\$/.test(today), `${tag} ${lang}: today in dirhams and dollars (${today})`);
     check(!!(await text("[data-stat=month]")) && !!(await text("[data-stat=task]")) && /%/.test(await text("[data-stat=cache]")), `${tag} ${lang}: the month, a task, and the cache`);
-    check((await text(`[data-person-cost="${staffId}"]`)).includes("MAD"), `${tag} ${lang}: each person has a line`);
+    check((await text(`[data-person-cost="${staffId}"]`)).includes("DH"), `${tag} ${lang}: each person has a line`);
     check(await b.wait("[...document.querySelectorAll('[data-chart=assistant-days] svg :is(path, rect)')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 2 && r.width > 2 && r.width < 60; }).length >= 12"), `${tag} ${lang}: the chart has a bar for each day of use`);
     // the axis labels ran into each other on a phone, over a plot 40 px high
     const chart = await b.ev(`(() => { const f = document.querySelector('[data-chart=assistant-days]'); const r = [...f.querySelectorAll('.text-chart-label')].map((e) => e.getBoundingClientRect()).sort((a, b) => a.x - b.x); return { h: f.querySelector('svg').getBoundingClientRect().height, n: r.length, clash: r.some((x, i) => i && x.left < r[i - 1].right + 4) }; })()`);

@@ -77,7 +77,7 @@ await b.fill('[data-line="1"] input[name="price"]', "2 400");
 await b.click('[data-add="delivery"]');
 await b.fill('[data-line="2"] input[name="price"]', "150");
 // nothing to press: it saves itself, and the amounts are the server's
-check(await b.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "255000"`), `${tag} quote: the server's total comes back (2 550 MAD)`);
+check(await b.wait(`document.querySelector('[data-quote-editor] [data-total]')?.dataset.total === "255000"`), `${tag} quote: the server's total comes back (2 550 DH)`);
 check(await draftSaved(b), `${tag} quote: the draft saved itself, it can be sent`);
 check(await b.ev(`document.querySelector('[data-draft]').textContent.includes("Brouillon enregistré")`), `${tag} quote: it says so`);
 check(!(await b.ev(`!!document.querySelector('[data-save]')`)), `${tag} quote: no Save button`);
@@ -123,7 +123,7 @@ await b.wait(`!!document.querySelector('[data-send-confirm]')?.checkVisibility()
 await b.click("[data-send-confirm]");
 check(await b.wait(`document.querySelector('[data-quote-status]')?.dataset.quoteStatus === "sent"`, 10000), `${tag} send: confirmed, it is marked sent`);
 const wa = await b.ev(`window.__opened ?? ""`);
-check(wa.startsWith("https://wa.me/") && decodeURIComponent(wa).includes(q1) && decodeURIComponent(wa).replace(/\s/g, " ").includes("Total : 2 550 MAD"), `${tag} send: WhatsApp carries the quote and its total`);
+check(wa.startsWith("https://wa.me/") && decodeURIComponent(wa).includes(q1) && decodeURIComponent(wa).replace(/\s/g, " ").includes("Total : 2 550 DH"), `${tag} send: WhatsApp carries the quote and its total`);
 check(!(await b.ev(`!!document.querySelector('[data-quote-editor]')`)), `${tag} quote: a sent quote can't be edited`);
 
 await b.go(`${base}/admin/requests/${request}`);
@@ -151,7 +151,7 @@ check(await b.wait(`/^\\/admin\\/orders\\/C-${year}-\\d{4}$/.test(location.pathn
 const order = (await b.url()).split("?")[0].split("/").pop();
 // the address changes before the order page has drawn: wait for it, not just for the URL
 check(await b.wait(`!!document.querySelector('[data-left]')`, 10000), `${tag} order: the page has drawn`);
-check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 MAD left to pay`);
+check((await data(b, "[data-left]", "left")) === "245000", `${tag} order: 2 450 DH left to pay`);
 check((await data(b, "[data-deposit-state]", "depositState")) === "due", `${tag} order: the deposit is due`);
 check((await sendLink(b, "Rappeler l'acompte"))?.startsWith("https://wa.me/"), `${tag} order: a WhatsApp reminder is ready in "Envoyer"`);
 check(!(await inMore(b, "Changer le prix")), `${tag} order: staff can't change the price`);
@@ -178,7 +178,7 @@ await b.ev(`document.querySelector('[data-payment-form] select[name="method"]').
 await b.fill('[data-payment-form] input[name="amount"]', "1 225");
 await b.click("[data-payment-form] button.btn:not(.btn-quiet)");
 check(await b.wait(`document.querySelector('[data-deposit-state]')?.dataset.depositState === "paid"`, 10000), `${tag} pay: the deposit is received`);
-check((await data(b, "[data-left]", "left")) === "122500", `${tag} pay: 1 225 MAD left`);
+check((await data(b, "[data-left]", "left")) === "122500", `${tag} pay: 1 225 DH left`);
 
 await b.click("[data-pay]");
 await b.click('[data-payment-form] input[value="balance"]');

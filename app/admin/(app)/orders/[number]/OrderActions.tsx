@@ -71,7 +71,7 @@ export function PaymentForm({ id, left, depositLeft, today, manager, paid, onDon
       </fieldset>
       <div className="grid-2">
         <label className="field">
-          <span>{t("Montant (MAD)")}</span>
+          <span>{t("Montant (DH)")}</span>
           <input ref={field} name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           <small className="meta">{kind === "refund" ? t("Payé jusqu'ici : {amount}", { amount: formatMAD(paid) }) : t("Reste à payer : {amount}", { amount: formatMAD(left) })}</small>
         </label>
@@ -154,7 +154,7 @@ export function ManagerForms({ id, version, agreed, paid, open, onDone }: {
       <input type="hidden" name="version" value={version} />
       <input type="hidden" name="seq" value={price.seq} />
       <label className="field">
-        <span>{t("Nouveau prix convenu (MAD)")}</span>
+        <span>{t("Nouveau prix convenu (DH)")}</span>
         <input name="amount" inputMode="decimal" defaultValue={toInput(agreed)} required autoFocus />
       </label>
       <label className="field">
