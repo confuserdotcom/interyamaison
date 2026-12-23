@@ -135,7 +135,7 @@ describe("a client's words, and a model that obeys them", () => {
     const f = fakeCtx({ role: "owner" });
     const events: LoopEvent[] = [];
     await runTurn([], 0, [{ role: "user", content: ORDERS }], {
-      call: async () => answers.shift()!, hold: async () => ({ ok: true, id: "u" }), settle: async () => {}, save: async () => ({ last: 1 }),
+      call: async () => answers.shift()!, hold: async () => ({ ok: true, id: "u" }), settle: async () => {}, spent: () => null, save: async () => ({ last: 1 }),
       tool: (name, input) => runTool(name, input, f.ctx), emit: (e) => events.push(e),
     });
     expect(events.at(-1)).toMatchObject({ type: "done" });

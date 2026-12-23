@@ -153,7 +153,7 @@ const today = command<Record<string, never>, Told>({
   label: { fr: "Ce qui attend aujourd'hui", en: "What is waiting today" },
   input: z.object({}),
   async run(ctx) {
-    const d = await loadToday(ctx.sb, frT);
+    const d = await loadToday(ctx.sb, ctx.t ?? frT);
     const todo = d.groups.flatMap((g) => g.rows.map((r) => ({ ref: r.key, href: r.href, cells: [g.bucket, cell(r.who), cell(r.what, 110), cell(r.when, 40)] })));
     const agenda = d.agenda.map((a) => ({ ref: a.key, href: a.href, cells: ["agenda", cell(a.who), cell(a.noStreet, 110), cell(a.time, 40)] }));
     const rows = [...todo, ...agenda];

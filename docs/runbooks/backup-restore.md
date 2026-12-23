@@ -131,6 +131,9 @@ It reads each file back and compares its size and sha256 with `manifest.tsv`. It
 that is not `127.0.0.1` or `localhost`: on a real project, reading every file costs egress. To check
 a restore into a new hosted project, compare `files.txt` with the bucket listing in the dashboard.
 
+The backup does not hold the schedule that wakes the timed work, so a copy never calls the live site.
+When the restored project becomes the live one, start it again: `cron.md`.
+
 ### A drill on your own machine (no live data needed)
 
 ```bash

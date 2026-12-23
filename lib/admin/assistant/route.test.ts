@@ -4,10 +4,12 @@ import { fakeCtx } from "@/tests/commands/fakeCtx";
 // The door of the assistant, app/api/admin/assistant/route.ts (CON-342): who gets in, how much they may send,
 // and what an error tells. Claude is a stand-in; the real session is tested by scripts/e2e/assistant-api.mjs.
 
-const m = vi.hoisted(() => ({ staff: vi.fn(), aal: vi.fn(), start: vi.fn(), hold: vi.fn(), save: vi.fn(), stream: vi.fn(), ctx: vi.fn() }));
+const m = vi.hoisted(() => ({ staff: vi.fn(), aal: vi.fn(), start: vi.fn(), hold: vi.fn(), save: vi.fn(), stream: vi.fn(), ctx: vi.fn(), open: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getStaff: m.staff, getAssurance: m.aal }));
 vi.mock("@/lib/admin/commands/ctx", () => ({ commandCtx: m.ctx }));
 vi.mock("@/lib/admin/lang-server", () => ({ adminT: async (lang?: string) => Object.assign((s: string) => s, { lang: lang ?? "fr" }) }));
+vi.mock("next/server", () => ({ after: () => {} }));
+vi.mock("@/lib/admin/assistant/access", () => ({ assistantOpen: m.open }));
 vi.mock("@/lib/ai/claude", () => ({ MODEL: "claude-opus-5-6", claude: () => ({ messages: { stream: m.stream } }) }));
 vi.mock("@/lib/server/privileged/assistant", () => ({ REFUSED: { unavailable: "indisponible" }, startConversation: m.start, holdCall: m.hold, settleCall: vi.fn(), appendMessages: m.save }));
 vi.mock("@/lib/track/send", () => ({ sendStageUpdate: vi.fn() }));
@@ -27,6 +29,7 @@ beforeEach(() => {
   m.ctx.mockImplementation(async () => f.ctx);
   m.staff.mockResolvedValue({ id: "p1", name: "Aya", role: "staff" });
   m.aal.mockResolvedValue({ current: "aal1", next: "aal1" });
+  m.open.mockReturnValue(true);
   m.start.mockResolvedValue("c1");
   m.hold.mockResolvedValue({ ok: true, id: "u1" });
   m.save.mockResolvedValue({ last: 3 });
@@ -48,6 +51,12 @@ describe("who gets in", () => {
     m.staff.mockResolvedValue({ id: "p1", name: "Aya", role: "owner" });
     m.aal.mockResolvedValue({ current: "aal1", next: "aal2" });
     expect((await post(ask())).status).toBe(403);
+    untouched();
+  });
+
+  it("a person the assistant is not open to: 503, and nothing happens", async () => {
+    m.open.mockReturnValue(false);
+    expect((await post(ask())).status).toBe(503);
     untouched();
   });
 

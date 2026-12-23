@@ -1,8 +1,8 @@
 // The admin assistant's address, /api/admin/assistant (CON-334), with a stand-in for Claude: who may use it,
 // the stream, a tool run as the person, a conversation that goes on, and a clear message for each way it stops.
-// No screen yet (CON-335), so there is one size.
+// The panel has its own test, assistant-panel.mjs, so there is one size.
 //   node scripts/e2e/claude-fake.mjs 3197 &   and the app started with
-//   ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e
+//   ANTHROPIC_BASE_URL=http://127.0.0.1:3197 ANTHROPIC_API_KEY=sk-e2e ASSISTANT_OPEN_TO=team
 //   npm run db:seed-users && node scripts/db/dev-root.mjs && node scripts/e2e/assistant-api.mjs http://localhost:3112 [http://127.0.0.1:3197]
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -94,6 +94,27 @@ const { data: kept } = await svc.from("assistant_messages").select("conversation
 check(kept?.length === 0, `an answer that failed leaves no message behind (${kept?.length})`);
 const { data: bill } = await svc.from("assistant_usage").select("*").eq("conversation_id", id);
 check(bill?.length === 3, `each call is on the bill (${bill?.length})`);
+
+// a call that did not finish does not keep its whole estimate until tomorrow (CON-432)
+const { data: busy } = await svc.from("assistant_usage").select("state, cost_microusd, stop_reason").eq("conversation_id", made.at(-1));
+check(busy?.length === 1 && busy[0].state === "settled" && busy[0].cost_microusd === 0 && busy[0].stop_reason === "turned_away", `a busy provider costs nothing (${JSON.stringify(busy)})`);
+const cutId = await b.ev(`(async () => {
+  const stop = new AbortController();
+  const r = await fetch("/api/admin/assistant", { method: "POST", signal: stop.signal, headers: { "content-type": "application/json" }, body: ${JSON.stringify(JSON.stringify({ text: "fake:hang", lang: "fr" }))} });
+  const reader = r.body.getReader();
+  let got = "";
+  while (!got.includes("Je commence")) got += new TextDecoder().decode((await reader.read()).value);
+  stop.abort();
+  return JSON.parse(got.split("\\n\\n")[0].slice(6)).id;
+})()`);
+let cut;
+for (let i = 0; i < 20 && cut?.state !== "settled"; i++) {
+  await new Promise((r) => setTimeout(r, 500));
+  ({ data: cut } = await svc.from("assistant_usage").select("*").eq("conversation_id", cutId).single());
+}
+// 1,000 tokens at least, at $20 a million; the whole estimate is over 8,000 of them
+check(cut?.state === "settled" && cut.stop_reason === "cut" && cut.cache_read_tokens === 5000 && cut.cost_microusd > 20_000 && cut.cost_microusd < 100_000,
+  `a stopped answer is settled at its input and a high guess (${cut?.state} ${cut?.stop_reason} ${cut?.output_tokens} tokens, ${cut?.cost_microusd} microusd)`);
 
 // a conversation from before a new version of the prompt, and one that is someone else's
 const { data: mine } = await svc.from("assistant_conversations").select("owner_id, model").eq("id", id).single();

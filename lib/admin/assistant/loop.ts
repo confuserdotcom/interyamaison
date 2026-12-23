@@ -4,7 +4,7 @@ import { advisorOffFor } from "@/lib/ai/offline";
 import { schemaFailed } from "@/lib/ai/stop";
 import type { Usage } from "@/lib/ai/cost";
 import type { Card } from "./core";
-import type { ToolAnswer } from "./tools";
+import type { Refused, ToolAnswer } from "./tools";
 
 /**
  * One turn of the assistant: the person's message, then calls to the model and tools until it has
@@ -45,8 +45,9 @@ export const STOPPED: Record<OwnStop, string> = {
 
 export type LoopEvent =
   | { type: "text"; text: string }
-  | { type: "tool"; id: string; name: string }
-  | { type: "result"; id: string; name: string; error: boolean; card?: Card }
+  /** `input` lets the screen read the same rows again, or the next ones, without a call to the model */
+  | { type: "tool"; id: string; name: string; input: unknown }
+  | { type: "result"; id: string; name: string; error: boolean; card?: Card; refused?: Refused }
   /** the words shown since the last tool were dropped: take them off the screen */
   | { type: "drop" }
   | { type: "stop"; reason: Stop; message: string }
@@ -59,6 +60,8 @@ type Held = { ok: true; id: string } | { ok: false; refused: "person" | "company
 export type LoopDeps = {
   /** one call to the model with the whole conversation; `onText` gets the words as they come */
   call: (messages: Anthropic.MessageParam[], onText: (s: string) => void) => Promise<Answer>;
+  /** what the call that just threw can have used at most; null when nobody can say (cut.ts) */
+  spent: () => Usage | null;
   hold: (messages: Anthropic.MessageParam[]) => Promise<Held>;
   settle: (id: string, c: { usage: Usage; tools: string[]; latencyMs: number; stopReason: string | null }) => Promise<void>;
   save: (after: number, messages: Anthropic.MessageParam[]) => Promise<Saved>;
@@ -107,7 +110,9 @@ export async function runTurn(history: Anthropic.MessageParam[], last: number, t
     try {
       r = await d.call(messages, (text) => { said = true; d.emit({ type: "text", text }); });
     } catch (e) {
-      // what the call used is unknown, so its estimate stays held: the caps never undercount
+      // when what it used is unknown its estimate stays held: the caps never undercount
+      const usage = d.spent();
+      if (usage) await d.settle(held.id, { usage, tools: [], latencyMs: Date.now() - start, stopReason: usage.output_tokens ? "cut" : "turned_away" });
       if (d.signal?.aborted) return;
       console.error("[admin assistant] call failed:", (e as { status?: number })?.status ?? "", e instanceof Error ? e.message : e);
       if (said) d.emit({ type: "drop" });
@@ -130,10 +135,10 @@ export async function runTurn(history: Anthropic.MessageParam[], last: number, t
       continue;
     }
     if (r.stop_reason === "tool_use" && uses.length) {
-      for (const u of uses) d.emit({ type: "tool", id: u.id, name: u.name });
+      for (const u of uses) d.emit({ type: "tool", id: u.id, name: u.name, input: u.input });
       const results = await Promise.all(uses.map(async (u): Promise<Anthropic.ToolResultBlockParam> => {
         const a = await d.tool(u.name, u.input);
-        d.emit({ type: "result", id: u.id, name: u.name, error: a.error, ...(a.card ? { card: a.card } : {}) });
+        d.emit({ type: "result", id: u.id, name: u.name, error: a.error, ...(a.card ? { card: a.card } : {}), ...(a.refused ? { refused: a.refused } : {}) });
         return { type: "tool_result", tool_use_id: u.id, content: a.text, ...(a.error ? { is_error: true } : {}) };
       }));
       add({ role: "assistant", content: r.content }, { role: "user", content: results });

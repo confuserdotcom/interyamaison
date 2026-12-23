@@ -122,7 +122,7 @@ describe("a hostile client, and a model that does all it is told", () => {
     const usage = { input_tokens: 1, output_tokens: 1 } as Anthropic.Usage;
     const said = [{ stop_reason: "tool_use", content: uses, usage }, { stop_reason: "end_turn", content: [{ type: "text", text: "Fait." }] as Anthropic.ContentBlock[], usage }];
     await runTurn([], 0, [{ role: "user", content: `Résume ${number}` }], {
-      call: async () => said.shift()!, hold: async () => ({ ok: true, id: "u" }), settle: async () => {}, save: async () => ({ last: 1 }), emit: () => {},
+      call: async () => said.shift()!, hold: async () => ({ ok: true, id: "u" }), settle: async () => {}, spent: () => null, save: async () => ({ last: 1 }), emit: () => {},
       tool: async (name, input) => { const a = await runTool(name, input, ctx); answers.push(a.text); return a; },
     });
     expect(answers).toHaveLength(uses.length);

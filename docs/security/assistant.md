@@ -2,10 +2,10 @@
 
 CON-342, 2026-12-23. What was tried against the assistant, what was wrong, what is sent to the AI provider, and what is still open.
 
-**This review covers the assistant that can only read**: its answers (CON-334), its storage and caps (CON-333) and its cost page (CON-341). Three parts were not in `main` and need a second pass before they are switched on:
+**This review covers the assistant that can only read**: its answers (CON-334), its storage and caps (CON-333) and its cost page (CON-341). Three parts are not reviewed here and need a second pass before they are switched on:
 
 - **changes made by the assistant** (CON-337): the tap, the recent two-step code, undo;
-- **the panel** (CON-335): how answers and links are drawn on screen;
+- **the panel** (CON-335, merged after this review): how answers and links are drawn on screen, its server actions, and its photos;
 - **the red-team part of the eval** (CON-336): whether the real model resists. Everything below uses a stand-in, no real call was made.
 
 CON-342 stays open until then.
@@ -46,7 +46,7 @@ Each had a failing test first.
 
 Sent to Anthropic, kept there 30 days with Claude Opus 5.6 (ADR 0030). For the privacy notes under law 09-08.
 
-**With every message:** the person's question (as typed, not filtered), earlier messages of the same conversation, the person's name and role, the language, the day and time, the open admin page's path.
+**With every message:** the person's question (as typed, not filtered), earlier messages of the same conversation, the person's name and role, the language, the day and time, the open admin page's path, and how many photos were attached (not the photos).
 
 **By `list` and `get`**, from `lib/admin/assistant/records.ts`. `get` adds the second column:
 
