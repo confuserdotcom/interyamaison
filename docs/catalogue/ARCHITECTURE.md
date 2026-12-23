@@ -81,7 +81,7 @@ No product, size, option, price or rule below is real. Every catalogue entry is 
 ### Today
 
 - **Optimisation.** Pictures go through `next/image` in AVIF or WebP, with sizes from 390 to 2400 px and qualities 70 and 78 (`next.config.ts:11-16`). The only remote source allowed is Supabase public storage.
-- **Caching.** Uploads from the admin and the batch import set `cache-control: 31536000` (`app/admin/(app)/produits/actions.ts:81`, `import-batch.mjs:48`). Hashed names make that safe: a changed file gets a new name.
+- **Caching.** Uploads from the admin and the batch import set `cache-control: max-age=31536000` (`app/admin/(app)/produits/actions.ts:81`, `import-batch.mjs:48`). Hashed names make that safe: a changed file gets a new name. The optimiser keeps each resized copy at least 31 days (`minimumCacheTTL`, CON-442).
 - **Loading.** The gallery loads its first picture with `priority` and the others lazily (`components/shop/Gallery.tsx:83`). It switches pictures only when the finish changes (`Gallery.tsx:32, 57`).
 - **Gap (closed in CON-162).** The legacy AI script uploaded with `x-upsert: true` to a name without a hash. It now writes a batch instead, and `import-batch.mjs` stores it under hashed names.
 - The page-weight budget is checked by `e2e:budget`.

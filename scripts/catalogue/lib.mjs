@@ -32,5 +32,11 @@ export async function writeProductData(row, data) {
   if (!(await res.json()).length) throw new Error(`${row.slug}: changed by someone else meanwhile, run again`);
 }
 
+/**
+ * The Cache-Control of an uploaded picture. The storage API keeps this header as it is sent: a bare
+ * "31536000" is not a lifetime, and every cache ignores it (CON-442). supabase-js adds "max-age=" itself.
+ */
+export const YEAR_CACHE = "max-age=31536000";
+
 /** the public address of a file in the products bucket */
 export const publicUrl = (path) => `${SB_URL}/storage/v1/object/public/products/${path}`;
