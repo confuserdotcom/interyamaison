@@ -240,6 +240,7 @@ export const ORDERS: Record<string, string> = {
   "Prix convenu": "Agreed price",
   "Payé": "Paid",
   "Reste à payer": "Left to pay",
+  "Paiement attendu": "Payment due",
   "Paiements": "Payments",
   "Acompte demandé : {amount}, il en manque {missing}.": "Deposit asked: {amount}, {missing} still missing.",
   "Acompte de {amount} reçu.": "Deposit of {amount} received.",
