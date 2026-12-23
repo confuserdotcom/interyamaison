@@ -149,9 +149,15 @@ check(await b.wait("!!document.querySelector('[data-invite-link]')", 15000), `${
 const link = await b.ev("document.querySelector('[data-invite-link]').value");
 check(link !== first, `${tag}: with a new link`);
 {
+  // WhatsApp opens a link itself to draw its preview: that must not use the invitation up (CON-324)
+  const preview = await fetch(link, { redirect: "manual", headers: { "user-agent": "WhatsApp/2.23.20.0" } });
+  check(preview.status === 200 && !preview.headers.get("set-cookie")?.includes("auth-token"), `${tag}: a link preview opens no session`);
   const n = await open(w, h);
   await n.go(link);
-  check((await n.url()) === "/admin/password", `${tag}: the invite link opens the password page`);
+  check(await n.wait("!!document.querySelector('[data-open-link]')"), `${tag}: the invite link shows its button after a preview`);
+  await screenRules(n, "invite link");
+  await n.click("[data-open-link]");
+  check(await n.wait("location.pathname === '/admin/password'"), `${tag}: the button opens the password page`);
   await n.fill('input[name="password"]', "court");
   await n.fill('input[name="again"]', "court");
   await n.click("[data-password]");
@@ -162,7 +168,8 @@ check(link !== first, `${tag}: with a new link`);
   check(await n.wait("location.pathname === '/admin'"), `${tag}: the newcomer is in after choosing a password`);
   const used = await open(w, h);
   await used.go(link);
-  check((await used.url()).startsWith("/admin/login?link=expired"), `${tag}: an invite link works once`);
+  await used.click("[data-open-link]");
+  check(await used.wait("location.pathname === '/admin/login' && location.search === '?link=expired'"), `${tag}: an invite link works once`);
   used.close();
 
   await b.go(`${base}/admin/settings/users`);
