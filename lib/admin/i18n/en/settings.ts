@@ -319,4 +319,8 @@ export const SETTINGS: Record<string, string> = {
   "Texte de l'IA": "AI text",
   "Promotion": "Promotion",
   "Limites des promotions": "Promotion limits",
+  "Brouillons de réponse aux demandes": "Draft replies to requests",
+  "Le ton et les règles des brouillons proposés sur une demande. Les horaires, le téléphone et l'adresse sont ajoutés tout seuls depuis Réglages › Atelier.": "The tone and rules of the drafts suggested on a request. The opening hours, phone and address are added by themselves from Settings › Workshop.",
+  "Style des photos du studio": "Style of the studio photos",
+  "La lumière, le décor et le cadrage communs à toutes les photos générées : c'est ce qui rend le catalogue cohérent. Écrit en anglais, les modèles d'images le comprennent mieux.": "The light, setting and framing shared by every generated photo: this is what keeps the catalogue consistent. Written in English, which the image models understand better.",
 };

@@ -1,3 +1,4 @@
+import { fr } from "@/lib/admin/i18n/core";
 import { HOUSE_STYLE } from "./photoStudio";
 
 /**
@@ -22,8 +23,8 @@ export const DEFAULT_PROMPTS: Record<PromptId, string> = {
 };
 
 export const PROMPT_LABEL: Record<PromptId, { title: string; help: string }> = {
-  reply: { title: "Brouillons de réponse aux demandes", help: "Le ton et les règles des brouillons proposés sur une demande. Les horaires, le téléphone et l'adresse sont ajoutés tout seuls depuis Réglages › Atelier." },
-  studio: { title: "Style des photos du studio", help: "La lumière, le décor et le cadrage communs à toutes les photos générées : c'est ce qui rend le catalogue cohérent. Écrit en anglais, les modèles d'images le comprennent mieux." },
+  reply: { title: fr("Brouillons de réponse aux demandes"), help: fr("Le ton et les règles des brouillons proposés sur une demande. Les horaires, le téléphone et l'adresse sont ajoutés tout seuls depuis Réglages › Atelier.") },
+  studio: { title: fr("Style des photos du studio"), help: fr("La lumière, le décor et le cadrage communs à toutes les photos générées : c'est ce qui rend le catalogue cohérent. Écrit en anglais, les modèles d'images le comprennent mieux.") },
 };
 
 export const effective = (id: PromptId, body: string | null | undefined) => (body?.trim() ? body.trim() : DEFAULT_PROMPTS[id]);
